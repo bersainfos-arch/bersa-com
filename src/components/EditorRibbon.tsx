@@ -7,6 +7,7 @@ import {
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
   Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, ArrowDownUp, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square
 } from "lucide-react";
+import { MessageSquare, RefreshCw, Maximize2, SpellCheck, Languages, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -86,7 +87,7 @@ export function EditorRibbon({
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string>(tab === "Insérer" ? "Insérer" : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Insérer", "Tableau", "Mise en page", "Révision", "Afficher", "Outils", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [scanning, setScanning] = useState(false);
   const scanInput = useRef<HTMLInputElement>(null);
@@ -101,6 +102,7 @@ export function EditorRibbon({
   const [readPage, setReadPage] = useState(1);
   useEffect(() => () => { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
   const [replaceText, setReplaceText] = useState("");
+  const [highlightColor, setHighlightColor] = useState("#ffff00");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -290,9 +292,9 @@ export function EditorRibbon({
   };
 
   const tableActive = editor.isActive("table");
-  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Mise en page", Layout], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
+  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Mise en page", Layout], ["Révision", CheckSquare], ["Afficher", Eye], ["Outils", Wrench], ["Fichier", FileText]];
   const moreMenus: Array<[string, any]> = [];
-  const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "13") || 13;
+  const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 11;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
   const askTable = () => setTableDialogOpen(true);
   const insertConfiguredTable = () => {
@@ -344,6 +346,74 @@ export function EditorRibbon({
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
       <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""}`}>
     
+        {/* OUTILS — commandes courantes accessibles sans chercher dans les autres rubriques */}
+        {activeMenu === "Outils" && (
+          <div className="writer-tools-command-grid" role="group" aria-label="Commandes rapides et outils du document">
+            {btn(<Hash className="w-4 h-4" />, "Compter les mots et caractères", () => {
+              const selected = !editor.state.selection.empty;
+              const text = selected ? editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ") : editor.getText();
+              const words = (text.match(/[\p{L}\p{N}'’-]+/gu) || []).length;
+              const paragraphs = text.split(/\n+/).filter(Boolean).length;
+              const characters = Array.from(text).length;
+              const charactersNoSpaces = Array.from(text.replace(/\s/gu, "")).length;
+              toast.info(`${selected ? "Sélection" : "Document"} : ${words} mots · ${characters} caractères · ${charactersNoSpaces} sans espaces · ${paragraphs} paragraphes · ${pagesCount} page(s)`, { duration: 8000 });
+            })}
+            {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(value => !value), findOpen)}
+            {findOpen && <div className="writer-tools-find-row flex flex-wrap items-center gap-1 rounded-lg border border-border bg-background p-2">
+              <Input aria-label="Texte à rechercher dans Outils" placeholder="Rechercher…" value={findText} onChange={event => { setFindText(event.target.value); setActiveFindIndex(-1); }} className="h-9 min-w-[110px] flex-1 text-xs" />
+              <span aria-live="polite" className="px-1 text-[11px] tabular-nums text-muted-foreground">{findText ? (findMatches.length ? Math.max(0, Math.min(activeFindIndex + 1, findMatches.length)) : 0) : 0}/{findMatches.length}</span>
+              <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label="Occurrence précédente" disabled={!findMatches.length} onClick={() => handleFindNavigate(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+              <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label="Occurrence suivante" disabled={!findMatches.length} onClick={() => handleFindNavigate(1)}><ChevronRight className="h-4 w-4" /></Button>
+              <Input aria-label="Remplacer par dans Outils" placeholder="Remplacer par…" value={replaceText} onChange={event => setReplaceText(event.target.value)} className="h-9 min-w-[110px] flex-1 text-xs" />
+              <Button type="button" size="sm" variant="secondary" className="h-9 text-xs" disabled={!findText} onClick={handleFindReplace}><Replace className="mr-1 h-3.5 w-3.5" />Remplacer tout</Button>
+            </div>}
+            {btn(<BookOpen className="w-4 h-4" />, speaking ? "Arrêter la lecture vocale" : "Lire le texte à voix haute", () => {
+              if (!("speechSynthesis" in window)) { toast.error("La lecture vocale n'est pas disponible sur cet appareil."); return; }
+              if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
+              const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
+              if (!text.trim()) { toast.info("Le papier est vide."); return; }
+              const utterance = new SpeechSynthesisUtterance(text.slice(0, 30000));
+              utterance.lang = settings.spellcheckLanguage || "fr-FR";
+              utterance.onend = () => setSpeaking(false);
+              utterance.onerror = () => setSpeaking(false);
+              window.speechSynthesis.speak(utterance);
+              setSpeaking(true);
+            }, speaking)}
+            {btn(<SpellCheck className="w-4 h-4" />, settings.spellcheck === false ? "Activer le correcteur" : "Désactiver le correcteur", () => {
+              const enabled = settings.spellcheck === false;
+              editor.view.dom.setAttribute("spellcheck", String(enabled));
+              editor.view.dom.setAttribute("lang", settings.spellcheckLanguage || "fr-FR");
+              setSettings(current => ({ ...current, spellcheck: enabled }));
+              toast.success(enabled ? "Correction orthographique activée." : "Correction orthographique désactivée.");
+            }, settings.spellcheck !== false)}
+            <label className="writer-tool-row flex items-center gap-2 px-2 text-xs"><Languages className="h-4 w-4" /><span>Langue du correcteur</span><select aria-label="Langue du correcteur dans Outils" className="ml-auto h-8 max-w-[132px] rounded border border-input bg-background px-1" value={settings.spellcheckLanguage || "fr-FR"} onChange={event => {
+              const language = event.target.value;
+              editor.view.dom.setAttribute("lang", language);
+              setSettings(current => ({ ...current, spellcheckLanguage: language }));
+              toast.success(`Langue définie : ${language}`);
+            }}><option value="fr-FR">Français</option><option value="en-US">English</option><option value="sw">Kiswahili</option><option value="ln">Lingála</option><option value="pt-PT">Português</option><option value="es-ES">Español</option></select></label>
+            {btn(<MessageSquare className="w-4 h-4" />, settings.showComments === false ? "Afficher les commentaires" : "Masquer les commentaires", () => setSettings(current => ({ ...current, showComments: current.showComments === false })), settings.showComments !== false)}
+            {btn(<RefreshCw className="w-4 h-4" />, tracking ? "Arrêter le suivi des modifications" : "Suivre les modifications", () => {
+              setTracking(editor, !tracking);
+              force(value => value + 1);
+              toast.success(tracking ? "Suivi des modifications désactivé." : "Suivi des modifications activé.");
+            }, tracking)}
+            {btn(<CheckSquare className="w-4 h-4" />, "Accepter toutes les modifications", () => {
+              const count = acceptAll(editor);
+              force(value => value + 1);
+              toast.success(`${count} modification(s) acceptée(s).`);
+            })}
+            {btn(<Trash2 className="w-4 h-4" />, "Refuser toutes les modifications", () => {
+              if (!window.confirm("Refuser toutes les modifications suivies ? Les ajouts correspondants seront retirés.")) return;
+              const count = rejectAll(editor);
+              force(value => value + 1);
+              toast.success(`${count} modification(s) refusée(s).`);
+            })}
+            {fitPaper && btn(<Layout className="w-4 h-4" />, "Ajuster le papier à l'écran", fitPaper)}
+            {btn(<Maximize2 className="w-4 h-4" />, isFull ? "Quitter le plein écran" : "Plein écran", toggleFull, isFull)}
+          </div>
+        )}
+
         {/* 1. FICHIER */}
         {activeMenu === "Fichier" && (
           <div className="flex items-center gap-1.5">
@@ -377,15 +447,15 @@ export function EditorRibbon({
               {iconOnly(<Eraser />, () => editor.chain().focus().unsetAllMarks().run(), false, "Effacer la mise en forme")}
             </div>
             <div className="writer-tool-line">{([1,2,3] as const).map(level => { const HeadingIcon = level === 1 ? Heading1 : level === 2 ? Heading2 : Heading3; return <Button key={level} type="button" variant={editor.isActive("heading", { level }) ? "secondary" : "ghost"} size="sm" aria-label={`Titre ${level}`} title={`Titre ${level}`} className="h-8 gap-1 px-2 text-xs" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleHeading({ level }).run()}><HeadingIcon className="h-4 w-4" /><span className="hidden min-[420px]:inline">Titre {level}</span></Button>; })}<Button type="button" variant="ghost" size="sm" aria-label="Paragraphe normal" title="Paragraphe normal" className="h-8 gap-1 px-2 text-xs" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().setParagraph().run()}><Pilcrow className="h-4 w-4" /><span className="hidden min-[420px]:inline">Normal</span></Button></div>
-            <label className="writer-select-row"><Type /><span>Police</span><select aria-label="Police" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Times New Roman"} onChange={e => { setSettings(s => ({ ...s, fontFamily: e.target.value })); editor.chain().focus().setFontFamily(e.target.value).run(); }}>{["Times New Roman", "Arial", "Calibri", "Aptos", "Cambria", "Georgia", "Garamond", "Verdana", "Courier New"].map(f => <option key={f}>{f}</option>)}</select></label>
+            <label className="writer-select-row"><Type /><span>Police</span><select aria-label="Police" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e => { setSettings(s => ({ ...s, fontFamily: e.target.value })); editor.chain().focus().setFontFamily(e.target.value).run(); }}>{["Aptos", "Arial", "Calibri", "Times New Roman", "Cambria", "Georgia", "Garamond", "Verdana", "Courier New"].map(f => <option key={f}>{f}</option>)}</select></label>
             <div className="writer-select-row"><Type /><span>Taille de police</span>{iconOnly(<Minus />, () => stepSize(-1), false, "Diminuer la taille")}<input type="number" aria-label="Taille du texte" min="6" max="96" value={curSize()} onChange={e => { const v = Number(e.target.value); if (v < 6 || v > 96) return; setSettings(s => ({ ...s, fontSize: v + "pt" })); editor.chain().focus().setFontSize(v + "pt").run(); }} />{iconOnly(<Plus />, () => stepSize(1), false, "Augmenter la taille")}</div>
             <div className="writer-tool-line"><label className="writer-color-control" title="Couleur du texte"><Type /><input aria-label="Couleur du texte" type="color" onChange={e => editor.chain().focus().setColor(e.target.value).run()} /></label><select aria-label="Modifier la casse" value="" onChange={e => { if (!changeCase(editor, e.target.value as "upper"|"lower"|"sentence")) toast.info("Sélectionnez le texte à transformer"); }}><option value="">Aa</option><option value="upper">MAJUSCULES</option><option value="lower">minuscules</option><option value="sentence">Phrase</option></select></div>
           </>)}
           {group("Reproduire la mise en forme", <div className="writer-tool-line"><Button variant="ghost" size="sm" onMouseDown={e => e.preventDefault()} onClick={copyFormat}><Paintbrush />Copier le format</Button><Button variant="ghost" size="sm" disabled={!copiedFormat} onMouseDown={e => e.preventDefault()} onClick={pasteFormat}><ClipboardPaste />Coller le format</Button></div>)}
-          {group("Surlignage", <div className="writer-tool-line">{iconOnly(<Eraser />, () => editor.chain().focus().unsetHighlight().run(), false, "Sans surlignage")}<label className="writer-color-control"><Highlighter /><input type="color" aria-label="Surlignage" onChange={e => editor.chain().focus().setHighlight({ color: e.target.value }).run()} /></label></div>)}
+          {group("Surlignage", <div className="writer-tool-line">{iconOnly(<Eraser />, () => editor.chain().focus().unsetHighlight().run(), false, "Sans surlignage")}<label className="writer-color-control"><Highlighter /><input type="color" aria-label="Surlignage" value={highlightColor} onChange={e => { setHighlightColor(e.target.value); editor.chain().focus().setHighlight({ color: e.target.value }).run(); }} /></label></div>)}
           {group("Paragraphes", <>
             <div className="writer-tool-line">{[["left", AlignLeft, "Aligner à gauche"], ["center", AlignCenter, "Centrer"], ["right", AlignRight, "Aligner à droite"], ["justify", AlignJustify, "Justifier"]].map(([align, Icon, label]) => { const I = Icon as typeof AlignLeft; return <Button key={String(align)} size="icon" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} title={String(label)} onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().setTextAlign(String(align)).run(); ok ? toast.success(String(label) + ".") : toast.info("Sélectionnez un paragraphe."); }}><I /></Button>; })}{!editor.isActive("listItem") && <>{iconOnly(<Indent />, () => { const ok = changeIndent(editor, 1); ok ? toast.success("Retrait gauche augmenté.") : toast.info("Placez le curseur dans un paragraphe."); }, false, "Augmenter le retrait gauche")}{iconOnly(<Outdent />, () => { const ok = changeIndent(editor, -1); ok ? toast.success("Retrait gauche diminué.") : toast.info("Placez le curseur dans un paragraphe."); }, false, "Diminuer le retrait gauche")}</>}</div>
-            <label className="writer-select-row"><ArrowDownUp /><span>Interligne</span><select aria-label="Interligne" value={editor.getAttributes("paragraph")["paragraphLine"] || settings.lineSpacing || "1.5"} onChange={e => { setSettings(s => ({ ...s, lineSpacing: e.target.value })); const ok = setParagraphLayout(editor, { paragraphLine: e.target.value }); ok ? toast.success("Interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["1", "1.15", "1.5", "1.6", "2", "2.5", "3"].map(v => <option key={v} value={String(Number(v))}>{v}</option>)}{String(editor.getAttributes("paragraph")["paragraphLine"] || "").endsWith("pt") && <option value={String(editor.getAttributes("paragraph")["paragraphLine"])}>Personnalisé · {String(editor.getAttributes("paragraph")["paragraphLine"])}</option>}</select></label>
+            <label className="writer-select-row"><ArrowDownUp /><span>Interligne</span><select aria-label="Interligne" value={editor.getAttributes("paragraph")["paragraphLine"] || settings.lineSpacing || "1.15"} onChange={e => { setSettings(s => ({ ...s, lineSpacing: e.target.value })); const ok = setParagraphLayout(editor, { paragraphLine: e.target.value }); ok ? toast.success("Interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["1", "1.15", "1.5", "1.6", "2", "2.5", "3"].map(v => <option key={v} value={String(Number(v))}>{v}</option>)}{String(editor.getAttributes("paragraph")["paragraphLine"] || "").endsWith("pt") && <option value={String(editor.getAttributes("paragraph")["paragraphLine"])}>Personnalisé · {String(editor.getAttributes("paragraph")["paragraphLine"])}</option>}</select></label>
             <label className="writer-select-row"><ArrowDownUp /><span>Après</span><select aria-label="Espacement après le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphSpacing"] ?? "8pt")} onChange={e => { const ok = setParagraphLayout(editor, { paragraphSpacing: e.target.value }); ok ? toast.success("Espacement après appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
             <label className="writer-select-row"><ArrowDownUp /><span>Avant</span><select aria-label="Espacement avant le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphBefore"] ?? "0pt")} onChange={e => { const ok = setParagraphLayout(editor, { paragraphBefore: e.target.value }); ok ? toast.success("Espacement avant appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
             <label className="writer-select-row"><Indent /><span>Retrait gauche</span><select aria-label="Retrait gauche" value={String(Number(editor.getAttributes("paragraph")["indent"] || 0) * 1.25)} onChange={e => { const ok = setParagraphLayout(editor, { indent: Number(e.target.value) / 1.25 }); ok ? toast.success("Retrait gauche appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{[0,1.25,2.5,3.75,5,6.25,7.5,8.75,10].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
@@ -402,7 +472,7 @@ export function EditorRibbon({
         {activeMenu === "Insérer" && <div className="writer-insert-tools">
           <div className="writer-insert-shortcuts">{row(<ImageIcon />, "Image ou signature", () => fileInputRef.current?.click())}{row(<TableIcon />, "Tableau", askTable)}{row(<FileText />, "Note de bas de page", note)}{row(<BookOpen />, "Table des matières", handleInsertTOC)}</div>
           {group("Objets et ressources", <><label className="writer-select-row"><RectangleHorizontal /><span>Forme</span><select aria-label="Formes" value="" onChange={e => { if (e.target.value) { const name = e.target.value; const inserted = editor.chain().focus().setImage({ src: shapeSrc(name), alt: name }).run(); inserted ? toast.success(`Forme « ${name} » insérée.`) : toast.error("Impossible d’insérer cette forme ici."); } }}><option value="">Choisir…</option>{Object.keys(SHAPES).map(n => <option key={n}>{n}</option>)}</select></label>{row(<RectangleHorizontal />, "Zone de texte", () => { const added = editor.chain().focus().insertContent({ type: "paragraph", attrs: { textBox: true }, content: [] }).run(); if (added) toast.success("Zone de texte ajoutée."); else toast.error("Impossible d’ajouter la zone de texte ici."); })}<Button variant="ghost" className="writer-tool-row" disabled={scanning} onClick={() => scanInput.current?.click()}><ScanText /><span>{scanning ? "Lecture en cours…" : "Scanner un Texte"}</span></Button>{row(<FolderOpen />, "Ressources du document", attach)}</>)}
-          {group("Pages", <>{row(<FilePlus />, "Page vierge en portrait", () => { setSettings(s => ({ ...s, orientation: "Portrait" })); editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); })}{row(<FilePlus />, "Page vierge Paysage", () => { setSettings(s => ({ ...s, orientation: "Paysage" })); editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); })}{row(<WrapText />, "Saut de page", () => { const ok = editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); ok ? toast.success("Saut de page inséré.") : toast.error("Impossible d’insérer un saut de page ici."); })}<label className="writer-tool-row flex items-center gap-1 px-2 text-xs"><Hash className="h-4 w-4" /><span>Numéro de page</span><select aria-label="Position et format du numéro de page" className="ml-auto h-7 rounded border border-input bg-background px-1 text-xs" value={settings.pageNumbers ? `${settings.pageNumberAlign || "center"}-${settings.pageNumberFormat || "arabic"}` : "none"} onChange={e => { const v = e.target.value; if (v === "none") { setSettings(s => ({ ...s, pageNumbers: false })); return; } const [a, f] = v.split("-") as ["left" | "center" | "right", "arabic" | "roman"]; setSettings(s => ({ ...s, pageNumbers: true, pageNumberAlign: a, pageNumberFormat: f })); }}><option value="none">Aucun</option>{(["left", "center", "right"] as const).flatMap(a => (["arabic", "roman"] as const).map(f => <option key={`${a}-${f}`} value={`${a}-${f}`}>{a === "left" ? "Gauche" : a === "center" ? "Milieu" : "Droite"} · {f === "arabic" ? "1, 2, 3" : "i, ii, iii"}</option>))}</select></label>{row(<PanelTop />, "En-tête", () => editMargin("header"))}{row(<PanelTop />, "Pied de page", () => editMargin("footer"))}</>)}
+          {group("Pages", <>{row(<FilePlus />, "Page vierge · portrait global", () => { setSettings(s => ({ ...s, orientation: "Portrait" })); const ok = editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); ok ? toast.success("Portrait appliqué à tout le document ; page vierge insérée.") : toast.error("Impossible d’insérer la page."); })}{row(<FilePlus />, "Page vierge · paysage global", () => { setSettings(s => ({ ...s, orientation: "Paysage" })); const ok = editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); ok ? toast.success("Paysage appliqué à tout le document ; page vierge insérée.") : toast.error("Impossible d’insérer la page."); })}{row(<WrapText />, "Saut de page", () => { const ok = editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); ok ? toast.success("Saut de page inséré.") : toast.error("Impossible d’insérer un saut de page ici."); })}<label className="writer-tool-row flex items-center gap-1 px-2 text-xs"><Hash className="h-4 w-4" /><span>Numéro de page</span><select aria-label="Position et format du numéro de page" className="ml-auto h-7 rounded border border-input bg-background px-1 text-xs" value={settings.pageNumbers ? `${settings.pageNumberAlign || "center"}-${settings.pageNumberFormat || "arabic"}` : "none"} onChange={e => { const v = e.target.value; if (v === "none") { setSettings(s => ({ ...s, pageNumbers: false })); return; } const [a, f] = v.split("-") as ["left" | "center" | "right", "arabic" | "roman"]; setSettings(s => ({ ...s, pageNumbers: true, pageNumberAlign: a, pageNumberFormat: f })); }}><option value="none">Aucun</option>{(["left", "center", "right"] as const).flatMap(a => (["arabic", "roman"] as const).map(f => <option key={`${a}-${f}`} value={`${a}-${f}`}>{a === "left" ? "Gauche" : a === "center" ? "Milieu" : "Droite"} · {f === "arabic" ? "1, 2, 3" : "i, ii, iii"}</option>))}</select></label>{row(<PanelTop />, "En-tête", () => editMargin("header"))}{row(<PanelTop />, "Pied de page", () => editMargin("footer"))}</>)}
           {group("Notes et objets", <>{row(<FileText />, "Note de fin", () => { const text = window.prompt("Texte de la note de fin :"); if (!text) return; editor.chain().focus().insertContent([{ type: "text", text: "*", marks: [{ type: "superscript" }] }]).run(); editor.chain().focus("end").insertContent([{ type: "horizontalRule" }, { type: "paragraph", content: [{ type: "text", text: `* ${text}` }] }]).run(); })}{row(<Calendar />, "Date et heure", () => { const added = editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run(); if (added) toast.success("Date et heure insérées."); else toast.error("Insertion de la date impossible."); })}{row(<Link2 />, "Lien", handleInsertLink)}{row(<BookmarkIcon />, "Insérer un signet", addBookmark)}{row(<CaseSensitive />, "Lettrine", () => { const ok = setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }); ok ? toast.success(editor.getAttributes("paragraph")["dropCap"] ? "Lettrine activée." : "Lettrine retirée.") : toast.info("Placez le curseur dans un paragraphe."); })}{row(<PaperclipIcon />, "Insérer un objet à partir du fichier", () => objectInput.current?.click())}<label className="writer-select-row"><Type /><span>Symboles</span><select aria-label="Symboles" value="" onChange={e => { if (e.target.value) { const inserted = editor.chain().focus().insertContent(e.target.value).run(); inserted ? toast.success("Symbole inséré.") : toast.error("Impossible d’insérer ce symbole ici."); } }}><option value="">Ω</option>{SYMBOLS.map(c => <option key={c}>{c}</option>)}</select></label></>)}
 
         </div>}
@@ -436,7 +506,7 @@ export function EditorRibbon({
           <div className="flex flex-nowrap items-center gap-1">
             {fitPaper && btn(<Layout className="w-4 h-4" />, "Ajuster à l’écran", fitPaper)}
             <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Marges :</span>
-            <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "ghost"} aria-label="Marges normales 2,5 cm" title="Marges normales · 2,5 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>2,5 cm</span></Button>
+            <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "ghost"} aria-label="Marges normales 2,54 cm" title="Marges normales · 2,54 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>2,54 cm</span></Button>
             <Button type="button" size="sm" variant={settings.margin === "Étroites" ? "secondary" : "ghost"} aria-label="Marges étroites 1,27 cm" title="Marges étroites · 1,27 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Étroites" }))}><PanelTop className="h-4 w-4" /><span>1,27 cm</span></Button>
 
             <div className="h-5 w-[1px] bg-border mx-1" />
@@ -517,7 +587,7 @@ export function EditorRibbon({
             {btn(<Eye className="w-4 h-4" />, "Afficher les révisions", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
             {btn(<Type className="w-4 h-4" />, "Afficher les marques", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
             {btn(<CheckSquare className="w-4 h-4" />, "Tout accepter", () => { const n = acceptAll(editor); toast.success(`${n} ajout(s) accepté(s)`); })}
-            {btn(<Trash2 className="w-4 h-4 text-destructive" />, "Tout refuser", () => { const n = rejectAll(editor); toast.success(`${n} ajout(s) retiré(s)`); })}
+            {btn(<Trash2 className="w-4 h-4 text-destructive" />, "Tout refuser", () => { if (!window.confirm("Refuser toutes les modifications suivies et retirer leurs ajouts ?")) return; const n = rejectAll(editor); force(x => x + 1); toast.success(`${n} ajout(s) retiré(s)`); })}
             {btn(<Signature className="w-4 h-4" />, "Modifier le nom d'utilisateur", () => { const v = window.prompt("Nom affiché dans vos commentaires :", localStorage.getItem("bersa_review_author") || ""); if (v === null) return; localStorage.setItem("bersa_review_author", v.trim()); toast.success(v.trim() ? `Nom enregistré : ${v.trim()}` : "Nom retiré"); })}
           </div>
         )}

@@ -112,7 +112,7 @@ describe("export DOCX BERSA", () => {
     const archive = await JSZip.loadAsync(buildDocxBytes(table));
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('<w:gridSpan w:val="2"/>');
-    expect(xml).toContain('<w:tblW w:w="9069" w:type="dxa"/>');
+    expect(xml).toContain('<w:tblW w:w="9024" w:type="dxa"/>');
     expect(xml).toContain("Titre fusionné");
   });
 

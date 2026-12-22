@@ -61,8 +61,10 @@ import { ArrowUp, Share2,
   Home,
   Undo2,
   Redo2,
+  Wrench,
 } from "lucide-react";
 import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
+import type { ImportedWordPageLayout } from "@/lib/docx-page-layout";
 import { uploadCommunity } from "@/lib/community";
 import { AutoPages } from "@/lib/editor-pagination";
 import { AppShell, AppShellMenuButton } from "@/components/AppShell";
@@ -97,13 +99,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const nav = useNavigate();
   const { quota, setQuota } = useDailyQuota();
   const [action, setAction] = useState("generate");
+  const [translateLanguage, setTranslateLanguage] = useState("anglais");
   const [tab, setTab] = useState(embedded ? "Mise en forme" : "Assistant");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const openFileInput = useRef<HTMLInputElement>(null);
-  const [settings, setSettings] = useState<PageSettings>({ margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false, watermark: "", lineNumbers: false, viewMode: "page", headerText: "", footerText: "", lineSpacing: "1.15" });
+  const [settings, setSettings] = useState<PageSettings>({ margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false, watermark: "", lineNumbers: false, viewMode: "page", headerText: "", footerText: "", headerDistance: "1.25cm", footerDistance: "1.25cm", headerAlign: "center", footerAlign: "center", lineSpacing: "1.15", fontFamily: "Aptos", fontSize: "11pt", pageColor: "#ffffff", pageNumbers: false, pageNumberAlign: "center", pageNumberFormat: "arabic", differentFirstPage: false, spellcheck: true, spellcheckLanguage: "fr-FR", showComments: true, showRevisions: true, showMarks: false, eyeCare: false, nightMode: false, columns: 1, pageBorder: false });
   const deskRef = useRef<HTMLDivElement | null>(null);
   const [deskEl, setDeskEl] = useState<HTMLDivElement | null>(null);
   const [fitText, setFitText] = useState(true);
@@ -352,6 +355,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         if (file) {
           const result = await importDocumentFile(file);
           if (cancelled) return;
+          // Un DOCX importé reprend ses paramètres de section Word au lieu
+          // d’hériter silencieusement du format A4 du dernier document BERSA.
+          if (result.pageLayout) {
+            const importedLayout: Partial<ImportedWordPageLayout> = result.pageLayout;
+            setSettings(current => ({ ...current, ...importedLayout }));
+          }
           const { data } = await supabase.auth.getUser();
           let savedHtml = result.html;
           if (data.user && /\.pdf$/i.test(file.name)) {
@@ -651,7 +660,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     try {
       toast.info("Création du PDF…");
       const { buildPdf } = await import("@/lib/pdf-export");
-      const blob = await buildPdf(editor.getHTML(), { marginPx: settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 94, lineSpacing: Number(settings.lineSpacing) || 1.6, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, differentFirstPage: settings.differentFirstPage, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, landscape: settings.orientation === "Paysage", format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
+      const blob = await buildPdf(editor.getHTML(), { marginPx: settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 96, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, differentFirstPage: settings.differentFirstPage, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, landscape: settings.orientation === "Paysage", format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
       const name = withDocumentExtension(docFileName, "pdf");
       const result = await saveDeviceFile(blob, name);
       if (result !== "cancelled") toast.success(result === "saved" ? "PDF enregistré." : result === "shared" ? "PDF transmis à votre appareil." : "PDF téléchargé.");
@@ -729,17 +738,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const prepareDocument = async () => {
     if (!editor) return null;
     const name = withDocumentExtension(docFileName, exportFormat).replace(/\.(?:docx|pdf|txt)$/i, "");
-    const marginPx = settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 94;
+    const marginPx = settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 96;
     let blob: Blob;
     if (exportFormat === "docx") {
       const { buildDocx } = await import("@/lib/docx-export");
-      blob = await buildDocx(editor.getJSON(), { marginCm: marginPx / 37.8, lineSpacing: Number(settings.lineSpacing) || 1.6,
+      blob = await buildDocx(editor.getJSON(), { marginCm: marginPx / 37.8, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
         landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance,
         pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage,
         pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
     } else if (exportFormat === "pdf") {
       const { buildPdf } = await import("@/lib/pdf-export");
-      blob = await buildPdf(editor.getHTML(), { marginPx, lineSpacing: Number(settings.lineSpacing) || 1.6,
+      blob = await buildPdf(editor.getHTML(), { marginPx, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
         landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText,
         pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage,
         firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText,
@@ -1090,7 +1099,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!editor) return;
       try {
         const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
+        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.54, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
         const result = await saveDeviceFile(blob, withDocumentExtension(docFileName, "docx"));
         if (result !== "cancelled") toast.success("Document Word téléchargé.");
       } catch { toast.error("Export Word impossible. Le document reste ouvert."); }
@@ -1131,7 +1140,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!editor) return;
       try {
         const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
+        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.54, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
         const file = new File([blob], withDocumentExtension(docFileName, "docx"), { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
         if (navigator.canShare?.({ files: [file] })) {
           await navigator.share({ title: docFileName, files: [file] });
@@ -1295,11 +1304,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         <div
           ref={el => { deskRef.current = el; setDeskEl(el); }}
           style={{ 
-            ["--writer-line" as string]: settings.lineSpacing || "1.15", 
-            ["--writer-margin-scale" as string]: settings.margin === "Étroites" ? "0.5" : settings.margin === "Larges" ? "1.4" : "1", 
+            ["--writer-line" as string]: settings.lineSpacing || "1.15",
+            ["--writer-font-family" as string]: settings.fontFamily || "Aptos",
+            ["--writer-font-size" as string]: settings.fontSize || "11pt",
+            ["--writer-margin-scale" as string]: settings.margin === "Étroites" ? "0.5" : settings.margin === "Larges" ? "1.378" : "1", 
             ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-page-width" as string]: `${paperSize.width}px`,
-            ["--writer-page-height" as string]: `${paperSize.height}px`, 
+            ["--writer-page-height" as string]: `${paperSize.height}px`,
+            ["--writer-page-ratio" as string]: `${paperSize.width} / ${paperSize.height}`, 
             ["--writer-header-distance" as string]: settings.headerDistance || "1.25cm",
             ["--writer-footer-distance" as string]: settings.footerDistance || "1.25cm", 
             ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale))
@@ -1344,6 +1356,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         
         </div>
 
+        <div className="no-print writer-document-count" data-revision={documentRevision} aria-live="polite">
+          Texte intégral : {editor?.getText().length ?? 0}
+        </div>
+
           <div className={`no-print writer-bottom-dock ${embedded ? "embedded" : ""}`} style={!embedded ? { bottom: keyboardOffset > 0 ? `${keyboardOffset}px` : "0px" } : undefined}>
             <div className="writer-bottom-dock-bar" role="group" aria-label="Fenêtres principales de Writer">
               <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "improve" ? null : "improve")} className={"writer-dock-tile writer-dock-ai" + (dockPanel === "improve" ? " active" : "")} aria-expanded={dockPanel === "improve"} aria-label="Améliorer" title="Améliorer">
@@ -1358,8 +1374,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 <Plus className="writer-dock-tile-icon" aria-hidden="true" />
                 <span>Insérer</span>
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "tools" ? null : "tools")} className={"writer-dock-tile writer-dock-tools" + (dockPanel === "tools" ? " active" : "")} aria-expanded={dockPanel === "tools"} aria-label="Outils" title="Outils">
-                <img src="/outils-icon.png" alt="" aria-hidden="true" className="writer-dock-tile-icon writer-dock-tools-icon object-contain" />
+              <Button type="button" variant="ghost" size="sm" onClick={() => { setTab("Outils"); setDockPanel(v => v === "tools" ? null : "tools"); }} className={"writer-dock-tile writer-dock-tools" + (dockPanel === "tools" ? " active" : "")} aria-expanded={dockPanel === "tools"} aria-label="Outils" title="Outils">
+                <Wrench className="writer-dock-tile-icon" aria-hidden="true" />
                 <span>Outils</span>
               </Button>
             </div>
@@ -1367,13 +1383,18 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             {dockPanel === "improve" && (
               <div className="writer-dock-quick-panel" role="group" aria-label="Outils d'amélioration">
                 <div className="writer-dock-panel-heading"><Sparkles className="h-4 w-4" /><span>Améliorer le texte</span></div>
+                <p className="px-1 text-[11px] leading-snug text-muted-foreground">Sélectionnez un passage ou écrivez une consigne. Sans sélection, l’action s’applique au document entier.</p>
                 <div className="writer-dock-action-grid">
                   {assistantActions.map(([id, label]) => (
-                    <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording} onClick={() => { setAction(id); void run(id); }} className={`writer-ai-action writer-dock-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
+                    <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording || (!promptInput.trim() && !editor?.getText().trim())} onClick={() => { setAction(id); if (id !== "translate") void run(id); }} className={`writer-ai-action writer-dock-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
                       {assistantActionIcon(id)}<span>{label}</span>
                     </button>
                   ))}
                 </div>
+                {action === "translate" && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2">
+                  <label className="flex min-w-0 flex-1 items-center gap-2 text-xs"><Languages className="h-4 w-4 shrink-0" /><span>Traduire vers</span><select aria-label="Langue cible de traduction" className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2" disabled={busy} value={translateLanguage} onChange={event => setTranslateLanguage(event.target.value)}><option value="anglais">Anglais</option><option value="français">Français</option><option value="lingala">Lingála</option><option value="swahili">Swahili</option><option value="espagnol">Espagnol</option><option value="portugais">Portugais</option><option value="allemand">Allemand</option><option value="arabe">Arabe</option></select></label>
+                  <Button type="button" size="sm" className="h-9 shrink-0" disabled={busy || !editor?.getText().trim()} onClick={() => { if (!editor) return; const selection = editor.state.selection; const source = selection.empty ? editor.getText().trim() : editor.state.doc.textBetween(selection.from, selection.to, "\n").trim(); if (!source) { toast.info("Écrivez ou sélectionnez le texte à traduire."); return; } void run("translate", false, `Traduis fidèlement en ${translateLanguage} le texte suivant, sans commentaire, en conservant les paragraphes :\n\n${source}`); }}><Languages className="mr-1 h-4 w-4" />Traduire</Button>
+                </div>}
               </div>
             )}
 

@@ -1,7 +1,22 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { pageGeometry } from "./writer-layout";
+import { pageGeometry, WRITER_PAGE_GAP } from "./writer-layout";
+
+/** Hauteur réellement disponible après les marges haut/bas et les notes réservées. */
+export function usablePageContentHeight(pageHeight: number, topPadding: number, bottomPadding: number, noteReserve = 0) {
+  const page = Number.isFinite(pageHeight) ? Math.max(0, pageHeight) : 0;
+  const top = Number.isFinite(topPadding) ? Math.max(0, topPadding) : 0;
+  const bottom = Number.isFinite(bottomPadding) ? Math.max(0, bottomPadding) : 0;
+  const notes = Number.isFinite(noteReserve) ? Math.max(0, noteReserve) : 0;
+  return Math.max(1, page - top - bottom - notes);
+}
+
+/** Hauteur à ajouter après le texte pour que la prochaine zone de saisie commence exactement sur la feuille suivante. */
+export function pageBreakGapHeight(rest: number, topPadding: number, bottomPadding: number, noteReserve = 0, separator = WRITER_PAGE_GAP) {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  return safe(rest) + safe(topPadding) + safe(bottomPadding) + safe(noteReserve) + safe(separator);
+}
 
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
@@ -43,10 +58,11 @@ export const AutoPages = Extension.create({
                 ? document.createElement("tr")
                 : document.createElement(inline ? "span" : "div");
               el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : "auto-page-gap";
-              const gapHeight = rest + padding * 2 + 16;
+              const gapHeight = pageBreakGapHeight(rest, topPadding, bottomPadding, noteReserve);
               el.style.height = `${gapHeight}px`;
               el.style.setProperty("--writer-gap-height", `${gapHeight}px`);
               el.style.setProperty("--gap-rest", `${rest}px`);
+              el.style.setProperty("--gap-bottom-padding", `${bottomPadding + noteReserve}px`);
               if (tableColumns && el instanceof HTMLTableRowElement) {
                 const cell = el.insertCell();
                 cell.colSpan = tableColumns;
@@ -63,7 +79,9 @@ export const AutoPages = Extension.create({
             },
             { side: -1, key: `page-break-${pos}-${Math.round(rest)}` }
           );
-          let padding = 40;
+          let topPadding = 40;
+          let bottomPadding = 40;
+          let noteReserve = 0;
 
           const measure = () => {
             if (running || view.isDestroyed) return;
@@ -75,38 +93,38 @@ export const AutoPages = Extension.create({
             const scrollTop = desk?.scrollTop ?? 0;
             // Mesure sur la mise en page sans séparateurs, pour que les hauteurs restent exactes
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
-            const style = getComputedStyle(dom);
-            padding = parseFloat(style.paddingTop) || 40;
+            // Lire les marges sur la feuille elle-même, jamais sur le conteneur ProseMirror.
+            // Toutes les coupures suivantes réutilisent ainsi le même gabarit physique.
+            const pageElement = dom.closest<HTMLElement>(".writer-page-node") ?? dom.querySelector<HTMLElement>(".writer-page-node");
+            const style = getComputedStyle(pageElement || dom);
+            topPadding = Number.isFinite(parseFloat(style.paddingTop)) ? Math.max(0, parseFloat(style.paddingTop)) : 40;
+            bottomPadding = Number.isFinite(parseFloat(style.paddingBottom)) ? Math.max(0, parseFloat(style.paddingBottom)) : topPadding;
             const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
-            const width = dom.clientWidth || 794;
+            // La largeur physique de la feuille est la référence ; le conteneur ProseMirror
+            // peut être plus large sur mobile ou après un zoom. offsetWidth reste non zoomé.
+            const width = pageElement?.offsetWidth || dom.clientWidth || 794;
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
             const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
-            const usable = Math.max(120, pageHeight - padding * 2 - (Number(dom.dataset["noteReserve"]) || 0));
+            noteReserve = Math.max(0, Number(dom.dataset["noteReserve"]) || 0);
+            const usable = usablePageContentHeight(pageHeight, topPadding, bottomPadding, noteReserve);
 
             const decos: Decoration[] = [];
             let used = 0;
             let number = 1;
 
             let pageIndex = 0;
-            let previousPageEndedWithBreak = false;
             view.state.doc.forEach((page, pagePos) => {
               if (page.type.name !== "writerPage") return;
               if (pageIndex > 0) {
+                // Chaque writerPage est déjà une feuille physique avec sa propre
+                // hauteur minimale et ses marges. Ajouter ici un auto-page-gap
+                // au début de la feuille suivante double l'espace blanc en haut
+                // de cette page (et décale son texte). Les séparateurs automatiques
+                // restent réservés aux coupures à l'intérieur d'une même feuille.
                 number++;
-                // Une frontière de feuille doit produire un véritable espace papier.
-                // Si un saut manuel termine déjà la feuille précédente, il suffit.
-                if (!previousPageEndedWithBreak) {
-                  decos.push(gapWidget(
-                    pagePos + 1,
-                    Math.max(0, pageHeight - padding * 2 - used),
-                    number,
-                    false,
-                  ));
-                }
                 used = 0;
               }
-              previousPageEndedWithBreak = false;
               pageIndex++;
               page.forEach((node, offset) => {
               const pos = pagePos + 1 + offset;
@@ -114,11 +132,11 @@ export const AutoPages = Extension.create({
               if (!(element instanceof HTMLElement)) return;
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
-              if (node.type.name !== "pageBreak") previousPageEndedWithBreak = false;
               if (node.type.name === "pageBreak") {
-                previousPageEndedWithBreak = true;
-                const rest = Math.max(0, pageHeight - padding * 2 - used);
-                element.style.height = `${rest + padding * 2 + 16}px`;
+                const rest = Math.max(0, usable - used);
+                const gapHeight = pageBreakGapHeight(rest, topPadding, bottomPadding, noteReserve);
+                element.style.height = `${gapHeight}px`;
+                element.style.setProperty("--writer-gap-height", `${gapHeight}px`);
                 element.style.setProperty("--gap-rest", `${rest}px`);
                 element.classList.add("writer-explicit-gap");
                 used = 0;
@@ -153,7 +171,7 @@ export const AutoPages = Extension.create({
                   rowLayout.breaks.forEach(point => {
                     number++;
                     const row = rowEntries[point.index];
-                    if (row) decos.push(gapWidget(row.pos, Math.max(0, pageHeight - padding * 2 - point.usedBefore), number, false, columns));
+                    if (row) decos.push(gapWidget(row.pos, Math.max(0, usable - point.usedBefore), number, false, columns));
                   });
                   used = rowLayout.used;
                   return;
@@ -175,7 +193,7 @@ export const AutoPages = Extension.create({
                     const placed = Math.max(0, lineTop - consumed);
                     if (placed > 0 || consumed > 0) {
                       number++;
-                      decos.push(gapWidget(hit.pos, Math.max(0, pageHeight - padding * 2 - used - placed), number, true));
+                      decos.push(gapWidget(hit.pos, Math.max(0, usable - used - placed), number, true));
                       consumed += placed;
                       used = 0;
                       if (placed === 0) consumed += lineHeight;
@@ -185,7 +203,7 @@ export const AutoPages = Extension.create({
                 }
                 if (used > 0 && consumed === 0) {
                   number++;
-                  decos.push(gapWidget(pos, Math.max(0, pageHeight - padding * 2 - used), number, false));
+                  decos.push(gapWidget(pos, Math.max(0, usable - used), number, false));
                   used = 0;
                   continue;
                 }

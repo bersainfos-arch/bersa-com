@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
-import { pageGeometry, formatPageNumber } from "@/lib/writer-layout";
+import { pageGeometry, formatPageNumber, WRITER_PAGE_GAP } from "@/lib/writer-layout";
 import { writerPageSize } from "@/lib/writer-viewport";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
@@ -52,7 +52,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       top += parent.offsetTop;
       parent = parent.offsetParent as HTMLElement | null;
     }
-    return Math.min(layout.pages - 1, Math.max(0, Math.floor(top / (layout.height + 16))));
+    return Math.min(layout.pages - 1, Math.max(0, Math.floor(top / (layout.height + WRITER_PAGE_GAP))));
   };
   
   useEffect(() => {
@@ -81,8 +81,30 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     root.querySelectorAll<HTMLTextAreaElement>("textarea").forEach(autoGrow);
   }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, footnotes]);
 
+  useEffect(() => {
+    const root = host.current;
+    const workspace = root?.closest(".bersa-writer-workspace") as HTMLElement | null;
+    if (!root || !workspace) return;
+    const updateReservedAreas = () => {
+      const heightOf = (selector: string) => {
+        const fields = Array.from(root.querySelectorAll<HTMLElement>(selector));
+        return Math.max(0, ...fields.map(field => Math.max(field.scrollHeight, field.offsetHeight)));
+      };
+      workspace.style.setProperty("--writer-header-height", `${heightOf(".writer-internal-header")}px`);
+      workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-internal-bottom")}px`);
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateReservedAreas) : null;
+    root.querySelectorAll(".writer-internal-header, .writer-internal-bottom").forEach(field => observer?.observe(field));
+    updateReservedAreas();
+    return () => {
+      observer?.disconnect();
+      workspace.style.removeProperty("--writer-header-height");
+      workspace.style.removeProperty("--writer-footer-height");
+    };
+  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, layout.pages, footnotes]);
+
   const align = settings.pageNumberAlign || "center";
-  const pageSpacing = 16; // Espace régulier et net entre les pages A4
+  const pageSpacing = WRITER_PAGE_GAP; // Même mesure que la pagination et les coupures
 
   return <div ref={host} className="writer-paper-host">
     {children}

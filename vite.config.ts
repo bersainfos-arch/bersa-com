@@ -20,6 +20,8 @@ export default defineConfig({
   nitro: {
     cloudflare: {
       deployConfig: true,
+      // Le nom du Worker est normalisé dans la configuration Nitro générée
+      // par le preflight post-build, car l'adaptateur ne type pas d'option wrangler.
     },
   },
   tanstackStart: {

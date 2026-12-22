@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Editor as CoreEditor, Node as TiptapNode, type Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterPageNode } from "@/lib/writer-page-node";
+import { pageBreakGapHeight, usablePageContentHeight } from "@/lib/editor-pagination";
 import { measureEditorPaginationFragments } from "@/lib/writer-dom-pagination";
 import { createEditorPaginationSnapshot } from "@/lib/writer-pagination-runtime";
 import { writerPageGeometry } from "@/lib/writer-viewport";
@@ -31,6 +32,39 @@ const fakeEditor = (root: HTMLElement) => ({
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("réserves physiques du papier Writer", () => {
+  it("additionne séparément les marges supérieure et inférieure", () => {
+    expect(usablePageContentHeight(1123, 120, 150, 40)).toBe(813);
+  });
+
+  it("réserve les notes avant de calculer la place du texte", () => {
+    expect(usablePageContentHeight(1123, 96, 96, 180)).toBe(751);
+  });
+
+  it("conserve exactement la hauteur physique de la feuille suivante malgré les notes réservées", () => {
+    const pageHeight = 1123;
+    const top = 96, bottom = 96, notes = 180;
+    const usable = usablePageContentHeight(pageHeight, top, bottom, notes);
+    const gap = pageBreakGapHeight(0, top, bottom, notes);
+    expect(usable + gap).toBe(pageHeight + 6);
+  });
+
+  it("place toujours la séparation après la hauteur physique complète, quelle que soit la position de coupure", () => {
+    const pageHeight = 1123;
+    const top = 96, bottom = 96, notes = 24;
+    const usable = usablePageContentHeight(pageHeight, top, bottom, notes);
+    for (const used of [0, 1, 120, 360, usable - 1, usable]) {
+      const rest = usable - used;
+      expect(used + pageBreakGapHeight(rest, top, bottom, notes)).toBe(pageHeight + 6);
+    }
+  });
+
+  it("neutralise les mesures invalides sans produire de hauteur négative", () => {
+    expect(usablePageContentHeight(Number.NaN, -10, Number.POSITIVE_INFINITY, -5)).toBe(1);
+    expect(usablePageContentHeight(500, 300, 250, 100)).toBe(1);
+  });
 });
 
 describe("mesure DOM expérimentale de BERSA Writer", () => {

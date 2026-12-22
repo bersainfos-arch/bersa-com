@@ -581,7 +581,7 @@
     max-width: 100%;
     min-height: 780px;
     height: auto !important;
-    aspect-ratio: auto !important;
+    aspect-ratio: var(--writer-page-ratio, 210 / 297) !important;
   }
 }
 @media print {
@@ -730,7 +730,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap {
   display: block !important;
   position: relative !important;
-  height: calc(var(--pad-y) * 2 + 16px) !important;
+  height: var(--writer-gap-height, calc(var(--pad-y) * 2 + 6px)) !important;
   margin: 0 calc(var(--pad-x) * -1) !important;
   width: calc(100% + var(--pad-x) * 2) !important;
   max-width: none !important;
@@ -741,7 +741,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after {
   content: "" !important; display: block !important;
   position: absolute !important; left: -1px !important; right: -1px !important;
-  top: var(--pad-y) !important; height: 16px !important; bottom: auto !important;
+  top: var(--pad-y) !important; height: 6px !important; bottom: auto !important;
   background: var(--editor-desk, #e2e8f0) !important; background-image: none !important;
   box-shadow: inset 0 3px 4px -3px rgba(15,23,42,.25), inset 0 -3px 4px -3px rgba(15,23,42,.25);
 }
@@ -1947,8 +1947,45 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-dock-tile-icon { width: 24px; height: 24px; }
   .home-editor .writer-dock-ai-icon, .home-editor .writer-dock-tools-icon { width: 26px; height: 26px; }
   .home-editor .writer-dock-tile > span { font-size: 9.5px; }
-  .home-editor .writer-dock-action-grid { gap: 4px; }
+ 
+ .home-editor .writer-dock-action-grid { gap: 4px; }
 }
+
+/* Onglet Outils : grille compacte, lisible au doigt et adaptée aux petits écrans. */
+.home-editor .writer-tools-find-row { width: 100%; min-width: 0; }
+.home-editor .writer-tools-find-row input { min-width: 0; }
+
+.home-editor .writer-tools-command-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  overflow-x: hidden;
+}
+.home-editor .writer-tools-command-grid > button,
+.home-editor .writer-tools-command-grid > .writer-tool-row {
+  min-height: 38px;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+.home-editor .writer-tools-command-grid .writer-tool-row {
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--background));
+}
+@media (max-width: 420px) {
+  .home-editor .writer-tools-command-grid { gap: 5px; padding: 6px; }
+  .home-editor .writer-tools-command-grid > button,
+  .home-editor .writer-tools-command-grid > .writer-tool-row {
+    min-height: 40px;
+    font-size: 11px;
+  }
+  .home-editor .writer-tools-command-grid > .writer-tool-row { width: 100%; }
+}
+
 
 
 /* BERSA Writer — séparation pleine largeur entre deux feuilles.
@@ -2279,7 +2316,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-width: var(--writer-page-width, 794px) !important;
   max-width: none !important;
   min-height: var(--writer-page-height, 1123px) !important;
-  margin: 0 0 16px !important;
+  margin: 0 0 6px !important;
   background: var(--writer-page-color, #fff) !important;
   background-image: none !important;
   color: var(--paper-ink, #111827) !important;
@@ -2403,7 +2440,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-width: var(--writer-page-width, 794px) !important;
   max-width: none !important;
   min-height: var(--writer-page-height, 1123px) !important;
-  margin: 0 0 16px !important;
+  margin: 0 0 6px !important;
   padding: calc(94px * var(--writer-margin-scale, 1)) !important;
   background: var(--writer-page-color, #fff) !important;
   color: var(--paper-ink, #111827) !important;
@@ -2411,6 +2448,32 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-radius: 0 !important;
   box-shadow: var(--shadow-paper, 0 2px 8px rgba(15, 23, 42, .14)) !important;
   overflow-wrap: break-word !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer {
+  position: absolute !important;
+  inset-block-start: 0 !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  overflow: visible !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer :is(textarea, a, button, input) {
+  pointer-events: auto !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-watermark {
+  pointer-events: none !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content {
   display: block !important;
@@ -2437,3 +2500,318 @@ img, video, canvas, iframe, table { max-width: 100%; }
     page-break-after: auto;
   }
 }
+
+
+/* Compteur de texte intégral, placé au-dessus du dock mobile comme dans WPS Writer. */
+.home-editor .writer-document-count {
+  width: min(100%, 794px);
+  margin: 4px auto 8px;
+  padding: 4px 8px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.home-editor .writer-document-count::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: #2563eb;
+  vertical-align: -2px;
+}
+.home-editor-embedded .writer-document-count { display: none; }
+
+/* BERSA Writer — feuille uniforme et séparation WPS sans modifier l'arbre ProseMirror.
+   La racine reste en flux normal : AutoPages conserve la maîtrise des coupures internes. */
+.home-editor .bersa-writer-workspace .writer-editor-content {
+  display: block !important;
+  background: transparent !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
+  min-height: var(--writer-page-height, 1123px) !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  margin: 0 0 6px !important;
+  background: var(--writer-page-color, #ffffff) !important;
+  background-color: var(--writer-page-color, #ffffff) !important;
+  background-image: none !important;
+  color: var(--paper-ink, #111827) !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.14) !important;
+  overflow-wrap: break-word !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  background: transparent !important;
+  color: inherit !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins {
+  background: transparent !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+
+/* BERSA Writer — finition propre des feuilles.
+   Le séparateur est peint DANS la hauteur réservée par AutoPages (6 px en bas
+   du vide restant). Aucun pseudo-élément ne doit dépasser ou recouvrir le papier. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  background-color: var(--writer-page-color, #fff) !important;
+  background-image: none !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .12) !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap),
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap {
+  position: relative !important;
+  box-sizing: border-box !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(100% - 6px),
+    var(--editor-desk, #e6edf5) calc(100% - 6px),
+    var(--editor-desk, #e6edf5) 100%
+  ) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap)::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap)::after,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap::after {
+  content: none !important;
+  display: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-page-node-content {
+  background: transparent !important;
+  background-image: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+  .auto-page-gap:not(.auto-table-page-gap),
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+  .writer-explicit-gap {
+    background: transparent !important;
+    background-image: none !important;
+  }
+}
+
+
+/* BERSA Writer — géométrie papier consolidée.
+   Les repères de marge sont des guides de saisie, jamais un second cadre peint
+   sur la feuille. La seule bordure visible par défaut est le contour extérieur
+   du papier ; un cadre intérieur n'apparaît que si l'option Cadre de page est active. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  box-sizing: border-box !important;
+  background-color: var(--writer-page-color, #ffffff) !important;
+  background-image: none !important;
+  color: var(--paper-ink, #111827) !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
+  outline: 0 !important;
+}
+
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* Supprime le cadre fantôme et l'ombre de la couche superposée aux marges. */
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  box-sizing: border-box !important;
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins.has-page-border {
+  border: 2px solid var(--primary) !important;
+  box-shadow: none !important;
+}
+
+/* Réserve une zone de saisie d'en-tête et de pied à l'intérieur des marges.
+   Les distances configurées restent indépendantes du zoom et de la couleur du papier. */
+.home-editor .bersa-writer-workspace .writer-internal-header {
+  position: absolute !important;
+  top: var(--writer-header-distance, 1.25cm) !important;
+  left: 11.9% !important;
+  width: 76.2% !important;
+  min-height: 1.4em !important;
+  height: auto !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  z-index: 3 !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-bottom {
+  position: absolute !important;
+  bottom: var(--writer-footer-distance, 1.25cm) !important;
+  left: 11.9% !important;
+  right: 11.9% !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  z-index: 3 !important;
+}
+.home-editor .bersa-writer-workspace .writer-footer-row {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-header:focus,
+.home-editor .bersa-writer-workspace .writer-footer-row:focus-within {
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+
+/* Marges physiques Word/WPS : dimensions fixes en millimètres CSS, indépendantes du format de feuille. */
+.home-editor .bersa-writer-workspace { --writer-page-margin: calc(96px * var(--writer-margin-scale, 1)); }
+@media screen {
+  .home-editor .bersa-writer-workspace:not(.view-lecture) .writer-editor-content :is(.writer-page-node, .a4-page) {
+    --pad-x: var(--writer-page-margin, 96px);
+    --pad-y: var(--writer-page-margin, 96px);
+    padding: var(--pad-y) var(--pad-x) !important;
+    padding-top: max(var(--pad-y), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
+    padding-bottom: max(var(--pad-y), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
+  }
+}
+
+.home-editor .bersa-writer-workspace .writer-internal-header {
+  left: var(--writer-page-margin, 96px) !important;
+  width: calc(100% - var(--writer-page-margin, 96px) - var(--writer-page-margin, 96px)) !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-bottom {
+  left: var(--writer-page-margin, 96px) !important;
+  right: var(--writer-page-margin, 96px) !important;
+}
+
+
+/* Typographie de base commune au papier, à l'écran et aux exports Word/WPS. */
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  font-family: var(--writer-font-family, Aptos), Arial, sans-serif;
+  font-size: var(--writer-font-size, 11pt);
+  line-height: var(--writer-line, 1.15);
+  color: #111827;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(p, li, td, th) {
+  font-family: inherit;
+}
+
+.home-editor .bersa-writer-workspace .writer-page-node-content p { margin-block: 0 8pt; }
+
+.home-editor .bersa-writer-workspace .writer-paper-host :is(.writer-internal-header, .writer-footer-row textarea, .writer-page-number) {
+  font-family: var(--writer-font-family, Aptos), Arial, sans-serif;
+  font-size: 9pt;
+  line-height: 1.2;
+}
+/* Impression Word/WPS : mêmes marges physiques que l’écran, avec réservation réelle
+   des en-têtes, pieds et notes pour qu’aucun paragraphe ne soit écrasé. */
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    padding: calc(25.4mm * var(--writer-margin-scale, 1)) !important;
+    padding-top: max(calc(25.4mm * var(--writer-margin-scale, 1)), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
+    padding-bottom: max(calc(25.4mm * var(--writer-margin-scale, 1)), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
+  }
+}
+
+/* Règle de rendu unique du papier BERSA Writer.
+   Références de comportement : Microsoft Word Page Color (fond de page appliqué
+   à la page) et WPS Writer Page Background / Page Layout (fond de page distinct
+   des marges et de la disposition). Le papier est peint par writer-page-node ;
+   le contenu ne peint pas une seconde feuille ; seul le spacer porte la bande
+   de séparation calculée par AutoPages. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  box-sizing: border-box !important;
+  width: var(--writer-page-width, 794px) !important;
+  min-width: var(--writer-page-width, 794px) !important;
+  min-height: var(--writer-page-height, 1123px) !important;
+  height: auto !important;
+  background-color: var(--writer-page-color, #ffffff) !important;
+  background-image: none !important;
+  background-clip: border-box !important;
+  color: var(--paper-ink, #111827) !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: inherit !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap),
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap {
+  position: relative !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  height: var(--writer-gap-height, auto) !important;
+  min-height: var(--writer-gap-height, 0px) !important;
+  max-height: var(--writer-gap-height, none) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap)::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap)::after,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap::after {
+  content: none !important;
+  display: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap)::after,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: auto !important;
+  bottom: 0 !important;
+  height: 6px !important;
+  background: var(--editor-desk, #e6edf5) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
