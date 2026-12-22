@@ -96,3 +96,21 @@ describe("export Word réel", () => {
   });
 
 });
+
+
+it("n'exporte pas une page blanche après un saut manuel final", () => {
+  const bytes = buildDocxBytes({
+    type: "doc",
+    content: [{
+      type: "writerPage",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Dernière page utile" }] },
+        { type: "pageBreak" },
+        { type: "paragraph" },
+      ],
+    }],
+  });
+  const archiveText = new TextDecoder().decode(bytes);
+  expect(archiveText).not.toContain('<w:br w:type="page"/>');
+  expect(archiveText).toContain("Dernière page utile");
+});

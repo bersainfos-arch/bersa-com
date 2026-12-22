@@ -7,6 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
+import { hasWriterContentAfterPageBreak } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -441,4 +442,23 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(html).not.toContain("a4-page");
   });
 
+});
+
+
+describe("sauts de page Writer", () => {
+  it("ne compte pas un saut final suivi uniquement d'un paragraphe vide", () => {
+    const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
+    editor = new Editor({ element: document.createElement("div"), extensions: [StarterKit, PageBreak], content: "<p>Texte</p><div class='page-break'></div><p></p>" });
+    let afterPosition = 0;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "pageBreak") afterPosition = position + node.nodeSize; });
+    expect(hasWriterContentAfterPageBreak(editor.state.doc, afterPosition)).toBe(false);
+  });
+
+  it("conserve un saut lorsqu'un texte, une image ou un tableau le suit", () => {
+    const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
+    editor = new Editor({ element: document.createElement("div"), extensions: [StarterKit, PageBreak], content: "<p>Texte</p><div class='page-break'></div><p>Suite</p>" });
+    let afterPosition = 0;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "pageBreak") afterPosition = position + node.nodeSize; });
+    expect(hasWriterContentAfterPageBreak(editor.state.doc, afterPosition)).toBe(true);
+  });
 });

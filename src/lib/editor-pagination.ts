@@ -1,4 +1,5 @@
 import { Extension } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry } from "./writer-layout";
@@ -17,6 +18,24 @@ export function calculateTableRowBreaks(rowHeights: number[], usableHeight: numb
     used += height;
   });
   return { breaks, used };
+}
+
+/** Indique si un saut de page est suivi d'un contenu réellement imprimable. */
+export function hasWriterContentAfterPageBreak(doc: ProseMirrorNode, afterPosition: number): boolean {
+  const start = Math.max(0, Math.min(doc.content.size, Number.isFinite(afterPosition) ? afterPosition : 0));
+  let found = false;
+  doc.nodesBetween(start, doc.content.size, node => {
+    if (node.isText && Boolean(node.text?.trim())) {
+      found = true;
+      return false;
+    }
+    if (node.type.name === "table" || node.type.name === "image" || (node.isAtom && node.type.name !== "pageBreak")) {
+      found = true;
+      return false;
+    }
+    return !found;
+  });
+  return found;
 }
 
 export const AutoPages = Extension.create({
@@ -108,12 +127,18 @@ export const AutoPages = Extension.create({
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
               if (node.type.name === "pageBreak") {
-                const rest = Math.max(0, pageHeight - padding * 2 - used);
-                element.style.height = `${rest + padding * 2 + 16}px`;
-                element.style.setProperty("--gap-rest", `${rest}px`);
                 element.classList.add("writer-explicit-gap");
-                used = 0;
-                number++;
+                if (hasWriterContentAfterPageBreak(view.state.doc, pos + node.nodeSize)) {
+                  const rest = Math.max(0, pageHeight - padding * 2 - used);
+                  element.style.height = `${rest + padding * 2 + 16}px`;
+                  element.style.setProperty("--gap-rest", `${rest}px`);
+                  used = 0;
+                  number++;
+                } else {
+                  // Un saut final ne doit ni créer une feuille blanche ni gonfler le compteur.
+                  element.style.height = "0px";
+                  element.style.setProperty("--gap-rest", "0px");
+                }
                 return;
               }
 

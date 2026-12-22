@@ -200,7 +200,35 @@ export async function buildDocx(doc: JNode, opts: DocxOptions = {}): Promise<Blo
   return new Blob([buildDocxBytes(doc, opts, imgs) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
 }
 
+/** Supprime les sauts manuels qui ne sont suivis d'aucun contenu imprimable. */
+export function stripTrailingPageBreaks(doc: JNode): JNode {
+  const hasMeaningfulContent = (node: JNode): boolean => {
+    if (node.type === "pageBreak") return false;
+    if (node.type === "text") return Boolean(node.text?.trim());
+    if (node.type === "image" || node.type === "table" || node.type === "horizontalRule") return true;
+    return (node.content ?? []).some(hasMeaningfulContent);
+  };
+  const visit = (node: JNode, hasContentAfter: boolean): { node: JNode; hasContent: boolean } => {
+    const children = [...(node.content ?? [])];
+    let later = hasContentAfter;
+    for (let index = children.length - 1; index >= 0; index--) {
+      const child = children[index]!;
+      if (child.type === "pageBreak" && !later) {
+        children.splice(index, 1);
+        continue;
+      }
+      const cleaned = visit(child, later);
+      children[index] = cleaned.node;
+      if (cleaned.hasContent) later = true;
+    }
+    const cleanedNode = node.content ? { ...node, content: children } : { ...node };
+    return { node: cleanedNode, hasContent: hasMeaningfulContent(cleanedNode) };
+  };
+  return visit(doc, false).node;
+}
+
 export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] = []): Uint8Array {
+  doc = stripTrailingPageBreaks(doc);
   const sizes: Record<string, [number, number]> = { A4: [11906, 16838], A5: [8391, 11906], B5: [9978, 14173], Letter: [12240, 15840], A3: [16838, 23811], Legal: [12240, 20160] };
   const [baseWidth, baseHeight] = sizes[opts.format ?? "A4"] ?? sizes["A4"]!;
   const m = Math.round((opts.marginCm ?? 2.54) * 567);
