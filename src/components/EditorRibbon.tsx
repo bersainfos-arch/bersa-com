@@ -436,7 +436,7 @@ export function EditorRibbon({
           <div className="flex flex-nowrap items-center gap-1">
             {fitPaper && btn(<Layout className="w-4 h-4" />, "Ajuster à l’écran", fitPaper)}
             <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Marges :</span>
-            <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "ghost"} aria-label="Marges normales 2,5 cm" title="Marges normales · 2,5 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>2,5 cm</span></Button>
+            <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "ghost"} aria-label="Marges normales 2,54 cm" title="Marges normales · 2,54 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>2,54 cm</span></Button>
             <Button type="button" size="sm" variant={settings.margin === "Étroites" ? "secondary" : "ghost"} aria-label="Marges étroites 1,27 cm" title="Marges étroites · 1,27 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Étroites" }))}><PanelTop className="h-4 w-4" /><span>1,27 cm</span></Button>
 
             <div className="h-5 w-[1px] bg-border mx-1" />
