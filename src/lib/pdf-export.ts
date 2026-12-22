@@ -406,29 +406,19 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         }
       }
     }
-    for (const [i, page] of pages.entries()) {
-      if (i) pdf.addPage();
-      const url = await toPng(page.sheet, { pixelRatio: 2, backgroundColor: opts.pageColor || "#ffffff", width, height: pageH });
-      pdf.addImage(url, "PNG", 0, 0, wmm, hmm);
-      if (opts.watermark?.trim()) {
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(Math.min(52, Math.max(24, wmm * 0.18)));
-        pdf.setTextColor(175, 175, 175);
-        pdf.text(opts.watermark.trim(), wmm / 2, hmm / 2, { align: "center", angle: 315 });
-        pdf.setTextColor(0, 0, 0);
-      }
-      const pageInk = writerInkForColor(opts.pageColor || "#ffffff").replace("#", "");
+    const mmPerPx = 25.4 / 96;
+    const pageInk = writerInkForColor(opts.pageColor || "#ffffff").replace("#", "");
+    const drawPageMargins = (pageNumber: number, firstPage: boolean) => {
       pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
       pdf.setFontSize(9);
-      const firstPage = !!opts.differentFirstPage && i === 0;
-      const headerText = firstPage ? opts.firstHeaderText : opts.headerText;
-      const footerText = firstPage ? opts.firstFooterText : opts.footerText;
+      const headerText = firstPage && opts.differentFirstPage ? opts.firstHeaderText : opts.headerText;
+      const footerText = firstPage && opts.differentFirstPage ? opts.firstFooterText : opts.footerText;
       const headerAlign = opts.headerAlign || "center";
       const footerAlign = opts.footerAlign || "center";
       const headerX = headerAlign === "left" ? marginMm : headerAlign === "right" ? wmm - marginMm : wmm / 2;
       const footerX = footerAlign === "left" ? marginMm : footerAlign === "right" ? wmm - marginMm : wmm / 2;
-      const headerY = Math.max(5, distanceToPixels(opts.headerDistance) * 25.4 / 96);
-      const footerY = hmm - Math.max(5, distanceToPixels(opts.footerDistance) * 25.4 / 96);
+      const headerY = Math.max(5, distanceToPixels(opts.headerDistance) * mmPerPx);
+      const footerY = hmm - Math.max(5, distanceToPixels(opts.footerDistance) * mmPerPx);
       const headerTextLines = wrapMarginText(headerText);
       const footerTextLinesForPage = wrapMarginText(footerText);
       if (headerTextLines.length) pdf.text(headerTextLines, headerX, headerY, { align: headerAlign });
@@ -440,7 +430,60 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         const align = opts.pageNumberAlign || "center";
         const x = align === "left" ? marginMm : align === "right" ? wmm - marginMm : wmm / 2;
         const y = footerTextLinesForPage.length ? Math.max(5, footerY - footerTextLinesForPage.length * 4.5) : footerY;
-        pdf.text(formatPageNumber(i + 1, opts.pageNumberFormat), x, y, { align });
+        pdf.text(formatPageNumber(pageNumber, opts.pageNumberFormat), x, y, { align });
+      }
+    };
+    const drawWatermark = () => {
+      if (!opts.watermark?.trim()) return;
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(Math.min(52, Math.max(24, wmm * 0.18)));
+      pdf.setTextColor(175, 175, 175);
+      pdf.text(opts.watermark.trim(), wmm / 2, hmm / 2, { align: "center", angle: 315 });
+    };
+    const printableHeightMm = (pageH - reserves.top - reserves.bottom) * mmPerPx;
+    const firstFootnoteLines = Math.max(1, Math.floor((printableHeightMm * 0.35 - 4) / 4.2));
+    const continuationFootnoteLines = Math.max(1, Math.floor((printableHeightMm - 8) / 4.2));
+    let renderedPageNumber = 0;
+    for (const page of pages) {
+      if (renderedPageNumber) pdf.addPage();
+      renderedPageNumber++;
+      page.notes.style.display = "none";
+      const url = await toPng(page.sheet, { pixelRatio: 2, backgroundColor: opts.pageColor || "#ffffff", width, height: pageH });
+      pdf.addImage(url, "PNG", 0, 0, wmm, hmm);
+      drawWatermark();
+
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+      const footnoteLines = page.footnotes.flatMap(item => {
+        const rawLines = (item.note || "").split(/\\r?\\n/).flatMap(line => line ? pdf.splitTextToSize(line, printableMarginWidth) : [""]);
+        return rawLines.map((line, index) => index === 0 ? `${item.number}. ${line}` : `   ${line}`);
+      });
+      const footnoteGroups = paginateFootnoteLines(footnoteLines, firstFootnoteLines, continuationFootnoteLines);
+      const drawFootnoteGroup = (lines: string[]) => {
+        if (!lines.length) return;
+        const bottomY = hmm - reserves.bottom * mmPerPx;
+        const startY = bottomY - (lines.length - 1) * 4.2;
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8);
+        pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
+        pdf.setDrawColor(148, 163, 184);
+        pdf.setLineWidth(0.2);
+        pdf.line(marginMm, startY - 2.2, Math.min(wmm - marginMm, marginMm + printableMarginWidth * 0.3), startY - 2.2);
+        pdf.text(lines, marginMm, startY);
+      };
+      drawFootnoteGroup(footnoteGroups[0] || []);
+      drawPageMargins(renderedPageNumber, renderedPageNumber === 1);
+      for (const continuation of footnoteGroups.slice(1)) {
+        pdf.addPage();
+        renderedPageNumber++;
+        const paperHex = (opts.pageColor || "#ffffff").replace("#", "");
+        if (/^[0-9a-f]{6}$/i.test(paperHex)) {
+          pdf.setFillColor(parseInt(paperHex.slice(0, 2), 16), parseInt(paperHex.slice(2, 4), 16), parseInt(paperHex.slice(4, 6), 16));
+          pdf.rect(0, 0, wmm, hmm, "F");
+        }
+        drawWatermark();
+        drawFootnoteGroup(continuation);
+        drawPageMargins(renderedPageNumber, false);
       }
     }
     return pdf.output("blob");
