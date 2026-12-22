@@ -98,6 +98,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const nav = useNavigate();
   const { quota, setQuota } = useDailyQuota();
   const [action, setAction] = useState("generate");
+  const [translateLanguage, setTranslateLanguage] = useState("anglais");
   const [tab, setTab] = useState(embedded ? "Mise en forme" : "Assistant");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1377,11 +1378,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 <p className="px-1 text-[11px] leading-snug text-muted-foreground">Sélectionnez un passage ou écrivez une consigne. Sans sélection, l’action s’applique au document entier.</p>
                 <div className="writer-dock-action-grid">
                   {assistantActions.map(([id, label]) => (
-                    <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording || (!promptInput.trim() && !editor?.getText().trim())} onClick={() => { setAction(id); void run(id); }} className={`writer-ai-action writer-dock-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
+                    <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording || (!promptInput.trim() && !editor?.getText().trim())} onClick={() => { setAction(id); if (id !== "translate") void run(id); }} className={`writer-ai-action writer-dock-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
                       {assistantActionIcon(id)}<span>{label}</span>
                     </button>
                   ))}
                 </div>
+                {action === "translate" && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2">
+                  <label className="flex min-w-0 flex-1 items-center gap-2 text-xs"><Languages className="h-4 w-4 shrink-0" /><span>Traduire vers</span><select aria-label="Langue cible de traduction" className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2" value={translateLanguage} onChange={event => setTranslateLanguage(event.target.value)}><option value="anglais">Anglais</option><option value="français">Français</option><option value="lingala">Lingála</option><option value="swahili">Swahili</option><option value="espagnol">Espagnol</option><option value="portugais">Portugais</option><option value="allemand">Allemand</option><option value="arabe">Arabe</option></select></label>
+                  <Button type="button" size="sm" className="h-9 shrink-0" disabled={busy || !editor?.getText().trim()} onClick={() => { if (!editor) return; const selection = editor.state.selection; const source = selection.empty ? editor.getText().trim() : editor.state.doc.textBetween(selection.from, selection.to, "\n").trim(); if (!source) { toast.info("Écrivez ou sélectionnez le texte à traduire."); return; } void run("translate", false, `Traduis fidèlement en ${translateLanguage} le texte suivant, sans commentaire, en conservant les paragraphes :\n\n${source}`); }}><Languages className="mr-1 h-4 w-4" />Traduire</Button>
+                </div>}
               </div>
             )}
 
