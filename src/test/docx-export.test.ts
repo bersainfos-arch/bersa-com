@@ -71,4 +71,21 @@ describe("export Word réel", () => {
     expect(value.indexOf("Première feuille")).toBeLessThan(value.indexOf("Deuxième feuille"));
   });
 
+  it("ne double pas un saut manuel déjà placé à la fin d'une feuille", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "writerPage", content: [
+          { type: "paragraph", content: [{ type: "text", text: "Avant" }] },
+          { type: "pageBreak" },
+        ] },
+        { type: "writerPage", content: [
+          { type: "paragraph", content: [{ type: "text", text: "Après" }] },
+        ] },
+      ],
+    });
+    const archiveText = new TextDecoder().decode(bytes);
+    expect(archiveText.match(/<w:br w:type="page"\/>/g)).toHaveLength(1);
+  });
+
 });
