@@ -2942,101 +2942,26 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 
-/* Garantie multipage : chaque section writerPage conserve sa propre feuille complète. */
-.home-editor .writer-editor-content .writer-page-node {
-  display: block !important;
-  position: relative !important;
-  box-sizing: border-box !important;
-  flex: 0 0 auto !important;
-  width: var(--sheet-w, min(100%, 794px)) !important;
-  max-width: 100% !important;
-  min-height: calc(var(--sheet-w, min(100%, 794px)) * 297 / 210) !important;
-  height: auto !important;
-  margin: 0 auto !important;
-  background-color: var(--writer-page-color, #ffffff) !important;
-  background-clip: border-box !important;
-  background-origin: border-box !important;
-  box-shadow: var(--shadow-paper, 0 3px 14px rgba(15, 23, 42, .10)) !important;
-  color: var(--paper-ink, #111827) !important;
-  isolation: isolate;
-}
-.home-editor .writer-editor-content .writer-page-node > .writer-page-node-content {
-  position: relative;
-  box-sizing: border-box;
-  min-width: 0;
-  background: transparent !important;
-}
-@media (max-width: 640px) {
-  .home-editor .writer-editor-content .writer-page-node {
-    width: 100% !important;
-    min-height: calc((100vw - 16px) * 297 / 210) !important;
-    height: auto !important;
-  }
-}
 
-
-/* BERSA Writer — gabarit unique de feuille pour toutes les pages physiques. */
-/* Une page n'est jamais une extension du bureau : chaque writerPage reçoit
-   exactement les mêmes règles de surface et de géométrie, quel que soit son rang. */
+/* BERSA Writer — surface du papier identique sur toutes les pages.
+   La géométrie, les marges et la pagination restent pilotées par Writer ;
+   cette règle ne modifie que le rendu de la feuille, jamais celui du bureau. */
 .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node,
 .home-editor .bersa-writer-workspace .writer-editor-content .a4-page {
-  display: block !important;
-  position: relative !important;
-  flex: 0 0 auto !important;
-  box-sizing: border-box !important;
-  width: min(100%, var(--writer-page-width, 794px)) !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  min-height: var(--writer-page-height, 1123px) !important;
-  height: auto !important;
-  margin: 0 auto 6px !important;
-  padding: var(--pad-y, 79px) var(--pad-x, 94px) !important;
-  background: var(--writer-page-color, #ffffff) !important;
-  background-color: var(--writer-page-color, #ffffff) !important;
+  background: #fff !important;
+  background-color: #fff !important;
   background-image: none !important;
+  background-clip: border-box !important;
   color: var(--paper-ink, #111827) !important;
-  border: 1px solid var(--paper-border, #d8dee8) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, .12) !important;
-  isolation: isolate;
+  box-sizing: border-box !important;
 }
-/* Le contenu reste transparent : le blanc appartient à la feuille, pas au texte. */
 .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node > .writer-page-node-content {
-  display: flow-root;
-  min-width: 0;
   background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
   color: inherit !important;
 }
-/* Sur téléphone, toutes les feuilles partagent la largeur disponible du bureau.
-   Le rapport physique du format choisi reste celui défini par Writer. */
-@media (max-width: 640px) {
-  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node,
-  .home-editor .bersa-writer-workspace .writer-editor-content .a4-page {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    min-height: 0 !important;
-    height: auto !important;
-    aspect-ratio: var(--writer-page-ratio, 210 / 297) !important;
-    padding: 9.5% 9.5% !important;
-  }
-  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node:has(> .writer-page-node-content) {
-    aspect-ratio: var(--writer-page-ratio, 210 / 297) !important;
-  }
-}
-/* Les feuilles ne se peignent jamais sur le séparateur ni sur le bureau. */
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node + .writer-page-node {
-  margin-top: 0 !important;
-}
-@media print {
-  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node,
-  .home-editor .bersa-writer-workspace .writer-editor-content .a4-page {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    min-height: 0 !important;
-    aspect-ratio: auto !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-  }
+/* Le bureau ne doit jamais devenir un arrière-plan des pages suivantes. */
+.home-editor .bersa-writer-workspace .writer-editor-content {
+  background: transparent !important;
 }
