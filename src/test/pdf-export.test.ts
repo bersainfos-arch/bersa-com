@@ -35,7 +35,7 @@ describe("géométrie et texte des pages PDF Writer", () => {
 
   it("réserve les zones d'en-tête et de pied sans réduire les marges normales", () => {
     expect(pageContentReserves(94, "1.25cm", "1.25cm")).toEqual({ top: 94, bottom: 94 });
-    expect(pageContentReserves(48, "1.25cm", "1.5cm")).toEqual({ top: 77.24409448818898, bottom: 86.69291338582677 });
+    expect(pageContentReserves(48, "1.25cm", "1.5cm")).toEqual({ top: 77.24409448818898, bottom: 86.69291338582677 });\n    expect(pageContentReserves(48, "1.25cm", "1.25cm", 44, 44).top).toBeCloseTo(91.24, 1);
   });
 
   it("découpe un paragraphe en conservant le texte et les marques inline", () => {
