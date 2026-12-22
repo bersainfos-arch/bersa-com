@@ -1,10 +1,9 @@
 /**
- * Adaptateur HTML non destructif pour le futur schéma racine writerPage+.
+ * Adaptateur HTML non destructif pour le schéma racine writerPage+.
  *
- * À appliquer uniquement après assainissement du HTML importé. Cette fonction
- * prépare une page structurelle unique pour les documents historiques ; elle
- * n'est volontairement pas branchée à HomeEditor tant que le schéma multipage
- * et le cycle import/export n'ont pas été intégrés ensemble.
+ * À appliquer après assainissement du HTML importé. Les documents historiques
+ * sont enveloppés dans une feuille structurelle unique ; les documents déjà
+ * paginés conservent leurs feuilles et leurs attributs sans réécriture.
  */
 export function normalizeWriterDocumentHtml(html: string): string {
   if (typeof html !== "string") throw new Error("writer-html-invalid");
