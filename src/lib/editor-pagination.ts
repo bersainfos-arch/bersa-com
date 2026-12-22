@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { pageGeometry } from "./writer-layout";
+import { pageGeometry, WRITER_PAGE_GAP } from "./writer-layout";
 
 /** Hauteur réellement disponible après les marges haut/bas et les notes réservées. */
 export function usablePageContentHeight(pageHeight: number, topPadding: number, bottomPadding: number, noteReserve = 0) {
@@ -13,7 +13,7 @@ export function usablePageContentHeight(pageHeight: number, topPadding: number, 
 }
 
 /** Hauteur à ajouter après le texte pour que la prochaine zone de saisie commence exactement sur la feuille suivante. */
-export function pageBreakGapHeight(rest: number, topPadding: number, bottomPadding: number, noteReserve = 0, separator = 6) {
+export function pageBreakGapHeight(rest: number, topPadding: number, bottomPadding: number, noteReserve = 0, separator = WRITER_PAGE_GAP) {
   const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
   return safe(rest) + safe(topPadding) + safe(bottomPadding) + safe(noteReserve) + safe(separator);
 }
