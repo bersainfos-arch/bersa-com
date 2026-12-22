@@ -1,4 +1,4 @@
-import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor } from "./writer-layout";
+import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor, shouldMoveKeptGroup } from "./writer-layout";
 export { distanceToPixels } from "./writer-layout";
 
 /** Keep the printable text area clear of the header, footer and footnotes. */
@@ -194,6 +194,8 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     ".bersa-pdf-export h1{font-size:18pt;line-height:1.2;font-weight:700;margin:0 0 10pt}",
     ".bersa-pdf-export h2{font-size:15pt;line-height:1.25;font-weight:700;margin:12pt 0 7pt}",
     ".bersa-pdf-export h3{font-size:13.5pt;line-height:1.3;font-weight:700;margin:10pt 0 6pt}",
+    ".bersa-pdf-export h1,.bersa-pdf-export h2,.bersa-pdf-export h3,.bersa-pdf-export [data-keep-next=true]{break-after:avoid}",
+    ".bersa-pdf-export [data-keep=true]{break-inside:avoid}",
     ".bersa-pdf-export p{margin:0 0 8pt}",
     ".bersa-pdf-export ul,.bersa-pdf-export ol{margin:0 0 8pt;padding-left:1.27cm}",
     ".bersa-pdf-export blockquote{margin:8pt 0;padding-left:10px;border-left:3px solid #94a3b8;color:inherit}",
@@ -242,6 +244,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         if (hasContentAfterPageBreak(sourceNodes, nodeIndex)) page = makePage();
         continue;
       }
+      const previousBodyHeight = page.body.getBoundingClientRect().height;
       page.body.appendChild(node);
       if (node instanceof HTMLElement) {
         const printableWidth = columns.width;
@@ -264,6 +267,36 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       }
       refreshNotes(page);
       let capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+      if (node instanceof HTMLElement && columns.count === 1
+        && (node.dataset["keepNext"] === "true" || /^H[1-6]$/.test(node.tagName))) {
+        let nextIndex = nodeIndex + 1;
+        while (nextIndex < sourceNodes.length && sourceNodes[nextIndex] instanceof Text && !sourceNodes[nextIndex]!.textContent?.trim()) nextIndex++;
+        const nextNode = sourceNodes[nextIndex];
+        const isPageBreak = nextNode instanceof HTMLElement && (nextNode.classList.contains("page-break") || nextNode.dataset["type"] === "page-break");
+        if (nextNode instanceof HTMLElement && !isPageBreak && nextNode !== node) {
+          page.body.appendChild(nextNode);
+          await Promise.all(Array.from(nextNode.querySelectorAll("img")).map(img => img.decode().catch(() => undefined)));
+          refreshNotes(page);
+          capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+          const measureBlock = (element: HTMLElement) => {
+            const style = getComputedStyle(element);
+            return element.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
+          };
+          if (shouldMoveKeptGroup(previousBodyHeight, measureBlock(node) + measureBlock(nextNode), capacity)) {
+            nextNode.remove();
+            node.remove();
+            refreshNotes(page);
+            page = makePage();
+            page.body.appendChild(node);
+            refreshNotes(page);
+            capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+          } else {
+            nextNode.remove();
+            refreshNotes(page);
+            capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+          }
+        }
+      }
       if (page.body.getBoundingClientRect().height > capacity && page.body.childNodes.length > 1) {
         node.remove(); refreshNotes(page); page = makePage(); page.body.appendChild(node); refreshNotes(page);
         capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
