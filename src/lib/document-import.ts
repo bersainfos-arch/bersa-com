@@ -104,7 +104,7 @@ function twipsToCm(value: string | null) {
   return Number.isFinite(twips) && twips > 0 ? twips / 1440 * 2.54 : 2.54;
 }
 
-function xmlAttribute(element: Element | null, name: string) {
+function xmlAttribute(element: Element | null | undefined, name: string) {
   if (!element) return null;
   for (const attribute of Array.from(element.attributes)) {
     if (attribute.localName === name) return attribute.value;
