@@ -2712,108 +2712,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
 }
 
-/* BERSA Writer — finition uniforme de toutes les feuilles.
-   Le séparateur reste dans l'espace entre deux pages : aucune règle ne traverse
-   la surface blanche du papier. Les blocs longs restent confinés à la zone utile. */
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-  overflow: visible !important;
-  overflow-wrap: anywhere !important;
-  word-break: normal !important;
-}
-.home-editor .bersa-writer-workspace .writer-page-node-content {
-  box-sizing: border-box !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  overflow-wrap: anywhere !important;
-  word-break: normal !important;
-}
-.home-editor .bersa-writer-workspace .writer-page-node-content > * {
-  min-width: 0;
-  max-width: 100%;
-}
-.home-editor .bersa-writer-workspace .writer-page-node-content :is(img, video, iframe, canvas, svg) {
-  max-width: 100%;
-}
-.home-editor .bersa-writer-workspace .writer-page-node-content :is(table, pre, .tableWrapper) {
-  max-width: 100%;
-}
-.home-editor .bersa-writer-workspace .writer-page-node-content :is(pre, code) {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.home-editor :is(.writer-page-node, .a4-page) :is(.auto-page-gap, .page-break, .a4-page-break)::before {
-  display: none !important;
-  content: none !important;
-}
-.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::after,
-.home-editor :is(.writer-page-node, .a4-page) .page-break::after,
-.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::after {
-  height: 16px !important;
-  background: var(--editor-desk, #e2e8f0) !important;
-  box-shadow: none !important;
-}
-@media print {
-  .home-editor .bersa-writer-workspace .writer-page-node-content {
-    overflow-wrap: anywhere !important;
-    word-break: normal !important;
-  }
-  .home-editor :is(.writer-page-node, .a4-page) :is(.auto-page-gap, .page-break, .a4-page-break)::after {
-    display: none !important;
-    content: none !important;
-  }
-}
-
-/* BERSA Writer — gabarit papier commun à toutes les feuilles. */
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-  --sheet-width: min(100%, 794px);
-  --writer-page-margin: calc(var(--sheet-width) * 0.121 * var(--writer-margin-scale, 1));
-  box-sizing: border-box !important; display: block !important;
-  position: relative !important; width: var(--sheet-width) !important; max-width: 100% !important; min-width: 0 !important;
-  min-height: calc(var(--sheet-width) * 297 / 210) !important; margin: 0 auto 16px !important;
-  padding: var(--writer-page-margin) !important;
-  padding-top: max(var(--writer-page-margin), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
-  padding-bottom: max(var(--writer-page-margin), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
-  background: var(--writer-page-color, #fff) !important;
-  background-image: none !important; color: var(--paper-ink, #111827) !important;
-  border: 1px solid var(--paper-border, #d8dee8) !important; border-radius: 0 !important;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 8%) !important; outline: 0 !important; overflow: visible !important;
-}
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node-content { box-sizing: border-box !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::before,
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::after { content: none !important; display: none !important; }
-/* Coupure unique et plane : aucune ligne, couleur secondaire, badge ou ombre. */
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap) {
-  display: block !important; position: relative !important; box-sizing: border-box !important;
-  width: calc(100% + var(--writer-page-margin, 96px) * 2) !important;
-  max-width: none !important; margin: 0 calc(var(--writer-page-margin, 96px) * -1) !important;
-  padding: 0 !important; background: transparent !important; border: 0 !important;
-  border-radius: 0 !important; box-shadow: none !important; pointer-events: none !important;
-}
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::before { content: none !important; display: none !important; }
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::after {
-  content: "" !important; display: block !important; position: absolute !important;
-  top: calc(var(--gap-rest, 0px) + var(--gap-bottom-padding, var(--writer-page-margin, 96px))) !important;
-  left: 0 !important; right: 0 !important; height: 16px !important; margin: 0 !important; padding: 0 !important;
-  background: var(--editor-desk, #e6edf5) !important; background-image: none !important;
-  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
-}
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap .page-gap-badge { display: none !important; }
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.page-break, .a4-page-break, .writer-explicit-gap) { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; }
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.page-break, .a4-page-break, .writer-explicit-gap)::before,
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.page-break, .a4-page-break, .writer-explicit-gap)::after { content: none !important; display: none !important; }
-@media (max-width: 640px) {
-  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) { width: 100% !important; max-width: 100% !important; min-height: calc(100cqw * 297 / 210) !important; margin-inline: auto !important; box-shadow: 0 1px 5px rgb(15 23 42 / 7%) !important; }
-  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap) { margin-inline: calc(var(--writer-page-margin, 96px) * -1) !important; width: calc(100% + var(--writer-page-margin, 96px) * 2) !important; }
-}
-@media print {
-  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
-  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after { display: none !important; content: none !important; }
-}
-
-
-/* BERSA Writer — le fond suit la feuille ProseMirror réelle, jamais une géométrie parallèle.
-   La page éditable est l'unique référence pour largeur, hauteur, marges, coupures et couleur.
-   La couche de commandes reste transparente et superposée sans repeindre le papier. */
+/* BERSA Writer — rendu papier unifié, sans séparateurs superposés.
+   Chaque feuille porte son propre fond blanc et son propre contour.
+   La coupure entre deux feuilles est l'espace réel du bureau, pas une ligne dessinée. */
 .home-editor .bersa-writer-workspace .writer-paper-host {
   position: relative !important;
   isolation: isolate !important;
@@ -2828,29 +2729,55 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background-image: none !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-  background: var(--writer-page-color, #fff) !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  position: relative !important;
+  width: min(100%, 794px) !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: calc(min(100%, 794px) * 297 / 210) !important;
+  margin: 0 auto 6px !important;
+  padding: var(--writer-page-margin, 96px) !important;
+  padding-top: max(var(--writer-page-margin, 96px), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
+  padding-bottom: max(var(--writer-page-margin, 96px), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
   background-color: var(--writer-page-color, #fff) !important;
   background-image: none !important;
+  background-clip: padding-box !important;
+  color: var(--paper-ink, #111827) !important;
   border: 1px solid var(--paper-border, #d8dee8) !important;
-  outline: 0 !important;
   border-radius: 0 !important;
   box-shadow: 0 1px 4px rgb(15 23 42 / 8%) !important;
+  outline: 0 !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
 }
 .home-editor .bersa-writer-workspace.page-border .writer-editor-content :is(.writer-page-node, .a4-page) {
   border: 2px solid var(--primary) !important;
 }
-.home-editor .bersa-writer-workspace .writer-margin-layer {
-  position: absolute !important;
-  inset-block-start: 0 !important;
-  z-index: 2 !important;
-  pointer-events: none !important;
-}
-.home-editor .bersa-writer-workspace .writer-page-margins {
-  position: absolute !important;
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
+.home-editor .bersa-writer-workspace .writer-page-node-content {
   box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  background: transparent !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(img, video, iframe, canvas, svg, table, pre, .tableWrapper) {
+  max-width: 100%;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(pre, code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Les widgets de pagination réservent la hauteur nécessaire, mais ne peignent
+   ni feuille blanche supplémentaire, ni traits, ni bande en travers du papier. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap, .writer-explicit-gap, .page-break, .a4-page-break) {
   background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
@@ -2858,103 +2785,39 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-radius: 0 !important;
   box-shadow: none !important;
   outline: 0 !important;
-  overflow: visible !important;
 }
-.home-editor .bersa-writer-workspace .writer-margin-layer :is(textarea, a, button, input) {
-  pointer-events: auto !important;
-}
-.home-editor .bersa-writer-workspace .writer-page-watermark {
-  pointer-events: none !important;
-}
-@media print {
-  .home-editor .bersa-writer-workspace .writer-sheet-layer {
-    display: none !important;
-  }
-  .home-editor .bersa-writer-workspace .writer-margin-layer {
-    display: block !important;
-    position: absolute !important;
-    z-index: 2 !important;
-    zoom: 1 !important;
-    pointer-events: none !important;
-  }
-  .home-editor .bersa-writer-workspace .writer-page-margins {
-    display: block !important;
-    background: transparent !important;
-    background-image: none !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-  }
-  .home-editor .bersa-writer-workspace .writer-margin-layer :is(textarea, a, button, input) {
-    pointer-events: auto !important;
-  }
-  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-    background: var(--writer-page-color, #fff) !important;
-    background-color: var(--writer-page-color, #fff) !important;
-    border: 1px solid var(--paper-border, #d8dee8) !important;
-    box-shadow: none !important;
-  }
-  .home-editor .bersa-writer-workspace.page-border .writer-editor-content :is(.writer-page-node, .a4-page) {
-    border: 2px solid var(--primary) !important;
-  }
-}
-
-/* Ancien séparateur 10px supprimé : une seule règle active est définie ci-dessous. */
-
-/* BERSA Writer — papier blanc strictement contenu dans son cadre.
-   Le widget de pagination peut être haut (il réserve la place jusqu'à la page suivante) :
-   il reste donc transparent. Seule une bande de bureau de 6 px, à son bord inférieur,
-   dessine la coupure. Aucun fond blanc n'est peint hors de la feuille. */
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-  --writer-page-edge: 1px;
-  margin-bottom: 6px !important;
-}
-.home-editor .bersa-writer-workspace.page-border .writer-editor-content :is(.writer-page-node, .a4-page) {
-  --writer-page-edge: 2px;
-}
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap) {
-  display: block !important;
-  position: relative !important;
-  box-sizing: border-box !important;
-  margin-inline: calc(-1 * var(--pad-x, 94px) - var(--writer-page-edge, 1px)) !important;
-  width: calc(100% + 2 * var(--pad-x, 94px) + 2 * var(--writer-page-edge, 1px)) !important;
-  max-width: none !important;
-  padding: 0 !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  overflow: visible !important;
-  pointer-events: none !important;
-}
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap)::before {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap, .page-break, .a4-page-break)::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap, .page-break, .a4-page-break)::after {
   content: none !important;
   display: none !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap)::after {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  width: 100% !important;
-  height: 6px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: var(--editor-desk, #e6edf5) !important;
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  background: transparent !important;
   background-image: none !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  outline: 0 !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins.has-page-border {
+  border: 2px solid var(--primary) !important;
+}
+@media (max-width: 640px) {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: calc(100cqw * 297 / 210) !important;
+    margin: 0 auto 6px !important;
+  }
 }
 @media print {
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
     margin-bottom: 0 !important;
+    box-shadow: none !important;
+    background: var(--writer-page-color, #fff) !important;
   }
-  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap)::after {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap, .page-break, .a4-page-break)::before,
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap, .page-break, .a4-page-break)::after {
     content: none !important;
     display: none !important;
   }
