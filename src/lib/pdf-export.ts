@@ -114,6 +114,61 @@ export function hasContentAfterPageBreak(nodes: readonly ChildNode[], index: num
   }
   return false;
 }
+/** Coupe un grand tableau en feuilles sans perdre ni réordonner ses lignes.
+ * Les lignes d'en-tête sont répétées ; le pied de tableau reste sur la dernière feuille.
+ */
+export function splitTableByRows(
+  table: HTMLTableElement,
+  rowHeights: number[],
+  maxHeight: number,
+  headerHeight = 0,
+  footerHeight = 0,
+  tableChrome = 0,
+): HTMLTableElement[] {
+  const doc = table.ownerDocument;
+  const bodyRows = Array.from(table.tBodies).flatMap(body => Array.from(body.rows));
+  const inferredHeader = !table.tHead && bodyRows[0]?.querySelector("th") ? bodyRows.shift() ?? null : null;
+  const dataRows = bodyRows;
+  if (dataRows.length < 2 || rowHeights.length !== dataRows.length || maxHeight <= 0) return [table];
+
+  const safeHeight = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  const fixedHeight = safeHeight(headerHeight) + safeHeight(footerHeight) + safeHeight(tableChrome);
+  const groups: HTMLTableRowElement[][] = [];
+  let group: HTMLTableRowElement[] = [];
+  let used = fixedHeight;
+  dataRows.forEach((row, index) => {
+    const height = safeHeight(rowHeights[index] ?? 0);
+    if (group.length && used + height > maxHeight) {
+      groups.push(group);
+      group = [];
+      used = fixedHeight;
+    }
+    group.push(row);
+    used += height;
+  });
+  if (group.length) groups.push(group);
+  if (groups.length <= 1) return [table];
+
+  return groups.map((rows, index) => {
+    const chunk = table.cloneNode(false) as HTMLTableElement;
+    if (index === 0 && table.caption) chunk.appendChild(table.caption.cloneNode(true));
+    table.querySelectorAll(":scope > colgroup").forEach(colgroup => chunk.appendChild(colgroup.cloneNode(true)));
+    if (table.tHead) chunk.appendChild(table.tHead.cloneNode(true));
+    if (inferredHeader) {
+      const headerBody = doc.createElement("tbody");
+      headerBody.appendChild(inferredHeader.cloneNode(true));
+      chunk.appendChild(headerBody);
+    }
+    const body = doc.createElement("tbody");
+    const originalBody = table.tBodies[0];
+    if (originalBody) Array.from(originalBody.attributes).forEach(attribute => body.setAttribute(attribute.name, attribute.value));
+    rows.forEach(row => body.appendChild(row.cloneNode(true)));
+    chunk.appendChild(body);
+    if (index === groups.length - 1 && table.tFoot) chunk.appendChild(table.tFoot.cloneNode(true));
+    return chunk;
+  });
+}
+
 /** Paginate exported blocks and keep each note with its reference page. */
 export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
@@ -128,6 +183,26 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const hmm = opts.landscape ? portraitWmm : portraitHmm;
   const host = document.createElement("div");
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:#000;font-family:'${(opts.fontFamily || "Aptos").replace(/[';]/g, "")}',Arial,sans-serif;font-size:${opts.fontSize || "11pt"};line-height:${opts.lineSpacing || 1.15};`;
+  host.className = "bersa-pdf-export";
+  const exportStyle = document.createElement("style");
+  exportStyle.textContent = [
+    ".bersa-pdf-export h1{font-size:18pt;line-height:1.2;font-weight:700;margin:0 0 10pt}",
+    ".bersa-pdf-export h2{font-size:15pt;line-height:1.25;font-weight:700;margin:12pt 0 7pt}",
+    ".bersa-pdf-export h3{font-size:13.5pt;line-height:1.3;font-weight:700;margin:10pt 0 6pt}",
+    ".bersa-pdf-export p{margin:0 0 8pt}",
+    ".bersa-pdf-export ul,.bersa-pdf-export ol{margin:0 0 8pt;padding-left:1.27cm}",
+    ".bersa-pdf-export blockquote{margin:8pt 0;padding-left:10px;border-left:3px solid #94a3b8;color:inherit}",
+    ".bersa-pdf-export pre,.bersa-pdf-export code{font-family:Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}",
+    ".bersa-pdf-export pre{padding:8px;background:#f1f5f9}",
+    ".bersa-pdf-export table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed}",
+    ".bersa-pdf-export th,.bersa-pdf-export td{border:1px solid #cbd5e1;padding:4px 6px;vertical-align:top;overflow-wrap:anywhere}",
+    ".bersa-pdf-export p[data-text-box=true]{border:1px solid #64748b;background:#f8fafc;padding:8px;min-height:45px}",
+    ".bersa-pdf-export p[data-border=true]{border:1px solid #64748b;padding:6px}",
+    ".bersa-pdf-export p[data-drop-cap=true]::first-letter{float:left;font-size:3em;line-height:1;margin-right:.12em}",
+    ".bersa-pdf-export img{max-width:100%;height:auto;object-fit:contain}",
+    ".bersa-pdf-export hr{border:0;border-top:1px solid #94a3b8;margin:8pt 0}"
+  ].join("\n");
+  host.appendChild(exportStyle);
   const source = document.createElement("div"); source.innerHTML = html;
   document.body.appendChild(host);
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
@@ -187,6 +262,30 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       if (page.body.getBoundingClientRect().height > capacity && page.body.childNodes.length > 1) {
         node.remove(); refreshNotes(page); page = makePage(); page.body.appendChild(node); refreshNotes(page);
         capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+      }
+      if (node instanceof HTMLTableElement && page.body.childNodes.length === 1 && page.body.getBoundingClientRect().height > capacity) {
+        const allRows = Array.from(node.rows);
+        const headerRows = node.tHead ? Array.from(node.tHead.rows) : [];
+        const inferredHeader = !headerRows.length && allRows[0]?.querySelector("th") ? [allRows[0]!] : [];
+        const footerRows = node.tFoot ? Array.from(node.tFoot.rows) : [];
+        const excluded = new Set([...headerRows, ...inferredHeader, ...footerRows]);
+        const dataRows = allRows.filter(row => !excluded.has(row));
+        const heights = dataRows.map(row => row.getBoundingClientRect().height);
+        const headerHeight = headerRows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0)
+          + inferredHeader.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+        const footerHeight = footerRows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+        const allRowsHeight = allRows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+        const tableChrome = Math.max(0, node.getBoundingClientRect().height - allRowsHeight);
+        const chunks = splitTableByRows(node, heights, capacity, headerHeight, footerHeight, tableChrome);
+        if (chunks.length > 1) {
+          node.replaceWith(chunks[0]!);
+          refreshNotes(page);
+          for (const chunk of chunks.slice(1)) {
+            page = makePage();
+            page.body.appendChild(chunk);
+            refreshNotes(page);
+          }
+        }
       }
       if (node instanceof HTMLElement && node.tagName === "P" && page.body.childNodes.length === 1 && page.body.getBoundingClientRect().height > capacity) {
         const parts = splitParagraphToFit(node, capacity, page.body.clientWidth);

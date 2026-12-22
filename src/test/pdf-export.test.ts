@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
@@ -48,5 +48,25 @@ describe("géométrie et texte des pages PDF Writer", () => {
     expect(parts?.[1].textContent).toBe("mportant et fin.");
     expect(parts?.[0].querySelector("strong")?.textContent).toBe("texte i");
     expect(parts?.[1].querySelector("strong")?.textContent).toBe("mportant");
+  });
+});
+
+
+describe("pagination des grands tableaux PDF", () => {
+  it("répartit les lignes sur plusieurs feuilles et répète l'en-tête sans perte", () => {
+    const table = document.createElement("table");
+    table.innerHTML = "<thead><tr><th>Colonne</th></tr></thead><tbody><tr><td>Ligne A</td></tr><tr><td>Ligne B</td></tr><tr><td>Ligne C</td></tr></tbody><tfoot><tr><td>Total</td></tr></tfoot>";
+    const chunks = splitTableByRows(table, [40, 40, 40], 90, 20, 10, 0);
+    expect(chunks).toHaveLength(3);
+    expect(chunks.every(chunk => chunk.tHead?.textContent === "Colonne")).toBe(true);
+    expect(chunks.slice(0, 2).every(chunk => !chunk.tFoot)).toBe(true);
+    expect(chunks[2]?.tFoot?.textContent).toBe("Total");
+    expect(chunks.map(chunk => Array.from(chunk.tBodies).flatMap(body => Array.from(body.rows)).map(row => row.textContent).join("")).join("")).toBe("Ligne ALigne BLigne C");
+  });
+
+  it("ne fractionne pas un tableau qui tient sur une feuille", () => {
+    const table = document.createElement("table");
+    table.innerHTML = "<tbody><tr><td>A</td></tr><tr><td>B</td></tr></tbody>";
+    expect(splitTableByRows(table, [20, 20], 100)[0]).toBe(table);
   });
 });
