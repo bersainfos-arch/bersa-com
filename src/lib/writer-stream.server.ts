@@ -2,6 +2,7 @@ import { geminiStream, GeminiError, type GeminiPart, type GeminiContent, type Ge
 import { readRuntimeEnvironment, firstRuntimeString } from "@/lib/runtime-env.server";
 import { researchSources } from "./redaction-center/research.server";
 import { ACADEMIC_PROMPT_GUIDELINES } from "./redaction-center/academic-prompts";
+import { writerActionDirective, type WriterAction } from "./writer-action-directives";
 
 interface Attachment {
   name: string;
@@ -11,7 +12,7 @@ interface Attachment {
 }
 
 interface RequestPayload {
-  action?: "write" | "correct" | "reformulate" | "continue" | "shorten" | "expand" | "generate";
+  action?: WriterAction;
   text?: string;
   attachments?: Attachment[];
   phase?: string;
@@ -221,24 +222,32 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     }
 
     const isPlanPhase = data.phase === "plan";
+    const action = data.action ?? "generate";
+    const isAcademicAction = action === "generate" || action === "write" || action === "academic";
+    const referenceSources = action === "references" ? await researchSources(data.text, request.signal) : [];
     const promptDirectives = isPlanPhase
       ? `DIRECTIVES POUR LE PLAN :
 - Exploite en priorité les notices Crossref déjà récupérées pendant l'étape de recherche.
 - Propose un plan académique équilibré, structuré et rigoureux en conformité avec les mémoires publiés.
-- Détailler chaque partie avec ses chapitres, sections et sous-points.
+- Détaille chaque partie avec ses chapitres, sections et sous-points utiles.
 - N'inclus aucune bibliographie ni liste de références dans le plan.`
-      : `DIRECTIVES GÉNÉRALES :
-- Style académique soutenu, rigoureux, sans emphase publicitaire.
-- Ne jamais insérer « Berceau du Savoir » ni de mention de plateforme dans le corps du texte.
-- Répondre directement sans formule introductive d'assistant.
-- N'attribue une idée à un auteur et ne produis une citation bibliographique que si l'auteur et la source figurent dans les documents fournis ou les notices documentaires effectivement reçues.
-- N'invente jamais de nom d'auteur, titre, date, page, DOI, URL, décision, loi ou numéro de publication.
-- Si aucune source vérifiable n'est disponible pour une affirmation, formule-la comme une analyse générale sans fausse attribution ; ne fabrique pas une citation pour donner une apparence scientifique.
-- Les listes bibliographiques complètes se placent exclusivement dans la rubrique bibliographique finale et ne reprennent que les sources réellement citées ou fournies.`;
+      : `ACTION À EXÉCUTER : ${action}
+${writerActionDirective(action)}
+
+RÈGLES DE FIABILITÉ :
+- Ne jamais insérer « Berceau du Savoir » ni une mention de plateforme dans le corps du texte.
+- Répondre directement, sans formule introductive d'assistant.
+- Ne jamais inventer un fait, un auteur, un titre, une date, une page, un DOI, une URL, une décision, une loi ou un numéro de publication.
+- Ne produire une citation bibliographique que si la source figure dans les documents fournis ou dans les notices documentaires effectivement reçues.
+- Si une information manque, le signaler clairement au lieu de la fabriquer.`;
 
     const systemPrompt = isPlanPhase
       ? "Tu es un architecte documentaire expert. Tu produis UNIQUEMENT les intitulés hiérarchisés du plan, sans paragraphe explicatif. La structure est déterminée par le genre exact, le prompt maître spécialisé, le guide officiel et le plan validé par l'utilisateur. N'impose aucun nombre universel de parties ou de chapitres. Ne crée aucune rubrique qui ne sert pas le document."
-      : "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans aucune formule creuse ni salutation. Aucun astérisque (*) ni dièse (#).";
+      : action === "cv"
+        ? "Tu es un conseiller professionnel spécialisé dans les CV. Tu structures les informations avec clarté et n'inventes jamais d'expérience, diplôme, compétence ou résultat."
+        : isAcademicAction
+          ? "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans formule creuse ni salutation."
+          : "Tu es un éditeur professionnel. Tu exécutes exactement l'action demandée, préserves le sens et la structure utiles, et n'ajoutes aucun commentaire inutile.";
 
     const userPrompt = isPlanPhase
       ? `CONSIGNES COURTES POUR LE PLAN :
@@ -250,14 +259,17 @@ export async function handleWriterStream(request: Request): Promise<Response> {
 
 Demande :
 ${data.text}`
-      : `${ACADEMIC_PROMPT_GUIDELINES}
+      : `${isAcademicAction ? ACADEMIC_PROMPT_GUIDELINES + "\\n\\n" : ""}${promptDirectives}
 
-${promptDirectives}
+${action === "references" ? "Utilise exclusivement les notices Crossref jointes au contexte documentaire. Si aucune notice vérifiable n'est disponible, indique-le et ne fabrique aucune référence." : ""}
 
 Demande :
 ${data.text}`;
 
     const parts: GeminiPart[] = [{ text: userPrompt }];
+    if (action === "references") {
+      parts.push({ text: "NOTICES BIBLIOGRAPHIQUES CROSSREF (métadonnées, pas preuve de lecture du texte intégral) :\\n" + JSON.stringify(referenceSources) });
+    }
 
     for (const f of files) {
       if (f.type === "text") {

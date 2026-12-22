@@ -997,7 +997,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       let response = await fetch("/api/writer", {
         method: "POST",
         headers: reqHeaders,
-        body: JSON.stringify({ action: chosen, text, attachments: files.filter(f => f.type !== "other") }),
+        body: JSON.stringify({ action: chosen, text, phase: chosen === "outline" ? "plan" : "generation", attachments: files.filter(f => f.type !== "other") }),
       });
 
       // Si le jeton avait expiré pendant l'attente, renouvellement immédiat et nouvel essai automatique
@@ -1009,7 +1009,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           response = await fetch("/api/writer", {
             method: "POST",
             headers: reqHeaders,
-            body: JSON.stringify({ action: chosen, text, attachments: files.filter(f => f.type !== "other") }),
+            body: JSON.stringify({ action: chosen, text, phase: chosen === "outline" ? "plan" : "generation", attachments: files.filter(f => f.type !== "other") }),
           });
         }
       }
@@ -1352,7 +1352,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         <input
   ref={openFileInput}
   type="file"
-  accept=".docx,.doc,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp"
+  accept=".docx,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp"
   className="hidden"
   onChange={handleOpenLocalFile}
 />
