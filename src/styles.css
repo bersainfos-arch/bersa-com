@@ -2943,11 +2943,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 
-/* BERSA Writer — surface du papier identique sur toutes les pages.
-   La géométrie, les marges et la pagination restent pilotées par Writer ;
-   cette règle ne modifie que le rendu de la feuille, jamais celui du bureau. */
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node,
-.home-editor .bersa-writer-workspace .writer-editor-content .a4-page {
+/* BERSA Writer — surface blanche synchrone, pour chaque page et chaque document.
+   Sélecteurs volontairement indépendants de .home-editor : l'éditeur intégré,
+   les documents importés et les feuilles restaurées utilisent le même papier.
+   La séparation conserve seule la couleur du bureau. */
+.writer-paper-host .writer-editor-content :is(.writer-page-node, .a4-page),
+.writer-editor-content :is(.writer-page-node, .a4-page) {
   background: #fff !important;
   background-color: #fff !important;
   background-image: none !important;
@@ -2955,13 +2956,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
   color: var(--paper-ink, #111827) !important;
   box-sizing: border-box !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node > .writer-page-node-content {
-  background: transparent !important;
-  background-color: transparent !important;
+.writer-paper-host .writer-editor-content .writer-page-node > .writer-page-node-content,
+.writer-editor-content .writer-page-node > .writer-page-node-content {
+  background: #fff !important;
+  background-color: #fff !important;
   background-image: none !important;
   color: inherit !important;
 }
-/* Le bureau ne doit jamais devenir un arrière-plan des pages suivantes. */
-.home-editor .bersa-writer-workspace .writer-editor-content {
+/* Le bureau et les zones hors feuille restent transparents dans le flux de l'éditeur. */
+.writer-paper-host .writer-editor-content,
+.writer-editor-content {
   background: transparent !important;
 }
