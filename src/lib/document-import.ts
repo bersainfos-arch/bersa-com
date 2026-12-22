@@ -104,6 +104,14 @@ function twipsToCm(value: string | null) {
   return Number.isFinite(twips) && twips > 0 ? twips / 1440 * 2.54 : 2.54;
 }
 
+function xmlAttribute(element: Element | null, name: string) {
+  if (!element) return null;
+  for (const attribute of Array.from(element.attributes)) {
+    if (attribute.localName === name) return attribute.value;
+  }
+  return null;
+}
+
 export function readDocxPageLayout(documentXml: string): Partial<ImportedDocumentLayout> {
   const xml = new DOMParser().parseFromString(documentXml, "application/xml");
   if (xml.querySelector("parsererror")) return { ...DEFAULT_IMPORTED_LAYOUT };
@@ -112,9 +120,9 @@ export function readDocxPageLayout(documentXml: string): Partial<ImportedDocumen
   if (!section) return { ...DEFAULT_IMPORTED_LAYOUT };
   const pageSize = Array.from(section.getElementsByTagNameNS("*", "pgSz")).at(-1);
   const pageMargins = Array.from(section.getElementsByTagNameNS("*", "pgMar")).at(-1);
-  const width = Number(pageSize?.getAttribute("w:w") ?? pageSize?.getAttribute("w"));
-  const height = Number(pageSize?.getAttribute("w:h") ?? pageSize?.getAttribute("h"));
-  const orientation = pageSize?.getAttribute("w:orient") === "landscape" || (width > height)
+  const width = Number(xmlAttribute(pageSize, "w"));
+  const height = Number(xmlAttribute(pageSize, "h"));
+  const orientation = xmlAttribute(pageSize, "orient") === "landscape" || (width > height)
     ? "Paysage" : "Portrait";
   const layout: Partial<ImportedDocumentLayout> = {
     ...DEFAULT_IMPORTED_LAYOUT,
@@ -122,13 +130,13 @@ export function readDocxPageLayout(documentXml: string): Partial<ImportedDocumen
     format: width > 0 && height > 0 ? nearestPaperFormat(width, height) : "A4",
   };
   if (pageMargins) {
-    const left = twipsToCm(pageMargins.getAttribute("w:left"));
-    const right = twipsToCm(pageMargins.getAttribute("w:right"));
+    const left = twipsToCm(xmlAttribute(pageMargins, "left"));
+    const right = twipsToCm(xmlAttribute(pageMargins, "right"));
     const average = (left + right) / 2;
     layout.margin = average < 1.8 ? "Étroites" : average > 3.1 ? "Larges" : "Normales";
   }
   const background = Array.from(xml.getElementsByTagNameNS("*", "background")).at(0);
-  const color = background?.getAttribute("w:color");
+  const color = xmlAttribute(background, "color");
   if (color && /^[0-9a-f]{6}$/i.test(color)) layout.pageColor = "#" + color;
   return layout;
 }
@@ -161,20 +169,20 @@ export function readDocxPageSize(documentXml: string): ImportedPageSize | null {
   if (xml.querySelector("parsererror")) return null;
   const section = Array.from(xml.getElementsByTagNameNS("*", "sectPr")).at(-1);
   const pageSize = section ? Array.from(section.getElementsByTagNameNS("*", "pgSz")).at(-1) : null;
-  let width = Number(pageSize?.getAttribute("w:w") ?? pageSize?.getAttribute("w"));
-  let height = Number(pageSize?.getAttribute("w:h") ?? pageSize?.getAttribute("h"));
+  let width = Number(xmlAttribute(pageSize, "w"));
+  let height = Number(xmlAttribute(pageSize, "h"));
   if (!(width > 0 && height > 0)) return null;
-  if (pageSize?.getAttribute("w:orient") === "landscape" && width < height) [width, height] = [height, width];
+  if (xmlAttribute(pageSize, "orient") === "landscape" && width < height) [width, height] = [height, width];
   const margins = section ? Array.from(section.getElementsByTagNameNS("*", "pgMar")).at(-1) : null;
   const px = (value: string | null) => {
     if (value === null || value.trim() === "") return undefined;
     const twips = Number(value);
     return Number.isFinite(twips) && twips >= 0 ? Math.round(twips / 15) : undefined;
   };
-  const marginTop = px(margins?.getAttribute("w:top") ?? null);
-  const marginRight = px(margins?.getAttribute("w:right") ?? null);
-  const marginBottom = px(margins?.getAttribute("w:bottom") ?? null);
-  const marginLeft = px(margins?.getAttribute("w:left") ?? null);
+  const marginTop = px(xmlAttribute(margins, "top"));
+  const marginRight = px(xmlAttribute(margins, "right"));
+  const marginBottom = px(xmlAttribute(margins, "bottom"));
+  const marginLeft = px(xmlAttribute(margins, "left"));
   return {
     width: Math.round(width / 15),
     height: Math.round(height / 15),
@@ -348,7 +356,7 @@ export function preserveDocxPageBreaks(html: string, documentXml: string) {
     cursor = matchIndex + 1;
 
     const hasBefore = source.getElementsByTagNameNS("*", "pageBreakBefore").length > 0;
-    const hasAfter = Array.from(source.getElementsByTagNameNS("*", "br")).some(node => node.getAttribute("w:type") === "page")
+    const hasAfter = Array.from(source.getElementsByTagNameNS("*", "br")).some(node => xmlAttribute(node, "type") === "page")
       || source.getElementsByTagNameNS("*", "lastRenderedPageBreak").length > 0;
     if (hasBefore && outputParagraphs[matchIndex]) targets.add(outputParagraphs[matchIndex]!);
     if (hasAfter && outputParagraphs[matchIndex + 1]) targets.add(outputParagraphs[matchIndex + 1]!);
