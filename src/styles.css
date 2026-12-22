@@ -2811,22 +2811,20 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* BERSA Writer — une seule surface physique par page.
-   Le fond continu du nœud ProseMirror créait l'illusion de feuilles superposées :
-   le papier blanc restait peint derrière les coupures automatiques.
-   Les .writer-page-margins sont les feuilles physiques (une par page calculée),
-   tandis que le contenu ProseMirror devient transparent et reste au premier plan. */
+/* BERSA Writer — couches indépendantes : papier, contenu éditable, commandes de page.
+   Les feuilles restent derrière le texte ; les champs d'en-tête/pied passent au-dessus
+   avec des zones transparentes qui laissent les clics traverser hors des commandes. */
 .home-editor .bersa-writer-workspace .writer-paper-host {
   position: relative !important;
   isolation: isolate !important;
 }
-.home-editor .bersa-writer-workspace .writer-margin-layer {
+.home-editor .bersa-writer-workspace .writer-sheet-layer {
   position: absolute !important;
   inset-block-start: 0 !important;
   z-index: 0 !important;
   pointer-events: none !important;
 }
-.home-editor .bersa-writer-workspace .writer-page-margins {
+.home-editor .bersa-writer-workspace .writer-sheet-page {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
@@ -2837,12 +2835,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border: 1px solid var(--paper-border, #d8dee8) !important;
   border-radius: 0 !important;
   box-shadow: 0 2px 8px rgb(15 23 42 / 10%) !important;
-  outline: 0 !important;
-  overflow: visible !important;
 }
-.home-editor .bersa-writer-workspace .writer-page-margins.has-page-border {
+.home-editor .bersa-writer-workspace .writer-sheet-page.has-page-border {
   border: 2px solid var(--primary) !important;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 10%) !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content {
   position: relative !important;
@@ -2859,14 +2854,37 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins :is(textarea, a, button, input) {
+.home-editor .bersa-writer-workspace .writer-margin-layer {
+  position: absolute !important;
+  inset-block-start: 0 !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  overflow: visible !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer :is(textarea, a, button, input) {
   pointer-events: auto !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-watermark {
   pointer-events: none !important;
 }
 @media print {
-  /* Conserver les en-têtes, pieds, notes et numéros : seule la décoration écran disparaît. */
+  .home-editor .bersa-writer-workspace .writer-sheet-layer {
+    display: none !important;
+  }
   .home-editor .bersa-writer-workspace .writer-margin-layer {
     display: block !important;
     position: absolute !important;
@@ -2881,7 +2899,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    outline: 0 !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-page-margins.has-page-border {
+    border: 2px solid var(--primary) !important;
   }
   .home-editor .bersa-writer-workspace .writer-margin-layer :is(textarea, a, button, input) {
     pointer-events: auto !important;
