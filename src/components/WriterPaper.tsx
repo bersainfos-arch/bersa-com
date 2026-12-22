@@ -87,21 +87,21 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     if (!root || !workspace) return;
     const updateReservedAreas = () => {
       const heightOf = (selector: string) => {
-        const fields = Array.from(root.querySelectorAll<HTMLTextAreaElement>(selector));
+        const fields = Array.from(root.querySelectorAll<HTMLElement>(selector));
         return Math.max(0, ...fields.map(field => Math.max(field.scrollHeight, field.offsetHeight)));
       };
       workspace.style.setProperty("--writer-header-height", `${heightOf(".writer-internal-header")}px`);
-      workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-footer-row textarea")}px`);
+      workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-footer-row textarea, .writer-internal-notes")}px`);
     };
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateReservedAreas) : null;
-    root.querySelectorAll(".writer-internal-header, .writer-footer-row textarea").forEach(field => observer?.observe(field));
+    root.querySelectorAll(".writer-internal-header, .writer-footer-row textarea, .writer-internal-notes").forEach(field => observer?.observe(field));
     updateReservedAreas();
     return () => {
       observer?.disconnect();
       workspace.style.removeProperty("--writer-header-height");
       workspace.style.removeProperty("--writer-footer-height");
     };
-  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, layout.pages]);
+  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, layout.pages, footnotes]);
 
   const align = settings.pageNumberAlign || "center";
   const pageSpacing = 16; // Espace régulier et net entre les pages A4
