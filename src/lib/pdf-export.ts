@@ -2,7 +2,7 @@ import { formatPageNumber } from "./writer-layout";
 
 /** Convert a physical header/footer distance to CSS pixels (96 dpi). */
 export function distanceToPixels(value = "1.25cm") {
-  const match = String(value).trim().match(/^([\\d.]+)\\s*(cm|mm|in|px)?$/i);
+  const match = String(value).trim().match(/^([\d.]+)\s*(cm|mm|in|px)?$/i);
   if (!match) return 1.25 * 96 / 2.54;
   const amount = Math.max(0, Number(match[1]) || 0);
   const unit = (match[2] || "cm").toLowerCase();
@@ -133,7 +133,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         });
       }
       refreshNotes(page);
-      const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance);\n      const capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+      const capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
       if (page.body.childNodes.length > 1 && page.body.getBoundingClientRect().height > capacity) {
         node.remove(); refreshNotes(page); page = makePage(); page.body.appendChild(node); refreshNotes(page);
       }
