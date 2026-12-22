@@ -101,7 +101,7 @@ function nearestPaperFormat(widthTwips: number, heightTwips: number): PageSettin
 
 function twipsToCm(value: string | null) {
   const twips = Number(value);
-  return Number.isFinite(twips) && twips > 0 ? twips / 1440 * 2.54 : 2.54;
+  return Number.isFinite(twips) && twips >= 0 ? twips / 1440 * 2.54 : 2.54;
 }
 
 function xmlAttribute(element: Element | null | undefined, name: string) {
@@ -232,7 +232,7 @@ export function readHtmlPageLayout(html: string): Partial<ImportedDocumentLayout
     const height = cssLengthToTwips(dimensions[2]);
     if (width && height) layout.orientation = width > height ? "Paysage" : "Portrait";
   }
-  if (left && right) {
+  if (left !== null && right !== null) {
     const averageCm = ((left + right) / 2) / 1440 * 2.54;
     layout.margin = averageCm < 1.8 ? "Étroites" : averageCm > 3.1 ? "Larges" : "Normales";
   }
