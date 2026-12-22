@@ -2496,3 +2496,60 @@ img, video, canvas, iframe, table { max-width: 100%; }
     box-shadow: none !important;
   }
 }
+
+
+/* BERSA Writer — finition propre des feuilles.
+   Le séparateur est peint DANS la hauteur réservée par AutoPages (16 px en bas
+   du vide restant). Aucun pseudo-élément ne doit dépasser ou recouvrir le papier. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  background-color: var(--writer-page-color, #fff) !important;
+  background-image: none !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .12) !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap),
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap {
+  position: relative !important;
+  box-sizing: border-box !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(100% - 16px),
+    var(--editor-desk, #e6edf5) calc(100% - 16px),
+    var(--editor-desk, #e6edf5) 100%
+  ) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap)::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap)::after,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap::after {
+  content: none !important;
+  display: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-page-node-content {
+  background: transparent !important;
+  background-image: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+  .auto-page-gap:not(.auto-table-page-gap),
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+  .writer-explicit-gap {
+    background: transparent !important;
+    background-image: none !important;
+  }
+}
