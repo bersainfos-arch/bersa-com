@@ -288,7 +288,7 @@ export function EditorRibbon({
   };
 
   const tableActive = editor.isActive("table");
-  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Mise en page", Layout], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
+  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Mise en page", Layout], ["Références", BookOpen], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
   const moreMenus: Array<[string, any]> = [];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 11;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
@@ -467,8 +467,27 @@ export function EditorRibbon({
           </div>
         )}
 
-        {/* 5. RÉFÉRENCES */}
-        {/* 6. RÉVISER */}
+        {activeMenu === "Références" && (
+          <div className="flex flex-wrap items-center gap-1">
+            {btn(<BookOpen className="w-4 h-4" />, "Insérer la table des matières", handleInsertTOC)}
+            {btn(<BookOpen className="w-4 h-4" />, "Actualiser la table", () => {
+              refreshToc(editor, true);
+              toast.success("Table des matières actualisée.");
+            })}
+            {btn(<FileText className="w-4 h-4" />, "Note de bas de page", note)}
+            {btn(<BookmarkIcon className="w-4 h-4" />, "Créer un signet", addBookmark)}
+            <label className="writer-select-row">
+              <BookmarkIcon />
+              <span>Atteindre un signet</span>
+              <select aria-label="Atteindre un signet" value="" onChange={e => { if (e.target.value) goBookmark(e.target.value); }}>
+                <option value="">Choisir…</option>
+                {bookmarks.map(name => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+          </div>
+        )}
+
+        {/* Révision et contrôle du document */}
         {activeMenu === "Révision" && (
           <div className="flex flex-nowrap items-center gap-1">
             {btn(<Hash className="w-4 h-4" />, "Nombre de mots", () => {
