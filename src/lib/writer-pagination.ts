@@ -163,8 +163,18 @@ export function validatePaginationPlan(
       errors.push(`fragment-order-or-range-mismatch:${index}`);
       break;
     }
-    if (!Number.isInteger(actual.from) || !Number.isInteger(actual.to) || actual.from < 0 || actual.to <= actual.from) errors.push(`invalid-source-range:${index}`);
-    if (index > 0 && actual.from < flattened[index - 1]!.to) errors.push(`overlapping-source-range:${index}`);
+    if (!Number.isInteger(actual.from) || !Number.isInteger(actual.to) || actual.from < 0 || actual.to <= actual.from) {
+      errors.push(`invalid-source-range:${index}`);
+    }
+    if (index > 0) {
+      const previous = flattened[index - 1]!;
+      if (actual.from < previous.to) errors.push(`overlapping-source-range:${index}`);
+      // Les lignes d'un même bloc source doivent former une chaîne continue.
+      // Une rupture silencieuse entre deux fragments ferait disparaître du texte.
+      if (actual.blockId === previous.blockId && actual.from !== previous.to) {
+        errors.push(`source-range-gap:${index}`);
+      }
+    }
   }
 
   plan.pages.forEach((page, index) => {
