@@ -144,6 +144,7 @@ export function readDocxPageSize(documentXml: string): ImportedPageSize | null {
   if (pageSize?.getAttribute("w:orient") === "landscape" && width < height) [width, height] = [height, width];
   const margins = section ? Array.from(section.getElementsByTagNameNS("*", "pgMar")).at(-1) : null;
   const px = (value: string | null) => {
+    if (value === null || value.trim() === "") return undefined;
     const twips = Number(value);
     return Number.isFinite(twips) && twips >= 0 ? Math.round(twips / 15) : undefined;
   };
