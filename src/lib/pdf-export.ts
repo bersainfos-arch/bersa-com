@@ -1,5 +1,23 @@
 import { formatPageNumber } from "./writer-layout";
 
+/** Convert a physical header/footer distance to CSS pixels (96 dpi). */
+export function distanceToPixels(value = "1.25cm") {
+  const match = String(value).trim().match(/^([\\d.]+)\\s*(cm|mm|in|px)?$/i);
+  if (!match) return 1.25 * 96 / 2.54;
+  const amount = Math.max(0, Number(match[1]) || 0);
+  const unit = (match[2] || "cm").toLowerCase();
+  return unit === "mm" ? amount * 96 / 25.4 : unit === "in" ? amount * 96 : unit === "px" ? amount : amount * 96 / 2.54;
+}
+
+/** Keep the printable text area clear of the header, footer and footnotes. */
+export function pageContentReserves(marginPx: number, headerDistance = "1.25cm", footerDistance = "1.25cm") {
+  const margin = Math.max(0, Number.isFinite(marginPx) ? marginPx : 0);
+  return {
+    top: Math.max(margin, distanceToPixels(headerDistance) + 30),
+    bottom: Math.max(margin, distanceToPixels(footerDistance) + 30),
+  };
+}
+
 /** Fit an image inside one printable page while preserving its aspect ratio. */
 export function fitImageToPage(width: number, height: number, maxWidth: number, maxHeight: number) {
   const safeWidth = Number.isFinite(width) && width > 0 ? width : 1;
@@ -57,7 +75,7 @@ export function hasContentAfterPageBreak(nodes: readonly ChildNode[], index: num
   return false;
 }
 /** Paginate exported blocks and keep each note with its reference page. */
-export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
+export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
   const paperSizes: Record<string, [number, number, number, number]> = {
     A4: [794, 1123, 210, 297], A5: [559, 559 * 210 / 148, 148, 210], B5: [665, 945, 176, 250], Letter: [816, 1056, 215.9, 279.4],
@@ -69,7 +87,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const wmm = opts.landscape ? portraitHmm : portraitWmm;
   const hmm = opts.landscape ? portraitWmm : portraitHmm;
   const host = document.createElement("div");
-  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:#000;font-family:'Times New Roman',serif;font-size:13pt;line-height:${opts.lineSpacing};`;
+  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:#000;font-family:'${(opts.fontFamily || "Aptos").replace(/[';]/g, "")}',Arial,sans-serif;font-size:${opts.fontSize || "11pt"};line-height:${opts.lineSpacing || 1.15};`;
   const source = document.createElement("div"); source.innerHTML = html;
   document.body.appendChild(host);
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
@@ -79,7 +97,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     const body = document.createElement("div");
     if (opts.columns && opts.columns > 1) body.style.cssText = `column-count:${opts.columns};column-gap:24px;`;
     const notes = document.createElement("div");
-    notes.style.cssText = `position:absolute;bottom:${opts.marginPx / 2}px;left:${opts.marginPx}px;right:${opts.marginPx}px;font-size:10pt;line-height:1.3;`;
+    notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${opts.marginPx}px;right:${opts.marginPx}px;font-size:9pt;line-height:1.2;`;
     sheet.append(body, notes); host.appendChild(sheet);
     const page = { sheet, body, notes }; pages.push(page); return page;
   };
@@ -115,7 +133,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         });
       }
       refreshNotes(page);
-      const capacity = pageH - opts.marginPx * 2 - page.notes.offsetHeight;
+      const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance);\n      const capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
       if (page.body.childNodes.length > 1 && page.body.getBoundingClientRect().height > capacity) {
         node.remove(); refreshNotes(page); page = makePage(); page.body.appendChild(node); refreshNotes(page);
       }
