@@ -193,3 +193,29 @@ Limites restantes :
 - aucun changement n'a encore branché les nœuds page à `HomeEditor`.
 
 La prochaine intégration reste conditionnée à des tests navigateur réels, aux sauvegardes/réouvertures, au presse-papiers, aux commandes undo/redo et aux exports PDF/DOCX.
+
+## État révisé après intégration de BERSA Writer — 22 décembre 2026
+
+Les sections historiques ci-dessus décrivent les étapes au moment où elles ont été rédigées. Elles ne décrivent plus exactement le HEAD actuel de la branche. Les changements suivants sont désormais intégrés dans `HomeEditor` :
+
+- Le schéma Tiptap de l'éditeur principal est `doc(writerPage+)` et le contenu initial est enveloppé dans une feuille native.
+- `WriterPageNode` est enregistré dans les extensions de `HomeEditor`. Chaque feuille rend un `section.writer-page-node` avec son propre `writer-page-node-content`.
+- Les voies principales d'import HTML, de restauration JSON, de chargement cloud et de génération de contenu passent par les normaliseurs HTML/JSON ou par le document vierge structuré. Les appels `setContent` du composant ont été contrôlés : aucun ne transmet directement un ancien document brut.
+- Le conteneur principal utilise maintenant `.writer-paper-desk` et `.writer-editor-content`. Les anciens wrappers `.home-ai-sheet`, `.home-paper-desk` et `.home-paper-content` ne sont plus utilisés dans `HomeEditor`.
+- Les exports PDF et DOCX disposent de tests de conservation des frontières entre feuilles structurelles. Les tests du nœud page couvrent également la sélection, l'insertion, la suppression, undo/redo et les allers-retours HTML/JSON.
+
+### Ce qui est validé par la CI du HEAD
+
+Commit contrôlé : `e264fa479e5d2bb9e774b05072dcb070f7cc16bf`.
+
+Le workflow GitHub Actions `51026236820` est terminé avec succès. Le job `verify` confirme TypeScript, tests automatisés, tests du cœur conversationnel BERSA, tests modèles/entraînement/BERSA Image, build de production et contrôle d'indépendance des moteurs. Le job de déploiement Cloudflare a été ignoré (skipped) : aucun déploiement de production n'est attesté par ce run.
+
+### Limites qui interdisent encore le feu vert de livraison
+
+- `AutoPages` reste actif dans `HomeEditor` et calcule les espacements de pagination par décorations DOM. Le nouveau module `writer-pagination-runtime.ts` n'est pas encore le moteur unique qui pilote le rendu de l'éditeur.
+- Le fractionnement automatique d'un paragraphe long en fragments structurels persistants, avec continuité de sélection, de marques, d'annulation et de reconstitution à l'export, n'est pas démontré de bout en bout.
+- Les tests automatisés ne remplacent pas un contrôle navigateur réel sur téléphone : saisie au clavier mobile, curseur aux frontières, collage, sauvegarde puis réouverture, tableaux/images, orientation et zoom.
+- L'export PDF/DOCX et l'impression doivent encore être contrôlés sur un navigateur réel avec plusieurs pages, tableaux, images, notes et sauts manuels.
+- Aucun déploiement Preview/Cloudflare de cette branche n'est confirmé dans le run cité.
+
+**Conclusion :** l'intégration du modèle de feuilles natives dans le composant principal est effectuée et la CI du HEAD est verte. En revanche, le moteur de pagination n'est pas encore unifié et les validations visuelles/réelles ne sont pas terminées. La PR 61 doit rester en brouillon et la branche de production `icon-512.png` ne doit pas être modifiée avant ces contrôles.
