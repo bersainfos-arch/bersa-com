@@ -357,7 +357,7 @@ export function EditorRibbon({
             {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(value => !value), findOpen)}
             {findOpen && <div className="writer-tools-find-row flex flex-wrap items-center gap-1 rounded-lg border border-border bg-background p-2">
               <Input aria-label="Texte à rechercher dans Outils" placeholder="Rechercher…" value={findText} onChange={event => { setFindText(event.target.value); setActiveFindIndex(-1); }} className="h-9 min-w-[110px] flex-1 text-xs" />
-              <span aria-live="polite" className="px-1 text-[11px] tabular-nums text-muted-foreground">{findText ? (findMatches.length ? Math.max(1, activeFindIndex + 1) : 0) : 0}/{findMatches.length}</span>
+              <span aria-live="polite" className="px-1 text-[11px] tabular-nums text-muted-foreground">{findText ? (findMatches.length ? Math.max(0, Math.min(activeFindIndex + 1, findMatches.length)) : 0) : 0}/{findMatches.length}</span>
               <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label="Occurrence précédente" disabled={!findMatches.length} onClick={() => handleFindNavigate(-1)}><ChevronLeft className="h-4 w-4" /></Button>
               <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label="Occurrence suivante" disabled={!findMatches.length} onClick={() => handleFindNavigate(1)}><ChevronRight className="h-4 w-4" /></Button>
               <Input aria-label="Remplacer par dans Outils" placeholder="Remplacer par…" value={replaceText} onChange={event => setReplaceText(event.target.value)} className="h-9 min-w-[110px] flex-1 text-xs" />
