@@ -1948,6 +1948,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-dock-ai-icon, .home-editor .writer-dock-tools-icon { width: 26px; height: 26px; }
   .home-editor .writer-dock-tile > span { font-size: 9.5px; }
  
+ .home-editor .writer-dock-action-grid { gap: 4px; }
+}
+
 /* Onglet Outils : grille compacte, lisible au doigt et adaptée aux petits écrans. */
 .home-editor .writer-tools-find-row { width: 100%; min-width: 0; }
 .home-editor .writer-tools-find-row input { min-width: 0; }
@@ -1982,8 +1985,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
   .home-editor .writer-tools-command-grid > .writer-tool-row { width: 100%; }
 }
- .home-editor .writer-dock-action-grid { gap: 4px; }
-}
+
 
 
 /* BERSA Writer — séparation pleine largeur entre deux feuilles.
