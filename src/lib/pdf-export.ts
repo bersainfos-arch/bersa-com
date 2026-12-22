@@ -10,7 +10,7 @@ export function distanceToPixels(value = "1.25cm") {
 }
 
 /** Keep the printable text area clear of the header, footer and footnotes. */
-export function pageContentReserves(marginPx: number, headerDistance = "1.25cm", footerDistance = "1.25cm") {
+export function pageContentReserves(marginPx: number, headerDistance = "1.25cm", footerDistance = "1.25cm", headerExtraPx = 30, footerExtraPx = 30) {
   const margin = Math.max(0, Number.isFinite(marginPx) ? marginPx : 0);
   return {
     top: Math.max(margin, distanceToPixels(headerDistance) + 30),
@@ -139,7 +139,12 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const source = document.createElement("div"); source.innerHTML = html;
   document.body.appendChild(host);
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
-  const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance);
+  const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => String(value).split(/\\r?\\n/).length));
+  const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => String(value).split(/\\r?\\n/).length));
+  const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines ? 1 : 0));
+  const headerExtraPx = Math.max(30, headerLines * 14.4 + 14.7);
+  const footerExtraPx = Math.max(30, footerLines * 14.4 + 14.7);
+  const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance, headerExtraPx, footerExtraPx);
   const makePage = () => {
     const sheet = document.createElement("div");
     sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${opts.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? "outline:2px solid #1e3a8a;outline-offset:-28px;" : ""}`;
@@ -236,7 +241,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       if (opts.pageNumbers) {
         const align = opts.pageNumberAlign || "center";
         const x = align === "left" ? marginMm : align === "right" ? wmm - marginMm : wmm / 2;
-        const y = footerText && align === "center" ? footerY - 4 : footerY;
+        const footerTextLineCount = footerText ? String(footerText).split(/\\r?\\n/).length : 0;\n        const y = footerTextLineCount ? Math.max(5, footerY - footerTextLineCount * 4.5) : footerY;
         pdf.text(formatPageNumber(i + 1, opts.pageNumberFormat), x, y, { align });
       }
     }
