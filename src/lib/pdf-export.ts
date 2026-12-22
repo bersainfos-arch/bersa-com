@@ -81,7 +81,7 @@ export function splitListAtItem(list: HTMLElement, requestedIndex: number): [HTM
 
 /** Split a table at row boundaries, retaining captions, column groups and repeated header rows. */
 export function splitTableAtRow(tableOrWrapper: HTMLElement, requestedIndex: number): [HTMLElement, HTMLElement] | null {
-  const originalTable = tableOrWrapper.matches("table") ? tableOrWrapper : tableOrWrapper.querySelector("table");
+  const originalTable = (tableOrWrapper.matches("table") ? tableOrWrapper : tableOrWrapper.querySelector("table")) as HTMLTableElement | null;
   if (!originalTable) return null;
   const body = originalTable.tBodies[0];
   if (!body || body.rows.length < 2) return null;
@@ -89,7 +89,7 @@ export function splitTableAtRow(tableOrWrapper: HTMLElement, requestedIndex: num
   const index = Math.max(1, Math.min(rows.length - 1, Math.floor(requestedIndex)));
   const makePart = (partRows: HTMLTableRowElement[]) => {
     const wrapper = tableOrWrapper.cloneNode(true) as HTMLElement;
-    const table = wrapper.matches("table") ? wrapper : wrapper.querySelector("table");
+    const table = (wrapper.matches("table") ? wrapper : wrapper.querySelector("table")) as HTMLTableElement | null;
     if (!table) return null;
     const targetBody = table.tBodies[0];
     if (!targetBody) return null;
