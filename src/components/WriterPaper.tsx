@@ -93,8 +93,8 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       workspace.style.setProperty("--writer-header-height", `${heightOf(".writer-internal-header")}px`);
       workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-footer-row textarea")}px`);
     };
-    const observer = new ResizeObserver(updateReservedAreas);
-    root.querySelectorAll(".writer-internal-header, .writer-footer-row textarea").forEach(field => observer.observe(field));
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateReservedAreas) : null;
+    root.querySelectorAll(".writer-internal-header, .writer-footer-row textarea").forEach(field => observer?.observe(field));
     updateReservedAreas();
     return () => {
       observer?.disconnect();
