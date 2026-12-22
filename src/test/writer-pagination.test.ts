@@ -164,6 +164,13 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     expect(validatePaginationPlan(input, plan).errors).toContain("source-range-gap:1");
   });
 
+  it("rejette un compteur de fragments déclaré incorrect", () => {
+    const input = [fragment("a", 0, 4, 20)];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    plan.fragmentCount = 99;
+    expect(validatePaginationPlan(input, plan).errors).toContain("plan-fragment-count-mismatch");
+  });
+
   it("détecte une page vide injectée ou une couverture altérée", () => {
     const input = [fragment("a", 0, 4, 20)];
     const plan = buildPaginationPlan(input, { pageHeight: 100 });
