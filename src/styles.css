@@ -2518,12 +2518,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
   position: relative !important;
   box-sizing: border-box !important;
   background-color: transparent !important;
+  /* La bande du bureau se place entre les réserves basse et haute,
+     pas au bord inférieur du séparateur : chaque zone colorée garde ainsi
+     exactement la hauteur physique de sa feuille. */
   background-image: linear-gradient(
     to bottom,
     transparent 0,
-    transparent calc(100% - 16px),
-    var(--editor-desk, #e6edf5) calc(100% - 16px),
-    var(--editor-desk, #e6edf5) 100%
+    transparent var(--writer-gap-separator-start, calc(100% - 16px)),
+    var(--editor-desk, #e6edf5) var(--writer-gap-separator-start, calc(100% - 16px)),
+    var(--editor-desk, #e6edf5) var(--writer-gap-separator-end, 100%),
+    transparent var(--writer-gap-separator-end, 100%)
   ) !important;
   border: 0 !important;
   box-shadow: none !important;
