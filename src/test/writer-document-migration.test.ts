@@ -65,6 +65,20 @@ describe("migration JSON vers les pages Writer", () => {
       .toThrow("writer-document-node-invalid");
   });
 
+  it("refuse un contenu imbriqué qui n'est pas un tableau", () => {
+    expect(() => normalizeWriterDocumentJson({
+      type: "doc",
+      content: [{ type: "paragraph", content: "not-an-array" }],
+    })).toThrow("writer-document-node-invalid");
+  });
+
+  it("refuse un nœud enfant mal formé dans une structure imbriquée", () => {
+    expect(() => normalizeWriterDocumentJson({
+      type: "doc",
+      content: [{ type: "paragraph", content: [null] }],
+    })).toThrow("writer-document-node-invalid");
+  });
+
   it("refuse le contenu de page mal formé", () => {
     expect(() => normalizeWriterDocumentJson({
       type: "doc",
