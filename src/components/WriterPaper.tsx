@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
-import { pageGeometry, formatPageNumber } from "@/lib/writer-layout";
+import { pageGeometry, formatPageNumber, WRITER_PAGE_GAP } from "@/lib/writer-layout";
 import { writerPageSize } from "@/lib/writer-viewport";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
@@ -52,7 +52,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       top += parent.offsetTop;
       parent = parent.offsetParent as HTMLElement | null;
     }
-    return Math.min(layout.pages - 1, Math.max(0, Math.floor(top / (layout.height + 6))));
+    return Math.min(layout.pages - 1, Math.max(0, Math.floor(top / (layout.height + WRITER_PAGE_GAP))));
   };
   
   useEffect(() => {
@@ -104,7 +104,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, layout.pages, footnotes]);
 
   const align = settings.pageNumberAlign || "center";
-  const pageSpacing = 10; // Séparation resserrée et uniforme entre les feuilles
+  const pageSpacing = WRITER_PAGE_GAP; // Même mesure que la pagination et les coupures
 
   return <div ref={host} className="writer-paper-host">
     {children}
