@@ -227,7 +227,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
    // Approche WPS Word : accompagnement doux du focus centré sur le curseur
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target?.closest(".home-ai-sheet")) {
+      if (target?.closest(".writer-page-node")) {
         setTimeout(() => {
           const selection = window.getSelection();
           const node = selection?.anchorNode;
@@ -303,7 +303,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         role: "textbox",
         "aria-label": "Texte à rédiger",
         "aria-multiline": "true",
-        class: "a4-page home-ai-sheet",
+        class: "writer-document-root",
       },
     },
   });
@@ -1304,7 +1304,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-footer-distance" as string]: settings.footerDistance || "1.25cm", 
             ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale))
           } as React.CSSProperties}
-          className={`bersa-writer-workspace home-paper-desk a4-desk view-${settings.viewMode} margin-${settings.margin} orientation-${settings.orientation} format-${settings.format} zoom-${settings.zoom.replace("%", "")} cols-${settings.columns || 1}${settings.pageBorder ? " page-border" : ""}${settings.nightMode ? " writer-night" : ""}${settings.eyeCare ? " writer-eye-care" : ""}${settings.showComments === false ? " hide-comments" : ""}${settings.showRevisions === false ? " hide-revisions" : ""}${settings.showMarks ? " show-marks" : ""}`}
+          className={`bersa-writer-workspace writer-paper-desk view-${settings.viewMode} margin-${settings.margin} orientation-${settings.orientation} format-${settings.format} zoom-${settings.zoom.replace("%", "")} cols-${settings.columns || 1}${settings.pageBorder ? " page-border" : ""}${settings.nightMode ? " writer-night" : ""}${settings.eyeCare ? " writer-eye-care" : ""}${settings.showComments === false ? " hide-comments" : ""}${settings.showRevisions === false ? " hide-revisions" : ""}${settings.showMarks ? " show-marks" : ""}`}
           onClick={e => {
             const anchor = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.footnote-link, a.a4-footnote-backlink");
             if (anchor) {
@@ -1327,7 +1327,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           )}
 
           <WriterPaper editor={editor} settings={settings} setSettings={setSettings} footnotes={footnotes}>
-            <EditorContent editor={editor} className="home-paper-content" />
+            <EditorContent editor={editor} className="writer-editor-content" />
           </WriterPaper>
           {versions && (
             <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-3 sm:items-center" onClick={() => setVersions(null)}>
