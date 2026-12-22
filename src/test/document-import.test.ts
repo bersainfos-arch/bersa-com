@@ -64,4 +64,21 @@ describe("importation fidèle des réglages et coupures de documents", () => {
     expect(paged.querySelector(".page-break")?.nextElementSibling?.textContent).toBe("Texte mis en forme");
   });
 
+  it("réinitialise les réglages de page absents au lieu de réutiliser le papier précédent", () => {
+    const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body/></w:document>`;
+    expect(readDocxPageLayout(xml)).toEqual({ format: "A4", orientation: "Portrait", margin: "Normales", pageColor: "#ffffff" });
+    expect(readHtmlPageLayout("<html><body><p>Texte</p></body></html>")).toMatchObject({
+      format: "A4", orientation: "Portrait", margin: "Normales", pageColor: "#ffffff",
+    });
+  });
+
+  it("lit les marges gauche et droite séparément dans le raccourci CSS à quatre valeurs", () => {
+    const html = `<style>@page { size: A4; margin: 1in 0.5in 1in 3in; }</style><p>Texte</p>`;
+    expect(readHtmlPageLayout(html).margin).toBe("Larges");
+  });
+
+  it("convertit une couleur de fond RGB en couleur de page", () => {
+    expect(readHtmlPageLayout('<body style="background-color: rgb(240, 240, 240)"><p>Texte</p></body>').pageColor).toBe("#f0f0f0");
+  });
+
 });
