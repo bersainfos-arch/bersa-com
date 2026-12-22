@@ -400,6 +400,7 @@ export function EditorRibbon({
               toast.success(`${count} modification(s) acceptée(s).`);
             })}
             {btn(<Trash2 className="w-4 h-4" />, "Refuser toutes les modifications", () => {
+              if (!window.confirm("Refuser toutes les modifications suivies ? Les ajouts correspondants seront retirés.")) return;
               const count = rejectAll(editor);
               force(value => value + 1);
               toast.success(`${count} modification(s) refusée(s).`);
