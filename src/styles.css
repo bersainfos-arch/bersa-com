@@ -2918,3 +2918,19 @@ img, video, canvas, iframe, table { max-width: 100%; }
     break-before: page !important;
   }
 }
+
+/* BERSA Writer — en-têtes, pieds et notes restent sur la vraie feuille.
+   La couche de marges est uniquement un calque de saisie : elle ne doit jamais
+   dessiner une seconde feuille, un contour ou une ombre indépendants. */
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins,
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins.has-page-border {
+  box-sizing: border-box !important;
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.home-editor .bersa-writer-workspace.page-border .writer-editor-content :is(.writer-page-node, .a4-page) {
+  border: 2px solid var(--primary) !important;
+  outline: 0 !important;
+}
