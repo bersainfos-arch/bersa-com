@@ -2879,6 +2879,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap) {
   box-sizing: border-box !important;
+  /* La hauteur calculée par le moteur de pagination prime sur l'ancien gabarit fixe. */
+  height: var(--writer-gap-height, auto) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
   /* Le blanc remplit la réserve de fin de page ; seule la bande finale
      de 6 px expose le bureau et matérialise la coupure. */
   background-color: var(--writer-page-color, #fff) !important;
