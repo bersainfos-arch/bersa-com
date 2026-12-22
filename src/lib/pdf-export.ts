@@ -18,6 +18,54 @@ export function pageContentReserves(marginPx: number, headerDistance = "1.25cm",
   };
 }
 
+export function splitParagraphAtOffset(paragraph: HTMLElement, requestedOffset: number): [HTMLElement, HTMLElement] | null {
+  const doc = paragraph.ownerDocument;
+  const walker = doc.createTreeWalker(paragraph, 4);
+  const textNodes: Text[] = [];
+  let total = 0;
+  while (walker.nextNode()) { const node = walker.currentNode as Text; textNodes.push(node); total += node.data.length; }
+  const offset = Math.max(1, Math.min(total - 1, Math.floor(requestedOffset)));
+  if (total < 2 || offset < 1 || offset >= total) return null;
+  let consumed = 0;
+  let splitNode: Text | null = null;
+  let localOffset = 0;
+  for (const node of textNodes) {
+    if (offset <= consumed + node.data.length) { splitNode = node; localOffset = offset - consumed; break; }
+    consumed += node.data.length;
+  }
+  if (!splitNode) return null;
+  const before = doc.createRange(); before.setStart(paragraph, 0); before.setEnd(splitNode, localOffset);
+  const after = doc.createRange(); after.setStart(splitNode, localOffset); after.setEnd(paragraph, paragraph.childNodes.length);
+  const first = paragraph.cloneNode(false) as HTMLElement;
+  const second = paragraph.cloneNode(false) as HTMLElement;
+  first.appendChild(before.cloneContents()); second.appendChild(after.cloneContents());
+  return [first, second];
+}
+
+function splitParagraphToFit(paragraph: HTMLElement, maxHeight: number, width: number): [HTMLElement, HTMLElement] | null {
+  const fullText = paragraph.textContent || "";
+  if (fullText.length < 2 || maxHeight <= 0 || width <= 0) return null;
+  const computed = getComputedStyle(paragraph);
+  const probe = paragraph.ownerDocument.createElement("div");
+  probe.style.cssText = `position:fixed;left:-10000px;top:0;display:flow-root;visibility:hidden;width:${width}px;box-sizing:border-box;font-family:${computed.fontFamily};font-size:${computed.fontSize};font-weight:${computed.fontWeight};font-style:${computed.fontStyle};line-height:${computed.lineHeight};letter-spacing:${computed.letterSpacing};overflow-wrap:anywhere;`;
+  document.body.appendChild(probe);
+  let low = 1, high = fullText.length - 1, best = 0;
+  try {
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      const parts = splitParagraphAtOffset(paragraph, middle);
+      if (!parts) break;
+      probe.replaceChildren(parts[0]);
+      if (probe.getBoundingClientRect().height <= maxHeight) { best = middle; low = middle + 1; }
+      else high = middle - 1;
+    }
+  } finally { probe.remove(); }
+  if (!best) return null;
+  const previousSpace = fullText.lastIndexOf(" ", best - 1);
+  const splitAt = previousSpace > Math.max(0, best - 40) ? previousSpace + 1 : best;
+  return splitParagraphAtOffset(paragraph, splitAt);
+}
+
 /** Fit an image inside one printable page while preserving its aspect ratio. */
 export function fitImageToPage(width: number, height: number, maxWidth: number, maxHeight: number) {
   const safeWidth = Number.isFinite(width) && width > 0 ? width : 1;
@@ -96,7 +144,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     const sheet = document.createElement("div");
     sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${opts.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? "outline:2px solid #1e3a8a;outline-offset:-28px;" : ""}`;
     const body = document.createElement("div");
-    if (opts.columns && opts.columns > 1) body.style.cssText = `column-count:${opts.columns};column-gap:24px;`;
+    body.style.cssText = "overflow-wrap:anywhere;";
     const notes = document.createElement("div");
     notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${opts.marginPx}px;right:${opts.marginPx}px;font-size:9pt;line-height:1.2;`;
     sheet.append(body, notes); host.appendChild(sheet);
@@ -134,9 +182,25 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         });
       }
       refreshNotes(page);
-      const capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
-      if (page.body.childNodes.length > 1 && page.body.getBoundingClientRect().height > capacity) {
+      let capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+      if (page.body.getBoundingClientRect().height > capacity && page.body.childNodes.length > 1) {
         node.remove(); refreshNotes(page); page = makePage(); page.body.appendChild(node); refreshNotes(page);
+        capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+      }
+      if (node instanceof HTMLElement && node.tagName === "P" && page.body.childNodes.length === 1 && page.body.getBoundingClientRect().height > capacity) {
+        const parts = splitParagraphToFit(node, capacity, page.body.clientWidth);
+        if (parts) {
+          node.replaceWith(parts[0]);
+          let remainder = parts[1];
+          while (remainder.textContent?.trim()) {
+            page = makePage(); page.body.appendChild(remainder); refreshNotes(page);
+            const nextCapacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+            if (page.body.getBoundingClientRect().height <= nextCapacity) break;
+            const nextParts = splitParagraphToFit(remainder, nextCapacity, page.body.clientWidth);
+            if (!nextParts) break;
+            remainder.replaceWith(nextParts[0]); remainder = nextParts[1];
+          }
+        }
       }
     }
     const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: opts.landscape ? "landscape" : "portrait" });
