@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attachSourceFileReference, preserveDocxPageBreaks, preserveHtmlPageBreaks, readDocxPageLayout, readHtmlPageLayout, sanitizeDocumentHtml } from "@/lib/document-import";
+import { attachSourceFileReference, preserveDocxPageBreaks, preserveHtmlPageBreaks, readDocxPageLayout, readDocxPageSize, readHtmlPageLayout, readHtmlPageSize, sanitizeDocumentHtml } from "@/lib/document-import";
 
 describe("importation fidèle des réglages et coupures de documents", () => {
   it("lit le format, l'orientation, les marges et la couleur de page d'un DOCX", () => {
@@ -79,6 +79,22 @@ describe("importation fidèle des réglages et coupures de documents", () => {
 
   it("convertit une couleur de fond RGB en couleur de page", () => {
     expect(readHtmlPageLayout('<body style="background-color: rgb(240, 240, 240)"><p>Texte</p></body>').pageColor).toBe("#f0f0f0");
+  });
+
+  it("conserve les dimensions physiques exactes d'un format DOCX personnalisé", () => {
+    const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body><w:sectPr><w:pgSz w:w="15000" w:h="22000"/></w:sectPr></w:body></w:document>`;
+    expect(readDocxPageSize(xml)).toEqual({ width: 1000, height: 1467 });
+  });
+
+  it("conserve les dimensions physiques d'une page HTML personnalisée", () => {
+    const html = `<style>@page { size: 210mm 297mm; }</style><p>Texte</p>`;
+    expect(readHtmlPageSize(html)).toEqual({ width: 794, height: 1123 });
+  });
+
+  it("inverse exactement les dimensions d'un format nommé en paysage", () => {
+    const html = `<style>@page { size: A4 landscape; }</style><p>Texte</p>`;
+    expect(readHtmlPageSize(html)).toEqual({ width: 1123, height: 794 });
   });
 
 });
