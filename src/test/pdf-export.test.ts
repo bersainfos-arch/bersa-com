@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset } from "@/lib/pdf-export";
+import { distanceToPixels, fitImageToPage, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
@@ -37,6 +37,18 @@ describe("géométrie et texte des pages PDF Writer", () => {
     expect(pageContentReserves(94, "1.25cm", "1.25cm")).toEqual({ top: 94, bottom: 94 });
     expect(pageContentReserves(48, "1.25cm", "1.5cm")).toEqual({ top: 77.24409448818898, bottom: 86.69291338582677 });
     expect(pageContentReserves(48, "1.25cm", "1.25cm", 44, 44).top).toBeCloseTo(91.24, 1);
+  });
+
+  it("réserve une hauteur supplémentaire quand les en-têtes et pieds comportent plusieurs lignes", () => {
+    const reserves = pageContentReserves(48, "1.25cm", "1.25cm", 72, 86);
+    expect(reserves.top).toBeCloseTo(119.24, 1);
+    expect(reserves.bottom).toBeCloseTo(133.24, 1);
+  });
+
+  it("redimensionne les images sans déformation ni agrandissement", () => {
+    expect(fitImageToPage(1600, 900, 800, 600)).toEqual({ width: 800, height: 450 });
+    expect(fitImageToPage(400, 200, 800, 600)).toEqual({ width: 400, height: 200 });
+    expect(fitImageToPage(0, -10, 300, 300)).toEqual({ width: 1, height: 1 });
   });
 
   it("découpe un paragraphe en conservant le texte et les marques inline", () => {
