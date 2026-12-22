@@ -2553,3 +2553,74 @@ img, video, canvas, iframe, table { max-width: 100%; }
     background-image: none !important;
   }
 }
+
+
+/* BERSA Writer — géométrie papier consolidée.
+   Les repères de marge sont des guides de saisie, jamais un second cadre peint
+   sur la feuille. La seule bordure visible par défaut est le contour extérieur
+   du papier ; un cadre intérieur n'apparaît que si l'option Cadre de page est active. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  box-sizing: border-box !important;
+  padding: calc(94px * var(--writer-margin-scale, 1)) !important;
+  background-color: var(--writer-page-color, #ffffff) !important;
+  background-image: none !important;
+  color: var(--paper-ink, #111827) !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
+  outline: 0 !important;
+}
+
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* Supprime le cadre fantôme et l'ombre de la couche superposée aux marges. */
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  box-sizing: border-box !important;
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins.has-page-border {
+  border: 2px solid var(--primary) !important;
+  box-shadow: none !important;
+}
+
+/* Réserve une zone de saisie d'en-tête et de pied à l'intérieur des marges.
+   Les distances configurées restent indépendantes du zoom et de la couleur du papier. */
+.home-editor .bersa-writer-workspace .writer-internal-header {
+  position: absolute !important;
+  top: var(--writer-header-distance, 1.25cm) !important;
+  left: 11.9% !important;
+  width: 76.2% !important;
+  min-height: 1.4em !important;
+  height: auto !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  z-index: 3 !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-bottom {
+  position: absolute !important;
+  bottom: var(--writer-footer-distance, 1.25cm) !important;
+  left: 11.9% !important;
+  right: 11.9% !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  z-index: 3 !important;
+}
+.home-editor .bersa-writer-workspace .writer-footer-row {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-header:focus,
+.home-editor .bersa-writer-workspace .writer-footer-row:focus-within {
+  outline: 0 !important;
+  box-shadow: none !important;
+}
