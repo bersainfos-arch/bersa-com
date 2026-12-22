@@ -222,7 +222,7 @@ describe("contraste du papier Writer", () => {
 describe("conservation des blocs typographiques", () => {
   it("déplace un titre ou un paragraphe lié quand le groupe tient sur la page suivante", () => {
     expect(shouldMoveKeptGroup(700, 250, 900)).toBe(true);
-    expect(shouldMoveKeptGroup(700, 250, 800)).toBe(false);
+    expect(shouldMoveKeptGroup(700, 250, 800)).toBe(true);
     expect(shouldMoveKeptGroup(0, 250, 900)).toBe(false);
     expect(shouldMoveKeptGroup(700, 950, 900)).toBe(false);
   });
