@@ -154,6 +154,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [cloudId, setCloudId] = useState<string | null>(null);
   const [cloudState, setCloudState] = useState("");
   const [sourceFilePath, setSourceFilePath] = useState("");
+  const [sourceFileFormat, setSourceFileFormat] = useState("");
   const [versions, setVersions] = useState<Array<{ id: string; title: string; created_at: string }> | null>(null);
   const Frame = (embedded ? (({ children }: any) => <>{children}</>) : AppShell) as React.ComponentType<{
     children: ReactNode;
@@ -356,12 +357,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           if (cancelled) return;
           const { data } = await supabase.auth.getUser();
           let savedHtml = result.html;
-          if (data.user && /\.pdf$/i.test(file.name)) {
+          if (result.layout) setSettings(current => ({ ...current, ...result.layout }));
+          if (data.user) {
             try {
               const sourcePath = await uploadCommunity(data.user.id, file);
               setSourceFilePath(sourcePath);
-              savedHtml += '<span hidden data-bersa-source-path="' + sourcePath + '" data-bersa-source-format="pdf"></span>';
-            } catch { toast.warning("Le texte du PDF est importé ; la copie PDF originale n’a pas pu être conservée."); }
+              setSourceFileFormat(file.name.split(".").pop()?.toLowerCase() || "file");
+              savedHtml += '<span hidden data-bersa-source-path="' + sourcePath + '" data-bersa-source-format="' + (file.name.split(".").pop()?.toLowerCase() || "file") + '"></span>';
+            } catch { toast.warning("Le document est ouvert, mais sa copie originale n’a pas pu être conservée dans vos fichiers."); }
           }
           savedHtml = normalizeWriterDocumentHtml(sanitizeDocumentHtml(savedHtml));
           editor.commands.setContent(savedHtml);
@@ -378,7 +381,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         } else if (id) {
           const { data, error } = await supabase.from("user_docs").select("content,title").eq("id", id).single();
           if (error || !data) throw new Error("Document indisponible.");
-          if (!cancelled) { loadWithLayout(data.content); setDocFileName(data.title); setCloudId(id); setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? ""); }
+          if (!cancelled) { loadWithLayout(data.content); setDocFileName(data.title); setCloudId(id); setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? ""); setSourceFileFormat(data.content.match(/data-bersa-source-format="([^"]+)"/)?.[1] ?? ""); }
         } else if (html) loadWithLayout(html);
       } catch (error) { toast.error(error instanceof Error ? error.message : "Ouverture impossible."); }
     };
@@ -572,7 +575,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       try {
         const baseHtml = attachLayout(editor.getHTML(), layoutOf());
         const html = sourceFilePath
-          ? baseHtml + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="pdf"></span>'
+          ? baseHtml + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="' + (sourceFileFormat || "file") + '"></span>'
           : baseHtml;
         if (!editor.getText().trim() || html === lastCloud.current) return;
         const { data: u } = await supabase.auth.getUser();
@@ -610,7 +613,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       clearInterval(safetyTimer);
       editor.off("update", onUpdate);
     };
-  }, [editor, cloudId, docFileName, sourceFilePath, settings]);
+  }, [editor, cloudId, docFileName, sourceFilePath, sourceFileFormat, settings]);
 
   const saveVersion = async () => {
     if (!editor) return;
@@ -667,6 +670,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (!(await verifyStandardAccess("enregistrer"))) { input.value = ""; return; }
     try {
       const result = await importDocumentFile(file);
+      if (result.layout) setSettings(current => ({ ...current, ...result.layout }));
       editor.commands.setContent(normalizeWriterDocumentHtml(sanitizeDocumentHtml(result.html)));
       const { data: authData } = await supabase.auth.getUser();
       const localUid = currentEditorUserId.current || authData.user?.id;
@@ -676,6 +680,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       setCloudId(null);
       lastCloud.current = "";
       setSourceFilePath("");
+      setSourceFileFormat("");
+      if (authData.user) {
+        try {
+          const sourcePath = await uploadCommunity(authData.user.id, file);
+          setSourceFilePath(sourcePath);
+          setSourceFileFormat(file.name.split(".").pop()?.toLowerCase() || "file");
+        } catch { toast.warning("La copie originale n’a pas pu être conservée ; le document éditable reste ouvert."); }
+      }
       toast.success(`Document « ${file.name} » ouvert dans BERSA Writer.`);
     } catch (err) { toast.error(err instanceof Error ? err.message : "Impossible d’ouvrir ce fichier."); }
     finally { input.value = ""; }
@@ -1119,6 +1131,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         setCloudId(null);
         lastCloud.current = "";
         setSourceFilePath("");
+        setSourceFileFormat("");
         const uid = currentEditorUserId.current;
         if (uid) localStorage.removeItem("bersa_current_draft_" + uid);
         toast.success("Feuille blanche A4 prête.");
