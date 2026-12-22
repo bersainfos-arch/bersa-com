@@ -2968,3 +2968,27 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-editor-content {
   background: transparent !important;
 }
+
+
+/* Correctif prioritaire : certaines anciennes règles du workspace imposaient
+   background: transparent !important au contenu interne. Ce sélecteur reprend
+   volontairement la même spécificité et la dépasse pour chaque feuille,
+   y compris les documents intégrés et les pages restaurées. */
+.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node,
+.home-editor .bersa-writer-workspace .writer-editor-content .a4-page,
+.bersa-writer-workspace .writer-editor-content .writer-page-node,
+.bersa-writer-workspace .writer-editor-content .a4-page {
+  background: #fff !important;
+  background-color: #fff !important;
+  background-image: none !important;
+  background-clip: border-box !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node > .writer-page-node-content,
+.home-editor .bersa-writer-workspace .writer-editor-content .a4-page > .writer-page-node-content,
+.bersa-writer-workspace .writer-editor-content .writer-page-node > .writer-page-node-content,
+.bersa-writer-workspace .writer-editor-content .a4-page > .writer-page-node-content {
+  background: #fff !important;
+  background-color: #fff !important;
+  background-image: none !important;
+  color: var(--paper-ink, #111827) !important;
+}
