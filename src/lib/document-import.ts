@@ -18,8 +18,49 @@ export function attachSourceFileReference(html: string, path: string, format: st
   return parsed.body.innerHTML;
 }
 
+const SAFE_CSS_PROPERTIES = new Set([
+  "text-align", "text-indent", "font-weight", "font-style", "font-size", "font-family",
+  "color", "background-color", "margin", "margin-top", "margin-right", "margin-bottom",
+  "margin-left", "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
+  "border", "border-top", "border-right", "border-bottom", "border-left", "line-height",
+  "width", "height", "vertical-align", "white-space", "break-before", "break-after",
+  "page-break-before", "page-break-after", "list-style-type", "border-collapse",
+]);
+
+function applySafeEmbeddedStyles(doc: Document) {
+  const css = Array.from(doc.querySelectorAll("style")).map(style => style.textContent ?? "").join("\n");
+  for (const match of css.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+    const selectors = (match[1] ?? "").replace(/\/\*[\s\S]*?\*\//g, "").split(",");
+    const declarations = (match[2] ?? "").split(";").flatMap(rule => {
+      const colon = rule.indexOf(":");
+      if (colon < 1) return [];
+      const property = rule.slice(0, colon).trim().toLowerCase();
+      const value = rule.slice(colon + 1).replace(/!important/gi, "").trim();
+      if (!SAFE_CSS_PROPERTIES.has(property) || !value || /url\s*\(|expression\s*\(|javascript:/i.test(value)) return [];
+      return [[property, value] as const];
+    });
+    if (!declarations.length) continue;
+    for (const rawSelector of selectors) {
+      const selector = rawSelector.trim();
+      if (!selector || selector.startsWith("@") || !/^[a-zA-Z0-9.#_\s>+~-]+$/.test(selector)) continue;
+      try {
+        const targets: Element[] = selector === "body" || selector === "html"
+          ? [doc.body]
+          : Array.from(doc.body.querySelectorAll(selector));
+        for (const target of targets) {
+          if (!(target instanceof HTMLElement)) continue;
+          for (const [property, value] of declarations) target.style.setProperty(property, value);
+        }
+      } catch {
+        // Un sélecteur non standard ne doit jamais interrompre l'import.
+      }
+    }
+  }
+}
+
 export function sanitizeDocumentHtml(html: string) {
   const doc = new DOMParser().parseFromString(html, "text/html");
+  applySafeEmbeddedStyles(doc);
   doc.querySelectorAll("script,iframe,object,embed,form,input,button,link,meta").forEach(el => el.remove());
 
   for (const el of doc.body.querySelectorAll("*")) {
@@ -29,7 +70,7 @@ export function sanitizeDocumentHtml(html: string) {
       } else if (attr.name === "style") {
         const safeStyles = attr.value
           .split(";")
-          .filter(rule => /^(text-align|text-indent|font-weight|font-style|font-size|font-family|color|background-color|margin|padding|border|line-height|width|height|vertical-align|break-before|page-break-before|break-after|page-break-after)/i.test(rule.trim()))
+          .filter(rule => /^(text-align|text-indent|font-weight|font-style|font-size|font-family|color|background-color|margin|padding|border|line-height|width|height|vertical-align|white-space|break-before|page-break-before|break-after|page-break-after|list-style-type|border-collapse)/i.test(rule.trim()))
           .join("; ");
         if (safeStyles) el.setAttribute("style", safeStyles);
         else el.removeAttribute("style");
@@ -85,6 +126,76 @@ export function readDocxPageLayout(documentXml: string): Partial<ImportedDocumen
   const color = background?.getAttribute("w:color");
   if (color && /^[0-9a-f]{6}$/i.test(color)) layout.pageColor = "#" + color;
   return layout;
+}
+
+function cssLengthToTwips(value: string | undefined) {
+  if (!value) return null;
+  const match = value.trim().match(/^([0-9.]+)\s*(pt|px|in|cm|mm)?$/i);
+  if (!match) return null;
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const unit = (match[2] || "pt").toLowerCase();
+  return Math.round(amount * (unit === "in" ? 1440 : unit === "cm" ? 1440 / 2.54 : unit === "mm" ? 1440 / 25.4 : unit === "px" ? 15 : 20));
+}
+
+export function readHtmlPageLayout(html: string): Partial<ImportedDocumentLayout> {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const css = Array.from(parsed.querySelectorAll("style")).map(style => style.textContent ?? "").join("\n");
+  const pageRule = css.match(/@page(?:\s+[^{}]+)?\s*\{([^}]*)\}/i)?.[1] ?? "";
+  const size = pageRule.match(/(?:^|;)\s*size\s*:\s*([^;]+)/i)?.[1] ?? "";
+  const orientation = /\blandscape\b/i.test(size) ? "Paysage" : /\bportrait\b/i.test(size) ? "Portrait" : undefined;
+  const named = size.match(/\b(A4|A5|B5|Letter|A3|Legal)\b/i)?.[1];
+  const dimensions = size.match(/([0-9.]+\s*(?:pt|px|in|cm|mm)?)\s+([0-9.]+\s*(?:pt|px|in|cm|mm)?)/i);
+  let format: PageSettings["format"] | undefined;
+  if (named) format = (named.toLowerCase() === "letter" ? "Letter" : named.toUpperCase()) as PageSettings["format"];
+  else if (dimensions) {
+    const width = cssLengthToTwips(dimensions[1]);
+    const height = cssLengthToTwips(dimensions[2]);
+    if (width && height) format = nearestPaperFormat(width, height);
+  }
+
+  const marginText = pageRule.match(/(?:^|;)\s*margin\s*:\s*([^;]+)/i)?.[1]?.trim().split(/\s+/) ?? [];
+  const leftText = pageRule.match(/(?:^|;)\s*margin-left\s*:\s*([^;]+)/i)?.[1] ?? marginText[1] ?? marginText[0];
+  const rightText = pageRule.match(/(?:^|;)\s*margin-right\s*:\s*([^;]+)/i)?.[1] ?? marginText[1] ?? marginText[0];
+  const left = cssLengthToTwips(leftText);
+  const right = cssLengthToTwips(rightText);
+  const layout: Partial<ImportedDocumentLayout> = {};
+  if (format) layout.format = format;
+  if (orientation) layout.orientation = orientation;
+  else if (dimensions) {
+    const width = cssLengthToTwips(dimensions[1]);
+    const height = cssLengthToTwips(dimensions[2]);
+    if (width && height) layout.orientation = width > height ? "Paysage" : "Portrait";
+  }
+  if (left && right) {
+    const averageCm = ((left + right) / 2) / 1440 * 2.54;
+    layout.margin = averageCm < 1.8 ? "Étroites" : averageCm > 3.1 ? "Larges" : "Normales";
+  }
+  const bodyColor = css.match(/(?:body|html)\s*\{[^}]*background-color\s*:\s*(#[0-9a-f]{6})/i)?.[1];
+  if (bodyColor) layout.pageColor = bodyColor;
+  return layout;
+}
+
+export function preserveHtmlPageBreaks(html: string) {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const blocks = Array.from(parsed.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li,table,pre,blockquote"));
+  const markers = new Set<Element>();
+  blocks.forEach((block, index) => {
+    const before = block.style.getPropertyValue("break-before") || block.style.getPropertyValue("page-break-before");
+    const after = block.style.getPropertyValue("break-after") || block.style.getPropertyValue("page-break-after");
+    if (/^(page|always)$/i.test(before.trim()) || /^(page|always)$/i.test(after.trim())) {
+      const target = /^(page|always)$/i.test(before.trim()) ? block : blocks[index + 1];
+      if (target) markers.add(target);
+    }
+  });
+  for (const target of markers) {
+    if (target.previousElementSibling?.classList.contains("page-break")) continue;
+    const marker = parsed.createElement("div");
+    marker.className = "page-break";
+    marker.setAttribute("data-imported-page-break", "true");
+    target.parentNode?.insertBefore(marker, target);
+  }
+  return parsed.body.innerHTML;
 }
 
 function normalizedText(value: string) {
@@ -166,9 +277,13 @@ export async function importDocumentFile(file: File): Promise<DocumentImportResu
 
   if (/\.docx$/i.test(file.name)) return importDocx(file);
 
-  if (/\.(html|htm|doc)$/i.test(file.name)) {
+  if (/\.(html|htm|xhtml|doc)$/i.test(file.name)) {
     const text = await file.text();
-    if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) return { html: sanitizeDocumentHtml(text) };
+    if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
+      const html = preserveHtmlPageBreaks(sanitizeDocumentHtml(text));
+      const layout = readHtmlPageLayout(text);
+      return { html, ...(Object.keys(layout).length ? { layout } : {}) };
+    }
     if (/\.doc$/i.test(file.name)) {
       throw new Error("Ce fichier .doc est un ancien format Word binaire. Ouvrez-le dans Word ou WPS puis enregistrez-le en .docx avant de l’importer.");
     }
@@ -211,7 +326,7 @@ export async function importDocumentFile(file: File): Promise<DocumentImportResu
   if (/\.csv$/i.test(file.name)) return { html: csvHtml(await file.text()) };
   if (/\.md$/i.test(file.name)) return { html: markdownHtml(await file.text()) };
   if (/\.txt$/i.test(file.name)) return { html: textHtml(await file.text()) };
-  throw new Error("Formats acceptés : Word .docx, PDF, HTML, CSV, Markdown, TXT et images PNG/JPEG/WebP.");
+  throw new Error("Formats acceptés : Word .docx, PDF, HTML/XHTML, CSV, Markdown, TXT et images PNG/JPEG/WebP.");
 }
 
 function textHtml(text: string) {
