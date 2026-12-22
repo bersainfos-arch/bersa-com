@@ -29,12 +29,12 @@ describe("préparation PDF des pages Writer", () => {
 describe("retour à la ligne des en-têtes et pieds PDF", () => {
   it("découpe les lignes trop longues en conservant les retours manuels", async () => {
     const { splitMarginTextLines } = await import("@/lib/pdf-export");
-    const lines = splitMarginTextLines("ABCDEFGHIJ\\nPied", 5, (value, width) => value.length > width ? [value.slice(0, width), value.slice(width)] : [value]);
+    const lines = splitMarginTextLines("ABCDEFGHIJ\nPied", 5, (value, width) => value.length > width ? [value.slice(0, width), value.slice(width)] : [value]);
     expect(lines).toEqual(["ABCDE", "FGHIJ", "Pied"]);
   });
   it("conserve les lignes vides et les textes absents", async () => {
     const { splitMarginTextLines } = await import("@/lib/pdf-export");
-    expect(splitMarginTextLines("Première\\n\\nTroisième", 40, value => [value])).toEqual(["Première", "", "Troisième"]);
+    expect(splitMarginTextLines("Première\n\nTroisième", 40, value => [value])).toEqual(["Première", "", "Troisième"]);
     expect(splitMarginTextLines(undefined, 40, value => [value])).toEqual([]);
   });
 });
