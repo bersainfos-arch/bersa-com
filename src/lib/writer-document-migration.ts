@@ -18,7 +18,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isWriterJsonNode(value: unknown): value is WriterJsonNode {
-  return isRecord(value) && typeof value.type === "string";
+  return isRecord(value) && typeof value["type"] === "string";
 }
 
 export function normalizeWriterDocumentJson(document: unknown): WriterJsonNode {
