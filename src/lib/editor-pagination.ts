@@ -140,7 +140,7 @@ export const AutoPages = Extension.create({
               if (!(element instanceof HTMLElement)) return;
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
-              const keepWithNext = Boolean(node.attrs["keepWithNext"]) || node.type.name === "heading";
+              const keepWithNext = Boolean(node.attrs["keepWithNext"]);
               if (keepWithNext && used > 0 && index + 1 < page.childCount) {
                 const nextNode = page.child(index + 1);
                 const nextElement = nextNode.type.name === "pageBreak" ? null : view.nodeDOM(pos + node.nodeSize);

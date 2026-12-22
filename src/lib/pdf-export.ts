@@ -238,7 +238,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     ".bersa-pdf-export h1{font-size:18pt;line-height:1.2;font-weight:700;margin:0 0 10pt}",
     ".bersa-pdf-export h2{font-size:15pt;line-height:1.25;font-weight:700;margin:12pt 0 7pt}",
     ".bersa-pdf-export h3{font-size:13.5pt;line-height:1.3;font-weight:700;margin:10pt 0 6pt}",
-    ".bersa-pdf-export h1,.bersa-pdf-export h2,.bersa-pdf-export h3,.bersa-pdf-export [data-keep-next=true]{break-after:avoid}",
+    ".bersa-pdf-export [data-keep-next=true]{break-after:avoid}",
     ".bersa-pdf-export [data-keep=true],.bersa-pdf-export li{break-inside:avoid}",
     ".bersa-pdf-export p{margin:0 0 8pt}",
     ".bersa-pdf-export ul,.bersa-pdf-export ol{margin:0 0 8pt;padding-left:1.27cm}",
@@ -317,7 +317,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       refreshNotes(page);
       let capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
       if (node instanceof HTMLElement && columns.count === 1
-        && (node.dataset["keepNext"] === "true" || /^H[1-6]$/.test(node.tagName))) {
+        && node.dataset["keepNext"] === "true") {
         let nextIndex = nodeIndex + 1;
         while (nextIndex < sourceNodes.length && sourceNodes[nextIndex] instanceof Text && !sourceNodes[nextIndex]!.textContent?.trim()) nextIndex++;
         const nextNode = sourceNodes[nextIndex];

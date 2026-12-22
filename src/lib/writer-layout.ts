@@ -3,16 +3,26 @@ import { Extension, Mark, type Editor } from "@tiptap/core";
 export const WriterLayout = Extension.create({
   name: "writerLayout",
   addGlobalAttributes() {
-    return [{ types: ["paragraph", "heading"], attributes: {
-      paragraphSpacing: { default: null, parseHTML: el => el.style.marginBottom || null, renderHTML: a => a["paragraphSpacing"] ? { style: `margin-bottom:${a["paragraphSpacing"]}` } : {} },
-      paragraphBefore: { default: null, parseHTML: el => el.style.marginTop || null, renderHTML: a => a["paragraphBefore"] ? { style: "margin-top:" + a["paragraphBefore"] } : {} },
-      paragraphLine: { default: null, parseHTML: el => el.style.lineHeight || null, renderHTML: a => a["paragraphLine"] ? { style: `line-height:${a["paragraphLine"]}` } : {} },
-      keepTogether: { default: false, parseHTML: el => el.dataset["keep"] === "true", renderHTML: a => a["keepTogether"] ? { "data-keep": "true", style: "break-inside:avoid" } : {} },
-      keepWithNext: { default: false, parseHTML: el => el.dataset["keepNext"] === "true", renderHTML: a => a["keepWithNext"] ? { "data-keep-next": "true", style: "break-after:avoid-page;page-break-after:avoid" } : {} },
-      dropCap: { default: false, parseHTML: el => el.dataset["dropCap"] === "true", renderHTML: a => a["dropCap"] ? { "data-drop-cap": "true" } : {} },
-      textBox: { default: false, parseHTML: el => el.dataset["textBox"] === "true", renderHTML: a => a["textBox"] ? { "data-text-box": "true" } : {} },
-      paragraphBorder: { default: false, parseHTML: el => el.dataset["border"] === "true", renderHTML: a => a["paragraphBorder"] ? { "data-border": "true" } : {} },
-    } }];
+    const sharedAttributes = {
+      paragraphSpacing: { default: null, parseHTML: (el: HTMLElement) => el.style.marginBottom || null, renderHTML: (a: Record<string, any>) => a["paragraphSpacing"] ? { style: `margin-bottom:${a["paragraphSpacing"]}` } : {} },
+      paragraphBefore: { default: null, parseHTML: (el: HTMLElement) => el.style.marginTop || null, renderHTML: (a: Record<string, any>) => a["paragraphBefore"] ? { style: "margin-top:" + a["paragraphBefore"] } : {} },
+      paragraphLine: { default: null, parseHTML: (el: HTMLElement) => el.style.lineHeight || null, renderHTML: (a: Record<string, any>) => a["paragraphLine"] ? { style: `line-height:${a["paragraphLine"]}` } : {} },
+      keepTogether: { default: false, parseHTML: (el: HTMLElement) => el.dataset["keep"] === "true", renderHTML: (a: Record<string, any>) => a["keepTogether"] ? { "data-keep": "true", style: "break-inside:avoid" } : {} },
+      dropCap: { default: false, parseHTML: (el: HTMLElement) => el.dataset["dropCap"] === "true", renderHTML: (a: Record<string, any>) => a["dropCap"] ? { "data-drop-cap": "true" } : {} },
+      textBox: { default: false, parseHTML: (el: HTMLElement) => el.dataset["textBox"] === "true", renderHTML: (a: Record<string, any>) => a["textBox"] ? { "data-text-box": "true" } : {} },
+      paragraphBorder: { default: false, parseHTML: (el: HTMLElement) => el.dataset["border"] === "true", renderHTML: (a: Record<string, any>) => a["paragraphBorder"] ? { "data-border": "true" } : {} },
+    };
+    const keepWithNext = (defaultValue: boolean) => ({
+      default: defaultValue,
+      parseHTML: (el: HTMLElement) => el.dataset["keepNext"] === "true" ? true : el.dataset["keepNext"] === "false" ? false : defaultValue,
+      renderHTML: (a: Record<string, any>) => a["keepWithNext"]
+        ? { "data-keep-next": "true", style: "break-after:avoid-page;page-break-after:avoid" }
+        : defaultValue ? { "data-keep-next": "false", style: "break-after:auto;page-break-after:auto" } : {},
+    });
+    return [
+      { types: ["paragraph"], attributes: { ...sharedAttributes, keepWithNext: keepWithNext(false) } },
+      { types: ["heading"], attributes: { ...sharedAttributes, keepWithNext: keepWithNext(true) } },
+    ];
   },
 });
 
