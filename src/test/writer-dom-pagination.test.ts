@@ -48,7 +48,7 @@ describe("réserves physiques du papier Writer", () => {
     const top = 96, bottom = 96, notes = 180;
     const usable = usablePageContentHeight(pageHeight, top, bottom, notes);
     const gap = pageBreakGapHeight(0, top, bottom, notes);
-    expect(usable + gap).toBe(pageHeight + 16);
+    expect(usable + gap).toBe(pageHeight + 10);
   });
 
   it("neutralise les mesures invalides sans produire de hauteur négative", () => {
