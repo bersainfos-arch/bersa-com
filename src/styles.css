@@ -2953,21 +2953,58 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
 }
 
-/* Correctif définitif des coins de séparation :
-   le widget de pagination est lui-même l'espace du bureau. Le pseudo-élément
-   central seul laissait le fond blanc du widget visible dans les deux coins. */
+/* Séparation nette sur toute la largeur du papier.
+   Un saut automatique peut occuper presque toute la hauteur restante de la page :
+   seul son dernier ruban de 10 px doit montrer le bureau. Le reste doit rester
+   blanc comme la feuille, sinon la page paraît coupée en deux ou reliée par le fond.
+   Le débord horizontal neutralise aussi la bordure gauche/droite du papier au niveau
+   du ruban, y compris sur mobile et lorsque le cadre de page est activé. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  --writer-page-edge: 1px;
+}
+.home-editor .bersa-writer-workspace.page-border .writer-editor-content :is(.writer-page-node, .a4-page) {
+  --writer-page-edge: 2px;
+}
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap) {
+  display: block !important;
+  position: relative !important;
   box-sizing: border-box !important;
-  background: var(--editor-desk, #e6edf5) !important;
-  background-color: var(--editor-desk, #e6edf5) !important;
-  background-image: none !important;
+  margin-inline: calc(-1 * var(--pad-x, 94px) - var(--writer-page-edge, 1px)) !important;
+  width: calc(100% + 2 * var(--pad-x, 94px) + 2 * var(--writer-page-edge, 1px)) !important;
+  max-width: none !important;
+  padding: 0 !important;
+  background: linear-gradient(
+    to bottom,
+    var(--writer-page-color, #fff) 0,
+    var(--writer-page-color, #fff) calc(100% - 10px),
+    var(--editor-desk, #e6edf5) calc(100% - 10px),
+    var(--editor-desk, #e6edf5) 100%
+  ) !important;
+  background-image: linear-gradient(
+    to bottom,
+    var(--writer-page-color, #fff) 0,
+    var(--writer-page-color, #fff) calc(100% - 10px),
+    var(--editor-desk, #e6edf5) calc(100% - 10px),
+    var(--editor-desk, #e6edf5) 100%
+  ) !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   overflow: hidden !important;
+  pointer-events: none !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap)::before,
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap)::after {
   content: none !important;
   display: none !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    margin-bottom: 0 !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap) {
+    background: transparent !important;
+    background-image: none !important;
+    overflow: visible !important;
+  }
 }
