@@ -631,7 +631,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         }
         lastCloud.current = html;
         setCloudId(res.data.id);
-        if (!disposed) setCloudState(\`Enregistré en ligne à \${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}\`);
+        if (!disposed) setCloudState("Enregistré en ligne à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
         return true;
       } catch {
         if (!disposed && generation === documentGeneration.current) setCloudState("Échec de l'enregistrement en ligne");
@@ -1144,7 +1144,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!data.user) { toast.error("Connectez-vous pour dupliquer ce document."); return; }
       const { error: duplicateError } = await supabase.from("user_docs").insert({
         user_id: data.user.id,
-        title: withDocumentExtension(\`\${docFileName} (Copie)\`, "docx"),
+        title: withDocumentExtension(docFileName + " (Copie)", "docx"),
         content: attachLayout(editor.getHTML(), layoutOf()),
         word_count: countWriterWords(editor.getText()),
         category: isAcademicGenerated ? "academic" : "general"
