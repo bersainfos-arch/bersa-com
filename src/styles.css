@@ -2657,3 +2657,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 .home-editor .bersa-writer-workspace .writer-page-node-content p { margin-block: 0 8pt; }
+
+.home-editor .bersa-writer-workspace .writer-page-node-content p { margin-block: 0 8pt; }
+.home-editor .bersa-writer-workspace .writer-paper-host :is(.writer-internal-header, .writer-footer-row textarea, .writer-page-number) {
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 9pt;
+  line-height: 1.2;
+}
