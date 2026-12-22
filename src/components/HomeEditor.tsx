@@ -79,6 +79,7 @@ import { Footnote, collectFootnotes, renumberFootnotes, updateFootnote, deleteFo
 import { createParser } from "eventsource-parser";
 import { stripMarkdown } from "@/lib/strip-markdown";
 import { countWriterWords } from "@/lib/writer-statistics";
+import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
 
 const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
 const paragraphs = (text: string) => stripMarkdown(text).split(/\n/).map(line => ({ type: "paragraph", ...(line ? { content: [{ type: "text", text: line }] } : {}) }));
@@ -443,7 +444,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const savedDraft = localStorage.getItem(`bersa_current_draft_${uid}`);
       if (savedDraft && !editor.getText().trim()) {
         try {
-          editor.commands.setContent(normalizeWriterDocumentJson(JSON.parse(savedDraft)));
+          const draft = parseWriterDraft(savedDraft);
+          editor.commands.setContent(normalizeWriterDocumentJson(draft.document));
+          if (draft.settings) {
+            const language = typeof draft.settings.spellcheckLanguage === "string" ? draft.settings.spellcheckLanguage : "fr-FR";
+            editor.view.dom.setAttribute("lang", language);
+            setSettings(current => ({ ...current, ...draft.settings, spellcheckLanguage: language } as PageSettings));
+          }
         } catch {}
       }
     });
@@ -459,7 +466,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!uid || !editor.getText().trim()) return;
       try {
         const key = `bersa_current_draft_${uid}`;
-        const json = JSON.stringify(editor.getJSON());
+        const json = serializeWriterDraft(editor.getJSON(), settings);
         if (json !== localStorage.getItem(key)) localStorage.setItem(key, json);
         setSaveState("saved");
       } catch {
@@ -469,6 +476,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       }
     };
     const scheduleLocalDraft = () => {
+      if (!editor.getText().trim()) return;
       setSaveState("saving");
       if (saveTimer) clearTimeout(saveTimer);
       saveTimer = setTimeout(persistLocalDraft, 500);
@@ -484,13 +492,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     editor.on("update", scheduleLocalDraft);
     window.addEventListener("pagehide", flushLocalDraft);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    scheduleLocalDraft();
     return () => {
       if (saveTimer) clearTimeout(saveTimer);
       editor.off("update", scheduleLocalDraft);
       window.removeEventListener("pagehide", flushLocalDraft);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [editor]);
+  }, [editor, settings]);
   
   // Zoom à deux doigts (et Ctrl + molette) sur le papier : le texte se ré-agence proportionnellement, sans flou.
   useEffect(() => {
@@ -632,7 +641,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         pendingSave = true;
         setCloudState("Enregistrement en attente…");
         scheduleCloudSave(1200);
-        return true;
+        return false;
       }
       cloudSaveInFlight.current = true;
       pendingSave = false;
@@ -1201,8 +1210,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (documentId) {
         const { data: auth } = await supabase.auth.getUser();
         if (!auth.user) { toast.error("Reconnectez-vous pour supprimer le document enregistré."); return; }
-        const { error: deleteError } = await supabase.from("user_docs").delete().eq("id", documentId).eq("user_id", auth.user.id);
-        if (deleteError) { toast.error("Le document n’a pas été supprimé de votre espace ; la feuille reste intacte."); return; }
+        const { data: deleted, error: deleteError } = await supabase.from("user_docs").delete().eq("id", documentId).eq("user_id", auth.user.id).select("id").single();
+        if (deleteError || !deleted) { toast.error("Le document n’a pas été supprimé de votre espace ; la feuille reste intacte."); return; }
       }
       editor.commands.setContent(emptyWriterDocument);
       setDocFileName("Mon_Document_BERSA");
