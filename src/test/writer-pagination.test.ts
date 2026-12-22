@@ -164,6 +164,17 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     expect(validatePaginationPlan(input, plan).errors).toContain("source-range-gap:1");
   });
 
+  it("accepte les jetons structurels entre deux rangées du même tableau", () => {
+    // ProseMirror réserve des positions pour fermer la première rangée et
+    // ouvrir la suivante ; ces positions ne correspondent à aucun texte perdu.
+    const input = [
+      fragment("table-1", 1, 8, 24, { kind: "table-row" }),
+      fragment("table-1", 10, 17, 24, { kind: "table-row" }),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(validatePaginationPlan(input, plan)).toEqual({ valid: true, errors: [] });
+  });
+
   it("rejette un compteur de fragments déclaré incorrect", () => {
     const input = [fragment("a", 0, 4, 20)];
     const plan = buildPaginationPlan(input, { pageHeight: 100 });
