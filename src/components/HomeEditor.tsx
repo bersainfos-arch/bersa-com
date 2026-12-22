@@ -338,6 +338,20 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     },
   });
 
+  // L'impression navigateur doit respecter le même format, l'orientation et les marges que le papier affiché.
+  // Le style est généré depuis les réglages actifs, sans modifier le contenu du document.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const style = document.createElement("style");
+    style.dataset["bersaWriterPrintPage"] = "true";
+    const format = ["A4", "A5", "B5", "Letter", "A3", "Legal"].includes(settings.format) ? settings.format : "A4";
+    const orientation = settings.orientation === "Paysage" ? "landscape" : "portrait";
+    const marginCm = (writerMarginPixels(settings.margin) / 37.8).toFixed(3);
+    style.textContent = `@page { size: ${format} ${orientation}; margin: ${marginCm}cm; }`;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, [settings.format, settings.orientation, settings.margin]);
+
   useEffect(() => {
     if (!editor) return;
     editor.view.dom.setAttribute("lang", settings.spellcheckLanguage || "fr-FR");
