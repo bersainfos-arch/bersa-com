@@ -292,7 +292,7 @@ export function EditorRibbon({
   const tableActive = editor.isActive("table");
   const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Mise en page", Layout], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
   const moreMenus: Array<[string, any]> = [];
-  const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "13") || 13;
+  const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 13;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
   const askTable = () => setTableDialogOpen(true);
   const insertConfiguredTable = () => {
