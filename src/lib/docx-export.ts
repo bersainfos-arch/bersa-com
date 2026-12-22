@@ -21,6 +21,31 @@ function runsWithLineBreaks(value: string, fontSize?: number): string {
 function marginParagraph(value: string, align: string): string {
   return '<w:p><w:pPr><w:jc w:val="' + align + '"/></w:pPr>' + runsWithLineBreaks(value, 18) + '</w:p>';
 }
+/** Estime le nombre de lignes réellement occupées par un en-tête ou pied Word. */
+export function estimateMarginTextLines(value: string | undefined, maxChars: number): number {
+  if (!value) return 0;
+  const width = Math.max(8, Math.floor(maxChars));
+  return value.split(/\r?\n/).reduce((total, rawLine) => {
+    const words = rawLine.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return total + 1;
+    let lines = 1;
+    let used = 0;
+    for (const word of words) {
+      const pieces = Math.max(1, Math.ceil(word.length / width));
+      if (pieces > 1) {
+        if (used > 0) { lines++; used = 0; }
+        lines += pieces - 1;
+        used = word.length % width;
+        continue;
+      }
+      const needed = word.length + (used > 0 ? 1 : 0);
+      if (used > 0 && needed > width) { lines++; used = word.length; }
+      else used += needed;
+    }
+    return total + lines;
+  }, 0);
+}
+
 const enc = new TextEncoder();
 
 let CRC: Uint32Array | null = null;
@@ -246,8 +271,10 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const [baseWidth, baseHeight] = sizes[opts.format ?? "A4"] ?? sizes["A4"]!;
   const marginPx = (opts.marginCm ?? 2.54) * 96 / 2.54;
   const m = Math.round(marginPx * 15);
-  const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => String(value).split("\n").length));
-  const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => String(value).split("\n").length));
+  const printableWidthPt = Math.max(1, (pw - 2 * m) / 20);
+  const maxMarginChars = Math.max(8, Math.floor(printableWidthPt / 4.5));
+  const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => estimateMarginTextLines(value, maxMarginChars)));
+  const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => estimateMarginTextLines(value, maxMarginChars)));
   const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines ? 1 : 0));
   const reserves = writerPageReserves(marginPx, opts.headerDistance, opts.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
   const topMargin = Math.round(reserves.top * 15);

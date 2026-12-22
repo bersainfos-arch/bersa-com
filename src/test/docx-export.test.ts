@@ -114,3 +114,12 @@ it("n'exporte pas une page blanche après un saut manuel final", () => {
   expect(archiveText).not.toContain('<w:br w:type="page"/>');
   expect(archiveText).toContain("Dernière page utile");
 });
+
+
+describe("mesure des en-têtes et pieds Word", () => {
+  it("compte les lignes qui se replient dans la largeur imprimable", () => {
+    expect(estimateMarginTextLines("Ligne courte", 40)).toBe(1);
+    expect(estimateMarginTextLines("un deux trois quatre cinq six sept huit neuf dix", 12)).toBeGreaterThan(1);
+    expect(estimateMarginTextLines("première ligne\nseconde ligne", 40)).toBe(2);
+  });
+});
