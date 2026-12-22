@@ -1298,7 +1298,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-line" as string]: settings.lineSpacing || "1.15",
             ["--writer-font-family" as string]: settings.fontFamily || "Aptos",
             ["--writer-font-size" as string]: settings.fontSize || "11pt",
-            ["--writer-margin-scale" as string]: settings.margin === "Étroites" ? "0.5" : settings.margin === "Larges" ? "1.4" : "1", 
+            ["--writer-margin-scale" as string]: settings.margin === "Étroites" ? "0.5" : settings.margin === "Larges" ? "1.378" : "1", 
             ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-page-width" as string]: `${paperSize.width}px`,
             ["--writer-page-height" as string]: `${paperSize.height}px`, 
