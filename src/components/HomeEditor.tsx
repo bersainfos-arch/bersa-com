@@ -1161,7 +1161,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     onDelete: () => {
       if (!editor) return;
       if (confirm("Supprimer ce document de la feuille ? Cette action est définitive.")) {
-        editor.commands.setContent("<p></p>");
+        editor.commands.setContent(emptyWriterDocument);
         setDocFileName("Mon_Document_BERSA");
          setCloudId(null);
          lastCloud.current = "";
