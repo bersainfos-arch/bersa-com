@@ -353,6 +353,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const open = async () => {
       try {
         if (file) {
+          setSourceFilePath("");
+          setSourceFileFormat("");
           const result = await importDocumentFile(file);
           if (cancelled) return;
           const { data } = await supabase.auth.getUser();
@@ -1199,6 +1201,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
          setCloudId(null);
          lastCloud.current = "";
          setSourceFilePath("");
+         setSourceFileFormat("");
          try { const uid = currentEditorUserId.current; if (uid) localStorage.removeItem("bersa_current_draft_" + uid); } catch {}
         try { localStorage.removeItem("bersa-home-draft"); } catch {}
         toast.success("Document supprimé.");
