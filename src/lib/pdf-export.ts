@@ -473,7 +473,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(8);
       const footnoteLines = page.footnotes.flatMap(item => {
-        const rawLines = (item.note || "").split(/\\r?\\n/).flatMap(line => line ? pdf.splitTextToSize(line, printableMarginWidth) : [""]);
+        const rawLines = (item.note || "").split(/\r?\n/).flatMap(line => line ? pdf.splitTextToSize(line, printableMarginWidth) : [""]);
         return rawLines.map((line, index) => index === 0 ? `${item.number}. ${line}` : `   ${line}`);
       });
       const footnoteGroups = paginateFootnoteLines(footnoteLines, firstFootnoteLines, continuationFootnoteLines);
