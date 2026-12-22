@@ -235,8 +235,8 @@ export function readHtmlPageSize(html: string): ImportedPageSize | null {
     if (!paper) return null;
     [widthTwips, heightTwips] = paper;
   }
-  if (!(widthTwips > 0 && heightTwips > 0)) return null;
-  if (tokens.includes("landscape") && widthTwips < heightTwips) [widthTwips, heightTwips] = [heightTwips, widthTwips];
+  if (widthTwips === null || heightTwips === null || widthTwips <= 0 || heightTwips <= 0) return null;
+  if (tokens.some(token => token.toLowerCase() === "landscape") && widthTwips < heightTwips) [widthTwips, heightTwips] = [heightTwips, widthTwips];
 
   const marginText = pageRule.match(/(?:^|;)\s*margin\s*:\s*([^;]+)/i)?.[1]?.trim().split(/\s+/) ?? [];
   const topText = pageRule.match(/(?:^|;)\s*margin-top\s*:\s*([^;]+)/i)?.[1] ?? marginText[0];
