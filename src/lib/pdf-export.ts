@@ -91,7 +91,8 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const source = document.createElement("div"); source.innerHTML = html;
   document.body.appendChild(host);
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
-  const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance);\n  const makePage = () => {
+  const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance);
+  const makePage = () => {
     const sheet = document.createElement("div");
     sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${opts.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? "outline:2px solid #1e3a8a;outline-offset:-28px;" : ""}`;
     const body = document.createElement("div");
@@ -156,10 +157,11 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       const footerText = firstPage ? opts.firstFooterText : opts.footerText;
       const headerAlign = opts.headerAlign || "center";
       const footerAlign = opts.footerAlign || "center";
-      const headerX = headerAlign === "left" ? 20 : headerAlign === "right" ? wmm - 20 : wmm / 2;
-      const footerX = footerAlign === "left" ? 20 : footerAlign === "right" ? wmm - 20 : wmm / 2;
-      const headerY = Math.max(5, (parseFloat(opts.headerDistance || "1.25") || 1.25) * 10);
-      const footerY = hmm - Math.max(5, (parseFloat(opts.footerDistance || "1.25") || 1.25) * 10);
+      const marginMm = opts.marginPx * wmm / width;
+      const headerX = headerAlign === "left" ? marginMm : headerAlign === "right" ? wmm - marginMm : wmm / 2;
+      const footerX = footerAlign === "left" ? marginMm : footerAlign === "right" ? wmm - marginMm : wmm / 2;
+      const headerY = Math.max(5, distanceToPixels(opts.headerDistance) * 25.4 / 96);
+      const footerY = hmm - Math.max(5, distanceToPixels(opts.footerDistance) * 25.4 / 96);
       if (headerText) pdf.text(headerText, headerX, headerY, { align: headerAlign });
       if (footerText) pdf.text(footerText, footerX, footerY, { align: footerAlign });
       if (opts.pageNumbers) {
