@@ -114,6 +114,7 @@ const DEFAULT_WRITER_PAGE_SETTINGS: PageSettings = {
   watermark: "", lineNumbers: false, viewMode: "page", headerText: "", footerText: "",
   headerDistance: "1.25cm", footerDistance: "1.25cm", headerAlign: "center",
   footerAlign: "center", lineSpacing: "1.15", fontFamily: "Aptos", fontSize: "11pt",
+  spellcheck: true, spellcheckLanguage: "fr-FR",
 };
 
 // Le document natif créé dans BERSA Writer est un document Word (.docx).
