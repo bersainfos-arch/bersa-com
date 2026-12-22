@@ -25,7 +25,7 @@ function sanitizeInlineStyle(value: string): string {
     const cssValue = declaration.slice(separator + 1).trim();
     if (!SAFE_DOCUMENT_STYLE_PROPERTIES.has(property) || !cssValue) continue;
     // Refuser les mécanismes CSS actifs et les URL, même sur une propriété autorisée.
-    if (/(?:url\\s*\\(|expression\\s*\\(|javascript:|vbscript:|@import|behavior\\s*:|-moz-binding|var\\s*\\()/i.test(cssValue)) continue;
+    if (/(?:url\s*\(|expression\s*\(|javascript:|vbscript:|@import|behavior\s*:|-moz-binding|var\s*\()/i.test(cssValue)) continue;
     if (/[{}<>]/.test(cssValue)) continue;
     safe.push(`${property}: ${cssValue}`);
   }
@@ -49,7 +49,7 @@ export function sanitizeDocumentHtml(html: string) {
       } else if (name === "href") {
         if (!/^(https?:|mailto:|tel:|#)/i.test(attr.value.trim())) el.removeAttribute(attr.name);
       } else if (name === "src") {
-        if (!/^(https?:|data:image\\/(png|jpeg|webp|gif);base64,)/i.test(attr.value.trim())) el.removeAttribute(attr.name);
+        if (!/^(https?:|data:image\/(png|jpeg|webp|gif);base64,)/i.test(attr.value.trim())) el.removeAttribute(attr.name);
       }
     }
   }
