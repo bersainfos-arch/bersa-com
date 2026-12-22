@@ -156,6 +156,7 @@ export function validatePaginationPlan(
   const flattened = plan.pages.flatMap((page) => page.fragments);
 
   if (flattened.length !== fragments.length) errors.push("fragment-count-mismatch");
+  if (plan.fragmentCount !== fragments.length) errors.push("plan-fragment-count-mismatch");
   for (let index = 0; index < flattened.length; index++) {
     const actual = flattened[index]!;
     const expected = fragments[index];
