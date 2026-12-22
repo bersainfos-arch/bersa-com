@@ -85,4 +85,30 @@ describe("migration JSON vers les pages Writer", () => {
       content: [{ type: "writerPage", content: "not-an-array" }],
     })).toThrow("writer-document-page-content-invalid");
   });
+
+  it("refuse les attributs de nœud mal formés avant la restauration", () => {
+    expect(() => normalizeWriterDocumentJson({
+      type: "doc",
+      content: [{ type: "paragraph", attrs: "not-an-object" }],
+    })).toThrow("writer-document-node-invalid");
+  });
+
+  it("refuse les marques mal formées sans altérer les marques valides", () => {
+    expect(() => normalizeWriterDocumentJson({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Texte", marks: [{ type: 12 }] }] }],
+    })).toThrow("writer-document-node-invalid");
+    const valid = normalizeWriterDocumentJson({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Été", marks: [{ type: "bold" }] }] }],
+    });
+    expect(valid.content?.[0]?.content?.[0]?.text).toBe("Été");
+  });
+
+  it("refuse un nœud texte sans chaîne de texte", () => {
+    expect(() => normalizeWriterDocumentJson({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: 42 }] }],
+    })).toThrow("writer-document-node-invalid");
+  });
 });
