@@ -2939,3 +2939,37 @@ img, video, canvas, iframe, table { max-width: 100%; }
     border: 0 !important;
   }
 }
+
+
+
+/* Garantie multipage : chaque section writerPage conserve sa propre feuille complète. */
+.home-editor .writer-editor-content .writer-page-node {
+  display: block !important;
+  position: relative !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+  width: var(--sheet-w, min(100%, 794px)) !important;
+  max-width: 100% !important;
+  min-height: calc(var(--sheet-w, min(100%, 794px)) * 297 / 210) !important;
+  height: auto !important;
+  margin: 0 auto !important;
+  background-color: var(--writer-page-color, #ffffff) !important;
+  background-clip: border-box !important;
+  background-origin: border-box !important;
+  box-shadow: var(--shadow-paper, 0 3px 14px rgba(15, 23, 42, .10)) !important;
+  color: var(--paper-ink, #111827) !important;
+  isolation: isolate;
+}
+.home-editor .writer-editor-content .writer-page-node > .writer-page-node-content {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  background: transparent !important;
+}
+@media (max-width: 640px) {
+  .home-editor .writer-editor-content .writer-page-node {
+    width: 100% !important;
+    min-height: calc((100vw - 16px) * 297 / 210) !important;
+    height: auto !important;
+  }
+}
