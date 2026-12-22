@@ -1366,7 +1366,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 <Plus className="writer-dock-tile-icon" aria-hidden="true" />
                 <span>Insérer</span>
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "tools" ? null : "tools")} className={"writer-dock-tile writer-dock-tools" + (dockPanel === "tools" ? " active" : "")} aria-expanded={dockPanel === "tools"} aria-label="Outils" title="Outils">
+              <Button type="button" variant="ghost" size="sm" onClick={() => { setTab("Outils"); setDockPanel(v => v === "tools" ? null : "tools"); }} className={"writer-dock-tile writer-dock-tools" + (dockPanel === "tools" ? " active" : "")} aria-expanded={dockPanel === "tools"} aria-label="Outils" title="Outils">
                 <Wrench className="writer-dock-tile-icon" aria-hidden="true" />
                 <span>Outils</span>
               </Button>
