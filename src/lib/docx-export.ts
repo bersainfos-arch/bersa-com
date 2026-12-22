@@ -103,7 +103,13 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
 function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?: { num: number; lvl: number } | undefined; widthTwips: number }): string {
   return nodes.map((n, index) => {
     switch (n.type) {
-      case "writerPage": return `${index > 0 ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : ""}${blocks(n.content, ctx)}`;
+      case "writerPage": {
+        const previous = nodes[index - 1];
+        const previousContent = previous?.type === "writerPage" ? previous.content ?? [] : [];
+        const previousEndsWithBreak = previousContent[previousContent.length - 1]?.type === "pageBreak";
+        const pageBreak = index > 0 && !previousEndsWithBreak ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : "";
+        return `${pageBreak}${blocks(n.content, ctx)}`;
+      }
       case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links);
       case "heading": return para(n, "", `Heading${Math.min(3, n.attrs?.level ?? 1)}`, ctx.links);
       case "blockquote": return blocks(n.content, ctx).replace(/<w:p>(<w:pPr>)?/g, (_m, p) => `<w:p><w:pPr><w:ind w:left="720"/>${p ? "" : "</w:pPr>"}`);
