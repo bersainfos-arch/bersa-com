@@ -1303,7 +1303,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-margin-scale" as string]: settings.margin === "Étroites" ? "0.5" : settings.margin === "Larges" ? "1.378" : "1", 
             ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-page-width" as string]: `${paperSize.width}px`,
-            ["--writer-page-height" as string]: `${paperSize.height}px`, 
+            ["--writer-page-height" as string]: `${paperSize.height}px`,
+            ["--writer-page-ratio" as string]: `${paperSize.width} / ${paperSize.height}`, 
             ["--writer-header-distance" as string]: settings.headerDistance || "1.25cm",
             ["--writer-footer-distance" as string]: settings.footerDistance || "1.25cm", 
             ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale))
