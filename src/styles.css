@@ -2802,17 +2802,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
   color: var(--writer-ink) !important;
 }
 @media print {
+  .home-editor .bersa-writer-workspace {
+    --writer-ink: var(--writer-print-ink, #111827) !important;
+    --writer-paper-surface: var(--writer-print-page-color, #ffffff) !important;
+  }
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-    --writer-ink: #111111 !important;
-    --writer-paper-surface: #ffffff !important;
-    color: #111111 !important;
-    background: #ffffff !important;
+    --writer-ink: var(--writer-print-ink, #111827) !important;
+    --writer-paper-surface: var(--writer-print-page-color, #ffffff) !important;
+    color: var(--writer-ink, #111827) !important;
+    background: var(--writer-print-page-color, #ffffff) !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
   .home-editor .bersa-writer-workspace .writer-page-node-content,
   .home-editor .bersa-writer-workspace .writer-paper-host :is(.writer-internal-header, .writer-footer-row textarea, .writer-page-number, .writer-note-row textarea) {
-    color: #111111 !important;
+    color: var(--writer-ink, #111827) !important;
   }
   .home-editor .bersa-writer-workspace.writer-night,
   .home-editor .bersa-writer-workspace.writer-eye-care {

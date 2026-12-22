@@ -1410,6 +1410,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-margin-scale" as string]: String(writerMarginScale(settings.margin)), 
             ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-print-page-color" as string]: settings.pageColor || "#ffffff",
+            ["--writer-print-ink" as string]: writerInkForColor(settings.pageColor || "#ffffff"),
             ["--writer-page-width" as string]: `${paperSize.width}px`,
             ["--writer-page-height" as string]: `${paperSize.height}px`,
             ["--writer-page-padding-top" as string]: `${pageReserves.top}px`,
