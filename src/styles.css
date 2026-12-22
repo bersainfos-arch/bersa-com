@@ -2978,8 +2978,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* BERSA Writer — gabarit unique de feuille pour toutes les pages physiques. */
 /* Une page n'est jamais une extension du bureau : chaque writerPage reçoit
    exactement les mêmes règles de surface et de géométrie, quel que soit son rang. */
-.home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node,
-.home-editor .bersa-writer-workspace .writer-editor-content > .a4-page {
+.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node,
+.home-editor .bersa-writer-workspace .writer-editor-content .a4-page {
   display: block !important;
   position: relative !important;
   flex: 0 0 auto !important;
@@ -3001,7 +3001,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   isolation: isolate;
 }
 /* Le contenu reste transparent : le blanc appartient à la feuille, pas au texte. */
-.home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node > .writer-page-node-content {
+.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node > .writer-page-node-content {
   display: flow-root;
   min-width: 0;
   background: transparent !important;
@@ -3010,8 +3010,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* Sur téléphone, toutes les feuilles partagent la largeur disponible du bureau.
    Le rapport physique du format choisi reste celui défini par Writer. */
 @media (max-width: 640px) {
-  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node,
-  .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page {
+  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node,
+  .home-editor .bersa-writer-workspace .writer-editor-content .a4-page {
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
@@ -3020,17 +3020,17 @@ img, video, canvas, iframe, table { max-width: 100%; }
     aspect-ratio: var(--writer-page-ratio, 210 / 297) !important;
     padding: 9.5% 9.5% !important;
   }
-  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node:has(> .writer-page-node-content) {
+  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node:has(> .writer-page-node-content) {
     aspect-ratio: var(--writer-page-ratio, 210 / 297) !important;
   }
 }
 /* Les feuilles ne se peignent jamais sur le séparateur ni sur le bureau. */
-.home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node + .writer-page-node {
+.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node + .writer-page-node {
   margin-top: 0 !important;
 }
 @media print {
-  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node,
-  .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page {
+  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node,
+  .home-editor .bersa-writer-workspace .writer-editor-content .a4-page {
     width: 100% !important;
     min-width: 0 !important;
     max-width: none !important;
