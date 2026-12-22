@@ -2880,7 +2880,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap) {
   box-sizing: border-box !important;
-  background-color: transparent !important;
+  /* Le blanc remplit la réserve de fin de page ; seule la bande finale
+     de 6 px expose le bureau et matérialise la coupure. */
+  background-color: var(--writer-page-color, #fff) !important;
   background-image: linear-gradient(
     to bottom,
     transparent 0,
@@ -2888,13 +2890,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
     var(--editor-desk, #e6edf5) calc(100% - 6px),
     var(--editor-desk, #e6edf5) 100%
   ) !important;
+  background-clip: border-box !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   outline: 0 !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content .auto-table-page-gap > td {
-  background-color: transparent !important;
+  background-color: var(--writer-page-color, #fff) !important;
   background-image: linear-gradient(
     to bottom,
     transparent 0,
