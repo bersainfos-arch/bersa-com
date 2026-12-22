@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
-import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels } from "@/lib/writer-layout";
+import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves } from "@/lib/writer-layout";
 import { writerPageSize } from "@/lib/writer-viewport";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
@@ -71,6 +71,47 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     measureNotes();
     return () => observer.disconnect();
   }, [editor, footnotes, layout.height, layout.pages]);
+
+  // Mesure les véritables hauteurs des en-têtes et pieds (y compris les retours à la ligne).
+  // Le corps du texte reçoit ainsi une réserve exacte, sur écran comme à l'impression.
+  useEffect(() => {
+    const sheet = editor?.view.dom, root = host.current;
+    if (!sheet || !root) return;
+    const measureMarginBands = () => {
+      const headers = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-header"));
+      const footers = Array.from(root.querySelectorAll<HTMLElement>(".writer-footer-row"));
+      const headerHeight = headers.length ? Math.max(...headers.map(el => el.offsetHeight)) : 0;
+      const footerHeight = footers.length ? Math.max(...footers.map(el => el.offsetHeight)) : 0;
+      const reserves = writerPageReserves(
+        writerMarginPixels(settings.margin),
+        settings.headerDistance || "1.25cm",
+        settings.footerDistance || "1.25cm",
+        headerHeight + 8,
+        footerHeight + 8,
+      );
+      const top = `${Math.round(reserves.top)}px`;
+      const bottom = `${Math.round(reserves.bottom)}px`;
+      let changed = false;
+      if (sheet.style.getPropertyValue("--writer-page-padding-top") !== top) {
+        sheet.style.setProperty("--writer-page-padding-top", top);
+        changed = true;
+      }
+      if (sheet.style.getPropertyValue("--writer-page-padding-bottom") !== bottom) {
+        sheet.style.setProperty("--writer-page-padding-bottom", bottom);
+        changed = true;
+      }
+      if (changed) sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
+    };
+    const observer = new ResizeObserver(measureMarginBands);
+    root.querySelectorAll(".writer-internal-header, .writer-footer-row").forEach(el => observer.observe(el));
+    measureMarginBands();
+    return () => observer.disconnect();
+  }, [
+    editor, settings.margin, settings.headerDistance, settings.footerDistance,
+    settings.headerText, settings.footerText, settings.firstHeaderText,
+    settings.firstFooterText, settings.differentFirstPage, settings.pageNumbers,
+    layout.width, layout.height, layout.pages,
+  ]);
 
   // Recalcule la hauteur des champs après le chargement d'un document ou
   // la restauration d'une mise en page : le contenu ne doit jamais être coupé
