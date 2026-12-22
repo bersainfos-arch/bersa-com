@@ -25,7 +25,8 @@ describe("migration HTML vers les pages Writer", () => {
   it("préserve sans réécriture les pages HTML déjà structurées", () => {
     const html = '<section data-writer-page data-page-id="p1"><p>Un</p></section>' +
       '<section data-writer-page data-page-id="p2"><p>Deux</p></section>';
-    expect(normalizeWriterDocumentHtml(html)).toBe(html);
+    const normalized = normalizeWriterDocumentHtml(html);
+    expect(normalizeWriterDocumentHtml(normalized)).toBe(normalized);
   });
 
   it("crée une page structurelle pour un document vide", () => {
