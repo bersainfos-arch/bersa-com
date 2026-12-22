@@ -2665,3 +2665,65 @@ img, video, canvas, iframe, table { max-width: 100%; }
   font-size: 9pt;
   line-height: 1.2;
 }
+
+
+/* BERSA Writer — modes de lecture et visibilité des marques réellement actifs.
+   Ces réglages sont propres au papier Writer et ne changent pas les autres pages. */
+.home-editor .bersa-writer-workspace.writer-night {
+  --writer-page-color: #1e293b !important;
+  --editor-desk: #0b1220;
+  --paper-ink: #f8fafc;
+  --paper-border: #475569;
+}
+.home-editor .bersa-writer-workspace.writer-night .writer-editor-content :is(.writer-page-node, .a4-page) {
+  --paper-ink: #f8fafc !important;
+  --paper-border: #475569 !important;
+  color: #f8fafc !important;
+  background-color: #1e293b !important;
+  border-color: #475569 !important;
+}
+.home-editor .bersa-writer-workspace.writer-night .writer-page-watermark {
+  color: #cbd5e1 !important;
+}
+.home-editor .bersa-writer-workspace.writer-eye-care {
+  --writer-page-color: #fff8e6 !important;
+  --editor-desk: #e8dfc9;
+  --paper-ink: #3f3422;
+  --paper-border: #e4d8bb;
+}
+.home-editor .bersa-writer-workspace.writer-eye-care .writer-editor-content :is(.writer-page-node, .a4-page) {
+  --paper-ink: #3f3422 !important;
+  --paper-border: #e4d8bb !important;
+  color: #3f3422 !important;
+  background-color: #fff8e6 !important;
+  border-color: #e4d8bb !important;
+}
+.home-editor .bersa-writer-workspace.hide-comments .bersa-comment {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  cursor: text !important;
+}
+.home-editor .bersa-writer-workspace.hide-revisions .bersa-track-ins {
+  color: inherit !important;
+  text-decoration: none !important;
+  text-decoration-color: transparent !important;
+}
+.home-editor .bersa-writer-workspace.show-marks .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6)::after {
+  content: " ¶";
+  color: #94a3b8;
+  font: 9px/1.2 Arial, sans-serif;
+  opacity: .8;
+  user-select: none;
+}
+.home-editor .bersa-writer-workspace.show-marks .writer-page-node-content br::after {
+  content: "↵";
+  color: #94a3b8;
+  font: 9px Arial, sans-serif;
+}
+@media print {
+  .home-editor .bersa-writer-workspace.show-marks .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6)::after,
+  .home-editor .bersa-writer-workspace.show-marks .writer-page-node-content br::after {
+    display: none !important;
+    content: none !important;
+  }
+}
