@@ -733,13 +733,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     let blob: Blob;
     if (exportFormat === "docx") {
       const { buildDocx } = await import("@/lib/docx-export");
-      blob = await buildDocx(editor.getJSON(), { marginCm: marginPx / 37.8, lineSpacing: Number(settings.lineSpacing) || 1.6,
+      blob = await buildDocx(editor.getJSON(), { marginCm: marginPx / 37.8, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
         landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance,
         pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage,
         pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
     } else if (exportFormat === "pdf") {
       const { buildPdf } = await import("@/lib/pdf-export");
-      blob = await buildPdf(editor.getHTML(), { marginPx, lineSpacing: Number(settings.lineSpacing) || 1.6,
+      blob = await buildPdf(editor.getHTML(), { marginPx, lineSpacing: Number(settings.lineSpacing) || 1.15,
         landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText,
         pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage,
         firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText,
@@ -1131,7 +1131,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!editor) return;
       try {
         const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
+        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.15, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
         const file = new File([blob], withDocumentExtension(docFileName, "docx"), { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
         if (navigator.canShare?.({ files: [file] })) {
           await navigator.share({ title: docFileName, files: [file] });
