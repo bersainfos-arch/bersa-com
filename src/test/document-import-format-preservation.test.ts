@@ -14,10 +14,11 @@ describe("préservation de la mise en forme importée", () => {
   });
 
   it("retire les scripts, gestionnaires et styles CSS actifs sans supprimer le texte", () => {
-    const html = '<script>alert(1)</script><p onclick="alert(2)" style="font-weight:bold; background-image:url(https://bad.test/x); position:fixed; color:#222">Conservé</p><a href="javascript:alert(3)">Lien</a>';
+    const html = '<script>alert(1)</script><style>@import url(https://bad.test/x)</style><p onclick="alert(2)" style="font-weight:bold; background-image:url(https://bad.test/x); position:fixed; color:#222">Conservé</p><a href="javascript:alert(3)">Lien</a>';
     const safe = sanitizeDocumentHtml(html);
     const parsed = new DOMParser().parseFromString(safe, "text/html");
     expect(parsed.querySelector("script")).toBeNull();
+    expect(parsed.querySelector("style")).toBeNull();
     expect(parsed.querySelector("p")?.getAttribute("onclick")).toBeNull();
     expect(parsed.querySelector("p")?.getAttribute("style")).toContain("font-weight");
     expect(parsed.querySelector("p")?.getAttribute("style")).toContain("color");
