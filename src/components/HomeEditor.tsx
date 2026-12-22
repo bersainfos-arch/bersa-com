@@ -459,7 +459,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           const draft = parseWriterDraft(savedDraft);
           editor.commands.setContent(normalizeWriterDocumentJson(draft.document));
           if (draft.settings) {
-            const language = typeof draft.settings.spellcheckLanguage === "string" ? draft.settings.spellcheckLanguage : "fr-FR";
+            const language = typeof draft.settings["spellcheckLanguage"] === "string" ? draft.settings["spellcheckLanguage"] as string : "fr-FR";
             editor.view.dom.setAttribute("lang", language);
             setSettings(current => ({ ...current, ...draft.settings, spellcheckLanguage: language } as PageSettings));
           }
