@@ -24,6 +24,26 @@ export const WriterPageNode = Node.create({
         parseHTML: element => Number(element.getAttribute("data-page-height")) || null,
         renderHTML: attributes => Number(attributes["pageHeight"]) > 0 ? { "data-page-height": String(Math.round(Number(attributes["pageHeight"]))) } : {},
       },
+      pageMarginTop: {
+        default: null,
+        parseHTML: element => Number(element.getAttribute("data-page-margin-top")) || null,
+        renderHTML: attributes => Number(attributes["pageMarginTop"]) >= 0 && attributes["pageMarginTop"] !== null ? { "data-page-margin-top": String(Math.round(Number(attributes["pageMarginTop"]))) } : {},
+      },
+      pageMarginRight: {
+        default: null,
+        parseHTML: element => Number(element.getAttribute("data-page-margin-right")) || null,
+        renderHTML: attributes => Number(attributes["pageMarginRight"]) >= 0 && attributes["pageMarginRight"] !== null ? { "data-page-margin-right": String(Math.round(Number(attributes["pageMarginRight"]))) } : {},
+      },
+      pageMarginBottom: {
+        default: null,
+        parseHTML: element => Number(element.getAttribute("data-page-margin-bottom")) || null,
+        renderHTML: attributes => Number(attributes["pageMarginBottom"]) >= 0 && attributes["pageMarginBottom"] !== null ? { "data-page-margin-bottom": String(Math.round(Number(attributes["pageMarginBottom"]))) } : {},
+      },
+      pageMarginLeft: {
+        default: null,
+        parseHTML: element => Number(element.getAttribute("data-page-margin-left")) || null,
+        renderHTML: attributes => Number(attributes["pageMarginLeft"]) >= 0 && attributes["pageMarginLeft"] !== null ? { "data-page-margin-left": String(Math.round(Number(attributes["pageMarginLeft"]))) } : {},
+      },
     };
   },
 
@@ -50,6 +70,19 @@ export const WriterPageNode = Node.create({
       if (Number.isFinite(pageHeight) && pageHeight > 0) {
         dom.setAttribute("data-page-height", String(pageHeight));
         dom.style.setProperty("--writer-page-height", `${pageHeight}px`);
+      }
+      const pageMargins: Array<[string, string]> = [
+        ["pageMarginTop", "--writer-page-margin-top"],
+        ["pageMarginRight", "--writer-page-margin-right"],
+        ["pageMarginBottom", "--writer-page-margin-bottom"],
+        ["pageMarginLeft", "--writer-page-margin-left"],
+      ];
+      for (const [attribute, cssVariable] of pageMargins) {
+        const margin = Number(node.attrs[attribute]);
+        if (Number.isFinite(margin) && margin >= 0) {
+          dom.setAttribute("data-" + attribute.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase()), String(margin));
+          dom.style.setProperty(cssVariable, `${margin}px`);
+        }
       }
       dom.style.backgroundColor = "#ffffff";
       dom.style.backgroundImage = "none";
