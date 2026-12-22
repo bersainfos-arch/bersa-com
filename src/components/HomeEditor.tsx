@@ -64,7 +64,7 @@ import { ArrowUp, Share2,
   Wrench,
 } from "lucide-react";
 import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
-import { uploadCommunity } from "@/lib/community";
+import { uploadCommunity, signedCommunity } from "@/lib/community";
 import { AutoPages } from "@/lib/editor-pagination";
 import { AppShell, AppShellMenuButton } from "@/components/AppShell";
 import { BackGlyph } from "@/components/BackGlyph";
@@ -661,6 +661,22 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const result = await saveDeviceFile(blob, name);
       if (result !== "cancelled") toast.success(result === "saved" ? "PDF enregistré." : result === "shared" ? "PDF transmis à votre appareil." : "PDF téléchargé.");
     } catch { toast.error("Création du PDF impossible."); }
+  };
+
+  const downloadOriginal = async () => {
+    if (!sourceFilePath) { toast.info("Aucune copie originale conservée pour ce document."); return; }
+    try {
+      const url = await signedCommunity(sourceFilePath);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Fichier original indisponible.");
+      const blob = await response.blob();
+      const extension = (sourceFileFormat || "file").replace(/[^a-z0-9]/gi, "") || "file";
+      const base = docFileName.replace(/\\.[^.]+$/, "") || "Document";
+      const result = await saveDeviceFile(blob, `${base}.${extension}`);
+      if (result !== "cancelled") toast.success("Copie originale téléchargée sans conversion.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Téléchargement de l’original impossible.");
+    }
   };
 
   const handleOpenLocalFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1420,6 +1436,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   exportPdf={() => void exportPdf()}
                   saveVersion={() => void saveVersion()}
                   openVersions={() => void openVersions()}
+                  downloadOriginal={sourceFilePath ? () => void downloadOriginal() : undefined}
                   cloudState={cloudState}
                 />
               </div>
@@ -1441,6 +1458,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   exportPdf={() => void exportPdf()}
                   saveVersion={() => void saveVersion()}
                   openVersions={() => void openVersions()}
+                  downloadOriginal={sourceFilePath ? () => void downloadOriginal() : undefined}
                   cloudState={cloudState}
                 />
               </div>
@@ -1462,6 +1480,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   exportPdf={() => void exportPdf()}
                   saveVersion={() => void saveVersion()}
                   openVersions={() => void openVersions()}
+                  downloadOriginal={sourceFilePath ? () => void downloadOriginal() : undefined}
                   cloudState={cloudState}
                 />
               </div>
