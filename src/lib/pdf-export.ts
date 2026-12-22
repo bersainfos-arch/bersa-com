@@ -173,6 +173,12 @@ export function splitTableByRows(
   });
 }
 
+/** Wrap page-margin text to the printable width before drawing it into a PDF. */
+export function splitMarginTextLines(value: string | undefined, maxWidth: number, splitText: (text: string, width: number) => string[]): string[] {
+  if (!value) return [];
+  return value.split(/\r?\n/).flatMap(line => line ? splitText(line, maxWidth) : [""]);
+}
+
 /** Paginate exported blocks and keep each note with its reference page. */
 export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
@@ -213,8 +219,12 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const source = document.createElement("div"); source.innerHTML = html;
   document.body.appendChild(host);
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
-  const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => String(value).split(/\r?\n/).length));
-  const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => String(value).split(/\r?\n/).length));
+  const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: opts.landscape ? "landscape" : "portrait" });
+  const marginMm = opts.marginPx * wmm / width;
+  const printableMarginWidth = Math.max(10, wmm - marginMm * 2);
+  const wrapMarginText = (value?: string) => splitMarginTextLines(value, printableMarginWidth, (line, maxWidth) => pdf.splitTextToSize(line, maxWidth));
+  const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => wrapMarginText(value).length));
+  const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => wrapMarginText(value).length));
   const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines ? 1 : 0));
   const headerExtraPx = Math.max(30, headerLines * 14.4 + 14.7);
   const footerExtraPx = Math.max(30, footerLines * 14.4 + 14.7);
@@ -225,7 +235,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     const body = document.createElement("div");
     body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;`;
     const notes = document.createElement("div");
-    notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${opts.marginPx}px;right:${opts.marginPx}px;font-size:9pt;line-height:1.2;`;
+    notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${opts.marginPx}px;right:${opts.marginPx}px;font-size:9pt;line-height:1.2;overflow-wrap:anywhere;word-break:normal;max-width:100%;`;
     sheet.append(body, notes); host.appendChild(sheet);
     const page = { sheet, body, notes }; pages.push(page); return page;
   };
@@ -342,7 +352,6 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         }
       }
     }
-    const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: opts.landscape ? "landscape" : "portrait" });
     for (const [i, page] of pages.entries()) {
       if (i) pdf.addPage();
       const url = await toPng(page.sheet, { pixelRatio: 2, backgroundColor: opts.pageColor || "#ffffff", width, height: pageH });
@@ -362,18 +371,21 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       const footerText = firstPage ? opts.firstFooterText : opts.footerText;
       const headerAlign = opts.headerAlign || "center";
       const footerAlign = opts.footerAlign || "center";
-      const marginMm = opts.marginPx * wmm / width;
       const headerX = headerAlign === "left" ? marginMm : headerAlign === "right" ? wmm - marginMm : wmm / 2;
       const footerX = footerAlign === "left" ? marginMm : footerAlign === "right" ? wmm - marginMm : wmm / 2;
       const headerY = Math.max(5, distanceToPixels(opts.headerDistance) * 25.4 / 96);
       const footerY = hmm - Math.max(5, distanceToPixels(opts.footerDistance) * 25.4 / 96);
-      if (headerText) pdf.text(headerText, headerX, headerY, { align: headerAlign });
-      if (footerText) pdf.text(footerText, footerX, footerY, { align: footerAlign });
+      const headerTextLines = wrapMarginText(headerText);
+      const footerTextLinesForPage = wrapMarginText(footerText);
+      if (headerTextLines.length) pdf.text(headerTextLines, headerX, headerY, { align: headerAlign });
+      if (footerTextLinesForPage.length) {
+        const footerStartY = footerY - (footerTextLinesForPage.length - 1) * 4.5;
+        pdf.text(footerTextLinesForPage, footerX, footerStartY, { align: footerAlign });
+      }
       if (opts.pageNumbers) {
         const align = opts.pageNumberAlign || "center";
         const x = align === "left" ? marginMm : align === "right" ? wmm - marginMm : wmm / 2;
-        const footerTextLineCount = footerText ? String(footerText).split(String.fromCharCode(10)).length : 0;
-        const y = footerTextLineCount ? Math.max(5, footerY - footerTextLineCount * 4.5) : footerY;
+        const y = footerTextLinesForPage.length ? Math.max(5, footerY - footerTextLinesForPage.length * 4.5) : footerY;
         pdf.text(formatPageNumber(i + 1, opts.pageNumberFormat), x, y, { align });
       }
     }
