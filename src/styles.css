@@ -2643,3 +2643,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
     padding-bottom: max(var(--pad-y), calc(var(--writer-footer-distance, 1.25cm) + 2.5em)) !important;
   }
 }
+\n\n/* Typographie de base commune au papier, à l'écran et aux exports Word/WPS. */
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 11pt;
+  line-height: var(--writer-line, 1.15);
+  color: #111827;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(p, li, td, th) {
+  font-family: inherit;
+}
