@@ -124,6 +124,14 @@ describe("pagination des listes PDF", () => {
     expect(chunks.map(chunk => chunk.textContent).join("")).toBe("PremierDeuxièmeTroisième");
   });
 
+  it("continue la numérotation d'une liste ordonnée sans départ personnalisé", () => {
+    const list = document.createElement("ol");
+    list.innerHTML = "<li>Un</li><li>Deux</li><li>Trois</li><li>Quatre</li>";
+    const chunks = splitListByItems(list, [40, 40, 40, 40], 75);
+    expect(chunks).toHaveLength(4);
+    expect(chunks.map(chunk => chunk.start)).toEqual([1, 2, 3, 4]);
+  });
+
   it("conserve le compte descendant d'une liste inversée", () => {
     const list = document.createElement("ol");
     list.reversed = true;
