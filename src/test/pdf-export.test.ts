@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, fitImageToPage, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset } from "@/lib/pdf-export";
+import { distanceToPixels, fitImageToPage, flattenWriterPageNodes, pageContentReserves, splitListAtItem, splitParagraphAtOffset, splitTableAtRow } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
@@ -61,4 +61,30 @@ describe("géométrie et texte des pages PDF Writer", () => {
     expect(parts?.[0].querySelector("strong")?.textContent).toBe("texte i");
     expect(parts?.[1].querySelector("strong")?.textContent).toBe("mportant");
   });
+
+  it("découpe une liste longue sans perdre les éléments ni les attributs", () => {
+    const list = document.createElement("ol");
+    list.setAttribute("start", "4");
+    list.innerHTML = "<li>Premier</li><li>Deuxième</li><li>Troisième</li>";
+    const parts = splitListAtItem(list, 2);
+    expect(parts?.[0].textContent).toBe("PremierDeuxième");
+    expect(parts?.[1].textContent).toBe("Troisième");
+    expect(parts?.[0].getAttribute("start")).toBe("4");
+    expect(parts?.[0].children).toHaveLength(2);
+    expect(parts?.[1].children).toHaveLength(1);
+    expect(list.children).toHaveLength(3);
+  });
+
+  it("découpe un tableau par rangées en conservant le conteneur et l'en-tête", () => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "tableWrapper";
+    wrapper.innerHTML = "<table><thead><tr><th>Colonne</th></tr></thead><tbody><tr><td>A</td></tr><tr><td>B</td></tr><tr><td>C</td></tr></tbody></table>";
+    const parts = splitTableAtRow(wrapper, 2);
+    expect(parts?.[0].className).toBe("tableWrapper");
+    expect(parts?.[0].querySelectorAll("thead th")).toHaveLength(1);
+    expect(Array.from(parts?.[0].querySelectorAll("tbody td") || []).map(cell => cell.textContent)).toEqual(["A", "B"]);
+    expect(Array.from(parts?.[1].querySelectorAll("tbody td") || []).map(cell => cell.textContent)).toEqual(["C"]);
+    expect(wrapper.querySelectorAll("tbody tr")).toHaveLength(3);
+  });
+
 });
