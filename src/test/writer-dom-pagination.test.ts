@@ -231,4 +231,35 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(snapshot.safeForExperimentalPreview).toBe(false);
   });
 
+  it("regroupe les lignes d'un même paragraphe sous un identifiant source commun", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-from="1" data-to="9">Deux lignes</p>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [
+        { x: 0, y: 0, top: 0, left: 0, right: 50, bottom: 20, width: 50, height: 20 },
+        { x: 0, y: 22, top: 22, left: 0, right: 50, bottom: 42, width: 50, height: 20 },
+      ],
+    } as unknown as Range);
+    const editor = fakeEditor(root);
+    (editor.view as unknown as { posAtCoords: (coords: {left:number;top:number}) => {pos:number} }).posAtCoords =
+      ({ top }) => ({ pos: top < 10 ? 1 : 5 });
+    const measured = measureEditorPaginationFragments(editor, geometry);
+    expect(measured.fragments).toHaveLength(2);
+    expect(measured.fragments[0]?.blockId).toBe(measured.fragments[1]?.blockId);
+  });
+
+  it("regroupe les rangées d'un même tableau sous un identifiant source commun", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="tableWrapper"><table><tbody><tr data-from="1" data-to="8"><td>A</td></tr><tr data-from="8" data-to="15"><td>B</td></tr></tbody></table></div>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    root.querySelectorAll("tr").forEach(row => vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 300, bottom: 24, width: 300, height: 24, toJSON: () => ({}),
+    }));
+    const measured = measureEditorPaginationFragments(fakeEditor(root), geometry);
+    expect(measured.fragments).toHaveLength(2);
+    expect(measured.fragments[0]?.blockId).toBe(measured.fragments[1]?.blockId);
+  });
+
 });
