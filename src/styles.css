@@ -2561,7 +2561,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
    du papier ; un cadre intérieur n'apparaît que si l'option Cadre de page est active. */
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   box-sizing: border-box !important;
-  padding: calc(94px * var(--writer-margin-scale, 1)) !important;
   background-color: var(--writer-page-color, #ffffff) !important;
   background-image: none !important;
   color: var(--paper-ink, #111827) !important;
@@ -2623,4 +2622,20 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-footer-row:focus-within {
   outline: 0 !important;
   box-shadow: none !important;
+}
+
+
+/* Marges physiques cohérentes avec le format et l'orientation.
+   Écran uniquement : l'impression garde ses marges en millimètres définies plus haut. */
+@media screen {
+  .home-editor .bersa-writer-workspace:not(.view-lecture) .writer-editor-content :is(.writer-page-node, .a4-page) {
+    --pad-x: calc(var(--sheet-w, 794px) * 0.1189 * var(--writer-margin-scale, 1));
+    --pad-y: calc(var(--sheet-w, 794px) * 0.1189 * var(--writer-margin-scale, 1));
+    padding: var(--pad-y) var(--pad-x) !important;
+  }
+  .home-editor .bersa-writer-workspace.orientation-Paysage:not(.view-lecture) .writer-editor-content :is(.writer-page-node, .a4-page) {
+    --pad-x: calc(794px * var(--writer-zoom, 1) * 0.1189 * var(--writer-margin-scale, 1));
+    --pad-y: calc(794px * var(--writer-zoom, 1) * 0.1 * var(--writer-margin-scale, 1));
+    padding: var(--pad-y) var(--pad-x) !important;
+  }
 }
