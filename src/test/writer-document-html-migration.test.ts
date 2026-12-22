@@ -30,7 +30,7 @@ describe("migration HTML vers les pages Writer", () => {
   });
 
   it("accepte les espaces entre des pages déjà structurées", () => {
-    const html = '<section data-writer-page data-page-id="p1"><p>Un</p></section>\\n  ' +
+    const html = '<section data-writer-page data-page-id="p1"><p>Un</p></section>\n  ' +
       '<section data-writer-page data-page-id="p2"><p>Deux</p></section>';
     const normalized = normalizeWriterDocumentHtml(html);
     const parsed = new DOMParser().parseFromString(normalized, "text/html");
