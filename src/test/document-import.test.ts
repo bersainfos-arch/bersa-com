@@ -99,4 +99,14 @@ describe("importation fidèle des réglages et coupures de documents", () => {
     expect(readHtmlPageSize(html)).toEqual({ width: 1123, height: 794 });
   });
 
+  it("ne fabrique pas des marges nulles quand le DOCX ne déclare aucune marge", () => {
+    const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>`;
+    expect(readDocxPageSize(xml)).toEqual({ width: 794, height: 1123 });
+  });
+
+  it("conserve une marge HTML explicitement fixée à zéro", () => {
+    const html = `<style>@page { size: A4; margin: 0 1in; }</style><p>Texte</p>`;
+    expect(readHtmlPageSize(html)).toMatchObject({ marginTop: 0, marginBottom: 0, marginRight: 96, marginLeft: 96 });
+  });
+
 });
