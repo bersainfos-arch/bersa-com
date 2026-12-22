@@ -223,7 +223,7 @@ export const AutoPages = Extension.create({
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.create(view.state.doc, decos)));
             if (desk) desk.scrollTop = scrollTop;
             dom.dataset["pages"] = String(number);
-            dom.style.setProperty("min-height", `${pageHeight}px`);
+            dom.style.setProperty("min-height", `${defaultHeight}px`);
             running = false;
           };
 
