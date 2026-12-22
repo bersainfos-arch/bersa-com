@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
+import { calculatePageGapGeometry } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -202,4 +203,30 @@ it("utilise la hauteur utile issue de la géométrie canonique", () => {
   const plan = buildPaginationPlan([fragment("a", 0, 5, 953), fragment("b", 5, 10, 1)], { geometry });
   expect(plan.pages).toHaveLength(2);
   expect(plan.geometry).toEqual(geometry);
+});
+
+
+describe("géométrie des séparateurs de feuilles Writer", () => {
+  it("place la bande du bureau après la réserve basse et avant la réserve haute suivante", () => {
+    expect(calculatePageGapGeometry(500, 90, 110)).toEqual({
+      height: 716,
+      separatorStart: 610,
+      separatorEnd: 626,
+    });
+  });
+
+  it("conserve la géométrie quand les réserves haute et basse diffèrent", () => {
+    const gap = calculatePageGapGeometry(240, 72, 118, 16);
+    expect(gap.separatorStart).toBe(358);
+    expect(gap.separatorEnd).toBe(374);
+    expect(gap.height).toBe(446);
+  });
+
+  it("neutralise les valeurs négatives ou non finies sans produire de hauteur négative", () => {
+    expect(calculatePageGapGeometry(-10, Number.NaN, 80)).toEqual({
+      height: 96,
+      separatorStart: 80,
+      separatorEnd: 96,
+    });
+  });
 });
