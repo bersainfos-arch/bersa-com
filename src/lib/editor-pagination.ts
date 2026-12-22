@@ -93,17 +93,12 @@ export const AutoPages = Extension.create({
             view.state.doc.forEach((page, pagePos) => {
               if (page.type.name !== "writerPage") return;
               if (pageIndex > 0) {
+                // Chaque writerPage est déjà une feuille physique avec sa propre
+                // hauteur minimale et ses marges. Ajouter ici un auto-page-gap
+                // au début de la feuille suivante double l'espace blanc en haut
+                // de cette page (et décale son texte). Les séparateurs automatiques
+                // restent réservés aux coupures à l'intérieur d'une même feuille.
                 number++;
-                // Une frontière de feuille doit produire un véritable espace papier.
-                // Si un saut manuel termine déjà la feuille précédente, il suffit.
-                if (!previousPageEndedWithBreak) {
-                  decos.push(gapWidget(
-                    pagePos + 1,
-                    Math.max(0, pageHeight - padding * 2 - used),
-                    number,
-                    false,
-                  ));
-                }
                 used = 0;
               }
               previousPageEndedWithBreak = false;
