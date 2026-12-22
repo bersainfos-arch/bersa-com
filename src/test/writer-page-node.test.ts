@@ -35,7 +35,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
         content: [
           {
             type: "writerPage",
-            attrs: { pageId: "page-1", pageWidth: 816, pageHeight: 1056 },
+            attrs: { pageId: "page-1", pageWidth: 816, pageHeight: 1056, pageMarginTop: 48, pageMarginRight: 72, pageMarginBottom: 96, pageMarginLeft: 24 },
             content: [{ type: "paragraph", content: [{ type: "text", text: "Première feuille" }] }],
           },
           {
@@ -54,6 +54,10 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(pages.every(page => page.style.backgroundColor === "rgb(255, 255, 255)")).toBe(true);
     expect(pages[0]?.style.getPropertyValue("--writer-page-width")).toBe("816px");
     expect(pages[0]?.style.getPropertyValue("--writer-page-height")).toBe("1056px");
+    expect(pages[0]?.style.getPropertyValue("--writer-page-margin-top")).toBe("48px");
+    expect(pages[0]?.style.getPropertyValue("--writer-page-margin-right")).toBe("72px");
+    expect(pages[0]?.style.getPropertyValue("--writer-page-margin-bottom")).toBe("96px");
+    expect(pages[0]?.style.getPropertyValue("--writer-page-margin-left")).toBe("24px");
     expect(pages[1]?.style.getPropertyValue("--writer-page-width")).toBe("");
     expect(pages.every(page => page.querySelector<HTMLElement>(":scope > .writer-page-node-content")?.style.backgroundColor === "transparent")).toBe(true);
     expect(pages.map(page => page.querySelector(".writer-page-node-content")?.textContent)).toEqual([
@@ -201,7 +205,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     editor = new Editor({
       element,
       extensions: writerExtensions,
-      content: '<section data-writer-page="" data-page-id="page-x" data-page-width="816" data-page-height="1056"><p>Texte conservé</p></section>',
+      content: '<section data-writer-page="" data-page-id="page-x" data-page-width="816" data-page-height="1056" data-page-margin-top="48" data-page-margin-right="72" data-page-margin-bottom="96" data-page-margin-left="24"><p>Texte conservé</p></section>',
     });
 
     const html = editor.getHTML();
@@ -209,10 +213,14 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(html).toContain('data-page-id="page-x"');
     expect(html).toContain('data-page-width="816"');
     expect(html).toContain('data-page-height="1056"');
+    expect(html).toContain('data-page-margin-top="48"');
+    expect(html).toContain('data-page-margin-right="72"');
+    expect(html).toContain('data-page-margin-bottom="96"');
+    expect(html).toContain('data-page-margin-left="24"');
     expect(html).toContain("<p>Texte conservé</p>");
     expect(editor.getJSON().content?.[0]).toMatchObject({
       type: "writerPage",
-      attrs: { pageId: "page-x", pageWidth: 816, pageHeight: 1056 },
+      attrs: { pageId: "page-x", pageWidth: 816, pageHeight: 1056, pageMarginTop: 48, pageMarginRight: 72, pageMarginBottom: 96, pageMarginLeft: 24 },
     });
   });
   it("gère la suppression d'une sélection couvrant plusieurs feuilles sans invalider le document", () => {
