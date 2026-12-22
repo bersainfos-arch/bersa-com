@@ -41,7 +41,7 @@ describe("géométrie et texte des pages PDF Writer", () => {
   it("découpe un paragraphe en conservant le texte et les marques inline", () => {
     const paragraph = document.createElement("p");
     paragraph.innerHTML = 'Avant <strong>texte important</strong> et fin.';
-    const parts = splitParagraphAtOffset(paragraph, 12);
+    const parts = splitParagraphAtOffset(paragraph, 13);
     expect(parts).not.toBeNull();
     expect(parts?.[0].textContent).toBe("Avant texte i");
     expect(parts?.[1].textContent).toBe("mportant et fin.");
