@@ -26,7 +26,7 @@
     "bersa:supabase:corpus-preflight": "bun run bersa-ai/scripts/verify-supabase-corpus-readiness.ts",
     "bersa:corpus:discover-all-supabase": "bun run bersa-ai/scripts/discover-all-dossiers-to-supabase.ts",
     "bersa:engine:smoke": "vitest run --config vitest.bersa-model.config.ts bersa-ai/model/native-cpu-engine-smoke.test.ts",
-    "deploy:cloudflare:preview": "env -u WRANGLER_CI_MATCH_TAG bunx wrangler versions upload"
+    "deploy:cloudflare:preview": "env -u WRANGLER_CI_MATCH_TAG bunx wrangler@4.135.0 preview"
   },
   "overrides": {
     "rolldown": "1.2.1",
