@@ -2903,7 +2903,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .bersa-writer-workspace .writer-page-margins.has-page-border {
     border: 2px solid var(--primary) !important;
   }
-  .home-editor .bersa-writer-workspace .writer-margin-layer :is(textarea, a, button, input) {
+  .home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins.has-page-border {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer :is(textarea, a, button, input) {
     pointer-events: auto !important;
   }
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
