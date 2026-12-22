@@ -49,7 +49,9 @@ export function sanitizeDocumentHtml(html: string) {
       } else if (name === "href") {
         if (!/^(https?:|mailto:|tel:|#)/i.test(attr.value.trim())) el.removeAttribute(attr.name);
       } else if (name === "src") {
-        if (!/^(https?:|data:image\/(png|jpeg|webp|gif);base64,)/i.test(attr.value.trim())) el.removeAttribute(attr.name);
+        const source = attr.value.trim().toLowerCase();
+        const embeddedImage = ["data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,", "data:image/gif;base64,"].some(prefix => source.startsWith(prefix));
+        if (!(source.startsWith("http:") || source.startsWith("https:") || embeddedImage)) el.removeAttribute(attr.name);
       }
     }
   }
