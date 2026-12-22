@@ -7,6 +7,7 @@ import {
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
   Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, ArrowDownUp, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square
 } from "lucide-react";
+import { MessageSquare, RefreshCw, Maximize2, SpellCheck, Languages, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -380,7 +381,7 @@ export function EditorRibbon({
               toast.success(`Langue définie : ${language}`);
             }}><option value="fr-FR">Français</option><option value="en-US">English</option><option value="sw">Kiswahili</option><option value="ln">Lingála</option><option value="pt-PT">Português</option><option value="es-ES">Español</option></select></label>
             {btn(<MessageSquare className="w-4 h-4" />, settings.showComments === false ? "Afficher les commentaires" : "Masquer les commentaires", () => setSettings(current => ({ ...current, showComments: current.showComments === false })), settings.showComments !== false)}
-            {btn(<GitCompareArrows className="w-4 h-4" />, tracking ? "Arrêter le suivi des modifications" : "Suivre les modifications", () => {
+            {btn(<RefreshCw className="w-4 h-4" />, tracking ? "Arrêter le suivi des modifications" : "Suivre les modifications", () => {
               setTracking(editor, !tracking);
               force(value => value + 1);
               toast.success(tracking ? "Suivi des modifications désactivé." : "Suivi des modifications activé.");
