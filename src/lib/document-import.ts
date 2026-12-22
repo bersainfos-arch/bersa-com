@@ -35,7 +35,7 @@ function sanitizeInlineStyle(value: string): string {
 export function sanitizeDocumentHtml(html: string) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   // Les contenus actifs sont retirés ; les structures et styles typographiques sûrs restent.
-  doc.querySelectorAll("script,iframe,object,embed,form,input,button,link,meta,base,applet").forEach(el => el.remove());
+  doc.querySelectorAll("script,style,iframe,object,embed,form,input,button,link,meta,base,applet").forEach(el => el.remove());
 
   for (const el of doc.body.querySelectorAll("*")) {
     for (const attr of Array.from(el.attributes)) {
