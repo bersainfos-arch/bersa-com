@@ -64,6 +64,7 @@ import { ArrowUp, Share2,
   Wrench,
 } from "lucide-react";
 import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
+import type { ImportedWordPageLayout } from "@/lib/docx-page-layout";
 import { uploadCommunity } from "@/lib/community";
 import { AutoPages } from "@/lib/editor-pagination";
 import { AppShell, AppShellMenuButton } from "@/components/AppShell";
@@ -354,6 +355,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         if (file) {
           const result = await importDocumentFile(file);
           if (cancelled) return;
+          // Un DOCX importé reprend ses paramètres de section Word au lieu
+          // d’hériter silencieusement du format A4 du dernier document BERSA.
+          if (result.pageLayout) {
+            const importedLayout: Partial<ImportedWordPageLayout> = result.pageLayout;
+            setSettings(current => ({ ...current, ...importedLayout }));
+          }
           const { data } = await supabase.auth.getUser();
           let savedHtml = result.html;
           if (data.user && /\.pdf$/i.test(file.name)) {
