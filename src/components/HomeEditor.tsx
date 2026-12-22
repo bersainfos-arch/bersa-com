@@ -103,7 +103,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [files, setFiles] = useState<Attachment[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const openFileInput = useRef<HTMLInputElement>(null);
-  const [settings, setSettings] = useState<PageSettings>({ margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false, watermark: "", lineNumbers: false, viewMode: "page", headerText: "", footerText: "", lineSpacing: "1.15" });
+  const [settings, setSettings] = useState<PageSettings>({ margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false, watermark: "", lineNumbers: false, viewMode: "page", headerText: "", footerText: "", headerDistance: "1.25cm", footerDistance: "1.25cm", headerAlign: "center", footerAlign: "center", lineSpacing: "1.15", fontFamily: "Aptos", fontSize: "11pt" });
   const deskRef = useRef<HTMLDivElement | null>(null);
   const [deskEl, setDeskEl] = useState<HTMLDivElement | null>(null);
   const [fitText, setFitText] = useState(true);
@@ -651,7 +651,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     try {
       toast.info("Création du PDF…");
       const { buildPdf } = await import("@/lib/pdf-export");
-      const blob = await buildPdf(editor.getHTML(), { marginPx: settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 94, lineSpacing: Number(settings.lineSpacing) || 1.6, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, differentFirstPage: settings.differentFirstPage, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, landscape: settings.orientation === "Paysage", format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
+      const blob = await buildPdf(editor.getHTML(), { marginPx: settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 94, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, differentFirstPage: settings.differentFirstPage, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, landscape: settings.orientation === "Paysage", format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
       const name = withDocumentExtension(docFileName, "pdf");
       const result = await saveDeviceFile(blob, name);
       if (result !== "cancelled") toast.success(result === "saved" ? "PDF enregistré." : result === "shared" ? "PDF transmis à votre appareil." : "PDF téléchargé.");
@@ -1090,7 +1090,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!editor) return;
       try {
         const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.6, landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
+        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.5, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
         const result = await saveDeviceFile(blob, withDocumentExtension(docFileName, "docx"));
         if (result !== "cancelled") toast.success("Document Word téléchargé.");
       } catch { toast.error("Export Word impossible. Le document reste ouvert."); }
