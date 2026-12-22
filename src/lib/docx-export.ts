@@ -94,7 +94,7 @@ function parseBlockCss(style: unknown): Record<string, string> {
     if (separator <= 0) continue;
     const property = declaration.slice(0, separator).trim().toLowerCase();
     const value = declaration.slice(separator + 1).trim();
-    if (value && !/(?:url\\s*\\(|expression\\s*\\(|javascript:|vbscript:)/i.test(value)) parsed[property] = value;
+    if (value && !/(?:url\s*\(|expression\s*\(|javascript:|vbscript:)/i.test(value)) parsed[property] = value;
   }
   return parsed;
 }
@@ -156,8 +156,11 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const frame = n.attrs?.dropCap ? '<w:framePr w:dropCap="drop" w:lines="3"/>' : "";
   const border = n.attrs?.paragraphBorder || n.attrs?.textBox ? '<w:pBdr><w:top w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:left w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:bottom w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:right w:val="single" w:sz="6" w:space="4" w:color="808080"/></w:pBdr>' : "";
   const shading = n.attrs?.textBox ? '<w:shd w:fill="F8FAFC"/>' : "";
-  const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${frame}${extra}${border}${shading}${spacingPr}${indentPr}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
-  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links)}</w:p>`;
+  const blockCss = parseBlockCss(n.attrs?.blockStyle);
+  const blockFill = hex(blockCss["background-color"]);
+  const blockShading = blockFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${blockFill}"/>` : "";
+  const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${frame}${extra}${border}${shading}${blockShading}${spacingPr}${indentPr}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
+  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle)}</w:p>`;
 }
 
 function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?: { num: number; lvl: number } | undefined; widthTwips: number }): string {
