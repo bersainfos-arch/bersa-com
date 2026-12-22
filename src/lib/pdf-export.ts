@@ -91,9 +91,9 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const source = document.createElement("div"); source.innerHTML = html;
   document.body.appendChild(host);
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
-  const makePage = () => {
+  const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance);\n  const makePage = () => {
     const sheet = document.createElement("div");
-    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${opts.marginPx}px;box-sizing:border-box;${opts.pageBorder ? "outline:2px solid #1e3a8a;outline-offset:-28px;" : ""}`;
+    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${opts.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? "outline:2px solid #1e3a8a;outline-offset:-28px;" : ""}`;
     const body = document.createElement("div");
     if (opts.columns && opts.columns > 1) body.style.cssText = `column-count:${opts.columns};column-gap:24px;`;
     const notes = document.createElement("div");
