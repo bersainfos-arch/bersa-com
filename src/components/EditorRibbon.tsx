@@ -174,7 +174,7 @@ export function EditorRibbon({
   };
   const tracking = isTracking(editor);
   const pagesCount = Number(editor.view.dom.dataset["pages"]) || 1;
-  const goToPage = (n: number) => { const sheet = editor.view.dom; const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride; const top = sheet.getBoundingClientRect().top + window.scrollY + (n - 1) * stride; const desk = sheet.closest(".home-paper-desk"); if (desk && desk.scrollHeight > desk.clientHeight) desk.scrollTo({ top: desk.scrollTop + sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (n - 1) * stride, behavior: "smooth" }); else window.scrollTo({ top, behavior: "smooth" }); };
+  const goToPage = (n: number) => { const sheet = editor.view.dom; const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride; const top = sheet.getBoundingClientRect().top + window.scrollY + (n - 1) * stride; const desk = sheet.closest(".writer-paper-desk"); if (desk && desk.scrollHeight > desk.clientHeight) desk.scrollTo({ top: desk.scrollTop + sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (n - 1) * stride, behavior: "smooth" }); else window.scrollTo({ top, behavior: "smooth" }); };
   const bookmarks = Array.from(new Set(Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).map(el => el.dataset["bookmark"] || "").filter(Boolean)));
   const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3"));
   const comments = listComments(editor);

@@ -9,6 +9,38 @@ export function fitImageToPage(width: number, height: number, maxWidth: number, 
   const scale = Math.min(1, boundsWidth / safeWidth, boundsHeight / safeHeight);
   return { width: Math.max(1, safeWidth * scale), height: Math.max(1, safeHeight * scale) };
 }
+/**
+ * Les pages structurelles Writer sont des conteneurs, pas des blocs imprimables.
+ * Aplatir leurs enfants permet au moteur PDF de recomposer les blocs sur le
+ * papier cible au lieu de traiter chaque feuille entière comme un seul bloc.
+ */
+export function flattenWriterPageNodes(source: HTMLElement): ChildNode[] {
+  const result: ChildNode[] = [];
+  let sawPage = false;
+  let previousPageEndedWithBreak = false;
+  for (const node of Array.from(source.childNodes)) {
+    if (!(node instanceof HTMLElement) || !node.matches("section[data-writer-page]")) {
+      result.push(node);
+      continue;
+    }
+    if (sawPage && !previousPageEndedWithBreak) {
+      const boundary = source.ownerDocument.createElement("div");
+      boundary.className = "page-break";
+      boundary.dataset["writerPageBoundary"] = "true";
+      result.push(boundary);
+    }
+    const children = Array.from(node.childNodes);
+    result.push(...children);
+    const lastMeaningful = [...children].reverse().find(child =>
+      child.nodeType !== Node.TEXT_NODE || Boolean(child.textContent?.trim()),
+    );
+    previousPageEndedWithBreak = lastMeaningful instanceof HTMLElement &&
+      (lastMeaningful.classList.contains("page-break") || lastMeaningful.dataset["type"] === "page-break");
+    sawPage = true;
+  }
+  return result;
+}
+
 /** Avoid creating an extra blank PDF page for a trailing manual page break. */
 export function hasContentAfterPageBreak(nodes: readonly ChildNode[], index: number) {
   for (let i = index + 1; i < nodes.length; i++) {
@@ -60,7 +92,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   };
   try {
     let page = makePage();
-    const sourceNodes = Array.from(source.childNodes);
+    const sourceNodes = flattenWriterPageNodes(source);
     for (const [nodeIndex, node] of sourceNodes.entries()) {
       if (node instanceof HTMLElement && (node.classList.contains("page-break") || node.dataset["type"] === "page-break")) {
         if (hasContentAfterPageBreak(sourceNodes, nodeIndex)) page = makePage();

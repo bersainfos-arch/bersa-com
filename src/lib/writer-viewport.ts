@@ -25,11 +25,36 @@ const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = {
   Legal: [816, 1344],
 };
 
+export type WriterPageInsets = { top: number; right: number; bottom: number; left: number };
+export type WriterPageGeometry = {
+  width: number; height: number; top: number; right: number; bottom: number; left: number;
+  contentWidth: number; contentHeight: number;
+};
+
 export function writerPageSize(format: WriterPaperFormat = "A4", orientation: "Portrait" | "Paysage" = "Portrait") {
   const [portraitWidth, portraitHeight] = PAPER_PIXELS[format] ?? PAPER_PIXELS.A4;
   return orientation === "Paysage"
     ? { width: portraitHeight, height: portraitWidth }
     : { width: portraitWidth, height: portraitHeight };
+}
+
+
+/** Géométrie logique commune à la pagination, à l'aperçu et à l'export. */
+export function writerPageGeometry(
+  format: WriterPaperFormat = "A4",
+  orientation: "Portrait" | "Paysage" = "Portrait",
+  insets: WriterPageInsets = { top: 96, right: 72, bottom: 96, left: 72 },
+): WriterPageGeometry {
+  const { width, height } = writerPageSize(format, orientation);
+  const top = Math.max(0, Number.isFinite(insets.top) ? insets.top : 0);
+  const right = Math.max(0, Number.isFinite(insets.right) ? insets.right : 0);
+  const bottom = Math.max(0, Number.isFinite(insets.bottom) ? insets.bottom : 0);
+  const left = Math.max(0, Number.isFinite(insets.left) ? insets.left : 0);
+  return {
+    width, height, top, right, bottom, left,
+    contentWidth: Math.max(1, width - left - right),
+    contentHeight: Math.max(1, height - top - bottom),
+  };
 }
 
 export function writerTextFit(

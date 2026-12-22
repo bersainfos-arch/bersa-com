@@ -37,4 +37,55 @@ describe("export Word réel", () => {
     expect(value).toContain("Référence administrative");
     expect(value).toContain('id="footnote-1"');
   });
+
+  it("exporte les blocs de plusieurs feuilles Writer dans le bon ordre sans perdre les accents", async () => {
+    const paginated = {
+      type: "doc",
+      content: [
+        {
+          type: "writerPage",
+          attrs: { pageId: "export-page-1" },
+          content: [
+            { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Première feuille" }] },
+            { type: "paragraph", content: [{ type: "text", text: "Été, déjà préservé." }] },
+          ],
+        },
+        {
+          type: "writerPage",
+          attrs: { pageId: "export-page-2" },
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Deuxième feuille — contenu fidèle." }] },
+            { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Élément de liste" }] }] }] },
+          ],
+        },
+      ],
+    };
+    const bytes = buildDocxBytes(paginated);
+    const archiveText = new TextDecoder().decode(bytes);
+    expect(archiveText).toContain('<w:br w:type="page"/>');
+    const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    expect(value).toContain("Première feuille");
+    expect(value).toContain("Été, déjà préservé.");
+    expect(value).toContain("Deuxième feuille — contenu fidèle.");
+    expect(value).toContain("<li>Élément de liste</li>");
+    expect(value.indexOf("Première feuille")).toBeLessThan(value.indexOf("Deuxième feuille"));
+  });
+
+  it("ne double pas un saut manuel déjà placé à la fin d'une feuille", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "writerPage", content: [
+          { type: "paragraph", content: [{ type: "text", text: "Avant" }] },
+          { type: "pageBreak" },
+        ] },
+        { type: "writerPage", content: [
+          { type: "paragraph", content: [{ type: "text", text: "Après" }] },
+        ] },
+      ],
+    });
+    const archiveText = new TextDecoder().decode(bytes);
+    expect(archiveText.match(/<w:br w:type="page"\/>/g)).toHaveLength(1);
+  });
+
 });

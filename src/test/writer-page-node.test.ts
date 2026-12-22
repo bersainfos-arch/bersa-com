@@ -1,0 +1,444 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { Editor, Node } from "@tiptap/core";
+import { TextSelection } from "@tiptap/pm/state";
+import StarterKit from "@tiptap/starter-kit";
+import Image from "@tiptap/extension-image";
+import Link from "@tiptap/extension-link";
+import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
+import { WriterPageNode } from "@/lib/writer-page-node";
+import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
+
+// Le document multipage ne doit contenir que des feuilles : un paragraphe
+// ne peut jamais se retrouver directement à la racine après une suppression.
+const WriterDocument = Node.create({
+  name: "doc",
+  topNode: true,
+  content: "writerPage+",
+});
+const writerExtensions = [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode];
+
+describe("feuilles structurelles intégrées de BERSA Writer", () => {
+  let editor: Editor | null = null;
+
+  afterEach(() => {
+    editor?.destroy();
+    editor = null;
+  });
+
+  it("monte chaque feuille dans un NodeView avec son propre contentDOM", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          {
+            type: "writerPage",
+            attrs: { pageId: "page-1" },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Première feuille" }] }],
+          },
+          {
+            type: "writerPage",
+            attrs: { pageId: "page-2" },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Deuxième feuille" }] }],
+          },
+        ],
+      },
+    });
+
+    const pages = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(".writer-page-node"));
+    expect(pages).toHaveLength(2);
+    expect(pages.every(page => page.querySelector(":scope > .writer-page-node-content"))).toBe(true);
+    expect(pages.map(page => page.querySelector(".writer-page-node-content")?.textContent)).toEqual([
+      "Première feuille",
+      "Deuxième feuille",
+    ]);
+    const documentText = editor.state.doc.textBetween(0, editor.state.doc.content.size, "");
+    expect(documentText).toBe("Première feuilleDeuxième feuille");
+  });
+
+  it("autorise une sélection continue qui traverse deux feuilles", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", content: [{ type: "paragraph", content: [{ type: "text", text: "Alpha" }] }] },
+          { type: "writerPage", content: [{ type: "paragraph", content: [{ type: "text", text: "Bêta" }] }] },
+        ],
+      },
+    });
+
+    const textPositions: Array<{ text: string; from: number; to: number }> = [];
+    editor.state.doc.descendants((node, position) => {
+      if (node.isText && node.text) {
+        textPositions.push({ text: node.text, from: position, to: position + node.nodeSize });
+      }
+    });
+    expect(textPositions.map(item => item.text)).toEqual(["Alpha", "Bêta"]);
+    const firstText = textPositions[0]!;
+    const secondText = textPositions[1]!;
+
+    const selection = TextSelection.create(
+      editor.state.doc,
+      firstText.from,
+      secondText.to,
+    );
+    editor.view.dispatch(editor.state.tr.setSelection(selection));
+
+    expect(editor.state.selection.from).toBe(firstText.from);
+    expect(editor.state.selection.to).toBe(secondText.to);
+    expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("AlphaBêta");
+    editor.view.dispatch(editor.state.tr.insertText("!", secondText.from));
+    expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("Alpha!Bêta");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
+    expect(
+      Array.from(editor.view.dom.querySelectorAll(".writer-page-node-content")).map(node => node.textContent),
+    ).toEqual(["Alpha", "!Bêta"]);
+    expect(editor.commands.undo()).toBe(true);
+    expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("AlphaBêta");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
+    expect(editor.commands.redo()).toBe(true);
+    expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe("Alpha!Bêta");
+  });
+
+  it("accepte plusieurs types de blocs dans une feuille sans autoriser une feuille imbriquée", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          content: [
+            { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Titre" }] },
+            { type: "paragraph", content: [{ type: "text", text: "Paragraphe" }] },
+            { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Élément de liste" }] }] }] },
+            { type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: "Citation" }] }] },
+            { type: "codeBlock", content: [{ type: "text", text: "const x = 1;" }] },
+          ],
+        }],
+      },
+    });
+
+    const page = editor.state.doc.firstChild!;
+    expect(page.childCount).toBe(5);
+    expect(page.child(0).type.name).toBe("heading");
+    expect(page.child(2).type.name).toBe("bulletList");
+    expect(page.child(3).type.name).toBe("blockquote");
+    expect(page.child(4).type.name).toBe("codeBlock");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
+
+    const pageType = editor.schema.nodes["writerPage"]!;
+    const paragraph = editor.schema.nodes["paragraph"]!.create();
+    const nestedPage = pageType.create(null, [pageType.create(null, [paragraph])]);
+    expect(() => nestedPage.check()).toThrow();
+  });
+
+  it("conserve les nœuds image et tableau réels dans les feuilles", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [
+        ...writerExtensions,
+        Image,
+        Table.configure({ resizable: true }),
+        TableRow,
+        TableHeader,
+        TableCell,
+      ],
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageId: "rich-page" },
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Avant image" }] },
+            { type: "image", attrs: { src: "https://example.test/illustration.png", alt: "Illustration", title: null, width: null, height: null } },
+            { type: "table", content: [
+              { type: "tableRow", content: [
+                { type: "tableHeader", content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne A" }] }] },
+                { type: "tableHeader", content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne B" }] }] },
+              ] },
+              { type: "tableRow", content: [
+                { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Valeur 1" }] }] },
+                { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Valeur 2" }] }] },
+              ] },
+            ] },
+          ],
+        }],
+      },
+    });
+
+    const page = editor.state.doc.firstChild!;
+    expect(page.childCount).toBe(3);
+    expect(page.child(1).type.name).toBe("image");
+    expect(page.child(2).type.name).toBe("table");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
+    expect(editor.view.dom.querySelector(".writer-page-node-content img")?.getAttribute("src")).toBe("https://example.test/illustration.png");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node-content table tr")).toHaveLength(2);
+
+    const json = editor.getJSON();
+    expect(json.content?.[0]?.content?.[1]).toMatchObject({ type: "image", attrs: { alt: "Illustration" } });
+    expect(json.content?.[0]?.content?.[2]?.type).toBe("table");
+    const html = editor.getHTML();
+    expect(html).toContain("<img");
+    expect(html).toContain("<table");
+  });
+
+  it("préserve la structure des pages dans le round-trip HTML", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: writerExtensions,
+      content: '<section data-writer-page="" data-page-id="page-x"><p>Texte conservé</p></section>',
+    });
+
+    const html = editor.getHTML();
+    expect(html).toContain('data-writer-page=""');
+    expect(html).toContain('data-page-id="page-x"');
+    expect(html).toContain("<p>Texte conservé</p>");
+    expect(editor.getJSON().content?.[0]).toMatchObject({
+      type: "writerPage",
+      attrs: { pageId: "page-x" },
+    });
+  });
+  it("gère la suppression d'une sélection couvrant plusieurs feuilles sans invalider le document", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", attrs: { pageId: "delete-1" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Début" }] }] },
+          { type: "writerPage", attrs: { pageId: "delete-2" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Fin" }] }] },
+        ],
+      },
+    });
+
+    const positions: Array<{ from: number; to: number }> = [];
+    editor.state.doc.descendants((node, position) => {
+      if (node.isText) positions.push({ from: position, to: position + node.nodeSize });
+    });
+    expect(positions).toHaveLength(2);
+
+    const selection = TextSelection.create(editor.state.doc, positions[0]!.from, positions[1]!.to);
+    editor.view.dispatch(editor.state.tr.setSelection(selection).deleteSelection());
+
+    expect(() => editor!.state.doc.check()).not.toThrow();
+    expect(editor.state.doc.textContent).toBe("");
+    // Une suppression totale peut réduire deux pages devenues vides à une
+    // seule page éditable ; l'historique doit restaurer exactement les deux.
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
+    expect(editor.state.doc.childCount).toBe(1);
+    expect(editor.commands.undo()).toBe(true);
+    expect(editor.state.doc.textContent).toBe("DébutFin");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
+    expect(editor.state.doc.childCount).toBe(2);
+    expect(() => editor!.state.doc.check()).not.toThrow();
+    expect(editor.commands.redo()).toBe(true);
+    expect(editor.state.doc.textContent).toBe("");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
+    expect(editor.state.doc.childCount).toBe(1);
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
+
+  it("réouvre plusieurs feuilles HTML en conservant les liens, marques et sauts de ligne", () => {
+    const source = document.createElement("div");
+    editor = new Editor({
+      element: source,
+      extensions: [...writerExtensions, Link.configure({ openOnClick: false })],
+      content: [
+        '<section data-writer-page="" data-page-id="html-page-1">',
+        '<p><strong>Texte gras</strong> et <a href="https://example.test/source">source liée</a><br>suite de ligne</p>',
+        '</section>',
+        '<section data-writer-page="" data-page-id="html-page-2"><h2>Deuxième feuille</h2><p>Contenu conservé</p></section>',
+      ].join(""),
+    });
+
+    const savedHtml = editor.getHTML();
+    expect(savedHtml.match(/data-writer-page=/g)).toHaveLength(2);
+    expect(savedHtml).toContain('data-page-id="html-page-1"');
+    expect(savedHtml).toContain('href="https://example.test/source"');
+    expect(savedHtml).toContain("<strong>Texte gras</strong>");
+    expect(savedHtml).toContain("<br>");
+
+    editor.destroy();
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [...writerExtensions, Link.configure({ openOnClick: false })],
+      content: savedHtml,
+    });
+
+    const pages = editor.state.doc.content.content;
+    expect(pages).toHaveLength(2);
+    expect(pages[0]?.attrs["pageId"]).toBe("html-page-1");
+    expect(pages[1]?.attrs["pageId"]).toBe("html-page-2");
+    expect(pages[0]?.textContent).toBe("Texte gras et source liéesuite de ligne");
+    expect(pages[1]?.textContent).toBe("Deuxième feuilleContenu conservé");
+    const firstParagraph = pages[0]?.firstChild;
+    expect(firstParagraph?.child(0).marks.map(mark => mark.type.name)).toContain("bold");
+    expect(firstParagraph?.child(2).marks.some(mark => mark.type.name === "link" && mark.attrs["href"] === "https://example.test/source")).toBe(true);
+    expect(firstParagraph?.child(3).type.name).toBe("hardBreak");
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
+
+  it("préserve deux feuilles et leurs blocs riches dans le round-trip JSON", () => {
+    const first = new Editor({
+      element: document.createElement("div"),
+      extensions: [
+        ...writerExtensions,
+        Image,
+        Link.configure({ openOnClick: false }),
+        Table.configure({ resizable: true }),
+        TableRow,
+        TableHeader,
+        TableCell,
+      ],
+      content: {
+        type: "doc",
+        content: [
+          {
+            type: "writerPage",
+            attrs: { pageId: "json-page-1" },
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", text: "Texte ", marks: [{ type: "bold" }] },
+                  { type: "text", text: "lié", marks: [{ type: "link", attrs: { href: "https://example.test/json" } }] },
+                  { type: "hardBreak" },
+                  { type: "text", text: "suite" },
+                ],
+              },
+              {
+                type: "image",
+                attrs: { src: "https://example.test/json.png", alt: "Image JSON", title: null, width: null, height: null },
+              },
+            ],
+          },
+          {
+            type: "writerPage",
+            attrs: { pageId: "json-page-2" },
+            content: [
+              { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Deuxième page" }] },
+              {
+                type: "table",
+                content: [{
+                  type: "tableRow",
+                  content: [
+                    { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule" }] }] },
+                  ],
+                }],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const savedJson = first.getJSON();
+    first.destroy();
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [
+        ...writerExtensions,
+        Image,
+        Link.configure({ openOnClick: false }),
+        Table.configure({ resizable: true }),
+        TableRow,
+        TableHeader,
+        TableCell,
+      ],
+      content: savedJson,
+    });
+
+    const pages = editor.state.doc.content.content;
+    expect(pages).toHaveLength(2);
+    expect(pages.map(page => page.attrs["pageId"])).toEqual(["json-page-1", "json-page-2"]);
+    expect(pages[0]?.textContent).toBe("Texte liésuite");
+    expect(pages[0]?.firstChild?.child(0).marks.map(mark => mark.type.name)).toContain("bold");
+    expect(pages[0]?.firstChild?.child(1).marks.map(mark => mark.type.name)).toContain("link");
+    expect(pages[0]?.child(1).type.name).toBe("image");
+    expect(pages[1]?.child(0).type.name).toBe("heading");
+    expect(pages[1]?.child(1).type.name).toBe("table");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
+    expect(editor.view.dom.querySelector(".writer-page-node-content img")?.getAttribute("alt")).toBe("Image JSON");
+    expect(editor.view.dom.querySelectorAll(".writer-page-node-content table tr")).toHaveLength(1);
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
+
+  it("charge une migration JSON historique dans le schéma multipage sans perte de contenu", () => {
+    const legacy = {
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Titre historique" }],
+        },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Texte accentué ", marks: [{ type: "bold" }] },
+            { type: "text", text: "et conservé" },
+          ],
+        },
+        {
+          type: "bulletList",
+          content: [{
+            type: "listItem",
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Élément imbriqué" }] }],
+          }],
+        },
+      ],
+    };
+    const migrated = normalizeWriterDocumentJson(legacy);
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: migrated,
+    });
+
+    expect(() => editor!.state.doc.check()).not.toThrow();
+    expect(editor.state.doc.childCount).toBe(1);
+    expect(editor.state.doc.firstChild?.type.name).toBe("writerPage");
+    expect(editor.state.doc.firstChild?.childCount).toBe(3);
+    expect(editor.state.doc.textContent).toBe("Titre historiqueTexte accentué et conservéÉlément imbriqué");
+    expect(editor.state.doc.firstChild?.child(1).firstChild?.marks.map(mark => mark.type.name)).toContain("bold");
+
+    const saved = editor.getJSON();
+    expect(saved.content?.[0]?.type).toBe("writerPage");
+    expect(saved.content?.[0]?.content?.[2]?.type).toBe("bulletList");
+    expect(editor.getHTML()).toContain('data-writer-page=""');
+  });
+
+  it("n'émet plus l'ancien wrapper papier dans le HTML Writer", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageId: "native-page" },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Papier natif" }] }],
+        }],
+      },
+    });
+    const html = editor.getHTML();
+    expect(html).toContain("data-writer-page");
+    expect(html).toContain("Papier natif");
+    expect(html).not.toContain("home-ai-sheet");
+    expect(html).not.toContain("a4-page");
+  });
+
+});

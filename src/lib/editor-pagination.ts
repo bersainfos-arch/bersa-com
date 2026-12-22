@@ -71,7 +71,7 @@ export const AutoPages = Extension.create({
             running = true;
 
             const dom = view.dom;
-            const desk = dom.closest<HTMLElement>(".home-paper-desk");
+            const desk = dom.closest<HTMLElement>(".writer-paper-desk");
             const scrollTop = desk?.scrollTop ?? 0;
             // Mesure sur la mise en page sans séparateurs, pour que les hauteurs restent exactes
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
@@ -79,7 +79,7 @@ export const AutoPages = Extension.create({
             padding = parseFloat(style.paddingTop) || 40;
             const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
             const width = dom.clientWidth || 794;
-            const paper = dom.closest<HTMLElement>(".home-paper-desk");
+            const paper = dom.closest<HTMLElement>(".writer-paper-desk");
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
             const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
             const usable = Math.max(120, pageHeight - padding * 2 - (Number(dom.dataset["noteReserve"]) || 0));
@@ -88,12 +88,35 @@ export const AutoPages = Extension.create({
             let used = 0;
             let number = 1;
 
-            view.state.doc.forEach((node, pos) => {
+            let pageIndex = 0;
+            let previousPageEndedWithBreak = false;
+            view.state.doc.forEach((page, pagePos) => {
+              if (page.type.name !== "writerPage") return;
+              if (pageIndex > 0) {
+                number++;
+                // Une frontière de feuille doit produire un véritable espace papier.
+                // Si un saut manuel termine déjà la feuille précédente, il suffit.
+                if (!previousPageEndedWithBreak) {
+                  decos.push(gapWidget(
+                    pagePos + 1,
+                    Math.max(0, pageHeight - padding * 2 - used),
+                    number,
+                    false,
+                  ));
+                }
+                used = 0;
+              }
+              previousPageEndedWithBreak = false;
+              pageIndex++;
+              page.forEach((node, offset) => {
+              const pos = pagePos + 1 + offset;
               const element = view.nodeDOM(pos);
               if (!(element instanceof HTMLElement)) return;
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
+              if (node.type.name !== "pageBreak") previousPageEndedWithBreak = false;
               if (node.type.name === "pageBreak") {
+                previousPageEndedWithBreak = true;
                 const rest = Math.max(0, pageHeight - padding * 2 - used);
                 element.style.height = `${rest + padding * 2 + 16}px`;
                 element.style.setProperty("--gap-rest", `${rest}px`);
@@ -169,6 +192,7 @@ export const AutoPages = Extension.create({
                 break;
               }
               used += Math.max(0, height - consumed);
+              });
             });
 
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.create(view.state.doc, decos)));

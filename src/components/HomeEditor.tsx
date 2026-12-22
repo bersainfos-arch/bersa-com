@@ -5,6 +5,9 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
+import { WriterPageNode } from "@/lib/writer-page-node";
+import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
+import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
@@ -78,6 +81,9 @@ import { stripMarkdown } from "@/lib/strip-markdown";
 
 const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
 const paragraphs = (text: string) => stripMarkdown(text).split(/\n/).map(line => ({ type: "paragraph", ...(line ? { content: [{ type: "text", text: line }] } : {}) }));
+
+const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
+const emptyWriterDocument = { type: "doc", content: [{ type: "writerPage", attrs: { pageId: "writer-page-1" }, content: [{ type: "paragraph" }] }] };
 
 // Le document natif créé dans BERSA Writer est un document Word (.docx).
 // Remplace une extension connue au lieu d'empiler .docx.docx.
@@ -221,7 +227,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
    // Approche WPS Word : accompagnement doux du focus centré sur le curseur
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target?.closest(".home-ai-sheet")) {
+      if (target?.closest(".writer-page-node")) {
         setTimeout(() => {
           const selection = window.getSelection();
           const node = selection?.anchorNode;
@@ -285,8 +291,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), Image.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, TableCell, TableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
-    content: "<p></p>",
+    extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), Image.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, TableCell, TableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
+    content: emptyWriterDocument,
     onUpdate: ({ editor: e }) => {
       renumberFootnotes(e);
       setFootnotes(collectFootnotes(e));
@@ -297,7 +303,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         role: "textbox",
         "aria-label": "Texte à rédiger",
         "aria-multiline": "true",
-        class: "a4-page home-ai-sheet",
+        class: "writer-document-root",
       },
     },
   });
@@ -355,6 +361,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               savedHtml += '<span hidden data-bersa-source-path="' + sourcePath + '" data-bersa-source-format="pdf"></span>';
             } catch { toast.warning("Le texte du PDF est importé ; la copie PDF originale n’a pas pu être conservée."); }
           }
+          savedHtml = normalizeWriterDocumentHtml(sanitizeDocumentHtml(savedHtml));
           editor.commands.setContent(savedHtml);
           if (data.user) localStorage.removeItem("bersa_current_draft_" + data.user.id);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
@@ -400,7 +407,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const savedDraft = localStorage.getItem(`bersa_current_draft_${uid}`);
       if (savedDraft && !editor.getText().trim()) {
         try {
-          editor.commands.setContent(JSON.parse(savedDraft));
+          editor.commands.setContent(normalizeWriterDocumentJson(JSON.parse(savedDraft)));
         } catch {}
       }
     });
@@ -534,7 +541,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       });
       content = parsed.body.innerHTML;
     }
-    editor.commands.setContent(content);
+    editor.commands.setContent(normalizeWriterDocumentHtml(content));
     if (layout) { const { version, ...savedSettings } = layout; const language = savedSettings.spellcheckLanguage || "fr-FR"; editor.view.dom.setAttribute("lang", language); setSettings(current => ({ ...current, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || "1.15" } as PageSettings)); }
   };
     
@@ -658,7 +665,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (!(await verifyStandardAccess("enregistrer"))) { input.value = ""; return; }
     try {
       const result = await importDocumentFile(file);
-      editor.commands.setContent(result.html);
+      editor.commands.setContent(normalizeWriterDocumentHtml(sanitizeDocumentHtml(result.html)));
       const { data: authData } = await supabase.auth.getUser();
       const localUid = currentEditorUserId.current || authData.user?.id;
       if (localUid) localStorage.removeItem("bersa_current_draft_" + localUid);
@@ -711,7 +718,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       editor.chain().focus("end").insertContent(paragraphs("\n\n" + generatedResponse)).run();
       toast.success("Texte inséré à la suite du document.");
     } else {
-      editor.commands.setContent(paragraphs(generatedResponse));
+      editor.commands.setContent(normalizeWriterDocumentJson({ type: "doc", content: paragraphs(generatedResponse) }));
       toast.success("Texte inséré sur le papier.");
     }
 
@@ -1105,7 +1112,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     onNewDoc: () => {
       if (!editor) return;
       if (confirm("Créer un nouveau document vierge ? Les modifications non enregistrées seront effacées.")) {
-        editor.commands.setContent("<p></p>");
+        editor.commands.setContent(emptyWriterDocument);
         setDocFileName("Mon_Document_BERSA");
         setCloudId(null);
         lastCloud.current = "";
@@ -1154,7 +1161,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     onDelete: () => {
       if (!editor) return;
       if (confirm("Supprimer ce document de la feuille ? Cette action est définitive.")) {
-        editor.commands.setContent("<p></p>");
+        editor.commands.setContent(emptyWriterDocument);
         setDocFileName("Mon_Document_BERSA");
          setCloudId(null);
          lastCloud.current = "";
@@ -1297,7 +1304,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-footer-distance" as string]: settings.footerDistance || "1.25cm", 
             ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale))
           } as React.CSSProperties}
-          className={`bersa-writer-workspace home-paper-desk a4-desk view-${settings.viewMode} margin-${settings.margin} orientation-${settings.orientation} format-${settings.format} zoom-${settings.zoom.replace("%", "")} cols-${settings.columns || 1}${settings.pageBorder ? " page-border" : ""}${settings.nightMode ? " writer-night" : ""}${settings.eyeCare ? " writer-eye-care" : ""}${settings.showComments === false ? " hide-comments" : ""}${settings.showRevisions === false ? " hide-revisions" : ""}${settings.showMarks ? " show-marks" : ""}`}
+          className={`bersa-writer-workspace writer-paper-desk view-${settings.viewMode} margin-${settings.margin} orientation-${settings.orientation} format-${settings.format} zoom-${settings.zoom.replace("%", "")} cols-${settings.columns || 1}${settings.pageBorder ? " page-border" : ""}${settings.nightMode ? " writer-night" : ""}${settings.eyeCare ? " writer-eye-care" : ""}${settings.showComments === false ? " hide-comments" : ""}${settings.showRevisions === false ? " hide-revisions" : ""}${settings.showMarks ? " show-marks" : ""}`}
           onClick={e => {
             const anchor = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.footnote-link, a.a4-footnote-backlink");
             if (anchor) {
@@ -1320,7 +1327,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           )}
 
           <WriterPaper editor={editor} settings={settings} setSettings={setSettings} footnotes={footnotes}>
-            <EditorContent editor={editor} className="home-paper-content" />
+            <EditorContent editor={editor} className="writer-editor-content" />
           </WriterPaper>
           {versions && (
             <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-3 sm:items-center" onClick={() => setVersions(null)}>

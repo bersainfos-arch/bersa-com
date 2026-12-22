@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing } from "@/lib/writer-viewport";
+import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry } from "@/lib/writer-viewport";
 
 it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx", width => {
   const fit = writerTextFit(width, "Portrait", "Normales");
@@ -37,4 +37,18 @@ it("fits non-A4 paper without changing the physical margins", () => {
   const fit = writerTextFit(390, "Portrait", "Normales", "A5");
   expect(fit.pageWidth).toBe(559);
   expect(fit.padding).toBeCloseTo(794 * 0.1189);
+});
+it.each(["A4", "A5", "B5", "Letter", "A3", "Legal"] as const)("derives one fixed content geometry for %s", format => {
+  const geometry = writerPageGeometry(format, "Portrait", { top: 80, right: 60, bottom: 90, left: 60 });
+  const paper = writerPageSize(format, "Portrait");
+  expect(geometry).toMatchObject({
+    width: paper.width, height: paper.height, top: 80, right: 60, bottom: 90, left: 60,
+    contentWidth: paper.width - 120, contentHeight: paper.height - 170,
+  });
+});
+it("keeps page geometry identical when the display is rotated to landscape", () => {
+  const portrait = writerPageGeometry("A4", "Portrait");
+  const landscape = writerPageGeometry("A4", "Paysage");
+  expect(landscape.width).toBe(portrait.height);
+  expect(landscape.height).toBe(portrait.width);
 });
