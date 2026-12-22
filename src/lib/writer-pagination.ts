@@ -170,9 +170,16 @@ export function validatePaginationPlan(
     if (index > 0) {
       const previous = flattened[index - 1]!;
       if (actual.from < previous.to) errors.push(`overlapping-source-range:${index}`);
-      // Les lignes d'un même bloc source doivent former une chaîne continue.
-      // Une rupture silencieuse entre deux fragments ferait disparaître du texte.
-      if (actual.blockId === previous.blockId && actual.from !== previous.to) {
+      // Les lignes d'un même paragraphe doivent former une chaîne continue.
+      // Les rangées d'un tableau sont des nœuds ProseMirror distincts : leurs
+      // positions incluent les jetons structurels de fermeture/ouverture entre
+      // rangées. Cet intervalle structurel est attendu et ne signifie pas une
+      // perte de texte ; chaque rangée conserve néanmoins sa propre plage valide.
+      const adjacentTableRows =
+        actual.blockId === previous.blockId &&
+        actual.kind === "table-row" &&
+        previous.kind === "table-row";
+      if (actual.blockId === previous.blockId && !adjacentTableRows && actual.from !== previous.to) {
         errors.push(`source-range-gap:${index}`);
       }
     }
