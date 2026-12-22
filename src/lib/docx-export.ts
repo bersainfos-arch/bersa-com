@@ -39,7 +39,7 @@ export function estimateMarginTextLines(value: string | undefined, maxChars: num
         continue;
       }
       const needed = word.length + (used > 0 ? 1 : 0);
-      if (used > 0 && needed > width) { lines++; used = word.length; }
+      if (used > 0 && used + needed > width) { lines++; used = word.length; }
       else used += needed;
     }
     return total + lines;
