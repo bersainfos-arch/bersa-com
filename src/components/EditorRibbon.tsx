@@ -61,7 +61,6 @@ export function EditorRibbon({
   setSettings,
   fitPaper,
   attach,
-  save,
   correct,
   translate,
   exportPdf,
@@ -76,7 +75,6 @@ export function EditorRibbon({
   setSettings: React.Dispatch<React.SetStateAction<PageSettings>>;
   fitPaper?: () => void;
   attach: () => void;
-  save: () => void;
   correct: () => void;
   translate?: (lang: string) => void;
   exportPdf: () => void;
@@ -347,15 +345,6 @@ export function EditorRibbon({
         {/* 1. FICHIER */}
         {activeMenu === "Fichier" && (
           <div className="flex items-center gap-1.5">
-            {btn(<FilePlus className="w-4 h-4 text-primary" />, "Nouveau", () => {
-              if (window.confirm("Créer un nouveau document vierge ? Les modifications non enregistrées seront perdues.")) {
-                editor.commands.setContent("<p></p>");
-                toast.success("Nouveau document vierge créé");
-              }
-            })}
-            {btn(<FolderOpen className="w-4 h-4 text-amber-500" />, "Ouvrir / Importer", attach)}
-            {btn(<Save className="w-4 h-4 text-emerald-600" />, "Enregistrer", save)}
-            <div className="h-5 w-[1px] bg-border mx-1" />
             {btn(<Download className="w-4 h-4 text-blue-600" />, "Exporter PDF", exportPdf)}
             {btn(<Printer className="w-4 h-4" />, "Imprimer", () => window.print())}
             <div className="h-5 w-[1px] bg-border mx-1" />

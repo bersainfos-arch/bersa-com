@@ -78,9 +78,32 @@ import { recordWav } from "@/lib/record-wav";
 import { Footnote, collectFootnotes, renumberFootnotes, updateFootnote, deleteFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { createParser } from "eventsource-parser";
 import { stripMarkdown } from "@/lib/strip-markdown";
+import { countWriterWords } from "@/lib/writer-statistics";
 
 const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
 const paragraphs = (text: string) => stripMarkdown(text).split(/\n/).map(line => ({ type: "paragraph", ...(line ? { content: [{ type: "text", text: line }] } : {}) }));
+
+function withWriterSourcePath(html: string, sourcePath: string) {
+  const { html: body, layout } = extractLayout(html);
+  const parsed = new DOMParser().parseFromString(body, "text/html");
+  parsed.body.querySelectorAll("[data-bersa-source-path]").forEach(node => node.remove());
+  const pages = parsed.body.querySelectorAll<HTMLElement>("section[data-writer-page]");
+  let page = pages.item(pages.length - 1);
+  if (!page) {
+    page = parsed.createElement("section");
+    page.setAttribute("data-writer-page", "");
+    page.setAttribute("data-page-id", "source-page");
+    while (parsed.body.firstChild) page.appendChild(parsed.body.firstChild);
+    parsed.body.appendChild(page);
+  }
+  const marker = parsed.createElement("span");
+  marker.hidden = true;
+  marker.setAttribute("data-bersa-source-path", sourcePath);
+  marker.setAttribute("data-bersa-source-format", "pdf");
+  page.appendChild(marker);
+  const normalized = parsed.body.innerHTML;
+  return layout ? attachLayout(normalized, layout) : normalized;
+}
 
 const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
 const emptyWriterDocument = { type: "doc", content: [{ type: "writerPage", attrs: { pageId: "writer-page-1" }, content: [{ type: "paragraph" }] }] };
@@ -134,7 +157,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
-  const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   
   const [dockPanel, setDockPanel] = useState<"improve" | "home" | "insert" | "tools" | null>(null);
@@ -348,30 +370,34 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (title) setDocFileName(title);
     for (const key of ["bersa-document-id", "bersa-document-html", "bersa-document-title"]) sessionStorage.removeItem(key);
     const open = async () => {
+      if (file || id || html) documentGeneration.current += 1;
       try {
         if (file) {
           const result = await importDocumentFile(file);
           if (cancelled) return;
           const { data } = await supabase.auth.getUser();
           let savedHtml = result.html;
+          let sourcePathForDoc = "";
+          setSourceFilePath("");
           if (data.user && /\.pdf$/i.test(file.name)) {
             try {
-              const sourcePath = await uploadCommunity(data.user.id, file);
-              setSourceFilePath(sourcePath);
-              savedHtml += '<span hidden data-bersa-source-path="' + sourcePath + '" data-bersa-source-format="pdf"></span>';
+              sourcePathForDoc = await uploadCommunity(data.user.id, file);
+              setSourceFilePath(sourcePathForDoc);
             } catch { toast.warning("Le texte du PDF est importé ; la copie PDF originale n’a pas pu être conservée."); }
           }
-          savedHtml = normalizeWriterDocumentHtml(sanitizeDocumentHtml(savedHtml));
-          editor.commands.setContent(savedHtml);
+          const importedLayout = extractLayout(savedHtml).layout;
+          loadWithLayout(savedHtml);
+          savedHtml = attachLayout(editor.getHTML(), importedLayout ?? layoutOf());
+          if (sourcePathForDoc) savedHtml = withWriterSourcePath(savedHtml, sourcePathForDoc);
           if (data.user) localStorage.removeItem("bersa_current_draft_" + data.user.id);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
           setDocFileName(importedBaseName);
           setCloudId(null);
           lastCloud.current = "";
           if (data.user) {
-            const { data: saved, error } = await supabase.from("user_docs").insert({ title: withDocumentExtension(importedBaseName, "docx").slice(0, 200), content: savedHtml, category: "general", word_count: editor.getText().trim().split(/\s+/).filter(Boolean).length, user_id: data.user.id }).select("id").single();
+            const { data: saved, error } = await supabase.from("user_docs").insert({ title: withDocumentExtension(importedBaseName, "docx").slice(0, 200), content: savedHtml, category: "general", word_count: countWriterWords(editor.getText()), user_id: data.user.id }).select("id").single();
             if (error || !saved) toast.error("Fichier ouvert, mais non enregistré en ligne.");
-            else { setCloudId(saved.id); lastCloud.current = attachLayout(editor.getHTML(), layoutOf()); toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
+            else { setCloudId(saved.id); lastCloud.current = savedHtml; toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
           }
         } else if (id) {
           const { data, error } = await supabase.from("user_docs").select("content,title").eq("id", id).single();
@@ -545,77 +571,104 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (layout) { const { version, ...savedSettings } = layout; const language = savedSettings.spellcheckLanguage || "fr-FR"; editor.view.dom.setAttribute("lang", language); setSettings(current => ({ ...current, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || "1.15" } as PageSettings)); }
   };
     
-  // Enregistrement cloud différé après les modifications, avec un filet de sécurité périodique.
+  // Une seule voie cloud pour l'autosauvegarde et l'enregistrement après export local.
   const lastCloud = useRef("");
+  const documentGeneration = useRef(0);
   const cloudSaveInFlight = useRef(false);
+  const cloudSaveNow = useRef<(() => Promise<boolean>) | null>(null);
   useEffect(() => {
     if (!editor) return;
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
     let disposed = false;
     let pendingSave = false;
-
     const scheduleCloudSave = (delay = 3500) => {
-      if (saveTimer) clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => {
-        saveTimer = undefined;
-        void persistCloud();
-      }, delay);
-    };
-
-    const persistCloud = async () => {
       if (disposed) return;
-      if (cloudSaveInFlight.current) { pendingSave = true; return; }
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => { saveTimer = undefined; void persistCloud(); }, delay);
+    };
+    const persistCloud = async (): Promise<boolean> => {
+      if (disposed) return false;
+      if (cloudSaveInFlight.current) {
+        pendingSave = true;
+        setCloudState("Enregistrement en attente…");
+        scheduleCloudSave(1200);
+        return true;
+      }
       cloudSaveInFlight.current = true;
       pendingSave = false;
+      const generation = documentGeneration.current;
       try {
         const baseHtml = attachLayout(editor.getHTML(), layoutOf());
-        const html = sourceFilePath
-          ? baseHtml + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="pdf"></span>'
-          : baseHtml;
-        if (!editor.getText().trim() || html === lastCloud.current) return;
+        const html = sourceFilePath ? withWriterSourcePath(baseHtml, sourceFilePath) : baseHtml;
+        if (!editor.getText().trim()) {
+          if (!disposed && generation === documentGeneration.current) setCloudState("Feuille vide — rien à synchroniser");
+          return false;
+        }
+        if (html === lastCloud.current) {
+          if (!disposed && generation === documentGeneration.current) setCloudState("Document enregistré en ligne");
+          return true;
+        }
         const { data: u } = await supabase.auth.getUser();
-        if (!u.user) { setCloudState("Hors ligne : non connecté"); return; }
-        setCloudState("Enregistrement en ligne…");
+        if (generation !== documentGeneration.current) return false;
+        if (!u.user) {
+          if (!disposed) setCloudState("Hors ligne : non connecté");
+          return false;
+        }
+        if (!disposed) setCloudState("Enregistrement en ligne…");
         const row = {
           title: withDocumentExtension(docFileName, "docx").slice(0, 200),
           content: html,
-          category: "general",
-          word_count: editor.getText().trim().split(/\\s+/).filter(Boolean).length,
+          category: isAcademicGenerated ? "academic" : "general",
+          word_count: countWriterWords(editor.getText()),
         };
         const res = cloudId
           ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).select("id").single()
           : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
-        if (res.error || !res.data) { setCloudState("Échec de l'enregistrement en ligne"); return; }
+        if (generation !== documentGeneration.current) return false;
+        if (res.error || !res.data) {
+          if (!disposed) setCloudState("Échec de l'enregistrement en ligne");
+          return false;
+        }
         lastCloud.current = html;
         setCloudId(res.data.id);
-        setCloudState(`Enregistré en ligne à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`);
+        if (!disposed) setCloudState(\`Enregistré en ligne à \${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}\`);
+        return true;
       } catch {
-        setCloudState("Échec de l'enregistrement en ligne");
+        if (!disposed && generation === documentGeneration.current) setCloudState("Échec de l'enregistrement en ligne");
+        return false;
       } finally {
         cloudSaveInFlight.current = false;
-        if (pendingSave && !disposed) scheduleCloudSave(1200);
+        if (pendingSave && !disposed && generation === documentGeneration.current) {
+          pendingSave = false;
+          scheduleCloudSave(1200);
+        }
       }
     };
-
+    const saveImmediately = async () => {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = undefined;
+      return persistCloud();
+    };
+    cloudSaveNow.current = saveImmediately;
     const onUpdate = () => scheduleCloudSave();
     editor.on("update", onUpdate);
     const safetyTimer = setInterval(() => scheduleCloudSave(0), 20000);
     scheduleCloudSave(20000);
-
     return () => {
       disposed = true;
+      if (cloudSaveNow.current === saveImmediately) cloudSaveNow.current = null;
       if (saveTimer) clearTimeout(saveTimer);
       clearInterval(safetyTimer);
       editor.off("update", onUpdate);
     };
-  }, [editor, cloudId, docFileName, sourceFilePath, settings]);
+  }, [editor, cloudId, docFileName, sourceFilePath, settings, isAcademicGenerated]);
 
   const saveVersion = async () => {
-    if (!editor) return;
+    if (!editor || !(await verifyStandardAccess("enregistrer"))) return;
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) { toast.error("Connectez-vous pour garder des versions."); return; }
     const stamp = new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    const { error: e } = await supabase.from("user_docs").insert({ user_id: u.user.id, title: `${withDocumentExtension(docFileName, "docx").replace(/\.docx$/i, "").slice(0, 140)} — version ${stamp}.docx`, content: attachLayout(editor.getHTML(), layoutOf()), category: "version", word_count: editor.getText().trim().split(/\s+/).length });
+    const { error: e } = await supabase.from("user_docs").insert({ user_id: u.user.id, title: `${withDocumentExtension(docFileName, "docx").replace(/\.docx$/i, "").slice(0, 140)} — version ${stamp}.docx`, content: attachLayout(editor.getHTML(), layoutOf()), category: "version", word_count: countWriterWords(editor.getText()) });
     if (e) toast.error("Version non enregistrée."); else toast.success("Version enregistrée");
   };
   const openVersions = async () => {
@@ -645,27 +698,22 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     toast.success("Version restaurée");
     setVersions(null);
   };
-  const exportPdf = async () => {
+  const openSaveModal = async (format?: "docx" | "pdf" | "txt") => {
     if (!(await verifyStandardAccess("exporter"))) return;
-    if (!editor) return;
-    try {
-      toast.info("Création du PDF…");
-      const { buildPdf } = await import("@/lib/pdf-export");
-      const blob = await buildPdf(editor.getHTML(), { marginPx: settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 96, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, differentFirstPage: settings.differentFirstPage, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, landscape: settings.orientation === "Paysage", format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
-      const name = withDocumentExtension(docFileName, "pdf");
-      const result = await saveDeviceFile(blob, name);
-      if (result !== "cancelled") toast.success(result === "saved" ? "PDF enregistré." : result === "shared" ? "PDF transmis à votre appareil." : "PDF téléchargé.");
-    } catch { toast.error("Création du PDF impossible."); }
+    if (format) setExportFormat(format);
+    setShowSaveModal(true);
   };
+  const exportPdf = () => { void openSaveModal("pdf"); };
 
   const handleOpenLocalFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const file = input.files?.[0];
     if (!file || !editor) { input.value = ""; return; }
     if (!(await verifyStandardAccess("enregistrer"))) { input.value = ""; return; }
+    documentGeneration.current += 1;
     try {
       const result = await importDocumentFile(file);
-      editor.commands.setContent(normalizeWriterDocumentHtml(sanitizeDocumentHtml(result.html)));
+      loadWithLayout(result.html);
       const { data: authData } = await supabase.auth.getUser();
       const localUid = currentEditorUserId.current || authData.user?.id;
       if (localUid) localStorage.removeItem("bersa_current_draft_" + localUid);
@@ -777,32 +825,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       }
       setShowSaveModal(false);
 
-      // La copie cloud est facultative : une panne réseau ne doit jamais
-      // annuler ni empêcher l'enregistrement local déjà effectué.
-      try {
-        const html = attachLayout(editor.getHTML(), layoutOf());
-        const words = editor.getText().trim().split(/\\s+/).filter(Boolean).length;
-        const { data: u } = await supabase.auth.getUser();
-        if (u.user) {
-          const row = {
-            title: file.name.slice(0, 200),
-            content: html,
-            category: isAcademicGenerated ? "academic" : "general",
-            word_count: words,
-          };
-          const cloudResult = cloudId
-            ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).select("id").single()
-            : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
-          if (cloudResult.error || !cloudResult.data) {
-            toast.warning("Fichier enregistré sur l’appareil ; copie BERSA en ligne indisponible.");
-          } else {
-            setCloudId(cloudResult.data.id);
-            lastCloud.current = html;
-          }
-        }
-      } catch {
-        toast.warning("Fichier enregistré sur l’appareil ; sauvegarde en ligne non vérifiée.");
-      }
+      // Réutilise la même sauvegarde cloud que l'autosauvegarde, sans seconde écriture concurrente.
+      const cloudSaved = await cloudSaveNow.current?.();
+      if (!cloudSaved) toast.warning("Fichier enregistré sur l’appareil ; copie BERSA en ligne non confirmée.");
 
       if (result === "saved") toast.success("Document enregistré dans le dossier choisi. Votre feuille reste ouverte.");
       else if (result === "shared") toast.success("Document transmis depuis le menu de partage. Votre feuille reste ouverte.");
@@ -943,7 +968,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!reply.trim()) throw new Error("L’Assistant n’a pas produit de texte.");
       if (isRegenerate) {
         const t = (reply.trim().split("\n")[0] || "").replace(/^[#*\s]+/, "").slice(0, 90) || "Texte régénéré";
-        void supabase.from("user_docs").insert({ title: `${t} (version régénérée)`, category: "general", content: paragraphs(reply).map((n: any) => `<p>${String(n.content?.[0]?.text ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;")}</p>`).join(""), word_count: reply.split(/\s+/).filter(Boolean).length });
+        void supabase.from("user_docs").insert({ title: `${t} (version régénérée)`, category: "general", content: paragraphs(reply).map((n: any) => `<p>${String(n.content?.[0]?.text ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;")}</p>`).join(""), word_count: countWriterWords(reply) });
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Assistant indisponible.";
@@ -953,10 +978,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     } finally {
       setBusy(false);
     }
-  }
-  function save() {
-    if (!editor) return;
-    setShowSaveModal(true);
   }
 
   async function toggleRecord() {
@@ -1084,39 +1105,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, [editor, settings.format, settings.orientation]);
 
       const documentMenuActions = {
-    onSave: () => setShowSaveModal(true),
-    onSaveAs: () => setShowSaveModal(true),
-    onSaveAsWord: () => void (async () => {
-      if (!editor) return;
-      try {
-        const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.54, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
-        const result = await saveDeviceFile(blob, withDocumentExtension(docFileName, "docx"));
-        if (result !== "cancelled") toast.success("Document Word téléchargé.");
-      } catch { toast.error("Export Word impossible. Le document reste ouvert."); }
-    })(),
-    onSaveAsPdf: () => void exportPdf(),
-    onSaveAsTxt: () => void (async () => {
-      if (!editor) return;
-      const blob = new Blob([editor.getText({ blockSeparator: "\n\n" })], { type: "text/plain;charset=utf-8" });
-      const result = await saveDeviceFile(blob, withDocumentExtension(docFileName, "txt"));
-      if (result !== "cancelled") toast.success("Fichier texte téléchargé.");
-    })(),
-    onSaveAsHtml: () => void (async () => {
-      if (!editor) return;
-      const blob = new Blob([attachLayout(editor.getHTML(), layoutOf())], { type: "text/html;charset=utf-8" });
-      const name = (docFileName || "Document_BERSA").trim().replace(/\.(?:docx?|pdf|txt|html?)$/i, "") + ".html";
-      const result = await saveDeviceFile(blob, name);
-      if (result !== "cancelled") toast.success("Page web HTML téléchargée.");
-    })(),
     onNewDoc: () => {
       if (!editor) return;
       if (confirm("Créer un nouveau document vierge ? Les modifications non enregistrées seront effacées.")) {
+        documentGeneration.current += 1;
         editor.commands.setContent(emptyWriterDocument);
         setDocFileName("Mon_Document_BERSA");
         setCloudId(null);
         lastCloud.current = "";
         setSourceFilePath("");
+        setCloudState("");
+        setSaveState("idle");
         const uid = currentEditorUserId.current;
         if (uid) localStorage.removeItem("bersa_current_draft_" + uid);
         toast.success("Feuille blanche A4 prête.");
@@ -1128,48 +1127,51 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (next) { setDocFileName(next); toast.success("Document renommé."); }
     },
     onShare: async () => {
-      if (!editor) return;
+      if (!editor || !(await verifyStandardAccess("exporter"))) return;
       try {
         const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.54, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
+        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.54, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
         const file = new File([blob], withDocumentExtension(docFileName, "docx"), { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-        if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ title: docFileName, files: [file] });
-          return;
-        }
+        if (navigator.canShare?.({ files: [file] })) { await navigator.share({ title: docFileName, files: [file] }); return; }
         if (navigator.share) { await navigator.share({ title: docFileName, text: editor.getText().slice(0, 4000) }); return; }
         await navigator.clipboard.writeText(editor.getText());
         toast.info("Texte copié : collez-le dans l'application de votre choix.");
-      } catch (e) {
-        if ((e as Error)?.name !== "AbortError") toast.error("Partage impossible sur cet appareil.");
-      }
+      } catch (e) { if ((e as Error)?.name !== "AbortError") toast.error("Partage impossible sur cet appareil."); }
     },
     onDuplicate: async () => {
-      if (!editor) return;
+      if (!editor || !(await verifyStandardAccess("copier"))) return;
       const { data } = await supabase.auth.getUser();
-      if (!data.user) return;
+      if (!data.user) { toast.error("Connectez-vous pour dupliquer ce document."); return; }
       const { error: duplicateError } = await supabase.from("user_docs").insert({
         user_id: data.user.id,
-        title: withDocumentExtension(`${docFileName} (Copie)`, "docx"),
+        title: withDocumentExtension(\`\${docFileName} (Copie)\`, "docx"),
         content: attachLayout(editor.getHTML(), layoutOf()),
-        word_count: editor.getText().split(/\s+/).filter(Boolean).length,
-        category: "general"
+        word_count: countWriterWords(editor.getText()),
+        category: isAcademicGenerated ? "academic" : "general"
       });
       if (duplicateError) { toast.error("La copie n’a pas pu être enregistrée."); return; }
       toast.success("Copie enregistrée dans vos documents.");
     },
-    onDelete: () => {
-      if (!editor) return;
-      if (confirm("Supprimer ce document de la feuille ? Cette action est définitive.")) {
-        editor.commands.setContent(emptyWriterDocument);
-        setDocFileName("Mon_Document_BERSA");
-         setCloudId(null);
-         lastCloud.current = "";
-         setSourceFilePath("");
-         try { const uid = currentEditorUserId.current; if (uid) localStorage.removeItem("bersa_current_draft_" + uid); } catch {}
-        try { localStorage.removeItem("bersa-home-draft"); } catch {}
-        toast.success("Document supprimé.");
+    onDelete: async () => {
+      if (!editor || !confirm("Supprimer ce document enregistré et vider la feuille ? Cette action est définitive.")) return;
+      documentGeneration.current += 1;
+      const documentId = cloudId;
+      if (documentId) {
+        const { data: auth } = await supabase.auth.getUser();
+        if (!auth.user) { toast.error("Reconnectez-vous pour supprimer le document enregistré."); return; }
+        const { error: deleteError } = await supabase.from("user_docs").delete().eq("id", documentId).eq("user_id", auth.user.id);
+        if (deleteError) { toast.error("Le document n’a pas été supprimé de votre espace ; la feuille reste intacte."); return; }
       }
+      editor.commands.setContent(emptyWriterDocument);
+      setDocFileName("Mon_Document_BERSA");
+      setCloudId(null);
+      lastCloud.current = "";
+      setSourceFilePath("");
+      setCloudState("");
+      setSaveState("idle");
+      try { const uid = currentEditorUserId.current; if (uid) localStorage.removeItem("bersa_current_draft_" + uid); } catch {}
+      try { localStorage.removeItem("bersa-home-draft"); } catch {}
+      toast.success(documentId ? "Document supprimé de votre espace et de la feuille." : "Contenu effacé de la feuille.");
     },
   };
 
@@ -1218,7 +1220,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
           <div className="flex min-w-0 items-center justify-end gap-1.5">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setShowSaveModal(true)} className="h-10 flex items-center gap-1.5 font-semibold text-primary-foreground text-xs bg-primary hover:bg-primary/90 rounded-lg px-2.5 shadow-sm shrink-0 whitespace-nowrap" title="Enregistrer le document (Word, PDF, Texte)">
+            <Button type="button" variant="ghost" size="sm" onClick={() => void openSaveModal()} className="h-10 flex items-center gap-1.5 font-semibold text-primary-foreground text-xs bg-primary hover:bg-primary/90 rounded-lg px-2.5 shadow-sm shrink-0 whitespace-nowrap" title="Enregistrer le document (Word, PDF, Texte)">
               <Save className="h-4 w-4" /><span>Enregistrer</span>
             </Button>
             <AppShellMenuButton documentActions={documentMenuActions} />
@@ -1393,7 +1395,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   setSettings={update => { setFitText(false); setSettings(update); }}
                   fitPaper={fitPaper}
                   attach={() => openFileInput.current?.click()}
-                  save={() => void save()}
                   correct={() => { setAction("correct"); void run("correct"); }}
                   translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
                   exportPdf={() => void exportPdf()}
@@ -1414,7 +1415,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   setSettings={update => { setFitText(false); setSettings(update); }}
                   fitPaper={fitPaper}
                   attach={() => openFileInput.current?.click()}
-                  save={() => void save()}
                   correct={() => { setAction("correct"); void run("correct"); }}
                   translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
                   exportPdf={() => void exportPdf()}
@@ -1435,7 +1435,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   setSettings={update => { setFitText(false); setSettings(update); }}
                   fitPaper={fitPaper}
                   attach={() => openFileInput.current?.click()}
-                  save={() => void save()}
                   correct={() => { setAction("correct"); void run("correct"); }}
                   translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
                   exportPdf={() => void exportPdf()}
@@ -1770,7 +1769,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             </span>
             <span className="text-muted-foreground">•</span>
             <span className="shrink-0" aria-label="Nombre de mots">
-              {editor?.getText().trim() ? (editor.getText().match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) || []).length : 0} mots
+              {countWriterWords(editor?.getText() ?? "")} mots
             </span>
             <span className="hidden sm:inline text-muted-foreground">•</span>
             <span className="hidden sm:inline">
@@ -1780,6 +1779,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
           {/* À droite : Langue & Zoom interactif */}
           <div className="flex items-center gap-2 sm:gap-3 text-[11px]">
+            <span className="shrink-0 text-muted-foreground" aria-live="polite" aria-label={saveState === "saving" ? "Brouillon local en cours de sauvegarde" : saveState === "saved" ? "Brouillon local enregistré" : "État du brouillon local"} title={saveState === "saving" ? "Brouillon local en cours de sauvegarde" : saveState === "saved" ? "Brouillon local enregistré" : "Aucune sauvegarde locale récente"}>{saveState === "saving" ? "…" : saveState === "saved" ? "✓" : ""}</span>
             <span className="font-medium text-muted-foreground hidden xs:inline">Français</span>
             <span className="hidden xs:inline text-muted-foreground">•</span>
             <div className="flex items-center gap-1 bg-muted/60 rounded px-1 py-0.5 border border-border/50">
