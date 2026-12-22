@@ -46,6 +46,16 @@ describe("importation fidèle des réglages et coupures de documents", () => {
     expect(readDocxPageSize(xml)).toEqual({ width: 794, height: 1123, marginTop: 96, marginRight: 96, marginBottom: 96, marginLeft: 96 });
   });
 
+  it("utilise les champs de police de remplacement et ignore les tailles DOCX invalides", () => {
+    const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:docDefaults><w:rPrDefault><w:rPr>
+        <w:rFonts w:hAnsi="Calibri"/>
+        <w:sz w:val="0"/>
+      </w:rPr></w:rPrDefault></w:docDefaults>
+    </w:styles>`;
+    expect(readDocxDefaultTextStyle(styles)).toEqual({ fontFamily: "Calibri" });
+  });
+
   it("réinjecte un saut de page Word explicite entre deux paragraphes HTML", () => {
     const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
       <w:body>
