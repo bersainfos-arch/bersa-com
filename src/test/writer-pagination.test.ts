@@ -229,4 +229,17 @@ describe("géométrie des séparateurs de feuilles Writer", () => {
       separatorEnd: 96,
     });
   });
+
+  it("conserve la réserve des notes dans la hauteur de la page avant de commencer la suivante", () => {
+    const gap = calculatePageGapGeometry(383, 90, 110, 16, 40);
+    expect(gap).toEqual({ height: 639, separatorStart: 533, separatorEnd: 549 });
+    // 500 px de contenu + ce séparateur = une feuille de 1123 px + 16 px de bureau.
+    expect(500 + gap.height).toBe(1139);
+  });
+
+  it("sécurise aussi une réserve de notes invalide", () => {
+    expect(calculatePageGapGeometry(100, 20, 30, 16, Number.NaN)).toEqual({
+      height: 166, separatorStart: 130, separatorEnd: 146,
+    });
+  });
 });
