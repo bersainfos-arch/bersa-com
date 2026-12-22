@@ -46,8 +46,15 @@ export const WriterPageNode = Node.create({
       const dom = document.createElement("section");
       dom.className = "writer-page-node";
       dom.setAttribute("data-writer-page", "");
+      // Appliquer le papier au moment même où ProseMirror crée chaque page.
+      // Ainsi, aucune page importée ou ajoutée ne révèle le bureau pendant
+      // l'attente d'une mesure, d'un observer ou d'une mise à jour React.
+      dom.style.backgroundColor = "#ffffff";
+      dom.style.backgroundImage = "none";
       const contentDOM = document.createElement("div");
       contentDOM.className = "writer-page-node-content";
+      contentDOM.style.backgroundColor = "#ffffff";
+      contentDOM.style.backgroundImage = "none";
       dom.append(contentDOM);
       return { dom, contentDOM };
     };
