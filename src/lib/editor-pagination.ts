@@ -81,7 +81,6 @@ export const AutoPages = Extension.create({
           let topPadding = 40;
           let bottomPadding = 40;
           let noteReserve = 0;
-          const pagePadding = () => topPadding + bottomPadding;
 
           const measure = () => {
             if (running || view.isDestroyed) return;
@@ -96,9 +95,11 @@ export const AutoPages = Extension.create({
             const style = getComputedStyle(dom);
             topPadding = Number.isFinite(parseFloat(style.paddingTop)) ? Math.max(0, parseFloat(style.paddingTop)) : 40;
             bottomPadding = Number.isFinite(parseFloat(style.paddingBottom)) ? Math.max(0, parseFloat(style.paddingBottom)) : topPadding;
-            const reservedPadding = pagePadding();
             const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
-            const width = dom.clientWidth || 794;
+            // La largeur physique de la feuille est la référence ; le conteneur ProseMirror
+            // peut être plus large sur mobile ou après un zoom. offsetWidth reste non zoomé.
+            const pageElement = dom.querySelector<HTMLElement>(".writer-page-node");
+            const width = pageElement?.offsetWidth || dom.clientWidth || 794;
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
             const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
