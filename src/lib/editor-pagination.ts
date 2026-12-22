@@ -12,6 +12,12 @@ export function usablePageContentHeight(pageHeight: number, topPadding: number, 
   return Math.max(1, page - top - bottom - notes);
 }
 
+/** Hauteur à ajouter après le texte pour que la prochaine zone de saisie commence exactement sur la feuille suivante. */
+export function pageBreakGapHeight(rest: number, topPadding: number, bottomPadding: number, noteReserve = 0, separator = 16) {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  return safe(rest) + safe(topPadding) + safe(bottomPadding) + safe(noteReserve) + safe(separator);
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -52,7 +58,7 @@ export const AutoPages = Extension.create({
                 ? document.createElement("tr")
                 : document.createElement(inline ? "span" : "div");
               el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : "auto-page-gap";
-              const gapHeight = rest + pagePadding() + 16;
+              const gapHeight = pageBreakGapHeight(rest, topPadding, bottomPadding, noteReserve);
               el.style.height = `${gapHeight}px`;
               el.style.setProperty("--writer-gap-height", `${gapHeight}px`);
               el.style.setProperty("--gap-rest", `${rest}px`);
@@ -74,6 +80,7 @@ export const AutoPages = Extension.create({
           );
           let topPadding = 40;
           let bottomPadding = 40;
+          let noteReserve = 0;
           const pagePadding = () => topPadding + bottomPadding;
 
           const measure = () => {
@@ -95,7 +102,7 @@ export const AutoPages = Extension.create({
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
             const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
-            const noteReserve = Math.max(0, Number(dom.dataset["noteReserve"]) || 0);
+            noteReserve = Math.max(0, Number(dom.dataset["noteReserve"]) || 0);
             const usable = usablePageContentHeight(pageHeight, topPadding, bottomPadding, noteReserve);
 
             const decos: Decoration[] = [];
@@ -123,7 +130,7 @@ export const AutoPages = Extension.create({
 
               if (node.type.name === "pageBreak") {
                 const rest = Math.max(0, usable - used);
-                element.style.height = `${rest + pagePadding() + 16}px`;
+                element.style.height = `${pageBreakGapHeight(rest, topPadding, bottomPadding, noteReserve)}px`;
                 element.style.setProperty("--gap-rest", `${rest}px`);
                 element.classList.add("writer-explicit-gap");
                 used = 0;
