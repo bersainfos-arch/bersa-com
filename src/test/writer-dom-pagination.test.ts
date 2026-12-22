@@ -244,7 +244,7 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     } as unknown as Range);
     const editor = fakeEditor(root);
     (editor.view as unknown as { posAtCoords: (coords: {left:number;top:number}) => {pos:number} }).posAtCoords =
-      ({ top }) => ({ pos: top < 10 ? 1 : 5 });
+      ({ left }) => ({ pos: left < 10 ? 1 : 5 });
     const measured = measureEditorPaginationFragments(editor, geometry);
     expect(measured.fragments).toHaveLength(2);
     expect(measured.fragments[0]?.blockId).toBe(measured.fragments[1]?.blockId);
