@@ -1,3 +1,4 @@
+import { distanceToTwips, writerPageReserves } from "./writer-layout";
 // Real Office Open XML (.docx) writer: builds WordprocessingML from Tiptap JSON, including horizontal and vertical table merges
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
@@ -231,7 +232,14 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   doc = stripTrailingPageBreaks(doc);
   const sizes: Record<string, [number, number]> = { A4: [11906, 16838], A5: [8391, 11906], B5: [9978, 14173], Letter: [12240, 15840], A3: [16838, 23811], Legal: [12240, 20160] };
   const [baseWidth, baseHeight] = sizes[opts.format ?? "A4"] ?? sizes["A4"]!;
-  const m = Math.round((opts.marginCm ?? 2.54) * 567);
+  const marginPx = (opts.marginCm ?? 2.54) * 96 / 2.54;
+  const m = Math.round(marginPx * 15);
+  const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => String(value).split("\n").length));
+  const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => String(value).split("\n").length));
+  const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines ? 1 : 0));
+  const reserves = writerPageReserves(marginPx, opts.headerDistance, opts.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
+  const topMargin = Math.round(reserves.top * 15);
+  const bottomMargin = Math.round(reserves.bottom * 15);
   const [pw, ph] = opts.landscape ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
   const line = Math.round((opts.lineSpacing ?? 1.15) * 240);
   const notes: JNode[] = [];
@@ -252,7 +260,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const columns = Math.max(1, Math.min(3, Math.floor(opts.columns ?? 1)));
   const lineNumbers = opts.lineNumbers ? '<w:lnNumType w:countBy="1" w:restart="continuous" w:distance="360"/>' : "";
   const pageBorders = opts.pageBorder ? '<w:pgBorders w:offsetFrom="page"><w:top w:val="single" w:sz="8" w:space="18" w:color="1E3A8A"/><w:left w:val="single" w:sz="8" w:space="18" w:color="1E3A8A"/><w:bottom w:val="single" w:sz="8" w:space="18" w:color="1E3A8A"/><w:right w:val="single" w:sz="8" w:space="18" w:color="1E3A8A"/></w:pgBorders>' : "";
-  const sect = `<w:sectPr>${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}<w:pgSz w:w="${pw}" w:h="${ph}"${opts.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${m}" w:right="${m}" w:bottom="${m}" w:left="${m}" w:header="${Math.round((parseFloat(opts.headerDistance || "1.25") || 1.25) * 567)}" w:footer="${Math.round((parseFloat(opts.footerDistance || "1.25") || 1.25) * 567)}" w:gutter="0"/>${pageBorders}${lineNumbers}${columns > 1 ? `<w:cols w:num="${columns}" w:space="360"/>` : ""}${opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
+  const sect = `<w:sectPr>${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}<w:pgSz w:w="${pw}" w:h="${ph}"${opts.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${topMargin}" w:right="${m}" w:bottom="${bottomMargin}" w:left="${m}" w:header="${distanceToTwips(opts.headerDistance || "1.25cm")}" w:footer="${distanceToTwips(opts.footerDistance || "1.25cm")}" w:gutter="0"/>${pageBorders}${lineNumbers}${columns > 1 ? `<w:cols w:num="${columns}" w:space="360"/>` : ""}${opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
   const pageBackground = hex(opts.pageColor);
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}>${pageBackground ? `<w:background w:color="${pageBackground}"/>` : ""}<w:body>${body}${sect}</w:body></w:document>`;
   const pageField = `<w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:instrText xml:space="preserve"> PAGE${opts.pageNumberFormat === "roman" ? " \\* roman" : ""} </w:instrText></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;

@@ -17,7 +17,7 @@ import Highlight from "@tiptap/extension-highlight";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { ParagraphIndent } from "@/lib/writer-commands";
-import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
 import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
 import { toast } from "sonner";
@@ -1278,6 +1278,16 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   };
 
   const paperSize = writerPageSize(settings.format, settings.orientation);
+  const headerLines = Math.max(1, ...[settings.headerText, settings.firstHeaderText].filter(Boolean).map(value => String(value).split("\n").length));
+  const footerTextLines = Math.max(0, ...[settings.footerText, settings.firstFooterText].filter(Boolean).map(value => String(value).split("\n").length));
+  const footerLines = Math.max(1, footerTextLines + (settings.pageNumbers && footerTextLines ? 1 : 0));
+  const pageReserves = writerPageReserves(
+    writerMarginPixels(settings.margin),
+    settings.headerDistance || "1.25cm",
+    settings.footerDistance || "1.25cm",
+    Math.max(30, headerLines * 14.4 + 14.7),
+    Math.max(30, footerLines * 14.4 + 14.7),
+  );
 
     return (
     <Frame minimal title={docFileName} onTitleChange={setDocFileName} documentActions={documentMenuActions}>
@@ -1385,7 +1395,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-margin-scale" as string]: String(writerMarginScale(settings.margin)), 
             ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-page-width" as string]: `${paperSize.width}px`,
-            ["--writer-page-height" as string]: `${paperSize.height}px`, 
+            ["--writer-page-height" as string]: `${paperSize.height}px`,
+            ["--writer-page-padding-top" as string]: `${pageReserves.top}px`,
+            ["--writer-page-padding-bottom" as string]: `${pageReserves.bottom}px`, 
             ["--writer-header-distance" as string]: settings.headerDistance || "1.25cm",
             ["--writer-footer-distance" as string]: settings.footerDistance || "1.25cm", 
             ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale))

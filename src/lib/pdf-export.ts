@@ -1,13 +1,9 @@
-import { distanceToPixels, formatPageNumber } from "./writer-layout";
+import { distanceToPixels, formatPageNumber, writerPageReserves } from "./writer-layout";
 export { distanceToPixels } from "./writer-layout";
 
 /** Keep the printable text area clear of the header, footer and footnotes. */
 export function pageContentReserves(marginPx: number, headerDistance = "1.25cm", footerDistance = "1.25cm", headerExtraPx = 30, footerExtraPx = 30) {
-  const margin = Math.max(0, Number.isFinite(marginPx) ? marginPx : 0);
-  return {
-    top: Math.max(margin, distanceToPixels(headerDistance) + Math.max(30, headerExtraPx)),
-    bottom: Math.max(margin, distanceToPixels(footerDistance) + Math.max(30, footerExtraPx)),
-  };
+  return writerPageReserves(marginPx, headerDistance, footerDistance, headerExtraPx, footerExtraPx);
 }
 
 export function splitParagraphAtOffset(paragraph: HTMLElement, requestedOffset: number): [HTMLElement, HTMLElement] | null {

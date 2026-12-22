@@ -1269,7 +1269,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   --sheet-w: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1));
   --pad-x: calc(96px * var(--writer-zoom, 1) * var(--writer-margin-scale, 1));
-  --pad-y: calc(96px * var(--writer-zoom, 1) * var(--writer-margin-scale, 1));
+  --pad-y: var(--writer-page-padding-bottom, calc(96px * var(--writer-zoom, 1) * var(--writer-margin-scale, 1)));
   width: var(--sheet-w) !important;
   min-width: var(--sheet-w) !important;
   max-width: none !important;
@@ -1301,7 +1301,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-width: var(--sheet-w) !important;
   max-width: none !important;
   min-height: var(--writer-page-height, 1123px) !important;
-  padding: calc(96px * var(--writer-margin-scale, 1)) calc(96px * var(--writer-margin-scale, 1)) !important;
+  padding: var(--writer-page-padding-top, calc(96px * var(--writer-margin-scale, 1))) calc(96px * var(--writer-margin-scale, 1)) var(--writer-page-padding-bottom, calc(96px * var(--writer-margin-scale, 1))) calc(96px * var(--writer-margin-scale, 1)) !important;
   box-sizing: border-box !important;
   font-size: 13pt !important;
   line-height: var(--writer-line, 1.15) !important;

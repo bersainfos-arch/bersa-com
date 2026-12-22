@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -188,5 +188,22 @@ describe("marges physiques communes à toutes les sorties Writer", () => {
     expect(writerMarginPixels("Normales")).toBe(96);
     expect(writerMarginPixels("Étroites")).toBe(48);
     expect(writerMarginPixels("Larges")).toBeCloseTo(132.288, 3);
+  });
+});
+
+
+describe("réservation des zones d'en-tête et de pied", () => {
+  it("garde le corps du texte à distance des en-têtes et pieds rapprochés", () => {
+    const normal = writerPageReserves(96, "1.25cm", "1.25cm");
+    expect(normal.top).toBe(96);
+    expect(normal.bottom).toBe(96);
+    const close = writerPageReserves(96, "2.5cm", "2cm");
+    expect(close.top).toBeCloseTo(124.488, 2);
+    expect(close.bottom).toBeCloseTo(105.591, 2);
+  });
+  it("convertit les distances en unités Word", () => {
+    expect(distanceToTwips("2cm")).toBe(1134);
+    expect(distanceToTwips("1.5cm")).toBe(851);
+    expect(distanceToTwips("0.5in")).toBe(720);
   });
 });

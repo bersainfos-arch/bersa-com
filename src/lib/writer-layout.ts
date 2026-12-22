@@ -96,6 +96,33 @@ export function distanceToPixels(value = "1.25cm"): number {
     : amount * 96 / 2.54;
 }
 
+/** Réserve la zone d'en-tête et de pied de page pour éviter le chevauchement du corps. */
+export function writerPageReserves(
+  marginPx: number,
+  headerDistance = "1.25cm",
+  footerDistance = "1.25cm",
+  headerExtraPx = 30,
+  footerExtraPx = 30,
+) {
+  const margin = Math.max(0, Number.isFinite(marginPx) ? marginPx : 0);
+  return {
+    top: Math.max(margin, distanceToPixels(headerDistance) + Math.max(30, headerExtraPx)),
+    bottom: Math.max(margin, distanceToPixels(footerDistance) + Math.max(30, footerExtraPx)),
+  };
+}
+
+/** Convertit les distances en twips Word avec la convention 567 twips par centimètre. */
+export function distanceToTwips(value = "1.25cm"): number {
+  const match = String(value).trim().match(/^([0-9.]+)(cm|mm|in|px)?$/i);
+  if (!match) return Math.round(1.25 * 567);
+  const amount = Math.max(0, Number(match[1]) || 0);
+  const unit = (match[2] || "cm").toLowerCase();
+  return Math.round(unit === "mm" ? amount * 56.7
+    : unit === "in" ? amount * 1440
+    : unit === "px" ? amount * 15
+    : amount * 567);
+}
+
 export const normalizeLegacyLineSpacing = (value?: string) => {
   if (!value) return value;
   const legacy: Record<string, string> = {
