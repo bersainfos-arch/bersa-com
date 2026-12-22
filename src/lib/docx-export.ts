@@ -10,7 +10,7 @@ const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href
 
 const esc = (s: string) => s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function runsWithLineBreaks(value: string, fontSize?: number): string {
-  return value.split(/\\r?\\n/).map((line, index) => {
+  return value.split(/\r?\n/).map((line, index) => {
     const lineBreak = index ? '<w:r><w:br/></w:r>' : '';
     const size = fontSize ? '<w:rPr><w:sz w:val="' + fontSize + '"/><w:szCs w:val="' + fontSize + '"/></w:rPr>' : '';
     const run = line ? '<w:r>' + size + '<w:t xml:space="preserve">' + esc(line) + '</w:t></w:r>' : '';
