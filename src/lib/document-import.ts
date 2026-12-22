@@ -1,3 +1,5 @@
+import { readDocxPageLayout } from "@/lib/docx-page-layout";
+
 let pendingFile: File | null = null;
 export function queueDocumentFile(file: File) { pendingFile = file; }
 export function takeDocumentFile() { const file = pendingFile; pendingFile = null; return file; }
@@ -28,7 +30,7 @@ export function sanitizeDocumentHtml(html: string) {
   }
   return doc.body.innerHTML;
 }
-export async function importDocumentFile(file: File): Promise<{ html: string }> {
+export async function importDocumentFile(file: File): Promise<{ html: string; pageLayout?: import("@/lib/docx-page-layout").ImportedWordPageLayout }> {
   if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
     const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -42,9 +44,12 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
   // 1. Fichiers Word récents .docx
   if (/\.docx$/i.test(file.name)) {
     const mammoth = await import("mammoth");
-    const result = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+    const [result, pageLayout] = await Promise.all([
+      mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() }),
+      readDocxPageLayout(file),
+    ]);
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    return { html: sanitizeDocumentHtml(result.value) };
+    return { html: sanitizeDocumentHtml(result.value), pageLayout };
   }
 
   // 2. Pages HTML et anciens fichiers .doc exportés en HTML.
