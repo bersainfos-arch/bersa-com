@@ -129,9 +129,9 @@ describe("commandes Writer persistantes", () => {
   it("calcule la pagination et le déplacement de page pour les formats A5, Legal et paysage", () => {
     expect(pageGeometry(559, false, "A5").height).toBeCloseTo(559 * 210 / 148, 3);
     expect(pageGeometry(816, false, "Legal").height).toBeCloseTo(1344, 0);
-    expect(pageGeometry(794, false, "A4").stride).toBeCloseTo(1138.9, 0);
-    expect(pageGeometry(794, false, "A5").stride).toBeCloseTo(794 * 210 / 148 + 16, 3);
-    expect(pageGeometry(1123, true, "A4").stride).toBeCloseTo(794 + 16, 0);
+    expect(pageGeometry(794, false, "A4").stride).toBeCloseTo(1132.9, 0);
+    expect(pageGeometry(794, false, "A5").stride).toBeCloseTo(794 * 210 / 148 + 10, 3);
+    expect(pageGeometry(1123, true, "A4").stride).toBeCloseTo(794 + 10, 0);
   });
   it("respecte les dimensions physiques des six formats en portrait et paysage", () => {
     const formats = [
@@ -163,7 +163,7 @@ describe("commandes Writer persistantes", () => {
     const html = e.getHTML(); e.commands.setContent(html);
     expect(collectFootnotes(e).map(item => [item.number, item.note])).toEqual([[1, "Source conservée"]]);
   });
-  it("utilise la même hauteur et un intercalaire de 16px pour chaque page mobile", () => {
+  it("utilise la même hauteur et un intercalaire de 10px pour chaque page mobile", () => {
     expect(pageGeometry(360).height).toBeCloseTo(509.14, 1);
     expect(pageGeometry(794).height).toBeCloseTo(1122.9, 0);
     expect(pageGeometry(1123, true).height).toBeCloseTo(794, 0);
