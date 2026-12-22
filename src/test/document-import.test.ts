@@ -83,13 +83,15 @@ describe("importation fidèle des réglages et coupures de documents", () => {
 
   it("conserve les dimensions physiques exactes d'un format DOCX personnalisé", () => {
     const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-      <w:body><w:sectPr><w:pgSz w:w="15000" w:h="22000"/></w:sectPr></w:body></w:document>`;
-    expect(readDocxPageSize(xml)).toEqual({ width: 1000, height: 1467 });
+      <w:body><w:sectPr><w:pgSz w:w="15000" w:h="22000"/>
+        <w:pgMar w:top="720" w:right="1080" w:bottom="1440" w:left="360"/>
+      </w:sectPr></w:body></w:document>`;
+    expect(readDocxPageSize(xml)).toEqual({ width: 1000, height: 1467, marginTop: 48, marginRight: 72, marginBottom: 96, marginLeft: 24 });
   });
 
   it("conserve les dimensions physiques d'une page HTML personnalisée", () => {
-    const html = `<style>@page { size: 210mm 297mm; }</style><p>Texte</p>`;
-    expect(readHtmlPageSize(html)).toEqual({ width: 794, height: 1123 });
+    const html = `<style>@page { size: 210mm 297mm; margin: 1in 0.5in; }</style><p>Texte</p>`;
+    expect(readHtmlPageSize(html)).toEqual({ width: 794, height: 1123, marginTop: 96, marginRight: 48, marginBottom: 96, marginLeft: 48 });
   });
 
   it("inverse exactement les dimensions d'un format nommé en paysage", () => {
