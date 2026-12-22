@@ -15,11 +15,30 @@ export function fitImageToPage(width: number, height: number, maxWidth: number, 
  * papier cible au lieu de traiter chaque feuille entière comme un seul bloc.
  */
 export function flattenWriterPageNodes(source: HTMLElement): ChildNode[] {
-  return Array.from(source.childNodes).flatMap(node =>
-    node instanceof HTMLElement && node.matches("section[data-writer-page]")
-      ? Array.from(node.childNodes)
-      : [node],
-  );
+  const result: ChildNode[] = [];
+  let sawPage = false;
+  let previousPageEndedWithBreak = false;
+  for (const node of Array.from(source.childNodes)) {
+    if (!(node instanceof HTMLElement) || !node.matches("section[data-writer-page]")) {
+      result.push(node);
+      continue;
+    }
+    if (sawPage && !previousPageEndedWithBreak) {
+      const boundary = source.ownerDocument.createElement("div");
+      boundary.className = "page-break";
+      boundary.dataset["writerPageBoundary"] = "true";
+      result.push(boundary);
+    }
+    const children = Array.from(node.childNodes);
+    result.push(...children);
+    const lastMeaningful = [...children].reverse().find(child =>
+      child.nodeType !== Node.TEXT_NODE || Boolean(child.textContent?.trim()),
+    );
+    previousPageEndedWithBreak = lastMeaningful instanceof HTMLElement &&
+      (lastMeaningful.classList.contains("page-break") || lastMeaningful.dataset["type"] === "page-break");
+    sawPage = true;
+  }
+  return result;
 }
 
 /** Avoid creating an extra blank PDF page for a trailing manual page break. */
