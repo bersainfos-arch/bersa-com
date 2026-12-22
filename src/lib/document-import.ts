@@ -217,24 +217,27 @@ export function readHtmlPageLayout(html: string): Partial<ImportedDocumentLayout
 export function readHtmlPageSize(html: string): ImportedPageSize | null {
   const parsed = new DOMParser().parseFromString(html, "text/html");
   const css = Array.from(parsed.querySelectorAll("style")).map(style => style.textContent ?? "").join("\n");
-  const pageRule = css.match(/@page(?:\s+[^{}]+)?\s*\{([^}]*)\}/i)?.[1] ?? "";
-  const size = pageRule.match(/(?:^|;)\s*size\s*:\s*([^;]+)/i)?.[1] ?? "";
-  const dimensions = size.match(/([0-9.]+\s*(?:pt|px|in|cm|mm)?)\s+([0-9.]+\s*(?:pt|px|in|cm|mm)?)/i);
+  const pageRule = css.match(/@page[^{]*\{([^}]*)\}/i)?.[1] ?? "";
+  const size = pageRule.match(/(?:^|;)\s*size\s*:\s*([^;]+)/i)?.[1]?.trim() ?? "";
+  const tokens = size.split(/\s+/).filter(Boolean);
   let widthTwips: number | null = null;
   let heightTwips: number | null = null;
-  if (dimensions) {
-    widthTwips = cssLengthToTwips(dimensions[1]);
-    heightTwips = cssLengthToTwips(dimensions[2]);
+  const firstLength = cssLengthToTwips(tokens[0]);
+  const secondLength = cssLengthToTwips(tokens[1]);
+  if (firstLength !== null && secondLength !== null) {
+    widthTwips = firstLength;
+    heightTwips = secondLength;
   } else {
-    const named = size.match(/\b(A4|A5|B5|Letter|A3|Legal)\b/i)?.[1];
+    const named = tokens.find(token => /^(A4|A5|B5|Letter|A3|Legal)$/i.test(token));
     if (!named) return null;
     const format = (named.toLowerCase() === "letter" ? "Letter" : named.toUpperCase()) as keyof typeof PAPER_SIZES;
     const paper = PAPER_SIZES[format];
     if (!paper) return null;
     [widthTwips, heightTwips] = paper;
   }
-  if (!widthTwips || !heightTwips) return null;
-  if (/\blandscape\b/i.test(size) && widthTwips < heightTwips) [widthTwips, heightTwips] = [heightTwips, widthTwips];
+  if (!(widthTwips > 0 && heightTwips > 0)) return null;
+  if (tokens.includes("landscape") && widthTwips < heightTwips) [widthTwips, heightTwips] = [heightTwips, widthTwips];
+
   const marginText = pageRule.match(/(?:^|;)\s*margin\s*:\s*([^;]+)/i)?.[1]?.trim().split(/\s+/) ?? [];
   const topText = pageRule.match(/(?:^|;)\s*margin-top\s*:\s*([^;]+)/i)?.[1] ?? marginText[0];
   const rightText = pageRule.match(/(?:^|;)\s*margin-right\s*:\s*([^;]+)/i)?.[1] ?? marginText[1] ?? marginText[0];
