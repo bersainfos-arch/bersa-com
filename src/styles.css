@@ -2735,7 +2735,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   width: min(100%, 794px) !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  min-height: calc(min(100%, 794px) * 297 / 210) !important;
+  aspect-ratio: 210 / 297 !important;
+  min-height: 0 !important;
   margin: 0 auto 6px !important;
   padding: var(--writer-page-margin, 96px) !important;
   padding-top: max(var(--writer-page-margin, 96px), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
@@ -2806,7 +2807,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
     width: 100% !important;
     max-width: 100% !important;
-    min-height: calc(100cqw * 297 / 210) !important;
+    aspect-ratio: 210 / 297 !important;
     margin: 0 auto 6px !important;
   }
 }
