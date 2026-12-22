@@ -134,7 +134,9 @@ export const AutoPages = Extension.create({
 
               if (node.type.name === "pageBreak") {
                 const rest = Math.max(0, usable - used);
-                element.style.height = `${pageBreakGapHeight(rest, topPadding, bottomPadding, noteReserve)}px`;
+                const gapHeight = pageBreakGapHeight(rest, topPadding, bottomPadding, noteReserve);
+                element.style.height = `${gapHeight}px`;
+                element.style.setProperty("--writer-gap-height", `${gapHeight}px`);
                 element.style.setProperty("--gap-rest", `${rest}px`);
                 element.classList.add("writer-explicit-gap");
                 used = 0;
