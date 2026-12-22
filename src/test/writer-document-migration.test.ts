@@ -102,7 +102,7 @@ describe("migration JSON vers les pages Writer", () => {
       type: "doc",
       content: [{ type: "paragraph", content: [{ type: "text", text: "Été", marks: [{ type: "bold" }] }] }],
     });
-    expect(valid.content?.[0]?.content?.[0]?.["text"]).toBe("Été");
+    expect(valid.content?.[0]?.content?.[0]?.content?.[0]?.["text"]).toBe("Été");
   });
 
   it("refuse un nœud texte sans chaîne de texte", () => {
