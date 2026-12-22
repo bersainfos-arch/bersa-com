@@ -269,6 +269,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   doc = stripTrailingPageBreaks(doc);
   const sizes: Record<string, [number, number]> = { A4: [11906, 16838], A5: [8391, 11906], B5: [9978, 14173], Letter: [12240, 15840], A3: [16838, 23811], Legal: [12240, 20160] };
   const [baseWidth, baseHeight] = sizes[opts.format ?? "A4"] ?? sizes["A4"]!;
+  const [pw, ph] = opts.landscape ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
   const marginPx = (opts.marginCm ?? 2.54) * 96 / 2.54;
   const m = Math.round(marginPx * 15);
   const printableWidthPt = Math.max(1, (pw - 2 * m) / 20);
@@ -279,7 +280,6 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const reserves = writerPageReserves(marginPx, opts.headerDistance, opts.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
   const topMargin = Math.round(reserves.top * 15);
   const bottomMargin = Math.round(reserves.bottom * 15);
-  const [pw, ph] = opts.landscape ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
   const line = Math.round((opts.lineSpacing ?? 1.15) * 240);
   const notes: JNode[] = [];
   const collectNotes = (n: JNode) => { if (n.type === "footnote") notes.push(n); n.content?.forEach(collectNotes); }; collectNotes(doc);
