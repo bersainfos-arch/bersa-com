@@ -1374,9 +1374,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             {dockPanel === "improve" && (
               <div className="writer-dock-quick-panel" role="group" aria-label="Outils d'amélioration">
                 <div className="writer-dock-panel-heading"><Sparkles className="h-4 w-4" /><span>Améliorer le texte</span></div>
+                <p className="px-1 text-[11px] leading-snug text-muted-foreground">Sélectionnez un passage ou écrivez une consigne. Sans sélection, l’action s’applique au document entier.</p>
                 <div className="writer-dock-action-grid">
                   {assistantActions.map(([id, label]) => (
-                    <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording} onClick={() => { setAction(id); void run(id); }} className={`writer-ai-action writer-dock-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
+                    <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording || (!promptInput.trim() && !editor?.getText().trim())} onClick={() => { setAction(id); void run(id); }} className={`writer-ai-action writer-dock-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
                       {assistantActionIcon(id)}<span>{label}</span>
                     </button>
                   ))}
