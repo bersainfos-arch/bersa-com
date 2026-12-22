@@ -107,15 +107,6 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   const pageSpacing = 16; // Espace régulier et net entre les pages A4
 
   return <div ref={host} className="writer-paper-host">
-    <div className="writer-sheet-layer" aria-hidden="true" style={{ width: layout.width, left: layout.left, top: layout.top }}>
-      {Array.from({ length: layout.pages }, (_, index) => (
-        <div
-          key={index}
-          className={`writer-sheet-page${settings.pageBorder ? " has-page-border" : ""}`}
-          style={{ top: index * (layout.height + pageSpacing), height: layout.height }}
-        />
-      ))}
-    </div>
     {children}
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt" } as React.CSSProperties}>
       {Array.from({ length: layout.pages }, (_, index) => {
