@@ -51,6 +51,16 @@ describe("réserves physiques du papier Writer", () => {
     expect(usable + gap).toBe(pageHeight + 6);
   });
 
+  it("place toujours la séparation après la hauteur physique complète, quelle que soit la position de coupure", () => {
+    const pageHeight = 1123;
+    const top = 96, bottom = 96, notes = 24;
+    const usable = usablePageContentHeight(pageHeight, top, bottom, notes);
+    for (const used of [0, 1, 120, 360, usable - 1, usable]) {
+      const rest = usable - used;
+      expect(used + pageBreakGapHeight(rest, top, bottom, notes)).toBe(pageHeight + 6);
+    }
+  });
+
   it("neutralise les mesures invalides sans produire de hauteur négative", () => {
     expect(usablePageContentHeight(Number.NaN, -10, Number.POSITIVE_INFINITY, -5)).toBe(1);
     expect(usablePageContentHeight(500, 300, 250, 100)).toBe(1);
