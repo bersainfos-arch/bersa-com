@@ -2461,7 +2461,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .home-editor-embedded .writer-document-count { display: none; }
 
-/* BERSA Writer — papier uniforme et séparation physique des feuilles (référence WPS). */
+/* BERSA Writer — feuilles continues, couleur uniforme et séparation nette type WPS. */
 .home-editor .bersa-writer-workspace .writer-editor-content > .tiptap,
 .home-editor .bersa-writer-workspace .writer-editor-content > .ProseMirror {
   display: flex !important;
@@ -2472,22 +2472,20 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   display: block !important;
   flex: 0 0 auto !important;
-  width: 794px !important;
-  min-height: 1123px !important;
-  height: auto !important;
+  width: var(--writer-page-width, 794px) !important;
+  min-height: var(--writer-page-height, 1123px) !important;
   box-sizing: border-box !important;
   margin: 0 !important;
   background: var(--writer-page-color, #ffffff) !important;
   background-color: var(--writer-page-color, #ffffff) !important;
   background-image: none !important;
-  color: #111827 !important;
+  color: var(--paper-ink, #111827) !important;
   border: 1px solid #d8dee8 !important;
   border-radius: 0 !important;
   box-shadow: 0 3px 12px rgba(15, 23, 42, 0.14) !important;
   overflow: visible !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .writer-page-node-content {
-  min-height: inherit;
   background: transparent !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap {
