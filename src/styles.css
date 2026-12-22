@@ -2836,3 +2836,62 @@ img, video, canvas, iframe, table { max-width: 100%; }
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* BERSA Writer — garde-fous de zone imprimable et des champs de marge.
+   Les blocs longs doivent se replier dans la largeur utile, jamais pousser
+   le texte, les tableaux ou les notes au-delà des bords de la feuille. */
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(p, li, blockquote, td, th, a, span) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content table {
+  max-width: 100%;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(img, video, svg, canvas) {
+  max-width: 100%;
+  height: auto;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content pre {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.home-editor .writer-paper-host :is(.writer-internal-header, .writer-footer-row textarea, .writer-note-row textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.home-editor .writer-paper-host .writer-internal-notes {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.home-editor .writer-paper-host .writer-note-row {
+  min-width: 0;
+  max-width: 100%;
+  align-items: flex-start;
+}
+.home-editor .writer-paper-host .writer-note-row textarea {
+  display: block;
+  width: 100%;
+  min-height: 1.25em;
+}
+.home-editor .writer-paper-host .writer-footer-row {
+  align-items: flex-end;
+}
+.home-editor .writer-paper-host .writer-footer-row textarea {
+  width: 100%;
+  min-height: 1.3em;
+}
