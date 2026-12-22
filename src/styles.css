@@ -2782,7 +2782,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-color: currentColor;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content th {
-  background-color: color-mix(in srgb, var(--writer-ink) 7%, var(--writer-paper-surface)) !important;
+  background-color: color-mix(in srgb, var(--writer-ink) 7%, var(--writer-paper-surface));
 }
 .home-editor .bersa-writer-workspace .writer-paper-host :is(.writer-internal-header, .writer-footer-row textarea, .writer-page-number, .writer-note-row textarea) {
   color: var(--writer-ink) !important;
