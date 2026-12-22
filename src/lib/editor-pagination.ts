@@ -89,7 +89,6 @@ export const AutoPages = Extension.create({
             let number = 1;
 
             let pageIndex = 0;
-            let previousPageEndedWithBreak = false;
             view.state.doc.forEach((page, pagePos) => {
               if (page.type.name !== "writerPage") return;
               if (pageIndex > 0) {
@@ -101,7 +100,6 @@ export const AutoPages = Extension.create({
                 number++;
                 used = 0;
               }
-              previousPageEndedWithBreak = false;
               pageIndex++;
               page.forEach((node, offset) => {
               const pos = pagePos + 1 + offset;
@@ -109,9 +107,7 @@ export const AutoPages = Extension.create({
               if (!(element instanceof HTMLElement)) return;
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
-              if (node.type.name !== "pageBreak") previousPageEndedWithBreak = false;
               if (node.type.name === "pageBreak") {
-                previousPageEndedWithBreak = true;
                 const rest = Math.max(0, pageHeight - padding * 2 - used);
                 element.style.height = `${rest + padding * 2 + 16}px`;
                 element.style.setProperty("--gap-rest", `${rest}px`);
