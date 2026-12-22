@@ -63,7 +63,7 @@ import { ArrowUp, Share2,
   Redo2,
   Wrench,
 } from "lucide-react";
-import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
+import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml, attachSourceFileReference } from "@/lib/document-import";
 import { uploadCommunity, signedCommunity } from "@/lib/community";
 import { AutoPages } from "@/lib/editor-pagination";
 import { AppShell, AppShellMenuButton } from "@/components/AppShell";
@@ -357,16 +357,18 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           if (cancelled) return;
           const { data } = await supabase.auth.getUser();
           let savedHtml = result.html;
+          let importedSourcePath = "";
+          const importedSourceFormat = file.name.split(".").pop()?.toLowerCase() || "file";
           if (result.layout) setSettings(current => ({ ...current, ...result.layout }));
           if (data.user) {
             try {
-              const sourcePath = await uploadCommunity(data.user.id, file);
-              setSourceFilePath(sourcePath);
-              setSourceFileFormat(file.name.split(".").pop()?.toLowerCase() || "file");
-              savedHtml += '<span hidden data-bersa-source-path="' + sourcePath + '" data-bersa-source-format="' + (file.name.split(".").pop()?.toLowerCase() || "file") + '"></span>';
+              importedSourcePath = await uploadCommunity(data.user.id, file);
+              setSourceFilePath(importedSourcePath);
+              setSourceFileFormat(importedSourceFormat);
             } catch { toast.warning("Le document est ouvert, mais sa copie originale n’a pas pu être conservée dans vos fichiers."); }
           }
           savedHtml = normalizeWriterDocumentHtml(sanitizeDocumentHtml(savedHtml));
+          if (importedSourcePath) savedHtml = attachSourceFileReference(savedHtml, importedSourcePath, importedSourceFormat);
           editor.commands.setContent(savedHtml);
           if (data.user) localStorage.removeItem("bersa_current_draft_" + data.user.id);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
@@ -575,7 +577,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       try {
         const baseHtml = attachLayout(editor.getHTML(), layoutOf());
         const html = sourceFilePath
-          ? baseHtml + '<span hidden data-bersa-source-path="' + sourceFilePath + '" data-bersa-source-format="' + (sourceFileFormat || "file") + '"></span>'
+          ? attachSourceFileReference(baseHtml, sourceFilePath, sourceFileFormat || "file")
           : baseHtml;
         if (!editor.getText().trim() || html === lastCloud.current) return;
         const { data: u } = await supabase.auth.getUser();
