@@ -53,7 +53,9 @@ export const WriterPageNode = Node.create({
       dom.style.backgroundImage = "none";
       const contentDOM = document.createElement("div");
       contentDOM.className = "writer-page-node-content";
-      contentDOM.style.backgroundColor = "#ffffff";
+      // Le contenu ne peint jamais une seconde feuille : le fond blanc appartient
+      // exclusivement au conteneur physique writer-page-node.
+      contentDOM.style.backgroundColor = "transparent";
       contentDOM.style.backgroundImage = "none";
       dom.append(contentDOM);
       return { dom, contentDOM };
