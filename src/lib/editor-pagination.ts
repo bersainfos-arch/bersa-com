@@ -86,7 +86,8 @@ export const AutoPages = Extension.create({
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
             const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
-            const usable = Math.max(120, pageHeight - reservedPadding - (Number(dom.dataset["noteReserve"]) || 0));
+            const noteReserve = Math.max(0, Number(dom.dataset["noteReserve"]) || 0);
+            const usable = Math.max(120, pageHeight - reservedPadding - noteReserve);
 
             const decos: Decoration[] = [];
             let used = 0;
@@ -112,7 +113,7 @@ export const AutoPages = Extension.create({
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
               if (node.type.name === "pageBreak") {
-                const rest = Math.max(0, pageHeight - reservedPadding - used);
+                const rest = Math.max(0, usable - used);
                 element.style.height = `${rest + pagePadding() + 16}px`;
                 element.style.setProperty("--gap-rest", `${rest}px`);
                 element.classList.add("writer-explicit-gap");
@@ -148,7 +149,7 @@ export const AutoPages = Extension.create({
                   rowLayout.breaks.forEach(point => {
                     number++;
                     const row = rowEntries[point.index];
-                    if (row) decos.push(gapWidget(row.pos, Math.max(0, pageHeight - reservedPadding - point.usedBefore), number, false, columns));
+                    if (row) decos.push(gapWidget(row.pos, Math.max(0, usable - point.usedBefore), number, false, columns));
                   });
                   used = rowLayout.used;
                   return;
@@ -170,7 +171,7 @@ export const AutoPages = Extension.create({
                     const placed = Math.max(0, lineTop - consumed);
                     if (placed > 0 || consumed > 0) {
                       number++;
-                      decos.push(gapWidget(hit.pos, Math.max(0, pageHeight - reservedPadding - used - placed), number, true));
+                      decos.push(gapWidget(hit.pos, Math.max(0, usable - used - placed), number, true));
                       consumed += placed;
                       used = 0;
                       if (placed === 0) consumed += lineHeight;
@@ -180,7 +181,7 @@ export const AutoPages = Extension.create({
                 }
                 if (used > 0 && consumed === 0) {
                   number++;
-                  decos.push(gapWidget(pos, Math.max(0, pageHeight - reservedPadding - used), number, false));
+                  decos.push(gapWidget(pos, Math.max(0, usable - used), number, false));
                   used = 0;
                   continue;
                 }
