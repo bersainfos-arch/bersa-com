@@ -201,7 +201,7 @@ export function splitListByItems<T extends HTMLUListElement | HTMLOListElement>(
   if (groups.length <= 1) return [list];
   return groups.map((entry, index) => {
     const chunk = list.cloneNode(false) as T;
-    if (chunk instanceof HTMLOListElement) {
+    if (chunk instanceof HTMLOListElement && list instanceof HTMLOListElement) {
       const baseStart = list.hasAttribute("start") ? list.start : list.reversed ? items.length : 1;
       chunk.start = list.reversed ? baseStart - entry.startIndex : baseStart + entry.startIndex;
     }
