@@ -9,7 +9,7 @@ export function usablePageContentHeight(pageHeight: number, topPadding: number, 
   const top = Number.isFinite(topPadding) ? Math.max(0, topPadding) : 0;
   const bottom = Number.isFinite(bottomPadding) ? Math.max(0, bottomPadding) : 0;
   const notes = Number.isFinite(noteReserve) ? Math.max(0, noteReserve) : 0;
-  return Math.max(120, page - top - bottom - notes);
+  return Math.max(1, page - top - bottom - notes);
 }
 
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
