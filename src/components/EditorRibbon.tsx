@@ -350,10 +350,13 @@ export function EditorRibbon({
         {activeMenu === "Outils" && (
           <div className="writer-tools-command-grid" role="group" aria-label="Commandes rapides et outils du document">
             {btn(<Hash className="w-4 h-4" />, "Compter les mots et caractères", () => {
-              const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
+              const selected = !editor.state.selection.empty;
+              const text = selected ? editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ") : editor.getText();
               const words = (text.match(/[\p{L}\p{N}'’-]+/gu) || []).length;
               const paragraphs = text.split(/\n+/).filter(Boolean).length;
-              toast.info(`${words} mots · ${text.length} caractères · ${paragraphs} paragraphes · ${pagesCount} page(s)`, { duration: 8000 });
+              const characters = Array.from(text).length;
+              const charactersNoSpaces = Array.from(text.replace(/\s/gu, "")).length;
+              toast.info(`${selected ? "Sélection" : "Document"} : ${words} mots · ${characters} caractères · ${charactersNoSpaces} sans espaces · ${paragraphs} paragraphes · ${pagesCount} page(s)`, { duration: 8000 });
             })}
             {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(value => !value), findOpen)}
             {findOpen && <div className="writer-tools-find-row flex flex-wrap items-center gap-1 rounded-lg border border-border bg-background p-2">
