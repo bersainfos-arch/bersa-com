@@ -1,4 +1,4 @@
-import { distanceToPixels, formatPageNumber, writerPageReserves } from "./writer-layout";
+import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor } from "./writer-layout";
 export { distanceToPixels } from "./writer-layout";
 
 /** Keep the printable text area clear of the header, footer and footnotes. */
@@ -187,7 +187,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const wmm = opts.landscape ? portraitHmm : portraitWmm;
   const hmm = opts.landscape ? portraitWmm : portraitHmm;
   const host = document.createElement("div");
-  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:#000;font-family:'${(opts.fontFamily || "Aptos").replace(/[';]/g, "")}',Arial,sans-serif;font-size:${opts.fontSize || "11pt"};line-height:${opts.lineSpacing || 1.15};`;
+  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:${writerInkForColor(opts.pageColor || "#ffffff")};font-family:'${(opts.fontFamily || "Aptos").replace(/[';]/g, "")}',Arial,sans-serif;font-size:${opts.fontSize || "11pt"};line-height:${opts.lineSpacing || 1.15};`;
   host.className = "bersa-pdf-export";
   const exportStyle = document.createElement("style");
   exportStyle.textContent = [
@@ -321,6 +321,8 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         pdf.text(opts.watermark.trim(), wmm / 2, hmm / 2, { align: "center", angle: 315 });
         pdf.setTextColor(0, 0, 0);
       }
+      const pageInk = writerInkForColor(opts.pageColor || "#ffffff").replace("#", "");
+      pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
       pdf.setFontSize(9);
       const firstPage = !!opts.differentFirstPage && i === 0;
       const headerText = firstPage ? opts.firstHeaderText : opts.headerText;

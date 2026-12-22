@@ -17,7 +17,7 @@ import Highlight from "@tiptap/extension-highlight";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { ParagraphIndent } from "@/lib/writer-commands";
-import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale, writerPageReserves, writerInkForColor } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
 import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
 import { toast } from "sonner";
@@ -1303,6 +1303,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     Math.max(30, footerLines * 14.4 + 14.7),
   );
 
+  const pageInk = settings.nightMode ? "#f8fafc" : settings.eyeCare ? "#3f3422" : writerInkForColor(settings.pageColor || "#ffffff");
     return (
     <Frame minimal title={docFileName} onTitleChange={setDocFileName} documentActions={documentMenuActions}>
       <section aria-label="Assistant — éditeur Word" className={`home-editor mx-auto max-w-6xl sm:px-3 ${embedded ? "home-editor-embedded" : ""}`}>
@@ -1411,7 +1412,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-page-width" as string]: `${paperSize.width}px`,
             ["--writer-page-height" as string]: `${paperSize.height}px`,
             ["--writer-page-padding-top" as string]: `${pageReserves.top}px`,
-            ["--writer-page-padding-bottom" as string]: `${pageReserves.bottom}px`, 
+            ["--writer-page-padding-bottom" as string]: `${pageReserves.bottom}px`,
+            ["--writer-ink" as string]: pageInk, 
             ["--writer-header-distance" as string]: settings.headerDistance || "1.25cm",
             ["--writer-footer-distance" as string]: settings.footerDistance || "1.25cm", 
             ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale))

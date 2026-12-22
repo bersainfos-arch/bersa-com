@@ -2764,7 +2764,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
    Les couleurs d'accent restent réservées aux commandes et repères, pas au papier imprimé. */
 .home-editor .bersa-writer-workspace {
   --writer-ink: var(--paper-ink, #111827);
-  --writer-paper-surface: var(--paper, #ffffff);
+  --writer-paper-surface: var(--writer-page-color, var(--paper, #ffffff));
   --writer-paper-rule: var(--paper-border, #dbe2ea);
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {

@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -205,5 +205,15 @@ describe("réservation des zones d'en-tête et de pied", () => {
     expect(distanceToTwips("2cm")).toBe(1134);
     expect(distanceToTwips("1.5cm")).toBe(851);
     expect(distanceToTwips("0.5in")).toBe(720);
+  });
+});
+
+
+describe("contraste du papier Writer", () => {
+  it("choisit une encre lisible pour les couleurs claires et foncées", () => {
+    expect(writerInkForColor("#ffffff")).toBe("#111827");
+    expect(writerInkForColor("#1f2937")).toBe("#f8fafc");
+    expect(writerInkForColor("#9ca3af")).toBe("#111827");
+    expect(writerInkForColor("#abc")).toBe("#111827");
   });
 });
