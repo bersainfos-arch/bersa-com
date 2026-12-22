@@ -2154,8 +2154,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .bersa-writer-workspace .page-break::after {
     display: none !important;
   }
-  .home-editor .bersa-writer-workspace .writer-margin-layer {
-    display: none !important;
+  .home-editor .bersa-writer-workspace .writer-margin-layer,
+  .home-editor .bersa-writer-workspace.view-lecture .writer-margin-layer {
+    display: block !important;
+    visibility: visible !important;
+    position: absolute !important;
+    pointer-events: none !important;
   }
 }
 
@@ -2725,5 +2729,31 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .bersa-writer-workspace.show-marks .writer-page-node-content br::after {
     display: none !important;
     content: none !important;
+  }
+}
+
+
+/* À l'impression, les éléments de marge font partie du vrai papier :
+   ne pas supprimer les en-têtes, pieds, numéros, notes ni filigranes. */
+@media print {
+  .home-editor .bersa-writer-workspace .writer-margin-layer,
+  .home-editor .bersa-writer-workspace.view-lecture .writer-margin-layer {
+    display: block !important;
+    visibility: visible !important;
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    z-index: 5 !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-page-margins,
+  .home-editor .bersa-writer-workspace .writer-internal-header,
+  .home-editor .bersa-writer-workspace .writer-internal-bottom,
+  .home-editor .bersa-writer-workspace .writer-internal-notes,
+  .home-editor .bersa-writer-workspace .writer-footer-row {
+    visibility: visible !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-internal-header,
+  .home-editor .bersa-writer-workspace .writer-footer-row textarea {
+    color: var(--paper-ink, #111827) !important;
+    opacity: 1 !important;
   }
 }
