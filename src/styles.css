@@ -2873,9 +2873,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  /* La hauteur des pages est calculée par AutoPages depuis la largeur réelle
-     et le format papier ; ne pas imposer au document entier un ratio A4. */
-  aspect-ratio: auto !important;
+  /* Le ratio suit le format et l’orientation réellement sélectionnés. */
+  aspect-ratio: var(--writer-page-ratio, 210 / 297) !important;
   overflow: visible !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap) {
