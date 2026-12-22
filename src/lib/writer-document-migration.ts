@@ -21,6 +21,12 @@ function isWriterJsonNode(value: unknown): value is WriterJsonNode {
   return isRecord(value) && typeof value["type"] === "string";
 }
 
+function hasValidNestedContent(node: WriterJsonNode): boolean {
+  if (node.content === undefined) return true;
+  return Array.isArray(node.content) &&
+    node.content.every(child => isWriterJsonNode(child) && hasValidNestedContent(child));
+}
+
 export function normalizeWriterDocumentJson(document: unknown): WriterJsonNode {
   if (!isWriterJsonNode(document) || document.type !== "doc" || !Array.isArray(document.content)) {
     throw new Error("writer-document-root-invalid");
@@ -35,9 +41,15 @@ export function normalizeWriterDocumentJson(document: unknown): WriterJsonNode {
     if (pages.some(page => page.content !== undefined && !Array.isArray(page.content))) {
       throw new Error("writer-document-page-content-invalid");
     }
+    if (pages.some(page => !hasValidNestedContent(page))) {
+      throw new Error("writer-document-node-invalid");
+    }
     return document;
   }
   if (pages.length > 0) throw new Error("writer-document-mixed-root");
+  if (document.content.some(node => !hasValidNestedContent(node))) {
+    throw new Error("writer-document-node-invalid");
+  }
 
   return {
     ...document,
