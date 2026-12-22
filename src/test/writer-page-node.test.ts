@@ -446,6 +446,8 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
 
 
 describe("sauts de page Writer", () => {
+  let editor: Editor | null = null;
+  afterEach(() => { editor?.destroy(); editor = null; });
   it("ne compte pas un saut final suivi uniquement d'un paragraphe vide", () => {
     const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
     editor = new Editor({ element: document.createElement("div"), extensions: [StarterKit, PageBreak], content: "<p>Texte</p><div class='page-break'></div><p></p>" });
