@@ -44,7 +44,8 @@ describe("réserves physiques du papier Writer", () => {
   });
 
   it("neutralise les mesures invalides sans produire de hauteur négative", () => {
-    expect(usablePageContentHeight(Number.NaN, -10, Number.POSITIVE_INFINITY, -5)).toBe(120);
+    expect(usablePageContentHeight(Number.NaN, -10, Number.POSITIVE_INFINITY, -5)).toBe(1);
+    expect(usablePageContentHeight(500, 300, 250, 100)).toBe(1);
   });
 });
 
