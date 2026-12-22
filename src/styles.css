@@ -2437,3 +2437,26 @@ img, video, canvas, iframe, table { max-width: 100%; }
     page-break-after: auto;
   }
 }
+
+
+/* Compteur de texte intégral, placé au-dessus du dock mobile comme dans WPS Writer. */
+.home-editor .writer-document-count {
+  width: min(100%, 794px);
+  margin: 4px auto 8px;
+  padding: 4px 8px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.home-editor .writer-document-count::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: #2563eb;
+  vertical-align: -2px;
+}
+.home-editor-embedded .writer-document-count { display: none; }
