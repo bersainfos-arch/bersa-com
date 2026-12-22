@@ -1344,6 +1344,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         
         </div>
 
+        <div className="no-print writer-document-count" data-revision={documentRevision} aria-live="polite">
+          Texte intégral : {editor?.getText().length ?? 0}
+        </div>
+
           <div className={`no-print writer-bottom-dock ${embedded ? "embedded" : ""}`} style={!embedded ? { bottom: keyboardOffset > 0 ? `${keyboardOffset}px` : "0px" } : undefined}>
             <div className="writer-bottom-dock-bar" role="group" aria-label="Fenêtres principales de Writer">
               <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "improve" ? null : "improve")} className={"writer-dock-tile writer-dock-ai" + (dockPanel === "improve" ? " active" : "")} aria-expanded={dockPanel === "improve"} aria-label="Améliorer" title="Améliorer">
