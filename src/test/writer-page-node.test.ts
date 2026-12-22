@@ -421,4 +421,24 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(editor.getHTML()).toContain('data-writer-page=""');
   });
 
+  it("n'émet plus l'ancien wrapper papier dans le HTML Writer", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageId: "native-page" },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Papier natif" }] }],
+        }],
+      },
+    });
+    const html = editor.getHTML();
+    expect(html).toContain("data-writer-page");
+    expect(html).toContain("Papier natif");
+    expect(html).not.toContain("home-ai-sheet");
+    expect(html).not.toContain("a4-page");
+  });
+
 });
