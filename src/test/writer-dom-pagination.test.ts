@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Editor } from "@tiptap/react";
+import { Editor as CoreEditor, Node } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { WriterPageNode } from "@/lib/writer-page-node";
 import { measureEditorPaginationFragments } from "@/lib/writer-dom-pagination";
 import { createEditorPaginationSnapshot } from "@/lib/writer-pagination-runtime";
 import { writerPageGeometry } from "@/lib/writer-viewport";
@@ -263,27 +265,46 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
   });
 
 
-  it("mesure le contenu à travers le NodeView réel writerPage", () => {
-    const root = document.createElement("div");
-    root.innerHTML = '<section class="writer-page-node" data-writer-page><div class="writer-page-node-content"><p>Texte natif</p></div></section>';
-    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+  it("mesure le DOM créé par le NodeView writerPage réel", () => {
+    const mount = document.createElement("div");
+    document.body.append(mount);
+    const WriterDocument = Node.create({
+      name: "doc",
+      topNode: true,
+      content: "writerPage+",
+    });
+    const editor = new CoreEditor({
+      element: mount,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode],
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Texte natif" }] }],
+        }],
+      },
+    });
+    Object.defineProperty(editor.view.dom, "offsetWidth", { value: geometry.width });
     vi.spyOn(document, "createRange").mockReturnValue({
       selectNodeContents: vi.fn(),
       getClientRects: () => [
         { x: 0, y: 0, top: 0, left: 0, right: 80, bottom: 20, width: 80, height: 20 },
       ],
     } as unknown as Range);
-    const editor = fakeEditor(root);
-    (editor as unknown as { getText: () => string }).getText = () => "Texte natif";
-    (editor.view as unknown as { posAtCoords: (coords: { left: number; top: number }) => { pos: number } }).posAtCoords =
-      ({ left }) => ({ pos: left < 40 ? 1 : 12 });
-    (editor.view.state.doc as unknown as { textBetween: () => string }).textBetween = () => "Texte natif";
+    vi.spyOn(editor.view, "posAtCoords").mockImplementation(({ left }) => ({
+      pos: left < 40 ? 2 : 13,
+      inside: 1,
+    }));
 
+    const page = editor.view.dom.querySelector(".writer-page-node");
+    expect(page?.querySelector(".writer-page-node-content p")?.textContent).toBe("Texte natif");
     const measured = measureEditorPaginationFragments(editor, geometry);
     expect(measured.fragments).toHaveLength(1);
-    expect(measured.fragments[0]).toMatchObject({ blockId: "text-0", from: 1, to: 12, kind: "paragraph-line" });
+    expect(measured.fragments[0]).toMatchObject({ blockId: "text-0", from: 2, to: 13, kind: "paragraph-line" });
     expect(measured.textCoverage).toBe(true);
     expect(measured.unmappedElements).toBe(0);
-  });
+    editor.destroy();
+    mount.remove();
+  });;
 
 });
