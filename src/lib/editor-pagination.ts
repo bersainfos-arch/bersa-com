@@ -114,6 +114,7 @@ export const AutoPages = Extension.create({
               if (!(element instanceof HTMLElement)) return;
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
+              if (node.type.name !== "pageBreak") previousPageEndedWithBreak = false;
               if (node.type.name === "pageBreak") {
                 previousPageEndedWithBreak = true;
                 const rest = Math.max(0, pageHeight - padding * 2 - used);
