@@ -60,7 +60,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     if (!sheet || !root) return;
     const measureNotes = () => {
       const heights = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-notes")).map(el => el.offsetHeight);
-      const reserve = heights.length ? Math.min(layout.height * 0.45, Math.max(...heights) + 10) : 0;
+      const reserve = heights.length ? Math.max(...heights) + 10 : 0;
       if (Math.abs((Number(sheet.dataset["noteReserve"]) || 0) - reserve) > 1) {
         sheet.dataset["noteReserve"] = String(Math.round(reserve));
         sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
