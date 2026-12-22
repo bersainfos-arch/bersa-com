@@ -2647,8 +2647,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 /* Typographie de base commune au papier, à l'écran et aux exports Word/WPS. */
 .home-editor .bersa-writer-workspace .writer-page-node-content {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 11pt;
+  font-family: var(--writer-font-family, Aptos), Arial, sans-serif;
+  font-size: var(--writer-font-size, 11pt);
   line-height: var(--writer-line, 1.15);
   color: #111827;
 }
@@ -2658,9 +2658,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 .home-editor .bersa-writer-workspace .writer-page-node-content p { margin-block: 0 8pt; }
 
-.home-editor .bersa-writer-workspace .writer-page-node-content p { margin-block: 0 8pt; }
 .home-editor .bersa-writer-workspace .writer-paper-host :is(.writer-internal-header, .writer-footer-row textarea, .writer-page-number) {
-  font-family: Aptos, Arial, sans-serif;
+  font-family: var(--writer-font-family, Aptos), Arial, sans-serif;
   font-size: 9pt;
   line-height: 1.2;
 }
