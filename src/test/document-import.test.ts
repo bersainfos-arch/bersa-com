@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attachSourceFileReference, preserveDocxPageBreaks, preserveHtmlPageBreaks, readDocxPageLayout, readDocxPageSize, readHtmlPageLayout, readHtmlPageSize, sanitizeDocumentHtml } from "@/lib/document-import";
+import { attachSourceFileReference, preserveDocxPageBreaks, preserveHtmlPageBreaks, readDocxDefaultTextStyle, readDocxPageLayout, readDocxPageSize, readHtmlPageLayout, readHtmlPageSize, sanitizeDocumentHtml } from "@/lib/document-import";
 
 describe("importation fidèle des réglages et coupures de documents", () => {
   it("lit le format, l'orientation, les marges et la couleur de page d'un DOCX", () => {
@@ -18,6 +18,16 @@ describe("importation fidèle des réglages et coupures de documents", () => {
       margin: "Normales",
       pageColor: "#F3F4F6",
     });
+  });
+
+  it("récupère la police et la taille de texte par défaut d'un DOCX", () => {
+    const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:docDefaults><w:rPrDefault><w:rPr>
+        <w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>
+        <w:sz w:val="28"/>
+      </w:rPr></w:rPrDefault></w:docDefaults>
+    </w:styles>`;
+    expect(readDocxDefaultTextStyle(styles)).toEqual({ fontFamily: "Arial", fontSize: "14pt" });
   });
 
   it("reconnaît un document Letter en paysage avec marges étroites", () => {
