@@ -1,6 +1,6 @@
 import type { PageSettings } from "@/components/EditorRibbon";
 
-export type ImportedDocumentLayout = Pick<PageSettings, "format" | "orientation" | "margin" | "pageColor">;
+export type ImportedDocumentLayout = Pick<PageSettings, "format" | "orientation" | "margin" | "pageColor" | "fontFamily" | "fontSize">;
 export type ImportedPageSize = { width: number; height: number; marginTop?: number; marginRight?: number; marginBottom?: number; marginLeft?: number };
 export type DocumentImportResult = { html: string; layout?: Partial<ImportedDocumentLayout> };
 const DEFAULT_IMPORTED_LAYOUT: ImportedDocumentLayout = {
@@ -131,6 +131,29 @@ export function readDocxPageLayout(documentXml: string): Partial<ImportedDocumen
   const color = background?.getAttribute("w:color");
   if (color && /^[0-9a-f]{6}$/i.test(color)) layout.pageColor = "#" + color;
   return layout;
+}
+
+/** Lit la police et la taille par défaut définies dans word/styles.xml. */
+export function readDocxDefaultTextStyle(stylesXml: string): Partial<ImportedDocumentLayout> {
+  const xml = new DOMParser().parseFromString(stylesXml, "application/xml");
+  if (xml.querySelector("parsererror")) return {};
+  const defaults = xml.getElementsByTagNameNS("*", "docDefaults").item(0);
+  const runProperties = defaults?.getElementsByTagNameNS("*", "rPr").item(0) ?? null;
+  const attribute = (element: Element | null, name: string) => {
+    if (!element) return null;
+    for (const item of Array.from(element.attributes)) {
+      if (item.localName === name) return item.value;
+    }
+    return null;
+  };
+  const fonts = runProperties?.getElementsByTagNameNS("*", "rFonts").item(0) ?? null;
+  const font = attribute(fonts, "ascii") || attribute(fonts, "hAnsi") || attribute(fonts, "eastAsia");
+  const sizeNode = runProperties?.getElementsByTagNameNS("*", "sz").item(0) ?? null;
+  const halfPoints = Number(attribute(sizeNode, "val"));
+  return {
+    ...(font ? { fontFamily: font } : {}),
+    ...(Number.isFinite(halfPoints) && halfPoints > 0 ? { fontSize: (halfPoints / 2) + "pt" } : {}),
+  };
 }
 
 export function readDocxPageSize(documentXml: string): ImportedPageSize | null {
@@ -358,6 +381,8 @@ async function importDocx(file: File): Promise<DocumentImportResult> {
       layout = readDocxPageLayout(documentXml);
       pageSize = readDocxPageSize(documentXml);
       html = preserveDocxPageBreaks(html, documentXml);
+      const stylesXml = await archive.file("word/styles.xml")?.async("string");
+      if (stylesXml) layout = { ...layout, ...readDocxDefaultTextStyle(stylesXml) };
     }
   } catch {
     // Une conversion textuelle reste possible si les métadonnées DOCX sont endommagées.
