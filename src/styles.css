@@ -2858,3 +2858,76 @@ img, video, canvas, iframe, table { max-width: 100%; }
     display: none !important;
   }
 }
+
+/* BERSA Writer — séparation physique des feuilles.
+   Le contenu ProseMirror reste dans le flux pour préserver l'édition. Chaque
+   coupure automatique réserve déjà la hauteur de fin + marges + 6px de bureau :
+   seule cette dernière bande doit être peinte couleur bureau. */
+.home-editor .bersa-writer-workspace .writer-paper-host {
+  background: var(--editor-desk, #e6edf5) !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  background-color: var(--writer-page-color, #fff) !important;
+  background-image: none !important;
+  background-clip: border-box !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  /* La hauteur des pages est calculée par AutoPages depuis la largeur réelle
+     et le format papier ; ne pas imposer au document entier un ratio A4. */
+  aspect-ratio: auto !important;
+  overflow: visible !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap) {
+  box-sizing: border-box !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(100% - 6px),
+    var(--editor-desk, #e6edf5) calc(100% - 6px),
+    var(--editor-desk, #e6edf5) 100%
+  ) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content .auto-table-page-gap > td {
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(100% - 6px),
+    var(--editor-desk, #e6edf5) calc(100% - 6px),
+    var(--editor-desk, #e6edf5) 100%
+  ) !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap)::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap)::after {
+  content: none !important;
+  display: none !important;
+}
+/* Le calque de mesure dessine un contour indépendant à chaque hauteur de page.
+   Il ne remplit jamais le papier et ne recouvre pas le texte. */
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  background: transparent !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
+  box-sizing: border-box !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.home-editor .bersa-writer-workspace.page-border .writer-margin-layer .writer-page-margins {
+  border: 2px solid var(--primary) !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.auto-page-gap, .writer-explicit-gap) {
+    background: transparent !important;
+    background-image: none !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+    border: 0 !important;
+  }
+}
