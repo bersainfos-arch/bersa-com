@@ -85,7 +85,8 @@ const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, p
 const paragraphs = (text: string) => stripMarkdown(text).split(/\n/).map(line => ({ type: "paragraph", ...(line ? { content: [{ type: "text", text: line }] } : {}) }));
 
 function withWriterSourcePath(html: string, sourcePath: string) {
-  const { html: body, layout } = extractLayout(html);
+  const withoutMarkers = html.replace(/<span\\b[^>]*data-bersa-source-path="[^"]+"[^>]*>\\s*<\\/span>/gi, "");
+  const { html: body, layout } = extractLayout(withoutMarkers);
   const parsed = new DOMParser().parseFromString(body, "text/html");
   parsed.body.querySelectorAll("[data-bersa-source-path]").forEach(node => node.remove());
   const pages = parsed.body.querySelectorAll<HTMLElement>("section[data-writer-page]");
@@ -108,6 +109,12 @@ function withWriterSourcePath(html: string, sourcePath: string) {
 
 const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
 const emptyWriterDocument = { type: "doc", content: [{ type: "writerPage", attrs: { pageId: "writer-page-1" }, content: [{ type: "paragraph" }] }] };
+const DEFAULT_WRITER_PAGE_SETTINGS: PageSettings = {
+  margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false,
+  watermark: "", lineNumbers: false, viewMode: "page", headerText: "", footerText: "",
+  headerDistance: "1.25cm", footerDistance: "1.25cm", headerAlign: "center",
+  footerAlign: "center", lineSpacing: "1.15", fontFamily: "Aptos", fontSize: "11pt",
+};
 
 // Le document natif créé dans BERSA Writer est un document Word (.docx).
 // Remplace une extension connue au lieu d'empiler .docx.docx.
@@ -127,7 +134,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [files, setFiles] = useState<Attachment[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const openFileInput = useRef<HTMLInputElement>(null);
-  const [settings, setSettings] = useState<PageSettings>({ margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false, watermark: "", lineNumbers: false, viewMode: "page", headerText: "", footerText: "", headerDistance: "1.25cm", footerDistance: "1.25cm", headerAlign: "center", footerAlign: "center", lineSpacing: "1.15", fontFamily: "Aptos", fontSize: "11pt" });
+  const [settings, setSettings] = useState<PageSettings>(DEFAULT_WRITER_PAGE_SETTINGS);
   const deskRef = useRef<HTMLDivElement | null>(null);
   const [deskEl, setDeskEl] = useState<HTMLDivElement | null>(null);
   const [fitText, setFitText] = useState(true);
@@ -392,24 +399,26 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           loadWithLayout(savedHtml);
           savedHtml = attachLayout(editor.getHTML(), importedLayout ?? layoutOf());
           if (sourcePathForDoc) savedHtml = withWriterSourcePath(savedHtml, sourcePathForDoc);
-          if (data.user) localStorage.removeItem("bersa_current_draft_" + data.user.id);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
           setDocFileName(importedBaseName);
           setCloudId(null);
-          lastCloud.current = "";
+          lastCloud.current = savedHtml;
           if (data.user) {
+            localStorage.removeItem("bersa_current_draft_" + data.user.id);
             const { data: saved, error } = await supabase.from("user_docs").insert({ title: withDocumentExtension(importedBaseName, "docx").slice(0, 200), content: savedHtml, category: "general", word_count: countWriterWords(editor.getText()), user_id: data.user.id }).select("id").single();
-            if (error || !saved) toast.error("Fichier ouvert, mais non enregistré en ligne.");
+            if (error || !saved) { lastCloud.current = ""; toast.error("Fichier ouvert, mais non enregistré en ligne."); }
             else { setCloudId(saved.id); lastCloud.current = savedHtml; toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
-          }
+          } else lastCloud.current = "";
         } else if (id) {
           const { data, error } = await supabase.from("user_docs").select("content,title,category").eq("id", id).single();
           if (error || !data) throw new Error("Document indisponible.");
           if (!cancelled) {
+            const sourcePath = data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "";
             loadWithLayout(data.content);
             setDocFileName(data.title);
             setCloudId(id);
-            setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "");
+            setSourceFilePath(sourcePath);
+            lastCloud.current = "";
             const academic = data.category === "academic";
             setIsAcademicGenerated(academic);
             try { if (academic) localStorage.setItem("bersa_current_draft_origin", "academic_generation"); else localStorage.removeItem("bersa_current_draft_origin"); } catch {}
@@ -606,7 +615,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const loadWithLayout = (raw: string) => {
     if (!editor) return;
-    const { html: body, layout } = extractLayout(raw);
+    const sourcePath = raw.match(/data-bersa-source-path="([^"]+)"/)?.[1];
+    const preparedRaw = sourcePath ? withWriterSourcePath(raw, sourcePath) : raw;
+    const { html: body, layout } = extractLayout(preparedRaw);
     let content = sanitizeDocumentHtml(body);
     if (layout && layout.version !== 2) {
       const parsed = new DOMParser().parseFromString(content, "text/html");
@@ -617,7 +628,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       content = parsed.body.innerHTML;
     }
     editor.commands.setContent(normalizeWriterDocumentHtml(content));
-    if (layout) { const { version, ...savedSettings } = layout; const language = savedSettings.spellcheckLanguage || "fr-FR"; editor.view.dom.setAttribute("lang", language); setSettings(current => ({ ...current, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || "1.15" } as PageSettings)); }
+    if (layout) {
+      const { version, ...savedSettings } = layout;
+      const language = savedSettings.spellcheckLanguage || "fr-FR";
+      editor.view.dom.setAttribute("lang", language);
+      setSettings({ ...DEFAULT_WRITER_PAGE_SETTINGS, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || DEFAULT_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings);
+    } else {
+      editor.view.dom.setAttribute("lang", "fr-FR");
+      setSettings(DEFAULT_WRITER_PAGE_SETTINGS);
+    }
   };
     
   // Une seule voie cloud pour l'autosauvegarde et l'enregistrement après export local.
@@ -743,6 +762,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       .eq("category", "version")
       .single();
     if (error || !data) { toast.error("Cette version est indisponible dans votre espace."); return; }
+    documentGeneration.current += 1;
+    lastCloud.current = "";
     loadWithLayout(data.content);
     toast.success("Version restaurée");
     setVersions(null);
@@ -759,20 +780,22 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const file = input.files?.[0];
     if (!file || !editor) { input.value = ""; return; }
     documentGeneration.current += 1;
-    setIsAcademicGenerated(false);
-    try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
     try {
       const result = await importDocumentFile(file);
-      loadWithLayout(result.html);
-      const { data: authData } = await supabase.auth.getUser();
-      const localUid = currentEditorUserId.current || authData.user?.id;
-      if (localUid) localStorage.removeItem("bersa_current_draft_" + localUid);
       const cleanTitle = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
       setDocFileName(cleanTitle);
       setCloudId(null);
       lastCloud.current = "";
       setSourceFilePath("");
-      toast.success(`Document « ${file.name} » ouvert dans BERSA Writer.`);
+      setIsAcademicGenerated(false);
+      try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
+      loadWithLayout(result.html);
+      let localUid = currentEditorUserId.current;
+      if (!localUid) {
+        try { const { data: authData } = await supabase.auth.getUser(); localUid = authData.user?.id ?? null; } catch {}
+      }
+      if (localUid) { try { localStorage.removeItem("bersa_current_draft_" + localUid); } catch {} }
+      toast.success("Document « " + file.name + " » ouvert dans BERSA Writer.");
     } catch (err) { toast.error(err instanceof Error ? err.message : "Impossible d’ouvrir ce fichier."); }
     finally { input.value = ""; }
   };
@@ -1165,6 +1188,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         setSourceFilePath("");
         setCloudState("");
         setSaveState("idle");
+        setSettings(DEFAULT_WRITER_PAGE_SETTINGS);
         const uid = currentEditorUserId.current;
         if (uid) localStorage.removeItem("bersa_current_draft_" + uid);
         toast.success("Feuille blanche A4 prête.");
@@ -1204,8 +1228,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     onDelete: async () => {
       if (!editor || !confirm("Supprimer ce document enregistré et vider la feuille ? Cette action est définitive.")) return;
       documentGeneration.current += 1;
-      setIsAcademicGenerated(false);
-      try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
       const documentId = cloudId;
       if (documentId) {
         const { data: auth } = await supabase.auth.getUser();
@@ -1213,6 +1235,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         const { data: deleted, error: deleteError } = await supabase.from("user_docs").delete().eq("id", documentId).eq("user_id", auth.user.id).select("id").single();
         if (deleteError || !deleted) { toast.error("Le document n’a pas été supprimé de votre espace ; la feuille reste intacte."); return; }
       }
+      setIsAcademicGenerated(false);
+      try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
+      setSettings(DEFAULT_WRITER_PAGE_SETTINGS);
       editor.commands.setContent(emptyWriterDocument);
       setDocFileName("Mon_Document_BERSA");
       setCloudId(null);
