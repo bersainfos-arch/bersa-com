@@ -376,6 +376,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           const result = await importDocumentFile(file);
           if (cancelled) return;
           const { data } = await supabase.auth.getUser();
+          setIsAcademicGenerated(false);
+          try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
           let savedHtml = result.html;
           let sourcePathForDoc = "";
           setSourceFilePath("");
@@ -400,9 +402,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             else { setCloudId(saved.id); lastCloud.current = savedHtml; toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
           }
         } else if (id) {
-          const { data, error } = await supabase.from("user_docs").select("content,title").eq("id", id).single();
+          const { data, error } = await supabase.from("user_docs").select("content,title,category").eq("id", id).single();
           if (error || !data) throw new Error("Document indisponible.");
-          if (!cancelled) { loadWithLayout(data.content); setDocFileName(data.title); setCloudId(id); setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? ""); }
+          if (!cancelled) {
+            loadWithLayout(data.content);
+            setDocFileName(data.title);
+            setCloudId(id);
+            setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "");
+            const academic = data.category === "academic";
+            setIsAcademicGenerated(academic);
+            try { if (academic) localStorage.setItem("bersa_current_draft_origin", "academic_generation"); else localStorage.removeItem("bersa_current_draft_origin"); } catch {}
+          }
         } else if (html) loadWithLayout(html);
       } catch (error) { toast.error(error instanceof Error ? error.message : "Ouverture impossible."); }
     };
@@ -555,6 +565,36 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     };
   }, []);
   const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, spellcheckLanguage: settings.spellcheckLanguage, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
+  const docxExportOptions = () => {
+    const marginPx = settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 96;
+    return {
+      marginCm: marginPx / 37.8,
+      lineSpacing: Number(settings.lineSpacing) || 1.15,
+      fontFamily: settings.fontFamily || "Aptos",
+      fontSize: settings.fontSize || "11pt",
+      landscape: settings.orientation === "Paysage",
+      headerText: settings.headerText,
+      footerText: settings.footerText,
+      firstHeaderText: settings.firstHeaderText,
+      firstFooterText: settings.firstFooterText,
+      headerAlign: settings.headerAlign,
+      footerAlign: settings.footerAlign,
+      headerDistance: settings.headerDistance,
+      footerDistance: settings.footerDistance,
+      pageNumbers: !!settings.pageNumbers,
+      differentFirstPage: !!settings.differentFirstPage,
+      pageNumberAlign: settings.pageNumberAlign,
+      pageNumberFormat: settings.pageNumberFormat,
+      format: settings.format,
+      columns: settings.columns,
+      pageBorder: settings.pageBorder,
+      pageColor: settings.pageColor,
+      lineNumbers: !!settings.lineNumbers,
+      watermark: settings.watermark,
+      title: docFileName,
+    };
+  };
+
   const loadWithLayout = (raw: string) => {
     if (!editor) return;
     const { html: body, layout } = extractLayout(raw);
@@ -709,8 +749,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const input = e.currentTarget;
     const file = input.files?.[0];
     if (!file || !editor) { input.value = ""; return; }
-    if (!(await verifyStandardAccess("enregistrer"))) { input.value = ""; return; }
     documentGeneration.current += 1;
+    setIsAcademicGenerated(false);
+    try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
     try {
       const result = await importDocumentFile(file);
       loadWithLayout(result.html);
@@ -781,10 +822,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     let blob: Blob;
     if (exportFormat === "docx") {
       const { buildDocx } = await import("@/lib/docx-export");
-      blob = await buildDocx(editor.getJSON(), { marginCm: marginPx / 37.8, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
-        landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance,
-        pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage,
-        pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder , lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
+      blob = await buildDocx(editor.getJSON(), docxExportOptions());
     } else if (exportFormat === "pdf") {
       const { buildPdf } = await import("@/lib/pdf-export");
       blob = await buildPdf(editor.getHTML(), { marginPx, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
@@ -1109,6 +1147,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!editor) return;
       if (confirm("Créer un nouveau document vierge ? Les modifications non enregistrées seront effacées.")) {
         documentGeneration.current += 1;
+        setIsAcademicGenerated(false);
+        try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
         editor.commands.setContent(emptyWriterDocument);
         setDocFileName("Mon_Document_BERSA");
         setCloudId(null);
@@ -1130,7 +1170,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (!editor || !(await verifyStandardAccess("exporter"))) return;
       try {
         const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, { marginCm: settings.margin === "Étroites" ? 1.27 : settings.margin === "Larges" ? 3.5 : 2.54, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt", landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText, pageNumbers: !!settings.pageNumbers, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, differentFirstPage: !!settings.differentFirstPage, title: docFileName, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, lineNumbers: !!settings.lineNumbers, watermark: settings.watermark});
+        const blob = await buildDocx(editor.getJSON() as any, docxExportOptions());
         const file = new File([blob], withDocumentExtension(docFileName, "docx"), { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
         if (navigator.canShare?.({ files: [file] })) { await navigator.share({ title: docFileName, files: [file] }); return; }
         if (navigator.share) { await navigator.share({ title: docFileName, text: editor.getText().slice(0, 4000) }); return; }
@@ -1155,6 +1195,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     onDelete: async () => {
       if (!editor || !confirm("Supprimer ce document enregistré et vider la feuille ? Cette action est définitive.")) return;
       documentGeneration.current += 1;
+      setIsAcademicGenerated(false);
+      try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
       const documentId = cloudId;
       if (documentId) {
         const { data: auth } = await supabase.auth.getUser();
