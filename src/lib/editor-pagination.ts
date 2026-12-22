@@ -62,6 +62,7 @@ export const AutoPages = Extension.create({
               el.style.height = `${gapHeight}px`;
               el.style.setProperty("--writer-gap-height", `${gapHeight}px`);
               el.style.setProperty("--gap-rest", `${rest}px`);
+              el.style.setProperty("--gap-bottom-padding", `${bottomPadding + noteReserve}px`);
               if (tableColumns && el instanceof HTMLTableRowElement) {
                 const cell = el.insertCell();
                 cell.colSpan = tableColumns;
