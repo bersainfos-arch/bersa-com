@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { preserveDocxPageBreaks, readDocxPageLayout } from "@/lib/document-import";
+import { attachSourceFileReference, preserveDocxPageBreaks, readDocxPageLayout } from "@/lib/document-import";
 
 describe("importation fidèle des réglages et coupures de documents", () => {
   it("lit le format, l'orientation, les marges et la couleur de page d'un DOCX", () => {
