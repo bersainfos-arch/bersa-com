@@ -258,6 +258,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   document.body.appendChild(host);
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
   const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: opts.landscape ? "landscape" : "portrait" });
+  pdf.setFontSize(9);
   const marginMm = opts.marginPx * wmm / width;
   const printableMarginWidth = Math.max(10, wmm - marginMm * 2);
   const wrapMarginText = (value?: string) => splitMarginTextLines(value, printableMarginWidth, (line, maxWidth) => pdf.splitTextToSize(line, maxWidth));
