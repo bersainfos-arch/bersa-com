@@ -22,6 +22,14 @@ function isWriterJsonNode(value: unknown): value is WriterJsonNode {
 }
 
 function hasValidNestedContent(node: WriterJsonNode): boolean {
+  if (node.attrs !== undefined && !isRecord(node.attrs)) return false;
+  if (node.type === "text" && typeof node["text"] !== "string") return false;
+  const marks = node["marks"];
+  if (marks !== undefined && (!Array.isArray(marks) || marks.some(mark =>
+    !isRecord(mark) ||
+    typeof mark["type"] !== "string" ||
+    (mark["attrs"] !== undefined && !isRecord(mark["attrs"]))
+  ))) return false;
   if (node.content === undefined) return true;
   return Array.isArray(node.content) &&
     node.content.every(child => isWriterJsonNode(child) && hasValidNestedContent(child));
