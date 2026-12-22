@@ -173,6 +173,44 @@ export function splitTableByRows(
   });
 }
 
+/** Découpe une liste longue entre ses éléments sans perdre l'ordre ni la numérotation. */
+export function splitListByItems<T extends HTMLUListElement | HTMLOListElement>(
+  list: T,
+  itemHeights: number[],
+  maxHeight: number,
+): T[] {
+  const items = Array.from(list.children).filter((child): child is HTMLLIElement => child instanceof HTMLLIElement);
+  if (items.length < 2 || itemHeights.length !== items.length || maxHeight <= 0) return [list];
+  const safeHeight = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  const groups: Array<{ items: HTMLLIElement[]; startIndex: number }> = [];
+  let group: HTMLLIElement[] = [];
+  let startIndex = 0;
+  let used = 0;
+  items.forEach((item, index) => {
+    const height = safeHeight(itemHeights[index] ?? 0);
+    if (group.length && used + height > maxHeight) {
+      groups.push({ items: group, startIndex });
+      startIndex = index;
+      group = [];
+      used = 0;
+    }
+    group.push(item);
+    used += height;
+  });
+  if (group.length) groups.push({ items: group, startIndex });
+  if (groups.length <= 1) return [list];
+  return groups.map((entry, index) => {
+    const chunk = list.cloneNode(false) as T;
+    if (chunk instanceof HTMLOListElement && (list.hasAttribute("start") || list.reversed)) {
+      const baseStart = list.hasAttribute("start") ? list.start : items.length;
+      chunk.start = list.reversed ? baseStart - entry.startIndex : baseStart + entry.startIndex;
+    }
+    if (index > 0) chunk.removeAttribute("id");
+    entry.items.forEach(item => chunk.appendChild(item.cloneNode(true)));
+    return chunk;
+  });
+}
+
 /** Wrap page-margin text to the printable width before drawing it into a PDF. */
 export function splitMarginTextLines(value: string | undefined, maxWidth: number, splitText: (text: string, width: number) => string[]): string[] {
   if (!value) return [];
@@ -201,7 +239,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     ".bersa-pdf-export h2{font-size:15pt;line-height:1.25;font-weight:700;margin:12pt 0 7pt}",
     ".bersa-pdf-export h3{font-size:13.5pt;line-height:1.3;font-weight:700;margin:10pt 0 6pt}",
     ".bersa-pdf-export h1,.bersa-pdf-export h2,.bersa-pdf-export h3,.bersa-pdf-export [data-keep-next=true]{break-after:avoid}",
-    ".bersa-pdf-export [data-keep=true]{break-inside:avoid}",
+    ".bersa-pdf-export [data-keep=true],.bersa-pdf-export li{break-inside:avoid}",
     ".bersa-pdf-export p{margin:0 0 8pt}",
     ".bersa-pdf-export ul,.bersa-pdf-export ol{margin:0 0 8pt;padding-left:1.27cm}",
     ".bersa-pdf-export blockquote{margin:8pt 0;padding-left:10px;border-left:3px solid #94a3b8;color:inherit}",
@@ -325,6 +363,21 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         const allRowsHeight = allRows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
         const tableChrome = Math.max(0, node.getBoundingClientRect().height - allRowsHeight);
         const chunks = splitTableByRows(node, heights, capacity, headerHeight, footerHeight, tableChrome);
+        if (chunks.length > 1) {
+          node.replaceWith(chunks[0]!);
+          refreshNotes(page);
+          for (const chunk of chunks.slice(1)) {
+            page = makePage();
+            page.body.appendChild(chunk);
+            refreshNotes(page);
+          }
+        }
+      }
+      if ((node instanceof HTMLUListElement || node instanceof HTMLOListElement) && columns.count === 1
+        && page.body.childNodes.length === 1 && page.body.getBoundingClientRect().height > capacity) {
+        const items = Array.from(node.children).filter((child): child is HTMLLIElement => child instanceof HTMLLIElement);
+        const itemHeights = items.map(item => item.getBoundingClientRect().height);
+        const chunks = splitListByItems(node, itemHeights, capacity);
         if (chunks.length > 1) {
           node.replaceWith(chunks[0]!);
           refreshNotes(page);

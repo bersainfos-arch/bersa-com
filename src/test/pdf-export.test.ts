@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, splitListByItems } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
@@ -109,5 +109,26 @@ describe("mesures des colonnes PDF Writer", () => {
     expect(pdfColumnGeometry(794, 96, 1)).toEqual({ count: 1, gap: 24, width: 602 });
     expect(pdfColumnGeometry(794, 96, 2)).toEqual({ count: 2, gap: 24, width: 289 });
     expect(pdfColumnGeometry(794, 96, 3).width).toBeCloseTo(187.333, 3);
+  });
+});
+
+
+describe("pagination des listes PDF", () => {
+  it("découpe une liste numérotée en conservant la suite des numéros", () => {
+    const list = document.createElement("ol");
+    list.start = 4;
+    list.innerHTML = "<li>Premier</li><li>Deuxième</li><li>Troisième</li>";
+    const chunks = splitListByItems(list, [40, 40, 40], 75);
+    expect(chunks).toHaveLength(3);
+    expect(chunks.map(chunk => chunk.start)).toEqual([4, 5, 6]);
+    expect(chunks.map(chunk => chunk.textContent).join("")).toBe("PremierDeuxièmeTroisième");
+  });
+
+  it("conserve le compte descendant d'une liste inversée", () => {
+    const list = document.createElement("ol");
+    list.reversed = true;
+    list.innerHTML = "<li>Trois</li><li>Deux</li><li>Un</li>";
+    const chunks = splitListByItems(list, [40, 40, 40], 75);
+    expect(chunks.map(chunk => chunk.start)).toEqual([3, 2, 1]);
   });
 });

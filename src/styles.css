@@ -2895,3 +2895,22 @@ img, video, canvas, iframe, table { max-width: 100%; }
   width: 100%;
   min-height: 1.3em;
 }
+
+
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-list-page-gap {
+  list-style: none !important;
+  counter-increment: none !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-list-page-gap::marker {
+  content: "" !important;
+}
+@media print {
+  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-list-page-gap {
+    list-style: none !important;
+    counter-increment: none !important;
+    break-before: page !important;
+  }
+}

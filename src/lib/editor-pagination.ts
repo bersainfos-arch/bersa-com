@@ -55,17 +55,24 @@ export const AutoPages = Extension.create({
           let timer: ReturnType<typeof setTimeout>;
           let running = false;
 
-          const gapWidget = (pos: number, rest: number, page: number, inline: boolean, tableColumns?: number) => Decoration.widget(
+          const gapWidget = (pos: number, rest: number, page: number, inline: boolean, tableColumns?: number, listItem = false) => Decoration.widget(
             pos,
             () => {
               const el = tableColumns
                 ? document.createElement("tr")
-                : document.createElement(inline ? "span" : "div");
-              el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : "auto-page-gap";
+                : listItem ? document.createElement("li") : document.createElement(inline ? "span" : "div");
+              el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : listItem ? "auto-page-gap auto-list-page-gap" : "auto-page-gap";
               const gapHeight = rest + paddingTotal() + 16;
               el.style.height = `${gapHeight}px`;
               el.style.setProperty("--writer-gap-height", `${gapHeight}px`);
               el.style.setProperty("--gap-rest", `${rest}px`);
+              if (listItem && el instanceof HTMLLIElement) {
+                el.style.listStyleType = "none";
+                el.style.counterIncrement = "none";
+                el.style.display = "block";
+                el.style.margin = "0";
+                el.style.padding = "0";
+              }
               if (tableColumns && el instanceof HTMLTableRowElement) {
                 const cell = el.insertCell();
                 cell.colSpan = tableColumns;
@@ -202,6 +209,32 @@ export const AutoPages = Extension.create({
                   used = rowLayout.used;
                   return;
                 }
+              }
+
+              if (node.type.name === "bulletList" || node.type.name === "orderedList") {
+                const itemEntries: Array<{ pos: number; height: number }> = [];
+                const listStyle = getComputedStyle(element);
+                const marginTop = parseFloat(listStyle.marginTop) || 0;
+                const marginBottom = parseFloat(listStyle.marginBottom) || 0;
+                node.forEach((item, itemOffset, itemIndex) => {
+                  const itemPos = pos + 1 + itemOffset;
+                  const itemDom = view.nodeDOM(itemPos);
+                  if (!(itemDom instanceof HTMLElement)) return;
+                  let itemHeight = itemDom.offsetHeight;
+                  if (itemIndex === 0) itemHeight += marginTop;
+                  if (itemIndex === node.childCount - 1) itemHeight += marginBottom;
+                  itemEntries.push({ pos: itemPos, height: itemHeight });
+                });
+                if (itemEntries.length === node.childCount) {
+                  const itemLayout = calculateTableRowBreaks(itemEntries.map(item => item.height), usable, used);
+                  itemLayout.breaks.forEach(point => {
+                    number++;
+                    const item = itemEntries[point.index];
+                    if (item) decos.push(gapWidget(item.pos, Math.max(0, usable - point.usedBefore), number, false, undefined, true));
+                  });
+                  used = itemLayout.used;
+                }
+                return;
               }
 
               const rect = element.getBoundingClientRect();
