@@ -37,6 +37,15 @@ describe("importation fidèle des réglages et coupures de documents", () => {
     expect(readDocxPageLayout(xml)).toMatchObject({ format: "Letter", orientation: "Paysage", margin: "Étroites" });
   });
 
+  it("lit les attributs DOCX même lorsque le préfixe XML Word est différent", () => {
+    const xml = `<word:document xmlns:word="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <word:body><word:sectPr><word:pgSz word:w="11906" word:h="16838"/>
+      <word:pgMar word:top="1440" word:right="1440" word:bottom="1440" word:left="1440"/>
+      </word:sectPr></word:body></word:document>`;
+    expect(readDocxPageLayout(xml)).toMatchObject({ format: "A4", orientation: "Portrait" });
+    expect(readDocxPageSize(xml)).toEqual({ width: 794, height: 1123, marginTop: 96, marginRight: 96, marginBottom: 96, marginLeft: 96 });
+  });
+
   it("réinjecte un saut de page Word explicite entre deux paragraphes HTML", () => {
     const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
       <w:body>
