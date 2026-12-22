@@ -175,8 +175,9 @@ export function readHtmlPageLayout(html: string): Partial<ImportedDocumentLayout
     const averageCm = ((left + right) / 2) / 1440 * 2.54;
     layout.margin = averageCm < 1.8 ? "Étroites" : averageCm > 3.1 ? "Larges" : "Normales";
   }
-  const bodyColor = css.match(/(?:body|html)\s*\{[^}]*background-color\s*:\s*(#[0-9a-f]{6})/i)?.[1];
-  if (bodyColor) layout.pageColor = bodyColor;
+  const bodyColor = parsed.body.style.backgroundColor.match(/^#[0-9a-f]{6}$/i)?.[0]
+    ?? css.match(/(?:body|html)\s*\{[^}]*background-color\s*:\s*(#[0-9a-f]{6})/i)?.[1];
+  layout.pageColor = bodyColor || "#ffffff";
   return layout;
 }
 
