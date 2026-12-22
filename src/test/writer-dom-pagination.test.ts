@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Editor as CoreEditor, Node as TiptapNode, type Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterPageNode } from "@/lib/writer-page-node";
-import { usablePageContentHeight } from "@/lib/editor-pagination";
+import { pageBreakGapHeight, usablePageContentHeight } from "@/lib/editor-pagination";
 import { measureEditorPaginationFragments } from "@/lib/writer-dom-pagination";
 import { createEditorPaginationSnapshot } from "@/lib/writer-pagination-runtime";
 import { writerPageGeometry } from "@/lib/writer-viewport";
@@ -41,6 +41,14 @@ describe("réserves physiques du papier Writer", () => {
 
   it("réserve les notes avant de calculer la place du texte", () => {
     expect(usablePageContentHeight(1123, 96, 96, 180)).toBe(751);
+  });
+
+  it("conserve exactement la hauteur physique de la feuille suivante malgré les notes réservées", () => {
+    const pageHeight = 1123;
+    const top = 96, bottom = 96, notes = 180;
+    const usable = usablePageContentHeight(pageHeight, top, bottom, notes);
+    const gap = pageBreakGapHeight(0, top, bottom, notes);
+    expect(usable + gap).toBe(pageHeight + 16);
   });
 
   it("neutralise les mesures invalides sans produire de hauteur négative", () => {
