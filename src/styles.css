@@ -2809,3 +2809,70 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after { display: none !important; content: none !important; }
 }
+
+
+/* BERSA Writer — une seule surface physique par page.
+   Le fond continu du nœud ProseMirror créait l'illusion de feuilles superposées :
+   le papier blanc restait peint derrière les coupures automatiques.
+   Les .writer-page-margins sont les feuilles physiques (une par page calculée),
+   tandis que le contenu ProseMirror devient transparent et reste au premier plan. */
+.home-editor .bersa-writer-workspace .writer-paper-host {
+  position: relative !important;
+  isolation: isolate !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer {
+  position: absolute !important;
+  inset-block-start: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: var(--writer-page-color, #fff) !important;
+  background-image: none !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 10%) !important;
+  outline: 0 !important;
+  overflow: visible !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins.has-page-border {
+  border: 2px solid var(--primary) !important;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 10%) !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content {
+  position: relative !important;
+  z-index: 1 !important;
+  background: transparent !important;
+  background-image: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins :is(textarea, a, button, input) {
+  pointer-events: auto !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-watermark {
+  pointer-events: none !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-margin-layer,
+  .home-editor .bersa-writer-workspace .writer-page-margins {
+    display: none !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    background: var(--writer-page-color, #fff) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}
