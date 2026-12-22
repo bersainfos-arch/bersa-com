@@ -1268,8 +1268,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* Dimensions physiques du papier selon le format choisi dans BERSA Writer. */
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   --sheet-w: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1));
-  --pad-x: calc(94px * var(--writer-zoom, 1) * var(--writer-margin-scale, 1));
-  --pad-y: calc(94px * var(--writer-zoom, 1));
+  --pad-x: calc(96px * var(--writer-zoom, 1) * var(--writer-margin-scale, 1));
+  --pad-y: calc(96px * var(--writer-zoom, 1) * var(--writer-margin-scale, 1));
   width: var(--sheet-w) !important;
   min-width: var(--sheet-w) !important;
   max-width: none !important;
@@ -1301,7 +1301,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-width: var(--sheet-w) !important;
   max-width: none !important;
   min-height: var(--writer-page-height, 1123px) !important;
-  padding: calc(94px * var(--writer-margin-scale, 1)) calc(94px * var(--writer-margin-scale, 1)) !important;
+  padding: calc(96px * var(--writer-margin-scale, 1)) calc(96px * var(--writer-margin-scale, 1)) !important;
   box-sizing: border-box !important;
   font-size: 13pt !important;
   line-height: var(--writer-line, 1.15) !important;
@@ -1956,7 +1956,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
    aux dimensions ni au contenu imprimé de chaque feuille. */
 .home-editor :is(.writer-page-node, .a4-page) {
   /* La coupure doit traverser les marges réelles de la feuille, quel que soit le zoom. */
-  --writer-page-bleed: var(--pad-x, 94px);
+  --writer-page-bleed: var(--pad-x, 96px);
 }
 .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap),
 .home-editor :is(.writer-page-node, .a4-page) .page-break,
@@ -2404,7 +2404,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   max-width: none !important;
   min-height: var(--writer-page-height, 1123px) !important;
   margin: 0 0 16px !important;
-  padding: calc(94px * var(--writer-margin-scale, 1)) !important;
+  padding: calc(96px * var(--writer-margin-scale, 1)) !important;
   background: var(--writer-page-color, #fff) !important;
   color: var(--paper-ink, #111827) !important;
   border: 1px solid var(--paper-border, #e2e8f0) !important;

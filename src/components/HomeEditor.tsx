@@ -17,7 +17,7 @@ import Highlight from "@tiptap/extension-highlight";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { ParagraphIndent } from "@/lib/writer-commands";
-import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
 import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
 import { toast } from "sonner";
@@ -587,7 +587,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, []);
   const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, spellcheckLanguage: settings.spellcheckLanguage, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
   const docxExportOptions = () => {
-    const marginPx = settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 96;
+    const marginPx = writerMarginPixels(settings.margin);
     return {
       marginCm: marginPx / 37.8,
       lineSpacing: Number(settings.lineSpacing) || 1.15,
@@ -856,7 +856,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const prepareDocument = async () => {
     if (!editor) return null;
     const name = withDocumentExtension(docFileName, exportFormat).replace(/\.(?:docx|pdf|txt)$/i, "");
-    const marginPx = settings.margin === "Étroites" ? 48 : settings.margin === "Larges" ? 132 : 96;
+    const marginPx = writerMarginPixels(settings.margin);
     let blob: Blob;
     if (exportFormat === "docx") {
       const { buildDocx } = await import("@/lib/docx-export");
@@ -1382,7 +1382,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-line" as string]: settings.lineSpacing || "1.15",
             ["--writer-font-family" as string]: settings.fontFamily || "Aptos",
             ["--writer-font-size" as string]: settings.fontSize || "11pt",
-            ["--writer-margin-scale" as string]: settings.margin === "Étroites" ? "0.5" : settings.margin === "Larges" ? "1.378" : "1", 
+            ["--writer-margin-scale" as string]: String(writerMarginScale(settings.margin)), 
             ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-page-width" as string]: `${paperSize.width}px`,
             ["--writer-page-height" as string]: `${paperSize.height}px`, 

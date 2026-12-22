@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -179,5 +179,14 @@ describe("distances d'en-tête et de pied Writer", () => {
     expect(distanceToPixels("12.5mm")).toBeCloseTo(47.24, 1);
     expect(distanceToPixels("0.5in")).toBe(48);
     expect(distanceToPixels("48px")).toBe(48);
+  });
+});
+
+
+describe("marges physiques communes à toutes les sorties Writer", () => {
+  it("utilise les mêmes mesures pour l'écran, le PDF et Word", () => {
+    expect(writerMarginPixels("Normales")).toBe(96);
+    expect(writerMarginPixels("Étroites")).toBe(48);
+    expect(writerMarginPixels("Larges")).toBeCloseTo(132.288, 3);
   });
 });

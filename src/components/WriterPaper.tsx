@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
-import { pageGeometry, formatPageNumber, distanceToPixels } from "@/lib/writer-layout";
+import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels } from "@/lib/writer-layout";
 import { writerPageSize } from "@/lib/writer-viewport";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
@@ -105,8 +105,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
 
   const align = settings.pageNumberAlign || "center";
   const pageSpacing = 16; // Espace régulier et net entre les pages A4
-  const marginScale = settings.margin === "Étroites" ? 0.5 : settings.margin === "Larges" ? 1.378 : 1;
-  const horizontalInset = 94 * marginScale;
+  const horizontalInset = writerMarginPixels(settings.margin);
   const headerTop = distanceToPixels(settings.headerDistance || "1.25cm");
   const footerBottom = distanceToPixels(settings.footerDistance || "1.25cm");
 

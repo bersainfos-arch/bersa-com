@@ -75,6 +75,15 @@ export function pageGeometry(width: number, landscape = false, format: "A4" | "A
 /** Page layout (header/footer/numbering) saved alongside document HTML as a trailing comment. */
 export type SavedLayout = { version?: 2 | undefined; headerText?: string; footerText?: string; pageNumbers?: boolean; differentFirstPage?: boolean; margin?: string; orientation?: string; format?: string; columns?: number | undefined; pageBorder?: boolean | undefined; pageColor?: string | undefined; lineSpacing?: string | undefined; watermark?: string | undefined; lineNumbers?: boolean | undefined; ruler?: boolean | undefined; viewMode?: string | undefined; nightMode?: boolean | undefined; eyeCare?: boolean | undefined; spellcheck?: boolean | undefined; spellcheckLanguage?: string | undefined; showComments?: boolean | undefined; showRevisions?: boolean | undefined; showMarks?: boolean | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; pageNumberAlign?: PageNumberAlign | undefined; pageNumberFormat?: PageNumberFormat | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined };
 const LAYOUT_RE = /<!--BERSA_LAYOUT:([A-Za-z0-9+/=]*)-->\s*$/;
+/** Unifie les mesures des marges de l'écran, du PDF et de Word. */
+export type WriterMarginPreset = "Normales" | "Étroites" | "Larges";
+export function writerMarginScale(margin: WriterMarginPreset): number {
+  return margin === "Étroites" ? 0.5 : margin === "Larges" ? 1.378 : 1;
+}
+export function writerMarginPixels(margin: WriterMarginPreset): number {
+  return 96 * writerMarginScale(margin);
+}
+
 /** Convertit une distance de mise en page en pixels CSS à 96 dpi. */
 export function distanceToPixels(value = "1.25cm"): number {
   const match = String(value).trim().match(/^([\d.]+)\s*(cm|mm|in|px)?$/i);
