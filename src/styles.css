@@ -2934,3 +2934,38 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border: 2px solid var(--primary) !important;
   outline: 0 !important;
 }
+
+/* BERSA Writer — couche de marges strictement superposée au papier réel.
+   Elle porte uniquement les champs d'en-tête, de pied, les numéros et les notes :
+   aucune surface, bordure ou ombre autonome ne doit former une seconde feuille. */
+.home-editor .bersa-writer-workspace .writer-margin-layer {
+  position: absolute !important;
+  z-index: 6 !important;
+  pointer-events: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins {
+  box-sizing: border-box !important;
+  background: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-bottom,
+.home-editor .bersa-writer-workspace .writer-internal-notes,
+.home-editor .bersa-writer-workspace .writer-footer-row,
+.home-editor .bersa-writer-workspace .writer-footer-row textarea,
+.home-editor .bersa-writer-workspace .writer-page-number {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-bottom {
+  display: block !important;
+  box-sizing: border-box !important;
+  color: var(--writer-ink, var(--paper-ink, #111827)) !important;
+}
+.home-editor .bersa-writer-workspace .writer-footer-row textarea {
+  color: inherit !important;
+  background: transparent !important;
+  pointer-events: auto !important;
+}
