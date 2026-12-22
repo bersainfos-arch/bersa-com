@@ -15,6 +15,13 @@ describe("export Word réel", () => {
     expect(bytes[0]).toBe(0x50);
     expect(bytes[1]).toBe(0x4b);
   });
+  it("applique les réglages de base Word/WPS au nouveau document", () => {
+    const archive = new TextDecoder().decode(buildDocxBytes(doc));
+    expect(archive).toContain('w:ascii="Aptos"');
+    expect(archive).toContain('<w:sz w:val="22"/>');
+    expect(archive).toContain('<w:pgMar w:top="1440"');
+    expect(archive).toContain('<w:spacing w:after="160" w:line="276"');
+  });
   it("le fichier se relit comme un document Word avec titre, gras, liste et tableau", async () => {
     const bytes = buildDocxBytes(doc);
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
