@@ -15,7 +15,14 @@
     "SUPABASE_URL": "https://ccjpusegbsguqczyinuu.supabase.co",
     "BERSA_AI_EDGE_ENABLED": "true"
   },
-  "previews": {},
+  "previews": {
+    "vars": {
+      // Les secrets Supabase Edge ne sont pas répliqués dans les Previews.
+      // Désactiver explicitement ce fournisseur évite une configuration partielle ;
+      // la production conserve son activation au niveau supérieur.
+      "BERSA_AI_EDGE_ENABLED": "false"
+    }
+  },
   "observability": {
     "enabled": true
   }
