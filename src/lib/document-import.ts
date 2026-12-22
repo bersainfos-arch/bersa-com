@@ -159,7 +159,7 @@ export function readHtmlPageLayout(html: string): Partial<ImportedDocumentLayout
   }
 
   const marginText = pageRule.match(/(?:^|;)\s*margin\s*:\s*([^;]+)/i)?.[1]?.trim().split(/\s+/) ?? [];
-  const leftText = pageRule.match(/(?:^|;)\s*margin-left\s*:\s*([^;]+)/i)?.[1] ?? marginText[1] ?? marginText[0];
+  const leftText = pageRule.match(/(?:^|;)\\s*margin-left\\s*:\\s*([^;]+)/i)?.[1] ?? (marginText.length >= 4 ? marginText[3] : marginText[1] ?? marginText[0]);
   const rightText = pageRule.match(/(?:^|;)\s*margin-right\s*:\s*([^;]+)/i)?.[1] ?? marginText[1] ?? marginText[0];
   const left = cssLengthToTwips(leftText);
   const right = cssLengthToTwips(rightText);
