@@ -2866,9 +2866,25 @@ img, video, canvas, iframe, table { max-width: 100%; }
   pointer-events: none !important;
 }
 @media print {
-  .home-editor .bersa-writer-workspace .writer-margin-layer,
+  /* Conserver les en-têtes, pieds, notes et numéros : seule la décoration écran disparaît. */
+  .home-editor .bersa-writer-workspace .writer-margin-layer {
+    display: block !important;
+    position: absolute !important;
+    z-index: 2 !important;
+    zoom: 1 !important;
+    pointer-events: none !important;
+  }
   .home-editor .bersa-writer-workspace .writer-page-margins {
-    display: none !important;
+    display: block !important;
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-margin-layer :is(textarea, a, button, input) {
+    pointer-events: auto !important;
   }
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
     background: var(--writer-page-color, #fff) !important;
