@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
