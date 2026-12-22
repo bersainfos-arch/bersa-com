@@ -13,8 +13,16 @@ const TWIPS_PER_INCH = 1440;
 const inches = (twips: number) => twips / TWIPS_PER_INCH;
 const mm = (twips: number) => inches(twips) * 25.4;
 
+function readAttribute(element: Element | null, name: string) {
+  if (!element) return null;
+  for (const attribute of Array.from(element.attributes)) {
+    if (attribute.localName === name) return attribute.value;
+  }
+  return null;
+}
+
 function readNumber(element: Element | null, name: string, fallback: number) {
-  const value = Number(element?.getAttributeNS("*", name) ?? element?.getAttribute("w:" + name));
+  const value = Number(readAttribute(element, name));
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
@@ -34,7 +42,7 @@ export async function readDocxPageLayout(file: File): Promise<ImportedWordPageLa
   const margins = section?.getElementsByTagNameNS("*", "pgMar").item(0) ?? null;
   const width = readNumber(size, "w", 11906);
   const height = readNumber(size, "h", 16838);
-  const orientation = size?.getAttributeNS("*", "orient") === "landscape" || width > height ? "Paysage" : "Portrait";
+  const orientation = readAttribute(size, "orient") === "landscape" || width > height ? "Paysage" : "Portrait";
   const short = Math.min(mm(width), mm(height));
   const long = Math.max(mm(width), mm(height));
   const known: Array<[ImportedWordPageLayout["format"], number, number]> = [
@@ -53,7 +61,7 @@ export async function readDocxPageLayout(file: File): Promise<ImportedWordPageLa
   if (match?.[0]) result.format = match[0];
 
   const background = xml.getElementsByTagNameNS("*", "background").item(0);
-  const backgroundColor = background?.getAttributeNS("*", "color") ?? background?.getAttribute("w:color");
+  const backgroundColor = readAttribute(background, "color");
   if (backgroundColor && /^[0-9a-f]{6}$/i.test(backgroundColor)) result.pageColor = "#" + backgroundColor;
 
   const stylesXml = await zip.file("word/styles.xml")?.async("text");
@@ -61,10 +69,10 @@ export async function readDocxPageLayout(file: File): Promise<ImportedWordPageLa
     const styles = new DOMParser().parseFromString(stylesXml, "application/xml");
     const defaults = styles.getElementsByTagNameNS("*", "docDefaults").item(0);
     const fonts = defaults?.getElementsByTagNameNS("*", "rFonts").item(0);
-    const font = fonts?.getAttributeNS("*", "ascii") ?? fonts?.getAttribute("w:ascii");
+    const font = readAttribute(fonts, "ascii");
     if (font) result.fontFamily = font;
     const sizeNode = defaults?.getElementsByTagNameNS("*", "sz").item(0);
-    const halfPoints = Number(sizeNode?.getAttributeNS("*", "val") ?? sizeNode?.getAttribute("w:val"));
+    const halfPoints = Number(readAttribute(sizeNode, "val"));
     if (Number.isFinite(halfPoints) && halfPoints > 0) result.fontSize = (halfPoints / 2) + "pt";
   }
   return result;
