@@ -94,33 +94,33 @@
   to { width: 100%; }
 }
 
-.writer-page-node {
+:is(.writer-page-node, .a4-page) {
   width: 794px; max-width: 100%; min-height: 1123px; padding: 72px 76px;
   background: var(--card); color: var(--paper-ink); box-shadow: var(--shadow-soft);
   font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.6; outline: none;
 }
-.writer-page-node:empty::before { content: attr(data-placeholder); color: var(--muted-foreground); }
-.writer-page-node h1, .writer-page-node h2, .writer-page-node h3 { font-family: inherit; font-weight: 700; margin: 0.8em 0 0.4em; }
-.writer-page-node h1 { font-size: 1.6em; } .writer-page-node h2 { font-size: 1.3em; } .writer-page-node h3 { font-size: 1.1em; }
-.writer-page-node p { margin: 0 0 0.6em; }
-.writer-page-node ul { list-style: disc; padding-left: 1.5em; } .writer-page-node ol { list-style: decimal; padding-left: 1.5em; }
-.writer-page-node blockquote { border-left: 3px solid var(--gold); padding-left: 1em; font-style: italic; margin: 0.6em 0; }
-.writer-page-node table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
-.writer-page-node td, .writer-page-node th { border: 1px solid var(--border); padding: 4px 8px; }
-.writer-page-node a { color: var(--primary); text-decoration: underline; }
-.writer-page-node img { max-width: 100%; }
-.writer-page-node .footnotes { font-size: 10pt; }
-.writer-page-node .page-break { border-top: 2px dashed var(--border); margin: 24px -76px; }
-@media (max-width: 640px) { .writer-page-node { padding: 32px 20px; min-height: 70vh; } }
+:is(.writer-page-node, .a4-page):empty::before { content: attr(data-placeholder); color: var(--muted-foreground); }
+:is(.writer-page-node, .a4-page) h1, :is(.writer-page-node, .a4-page) h2, :is(.writer-page-node, .a4-page) h3 { font-family: inherit; font-weight: 700; margin: 0.8em 0 0.4em; }
+:is(.writer-page-node, .a4-page) h1 { font-size: 1.6em; } :is(.writer-page-node, .a4-page) h2 { font-size: 1.3em; } :is(.writer-page-node, .a4-page) h3 { font-size: 1.1em; }
+:is(.writer-page-node, .a4-page) p { margin: 0 0 0.6em; }
+:is(.writer-page-node, .a4-page) ul { list-style: disc; padding-left: 1.5em; } :is(.writer-page-node, .a4-page) ol { list-style: decimal; padding-left: 1.5em; }
+:is(.writer-page-node, .a4-page) blockquote { border-left: 3px solid var(--gold); padding-left: 1em; font-style: italic; margin: 0.6em 0; }
+:is(.writer-page-node, .a4-page) table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
+:is(.writer-page-node, .a4-page) td, :is(.writer-page-node, .a4-page) th { border: 1px solid var(--border); padding: 4px 8px; }
+:is(.writer-page-node, .a4-page) a { color: var(--primary); text-decoration: underline; }
+:is(.writer-page-node, .a4-page) img { max-width: 100%; }
+:is(.writer-page-node, .a4-page) .footnotes { font-size: 10pt; }
+:is(.writer-page-node, .a4-page) .page-break { border-top: 2px dashed var(--border); margin: 24px -76px; }
+@media (max-width: 640px) { :is(.writer-page-node, .a4-page) { padding: 32px 20px; min-height: 70vh; } }
 @media print {
   @page { size: A4; margin: 2cm; }
   header, nav, .no-print, [data-sonner-toaster] { display: none !important; }
-  .writer-paper-desk { background: none !important; padding: 0 !important; }
-  .writer-page-node { box-shadow: none; padding: 0; width: auto; min-height: 0; }
-  .writer-page-node .page-break { border: 0; margin: 0; break-after: page; }
+  :is(.writer-paper-desk, .a4-desk) { background: none !important; padding: 0 !important; }
+  :is(.writer-page-node, .a4-page) { box-shadow: none; padding: 0; width: auto; min-height: 0; }
+  :is(.writer-page-node, .a4-page) .page-break { border: 0; margin: 0; break-after: page; }
 }
 /* Plan de travail : feuille centrée, 4 coins visibles, espace réduit sous la barre d'outils */
-.writer-paper-desk {
+:is(.writer-paper-desk, .a4-desk) {
   height: calc(100dvh - 110px);
   min-height: 320px;
   overflow-y: auto;
@@ -189,8 +189,8 @@
 }
 
 /* Feuille A4 standard : 210 × 297 mm (794 × 1123 px à 96 DPI) */
-.writer-page-node,
-.writer-page-node {
+:is(.writer-page-node, .a4-page),
+:is(.writer-page-node, .a4-page) {
   width: min(100%, 794px);
   min-height: 1123px;
   background-color: #ffffff !important;
@@ -214,7 +214,7 @@
 }
 
 /* Repères de marges d'angles discrets (2,5 cm) */
-.writer-page-node::before {
+:is(.writer-page-node, .a4-page)::before {
   content: "";
   position: absolute;
   top: 94px;
@@ -227,21 +227,21 @@
 }
 
 /* Paragraphes Word standard : alignés à gauche/justifiés, aucun alinéa forcé, espacement naturel */
-.writer-page-node p {
+:is(.writer-page-node, .a4-page) p {
   text-indent: 0;
   margin-top: 0 !important;
   margin-bottom: 0.65em;
   text-align: justify;
 }
-.writer-page-node p:empty::before {
+:is(.writer-page-node, .a4-page) p:empty::before {
   content: "\00a0";
 }
 
 /* Titres académiques sans retrait de paragraphe */
-.writer-page-node h1,
-.writer-page-node h2,
-.writer-page-node h3,
-.writer-page-node h4 {
+:is(.writer-page-node, .a4-page) h1,
+:is(.writer-page-node, .a4-page) h2,
+:is(.writer-page-node, .a4-page) h3,
+:is(.writer-page-node, .a4-page) h4 {
   text-indent: 0;
   font-family: "Times New Roman", Times, serif !important;
   color: #0f172a !important;
@@ -251,12 +251,12 @@
   break-after: avoid;
 }
 
-.writer-page-node h1 { font-size: 20px !important; margin: 18px 0 10px !important; text-align: center; }
-.writer-page-node h2 { font-size: 18px !important; margin: 16px 0 8px !important; text-align: left; }
-.writer-page-node h3 { font-size: 16px !important; margin: 12px 0 6px !important; text-decoration: underline; }
+:is(.writer-page-node, .a4-page) h1 { font-size: 20px !important; margin: 18px 0 10px !important; text-align: center; }
+:is(.writer-page-node, .a4-page) h2 { font-size: 18px !important; margin: 16px 0 8px !important; text-align: left; }
+:is(.writer-page-node, .a4-page) h3 { font-size: 16px !important; margin: 12px 0 6px !important; text-decoration: underline; }
 
 /* Tableaux professionnels Word */
-.writer-page-node table {
+:is(.writer-page-node, .a4-page) table {
   width: 100% !important;
   border-collapse: collapse !important;
   margin: 14px 0 !important;
@@ -264,21 +264,21 @@
   text-indent: 0;
 }
 
-.writer-page-node th,
-.writer-page-node td {
+:is(.writer-page-node, .a4-page) th,
+:is(.writer-page-node, .a4-page) td {
   border: 1px solid #1e293b !important;
   padding: 6px 10px !important;
   text-align: left;
   vertical-align: top;
 }
 
-.writer-page-node th {
+:is(.writer-page-node, .a4-page) th {
   background-color: #f1f5f9 !important;
   font-weight: 700;
 }
 
 /* Séparation visuelle nette entre deux pages A4 successives sans dépassement */
-.writer-page-node .auto-page-gap {
+:is(.writer-page-node, .a4-page) .auto-page-gap {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -293,7 +293,7 @@
   user-select: none;
 }
 
-.writer-page-node .auto-page-gap .page-gap-badge {
+:is(.writer-page-node, .a4-page) .auto-page-gap .page-gap-badge {
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 10px;
   font-weight: 700;
@@ -335,22 +335,22 @@
   .bersa-writer-ruler {
     display: none;
   }
-  .writer-page-node,
-  .writer-page-node {
+  :is(.writer-page-node, .a4-page),
+  :is(.writer-page-node, .a4-page) {
     width: 100% !important;
     min-height: auto !important;
     padding: 20px 14px !important;
     font-size: 16px !important;
     margin: 0 auto 8px auto !important;
   }
-  .writer-page-node p {
+  :is(.writer-page-node, .a4-page) p {
     text-indent: 0; /* Paragraphe aligné sans alinéa forcé */
   }
-  .writer-page-node::before {
+  :is(.writer-page-node, .a4-page)::before {
     display: none;
   }
-  .writer-page-node .auto-page-gap,
-  .writer-page-node hr.page-break {
+  :is(.writer-page-node, .a4-page) .auto-page-gap,
+  :is(.writer-page-node, .a4-page) hr.page-break {
     margin: 18px 0 !important;
     width: 100% !important;
   }
@@ -367,7 +367,7 @@
     background: transparent !important;
     padding: 0 !important;
   }
-  .writer-page-node {
+  :is(.writer-page-node, .a4-page) {
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
@@ -375,11 +375,11 @@
     width: 210mm !important;
     min-height: 297mm !important;
   }
-  .writer-page-node::before {
+  :is(.writer-page-node, .a4-page)::before {
     display: none !important;
   }
-  .writer-page-node .auto-page-gap,
-  .writer-page-node hr.page-break {
+  :is(.writer-page-node, .a4-page) .auto-page-gap,
+  :is(.writer-page-node, .a4-page) hr.page-break {
     display: none !important;
     break-before: page;
   }
@@ -431,7 +431,7 @@
    ========================================================================== */
 
 /* Conteneur bureau pour feuilles A4 */
-.writer-paper-desk,
+:is(.writer-paper-desk, .a4-desk),
 .a4-multipage-desk {
   background: var(--editor-desk);
   min-height: 100vh;
@@ -499,7 +499,7 @@
     margin: 20mm 20mm 20mm 20mm;
   }
 
-  .writer-paper-desk,
+  :is(.writer-paper-desk, .a4-desk),
   .a4-multipage-desk {
     background: none !important;
     padding: 0 !important;
@@ -556,8 +556,8 @@
   min-width: 0;
   padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
 }
-.home-editor > :not(.writer-paper-desk) { flex-shrink: 0; }
-.home-editor .writer-paper-desk {
+.home-editor > :not(:is(.writer-paper-desk, .a4-desk)) { flex-shrink: 0; }
+.home-editor :is(.writer-paper-desk, .a4-desk) {
   flex: 1 1 auto;
   min-height: 0;
   height: auto;
@@ -568,7 +568,7 @@
   overscroll-behavior: contain;
 }
 .home-editor .writer-editor-content { flex-shrink: 0; }
-.home-editor .writer-page-node {
+.home-editor :is(.writer-page-node, .a4-page) {
   background: var(--paper) !important;
   color: var(--paper-ink) !important;
   border-color: var(--paper-border) !important;
@@ -576,8 +576,8 @@
   margin-bottom: 0;
 }
 @media (max-width: 640px) {
-  .home-editor .writer-paper-desk { padding: 6px 8px 20px; }
-  .home-editor .writer-page-node {
+  .home-editor :is(.writer-paper-desk, .a4-desk) { padding: 6px 8px 20px; }
+  .home-editor :is(.writer-page-node, .a4-page) {
     max-width: 100%;
     min-height: 780px;
     height: auto !important;
@@ -586,8 +586,8 @@
 }
 @media print {
   .home-editor { height: auto; display: block; padding: 0; }
-  .home-editor .writer-paper-desk { display: block; overflow: visible; padding: 0; background: none; }
-  .home-editor .writer-page-node { aspect-ratio: auto; border: none !important; box-shadow: none !important; }
+  .home-editor :is(.writer-paper-desk, .a4-desk) { display: block; overflow: visible; padding: 0; background: none; }
+  .home-editor :is(.writer-page-node, .a4-page) { aspect-ratio: auto; border: none !important; box-shadow: none !important; }
 }
 
 /* Three home regions: existing header, writing workspace, fixed navigation. */
@@ -599,8 +599,8 @@
   min-height: 360px;
   padding: 0;
 }
-.home-editor-embedded .writer-paper-desk { min-height: 180px; }
-.home-editor-embedded .writer-page-node { font-size: 13pt; line-height: 1.6; overflow-wrap: anywhere; }
+.home-editor-embedded :is(.writer-paper-desk, .a4-desk) { min-height: 180px; }
+.home-editor-embedded :is(.writer-page-node, .a4-page) { font-size: 13pt; line-height: 1.6; overflow-wrap: anywhere; }
 .home-editor-embedded .home-editor-commands { position: relative; justify-content: flex-end; width: 100%; min-height: 52px; border-radius: 0; }
 .home-bottom-navigation {
   position: fixed; inset: auto 0 0; z-index: 40;
@@ -627,28 +627,28 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 /* Shared workspace sizing and printable page separators. */
 .home-editor, .home-editor > *, .writer-editor-content, .writer-editor-content > div { min-width: 0; max-width: 100%; }
-.home-editor .writer-page-node { overflow-wrap: anywhere; }
-.writer-page-node .tableWrapper { max-width: 100%; overflow-x: auto; }
-.writer-page-node table { table-layout: fixed; }
-.writer-page-node td, .writer-page-node th { overflow-wrap: anywhere; min-width: 0; }
-.writer-page-node .auto-page-gap { margin: 0 -48px; background: var(--paper); position: relative; pointer-events: none; }
-.writer-page-node .auto-page-gap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 18px; background: var(--editor-desk); border-block: 1px solid var(--paper-border); }
-.writer-page-node .page-break { margin-inline: -48px; background: var(--editor-desk); border: none; }
+.home-editor :is(.writer-page-node, .a4-page) { overflow-wrap: anywhere; }
+:is(.writer-page-node, .a4-page) .tableWrapper { max-width: 100%; overflow-x: auto; }
+:is(.writer-page-node, .a4-page) table { table-layout: fixed; }
+:is(.writer-page-node, .a4-page) td, :is(.writer-page-node, .a4-page) th { overflow-wrap: anywhere; min-width: 0; }
+:is(.writer-page-node, .a4-page) .auto-page-gap { margin: 0 -48px; background: var(--paper); position: relative; pointer-events: none; }
+:is(.writer-page-node, .a4-page) .auto-page-gap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 18px; background: var(--editor-desk); border-block: 1px solid var(--paper-border); }
+:is(.writer-page-node, .a4-page) .page-break { margin-inline: -48px; background: var(--editor-desk); border: none; }
 .home-writing-layout { padding-bottom: env(safe-area-inset-bottom, 0px); }
 @media (max-width: 640px) {
-  .home-editor .writer-page-node { min-height: calc((100vw - 16px) * 297 / 210); font-size: 13pt; line-height: 1.6; }
-  .writer-page-node .auto-page-gap, .writer-page-node .page-break { margin-inline: 0 !important; }
+  .home-editor :is(.writer-page-node, .a4-page) { min-height: calc((100vw - 16px) * 297 / 210); font-size: 13pt; line-height: 1.6; }
+  :is(.writer-page-node, .a4-page) .auto-page-gap, :is(.writer-page-node, .a4-page) .page-break { margin-inline: 0 !important; }
   .home-editor-commands { max-height: calc(100dvh - 108px); overflow-y: auto; }
 }
 @media print {
-  .writer-page-node .auto-page-gap { height: 0 !important; margin: 0 !important; break-before: page; }
-  .writer-page-node .auto-page-gap::after { display: none; }
+  :is(.writer-page-node, .a4-page) .auto-page-gap { height: 0 !important; margin: 0 !important; break-before: page; }
+  :is(.writer-page-node, .a4-page) .auto-page-gap::after { display: none; }
 }
 
 /* Modèle de papier Word/WPS : mise en page proportionnelle à une vraie feuille A4.
    Aucun texte n'est imposé ; seules les règles de présentation s'appliquent. */
 .writer-editor-content { container-type: inline-size; }
-.home-editor .writer-editor-content .writer-page-node {
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {
   --sheet-w: min(100cqw, 794px);
   --pad-x: calc(var(--sheet-w) * 0.119);
   --pad-y: calc(var(--sheet-w) * 0.1);
@@ -684,21 +684,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
     /* Bas Droit : trait horizontal puis vertical */
     calc(100% - var(--pad-x)) calc(100% - var(--pad-y)), calc(100% - var(--pad-x)) calc(100% - var(--pad-y)) !important;
 }
-.home-editor .writer-page-node p { margin: 0 0 0.65em; text-indent: 0; }
-.home-editor .writer-page-node p[style*="text-align: center"],
-.home-editor .writer-page-node p[style*="text-align: right"],
-.home-editor .writer-page-node li p, .home-editor .writer-page-node td p, .home-editor .writer-page-node th p,
-.home-editor .writer-page-node blockquote p { text-indent: 0; }
-.home-editor .writer-page-node li p, .home-editor .writer-page-node td p, .home-editor .writer-page-node th p { margin-bottom: 0.2em; }
-.home-editor .writer-page-node h1, .home-editor .writer-page-node h2, .home-editor .writer-page-node h3 {
+.home-editor :is(.writer-page-node, .a4-page) p { margin: 0 0 0.65em; text-indent: 0; }
+.home-editor :is(.writer-page-node, .a4-page) p[style*="text-align: center"],
+.home-editor :is(.writer-page-node, .a4-page) p[style*="text-align: right"],
+.home-editor :is(.writer-page-node, .a4-page) li p, .home-editor :is(.writer-page-node, .a4-page) td p, .home-editor :is(.writer-page-node, .a4-page) th p,
+.home-editor :is(.writer-page-node, .a4-page) blockquote p { text-indent: 0; }
+.home-editor :is(.writer-page-node, .a4-page) li p, .home-editor :is(.writer-page-node, .a4-page) td p, .home-editor :is(.writer-page-node, .a4-page) th p { margin-bottom: 0.2em; }
+.home-editor :is(.writer-page-node, .a4-page) h1, .home-editor :is(.writer-page-node, .a4-page) h2, .home-editor :is(.writer-page-node, .a4-page) h3 {
   text-align: left; text-indent: 0; line-height: 1.3; margin: 1.2em 0 0.8em; hyphens: manual;
 }
-.home-editor .writer-page-node h1 { font-size: 1.25em; } .home-editor .writer-page-node h2 { font-size: 1.1em; } .home-editor .writer-page-node h3 { font-size: 1em; }
-.home-editor .writer-page-node > :first-child { margin-top: 0; }
-.home-editor .writer-page-node .auto-page-gap,
-.home-editor .writer-page-node .page-break { margin-inline: 0 !important; width: 100% !important; box-sizing: border-box !important; }
-.home-editor .writer-page-node .auto-page-gap { --rest: 0px; background: transparent; }
-.home-editor .writer-page-node .auto-page-gap::after {
+.home-editor :is(.writer-page-node, .a4-page) h1 { font-size: 1.25em; } .home-editor :is(.writer-page-node, .a4-page) h2 { font-size: 1.1em; } .home-editor :is(.writer-page-node, .a4-page) h3 { font-size: 1em; }
+.home-editor :is(.writer-page-node, .a4-page) > :first-child { margin-top: 0; }
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap,
+.home-editor :is(.writer-page-node, .a4-page) .page-break { margin-inline: 0 !important; width: 100% !important; box-sizing: border-box !important; }
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap { --rest: 0px; background: transparent; }
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap::after {
   top: 0; bottom: 0; height: auto; border: none;
   /* Les portions de feuille dans le séparateur reprennent exactement la couleur papier choisie. */
   background-color: var(--writer-page-color, #ffffff) !important;
@@ -719,15 +719,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
     calc(100% - var(--pad-x) + var(--mark)) 100%, calc(100% - var(--pad-x)) 100%;
 }
 @media (max-width: 640px) {
-  .home-editor .writer-paper-desk { padding-inline: 0 !important; }
+  .home-editor :is(.writer-paper-desk, .a4-desk) { padding-inline: 0 !important; }
 }
 @media print {
-  .home-editor .writer-editor-content .writer-page-node { background-image: none !important; width: 100% !important; font-size: 12pt !important; padding: 0 !important; }
-  .home-editor .writer-page-node .auto-page-gap::after { display: none !important; }
+  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) { background-image: none !important; width: 100% !important; font-size: 12pt !important; padding: 0 !important; }
+  .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap::after { display: none !important; }
 }
 
 /* Coupure nette entre pages A4 : la page précédente se referme, la suivante s'ouvre avec ses coins */
-.home-editor .writer-editor-content .writer-page-node .auto-page-gap {
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap {
   display: block !important;
   position: relative !important;
   height: calc(var(--pad-y) * 2 + 16px) !important;
@@ -738,14 +738,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border: 0 !important;
   pointer-events: none;
 }
-.home-editor .writer-editor-content .writer-page-node .auto-page-gap::after {
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after {
   content: "" !important; display: block !important;
   position: absolute !important; left: -1px !important; right: -1px !important;
   top: var(--pad-y) !important; height: 16px !important; bottom: auto !important;
   background: var(--editor-desk, #e2e8f0) !important; background-image: none !important;
   box-shadow: inset 0 3px 4px -3px rgba(15,23,42,.25), inset 0 -3px 4px -3px rgba(15,23,42,.25);
 }
-.home-editor .writer-editor-content .writer-page-node .auto-page-gap::before {
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background-repeat: no-repeat;
   background-image:
@@ -761,31 +761,31 @@ img, video, canvas, iframe, table { max-width: 100%; }
     calc(var(--pad-x) - var(--mark)) 100%, var(--pad-x) 100%,
     calc(50% - var(--pad-x)) 100%, calc(100% - var(--pad-x)) 100%;
 }
-.home-editor .writer-page-node .auto-page-gap .page-gap-badge {
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap .page-gap-badge {
   position: absolute; left: 50%; top: var(--pad-y); transform: translate(-50%, -2px); z-index: 1;
   font-size: 9px; padding: 1px 8px; line-height: 16px;
 }
 @media print {
-  .home-editor .writer-editor-content .writer-page-node .auto-page-gap { height: 0 !important; margin: 0 !important; break-before: page; }
-  .home-editor .writer-editor-content .writer-page-node .auto-page-gap::before,
-  .home-editor .writer-editor-content .writer-page-node .auto-page-gap::after,
-  .home-editor .writer-page-node .auto-page-gap .page-gap-badge { display: none !important; }
+  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap { height: 0 !important; margin: 0 !important; break-before: page; }
+  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::before,
+  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after,
+  .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap .page-gap-badge { display: none !important; }
 }
 
 /* En mode Page, la hauteur reste celle du format papier sélectionné. La lecture mobile est refluée séparément. */
 
 /* Réglages réels de l'atelier : interligne, marges, curseur visible au-dessus du clavier */
-.home-editor .bersa-writer-workspace .writer-page-node { line-height: var(--writer-line, 1.6) !important; scroll-padding-bottom: 40vh; }
-.home-editor :is(.margin-Étroites, .margin-Larges) .writer-editor-content .writer-page-node { --pad-x: calc(min(100cqw, 794px) * 0.119 * var(--writer-margin-scale, 1)); padding-left: var(--pad-x) !important; padding-right: var(--pad-x) !important; }
-.home-editor .writer-page-node .page-break { display: block; height: 16px; break-after: page; }
-.home-editor .writer-paper-desk { scroll-padding-bottom: 45vh; overflow-anchor: auto; }
+.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) { line-height: var(--writer-line, 1.6) !important; scroll-padding-bottom: 40vh; }
+.home-editor :is(.margin-Étroites, .margin-Larges) .writer-editor-content :is(.writer-page-node, .a4-page) { --pad-x: calc(min(100cqw, 794px) * 0.119 * var(--writer-margin-scale, 1)); padding-left: var(--pad-x) !important; padding-right: var(--pad-x) !important; }
+.home-editor :is(.writer-page-node, .a4-page) .page-break { display: block; height: 16px; break-after: page; }
+.home-editor :is(.writer-paper-desk, .a4-desk) { scroll-padding-bottom: 45vh; overflow-anchor: auto; }
 
 /* Colonnes, bordure, en-tête/pied, commentaires et suivi des modifications */
-.bersa-writer-workspace.cols-2 .writer-page-node { column-count: 2; column-gap: 24px; }
-.bersa-writer-workspace.cols-3 .writer-page-node { column-count: 3; column-gap: 20px; }
-.bersa-writer-workspace.page-border .writer-page-node { outline: 2px solid var(--primary); outline-offset: -28px; }
-.bersa-writer-workspace.format-A5 .writer-page-node { max-width: 559px; margin-inline: auto; }
-.bersa-writer-workspace.format-Letter .writer-page-node { max-width: 816px; margin-inline: auto; }
+.bersa-writer-workspace.cols-2 :is(.writer-page-node, .a4-page) { column-count: 2; column-gap: 24px; }
+.bersa-writer-workspace.cols-3 :is(.writer-page-node, .a4-page) { column-count: 3; column-gap: 20px; }
+.bersa-writer-workspace.page-border :is(.writer-page-node, .a4-page) { outline: 2px solid var(--primary); outline-offset: -28px; }
+.bersa-writer-workspace.format-A5 :is(.writer-page-node, .a4-page) { max-width: 559px; margin-inline: auto; }
+.bersa-writer-workspace.format-Letter :is(.writer-page-node, .a4-page) { max-width: 816px; margin-inline: auto; }
 .bersa-page-header { font-family: Arial, sans-serif; font-size: 9pt; letter-spacing: .02em; text-transform: uppercase; color: #8aa58a; padding: 6px 76px 4px; gap: 6px; }
 .bersa-page-num { color: #555; padding-right: 6px; border-right: 1px solid #999; }
 @media (max-width: 640px) { .bersa-page-header { padding: 4px 20px; } }
@@ -793,9 +793,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .bersa-comment { background: color-mix(in oklab, var(--gold, #d4af37) 35%, transparent); border-bottom: 2px dotted var(--gold, #d4af37); cursor: help; }
 .bersa-track-ins { text-decoration: underline; text-decoration-color: #059669; color: #047857; }
 
-.bersa-writer-workspace.format-A3 .writer-page-node { max-width: 1123px; margin-inline: auto; }
-.bersa-writer-workspace.format-Legal .writer-page-node { max-width: 816px; margin-inline: auto; }
-.bersa-writer-workspace .writer-page-node { background-color: var(--writer-page-color, #ffffff); }
+.bersa-writer-workspace.format-A3 :is(.writer-page-node, .a4-page) { max-width: 1123px; margin-inline: auto; }
+.bersa-writer-workspace.format-Legal :is(.writer-page-node, .a4-page) { max-width: 816px; margin-inline: auto; }
+.bersa-writer-workspace :is(.writer-page-node, .a4-page) { background-color: var(--writer-page-color, #ffffff); }
 
 /* Touch ribbon: one copy of each command, ordered like the supplied references. */
 .writer-tool-panel { padding: 4px; display: flex; gap: 3px; overflow-x: auto; overflow-y: hidden; height: 48px; background: var(--editor-desk); overscroll-behavior-x: contain; }
@@ -848,17 +848,17 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-note-row input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; }
 .writer-note-row a { color: var(--paper-ink); }
 .writer-note-row button { width: 22px; height: 22px; }
-.home-editor .writer-editor-content .writer-page-node .auto-page-gap::after { top: calc(var(--gap-rest, 0px) + var(--pad-y)) !important; }
-.home-editor .writer-editor-content .writer-page-node .auto-page-gap::before { top: var(--gap-rest, 0px); }
-.home-editor .writer-page-node [data-keep-next="true"] { break-after: avoid-page; page-break-after: avoid; }
-.home-editor .writer-page-node p[data-drop-cap=true]::first-letter { float: left; font-size: 3em; line-height: 1; margin-right: 0.12em; }
-.home-editor .writer-page-node p[data-text-box=true] { border: 1px solid var(--paper-ink); padding: 8px; min-height: 45px; }
-.home-editor .writer-page-node p[data-border=true] { border: 1px solid var(--paper-ink); padding: 6px; }
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after { top: calc(var(--gap-rest, 0px) + var(--pad-y)) !important; }
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::before { top: var(--gap-rest, 0px); }
+.home-editor :is(.writer-page-node, .a4-page) [data-keep-next="true"] { break-after: avoid-page; page-break-after: avoid; }
+.home-editor :is(.writer-page-node, .a4-page) p[data-drop-cap=true]::first-letter { float: left; font-size: 3em; line-height: 1; margin-right: 0.12em; }
+.home-editor :is(.writer-page-node, .a4-page) p[data-text-box=true] { border: 1px solid var(--paper-ink); padding: 8px; min-height: 45px; }
+.home-editor :is(.writer-page-node, .a4-page) p[data-border=true] { border: 1px solid var(--paper-ink); padding: 6px; }
 @media print { .writer-note-row button { display: none; } }
 
-.home-editor .writer-editor-content .writer-page-node .writer-explicit-gap { position: relative; margin: 0 calc(var(--pad-x) * -1) !important; width: calc(100% + var(--pad-x) * 2) !important; border: 0; background: transparent; }
-.home-editor .writer-editor-content .writer-page-node .writer-explicit-gap::after { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--gap-rest, 0px) + var(--pad-y)); height: 16px; background: var(--editor-desk); }
-@media print { .home-editor .writer-editor-content .writer-page-node .writer-explicit-gap { height: 0 !important; break-before: page; } .writer-explicit-gap::after { display: none; } }
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap { position: relative; margin: 0 calc(var(--pad-x) * -1) !important; width: calc(100% + var(--pad-x) * 2) !important; border: 0; background: transparent; }
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap::after { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--gap-rest, 0px) + var(--pad-y)); height: 16px; background: var(--editor-desk); }
+@media print { .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap { height: 0 !important; break-before: page; } .writer-explicit-gap::after { display: none; } }
 
 /* Ruban tactile mobile : retour à la ligne et défilement vertical plutôt que commandes tronquées latéralement. */
 @media (max-width: 640px) {
@@ -944,11 +944,11 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-home-tools, .writer-insert-tools { gap: 2px !important; font-size: 11px; }
 .writer-home-tools button, .writer-home-tools label, .writer-home-tools span { font-size: 11px; }
 .writer-tool-line { gap: 1px !important; }
-.writer-page-node { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-.writer-page-node p { hyphens: none !important; word-break: normal; overflow-wrap: break-word; }
+:is(.writer-page-node, .a4-page) { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+:is(.writer-page-node, .a4-page) p { hyphens: none !important; word-break: normal; overflow-wrap: break-word; }
 
 /* Papier réel A4 rigide WPS : feuille blanche pure, sans traits d'angle parasites */
-.home-editor .writer-paper-desk { 
+.home-editor :is(.writer-paper-desk, .a4-desk) { 
   overflow-x: auto; 
   touch-action: pan-x pan-y !important; 
   padding-inline: 8px !important;
@@ -967,7 +967,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-width: calc(794px * var(--writer-zoom, 1)) !important;
   margin-inline: 0 !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   --sheet-w: calc(794px * var(--writer-zoom, 1));
   width: var(--sheet-w) !important;
   max-width: none !important;
@@ -986,14 +986,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
   font-size: calc(var(--sheet-w, 794px) * 0.02015) !important;
   line-height: var(--writer-line, 1.15) !important;
 }
-.home-editor .writer-editor-content .writer-page-node .auto-page-gap::before,
-.home-editor .writer-editor-content .writer-page-node .auto-page-gap::after {
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::before,
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after {
   background-image: none !important;
 }
-.home-editor .bersa-writer-workspace:is(.margin-Étroites, .margin-Larges) .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace:is(.margin-Étroites, .margin-Larges) .writer-editor-content :is(.writer-page-node, .a4-page) {
   --pad-x: calc(var(--sheet-w) * 0.119 * var(--writer-margin-scale, 1));
 }
-.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content .writer-page-node { 
+.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content :is(.writer-page-node, .a4-page) { 
   min-height: calc(var(--sheet-w) * 210 / 297) !important; 
   --sheet-w: calc(1123px * var(--writer-zoom, 1));
   --pad-x: calc(794px * var(--writer-zoom, 1) * 0.119);
@@ -1168,13 +1168,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
   width: 1123px !important;
   min-width: 1123px !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   --sheet-w: 794px;
   font-size: 13pt !important;
   letter-spacing: 0;
   word-spacing: normal;
 }
-.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content :is(.writer-page-node, .a4-page) {
   --sheet-w: 1123px;
   --pad-x: calc(794px * 0.119 * var(--writer-margin-scale, 1));
   --pad-y: calc(794px * 0.1);
@@ -1183,12 +1183,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   zoom: var(--writer-zoom, 1);
   max-width: none !important;
 }
-.home-editor .writer-page-node p { line-height: inherit; }
-.home-editor .writer-page-node p[style*="line-height"] { line-height: revert-layer; }
+.home-editor :is(.writer-page-node, .a4-page) p { line-height: inherit; }
+.home-editor :is(.writer-page-node, .a4-page) p[style*="line-height"] { line-height: revert-layer; }
 .writer-note-row { font-weight: normal; }
 .writer-internal-bottom { transition: none; }
 .writer-main-toolbar > div { max-width: 100%; }
-.home-editor .writer-paper-desk { overflow-anchor: none; scroll-behavior: auto; }
+.home-editor :is(.writer-paper-desk, .a4-desk) { overflow-anchor: none; scroll-behavior: auto; }
 .writer-margin-layer, .writer-page-margins, .writer-internal-notes { transition: none; overflow-anchor: none; }
 .writer-internal-header:not(:placeholder-shown) { border-bottom-color: var(--paper-border) !important; opacity: 1; }
 .writer-footer-row:has(textarea:not(:placeholder-shown)) { border-top-color: var(--paper-border) !important; opacity: 1; }
@@ -1249,7 +1249,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   p { line-height: 1.55; }
 }
 /* Le bureau Writer garde sa teinte propre ; seule la feuille reste blanche. */
-.writer-paper-desk,
+:is(.writer-paper-desk, .a4-desk),
 .bersa-writer-workspace {
   background-color: var(--editor-desk, #e6edf5) !important;
   background-image: none !important;
@@ -1259,14 +1259,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-color: transparent !important;
   box-shadow: none !important;
 }
-.writer-page-node::before { display: none !important; }
+:is(.writer-page-node, .a4-page)::before { display: none !important; }
 .writer-tool-group { border-right-color: transparent !important; }
 .generation-footer { border-top-color: transparent !important; box-shadow: 0 -1px 8px rgb(0 0 0 / 0.035); }
 .generation-sheet { box-shadow: none !important; border: 0 !important; }
 .generation-pages { gap: 8px !important; }
 
 /* Dimensions physiques du papier selon le format choisi dans BERSA Writer. */
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   --sheet-w: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1));
   --pad-x: calc(94px * var(--writer-zoom, 1) * var(--writer-margin-scale, 1));
   --pad-y: calc(94px * var(--writer-zoom, 1));
@@ -1295,7 +1295,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   max-width: none !important;
   zoom: var(--writer-zoom, 1) !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   --sheet-w: var(--writer-page-width, 794px);
   width: var(--sheet-w) !important;
   min-width: var(--sheet-w) !important;
@@ -1309,22 +1309,22 @@ img, video, canvas, iframe, table { max-width: 100%; }
   word-spacing: normal !important;
   overflow-wrap: break-word !important;
 }
-.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content :is(.writer-page-node, .a4-page) {
   min-height: var(--writer-page-height, 794px) !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node h1 {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) h1 {
   font-size: 20px !important;
   margin: 18px 0 10px !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node h2 {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) h2 {
   font-size: 18px !important;
   margin: 16px 0 8px !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node h3 {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) h3 {
   font-size: 16px !important;
   margin: 12px 0 6px !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node table {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) table {
   font-size: 14px !important;
 }
 .home-editor .bersa-writer-workspace .writer-margin-layer {
@@ -1386,7 +1386,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-width: 0 !important;
   max-width: 100% !important;
 }
-.home-editor .bersa-writer-workspace.view-lecture .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace.view-lecture .writer-editor-content :is(.writer-page-node, .a4-page) {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
@@ -1408,18 +1408,18 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace.view-lecture .writer-margin-layer {
   display: none !important;
 }
-.home-editor .bersa-writer-workspace.view-lecture .writer-page-node img,
-.home-editor .bersa-writer-workspace.view-lecture .writer-page-node table {
+.home-editor .bersa-writer-workspace.view-lecture :is(.writer-page-node, .a4-page) img,
+.home-editor .bersa-writer-workspace.view-lecture :is(.writer-page-node, .a4-page) table {
   max-width: 100% !important;
 }
-.home-editor .bersa-writer-workspace.view-lecture .writer-page-node {
+.home-editor .bersa-writer-workspace.view-lecture :is(.writer-page-node, .a4-page) {
   overflow-wrap: anywhere !important;
   word-break: normal !important;
 }
 
 
 /* Papier multipage BERSA Writer : chaque feuille garde son contour et ses repères. */
-.home-editor .bersa-writer-workspace.page-border .writer-editor-content .writer-page-node { outline: none !important; }
+.home-editor .bersa-writer-workspace.page-border .writer-editor-content :is(.writer-page-node, .a4-page) { outline: none !important; }
 .home-editor .bersa-writer-workspace .writer-page-margins {
   box-sizing: border-box;
   border: 1px solid rgba(148, 163, 184, .62);
@@ -1487,7 +1487,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* BERSA Writer — paper must remain a true white document surface, including dark app themes. */
-.home-editor .bersa-writer-workspace .writer-page-node {
+.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) {
   /* Peindre toute la surface éditable, pas seulement son fond calculé par le thème. */
   background: var(--writer-page-color, #ffffff) !important;
   background-color: var(--writer-page-color, #ffffff) !important;
@@ -1680,7 +1680,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-toolbar-left > button:first-child { margin-right: 2px; }
 .home-editor .writer-main-toolbar { border: 0; box-shadow: none; }
 .home-editor .writer-bottom-dock { z-index: 60; }
-.home-editor .writer-paper-desk { scroll-margin-top: 2px; }
+.home-editor :is(.writer-paper-desk, .a4-desk) { scroll-margin-top: 2px; }
 @media (max-width: 480px) {
   .home-editor .writer-toolbar-left { gap: 1px; }
   .home-editor .writer-toolbar-left > button:first-child { width: 36px; height: 40px; }
@@ -1705,15 +1705,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* Pagination Writer : les tableaux passent d'une page à l'autre entre les lignes, jamais au milieu d'une ligne. */
-.home-editor .writer-page-node table {
+.home-editor :is(.writer-page-node, .a4-page) table {
   break-inside: auto;
   page-break-inside: auto;
 }
-.home-editor .writer-page-node tr:not(.auto-table-page-gap) {
+.home-editor :is(.writer-page-node, .a4-page) tr:not(.auto-table-page-gap) {
   break-inside: avoid;
   page-break-inside: avoid;
 }
-.home-editor .writer-page-node tr.auto-table-page-gap {
+.home-editor :is(.writer-page-node, .a4-page) tr.auto-table-page-gap {
   display: table-row !important;
   height: auto !important;
   margin: 0 !important;
@@ -1721,14 +1721,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border: 0 !important;
   background: transparent !important;
 }
-.home-editor .writer-page-node tr.auto-table-page-gap > td {
+.home-editor :is(.writer-page-node, .a4-page) tr.auto-table-page-gap > td {
   background: var(--editor-desk) !important;
   border: 0 !important;
   padding: 0 !important;
 }
 @media print {
-  .home-editor .writer-page-node tr.auto-table-page-gap { display: none !important; }
-  .home-editor .writer-page-node tr:not(.auto-table-page-gap) {
+  .home-editor :is(.writer-page-node, .a4-page) tr.auto-table-page-gap { display: none !important; }
+  .home-editor :is(.writer-page-node, .a4-page) tr:not(.auto-table-page-gap) {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
@@ -1954,13 +1954,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* BERSA Writer — séparation pleine largeur entre deux feuilles.
    Les marges latérales du papier sont incluses dans le séparateur, sans toucher
    aux dimensions ni au contenu imprimé de chaque feuille. */
-.home-editor .writer-page-node {
+.home-editor :is(.writer-page-node, .a4-page) {
   /* La coupure doit traverser les marges réelles de la feuille, quel que soit le zoom. */
   --writer-page-bleed: var(--pad-x, 94px);
 }
-.home-editor .writer-page-node .auto-page-gap:not(.auto-table-page-gap),
-.home-editor .writer-page-node .page-break,
-.home-editor .writer-page-node .a4-page-break {
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap),
+.home-editor :is(.writer-page-node, .a4-page) .page-break,
+.home-editor :is(.writer-page-node, .a4-page) .a4-page-break {
   display: block !important;
   box-sizing: border-box !important;
   width: calc(100% + 2 * var(--writer-page-bleed)) !important;
@@ -1982,12 +1982,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   z-index: 1;
   user-select: none !important;
 }
-.home-editor .writer-page-node .auto-page-gap:not(.auto-table-page-gap)::before,
-.home-editor .writer-page-node .auto-page-gap:not(.auto-table-page-gap)::after,
-.home-editor .writer-page-node .page-break::before,
-.home-editor .writer-page-node .page-break::after,
-.home-editor .writer-page-node .a4-page-break::before,
-.home-editor .writer-page-node .a4-page-break::after {
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::before,
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::after,
+.home-editor :is(.writer-page-node, .a4-page) .page-break::before,
+.home-editor :is(.writer-page-node, .a4-page) .page-break::after,
+.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::before,
+.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::after {
   content: "";
   position: absolute;
   left: 0;
@@ -1996,16 +1996,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: rgba(100,116,139,.28);
   pointer-events: none;
 }
-.home-editor .writer-page-node .auto-page-gap:not(.auto-table-page-gap)::before,
-.home-editor .writer-page-node .page-break::before,
-.home-editor .writer-page-node .a4-page-break::before {
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::before,
+.home-editor :is(.writer-page-node, .a4-page) .page-break::before,
+.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::before {
   top: auto;
   bottom: 16px;
   background: rgba(100,116,139,.22);
 }
-.home-editor .writer-page-node .auto-page-gap:not(.auto-table-page-gap)::after,
-.home-editor .writer-page-node .page-break::after,
-.home-editor .writer-page-node .a4-page-break::after {
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::after,
+.home-editor :is(.writer-page-node, .a4-page) .page-break::after,
+.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::after {
   content: "";
   position: absolute;
   left: 0;
@@ -2016,9 +2016,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   pointer-events: none;
 }
 @media (max-width: 768px) {
-  .home-editor .writer-page-node .auto-page-gap:not(.auto-table-page-gap),
-  .home-editor .writer-page-node .page-break,
-  .home-editor .writer-page-node .a4-page-break {
+  .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap),
+  .home-editor :is(.writer-page-node, .a4-page) .page-break,
+  .home-editor :is(.writer-page-node, .a4-page) .a4-page-break {
     width: calc(100% + 2 * var(--writer-page-bleed)) !important;
     min-height: 0 !important;
     height: auto;
@@ -2027,9 +2027,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
 }
 @media print {
-  .home-editor .writer-page-node .auto-page-gap,
-  .home-editor .writer-page-node .page-break,
-  .home-editor .writer-page-node .a4-page-break {
+  .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap,
+  .home-editor :is(.writer-page-node, .a4-page) .page-break,
+  .home-editor :is(.writer-page-node, .a4-page) .a4-page-break {
     display: none !important;
   }
 }
@@ -2073,7 +2073,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* BERSA Writer — dimensions physiques fixes et sortie papier multi-formats. */
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   box-sizing: border-box !important;
   /* L'éditeur est un flux multi-pages : il doit grandir, chaque coupure crée une feuille suivante. */
   height: auto !important;
@@ -2082,18 +2082,18 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 /* Les formats et orientations sélectionnés deviennent des pages d'impression nommées. */
-.home-editor .bersa-writer-workspace.format-A4.orientation-Portrait .writer-page-node { page: bersa-a4-portrait; }
-.home-editor .bersa-writer-workspace.format-A4.orientation-Paysage .writer-page-node { page: bersa-a4-landscape; }
-.home-editor .bersa-writer-workspace.format-A5.orientation-Portrait .writer-page-node { page: bersa-a5-portrait; }
-.home-editor .bersa-writer-workspace.format-A5.orientation-Paysage .writer-page-node { page: bersa-a5-landscape; }
-.home-editor .bersa-writer-workspace.format-B5.orientation-Portrait .writer-page-node { page: bersa-b5-portrait; }
-.home-editor .bersa-writer-workspace.format-B5.orientation-Paysage .writer-page-node { page: bersa-b5-landscape; }
-.home-editor .bersa-writer-workspace.format-Letter.orientation-Portrait .writer-page-node { page: bersa-letter-portrait; }
-.home-editor .bersa-writer-workspace.format-Letter.orientation-Paysage .writer-page-node { page: bersa-letter-landscape; }
-.home-editor .bersa-writer-workspace.format-Legal.orientation-Portrait .writer-page-node { page: bersa-legal-portrait; }
-.home-editor .bersa-writer-workspace.format-Legal.orientation-Paysage .writer-page-node { page: bersa-legal-landscape; }
-.home-editor .bersa-writer-workspace.format-A3.orientation-Portrait .writer-page-node { page: bersa-a3-portrait; }
-.home-editor .bersa-writer-workspace.format-A3.orientation-Paysage .writer-page-node { page: bersa-a3-landscape; }
+.home-editor .bersa-writer-workspace.format-A4.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-a4-portrait; }
+.home-editor .bersa-writer-workspace.format-A4.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-a4-landscape; }
+.home-editor .bersa-writer-workspace.format-A5.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-a5-portrait; }
+.home-editor .bersa-writer-workspace.format-A5.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-a5-landscape; }
+.home-editor .bersa-writer-workspace.format-B5.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-b5-portrait; }
+.home-editor .bersa-writer-workspace.format-B5.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-b5-landscape; }
+.home-editor .bersa-writer-workspace.format-Letter.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-letter-portrait; }
+.home-editor .bersa-writer-workspace.format-Letter.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-letter-landscape; }
+.home-editor .bersa-writer-workspace.format-Legal.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-legal-portrait; }
+.home-editor .bersa-writer-workspace.format-Legal.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-legal-landscape; }
+.home-editor .bersa-writer-workspace.format-A3.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-a3-portrait; }
+.home-editor .bersa-writer-workspace.format-A3.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-a3-landscape; }
 
 @page bersa-a4-portrait { size: A4 portrait; margin: 0; }
 @page bersa-a4-landscape { size: A4 landscape; margin: 0; }
@@ -2124,7 +2124,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
     zoom: 1 !important;
     overflow: visible !important;
   }
-  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
     width: 100% !important;
     min-width: 0 !important;
     height: auto !important;
@@ -2161,7 +2161,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* BERSA Writer — hauteur dynamique des séparateurs de pages calculée par AutoPages. */
-.home-editor .writer-editor-content .writer-page-node .auto-page-gap:not(.auto-table-page-gap) {
+.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap) {
   height: var(--writer-gap-height, auto) !important;
 }
 
@@ -2169,7 +2169,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* BERSA Writer — correction des repères de marge visibles comme des bandes bleues.
    Les limites de page restent portées par le contour réel de chaque feuille ;
    les traits horizontaux décoratifs ne doivent pas traverser la zone imprimable. */
-.home-editor .bersa-writer-workspace .writer-page-node::before {
+.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page)::before {
   content: none !important;
   display: none !important;
 }
@@ -2198,42 +2198,42 @@ img, video, canvas, iframe, table { max-width: 100%; }
    Les paragraphes gardent au moins deux lignes en haut et en bas d'une page ;
    les titres restent avec le paragraphe suivant et les objets indivisibles
    (images, légendes et lignes de tableau) ne sont pas coupés en deux. */
-.home-editor .writer-page-node p {
+.home-editor :is(.writer-page-node, .a4-page) p {
   orphans: 2;
   widows: 2;
 }
-.home-editor .writer-page-node h1,
-.home-editor .writer-page-node h2,
-.home-editor .writer-page-node h3,
-.home-editor .writer-page-node h4,
-.home-editor .writer-page-node [data-keep-next="true"] {
+.home-editor :is(.writer-page-node, .a4-page) h1,
+.home-editor :is(.writer-page-node, .a4-page) h2,
+.home-editor :is(.writer-page-node, .a4-page) h3,
+.home-editor :is(.writer-page-node, .a4-page) h4,
+.home-editor :is(.writer-page-node, .a4-page) [data-keep-next="true"] {
   break-after: avoid-page;
   page-break-after: avoid;
 }
-.home-editor .writer-page-node [data-keep="true"],
-.home-editor .writer-page-node figure,
-.home-editor .writer-page-node img,
-.home-editor .writer-page-node table tr,
-.home-editor .writer-page-node .writer-image-block,
-.home-editor .writer-page-node .writer-caption {
+.home-editor :is(.writer-page-node, .a4-page) [data-keep="true"],
+.home-editor :is(.writer-page-node, .a4-page) figure,
+.home-editor :is(.writer-page-node, .a4-page) img,
+.home-editor :is(.writer-page-node, .a4-page) table tr,
+.home-editor :is(.writer-page-node, .a4-page) .writer-image-block,
+.home-editor :is(.writer-page-node, .a4-page) .writer-caption {
   break-inside: avoid;
   page-break-inside: avoid;
 }
-.home-editor .writer-page-node table thead {
+.home-editor :is(.writer-page-node, .a4-page) table thead {
   display: table-header-group;
 }
-.home-editor .writer-page-node table tfoot {
+.home-editor :is(.writer-page-node, .a4-page) table tfoot {
   display: table-footer-group;
 }
 @media print {
-  .home-editor .writer-page-node p {
+  .home-editor :is(.writer-page-node, .a4-page) p {
     orphans: 2;
     widows: 2;
   }
-  .home-editor .writer-page-node table tr,
-  .home-editor .writer-page-node figure,
-  .home-editor .writer-page-node img,
-  .home-editor .writer-page-node [data-keep="true"] {
+  .home-editor :is(.writer-page-node, .a4-page) table tr,
+  .home-editor :is(.writer-page-node, .a4-page) figure,
+  .home-editor :is(.writer-page-node, .a4-page) img,
+  .home-editor :is(.writer-page-node, .a4-page) [data-keep="true"] {
     break-inside: avoid-page;
     page-break-inside: avoid;
   }
@@ -2273,7 +2273,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   box-shadow: none !important;
   zoom: var(--writer-zoom, 1) !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   box-sizing: border-box !important;
   width: var(--writer-page-width, 794px) !important;
   min-width: var(--writer-page-width, 794px) !important;
@@ -2320,7 +2320,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* BERSA Writer — une coupure est un espace de pagination mesuré, jamais un bloc extensible.
    AutoPages calcule la hauteur exacte entre la position du curseur et la prochaine feuille.
    Le séparateur ne grandit pas avec le contenu et ne remplace pas la surface éditable. */
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
 .auto-page-gap:not(.auto-table-page-gap) {
   display: block !important;
   box-sizing: border-box !important;
@@ -2336,7 +2336,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border: 0 !important;
   pointer-events: none !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
 .auto-page-gap:not(.auto-table-page-gap)::after {
   content: "" !important;
   position: absolute !important;
@@ -2351,7 +2351,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   box-shadow: 0 2px 4px rgba(15,23,42,.10), 0 -2px 4px rgba(15,23,42,.08) !important;
 }
 @media print {
-  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
   .auto-page-gap:not(.auto-table-page-gap) {
     display: block !important;
     flex: none !important;
@@ -2395,7 +2395,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   outline: none !important;
   color: var(--paper-ink, #111827) !important;
 }
-.home-editor .bersa-writer-workspace .writer-page-node {
+.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) {
   position: relative !important;
   display: block !important;
   box-sizing: border-box !important;
@@ -2412,7 +2412,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   box-shadow: var(--shadow-paper, 0 2px 8px rgba(15, 23, 42, .14)) !important;
   overflow-wrap: break-word !important;
 }
-.home-editor .bersa-writer-workspace .writer-page-node-content {
+.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page)-content {
   display: block !important;
   box-sizing: border-box !important;
   width: 100% !important;
@@ -2421,18 +2421,18 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-height: 0 !important;
   color: inherit !important;
 }
-.home-editor .bersa-writer-workspace .writer-page-node-content > :first-child { margin-top: 0; }
-.home-editor .bersa-writer-workspace .writer-page-node-content > :last-child { margin-bottom: 0; }
+.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page)-content > :first-child { margin-top: 0; }
+.home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page)-content > :last-child { margin-bottom: 0; }
 @media print {
   .home-editor .bersa-writer-workspace .writer-editor-content { zoom: 1 !important; }
-  .home-editor .bersa-writer-workspace .writer-page-node {
+  .home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) {
     box-shadow: none !important;
     border: 0 !important;
     margin: 0 !important;
     break-after: page;
     page-break-after: always;
   }
-  .home-editor .bersa-writer-workspace .writer-page-node:last-child {
+  .home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page):last-child {
     break-after: auto;
     page-break-after: auto;
   }
