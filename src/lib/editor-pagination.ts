@@ -95,27 +95,34 @@ export const AutoPages = Extension.create({
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
             // Lire les marges sur la feuille elle-même, jamais sur le conteneur ProseMirror.
             // Toutes les coupures suivantes réutilisent ainsi le même gabarit physique.
-            const pageElement = dom.closest<HTMLElement>(".writer-page-node") ?? dom.querySelector<HTMLElement>(".writer-page-node");
-            const style = getComputedStyle(pageElement || dom);
-            topPadding = Number.isFinite(parseFloat(style.paddingTop)) ? Math.max(0, parseFloat(style.paddingTop)) : 40;
-            bottomPadding = Number.isFinite(parseFloat(style.paddingBottom)) ? Math.max(0, parseFloat(style.paddingBottom)) : topPadding;
-            const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
-            // La largeur physique de la feuille est la référence ; le conteneur ProseMirror
-            // peut être plus large sur mobile ou après un zoom. offsetWidth reste non zoomé.
-            const width = pageElement?.offsetWidth || dom.clientWidth || 794;
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
-            const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
+            const defaultWidth = dom.querySelector<HTMLElement>(".writer-page-node")?.offsetWidth || dom.clientWidth || 794;
+            const defaultHeight = pageGeometry(defaultWidth, !!paper?.classList.contains("orientation-Paysage"), format).height;
             noteReserve = Math.max(0, Number(dom.dataset["noteReserve"]) || 0);
-            const usable = usablePageContentHeight(pageHeight, topPadding, bottomPadding, noteReserve);
+            const lineHeightFallback = 20;
 
             const decos: Decoration[] = [];
-            let used = 0;
             let number = 1;
 
             let pageIndex = 0;
             view.state.doc.forEach((page, pagePos) => {
               if (page.type.name !== "writerPage") return;
+              const pageElement = dom.querySelectorAll<HTMLElement>(":scope > .writer-page-node")[pageIndex]
+                ?? view.nodeDOM(pagePos) as HTMLElement | null
+                ?? dom.querySelector<HTMLElement>(".writer-page-node");
+              const style = getComputedStyle(pageElement || dom);
+              topPadding = Number.isFinite(parseFloat(style.paddingTop)) ? Math.max(0, parseFloat(style.paddingTop)) : 40;
+              bottomPadding = Number.isFinite(parseFloat(style.paddingBottom)) ? Math.max(0, parseFloat(style.paddingBottom)) : topPadding;
+              const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || lineHeightFallback;
+              // Une feuille importée peut avoir ses propres dimensions (PDF ou section Word).
+              // Sinon, le format choisi dans la barre Writer reste la référence.
+              const width = pageElement?.offsetWidth || defaultWidth;
+              const explicitHeight = Number(pageElement?.dataset["pageHeight"])
+                || parseFloat(pageElement?.style.getPropertyValue("--writer-page-height") || "0");
+              const pageHeight = explicitHeight > 0 ? explicitHeight : defaultHeight;
+              const usable = usablePageContentHeight(pageHeight, topPadding, bottomPadding, noteReserve);
+              let used = 0;
               if (pageIndex > 0) {
                 // Chaque writerPage est déjà une feuille physique avec sa propre
                 // hauteur minimale et ses marges. Ajouter ici un auto-page-gap
