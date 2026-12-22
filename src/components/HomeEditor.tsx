@@ -85,7 +85,7 @@ const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, p
 const paragraphs = (text: string) => stripMarkdown(text).split(/\n/).map(line => ({ type: "paragraph", ...(line ? { content: [{ type: "text", text: line }] } : {}) }));
 
 function withWriterSourcePath(html: string, sourcePath: string) {
-  const withoutMarkers = html.replace(/<span\\b[^>]*data-bersa-source-path="[^"]+"[^>]*>\\s*<\\/span>/gi, "");
+  const withoutMarkers = html.replace(/<span\b[^>]*data-bersa-source-path="[^"]+"[^>]*>\s*<\/span>/gi, "");
   const { html: body, layout } = extractLayout(withoutMarkers);
   const parsed = new DOMParser().parseFromString(body, "text/html");
   parsed.body.querySelectorAll("[data-bersa-source-path]").forEach(node => node.remove());
