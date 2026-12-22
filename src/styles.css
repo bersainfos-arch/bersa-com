@@ -2711,3 +2711,54 @@ img, video, canvas, iframe, table { max-width: 100%; }
     padding-bottom: max(calc(25.4mm * var(--writer-margin-scale, 1)), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
   }
 }
+
+/* BERSA Writer — finition uniforme de toutes les feuilles.
+   Le séparateur reste dans l'espace entre deux pages : aucune règle ne traverse
+   la surface blanche du papier. Les blocs longs restent confinés à la zone utile. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  overflow: visible !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(img, video, iframe, canvas, svg) {
+  max-width: 100%;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(table, pre, .tableWrapper) {
+  max-width: 100%;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(pre, code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.home-editor :is(.writer-page-node, .a4-page) :is(.auto-page-gap, .page-break, .a4-page-break)::before {
+  display: none !important;
+  content: none !important;
+}
+.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::after,
+.home-editor :is(.writer-page-node, .a4-page) .page-break::after,
+.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::after {
+  height: 16px !important;
+  background: var(--editor-desk, #e2e8f0) !important;
+  box-shadow: none !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-page-node-content {
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+  .home-editor :is(.writer-page-node, .a4-page) :is(.auto-page-gap, .page-break, .a4-page-break)::after {
+    display: none !important;
+    content: none !important;
+  }
+}
