@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Editor as CoreEditor, Node as TiptapNode, type Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterPageNode } from "@/lib/writer-page-node";
+import { usablePageContentHeight } from "@/lib/editor-pagination";
 import { measureEditorPaginationFragments } from "@/lib/writer-dom-pagination";
 import { createEditorPaginationSnapshot } from "@/lib/writer-pagination-runtime";
 import { writerPageGeometry } from "@/lib/writer-viewport";
@@ -31,6 +32,20 @@ const fakeEditor = (root: HTMLElement) => ({
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("réserves physiques du papier Writer", () => {
+  it("additionne séparément les marges supérieure et inférieure", () => {
+    expect(usablePageContentHeight(1123, 120, 150, 40)).toBe(813);
+  });
+
+  it("réserve les notes avant de calculer la place du texte", () => {
+    expect(usablePageContentHeight(1123, 96, 96, 180)).toBe(751);
+  });
+
+  it("neutralise les mesures invalides sans produire de hauteur négative", () => {
+    expect(usablePageContentHeight(Number.NaN, -10, Number.POSITIVE_INFINITY, -5)).toBe(120);
+  });
 });
 
 describe("mesure DOM expérimentale de BERSA Writer", () => {
