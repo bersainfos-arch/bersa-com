@@ -272,7 +272,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   host.appendChild(exportStyle);
   const source = document.createElement("div"); source.innerHTML = html;
   document.body.appendChild(host);
-  const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
+  const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement; footnotes: { number: string; note: string }[] }[] = [];
   const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: opts.landscape ? "landscape" : "portrait" });
   pdf.setFontSize(9);
   const marginMm = opts.marginPx * wmm / width;
