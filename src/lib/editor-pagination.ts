@@ -98,13 +98,16 @@ export const AutoPages = Extension.create({
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
             const pageNode = dom.querySelector<HTMLElement>(".writer-page-node, .a4-page") ?? dom;
             const style = getComputedStyle(pageNode);
+            const rootStyle = getComputedStyle(dom);
             paddingTop = parseFloat(style.paddingTop) || 96;
             paddingBottom = parseFloat(style.paddingBottom) || paddingTop;
             const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
-            const width = pageNode.clientWidth || dom.clientWidth || 794;
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
-            const pageHeight = pageGeometry(width, !!paper?.classList.contains("orientation-Paysage"), format).height;
+            const landscape = !!paper?.classList.contains("orientation-Paysage");
+            const width = parseFloat(rootStyle.getPropertyValue("--writer-page-width")) || pageNode.clientWidth || dom.clientWidth || 794;
+            const pageHeight = parseFloat(rootStyle.getPropertyValue("--writer-page-height"))
+              || pageGeometry(width, landscape, format).height;
             const usable = Math.max(120, pageHeight - paddingTotal() - (Number(dom.dataset["noteReserve"]) || 0));
 
             const decos: Decoration[] = [];
