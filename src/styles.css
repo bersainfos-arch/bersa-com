@@ -2775,7 +2775,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   color: var(--writer-ink, #111827) !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(h1, h2, h3, h4, h5, h6) {
-  color: inherit !important;
+  color: inherit;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(th, td) {
   color: inherit;
