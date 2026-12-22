@@ -1295,7 +1295,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         <div
           ref={el => { deskRef.current = el; setDeskEl(el); }}
           style={{ 
-            ["--writer-line" as string]: settings.lineSpacing || "1.15", 
+            ["--writer-line" as string]: settings.lineSpacing || "1.15",\n            ["--writer-font-family" as string]: settings.fontFamily || "Aptos",\n            ["--writer-font-size" as string]: settings.fontSize || "11pt", 
             ["--writer-margin-scale" as string]: settings.margin === "Étroites" ? "0.5" : settings.margin === "Larges" ? "1.4" : "1", 
             ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-page-width" as string]: `${paperSize.width}px`,
