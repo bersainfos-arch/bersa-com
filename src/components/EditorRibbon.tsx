@@ -290,7 +290,7 @@ export function EditorRibbon({
   };
 
   const tableActive = editor.isActive("table");
-  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Mise en page", Layout], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
+  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Mise en page", Layout], ["Révision", CheckSquare], ["Afficher", Eye], ["Outils", Wrench], ["Fichier", FileText]];
   const moreMenus: Array<[string, any]> = [];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 11;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
@@ -344,6 +344,62 @@ export function EditorRibbon({
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
       <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""}`}>
     
+        {/* OUTILS — commandes courantes accessibles sans chercher dans les autres rubriques */}
+        {activeMenu === "Outils" && (
+          <div className="writer-tools-command-grid" role="group" aria-label="Commandes rapides et outils du document">
+            {btn(<Hash className="w-4 h-4" />, "Compter les mots et caractères", () => {
+              const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
+              const words = (text.match(/[\\p{L}\\p{N}'’-]+/gu) || []).length;
+              const paragraphs = text.split(/\\n+/).filter(Boolean).length;
+              toast.info(`${words} mots · ${text.length} caractères · ${paragraphs} paragraphes · ${pagesCount} page(s)`, { duration: 8000 });
+            })}
+            {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(value => !value), findOpen)}
+            {btn(<BookOpen className="w-4 h-4" />, speaking ? "Arrêter la lecture vocale" : "Lire le texte à voix haute", () => {
+              if (!("speechSynthesis" in window)) { toast.error("La lecture vocale n'est pas disponible sur cet appareil."); return; }
+              if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
+              const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
+              if (!text.trim()) { toast.info("Le papier est vide."); return; }
+              const utterance = new SpeechSynthesisUtterance(text.slice(0, 30000));
+              utterance.lang = settings.spellcheckLanguage || "fr-FR";
+              utterance.onend = () => setSpeaking(false);
+              utterance.onerror = () => setSpeaking(false);
+              window.speechSynthesis.speak(utterance);
+              setSpeaking(true);
+            }, speaking)}
+            {btn(<SpellCheck className="w-4 h-4" />, settings.spellcheck === false ? "Activer le correcteur" : "Désactiver le correcteur", () => {
+              const enabled = settings.spellcheck === false;
+              editor.view.dom.setAttribute("spellcheck", String(enabled));
+              editor.view.dom.setAttribute("lang", settings.spellcheckLanguage || "fr-FR");
+              setSettings(current => ({ ...current, spellcheck: enabled }));
+              toast.success(enabled ? "Correction orthographique activée." : "Correction orthographique désactivée.");
+            }, settings.spellcheck !== false)}
+            <label className="writer-tool-row flex items-center gap-2 px-2 text-xs"><Languages className="h-4 w-4" /><span>Langue du correcteur</span><select aria-label="Langue du correcteur dans Outils" className="ml-auto h-8 max-w-[132px] rounded border border-input bg-background px-1" value={settings.spellcheckLanguage || "fr-FR"} onChange={event => {
+              const language = event.target.value;
+              editor.view.dom.setAttribute("lang", language);
+              setSettings(current => ({ ...current, spellcheckLanguage: language }));
+              toast.success(`Langue définie : ${language}`);
+            }}><option value="fr-FR">Français</option><option value="en-US">English</option><option value="sw">Kiswahili</option><option value="ln">Lingála</option><option value="pt-PT">Português</option><option value="es-ES">Español</option></select></label>
+            {btn(<MessageSquare className="w-4 h-4" />, settings.showComments === false ? "Afficher les commentaires" : "Masquer les commentaires", () => setSettings(current => ({ ...current, showComments: current.showComments === false })), settings.showComments !== false)}
+            {btn(<GitCompareArrows className="w-4 h-4" />, tracking ? "Arrêter le suivi des modifications" : "Suivre les modifications", () => {
+              setTracking(editor, !tracking);
+              force(value => value + 1);
+              toast.success(tracking ? "Suivi des modifications désactivé." : "Suivi des modifications activé.");
+            }, tracking)}
+            {btn(<CheckSquare className="w-4 h-4" />, "Accepter toutes les modifications", () => {
+              const count = acceptAll(editor);
+              force(value => value + 1);
+              toast.success(`${count} modification(s) acceptée(s).`);
+            })}
+            {btn(<Trash2 className="w-4 h-4" />, "Refuser toutes les modifications", () => {
+              const count = rejectAll(editor);
+              force(value => value + 1);
+              toast.success(`${count} modification(s) refusée(s).`);
+            })}
+            {fitPaper && btn(<Layout className="w-4 h-4" />, "Ajuster le papier à l'écran", fitPaper)}
+            {btn(<Maximize2 className="w-4 h-4" />, isFull ? "Quitter le plein écran" : "Plein écran", toggleFull, isFull)}
+          </div>
+        )}
+
         {/* 1. FICHIER */}
         {activeMenu === "Fichier" && (
           <div className="flex items-center gap-1.5">
@@ -385,7 +441,7 @@ export function EditorRibbon({
           {group("Surlignage", <div className="writer-tool-line">{iconOnly(<Eraser />, () => editor.chain().focus().unsetHighlight().run(), false, "Sans surlignage")}<label className="writer-color-control"><Highlighter /><input type="color" aria-label="Surlignage" onChange={e => editor.chain().focus().setHighlight({ color: e.target.value }).run()} /></label></div>)}
           {group("Paragraphes", <>
             <div className="writer-tool-line">{[["left", AlignLeft, "Aligner à gauche"], ["center", AlignCenter, "Centrer"], ["right", AlignRight, "Aligner à droite"], ["justify", AlignJustify, "Justifier"]].map(([align, Icon, label]) => { const I = Icon as typeof AlignLeft; return <Button key={String(align)} size="icon" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} title={String(label)} onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().setTextAlign(String(align)).run(); ok ? toast.success(String(label) + ".") : toast.info("Sélectionnez un paragraphe."); }}><I /></Button>; })}{!editor.isActive("listItem") && <>{iconOnly(<Indent />, () => { const ok = changeIndent(editor, 1); ok ? toast.success("Retrait gauche augmenté.") : toast.info("Placez le curseur dans un paragraphe."); }, false, "Augmenter le retrait gauche")}{iconOnly(<Outdent />, () => { const ok = changeIndent(editor, -1); ok ? toast.success("Retrait gauche diminué.") : toast.info("Placez le curseur dans un paragraphe."); }, false, "Diminuer le retrait gauche")}</>}</div>
-            <label className="writer-select-row"><ArrowDownUp /><span>Interligne</span><select aria-label="Interligne" value={editor.getAttributes("paragraph")["paragraphLine"] || settings.lineSpacing || "1.5"} onChange={e => { setSettings(s => ({ ...s, lineSpacing: e.target.value })); const ok = setParagraphLayout(editor, { paragraphLine: e.target.value }); ok ? toast.success("Interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["1", "1.15", "1.5", "1.6", "2", "2.5", "3"].map(v => <option key={v} value={String(Number(v))}>{v}</option>)}{String(editor.getAttributes("paragraph")["paragraphLine"] || "").endsWith("pt") && <option value={String(editor.getAttributes("paragraph")["paragraphLine"])}>Personnalisé · {String(editor.getAttributes("paragraph")["paragraphLine"])}</option>}</select></label>
+            <label className="writer-select-row"><ArrowDownUp /><span>Interligne</span><select aria-label="Interligne" value={editor.getAttributes("paragraph")["paragraphLine"] || settings.lineSpacing || "1.15"} onChange={e => { setSettings(s => ({ ...s, lineSpacing: e.target.value })); const ok = setParagraphLayout(editor, { paragraphLine: e.target.value }); ok ? toast.success("Interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["1", "1.15", "1.5", "1.6", "2", "2.5", "3"].map(v => <option key={v} value={String(Number(v))}>{v}</option>)}{String(editor.getAttributes("paragraph")["paragraphLine"] || "").endsWith("pt") && <option value={String(editor.getAttributes("paragraph")["paragraphLine"])}>Personnalisé · {String(editor.getAttributes("paragraph")["paragraphLine"])}</option>}</select></label>
             <label className="writer-select-row"><ArrowDownUp /><span>Après</span><select aria-label="Espacement après le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphSpacing"] ?? "8pt")} onChange={e => { const ok = setParagraphLayout(editor, { paragraphSpacing: e.target.value }); ok ? toast.success("Espacement après appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
             <label className="writer-select-row"><ArrowDownUp /><span>Avant</span><select aria-label="Espacement avant le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphBefore"] ?? "0pt")} onChange={e => { const ok = setParagraphLayout(editor, { paragraphBefore: e.target.value }); ok ? toast.success("Espacement avant appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
             <label className="writer-select-row"><Indent /><span>Retrait gauche</span><select aria-label="Retrait gauche" value={String(Number(editor.getAttributes("paragraph")["indent"] || 0) * 1.25)} onChange={e => { const ok = setParagraphLayout(editor, { indent: Number(e.target.value) / 1.25 }); ok ? toast.success("Retrait gauche appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{[0,1.25,2.5,3.75,5,6.25,7.5,8.75,10].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
