@@ -162,7 +162,7 @@ function cssLengthToTwips(value: string | undefined) {
   const match = value.trim().match(/^([0-9.]+)\s*(pt|px|in|cm|mm)?$/i);
   if (!match) return null;
   const amount = Number(match[1]);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (!Number.isFinite(amount) || amount < 0) return null;
   const unit = (match[2] || "pt").toLowerCase();
   return Math.round(amount * (unit === "in" ? 1440 : unit === "cm" ? 1440 / 2.54 : unit === "mm" ? 1440 / 25.4 : unit === "px" ? 15 : 20));
 }
