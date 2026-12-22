@@ -838,14 +838,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-margin-layer { position: absolute; pointer-events: none; }
 .writer-page-margins { position: absolute; width: 100%; pointer-events: none; }
 .writer-internal-header { position: absolute; top: 2.5%; left: 12%; width: 76%; height: 5%; pointer-events: auto; background: transparent; border: 0; color: var(--paper-ink); font: 11px Arial, sans-serif; outline: none; }
-.writer-internal-header:focus, .writer-footer-row input:focus { border-bottom: 1px dashed var(--border); }
+.writer-internal-header:focus, .writer-footer-row textarea:focus { border-bottom: 1px dashed var(--border); }
 .writer-internal-bottom { position: absolute; bottom: 2.5%; left: 12%; right: 12%; color: var(--paper-ink); font-family: 'Times New Roman', serif; }
 .writer-footer-row { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 11px; }
-.writer-footer-row input { min-width: 0; width: 100%; background: transparent; border: 0; text-align: center; outline: none; pointer-events: auto; }
+.writer-footer-row textarea { display: block; min-width: 0; width: 100%; min-height: 24px; margin: 0; padding: 2px 0; box-sizing: border-box; background: transparent; border: 0; color: inherit; font: inherit; line-height: 1.25; text-align: center; outline: none; resize: none; overflow: hidden; pointer-events: auto; }
 .writer-internal-notes { background: var(--paper); pointer-events: auto; padding-bottom: 5px; }
 .writer-internal-notes hr { width: 30%; margin: 0 0 5px; border-top: 1px solid var(--paper-ink); }
 .writer-note-row { display: flex; gap: 5px; align-items: baseline; font-size: 11px; }
-.writer-note-row input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; }
+.writer-note-row textarea { flex: 1; min-width: 0; margin: 0; padding: 0; box-sizing: border-box; background: transparent; border: 0; color: inherit; font: inherit; line-height: 1.25; outline: none; resize: none; overflow: hidden; }
 .writer-note-row a { color: var(--paper-ink); }
 .writer-note-row button { width: 22px; height: 22px; }
 .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after { top: calc(var(--gap-rest, 0px) + var(--pad-y)) !important; }
