@@ -20,12 +20,8 @@ export default defineConfig({
   nitro: {
     cloudflare: {
       deployConfig: true,
-      // Le Worker de production existe déjà sous ce nom. Le définir ici
-      // garantit que la configuration Wrangler générée par Nitro conserve
-      // le même identifiant, au lieu de dépendre du nom du projet/repo.
-      wrangler: {
-        name: "bersa",
-      },
+      // Le nom du Worker est normalisé dans la configuration Nitro générée
+      // par le preflight post-build, car l'adaptateur ne type pas d'option wrangler.
     },
   },
   tanstackStart: {
