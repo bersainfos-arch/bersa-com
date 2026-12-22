@@ -2952,3 +2952,22 @@ img, video, canvas, iframe, table { max-width: 100%; }
     content: none !important;
   }
 }
+
+/* Correctif définitif des coins de séparation :
+   le widget de pagination est lui-même l'espace du bureau. Le pseudo-élément
+   central seul laissait le fond blanc du widget visible dans les deux coins. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap) {
+  box-sizing: border-box !important;
+  background: var(--editor-desk, #e6edf5) !important;
+  background-color: var(--editor-desk, #e6edf5) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap)::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(.auto-page-gap:not(.auto-table-page-gap), .writer-explicit-gap)::after {
+  content: none !important;
+  display: none !important;
+}
