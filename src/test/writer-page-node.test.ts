@@ -50,6 +50,9 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     const pages = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(".writer-page-node"));
     expect(pages).toHaveLength(2);
     expect(pages.every(page => page.querySelector(":scope > .writer-page-node-content"))).toBe(true);
+    // Le fond papier est posé dès la création de chaque NodeView, sans attendre CSS/ResizeObserver.
+    expect(pages.every(page => page.style.backgroundColor === "rgb(255, 255, 255)")).toBe(true);
+    expect(pages.every(page => page.querySelector<HTMLElement>(":scope > .writer-page-node-content")?.style.backgroundColor === "rgb(255, 255, 255)")).toBe(true);
     expect(pages.map(page => page.querySelector(".writer-page-node-content")?.textContent)).toEqual([
       "Première feuille",
       "Deuxième feuille",
