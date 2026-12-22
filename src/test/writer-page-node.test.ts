@@ -201,16 +201,18 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     editor = new Editor({
       element,
       extensions: writerExtensions,
-      content: '<section data-writer-page="" data-page-id="page-x"><p>Texte conservé</p></section>',
+      content: '<section data-writer-page="" data-page-id="page-x" data-page-width="816" data-page-height="1056"><p>Texte conservé</p></section>',
     });
 
     const html = editor.getHTML();
     expect(html).toContain('data-writer-page=""');
     expect(html).toContain('data-page-id="page-x"');
+    expect(html).toContain('data-page-width="816"');
+    expect(html).toContain('data-page-height="1056"');
     expect(html).toContain("<p>Texte conservé</p>");
     expect(editor.getJSON().content?.[0]).toMatchObject({
       type: "writerPage",
-      attrs: { pageId: "page-x" },
+      attrs: { pageId: "page-x", pageWidth: 816, pageHeight: 1056 },
     });
   });
   it("gère la suppression d'une sélection couvrant plusieurs feuilles sans invalider le document", () => {
