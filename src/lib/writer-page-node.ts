@@ -1,24 +1,10 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 
-/**
- * Feuille structurelle native de BERSA Writer.
- * Chaque document est composé d’une ou plusieurs feuilles, et les blocs
- * éditables restent dans le même arbre ProseMirror pour préserver les sélections,
- * l’historique, les marques et les transactions inter-pages.
- */
 export const WriterPageNode = Node.create({
   name: "writerPage",
-  // Groupe dédié : les pages sont admises à la racine du document Writer,
-  // mais ne sont pas elles-mêmes des blocs insérables dans une autre page.
   group: "writerPage",
-  // Tous les blocs du document sont autorisés (paragraphes, titres, listes,
-  // citations, code, tableaux/images lorsque leurs extensions sont présentes).
-  // block* conserve aussi la possibilité d’une feuille vide après suppression.
   content: "block*",
   defining: true,
-  // Les frontières de page restent traversables par les commandes de sélection
-  // et de suppression : ProseMirror peut alors normaliser une suppression
-  // inter-pages sans laisser un paragraphe orphelin hors d’une feuille.
   isolating: false,
 
   addAttributes() {
@@ -26,9 +12,17 @@ export const WriterPageNode = Node.create({
       pageId: {
         default: null,
         parseHTML: element => element.getAttribute("data-page-id"),
-        renderHTML: attributes => attributes["pageId"]
-          ? { "data-page-id": attributes["pageId"] }
-          : {},
+        renderHTML: attributes => attributes["pageId"] ? { "data-page-id": attributes["pageId"] } : {},
+      },
+      pageWidth: {
+        default: null,
+        parseHTML: element => Number(element.getAttribute("data-page-width")) || null,
+        renderHTML: attributes => Number(attributes["pageWidth"]) > 0 ? { "data-page-width": String(Math.round(Number(attributes["pageWidth"]))) } : {},
+      },
+      pageHeight: {
+        default: null,
+        parseHTML: element => Number(element.getAttribute("data-page-height")) || null,
+        renderHTML: attributes => Number(attributes["pageHeight"]) > 0 ? { "data-page-height": String(Math.round(Number(attributes["pageHeight"]))) } : {},
       },
     };
   },
@@ -42,19 +36,25 @@ export const WriterPageNode = Node.create({
   },
 
   addNodeView() {
-    return () => {
+    return ({ node }) => {
       const dom = document.createElement("section");
       dom.className = "writer-page-node";
       dom.setAttribute("data-writer-page", "");
-      // Appliquer le papier au moment même où ProseMirror crée chaque page.
-      // Ainsi, aucune page importée ou ajoutée ne révèle le bureau pendant
-      // l'attente d'une mesure, d'un observer ou d'une mise à jour React.
-      dom.style.backgroundColor = "#ffffff";
+      if (node.attrs["pageId"]) dom.setAttribute("data-page-id", String(node.attrs["pageId"]));
+      const pageWidth = Number(node.attrs["pageWidth"]);
+      const pageHeight = Number(node.attrs["pageHeight"]);
+      if (Number.isFinite(pageWidth) && pageWidth > 0) {
+        dom.setAttribute("data-page-width", String(pageWidth));
+        dom.style.setProperty("--writer-page-width", `${pageWidth}px`);
+      }
+      if (Number.isFinite(pageHeight) && pageHeight > 0) {
+        dom.setAttribute("data-page-height", String(pageHeight));
+        dom.style.setProperty("--writer-page-height", `${pageHeight}px`);
+      }
+      dom.style.backgroundColor = "var(--writer-page-color, #ffffff)";
       dom.style.backgroundImage = "none";
       const contentDOM = document.createElement("div");
       contentDOM.className = "writer-page-node-content";
-      // Le contenu ne peint jamais une seconde feuille : le fond blanc appartient
-      // exclusivement au conteneur physique writer-page-node.
       contentDOM.style.backgroundColor = "transparent";
       contentDOM.style.backgroundImage = "none";
       dom.append(contentDOM);
