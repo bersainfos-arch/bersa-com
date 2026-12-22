@@ -347,7 +347,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const format = ["A4", "A5", "B5", "Letter", "A3", "Legal"].includes(settings.format) ? settings.format : "A4";
     const orientation = settings.orientation === "Paysage" ? "landscape" : "portrait";
     const marginCm = (writerMarginPixels(settings.margin) / 37.8).toFixed(3);
-    style.textContent = `@page { size: ${format} ${orientation}; margin: ${marginCm}cm; }`;
+    style.textContent = `@page { size: ${format} ${orientation}; margin: 0; }`;
     document.head.appendChild(style);
     return () => style.remove();
   }, [settings.format, settings.orientation, settings.margin]);
@@ -1409,6 +1409,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-font-size" as string]: settings.fontSize || "11pt",
             ["--writer-margin-scale" as string]: String(writerMarginScale(settings.margin)), 
             ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
+            ["--writer-print-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-page-width" as string]: `${paperSize.width}px`,
             ["--writer-page-height" as string]: `${paperSize.height}px`,
             ["--writer-page-padding-top" as string]: `${pageReserves.top}px`,
