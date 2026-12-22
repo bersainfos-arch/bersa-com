@@ -51,7 +51,7 @@ export const WriterPageNode = Node.create({
         dom.setAttribute("data-page-height", String(pageHeight));
         dom.style.setProperty("--writer-page-height", `${pageHeight}px`);
       }
-      dom.style.backgroundColor = "var(--writer-page-color, #ffffff)";
+      dom.style.backgroundColor = "#ffffff";
       dom.style.backgroundImage = "none";
       const contentDOM = document.createElement("div");
       contentDOM.className = "writer-page-node-content";
