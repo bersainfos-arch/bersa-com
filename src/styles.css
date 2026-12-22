@@ -2902,15 +2902,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* Séparation des feuilles : 10 px, avec extension exacte jusqu'aux bords du papier.
    Le pas de pagination, les marges et la superposition des en-têtes utilisent la même valeur. */
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  --writer-page-edge: 1px;
   margin-bottom: 10px !important;
+}
+.home-editor .bersa-writer-workspace.page-border .writer-editor-content :is(.writer-page-node, .a4-page) {
+  --writer-page-edge: 2px;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap),
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap {
   display: block !important;
   position: relative !important;
   box-sizing: border-box !important;
-  margin-inline: calc(-1 * var(--pad-x, 94px)) !important;
-  width: calc(100% + 2 * var(--pad-x, 94px)) !important;
+  /* Le widget part du bord externe du papier, bordure comprise :
+     sans ce pixel de débord, le trait du papier restait visible aux deux coins. */
+  margin-inline: calc(-1 * var(--pad-x, 94px) - var(--writer-page-edge, 1px)) !important;
+  width: calc(100% + 2 * var(--pad-x, 94px) + 2 * var(--writer-page-edge, 1px)) !important;
   max-width: none !important;
   padding: 0 !important;
   background: transparent !important;
