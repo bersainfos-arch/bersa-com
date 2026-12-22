@@ -17,7 +17,7 @@ const WriterDocument = Node.create({
 });
 const writerExtensions = [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode];
 
-describe("prototype isolé des feuilles Writer", () => {
+describe("feuilles structurelles intégrées de BERSA Writer", () => {
   let editor: Editor | null = null;
 
   afterEach(() => {
