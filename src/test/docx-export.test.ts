@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
-import { buildDocxBytes, crc32 } from "@/lib/docx-export";
+import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
