@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, splitListByItems } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, splitListByItems, paginateFootnoteLines } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
@@ -138,5 +138,20 @@ describe("pagination des listes PDF", () => {
     list.innerHTML = "<li>Trois</li><li>Deux</li><li>Un</li>";
     const chunks = splitListByItems(list, [40, 40, 40], 75);
     expect(chunks.map(chunk => chunk.start)).toEqual([3, 2, 1]);
+  });
+});
+
+
+describe("pagination des notes de bas de page PDF", () => {
+  it("répartit une note très longue sur plusieurs pages sans perdre ni réordonner les lignes", () => {
+    const lines = Array.from({ length: 17 }, (_, index) => `Ligne de note ${index + 1}`);
+    const pages = paginateFootnoteLines(lines, 4, 6);
+    expect(pages.map(page => page.length)).toEqual([4, 6, 6, 1]);
+    expect(pages.flat()).toEqual(lines);
+  });
+
+  it("gère les notes absentes et sécurise les capacités nulles ou négatives", () => {
+    expect(paginateFootnoteLines([], 4, 6)).toEqual([]);
+    expect(paginateFootnoteLines(["A", "B", "C"], 0, -2)).toEqual([["A"], ["B"], ["C"]]);
   });
 });
