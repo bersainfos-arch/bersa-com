@@ -64,13 +64,15 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence")
   return true;
 }
 
+export const WRITER_PAGE_GAP = 6;
+
 export function pageGeometry(width: number, landscape = false, format: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal" = "A4") {
   const dimensions: Record<string, [number, number]> = {
     A4: [210, 297], A5: [148, 210], B5: [176, 250], Letter: [215.9, 279.4], A3: [297, 420], Legal: [215.9, 355.6],
   };
   const [paperWidth, paperHeight] = dimensions[format] ?? dimensions["A4"]!;
   const height = width * (landscape ? paperWidth / paperHeight : paperHeight / paperWidth);
-  return { height, stride: height + 6 };
+  return { height, stride: height + WRITER_PAGE_GAP };
 }
 /** Page layout (header/footer/numbering) saved alongside document HTML as a trailing comment. */
 export type SavedLayout = { version?: 2 | undefined; headerText?: string; footerText?: string; pageNumbers?: boolean; differentFirstPage?: boolean; margin?: string; orientation?: string; format?: string; columns?: number | undefined; pageBorder?: boolean | undefined; pageColor?: string | undefined; lineSpacing?: string | undefined; watermark?: string | undefined; lineNumbers?: boolean | undefined; ruler?: boolean | undefined; viewMode?: string | undefined; nightMode?: boolean | undefined; eyeCare?: boolean | undefined; spellcheck?: boolean | undefined; spellcheckLanguage?: string | undefined; showComments?: boolean | undefined; showRevisions?: boolean | undefined; showMarks?: boolean | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; pageNumberAlign?: PageNumberAlign | undefined; pageNumberFormat?: PageNumberFormat | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined };
