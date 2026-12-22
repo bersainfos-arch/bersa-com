@@ -2765,10 +2765,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 /* BERSA Writer — gabarit papier commun à toutes les feuilles. */
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-  --sheet-width: min(100%, 794px); box-sizing: border-box !important; display: block !important;
+  --sheet-width: min(100%, 794px);
+  --writer-page-margin: calc(var(--sheet-width) * 0.121 * var(--writer-margin-scale, 1));
+  box-sizing: border-box !important; display: block !important;
   position: relative !important; width: var(--sheet-width) !important; max-width: 100% !important; min-width: 0 !important;
   min-height: calc(var(--sheet-width) * 297 / 210) !important; margin: 0 auto !important;
-  padding: var(--writer-page-margin, 96px) !important; background: var(--writer-page-color, #fff) !important;
+  padding: var(--writer-page-margin) !important;
+  padding-top: max(var(--writer-page-margin), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
+  padding-bottom: max(var(--writer-page-margin), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
+  background: var(--writer-page-color, #fff) !important;
   background-image: none !important; color: var(--paper-ink, #111827) !important;
   border: 1px solid var(--paper-border, #d8dee8) !important; border-radius: 0 !important;
   box-shadow: 0 2px 8px rgb(15 23 42 / 8%) !important; outline: 0 !important; overflow: visible !important;
