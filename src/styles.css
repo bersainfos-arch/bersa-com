@@ -2129,7 +2129,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
     min-width: 0 !important;
     height: auto !important;
     min-height: 0 !important;
-    padding: calc(25mm * var(--writer-margin-scale, 1)) !important;
+    padding: var(--writer-page-padding-top, calc(25mm * var(--writer-margin-scale, 1))) calc(25mm * var(--writer-margin-scale, 1)) var(--writer-page-padding-bottom, calc(25mm * var(--writer-margin-scale, 1))) calc(25mm * var(--writer-margin-scale, 1)) !important;
     margin: 0 !important;
     border: 0 !important;
     box-shadow: none !important;
