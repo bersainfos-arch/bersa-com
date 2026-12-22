@@ -16,6 +16,7 @@ interface RequestPayload {
   text?: string;
   attachments?: Attachment[];
   phase?: string;
+  surface?: "writer";
   generationId?: string;
   messages?: Array<{ role: "user" | "assistant"; content: string }>;
 }
@@ -222,16 +223,26 @@ export async function handleWriterStream(request: Request): Promise<Response> {
     }
 
     const isPlanPhase = data.phase === "plan";
+    const isWriterSurface = data.surface === "writer";
     const action = data.action ?? "generate";
-    const isAcademicAction = action === "generate" || action === "write" || action === "academic";
-    const referenceSources = action === "references" ? await researchSources(data.text, request.signal) : [];
+    const isAcademicAction = !isWriterSurface || action === "generate" || action === "write" || action === "academic";
+    const referenceSources = isWriterSurface && action === "references" ? await researchSources(data.text, request.signal) : [];
+    const legacyPromptDirectives = `DIRECTIVES GÉNÉRALES :
+- Style académique soutenu, rigoureux, sans emphase publicitaire.
+- Ne jamais insérer « Berceau du Savoir » ni de mention de plateforme dans le corps du texte.
+- Répondre directement sans formule introductive d'assistant.
+- N'attribue une idée à un auteur et ne produis une citation bibliographique que si l'auteur et la source figurent dans les documents fournis ou les notices documentaires effectivement reçues.
+- N'invente jamais de nom d'auteur, titre, date, page, DOI, URL, décision, loi ou numéro de publication.
+- Si aucune source vérifiable n'est disponible pour une affirmation, formule-la comme une analyse générale sans fausse attribution ; ne fabrique pas une citation pour donner une apparence scientifique.
+- Les listes bibliographiques complètes se placent exclusivement dans la rubrique bibliographique finale et ne reprennent que les sources réellement citées ou fournies.`;
     const promptDirectives = isPlanPhase
       ? `DIRECTIVES POUR LE PLAN :
 - Exploite en priorité les notices Crossref déjà récupérées pendant l'étape de recherche.
 - Propose un plan académique équilibré, structuré et rigoureux en conformité avec les mémoires publiés.
 - Détaille chaque partie avec ses chapitres, sections et sous-points utiles.
 - N'inclus aucune bibliographie ni liste de références dans le plan.`
-      : `ACTION À EXÉCUTER : ${action}
+      : isWriterSurface
+        ? `ACTION À EXÉCUTER : ${action}
 ${writerActionDirective(action)}
 
 RÈGLES DE FIABILITÉ :
@@ -239,18 +250,18 @@ RÈGLES DE FIABILITÉ :
 - Répondre directement, sans formule introductive d'assistant.
 - Ne jamais inventer un fait, un auteur, un titre, une date, une page, un DOI, une URL, une décision, une loi ou un numéro de publication.
 - Ne produire une citation bibliographique que si la source figure dans les documents fournis ou dans les notices documentaires effectivement reçues.
-- Si une information manque, le signaler clairement au lieu de la fabriquer.`;
+- Si une information manque, le signaler clairement au lieu de la fabriquer.`
+        : legacyPromptDirectives;
 
     const systemPrompt = isPlanPhase
       ? "Tu es un architecte documentaire expert. Tu produis UNIQUEMENT les intitulés hiérarchisés du plan, sans paragraphe explicatif. La structure est déterminée par le genre exact, le prompt maître spécialisé, le guide officiel et le plan validé par l'utilisateur. N'impose aucun nombre universel de parties ou de chapitres. Ne crée aucune rubrique qui ne sert pas le document."
-      : action === "cv"
-        ? "Tu es un conseiller professionnel spécialisé dans les CV. Tu structures les informations avec clarté et n'inventes jamais d'expérience, diplôme, compétence ou résultat."
-        : isAcademicAction
-          ? "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans formule creuse ni salutation."
+      : !isWriterSurface || isAcademicAction
+        ? "Tu es un chercheur universitaire chevronné. Tu rédiges avec une très haute tenue scientifique, des analyses développées et approfondies, sans formule creuse ni salutation."
+        : action === "cv"
+          ? "Tu es un conseiller professionnel spécialisé dans les CV. Tu structures les informations avec clarté et n'inventes jamais d'expérience, diplôme, compétence ou résultat."
           : "Tu es un éditeur professionnel. Tu exécutes exactement l'action demandée, préserves le sens et la structure utiles, et n'ajoutes aucun commentaire inutile.";
 
-    const userPrompt = isPlanPhase
-      ? `CONSIGNES COURTES POUR LE PLAN :
+    const planPrompt = `CONSIGNES COURTES POUR LE PLAN :
 - Construis un plan universitaire complet, cohérent et adapté au type de document et à la discipline.
 - Garde une hiérarchie claire : introduction, parties ou chapitres, sections, paragraphes et sous-points utiles.
 - Pour un mémoire, adapte le nombre et l'architecture des chapitres au guide officiel, au prompt maître spécialisé, à la discipline et au plan expressément demandé ; ne présume jamais deux ou trois chapitres.
@@ -258,16 +269,23 @@ RÈGLES DE FIABILITÉ :
 - Retourne uniquement les intitulés numérotés, sans explications ni bibliographie.
 
 Demande :
-${data.text}`
-      : `${isAcademicAction ? ACADEMIC_PROMPT_GUIDELINES + "\n\n" : ""}${promptDirectives}
+${data.text}`;
+    const writerPrompt = `${isAcademicAction ? ACADEMIC_PROMPT_GUIDELINES + "\n\n" : ""}${promptDirectives}
 
-${action === "references" ? "Utilise exclusivement les notices Crossref jointes au contexte documentaire. Si aucune notice vérifiable n'est disponible, indique-le et ne fabrique aucune référence." : ""}
+${isWriterSurface && action === "references" ? "Utilise exclusivement les notices Crossref jointes au contexte documentaire. Si aucune notice vérifiable n'est disponible, indique-le et ne fabrique aucune référence." : ""}
 
 Demande :
 ${data.text}`;
+    const legacyPrompt = `${ACADEMIC_PROMPT_GUIDELINES}
+
+${legacyPromptDirectives}
+
+Demande :
+${data.text}`;
+    const userPrompt = isPlanPhase ? planPrompt : isWriterSurface ? writerPrompt : legacyPrompt;
 
     const parts: GeminiPart[] = [{ text: userPrompt }];
-    if (action === "references") {
+    if (isWriterSurface && action === "references") {
       parts.push({ text: "NOTICES BIBLIOGRAPHIQUES CROSSREF (métadonnées, pas preuve de lecture du texte intégral) :\n" + JSON.stringify(referenceSources) });
     }
 

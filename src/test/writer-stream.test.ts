@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const rpc = vi.fn();
 const getUser = vi.fn();
+const geminiCalls = vi.hoisted(() => [] as Array<{ contents: unknown; system: string }>);
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { getUser }, rpc }),
@@ -10,7 +11,7 @@ vi.mock("@supabase/supabase-js", () => ({
 vi.mock("@/lib/knowledge.server", () => ({ knowledgeContext: async () => "" }));
 vi.mock("@/lib/writer.functions", () => ({ ACTIONS: { correct: "Corrige", generate: "Génère" } }));
 vi.mock("@/lib/ai/gemini.server", () => ({
-  geminiStream: async function* () { yield "Texte académique généré avec rigueur."; },
+  geminiStream: async function* (contents: unknown, system: string) { geminiCalls.push({ contents, system }); yield "Texte académique généré avec rigueur."; },
   GeminiError: class extends Error { constructor(message: string, public status: number) { super(message); } },
 }));
 vi.mock("@/lib/redaction-center/research.server", () => ({
@@ -22,6 +23,7 @@ import { handleWriterStream } from "@/lib/writer-stream.server";
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
+  geminiCalls.length = 0;
 });
 
 beforeEach(() => {
@@ -96,3 +98,17 @@ it("refuse les méthodes HTTP autres que POST", async () => {
   expect(result.status).toBe(405);
 });
                                                        
+
+
+it("isole les consignes des boutons Writer des autres clients du même endpoint", async () => {
+  const writerResponse = await handleWriterStream(request({ surface: "writer", action: "correct", text: "Texte à corriger" }));
+  await writerResponse.text();
+  const writerPrompt = JSON.stringify(geminiCalls[geminiCalls.length - 1]?.contents);
+  expect(writerPrompt).toContain("Corrige uniquement");
+
+  const otherResponse = await handleWriterStream(request({ action: "correct", text: "Texte d'une autre page" }));
+  await otherResponse.text();
+  const otherPrompt = JSON.stringify(geminiCalls[geminiCalls.length - 1]?.contents);
+  expect(otherPrompt).toContain("DIRECTIVES GÉNÉRALES");
+  expect(otherPrompt).not.toContain("Corrige uniquement");
+});
