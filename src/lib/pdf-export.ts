@@ -217,6 +217,22 @@ export function splitMarginTextLines(value: string | undefined, maxWidth: number
   return value.split(/\r?\n/).flatMap(line => line ? splitText(line, maxWidth) : [""]);
 }
 
+/** Répartit toutes les lignes de notes sur des feuilles sans en supprimer. */
+export function paginateFootnoteLines(lines: string[], firstPageLimit: number, continuationLimit: number): string[][] {
+  if (!lines.length) return [];
+  const firstLimit = Math.max(1, Math.floor(firstPageLimit));
+  const nextLimit = Math.max(1, Math.floor(continuationLimit));
+  const groups: string[][] = [];
+  let offset = 0;
+  let limit = firstLimit;
+  while (offset < lines.length) {
+    groups.push(lines.slice(offset, offset + limit));
+    offset += limit;
+    limit = nextLimit;
+  }
+  return groups;
+}
+
 /** Paginate exported blocks and keep each note with its reference page. */
 export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
@@ -444,7 +460,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     };
     const printableHeightMm = (pageH - reserves.top - reserves.bottom) * mmPerPx;
     const firstFootnoteLines = Math.max(1, Math.floor((printableHeightMm * 0.35 - 4) / 4.2));
-    const continuationFootnoteLines = Math.max(1, Math.floor((printableHeightMm - 8) / 4.2));
+    const continuationFootnoteLines = Math.max(1, Math.floor((printableHeightMm - 30) / 4.2));
     let renderedPageNumber = 0;
     for (const page of pages) {
       if (renderedPageNumber) pdf.addPage();
