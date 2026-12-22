@@ -13,8 +13,8 @@ export function distanceToPixels(value = "1.25cm") {
 export function pageContentReserves(marginPx: number, headerDistance = "1.25cm", footerDistance = "1.25cm", headerExtraPx = 30, footerExtraPx = 30) {
   const margin = Math.max(0, Number.isFinite(marginPx) ? marginPx : 0);
   return {
-    top: Math.max(margin, distanceToPixels(headerDistance) + 30),
-    bottom: Math.max(margin, distanceToPixels(footerDistance) + 30),
+    top: Math.max(margin, distanceToPixels(headerDistance) + Math.max(30, headerExtraPx)),
+    bottom: Math.max(margin, distanceToPixels(footerDistance) + Math.max(30, footerExtraPx)),
   };
 }
 
@@ -241,7 +241,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       if (opts.pageNumbers) {
         const align = opts.pageNumberAlign || "center";
         const x = align === "left" ? marginMm : align === "right" ? wmm - marginMm : wmm / 2;
-        const footerTextLineCount = footerText ? String(footerText).split(/\r?
+        const footerTextLineCount = footerText ? String(footerText).split(String.fromCharCode(10)).length : 0;
         const y = footerTextLineCount ? Math.max(5, footerY - footerTextLineCount * 4.5) : footerY;
         pdf.text(formatPageNumber(i + 1, opts.pageNumberFormat), x, y, { align });
       }
