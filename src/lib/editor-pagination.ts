@@ -88,7 +88,13 @@ export const AutoPages = Extension.create({
             let used = 0;
             let number = 1;
 
-            view.state.doc.forEach((node, pos) => {
+            let pageIndex = 0;
+            view.state.doc.forEach((page, pagePos) => {
+              if (page.type.name !== "writerPage") return;
+              if (pageIndex > 0) { number++; used = 0; }
+              pageIndex++;
+              page.forEach((node, offset) => {
+              const pos = pagePos + 1 + offset;
               const element = view.nodeDOM(pos);
               if (!(element instanceof HTMLElement)) return;
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
@@ -169,6 +175,7 @@ export const AutoPages = Extension.create({
                 break;
               }
               used += Math.max(0, height - consumed);
+              });
             });
 
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.create(view.state.doc, decos)));
