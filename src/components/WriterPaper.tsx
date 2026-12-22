@@ -91,10 +91,10 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         return Math.max(0, ...fields.map(field => Math.max(field.scrollHeight, field.offsetHeight)));
       };
       workspace.style.setProperty("--writer-header-height", `${heightOf(".writer-internal-header")}px`);
-      workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-footer-row textarea, .writer-internal-notes")}px`);
+      workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-internal-bottom")}px`);
     };
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateReservedAreas) : null;
-    root.querySelectorAll(".writer-internal-header, .writer-footer-row textarea, .writer-internal-notes").forEach(field => observer?.observe(field));
+    root.querySelectorAll(".writer-internal-header, .writer-internal-bottom").forEach(field => observer?.observe(field));
     updateReservedAreas();
     return () => {
       observer?.disconnect();
