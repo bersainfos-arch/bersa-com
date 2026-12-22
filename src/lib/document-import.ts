@@ -2,6 +2,9 @@ import type { PageSettings } from "@/components/EditorRibbon";
 
 export type ImportedDocumentLayout = Pick<PageSettings, "format" | "orientation" | "margin" | "pageColor">;
 export type DocumentImportResult = { html: string; layout?: Partial<ImportedDocumentLayout> };
+const DEFAULT_IMPORTED_LAYOUT: ImportedDocumentLayout = {
+  format: "A4", orientation: "Portrait", margin: "Normales", pageColor: "#ffffff",
+};
 
 let pendingFile: File | null = null;
 export function queueDocumentFile(file: File) { pendingFile = file; }
@@ -105,7 +108,7 @@ export function readDocxPageLayout(documentXml: string): Partial<ImportedDocumen
   if (xml.querySelector("parsererror")) return {};
   const sections = Array.from(xml.getElementsByTagNameNS("*", "sectPr"));
   const section = sections.at(-1);
-  if (!section) return {};
+  if (!section) return { ...DEFAULT_IMPORTED_LAYOUT };
   const pageSize = Array.from(section.getElementsByTagNameNS("*", "pgSz")).at(-1);
   const pageMargins = Array.from(section.getElementsByTagNameNS("*", "pgMar")).at(-1);
   const width = Number(pageSize?.getAttribute("w:w") ?? pageSize?.getAttribute("w"));
@@ -272,7 +275,7 @@ export async function importDocumentFile(file: File): Promise<DocumentImportResu
       reader.onerror = () => reject(new Error("Lecture de l’image impossible."));
       reader.readAsDataURL(file);
     });
-    return { html: `<figure style="text-align:center"><img src="${dataUrl}" alt="${file.name.replace(/[<>&"]/g, "")}" style="max-width:100%;height:auto" /></figure>` };
+    return { html: `<figure style="text-align:center"><img src="${dataUrl}" alt="${file.name.replace(/[<>&"]/g, "")}" style="max-width:100%;height:auto" /></figure>`, layout: { ...DEFAULT_IMPORTED_LAYOUT } };
   }
 
   if (/\.docx$/i.test(file.name)) return importDocx(file);
