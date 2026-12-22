@@ -54,6 +54,8 @@ describe("déplacement expérimental de blocs entre feuilles Writer", () => {
 
     const pages = editor.state.doc.content.content;
     expect(pages).toHaveLength(2);
+    expect(pages[0]?.attrs["pageId"]).toBe("source");
+    expect(pages[1]?.attrs["pageId"]).toBe("destination");
     expect(pages[0]?.childCount).toBe(0);
     expect(pages[1]?.childCount).toBe(2);
     expect(pages[1]?.child(0).textContent).toBe("Already here");
@@ -70,6 +72,52 @@ describe("déplacement expérimental de blocs entre feuilles Writer", () => {
     expect(editor.state.doc.content.content[0]?.childCount).toBe(0);
     expect(editor.state.doc.content.content[1]?.textContent).toBe("Already hereMove me");
     expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, "")).toBe("ove");
+  });
+
+  it("déplace un bloc imbriqué sans altérer la structure de liste ni le texte", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions,
+      content: {
+        type: "doc",
+        content: [
+          {
+            type: "writerPage",
+            attrs: { pageId: "list-source" },
+            content: [{
+              type: "bulletList",
+              content: [{
+                type: "listItem",
+                content: [{ type: "paragraph", content: [{ type: "text", text: "Élément conservé" }] }],
+              }],
+            }],
+          },
+          {
+            type: "writerPage",
+            attrs: { pageId: "list-destination" },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Destination" }] }],
+          },
+        ],
+      },
+    });
+
+    const transaction = moveWriterBlockToNextPage(editor.state, 1);
+    expect(transaction).not.toBeNull();
+    editor.view.dispatch(transaction!);
+
+    const pages = editor.state.doc.content.content;
+    expect(pages[0]?.childCount).toBe(0);
+    expect(pages[1]?.childCount).toBe(2);
+    expect(pages[1]?.child(1).type.name).toBe("bulletList");
+    expect(pages[1]?.child(1).textContent).toBe("Élément conservé");
+    expect(editor.state.doc.textContent).toBe("DestinationÉlément conservé");
+    expect(() => editor!.state.doc.check()).not.toThrow();
+
+    expect(editor.commands.undo()).toBe(true);
+    expect(editor.state.doc.textContent).toBe("Élément conservéDestination");
+    expect(editor.commands.redo()).toBe(true);
+    expect(editor.state.doc.textContent).toBe("DestinationÉlément conservé");
+    expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
   it("refuse une sélection qui ne peut pas être déplacée sans la couper", () => {
