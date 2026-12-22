@@ -4,6 +4,21 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry, shouldMoveKeptGroup } from "./writer-layout";
 
+/** Calcule la position exacte de la bande de bureau entre deux surfaces papier. */
+export function calculatePageGapGeometry(rest: number, paddingTop: number, paddingBottom: number, separator = 16) {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  const remaining = safe(rest);
+  const top = safe(paddingTop);
+  const bottom = safe(paddingBottom);
+  const gap = safe(separator);
+  const separatorStart = remaining + bottom;
+  return {
+    height: separatorStart + gap + top,
+    separatorStart,
+    separatorEnd: separatorStart + gap,
+  };
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -62,9 +77,11 @@ export const AutoPages = Extension.create({
                 ? document.createElement("tr")
                 : listItem ? document.createElement("li") : document.createElement(inline ? "span" : "div");
               el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : listItem ? "auto-page-gap auto-list-page-gap" : "auto-page-gap";
-              const gapHeight = rest + paddingTotal() + 16;
-              el.style.height = `${gapHeight}px`;
-              el.style.setProperty("--writer-gap-height", `${gapHeight}px`);
+              const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom);
+              el.style.height = `${gap.height}px`;
+              el.style.setProperty("--writer-gap-height", `${gap.height}px`);
+              el.style.setProperty("--writer-gap-separator-start", `${gap.separatorStart}px`);
+              el.style.setProperty("--writer-gap-separator-end", `${gap.separatorEnd}px`);
               el.style.setProperty("--gap-rest", `${rest}px`);
               if (listItem && el instanceof HTMLLIElement) {
                 el.style.listStyleType = "none";
@@ -165,13 +182,20 @@ export const AutoPages = Extension.create({
                 element.classList.add("writer-explicit-gap");
                 if (hasWriterContentAfterPageBreak(view.state.doc, pos + node.nodeSize)) {
                   const rest = Math.max(0, usable - used);
-                  element.style.height = `${rest + paddingTotal() + 16}px`;
+                  const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom);
+                  element.style.height = `${gap.height}px`;
+                  element.style.setProperty("--writer-gap-height", `${gap.height}px`);
+                  element.style.setProperty("--writer-gap-separator-start", `${gap.separatorStart}px`);
+                  element.style.setProperty("--writer-gap-separator-end", `${gap.separatorEnd}px`);
                   element.style.setProperty("--gap-rest", `${rest}px`);
                   used = 0;
                   number++;
                 } else {
                   // Un saut final ne doit ni créer une feuille blanche ni gonfler le compteur.
                   element.style.height = "0px";
+                  element.style.setProperty("--writer-gap-height", "0px");
+                  element.style.setProperty("--writer-gap-separator-start", "0px");
+                  element.style.setProperty("--writer-gap-separator-end", "0px");
                   element.style.setProperty("--gap-rest", "0px");
                 }
                 return;
