@@ -139,8 +139,8 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const source = document.createElement("div"); source.innerHTML = html;
   document.body.appendChild(host);
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement }[] = [];
-  const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => String(value).split(/\\r?\\n/).length));
-  const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => String(value).split(/\\r?\\n/).length));
+  const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => String(value).split(/\r?\n/).length));
+  const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => String(value).split(/\r?\n/).length));
   const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines ? 1 : 0));
   const headerExtraPx = Math.max(30, headerLines * 14.4 + 14.7);
   const footerExtraPx = Math.max(30, footerLines * 14.4 + 14.7);
@@ -241,7 +241,8 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       if (opts.pageNumbers) {
         const align = opts.pageNumberAlign || "center";
         const x = align === "left" ? marginMm : align === "right" ? wmm - marginMm : wmm / 2;
-        const footerTextLineCount = footerText ? String(footerText).split(/\\r?\\n/).length : 0;\n        const y = footerTextLineCount ? Math.max(5, footerY - footerTextLineCount * 4.5) : footerY;
+        const footerTextLineCount = footerText ? String(footerText).split(/\r?
+        const y = footerTextLineCount ? Math.max(5, footerY - footerTextLineCount * 4.5) : footerY;
         pdf.text(formatPageNumber(i + 1, opts.pageNumberFormat), x, y, { align });
       }
     }
