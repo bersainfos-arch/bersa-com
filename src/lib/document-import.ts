@@ -105,7 +105,7 @@ function twipsToCm(value: string | null) {
 
 export function readDocxPageLayout(documentXml: string): Partial<ImportedDocumentLayout> {
   const xml = new DOMParser().parseFromString(documentXml, "application/xml");
-  if (xml.querySelector("parsererror")) return {};
+  if (xml.querySelector("parsererror")) return { ...DEFAULT_IMPORTED_LAYOUT };
   const sections = Array.from(xml.getElementsByTagNameNS("*", "sectPr"));
   const section = sections.at(-1);
   if (!section) return { ...DEFAULT_IMPORTED_LAYOUT };
@@ -175,9 +175,17 @@ export function readHtmlPageLayout(html: string): Partial<ImportedDocumentLayout
     const averageCm = ((left + right) / 2) / 1440 * 2.54;
     layout.margin = averageCm < 1.8 ? "Étroites" : averageCm > 3.1 ? "Larges" : "Normales";
   }
-  const bodyColor = parsed.body.style.backgroundColor.match(/^#[0-9a-f]{6}$/i)?.[0]
-    ?? css.match(/(?:body|html)\s*\{[^}]*background-color\s*:\s*(#[0-9a-f]{6})/i)?.[1];
-  layout.pageColor = bodyColor || "#ffffff";
+  const rawBodyColor = parsed.body.style.backgroundColor
+    || css.match(/(?:body|html)\s*\{[^}]*background-color\s*:\s*([^;}]+)/i)?.[1]
+    || "";
+  const hexBodyColor = rawBodyColor.match(/#([0-9a-f]{6})/i)?.[1];
+  const rgbBodyColor = rawBodyColor.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  const bodyColor = hexBodyColor
+    ? "#" + hexBodyColor
+    : rgbBodyColor
+      ? "#" + rgbBodyColor.slice(1, 4).map(value => Number(value).toString(16).padStart(2, "0")).join("")
+      : "#ffffff";
+  layout.pageColor = bodyColor;
   return layout;
 }
 
