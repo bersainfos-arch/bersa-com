@@ -116,6 +116,7 @@ export function readDocxPageLayout(documentXml: string): Partial<ImportedDocumen
   const orientation = pageSize?.getAttribute("w:orient") === "landscape" || (width > height)
     ? "Paysage" : "Portrait";
   const layout: Partial<ImportedDocumentLayout> = {
+    ...DEFAULT_IMPORTED_LAYOUT,
     orientation,
     format: width > 0 && height > 0 ? nearestPaperFormat(width, height) : "A4",
   };
@@ -162,7 +163,7 @@ export function readHtmlPageLayout(html: string): Partial<ImportedDocumentLayout
   const rightText = pageRule.match(/(?:^|;)\s*margin-right\s*:\s*([^;]+)/i)?.[1] ?? marginText[1] ?? marginText[0];
   const left = cssLengthToTwips(leftText);
   const right = cssLengthToTwips(rightText);
-  const layout: Partial<ImportedDocumentLayout> = {};
+  const layout: Partial<ImportedDocumentLayout> = { ...DEFAULT_IMPORTED_LAYOUT };
   if (format) layout.format = format;
   if (orientation) layout.orientation = orientation;
   else if (dimensions) {
@@ -317,7 +318,7 @@ export async function importDocumentFile(file: File): Promise<DocumentImportResu
       await pdf.cleanup();
     }
     if (!pages.length || !pages.some(page => !page.includes("<p></p>"))) throw new Error("PDF numérisé sans texte modifiable.");
-    const layout: Partial<ImportedDocumentLayout> = {};
+    const layout: Partial<ImportedDocumentLayout> = { ...DEFAULT_IMPORTED_LAYOUT };
     if (firstPageSize) {
       const [width, height] = firstPageSize;
       layout.orientation = width > height ? "Paysage" : "Portrait";
