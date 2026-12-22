@@ -94,30 +94,30 @@
   to { width: 100%; }
 }
 
-.a4-page {
+.writer-page-node {
   width: 794px; max-width: 100%; min-height: 1123px; padding: 72px 76px;
   background: var(--card); color: var(--paper-ink); box-shadow: var(--shadow-soft);
   font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.6; outline: none;
 }
-.a4-page:empty::before { content: attr(data-placeholder); color: var(--muted-foreground); }
-.a4-page h1, .a4-page h2, .a4-page h3 { font-family: inherit; font-weight: 700; margin: 0.8em 0 0.4em; }
-.a4-page h1 { font-size: 1.6em; } .a4-page h2 { font-size: 1.3em; } .a4-page h3 { font-size: 1.1em; }
-.a4-page p { margin: 0 0 0.6em; }
-.a4-page ul { list-style: disc; padding-left: 1.5em; } .a4-page ol { list-style: decimal; padding-left: 1.5em; }
-.a4-page blockquote { border-left: 3px solid var(--gold); padding-left: 1em; font-style: italic; margin: 0.6em 0; }
-.a4-page table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
-.a4-page td, .a4-page th { border: 1px solid var(--border); padding: 4px 8px; }
-.a4-page a { color: var(--primary); text-decoration: underline; }
-.a4-page img { max-width: 100%; }
-.a4-page .footnotes { font-size: 10pt; }
-.a4-page .page-break { border-top: 2px dashed var(--border); margin: 24px -76px; }
-@media (max-width: 640px) { .a4-page { padding: 32px 20px; min-height: 70vh; } }
+.writer-page-node:empty::before { content: attr(data-placeholder); color: var(--muted-foreground); }
+.writer-page-node h1, .writer-page-node h2, .writer-page-node h3 { font-family: inherit; font-weight: 700; margin: 0.8em 0 0.4em; }
+.writer-page-node h1 { font-size: 1.6em; } .writer-page-node h2 { font-size: 1.3em; } .writer-page-node h3 { font-size: 1.1em; }
+.writer-page-node p { margin: 0 0 0.6em; }
+.writer-page-node ul { list-style: disc; padding-left: 1.5em; } .writer-page-node ol { list-style: decimal; padding-left: 1.5em; }
+.writer-page-node blockquote { border-left: 3px solid var(--gold); padding-left: 1em; font-style: italic; margin: 0.6em 0; }
+.writer-page-node table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
+.writer-page-node td, .writer-page-node th { border: 1px solid var(--border); padding: 4px 8px; }
+.writer-page-node a { color: var(--primary); text-decoration: underline; }
+.writer-page-node img { max-width: 100%; }
+.writer-page-node .footnotes { font-size: 10pt; }
+.writer-page-node .page-break { border-top: 2px dashed var(--border); margin: 24px -76px; }
+@media (max-width: 640px) { .writer-page-node { padding: 32px 20px; min-height: 70vh; } }
 @media print {
   @page { size: A4; margin: 2cm; }
   header, nav, .no-print, [data-sonner-toaster] { display: none !important; }
-  .a4-desk { background: none !important; padding: 0 !important; }
-  .a4-page { box-shadow: none; padding: 0; width: auto; min-height: 0; }
-  .a4-page .page-break { border: 0; margin: 0; break-after: page; }
+  .writer-paper-desk { background: none !important; padding: 0 !important; }
+  .writer-page-node { box-shadow: none; padding: 0; width: auto; min-height: 0; }
+  .writer-page-node .page-break { border: 0; margin: 0; break-after: page; }
 }
 /* Plan de travail : feuille centrée, 4 coins visibles, espace réduit sous la barre d'outils */
 .writer-paper-desk {
@@ -190,7 +190,7 @@
 
 /* Feuille A4 standard : 210 × 297 mm (794 × 1123 px à 96 DPI) */
 .writer-page-node,
-.a4-page {
+.writer-page-node {
   width: min(100%, 794px);
   min-height: 1123px;
   background-color: #ffffff !important;
@@ -336,7 +336,7 @@
     display: none;
   }
   .writer-page-node,
-  .a4-page {
+  .writer-page-node {
     width: 100% !important;
     min-height: auto !important;
     padding: 20px 14px !important;
@@ -431,7 +431,7 @@
    ========================================================================== */
 
 /* Conteneur bureau pour feuilles A4 */
-.a4-desk,
+.writer-paper-desk,
 .a4-multipage-desk {
   background: var(--editor-desk);
   min-height: 100vh;
@@ -499,7 +499,7 @@
     margin: 20mm 20mm 20mm 20mm;
   }
 
-  .a4-desk,
+  .writer-paper-desk,
   .a4-multipage-desk {
     background: none !important;
     padding: 0 !important;
@@ -2366,7 +2366,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* BERSA Writer — rendu natif des feuilles structurelles.
-   L'ancien wrapper A4 (a4-page/home-ai-sheet) n'est plus utilisé :
+   L'ancien wrapper papier n'est plus utilisé :
    chaque writerPage constitue désormais une vraie surface papier autonome. */
 .home-editor .bersa-writer-workspace .writer-editor-content {
   display: block !important;
