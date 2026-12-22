@@ -148,13 +148,17 @@ export function readDocxPageSize(documentXml: string): ImportedPageSize | null {
     const twips = Number(value);
     return Number.isFinite(twips) && twips >= 0 ? Math.round(twips / 15) : undefined;
   };
+  const marginTop = px(margins?.getAttribute("w:top") ?? null);
+  const marginRight = px(margins?.getAttribute("w:right") ?? null);
+  const marginBottom = px(margins?.getAttribute("w:bottom") ?? null);
+  const marginLeft = px(margins?.getAttribute("w:left") ?? null);
   return {
     width: Math.round(width / 15),
     height: Math.round(height / 15),
-    ...(px(margins?.getAttribute("w:top") ?? null) !== undefined ? { marginTop: px(margins?.getAttribute("w:top") ?? null) } : {}),
-    ...(px(margins?.getAttribute("w:right") ?? null) !== undefined ? { marginRight: px(margins?.getAttribute("w:right") ?? null) } : {}),
-    ...(px(margins?.getAttribute("w:bottom") ?? null) !== undefined ? { marginBottom: px(margins?.getAttribute("w:bottom") ?? null) } : {}),
-    ...(px(margins?.getAttribute("w:left") ?? null) !== undefined ? { marginLeft: px(margins?.getAttribute("w:left") ?? null) } : {}),
+    ...(marginTop !== undefined ? { marginTop } : {}),
+    ...(marginRight !== undefined ? { marginRight } : {}),
+    ...(marginBottom !== undefined ? { marginBottom } : {}),
+    ...(marginLeft !== undefined ? { marginLeft } : {}),
   };
 }
 
@@ -248,13 +252,17 @@ export function readHtmlPageSize(html: string): ImportedPageSize | null {
     const twips = cssLengthToTwips(value);
     return twips === null ? undefined : Math.round(twips / 15);
   };
+  const marginTop = toPixels(topText);
+  const marginRight = toPixels(rightText);
+  const marginBottom = toPixels(bottomText);
+  const marginLeft = toPixels(leftText);
   return {
     width: Math.round(widthTwips / 15),
     height: Math.round(heightTwips / 15),
-    ...(toPixels(topText) !== undefined ? { marginTop: toPixels(topText) } : {}),
-    ...(toPixels(rightText) !== undefined ? { marginRight: toPixels(rightText) } : {}),
-    ...(toPixels(bottomText) !== undefined ? { marginBottom: toPixels(bottomText) } : {}),
-    ...(toPixels(leftText) !== undefined ? { marginLeft: toPixels(leftText) } : {}),
+    ...(marginTop !== undefined ? { marginTop } : {}),
+    ...(marginRight !== undefined ? { marginRight } : {}),
+    ...(marginBottom !== undefined ? { marginBottom } : {}),
+    ...(marginLeft !== undefined ? { marginLeft } : {}),
   };
 }
 
