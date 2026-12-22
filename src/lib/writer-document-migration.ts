@@ -4,7 +4,7 @@
  * Les nœuds et leurs attributs sont conservés tels quels. Un document déjà
  * entièrement paginé est retourné sans réécriture ; un document historique
  * dont la racine contient des blocs reçoit une feuille unique. Les documents
- * mixtes sont refusés pour éviter d'imbriquer une page dans une autre.
+ * mixtes ou mal formés sont refusés avant d'atteindre le schéma ProseMirror.
  */
 export type WriterJsonNode = {
   type: string;
@@ -13,14 +13,31 @@ export type WriterJsonNode = {
   [key: string]: unknown;
 };
 
-export function normalizeWriterDocumentJson(document: WriterJsonNode): WriterJsonNode {
-  if (document.type !== "doc" || !Array.isArray(document.content)) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isWriterJsonNode(value: unknown): value is WriterJsonNode {
+  return isRecord(value) && typeof value.type === "string";
+}
+
+export function normalizeWriterDocumentJson(document: unknown): WriterJsonNode {
+  if (!isWriterJsonNode(document) || document.type !== "doc" || !Array.isArray(document.content)) {
     throw new Error("writer-document-root-invalid");
   }
 
-  const pages = document.content.filter(node => node.type === "writerPage").length;
-  if (pages === document.content.length && pages > 0) return document;
-  if (pages > 0) throw new Error("writer-document-mixed-root");
+  if (!document.content.every(isWriterJsonNode)) {
+    throw new Error("writer-document-node-invalid");
+  }
+
+  const pages = document.content.filter(node => node.type === "writerPage");
+  if (pages.length === document.content.length && pages.length > 0) {
+    if (pages.some(page => page.content !== undefined && !Array.isArray(page.content))) {
+      throw new Error("writer-document-page-content-invalid");
+    }
+    return document;
+  }
+  if (pages.length > 0) throw new Error("writer-document-mixed-root");
 
   return {
     ...document,
