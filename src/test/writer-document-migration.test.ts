@@ -57,5 +57,18 @@ describe("migration JSON vers les pages Writer", () => {
 
   it("refuse les racines qui ne sont pas des documents Tiptap", () => {
     expect(() => normalizeWriterDocumentJson({ type: "paragraph", content: [] })).toThrow("writer-document-root-invalid");
+    expect(() => normalizeWriterDocumentJson(null)).toThrow("writer-document-root-invalid");
+  });
+
+  it("refuse un enfant de racine mal formé avant la conversion", () => {
+    expect(() => normalizeWriterDocumentJson({ type: "doc", content: [null] }))
+      .toThrow("writer-document-node-invalid");
+  });
+
+  it("refuse le contenu de page mal formé", () => {
+    expect(() => normalizeWriterDocumentJson({
+      type: "doc",
+      content: [{ type: "writerPage", content: "not-an-array" }],
+    })).toThrow("writer-document-page-content-invalid");
   });
 });
