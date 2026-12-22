@@ -1,6 +1,7 @@
 import type { PageSettings } from "@/components/EditorRibbon";
 
 export type ImportedDocumentLayout = Pick<PageSettings, "format" | "orientation" | "margin" | "pageColor">;
+export type ImportedPageSize = { width: number; height: number };
 export type DocumentImportResult = { html: string; layout?: Partial<ImportedDocumentLayout> };
 const DEFAULT_IMPORTED_LAYOUT: ImportedDocumentLayout = {
   format: "A4", orientation: "Portrait", margin: "Normales", pageColor: "#ffffff",
@@ -132,6 +133,18 @@ export function readDocxPageLayout(documentXml: string): Partial<ImportedDocumen
   return layout;
 }
 
+export function readDocxPageSize(documentXml: string): ImportedPageSize | null {
+  const xml = new DOMParser().parseFromString(documentXml, "application/xml");
+  if (xml.querySelector("parsererror")) return null;
+  const section = Array.from(xml.getElementsByTagNameNS("*", "sectPr")).at(-1);
+  const pageSize = section ? Array.from(section.getElementsByTagNameNS("*", "pgSz")).at(-1) : null;
+  let width = Number(pageSize?.getAttribute("w:w") ?? pageSize?.getAttribute("w"));
+  let height = Number(pageSize?.getAttribute("w:h") ?? pageSize?.getAttribute("h"));
+  if (!(width > 0 && height > 0)) return null;
+  if (pageSize?.getAttribute("w:orient") === "landscape" && width < height) [width, height] = [height, width];
+  return { width: Math.round(width / 15), height: Math.round(height / 15) };
+}
+
 function cssLengthToTwips(value: string | undefined) {
   if (!value) return null;
   const match = value.trim().match(/^([0-9.]+)\s*(pt|px|in|cm|mm)?$/i);
@@ -187,6 +200,34 @@ export function readHtmlPageLayout(html: string): Partial<ImportedDocumentLayout
       : "#ffffff";
   layout.pageColor = bodyColor;
   return layout;
+}
+
+export function readHtmlPageSize(html: string): ImportedPageSize | null {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const css = Array.from(parsed.querySelectorAll("style")).map(style => style.textContent ?? "").join("\\n");
+  const pageRule = css.match(/@page(?:\\s+[^{}]+)?\\s*\\{([^}]*)\\}/i)?.[1] ?? "";
+  const size = pageRule.match(/(?:^|;)\\s*size\\s*:\\s*([^;]+)/i)?.[1] ?? "";
+  const dimensions = size.match(/([0-9.]+\\s*(?:pt|px|in|cm|mm)?)\\s+([0-9.]+\\s*(?:pt|px|in|cm|mm)?)/i);
+  let widthTwips: number | null = null;
+  let heightTwips: number | null = null;
+  if (dimensions) {
+    widthTwips = cssLengthToTwips(dimensions[1]);
+    heightTwips = cssLengthToTwips(dimensions[2]);
+  } else {
+    const named = size.match(/\\b(A4|A5|B5|Letter|A3|Legal)\\b/i)?.[1];
+    if (!named) return null;
+    const format = (named.toLowerCase() === "letter" ? "Letter" : named.toUpperCase()) as keyof typeof PAPER_SIZES;
+    const paper = PAPER_SIZES[format];
+    if (!paper) return null;
+    [widthTwips, heightTwips] = paper;
+  }
+  if (!widthTwips || !heightTwips) return null;
+  if (/\\blandscape\\b/i.test(size) && widthTwips < heightTwips) [widthTwips, heightTwips] = [heightTwips, widthTwips];
+  return { width: Math.round(widthTwips / 15), height: Math.round(heightTwips / 15) };
+}
+
+function wrapImportedPage(html: string, pageSize: ImportedPageSize, id: string) {
+  return `<section data-writer-page="" data-page-id="${id}" data-page-width="${pageSize.width}" data-page-height="${pageSize.height}">${html}</section>`;
 }
 
 export function preserveHtmlPageBreaks(html: string) {
@@ -261,6 +302,7 @@ async function importDocx(file: File): Promise<DocumentImportResult> {
   if (!result.value.trim()) throw new Error("Document Word vide.");
   let html = result.value;
   let layout: Partial<ImportedDocumentLayout> = {};
+  let pageSize: ImportedPageSize | null = null;
   try {
     const JSZip = (await import("jszip")).default;
     const archive = await JSZip.loadAsync(bytes);
@@ -268,12 +310,17 @@ async function importDocx(file: File): Promise<DocumentImportResult> {
     if (xmlFile) {
       const documentXml = await xmlFile.async("string");
       layout = readDocxPageLayout(documentXml);
+      pageSize = readDocxPageSize(documentXml);
       html = preserveDocxPageBreaks(html, documentXml);
     }
   } catch {
     // Une conversion textuelle reste possible si les métadonnées DOCX sont endommagées.
   }
-  return { html: sanitizeDocumentHtml(html), ...(Object.keys(layout).length ? { layout } : {}) };
+  const safeHtml = sanitizeDocumentHtml(html);
+  return {
+    html: pageSize ? wrapImportedPage(safeHtml, pageSize, "import-docx-1") : safeHtml,
+    ...(Object.keys(layout).length ? { layout } : {}),
+  };
 }
 
 export async function importDocumentFile(file: File): Promise<DocumentImportResult> {
@@ -295,7 +342,11 @@ export async function importDocumentFile(file: File): Promise<DocumentImportResu
     if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
       const html = preserveHtmlPageBreaks(sanitizeDocumentHtml(text));
       const layout = readHtmlPageLayout(text);
-      return { html, ...(Object.keys(layout).length ? { layout } : {}) };
+      const pageSize = readHtmlPageSize(text);
+      return {
+        html: pageSize ? wrapImportedPage(html, pageSize, "import-html-1") : html,
+        ...(Object.keys(layout).length ? { layout } : {}),
+      };
     }
     if (/\.doc$/i.test(file.name)) {
       throw new Error("Ce fichier .doc est un ancien format Word binaire. Ouvrez-le dans Word ou WPS puis enregistrez-le en .docx avant de l’importer.");
