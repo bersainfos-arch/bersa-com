@@ -244,7 +244,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     const refs = page.body.querySelectorAll<HTMLElement>("sup.footnote-ref");
     if (!refs.length) return;
     const rule = document.createElement("hr"); rule.style.cssText = "width:30%;margin:0 0 8px;border:0;border-top:1px solid currentColor;"; page.notes.appendChild(rule);
-    refs.forEach(ref => { const p = document.createElement("p"); p.style.margin = "2px 0"; p.textContent = `${ref.dataset["fnNum"]}. ${ref.dataset["note"] || ""}`; page.notes.appendChild(p); });
+    refs.forEach(ref => { const p = document.createElement("p"); p.style.margin = "2px 0"; p.style.whiteSpace = "pre-wrap"; p.style.overflowWrap = "anywhere"; p.textContent = `${ref.dataset["fnNum"]}. ${ref.dataset["note"] || ""}`; page.notes.appendChild(p); });
   };
   try {
     let page = makePage();
