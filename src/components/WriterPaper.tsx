@@ -97,7 +97,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     root.querySelectorAll(".writer-internal-header, .writer-footer-row textarea").forEach(field => observer.observe(field));
     updateReservedAreas();
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       workspace.style.removeProperty("--writer-header-height");
       workspace.style.removeProperty("--writer-footer-height");
     };
