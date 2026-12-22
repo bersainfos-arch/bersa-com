@@ -581,7 +581,7 @@
     max-width: 100%;
     min-height: 780px;
     height: auto !important;
-    aspect-ratio: auto !important;
+    aspect-ratio: var(--writer-page-ratio, 210 / 297) !important;
   }
 }
 @media print {
