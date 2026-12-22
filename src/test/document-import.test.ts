@@ -138,4 +138,16 @@ describe("importation fidèle des réglages et coupures de documents", () => {
     expect(readHtmlPageSize(html)).toMatchObject({ marginTop: 0, marginBottom: 0, marginRight: 96, marginLeft: 96 });
   });
 
+
+  it("reconnaît les marges DOCX explicitement nulles comme étroites", () => {
+    const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0"/></w:sectPr></w:body></w:document>`;
+    expect(readDocxPageLayout(xml).margin).toBe("Étroites");
+    expect(readDocxPageSize(xml)).toMatchObject({ marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0 });
+  });
+
+  it("reconnaît les marges HTML explicitement nulles dans les réglages généraux", () => {
+    const html = `<style>@page { size: A4; margin: 0; }</style><p>Texte</p>`;
+    expect(readHtmlPageLayout(html).margin).toBe("Étroites");
+    expect(readHtmlPageSize(html)).toMatchObject({ marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0 });
+  });
 });
