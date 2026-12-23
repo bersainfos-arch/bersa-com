@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
+import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
 
 const doc = { type: "doc", content: [
@@ -57,16 +58,17 @@ describe("export Word réel", () => {
     expect(archive).toContain('<wp:extent cx="2476500" cy="1619250"/>');
   });
 
-  it("place l'auteur à gauche et le numéro de page à droite sur une seule ligne Word", () => {
-    const archive = new TextDecoder().decode(buildDocxBytes(doc, {
+  it("place l'auteur à gauche et le numéro de page à droite sur une seule ligne Word", async () => {
+    const zip = await JSZip.loadAsync(buildDocxBytes(doc, {
       footerText: "BERSA-BERCEAU DU SAVOIR",
       footerAlign: "left",
       pageNumbers: true,
       pageNumberAlign: "right",
     }));
-    expect(archive).toContain('<w:tabs><w:tab w:val="right" w:pos="9026"/></w:tabs>');
-    expect(archive).toContain('<w:t xml:space="preserve">BERSA-BERCEAU DU SAVOIR</w:t><w:r><w:tab/></w:r>');
-    expect(archive).toContain('<w:instrText xml:space="preserve"> PAGE </w:instrText>');
+    const footer = await zip.file("word/footer1.xml")!.async("string");
+    expect(footer).toContain('<w:tabs><w:tab w:val="right" w:pos="9026"/></w:tabs>');
+    expect(footer).toContain('<w:t xml:space="preserve">BERSA-BERCEAU DU SAVOIR</w:t><w:r><w:tab/></w:r>');
+    expect(footer).toContain('<w:instrText xml:space="preserve"> PAGE </w:instrText>');
   });
 
   it("ne réserve pas une seconde ligne inutile pour un pied auteur-pagination partagé", () => {
