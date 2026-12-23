@@ -618,9 +618,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 :is(.writer-page-node, .a4-page) table { table-layout: fixed; }
 :is(.writer-page-node, .a4-page) td, :is(.writer-page-node, .a4-page) th { overflow-wrap: anywhere; min-width: 0; }
 
-:is(.writer-page-node, .a4-page) .auto-page-gap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 18px; background: var(--editor-desk); border-block: 1px solid var(--paper-border); }
-:is(.writer-page-node, .a4-page) .page-break { margin-inline: -48px; background: var(--editor-desk); border: none; }
-.home-writing-layout { padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* Anciennes décorations de saut supprimées : le séparateur est peint dans la boîte de page. */
+.home-writing-layout {.home-writing-layout { padding-bottom: env(safe-area-inset-bottom, 0px); }
 @media (max-width: 640px) {
   .home-editor :is(.writer-page-node, .a4-page) { min-height: calc((100vw - 16px) * 297 / 210); font-size: 13pt; line-height: 1.6; }
   :is(.writer-page-node, .a4-page) .auto-page-gap, :is(.writer-page-node, .a4-page) .page-break { margin-inline: 0 !important; }
@@ -683,7 +682,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor :is(.writer-page-node, .a4-page) > :first-child { margin-top: 0; }
 .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap,
 .home-editor :is(.writer-page-node, .a4-page) .page-break { margin-inline: 0 !important; width: 100% !important; box-sizing: border-box !important; }
-.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap { --rest: 0px; background: transparent; }
+/* Ancienne peinture multi-couches des coins et séparateurs supprimée. */
 .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap::after {
   top: 0; bottom: 0; height: auto; border: none;
   /* Les portions de feuille dans le séparateur reprennent exactement la couleur papier choisie. */
@@ -839,16 +838,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-note-row textarea { flex: 1; min-width: 0; margin: 0; padding: 0; box-sizing: border-box; background: transparent; border: 0; color: inherit; font: inherit; line-height: 1.25; outline: none; resize: none; overflow: hidden; }
 .writer-note-row a { color: var(--paper-ink); }
 .writer-note-row button { width: 22px; height: 22px; }
-.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after { top: calc(var(--gap-rest, 0px) + var(--pad-y)) !important; }
-.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::before { top: var(--gap-rest, 0px); }
+/* Les pseudo-éléments de séparation ne sont plus positionnés séparément. */
 .home-editor :is(.writer-page-node, .a4-page) [data-keep-next="true"] { break-after: avoid-page; page-break-after: avoid; }
 .home-editor :is(.writer-page-node, .a4-page) p[data-drop-cap=true]::first-letter { float: left; font-size: 3em; line-height: 1; margin-right: 0.12em; }
 .home-editor :is(.writer-page-node, .a4-page) p[data-text-box=true] { border: 1px solid var(--paper-ink); padding: 8px; min-height: 45px; }
 .home-editor :is(.writer-page-node, .a4-page) p[data-border=true] { border: 1px solid var(--paper-ink); padding: 6px; }
 @media print { .writer-note-row button { display: none; } }
 
-.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap { position: relative; margin: 0 calc(var(--pad-x) * -1) !important; width: calc(100% + var(--pad-x) * 2) !important; border: 0; background: transparent; }
-.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap::after { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--gap-rest, 0px) + var(--pad-y)); height: 16px; background: var(--editor-desk); }
+/* Les sauts manuels restent contenus dans la largeur physique de la feuille. */
 @media print { .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap { height: 0 !important; break-before: page; } .writer-explicit-gap::after { display: none; } }
 
 /* Ruban tactile mobile : retour à la ligne et défilement vertical plutôt que commandes tronquées latéralement. */
