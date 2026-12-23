@@ -15,6 +15,23 @@ import { toast } from "sonner";
 
 type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "more" | "keyboard" | null;
 
+
+function WriterFitIcon() {
+  return <svg className="writer-dock-wps-icon" data-testid="writer-fit-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.8h8l4 4V20H6z" /><path d="M14 3.8V8h4M9 12h6M9 15.5h6" /></svg>;
+}
+
+function WriterTextIcon() {
+  return <svg className="writer-dock-wps-icon" data-testid="writer-text-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.8 18 8.1 6h1.8l4.3 12M5.3 14h7.4M15.5 10.2h5M18 7.7v10.6" /></svg>;
+}
+
+function WriterImageToolbarIcon() {
+  return <svg className="writer-dock-wps-icon" data-testid="writer-image-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.2" /><circle cx="15.7" cy="9" r="1.5" /><path d="m5.2 17 4.4-4.5 2.7 2.5 2.1-2 4.4 4" /></svg>;
+}
+
+function WriterKeyboardToolbarIcon() {
+  return <svg className="writer-dock-wps-icon" data-testid="writer-keyboard-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="13" rx="1.5" /><path d="M5.8 9h.1M9 9h.1M12.2 9h.1M15.4 9h.1M18.2 9h.1M5.8 12h.1M9 12h.1M12.2 12h.1M15.4 12h.1M18.2 12h.1M8 15.5h8" /></svg>;
+}
+
 function ParagraphToolbarIcon() {
   return (
     <svg
@@ -216,13 +233,13 @@ export function WriterMobileCommandDock({
       {panel === "more" && morePanel}
       {panel === "keyboard" && keyboardPanel}
       <div className="writer-bottom-dock-bar" role="group" aria-label="Barres principales de Writer">
-        <button type="button" aria-label="Ajuster à l’écran" title="Ajuster à l’écran" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><Maximize /><span>Ajuster</span></button>
-        <button type="button" className={panel === "text" ? "active" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><Type /><span>Texte</span></button>
+        <button type="button" aria-label="Ajuster à l’écran" title="Ajuster à l’écran" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><WriterFitIcon /><span>Ajuster</span></button>
+        <button type="button" className={panel === "text" ? "active" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><WriterTextIcon /><span>Texte</span></button>
         <button type="button" className={panel === "paragraph" ? "active" : ""} aria-expanded={panel === "paragraph"} onClick={() => toggle("paragraph")}><ParagraphToolbarIcon /><span>Paragraphe</span></button>
-        <button type="button" className={panel === "image" ? "active" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><ImageIcon /><span>Image</span></button>
+        <button type="button" className={panel === "image" ? "active" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><WriterImageToolbarIcon /><span>Image</span></button>
         <button type="button" className={panel === "menu" ? "active" : ""} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
         <button type="button" className={panel === "more" ? "active" : ""} aria-expanded={panel === "more"} onClick={() => toggle("more")}><PlusIcon /><span>Plus</span></button>
-        <button type="button" className={panel === "keyboard" ? "active" : ""} aria-expanded={panel === "keyboard"} onClick={() => toggle("keyboard")}><Keyboard /><span>Clavier</span></button>
+        <button type="button" className={panel === "keyboard" ? "active" : ""} aria-expanded={panel === "keyboard"} onClick={() => toggle("keyboard")}><WriterKeyboardToolbarIcon /><span>Clavier</span></button>
       </div>
     </div>
   );
