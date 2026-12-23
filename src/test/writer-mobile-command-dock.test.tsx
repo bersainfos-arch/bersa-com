@@ -59,7 +59,7 @@ const settings = {
 function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = {}) {
   const setSettings = vi.fn();
   const fitPaper = vi.fn();
-  render(
+  const rendered = render(
     <WriterMobileCommandDock
       editor={editor}
       settings={settings as any}
@@ -77,7 +77,7 @@ function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = 
       {...overrides}
     />,
   );
-  return { editor, setSettings, fitPaper };
+  return { editor, setSettings, fitPaper, container: rendered.container };
 }
 
 describe("barre mobile BERSA Writer", () => {
