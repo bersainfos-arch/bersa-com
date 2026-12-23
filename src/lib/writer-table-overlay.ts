@@ -72,6 +72,9 @@ export function buildWriterTableOverlay(
     const right = Math.max(...cells.map(c => c.left + c.width));
     const top = Math.min(...cells.map(c => c.top));
     const bottom = Math.max(...cells.map(c => c.top + c.height));
+    // Ne pas rabattre une commande d’une ligne hors écran sur le bord du
+    // téléphone : elle semblerait appartenir à une autre partie du tableau.
+    if (right <= 0 || left >= finite(viewport.width) || bottom <= 0 || top >= finite(viewport.height)) return;
     rowAnchors.push({
       index,
       top: Math.max(gap, Math.min((top + bottom - buttonSize) / 2, finite(viewport.height) - buttonSize - gap)),
@@ -89,6 +92,9 @@ export function buildWriterTableOverlay(
     const right = Math.max(...cells.map(c => c.left + c.width));
     const top = Math.min(...cells.map(c => c.top));
     const bottom = Math.max(...cells.map(c => c.top + c.height));
+    // Même règle pour les colonnes : seules les colonnes visibles gardent
+    // leurs commandes près de leur véritable cellule.
+    if (right <= 0 || left >= finite(viewport.width) || bottom <= 0 || top >= finite(viewport.height)) continue;
     columnAnchors.push({
       index,
       top: Math.max(gap, Math.min(top - buttonSize - gap, finite(viewport.height) - buttonSize - gap)),
