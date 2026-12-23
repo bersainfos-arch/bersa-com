@@ -5400,3 +5400,24 @@ img, video, canvas, iframe, table { max-width: 100%; }
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="menu"] { color:#334155 !important; background:#e9eef5 !important; box-shadow:inset 0 -3px 0 #64748b, inset 0 0 0 1px #cbd5e1 !important; }
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="keyboard"] { color:#0e7490 !important; background:#e2f7fc !important; box-shadow:inset 0 -3px 0 #06b6d4, inset 0 0 0 1px #b8eaf4 !important; }
 }
+
+/* BERSA Writer — à l'écran, AutoPages est l'unique moteur de coupure.
+   Les règles CSS de fragmentation (widows/orphans, break-before/after/inside)
+   sont réservées à l'impression : dans l'éditeur elles pouvaient demander au
+   navigateur de déplacer un bloc alors qu'AutoPages calculait déjà la place.
+   Les limites de page restent gérées par la géométrie réelle du papier et JS. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page),
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) * {
+    break-before: auto !important;
+    break-after: auto !important;
+    break-inside: auto !important;
+    page-break-before: auto !important;
+    page-break-after: auto !important;
+    page-break-inside: auto !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) p {
+    orphans: 1 !important;
+    widows: 1 !important;
+  }
+}
