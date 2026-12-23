@@ -87,7 +87,7 @@ export function buildWriterTableOverlay(
   const maxColumns = Math.max(0, ...normalized.map(row => row.length));
   const columnAnchors: WriterTableAnchor[] = [];
   for (let index = 0; index < maxColumns; index += 1) {
-    const cells = normalized.map(row => row[index]).filter((cell): cell is WriterTableRect => Boolean(cell) && visible(cell));
+    const cells = normalized.map(row => row[index]).filter((cell): cell is WriterTableRect => cell != null && visible(cell));
     if (!cells.length) continue;
     const left = Math.min(...cells.map(c => c.left));
     const right = Math.max(...cells.map(c => c.left + c.width));
