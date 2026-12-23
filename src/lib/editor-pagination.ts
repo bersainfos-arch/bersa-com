@@ -22,6 +22,25 @@ export function calculatePageGapGeometry(rest: number, paddingTop: number, paddi
   };
 }
 
+/** Lit les réserves physiques mesurées sur le papier avant de calculer la zone imprimable. */
+export function resolveWriterPageInsets(
+  reservedTop: string,
+  reservedBottom: string,
+  computedTop = "96px",
+  computedBottom = "96px",
+) {
+  const read = (value: string, fallback: string) => {
+    const parsed = Number.parseFloat(value);
+    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+    const safeFallback = Number.parseFloat(fallback);
+    return Number.isFinite(safeFallback) && safeFallback >= 0 ? safeFallback : 96;
+  };
+  return {
+    top: read(reservedTop, computedTop),
+    bottom: read(reservedBottom, computedBottom),
+  };
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -152,8 +171,18 @@ export const AutoPages = Extension.create({
             const pageNode = dom.querySelector<HTMLElement>(".writer-page-node, .a4-page") ?? dom;
             const style = getComputedStyle(pageNode);
             const rootStyle = getComputedStyle(dom);
-            paddingTop = parseFloat(style.paddingTop) || 96;
-            paddingBottom = parseFloat(style.paddingBottom) || paddingTop;
+            // WriterPaper mesure les champs réels d'en-tête et de pied puis
+            // publie leurs réserves sur la racine ProseMirror. Lire ces valeurs
+            // plutôt que les anciens paddings CSS fixes évite que la pagination
+            // laisse le texte entrer dans les zones réservées.
+            const pageInsets = resolveWriterPageInsets(
+              rootStyle.getPropertyValue("--writer-page-padding-top"),
+              rootStyle.getPropertyValue("--writer-page-padding-bottom"),
+              style.paddingTop,
+              style.paddingBottom,
+            );
+            paddingTop = pageInsets.top;
+            paddingBottom = pageInsets.bottom;
             const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
             const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
