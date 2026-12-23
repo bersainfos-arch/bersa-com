@@ -372,8 +372,8 @@ export function EditorRibbon({
         {activeMenu === "Fichier" && (
           <div className="flex items-center gap-1.5">
             {btn(<FilePlus className="w-4 h-4" />, "Importer un document", () => objectInput.current?.click())}
-            {btn(<Download className="w-4 h-4" />, "Exporter Word (.docx)", () => exportDocument?.("docx"), !exportDocument)}
-            {btn(<FileText className="w-4 h-4" />, "Exporter texte (.txt)", () => exportDocument?.("txt"), !exportDocument)}
+            {btn(<Download className="w-4 h-4" />, "Exporter Word (.docx)", () => exportDocument?.("docx"))}
+            {btn(<FileText className="w-4 h-4" />, "Exporter texte (.txt)", () => exportDocument?.("txt"))}
             {btn(<Download className="w-4 h-4 text-blue-600" />, "Exporter PDF", exportPdf)}
             {btn(<Printer className="w-4 h-4" />, "Imprimer", () => window.print())}
             <div className="h-5 w-[1px] bg-border mx-1" />
