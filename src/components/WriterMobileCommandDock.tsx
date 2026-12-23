@@ -4,13 +4,10 @@ import {
   Maximize, Type, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
   ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, AlignLeft, AlignCenter,
   AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease,
-  Plus as PlusIcon, Search, Replace, Monitor, Smartphone, ArrowLeftRight,
-  SlidersHorizontal, Scan, Columns2, File, RotateCw, Crop, Move,
-  FlipHorizontal, FlipVertical, Lock, Palette, ScanText, Trash2, FileImage,
-  Accessibility, CaseSensitive, Highlighter, Eraser, Paintbrush, Baseline,
-  TextCursorInput, CornerDownLeft, Delete, History, Bookmark, Info,
-  CircleHelp, Share2, Files, Camera, ImagePlus, ArrowLeft, ArrowRight,
-  AlignVerticalSpaceAround, ArrowUp, ArrowDown, Hash as HashIcon,
+  Plus as PlusIcon, Search, Replace, Monitor, Smartphone, SlidersHorizontal,
+  Columns2, File, Paintbrush, History, ImagePlus, TextCursorInput,
+  CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
+  Hash as HashIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
