@@ -288,20 +288,17 @@ export function WriterMobileCommandDock({
       {panel === "improve" && morePanel}
       {panel === "scan" && scanPanel}
       {panel === "keyboard" && keyboardPanel}
-      <div className="writer-bottom-dock-bar writer-bottom-dock-bar-scroll" role="group" aria-label="Barres principales de Writer" style={{ position: "relative", order: 1, left: "50%", transform: "translateX(-50%)", width: "min(82vw, 680px)", maxWidth: "min(82vw, 680px)", margin: 0, boxSizing: "border-box" }}>
-        <div className="writer-dock-scroll-lane writer-dock-scroll-lane-original" aria-label="Commandes principales, faire défiler horizontalement">
+      <div className="writer-bottom-dock-bar writer-bottom-dock-bar-scroll" role="group" aria-label="Barres principales de Writer" style={{ position: "relative", order: 1, left: "50%", transform: "translateX(-50%)", width: "min(calc(100vw - 12px), 760px)", maxWidth: "min(calc(100vw - 12px), 760px)", margin: 0, boxSizing: "border-box" }}>
+        <div className="writer-dock-scroll-lane" aria-label="Commandes principales, faire défiler horizontalement">
           <button type="button" aria-label="Ajuster à l’écran" title="Ajuster à l’écran" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><WriterFitIcon /><span>Ajuster</span></button>
           <button type="button" className={panel === "text" ? "active" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><WriterTextIcon /><span>Texte</span></button>
           <button type="button" className={panel === "paragraph" ? "active" : ""} aria-expanded={panel === "paragraph"} onClick={() => toggle("paragraph")}><ParagraphToolbarIcon /><span>Paragraphe</span></button>
           <button type="button" className={panel === "image" ? "active" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><WriterImageToolbarIcon /><span>Image</span></button>
-        </div>
-        <button type="button" className={panel === "menu" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Outils</span></button>
-        <div className="writer-dock-scroll-lane writer-dock-scroll-lane-extra" aria-label="Commandes supplémentaires, faire défiler horizontalement">
-          <button type="button" className={panel === "insert" ? "active" : ""} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><ImagePlus /><span>Insérer</span></button>
-          <button type="button" className={panel === "improve" ? "active" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles /><span>Améliorer</span></button>
           <button type="button" className={panel === "scan" ? "active" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText /><span>Scanner</span></button>
+          <button type="button" className={panel === "improve" ? "active" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles /><span>Améliorer</span></button>
         </div>
-        <button type="button" className={panel === "image" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "image"} onClick={() => toggle("image")}><ImagePlus /><span>Ajouter</span></button>
+        <button type="button" className={panel === "insert" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><ImagePlus /><span>Insérer</span></button>
+        <button type="button" className={panel === "menu" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
         <button type="button" className={panel === "keyboard" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "keyboard"} onClick={() => toggle("keyboard")}><WriterKeyboardToolbarIcon /><span>Clavier</span></button>
       </div>
     </div>
