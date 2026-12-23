@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -59,6 +59,37 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     const input = [fragment("note-1", 0, 4, 25, { kind: "footnote" })];
     const plan = buildPaginationPlan(input, { pageHeight: 100 });
     expect(plan.pages[0]?.fragments[0]?.kind).toBe("footnote");
+  });
+
+  it("adapte les coupures de tableau à la réserve de notes de chaque page", () => {
+    const result = calculateTableRowBreaksWithPageReserves(
+      [40, 40, 40, 40],
+      100,
+      0,
+      1,
+      page => page === 2 ? 30 : 0,
+    );
+    expect(result.breaks).toEqual([
+      { index: 2, usedBefore: 80, noteReserve: 0 },
+    ]);
+    expect(result.pageNumber).toBe(2);
+    expect(result.used).toBe(80);
+  });
+
+  it("ne conserve pas la réserve d’une page précédente après un saut de tableau", () => {
+    const result = calculateTableRowBreaksWithPageReserves(
+      [60, 60, 60],
+      140,
+      0,
+      1,
+      page => page === 2 ? 50 : 0,
+    );
+    expect(result.breaks).toEqual([
+      { index: 1, usedBefore: 60, noteReserve: 0 },
+      { index: 2, usedBefore: 60, noteReserve: 50 },
+    ]);
+    expect(result.pageNumber).toBe(3);
+    expect(result.used).toBe(60);
   });
 
   it("conserve une rangée de tableau indivisible", () => {
