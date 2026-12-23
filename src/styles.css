@@ -3856,3 +3856,44 @@ img, video, canvas, iframe, table { max-width: 100%; }
    Les pages virtuelles utilisent la peinture du widget AutoPages dans le flux,
    sans seconde couche absolue susceptible de déborder des contours. */
 
+/* BERSA Writer — surface papier unique, partagée par chaque feuille réelle
+   et chaque continuation de pagination. La couleur est injectée une seule fois
+   par HomeEditor, puis héritée par tous les papiers, notes et séparateurs. */
+.home-editor .bersa-writer-workspace {
+  --writer-paper-surface: var(--writer-page-color, #ffffff);
+}
+.home-editor .bersa-writer-workspace .writer-editor-content > :is(.writer-page-node, .a4-page),
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  background: var(--writer-paper-surface, #ffffff) !important;
+  background-color: var(--writer-paper-surface, #ffffff) !important;
+  background-image: none !important;
+  background-clip: border-box !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap {
+  background-color: var(--writer-paper-surface, #ffffff) !important;
+  background-image: linear-gradient(
+    to bottom,
+    var(--writer-paper-surface, #ffffff) 0,
+    var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-start, calc(100% - 16px)),
+    var(--editor-desk, #e6edf5) var(--writer-gap-separator-start, calc(100% - 16px)),
+    var(--editor-desk, #e6edf5) var(--writer-gap-separator-end, 100%),
+    var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end, 100%),
+    var(--writer-paper-surface, #ffffff) 100%
+  ) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-notes,
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  background-color: var(--writer-paper-surface, #ffffff) !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  background: transparent !important;
+}
+
