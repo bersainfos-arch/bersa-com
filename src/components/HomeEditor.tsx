@@ -563,6 +563,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           }
         } catch {}
       }
+      // Le brouillon peut être vide : attendre l'identification évite de perdre
+      // les réglages d'une feuille blanche avant que l'utilisateur soit connu.
+      window.dispatchEvent(new Event("writer-local-draft-ready"));
     });
   }, [editor]);
 
@@ -573,7 +576,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
     const persistLocalDraft = () => {
       const uid = currentEditorUserId.current;
-      if (!uid || !editor.getText().trim()) return;
+      if (!uid) return;
       try {
         const key = `bersa_current_draft_${uid}`;
         const json = serializeWriterDraft(editor.getJSON(), settings);
@@ -586,7 +589,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       }
     };
     const scheduleLocalDraft = () => {
-      if (!editor.getText().trim()) return;
       setSaveState("saving");
       if (saveTimer) clearTimeout(saveTimer);
       saveTimer = setTimeout(persistLocalDraft, 500);
@@ -600,12 +602,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (document.visibilityState === "hidden") flushLocalDraft();
     };
     editor.on("update", scheduleLocalDraft);
+    window.addEventListener("writer-local-draft-ready", scheduleLocalDraft);
     window.addEventListener("pagehide", flushLocalDraft);
     document.addEventListener("visibilitychange", onVisibilityChange);
     scheduleLocalDraft();
     return () => {
       if (saveTimer) clearTimeout(saveTimer);
       editor.off("update", scheduleLocalDraft);
+      window.removeEventListener("writer-local-draft-ready", scheduleLocalDraft);
       window.removeEventListener("pagehide", flushLocalDraft);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
