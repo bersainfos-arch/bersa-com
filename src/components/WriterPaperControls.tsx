@@ -7,7 +7,7 @@ import {
   normalizeWriterCrop,
   type WriterCropHandle,
 } from "../lib/writer-image-model";
-import { buildWriterTableOverlay, expandWriterTableGrid, type WriterTableAnchor } from "../lib/writer-table-overlay";
+import { buildWriterTableOverlay, expandWriterTableGrid, findWriterTableCellOrigin, type WriterTableAnchor } from "../lib/writer-table-overlay";
 
 type Rect = { top: number; left: number; width: number; height: number };
 type Drag = { handle: WriterCropHandle; x: number; y: number; rect: Rect; crop: ReturnType<typeof parseWriterCrop> };
@@ -129,27 +129,15 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
 
   const focusTableCell = (rowIndex: number, columnIndex = 0, findColumnOrigin = false): boolean => {
     if (!editor || editor.isDestroyed) return false;
-    const grid = tableCells.current;
-    const startsInRow = (cell: HTMLTableCellElement | undefined, row: number) =>
-      Boolean(cell && cell.parentElement instanceof HTMLTableRowElement && cell.parentElement.rowIndex === row);
-    let cell: HTMLTableCellElement | undefined;
-
-    if (findColumnOrigin) {
-      // Une colonne logique peut être couverte par un rowspan dans la première
-      // ligne. Chercher la première cellule qui commence réellement dans une ligne.
-      for (let row = 0; row < grid.length; row += 1) {
-        const candidate = grid[row]?.[columnIndex];
-        if (startsInRow(candidate, row)) {
-          cell = candidate;
-          break;
-        }
-      }
-    } else {
-      // Pour une commande de ligne, ne jamais retomber sur une cellule dont
-      // l'origine est dans une autre ligne : add/deleteRow agirait au mauvais endroit.
-      cell = (grid[rowIndex] ?? []).find(candidate => startsInRow(candidate, rowIndex));
-    }
-
+    const cell = findWriterTableCellOrigin(
+      tableCells.current,
+      rowIndex,
+      columnIndex,
+      candidate => candidate.parentElement instanceof HTMLTableRowElement
+        ? candidate.parentElement.rowIndex
+        : null,
+      findColumnOrigin,
+    );
     if (!cell || !editor.view.dom.contains(cell)) return false;
     try {
       const position = editor.view.posAtDOM(cell, 0);
