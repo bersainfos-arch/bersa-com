@@ -66,3 +66,29 @@ describe("graduations de la règle selon la zone de texte réelle", () => {
     expect(writerRulerCentimeterCount(width, margin)).toBe(expected);
   });
 });
+
+
+describe("zoom papier protégé", () => {
+  it("borne le zoom tactile à la même plage 20–400 % que les commandes", () => {
+    expect(scaleToDisplayZoom(0.435 * 0.1, 0.435)).toBe(20);
+    expect(scaleToDisplayZoom(0.435 * 8, 0.435)).toBe(400);
+    expect(displayZoomToScale(20, 0.435)).toBeCloseTo(0.087);
+    expect(displayZoomToScale(400, 0.435)).toBeCloseTo(1.74);
+  });
+
+  it("ignore les valeurs de zoom non numériques ou non positives", () => {
+    expect(scaleToDisplayZoom(Number.NaN, 0.435)).toBe(100);
+    expect(displayZoomToScale(Number.NaN, 0.435)).toBeCloseTo(0.435);
+    expect(displayZoomToScale(900, 0.435)).toBeCloseTo(1.74);
+  });
+
+  it("conserve les dimensions physiques de chaque format quel que soit le zoom", () => {
+    for (const format of ["A4", "A5", "B5", "Letter", "A3", "Legal"] as const) {
+      const before = writerPageSize(format, "Portrait");
+      for (const percent of [20, 50, 100, 200, 400]) {
+        displayZoomToScale(percent, 0.435);
+        expect(writerPageSize(format, "Portrait")).toEqual(before);
+      }
+    }
+  });
+});
