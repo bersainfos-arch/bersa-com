@@ -1,3 +1,29 @@
+
+/** Décode les fichiers texte courants sans remplacer silencieusement leurs caractères.
+ * UTF-8 est prioritaire ; les BOM UTF-16 sont respectés ; les anciens fichiers
+ * Windows sans BOM utilisent Windows-1252 lorsque l'UTF-8 strict est invalide.
+ */
+export function decodeDocumentText(bytes: Uint8Array): string {
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return new TextDecoder("utf-8").decode(bytes.subarray(3));
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+async function readDocumentText(file: File): Promise<string> {
+  return decodeDocumentText(new Uint8Array(await file.arrayBuffer()));
+}
+
 let pendingFile: File | null = null;
 export function queueDocumentFile(file: File) { pendingFile = file; }
 export function takeDocumentFile() { const file = pendingFile; pendingFile = null; return file; }
@@ -87,7 +113,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
 
   // 2. Pages HTML et anciens fichiers .doc exportés en HTML.
   if (/\.(html|htm|doc)$/i.test(file.name)) {
-    const text = await file.text();
+    const text = await readDocumentText(file);
     if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
       return { html: sanitizeDocumentHtml(text) };
     }
@@ -120,13 +146,13 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
   }
 
   // 4. CSV : tableau lisible avec détection du séparateur et des champs entre guillemets
-  if (/\.csv$/i.test(file.name)) return { html: csvHtml(await file.text()) };
+  if (/\.csv$/i.test(file.name)) return { html: csvHtml(await readDocumentText(file)) };
 
   // 5. Markdown : titres, listes, citations, code et liens sûrs
-  if (/\.md$/i.test(file.name)) return { html: markdownHtml(await file.text()) };
+  if (/\.md$/i.test(file.name)) return { html: markdownHtml(await readDocumentText(file)) };
 
   // 6. Fichiers texte simples
-  if (/\.txt$/i.test(file.name)) return { html: textHtml(await file.text()) };
+  if (/\.txt$/i.test(file.name)) return { html: textHtml(await readDocumentText(file)) };
 
   throw new Error("Formats acceptés : Word .docx, PDF, HTML, CSV, Markdown, TXT et images PNG/JPEG/WebP.");
 }
