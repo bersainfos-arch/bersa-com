@@ -178,8 +178,19 @@ async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout |
     const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
     return xmlText(xml.documentElement);
   };
-  const [headerText, footerText, firstHeaderText, firstFooterText] = await Promise.all([
+  const readMarginAlign = async (kind: "header" | "footer"): Promise<"left" | "center" | "right"> => {
+    const refNode = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || [])
+      .find(node => (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === "default");
+    const relId = refNode?.getAttributeNS("*", "id") || refNode?.getAttribute("r:id");
+    const target = relId ? rels.get(relId) : undefined;
+    const part = target ? zip.file(target) : null;
+    if (!part) return "left";
+    const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
+    return xmlParagraphAlign(xml.documentElement.getElementsByTagNameNS("*", "p")[0] || null);
+  };
+  const [headerText, footerText, firstHeaderText, firstFooterText, headerAlign, footerAlign] = await Promise.all([
     readMarginText("header"), readMarginText("footer"), readMarginText("header", "first"), readMarginText("footer", "first"),
+    readMarginAlign("header"), readMarginAlign("footer"),
   ]);
   const layout: ImportedDocxLayout = {
     version: 2,
@@ -188,8 +199,8 @@ async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout |
     firstHeaderText,
     firstFooterText,
     differentFirstPage: Boolean(firstHeaderText || firstFooterText),
-    headerAlign: xmlParagraphAlign(zip.file(rels.get(Array.from(section?.getElementsByTagNameNS("*", "headerReference") || [])[0]?.getAttributeNS("*", "id") || "") || "") ? null : null),
-    footerAlign: "left",
+    headerAlign,
+    footerAlign,
     pageNumbers: false,
   };
   const pageFieldIn = async (kind: "header" | "footer") => {
