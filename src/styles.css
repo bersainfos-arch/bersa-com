@@ -2971,9 +2971,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Le rognage est désormais rendu par le NodeView de l’image dans la feuille. */
+/* Les commandes sont ancrées dans le conteneur du tableau sur la feuille. */
 .writer-paper-table-controls {
-  position: fixed;
+  position: absolute;
   z-index: 91;
   display: flex;
   flex-wrap: nowrap;
