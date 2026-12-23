@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -272,6 +272,37 @@ describe("géométrie des séparateurs de feuilles Writer", () => {
   it("sécurise aussi une réserve de notes invalide", () => {
     expect(calculatePageGapGeometry(100, 20, 30, 16, Number.NaN)).toEqual({
       height: 166, separatorStart: 130, separatorEnd: 146,
+    });
+  });
+});
+
+
+describe("réserves physiques des en-têtes et pieds Writer", () => {
+  it("utilise les hauteurs mesurées du papier au lieu des paddings CSS historiques", () => {
+    expect(resolveWriterPageInsets("124px", "108px", "96px", "96px")).toEqual({
+      top: 124,
+      bottom: 108,
+    });
+  });
+
+  it("conserve des réserves différentes pour un en-tête ou un pied multilignes", () => {
+    expect(resolveWriterPageInsets("152.5px", "96px", "80px", "80px")).toEqual({
+      top: 152.5,
+      bottom: 96,
+    });
+  });
+
+  it("retombe sur les paddings du papier si les réserves dynamiques ne sont pas encore mesurées", () => {
+    expect(resolveWriterPageInsets("", "", "92px", "104px")).toEqual({
+      top: 92,
+      bottom: 104,
+    });
+  });
+
+  it("neutralise les valeurs invalides sans supprimer les marges physiques", () => {
+    expect(resolveWriterPageInsets("-4px", "NaN", "88px", "102px")).toEqual({
+      top: 88,
+      bottom: 102,
     });
   });
 });
