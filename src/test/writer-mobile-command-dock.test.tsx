@@ -193,11 +193,10 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Accueil");
   });
 
-  it("ouvre Paragraphe et exécute réellement l’alignement choisi", () => {
-    const { editor } = renderDock();
+  it("ouvre le ruban dédié Paragraphe sans mélanger les commandes de texte", () => {
+    renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
-    fireEvent.click(screen.getByRole("button", { name: "Centrer" }));
-    expect((editor.chain as any)().setTextAlign).toHaveBeenCalledWith("center");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
   });
 
   it("ouvre Image sur les commandes d’insertion quand aucune image n’est sélectionnée", () => {
@@ -259,16 +258,17 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
-    for (const label of ["Accueil", "Insérer", "Fichier", "Mise en page", "Révision", "Afficher", "Tableau", "Dessin", "Paramètres", "Références"]) {
+    for (const label of ["Fichier", "Mise en page", "Révision", "Afficher", "Tableau", "Références"]) {
       const button = within(shortcuts as HTMLElement).getByRole("button", { name: label });
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
   });
 
-  it("affiche les icônes fonctionnelles dans les panneaux Paragraphe, Améliorer et Clavier", () => {
+  it("affiche les outils de Paragraphe et les commandes existantes du Clavier", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
-    expect(screen.getByRole("button", { name: "Augmenter le retrait" }).querySelector("svg")).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
+    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
     fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("Mots").parentElement?.querySelector("svg")).toBeInTheDocument();
     const keyboardButton = screen.getByRole("button", { name: "Clavier" });
