@@ -5582,3 +5582,17 @@ img, video, canvas, iframe, table { max-width: 100%; }
     padding-inline: 8px !important;
   }
 }
+
+.home-editor .writer-paper-host .writer-header-page-number {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  pointer-events: none;
+  color: var(--paper-ink);
+  font: 10px Arial, sans-serif;
+}
+.home-editor .writer-paper-host .writer-header-page-number.align-left { justify-content: flex-start; text-align: left; }
+.home-editor .writer-paper-host .writer-header-page-number.align-center { justify-content: center; text-align: center; }
+.home-editor .writer-paper-host .writer-header-page-number.align-right { justify-content: flex-end; text-align: right; }
