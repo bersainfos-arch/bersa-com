@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import type { Editor } from "@tiptap/react";
 import {
-  Bold, Italic, Underline, Strikethrough, Subscript, Superscript, ChevronLeft, ChevronRight,
+  Bold, Italic, BarChart3, Underline, Strikethrough, Subscript, Superscript, ChevronLeft, ChevronRight,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease, AlignVerticalSpaceAround, ArrowDown, ArrowUp, ListX,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
@@ -154,6 +154,53 @@ export function EditorRibbon({
     if (name?.trim()) { const added = editor.chain().focus().setMark("bookmark", { name: name.trim() }).run(); if (added) toast.success(`Signet « ${name.trim()} » ajouté.`); else toast.error("Impossible d’ajouter le signet à cette sélection."); }
   };
   const goBookmark = (name: string) => { Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).find(el => el.dataset["bookmark"] === name)?.scrollIntoView({ block: "center", behavior: "smooth" }); };
+
+  const insertSimpleChart = () => {
+    const labelsInput = window.prompt("Noms des catégories, séparés par des virgules :", "A, B, C");
+    if (labelsInput === null) return;
+    const valuesInput = window.prompt("Valeurs correspondantes, séparées par des virgules :", "12, 19, 8");
+    if (valuesInput === null) return;
+    const labels = labelsInput.split(",").map(value => value.trim()).filter(Boolean).slice(0, 8);
+    const values = valuesInput.split(",").map(value => Number(value.trim()));
+    if (labels.length < 2 || labels.length !== values.length || values.some(value => !Number.isFinite(value) || value < 0)) {
+      toast.error("Saisissez 2 à 8 catégories et autant de valeurs positives ou nulles.");
+      return;
+    }
+    const max = Math.max(1, ...values);
+    const bars = labels.map((label, index) => {
+      const height = Math.round((values[index] / max) * 210);
+      const x = 76 + index * (500 / labels.length) + 12;
+      const width = Math.max(18, 420 / labels.length - 24);
+      const safeLabel = label.replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[char] || char)).slice(0, 18);
+      return `<rect x="${x}" y="${270 - height}" width="${width}" height="${height}" rx="5" fill="#3976c6"/><text x="${x + width / 2}" y="292" text-anchor="middle" font-size="13" fill="#263447">${safeLabel}</text><text x="${x + width / 2}" y="${260 - height}" text-anchor="middle" font-size="13" font-weight="700" fill="#263447">${values[index]}</text>`;
+    }).join("");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="340" viewBox="0 0 640 340"><rect width="640" height="340" fill="#ffffff"/><path d="M55 270H610" stroke="#64748b" stroke-width="2"/><text x="320" y="32" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#263447">Graphique en colonnes</text>${bars}</svg>`;
+    const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    const inserted = editor.chain().focus().setImage({ src, alt: "Graphique en colonnes créé dans BERSA Writer" }).run();
+    inserted ? toast.success("Graphique inséré dans le document.") : toast.error("Impossible d’insérer le graphique à cet emplacement.");
+  };
+  const insertWordArt = () => {
+    const value = window.prompt("Texte décoratif à insérer :");
+    if (!value?.trim()) return;
+    const sizeInput = window.prompt("Taille du texte (16 à 72 px) :", "32");
+    if (sizeInput === null) return;
+    const size = Number(sizeInput);
+    if (!Number.isInteger(size) || size < 16 || size > 72) {
+      toast.error("Choisissez une taille comprise entre 16 et 72 px.");
+      return;
+    }
+    const color = window.prompt("Couleur hexadécimale (ex. #2457A7) :", "#2457A7") || "#2457A7";
+    if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
+      toast.error("Couleur invalide. Utilisez le format #RRGGBB.");
+      return;
+    }
+    const inserted = editor.chain().focus().insertContent({
+      type: "text",
+      text: value.trim(),
+      marks: [{ type: "bold" }, { type: "textStyle", attrs: { color, fontSize: `${size}px` } }],
+    }).run();
+    inserted ? toast.success("Texte décoratif inséré.") : toast.error("Impossible d’insérer ce texte ici.");
+  };
 
   const copyFormat = () => {
     const { $from } = editor.state.selection;
@@ -461,6 +508,7 @@ export function EditorRibbon({
           {group("Objets et ressources", <><label className="writer-select-row"><RectangleHorizontal /><span>Forme</span><select aria-label="Formes" value="" onChange={e => { if (e.target.value) { const name = e.target.value; const inserted = editor.chain().focus().setImage({ src: shapeSrc(name), alt: name }).run(); inserted ? toast.success(`Forme « ${name} » insérée.`) : toast.error("Impossible d’insérer cette forme ici."); } }}><option value="">Choisir…</option>{Object.keys(SHAPES).map(n => <option key={n}>{n}</option>)}</select></label>{row(<RectangleHorizontal />, "Zone de texte", () => { const added = editor.chain().focus().insertContent({ type: "paragraph", attrs: { textBox: true }, content: [] }).run(); if (added) toast.success("Zone de texte ajoutée."); else toast.error("Impossible d’ajouter la zone de texte ici."); })}<Button variant="ghost" className="writer-tool-row" disabled={scanning} onClick={() => scanInput.current?.click()}><ScanText /><span>{scanning ? "Lecture en cours…" : "Scanner un Texte"}</span></Button>{row(<FolderOpen />, "Ressources du document", attach)}</>)}
           {group("Pages", <>{row(<RectangleVertical />, "Page vierge · portrait global", () => { setSettings(s => ({ ...s, orientation: "Portrait" })); const ok = editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); ok ? toast.success("Portrait appliqué à tout le document ; page vierge insérée.") : toast.error("Impossible d’insérer la page."); })}{row(<RectangleHorizontal />, "Page vierge · paysage global", () => { setSettings(s => ({ ...s, orientation: "Paysage" })); const ok = editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); ok ? toast.success("Paysage appliqué à tout le document ; page vierge insérée.") : toast.error("Impossible d’insérer la page."); })}{row(<WrapText />, "Saut de page", () => { const ok = editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run(); ok ? toast.success("Saut de page inséré.") : toast.error("Impossible d’insérer un saut de page ici."); })}<label className="writer-tool-row flex items-center gap-1 px-2 text-xs"><Hash className="h-4 w-4" /><span>Numéro de page</span><select aria-label="Position, alignement et format du numéro de page" className="ml-auto h-7 rounded border border-input bg-background px-1 text-xs" value={settings.pageNumbers ? `${settings.pageNumberPosition || "footer"}-${settings.pageNumberAlign || "center"}-${settings.pageNumberFormat || "arabic"}` : "none"} onChange={e => { const v = e.target.value; if (v === "none") { setSettings(s => ({ ...s, pageNumbers: false })); return; } const [p, a, f] = v.split("-") as ["header" | "footer", "left" | "center" | "right", "arabic" | "roman"]; setSettings(s => ({ ...s, pageNumbers: true, pageNumberPosition: p, pageNumberAlign: a, pageNumberFormat: f })); }}><option value="none">Aucun</option>{(["footer", "header"] as const).flatMap(p => (["left", "center", "right"] as const).flatMap(a => (["arabic", "roman"] as const).map(f => <option key={`${p}-${a}-${f}`} value={`${p}-${a}-${f}`}>{p === "header" ? "En-tête" : "Pied"} · {a === "left" ? "Gauche" : a === "center" ? "Milieu" : "Droite"} · {f === "arabic" ? "1, 2, 3" : "i, ii, iii"}</option>)))}</select></label>{row(<PanelTop />, "En-tête", () => editMargin("header"))}{row(<PanelBottom />, "Pied de page", () => editMargin("footer"))}</>)}
           {group("Notes et objets", <>{row(<FileText />, "Note de fin", () => { const text = window.prompt("Texte de la note de fin :"); if (!text) return; editor.chain().focus().insertContent([{ type: "text", text: "*", marks: [{ type: "superscript" }] }]).run(); editor.chain().focus("end").insertContent([{ type: "horizontalRule" }, { type: "paragraph", content: [{ type: "text", text: `* ${text}` }] }]).run(); })}{row(<Calendar />, "Date et heure", () => { const added = editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run(); if (added) toast.success("Date et heure insérées."); else toast.error("Insertion de la date impossible."); })}{row(<Link2 />, "Lien", handleInsertLink)}{row(<BookmarkIcon />, "Insérer un signet", addBookmark)}{row(<CaseSensitive />, "Lettrine", () => { const ok = setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }); ok ? toast.success(editor.getAttributes("paragraph")["dropCap"] ? "Lettrine activée." : "Lettrine retirée.") : toast.info("Placez le curseur dans un paragraphe."); })}{row(<PaperclipIcon />, "Insérer un objet à partir du fichier", () => objectInput.current?.click())}<label className="writer-select-row"><Type /><span>Symboles</span><select aria-label="Symboles" value="" onChange={e => { if (e.target.value) { const inserted = editor.chain().focus().insertContent(e.target.value).run(); inserted ? toast.success("Symbole inséré.") : toast.error("Impossible d’insérer ce symbole ici."); } }}><option value="">Ω</option>{SYMBOLS.map(c => <option key={c}>{c}</option>)}</select></label></>)}
+          {group("Graphiques et texte décoratif", <>{row(<BarChart3 />, "Graphique en colonnes", insertSimpleChart)}{row(<Type />, "Texte décoratif (style WordArt)", insertWordArt)}</>)}
 
         </div>}
         {activeMenu === "Tableau" && (
