@@ -1,10 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import {
-  Maximize, Type, Image as ImageIcon, Keyboard,
+  Maximize, Type, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
   ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, AlignLeft, AlignCenter,
-  AlignRight, AlignJustify, List, ListOrdered, Indent, Outdent, Plus as PlusIcon,
-  Search, Replace, Monitor, Smartphone,
+  AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease,
+  Plus as PlusIcon, Search, Replace, Monitor, Smartphone, ArrowLeftRight,
+  SlidersHorizontal, Scan, Columns2, File, RotateCw, Crop, Move,
+  FlipHorizontal, FlipVertical, Lock, Palette, ScanText, Trash2, FileImage,
+  Accessibility, CaseSensitive, Highlighter, Eraser, Paintbrush, Baseline,
+  TextCursorInput, CornerDownLeft, Delete, History, Bookmark, Info,
+  CircleHelp, Share2, Files, Camera, ImagePlus, ArrowLeft, ArrowRight,
+  AlignVerticalSpaceAround, ArrowUp, ArrowDown, Hash as HashIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
@@ -126,8 +132,8 @@ export function WriterMobileCommandDock({
         <div className="writer-mobile-command-row">
           <Button type="button" size="icon" variant={editor.isActive("bulletList") ? "secondary" : "ghost"} title="Puces" aria-label="Puces" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleBulletList().run()}><List /></Button>
           <Button type="button" size="icon" variant={editor.isActive("orderedList") ? "secondary" : "ghost"} title="Numérotation" aria-label="Numérotation" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered /></Button>
-          <Button type="button" size="icon" variant="ghost" title="Augmenter le retrait" aria-label="Augmenter le retrait" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = changeIndent(editor, 1); ok ? toast.success("Retrait augmenté.") : toast.info("Placez le curseur dans un paragraphe."); }}><Indent /></Button>
-          <Button type="button" size="icon" variant="ghost" title="Diminuer le retrait" aria-label="Diminuer le retrait" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = changeIndent(editor, -1); ok ? toast.success("Retrait diminué.") : toast.info("Placez le curseur dans un paragraphe."); }}><Outdent /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Augmenter le retrait" aria-label="Augmenter le retrait" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = changeIndent(editor, 1); ok ? toast.success("Retrait augmenté.") : toast.info("Placez le curseur dans un paragraphe."); }}><IndentIncrease /></Button>
+          <Button type="button" size="icon" variant="ghost" title="Diminuer le retrait" aria-label="Diminuer le retrait" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = changeIndent(editor, -1); ok ? toast.success("Retrait diminué.") : toast.info("Placez le curseur dans un paragraphe."); }}><IndentDecrease /></Button>
         </div>
       </div>
       <div className="writer-mobile-select-grid">
@@ -156,14 +162,14 @@ export function WriterMobileCommandDock({
       <div className="writer-mobile-command-row">
         <Button type="button" variant="outline" size="sm" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()}><Undo2 /> Annuler</Button>
         <Button type="button" variant="outline" size="sm" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()}><Redo2 /> Rétablir</Button>
-        <Button type="button" variant="outline" size="sm" onClick={openVersions}>Historique</Button>
+        <Button type="button" variant="outline" size="sm" onClick={openVersions}><History /> Historique</Button>
       </div>
       <div className="writer-mobile-stat-grid">
-        <div><strong>{countWriterWords(editor.getText())}</strong><span>Mots</span></div>
-        <div><strong>{editor.getText().length}</strong><span>Caractères</span></div>
-        <div><strong>{editor.getText().replace(/\s/g, "").length}</strong><span>Sans espaces</span></div>
-        <div><strong>{editor.getText().split(/\n+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
-        <div><strong>{Number(editor.view.dom.dataset["pages"]) || 1}</strong><span>Pages</span></div>
+        <div><HashIcon /><strong>{countWriterWords(editor.getText())}</strong><span>Mots</span></div>
+        <div><TextCursorInput /><strong>{editor.getText().length}</strong><span>Caractères</span></div>
+        <div><CaseSensitive /><strong>{editor.getText().replace(/\s/g, "").length}</strong><span>Sans espaces</span></div>
+        <div><ListOrdered /><strong>{editor.getText().split(/\n+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
+        <div><File /><strong>{Number(editor.view.dom.dataset["pages"]) || 1}</strong><span>Pages</span></div>
       </div>
       <div className="writer-mobile-find">
         <input aria-label="Rechercher dans le document" placeholder="Rechercher un texte" value={findValue} onChange={e => setFindValue(e.target.value)} />
@@ -186,9 +192,9 @@ export function WriterMobileCommandDock({
 
   const keyboardPanel = (
     <div className="writer-mobile-panel-content writer-mobile-keyboard-panel">
-      <Button type="button" variant="outline" onClick={() => { editor.commands.focus(); setPanel(null); }}>Afficher le clavier Android</Button>
-      <Button type="button" variant="outline" onClick={() => { (document.activeElement as HTMLElement | null)?.blur?.(); setPanel(null); }}>Masquer le clavier</Button>
-      <Button type="button" variant="ghost" onClick={() => { editor.commands.focus(); toast.info("Curseur réactivé à sa dernière position."); }}>Revenir au curseur</Button>
+      <Button type="button" variant="outline" onClick={() => { editor.commands.focus(); setPanel(null); }}><Keyboard /> Afficher le clavier Android</Button>
+      <Button type="button" variant="outline" onClick={() => { (document.activeElement as HTMLElement | null)?.blur?.(); setPanel(null); }}><KeyboardOff /> Masquer le clavier</Button>
+      <Button type="button" variant="ghost" onClick={() => { editor.commands.focus(); toast.info("Curseur réactivé à sa dernière position."); }}><TextCursor /> Revenir au curseur</Button>
     </div>
   );
 
@@ -198,10 +204,10 @@ export function WriterMobileCommandDock({
         <div className="writer-mobile-panel-content" aria-label="Ajuster à l’écran">
           <div className="writer-mobile-command-row">
             <Button type="button" variant="outline" onClick={() => { fitPaper(); setPanel(null); }}><Maximize /> Ajuster à l’écran</Button>
-            <Button type="button" size="icon" variant="ghost" aria-label="Réduire le zoom" onClick={() => updateZoom(-10)}><ZoomOut /></Button>
+            <Button type="button" size="icon" variant="ghost" aria-label="Réduire le zoom" title="Réduire le zoom" onClick={() => updateZoom(-10)}><ZoomOut /></Button>
             <strong className="writer-mobile-zoom-value">{Math.round(parseFloat(settings.zoom) || 100)}%</strong>
-            <Button type="button" size="icon" variant="ghost" aria-label="Augmenter le zoom" onClick={() => updateZoom(10)}><ZoomIn /></Button>
-            <Button type="button" size="icon" variant="ghost" aria-label="Réinitialiser le zoom" onClick={() => setSettings(s => ({ ...s, zoom: "100%" }))}><RotateCcw /></Button>
+            <Button type="button" size="icon" variant="ghost" aria-label="Augmenter le zoom" title="Augmenter le zoom" onClick={() => updateZoom(10)}><ZoomIn /></Button>
+            <Button type="button" size="icon" variant="ghost" aria-label="Réinitialiser le zoom" title="Réinitialiser le zoom" onClick={() => setSettings(s => ({ ...s, zoom: "100%" }))}><RotateCcw /></Button>
           </div>
           <label className="writer-mobile-zoom-slider">Zoom
             <input type="range" min="20" max="400" step="5" value={Math.round(parseFloat(settings.zoom) || 100)} onChange={e => setSettings(s => ({ ...s, zoom: `${e.target.value}%` }))} />
@@ -219,12 +225,15 @@ export function WriterMobileCommandDock({
         <div className="writer-mobile-menu-panel">
           <div className="writer-mobile-menu-shortcuts">
             {([
-              ["Accueil", "Accueil"], ["Insérer", "Insérer"], ["Fichier", "Fichier"],
-              ["Mise en page", "Mise en page"], ["Révision", "Révision"], ["Afficher", "Afficher"],
-              ["Tableau", "Tableau"], ["Dessin", "Insérer"], ["Paramètres", "Afficher"],
-              ["Références", "Références"],
-            ] as const).map(([label, target]) => (
-              <button type="button" key={label} className={menuTab === target ? "active" : ""} onClick={() => setMenuTab(target)}>{label}</button>
+              ["Accueil", "Accueil", Type], ["Insérer", "Insérer", ImagePlus], ["Fichier", "Fichier", File],
+              ["Mise en page", "Mise en page", Columns2], ["Révision", "Révision", CheckSquare],
+              ["Afficher", "Afficher", Eye], ["Tableau", "Tableau", TableIcon],
+              ["Dessin", "Insérer", Paintbrush], ["Paramètres", "Afficher", SlidersHorizontal],
+              ["Références", "Références", BookOpen],
+            ] as const).map(([label, target, Icon]) => (
+              <button type="button" key={label} className={menuTab === target ? "active" : ""} onClick={() => setMenuTab(target)}>
+                <Icon aria-hidden="true" /><span>{label}</span>
+              </button>
             ))}
           </div>
           {ribbon(menuTab)}
