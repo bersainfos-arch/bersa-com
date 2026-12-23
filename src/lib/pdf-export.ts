@@ -6,6 +6,18 @@ export function pageContentReserves(marginPx: number, headerDistance = "1.25cm",
   return writerPageReserves(marginPx, headerDistance, footerDistance, headerExtraPx, footerExtraPx);
 }
 
+export function footerPageNumberSharesLine(
+  footerTextLines: number,
+  pageNumbers: boolean | undefined,
+  footerAlign: "left" | "center" | "right" | undefined,
+  pageNumberAlign: "left" | "center" | "right" | undefined,
+): boolean {
+  return footerTextLines > 0 && pageNumbers === true
+    && footerAlign === "left" && pageNumberAlign === "right";
+}
+
+
+
 export function splitParagraphAtOffset(paragraph: HTMLElement, requestedOffset: number): [HTMLElement, HTMLElement] | null {
   const doc = paragraph.ownerDocument;
   const walker = doc.createTreeWalker(paragraph, 4);
@@ -291,8 +303,9 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const wrapMarginText = (value?: string) => splitMarginTextLines(value, printableMarginWidth, (line, maxWidth) => pdf.splitTextToSize(line, maxWidth));
   const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => wrapMarginText(value).length));
   const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => wrapMarginText(value).length));
-  const footerSharesLineWithPageNumber = footerTextLines > 0 && opts.pageNumbers === true
-    && opts.footerAlign === "left" && opts.pageNumberAlign === "right";
+  const footerSharesLineWithPageNumber = footerPageNumberSharesLine(
+    footerTextLines, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign,
+  );
   const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines && !footerSharesLineWithPageNumber ? 1 : 0));
   const headerExtraPx = Math.max(30, headerLines * 14.4 + 14.7);
   const footerExtraPx = Math.max(30, footerLines * 14.4 + 14.7);
