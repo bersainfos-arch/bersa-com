@@ -130,11 +130,26 @@ function xmlText(element: Element | null): string {
   const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
   return paragraphs.map(paragraph => {
     const parts: string[] = [];
+    let fieldDepth = 0;
+    let skipFieldResult = false;
     const walk = (node: Node) => {
-      if (node.nodeType === Node.TEXT_NODE) return;
-      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (node.nodeType === Node.TEXT_NODE || node.nodeType !== Node.ELEMENT_NODE) return;
       const el = node as Element;
-      if (el.localName === "t") parts.push(el.textContent || "");
+      if (el.localName === "fldChar") {
+        const fieldType = el.getAttributeNS("*", "fldCharType") || el.getAttribute("w:fldCharType");
+        if (fieldType === "begin") fieldDepth++;
+        else if (fieldType === "separate" && fieldDepth > 0) skipFieldResult = true;
+        else if (fieldType === "end") {
+          fieldDepth = Math.max(0, fieldDepth - 1);
+          if (fieldDepth === 0) skipFieldResult = false;
+        }
+        return;
+      }
+      if (el.localName === "instrText") {
+        if (/\\bPAGE\\b/i.test(el.textContent || "")) skipFieldResult = true;
+        return;
+      }
+      if (el.localName === "t") { if (!skipFieldResult) parts.push(el.textContent || ""); }
       else if (el.localName === "tab") parts.push("\\t");
       else if (el.localName === "br" || el.localName === "cr") parts.push("\\n");
       else Array.from(el.childNodes).forEach(walk);
