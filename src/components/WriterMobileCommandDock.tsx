@@ -79,6 +79,7 @@ export function WriterMobileCommandDock({
 }) {
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Fichier");
+  const [plusTab, setPlusTab] = useState("Insérer");
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
   const [scanBusy, setScanBusy] = useState(false);
@@ -241,7 +242,15 @@ export function WriterMobileCommandDock({
             <Button type="button" variant="outline" size="sm" onClick={() => setPanel("scan")}><ScanText /> Scanner un texte</Button>
             <Button type="button" variant="outline" size="sm" onClick={() => setPanel("improve")}><Sparkles /> Améliorer</Button>
           </div>
-          {ribbon("Insérer")}
+          <div className="writer-mobile-plus-tabs" role="group" aria-label="Rubriques de Plus">
+            {(["Insérer", "Références"] as const).map(tab => (
+              <button type="button" key={tab} aria-pressed={plusTab === tab} className={plusTab === tab ? "active" : ""} onClick={() => setPlusTab(tab)}>
+                {tab === "Insérer" ? <Plus aria-hidden="true" /> : <BookOpen aria-hidden="true" />}
+                <span>{tab}</span>
+              </button>
+            ))}
+          </div>
+          {ribbon(plusTab)}
         </div>
       )}
       {panel === "menu" && (
@@ -251,7 +260,6 @@ export function WriterMobileCommandDock({
               ["Fichier", "Fichier", File],
               ["Mise en page", "Mise en page", Columns2], ["Révision", "Révision", CheckSquare],
               ["Afficher", "Afficher", Eye], ["Tableau", "Tableau", TableIcon],
-              ["Références", "Références", BookOpen],
             ] as const).map(([label, target, Icon]) => (
               <button type="button" key={label} className={menuTab === target ? "active" : ""} onClick={() => setMenuTab(target)}>
                 <Icon aria-hidden="true" /><span>{label}</span>
