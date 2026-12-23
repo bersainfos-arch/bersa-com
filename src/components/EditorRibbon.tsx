@@ -307,12 +307,20 @@ export function EditorRibbon({
     toast.success("Table des matières insérée — elle se met à jour automatiquement.");
   };
   const cropImage = () => {
-    const sel = editor.state.selection as unknown as { node?: { type: { name: string } } };
-    if (sel.node?.type.name !== "image") {
-      toast.info("Touchez une image dans le papier pour afficher ses poignées de rognage.");
+    if (!editor.isActive("image")) {
+      toast.info("Sélectionnez d’abord une image dans le document.");
       return;
     }
-    toast.info("Faites glisser l’une des quatre poignées aux coins de l’image pour la rogner.");
+    const current = String(editor.getAttributes("image")["writerCrop"] || "0,0,0,0").split(",").map(Number);
+    const [top = 0, right = 0, bottom = 0, left = 0] = current;
+    const raw = window.prompt("Rognage en pourcentage : haut, droite, bas, gauche (ex. 5,5,5,5). Laissez 0 pour conserver un bord.", [top,right,bottom,left].join(","));
+    if (raw === null) return;
+    const values = raw.split(",").map(v => Number(v.trim()));
+    if (values.length !== 4 || values.some(v => !Number.isFinite(v) || v < 0 || v > 45) || values[0]! + values[2]! >= 90 || values[1]! + values[3]! >= 90) {
+      toast.error("Saisissez quatre valeurs entre 0 et 45 ; la somme haut/bas et gauche/droite doit rester inférieure à 90.");
+      return;
+    }
+    updateSelectedImage({ writerCrop: values.join(",") }, "Rognage de l’image appliqué.");
   };
 
   const applyPageTemplate = (template: string) => {
@@ -544,6 +552,9 @@ export function EditorRibbon({
         {activeMenu === "Image" && (
           <div className="writer-table-tools flex flex-wrap items-center gap-1" role="toolbar" aria-label="Outils de l’image sélectionnée">
             {iconOnly(<Crop />, cropImage, false, "Rogner l’image")}
+            {iconOnly(<RotateCcw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")["writerRotation"]) || 0) - 90 }, "Image tournée de 90° vers la gauche."), false, "Tourner à gauche")}
+            {iconOnly(<RotateCw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")["writerRotation"]) || 0) + 90 }, "Image tournée de 90° vers la droite."), false, "Tourner à droite")}
+            {iconOnly(<Trash2 />, () => { if (editor.isActive("image") && window.confirm("Supprimer cette image du document ?")) { const ok = editor.chain().focus().deleteSelection().run(); ok ? toast.success("Image supprimée.") : toast.error("Suppression impossible."); } else if (!editor.isActive("image")) toast.info("Sélectionnez d’abord une image."); }, false, "Supprimer l’image")}
             <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs">
               <Square className="h-4 w-4" /><span>Forme</span>
               <select aria-label="Forme de l’image" className="max-w-[100px] bg-background" value={String(editor.getAttributes("image")['writerShape'] || "original")} onChange={ev => updateSelectedImage({ writerShape: ev.target.value }, "Forme de l’image modifiée.")}>
@@ -557,7 +568,7 @@ export function EditorRibbon({
               </select>
             </label>
             {iconOnly(<Maximize />, () => { const current = editor.getAttributes("image"); const width = window.prompt("Largeur de l’image en pixels (100 à 1600) :", String(current['width'] || 480)); if (width === null) return; const n = Math.round(Number(width)); if (!Number.isFinite(n) || n < 100 || n > 1600) { toast.error("Largeur invalide : choisissez 100 à 1600 px."); return; } updateSelectedImage({ width: n }, "Largeur de l’image ajustée."); }, false, "Redimensionner")}
-            {iconOnly(<RotateCcw />, () => updateSelectedImage({ writerRotation: 0, writerShape: "original", writerFilter: "none" }, "Effets de l’image réinitialisés."), false, "Réinitialiser les effets")}
+            {iconOnly(<RotateCcw />, () => updateSelectedImage({ writerRotation: 0, writerShape: "original", writerFilter: "none", writerCrop: "0,0,0,0" }, "Rotation, rognage et effets de l’image réinitialisés."), false, "Réinitialiser les effets")}
           </div>
         )}
         {/* 4. MISE EN PAGE */}
