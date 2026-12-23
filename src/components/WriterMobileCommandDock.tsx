@@ -79,7 +79,6 @@ export function WriterMobileCommandDock({
 }) {
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Fichier");
-  const [plusTab, setPlusTab] = useState("Insérer");
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
   const [scanBusy, setScanBusy] = useState(false);
@@ -238,19 +237,8 @@ export function WriterMobileCommandDock({
       {panel === "image" && ribbon("Image")}
       {panel === "insert" && (
         <div className="writer-mobile-panel-content" aria-label="Plus">
-          <div className="writer-mobile-command-row">
-            <Button type="button" variant="outline" size="sm" onClick={() => setPanel("scan")}><ScanText /> Scanner un texte</Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => setPanel("improve")}><Sparkles /> Améliorer</Button>
-          </div>
-          <div className="writer-mobile-plus-tabs" role="group" aria-label="Rubriques de Plus">
-            {(["Insérer", "Références"] as const).map(tab => (
-              <button type="button" key={tab} aria-pressed={plusTab === tab} className={plusTab === tab ? "active" : ""} onClick={() => setPlusTab(tab)}>
-                {tab === "Insérer" ? <Plus aria-hidden="true" /> : <BookOpen aria-hidden="true" />}
-                <span>{tab}</span>
-              </button>
-            ))}
-          </div>
-          {ribbon(plusTab)}
+          <p>Les outils de création, d’insertion et de références sont regroupés dans Menu.</p>
+          <Button type="button" variant="outline" onClick={() => { setMenuTab("Insérer"); setPanel("menu"); }}>Ouvrir Menu · Insérer</Button>
         </div>
       )}
       {panel === "menu" && (
@@ -258,13 +246,19 @@ export function WriterMobileCommandDock({
           <div className="writer-mobile-menu-shortcuts">
             {([
               ["Fichier", "Fichier", File],
-              ["Mise en page", "Mise en page", Columns2], ["Révision", "Révision", CheckSquare],
-              ["Afficher", "Afficher", Eye], ["Tableau", "Tableau", TableIcon],
+              ["Insérer", "Insérer", Plus],
+              ["Références", "Références", BookOpen],
+              ["Mise en page", "Mise en page", Columns2],
+              ["Révision", "Révision", CheckSquare],
+              ["Afficher", "Afficher", Eye],
+              ["Tableau", "Tableau", TableIcon],
             ] as const).map(([label, target, Icon]) => (
               <button type="button" key={label} className={menuTab === target ? "active" : ""} onClick={() => setMenuTab(target)}>
                 <Icon aria-hidden="true" /><span>{label}</span>
               </button>
             ))}
+            <button type="button" onClick={() => setPanel("scan")}><ScanText aria-hidden="true" /><span>Scanner</span></button>
+            <button type="button" onClick={() => setPanel("improve")}><Sparkles aria-hidden="true" /><span>Améliorer</span></button>
           </div>
           {ribbon(menuTab)}
         </div>
@@ -298,7 +292,7 @@ export function WriterMobileCommandDock({
           <button type="button" data-dock-panel="image" className={panel === "image" ? "active active-image" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><WriterImageToolbarIcon /><span>Image</span></button>
         </div>
         <button type="button" data-dock-panel="menu" className={panel === "menu" ? "active active-menu writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
-        <button type="button" data-dock-panel="insert" className={panel === "insert" ? "active active-insert writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus /><span>Plus</span></button>
+        <button type="button" data-dock-panel="insert" className={panel === "insert" ? "active active-insert writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "insert"} onClick={() => { setMenuTab("Insérer"); toggle("menu"); }}><Plus /><span>Plus</span></button>
         <button
           type="button"
           data-dock-panel="keyboard" className={panel === "keyboard" ? "active active-keyboard writer-dock-fixed" : "writer-dock-fixed"}
