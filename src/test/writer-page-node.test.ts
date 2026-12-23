@@ -46,10 +46,13 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
 
     const pages = editor.state.doc.content.content;
     expect(pages).toHaveLength(2);
-    for (const page of pages) {
-      expect(page.lastChild?.type.name).toBe("paragraph");
-      expect(page.lastChild?.content.size).toBe(0);
-    }
+    expect(pages[0]?.lastChild?.type.name).toBe("paragraph");
+    expect(pages[0]?.lastChild?.content.size).toBe(0);
+    // Une feuille déjà terminée par un bloc texte reste directement éditable :
+    // aucun paragraphe vide supplémentaire ne doit réduire sa zone utile.
+    expect(pages[1]?.lastChild?.type.name).toBe("paragraph");
+    expect(pages[1]?.lastChild?.textContent).toBe("Contenu");
+    expect(pages[1]?.childCount).toBe(1);
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
