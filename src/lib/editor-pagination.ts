@@ -179,7 +179,7 @@ export const AutoPages = Extension.create({
               }
               if (Boolean(node.attrs["keepTogether"]) && shouldMoveKeptGroup(used, height, usable)) {
                 number++;
-                decos.push(gapWidget(pos, Math.max(0, usable - used), number, false));
+                decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve));
                 used = 0;
                 return;
               }
@@ -282,7 +282,7 @@ export const AutoPages = Extension.create({
                     const placed = Math.max(0, lineTop - consumed);
                     if (placed > 0 || consumed > 0) {
                       number++;
-                      decos.push(gapWidget(hit.pos, Math.max(0, usable - used - placed), number, true));
+                      decos.push(gapWidget(hit.pos, Math.max(0, usable - used - placed), number, true, noteReserve));
                       consumed += placed;
                       used = 0;
                       if (placed === 0) consumed += lineHeight;
