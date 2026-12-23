@@ -6,6 +6,7 @@ import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
+import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import StarterKit from "@tiptap/starter-kit";
@@ -85,6 +86,9 @@ import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
 
 const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
 const WriterImage = Image.extend({
+  addNodeView() {
+    return ({ node, editor, getPos }) => createWriterImageNodeView(node, editor.view, getPos);
+  },
   addAttributes() {
     return {
       ...this.parent?.(),
