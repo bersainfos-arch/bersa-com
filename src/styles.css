@@ -3275,3 +3275,68 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-image-crop-region .writer-image-crop-handle {
   pointer-events: auto;
 }
+
+
+/* BERSA Writer — dimensions finales des poignées de rognage, après les règles mobiles historiques. */
+.writer-paper-image-handles {
+  outline: 0 !important;
+  border: 0 !important;
+}
+.writer-image-crop-region {
+  position: absolute !important;
+  box-sizing: border-box !important;
+  pointer-events: none !important;
+}
+.writer-image-crop-frame {
+  position: absolute !important;
+  inset: 0 !important;
+  border: 1.5px solid #2563eb !important;
+  box-sizing: border-box !important;
+  pointer-events: none !important;
+}
+.writer-image-crop-handle {
+  position: absolute !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  pointer-events: auto !important;
+  touch-action: none !important;
+  z-index: 3 !important;
+}
+.writer-image-crop-nw { top: -6px !important; left: -6px !important; right: auto !important; bottom: auto !important; border-top: 3px solid #2563eb !important; border-left: 3px solid #2563eb !important; }
+.writer-image-crop-ne { top: -6px !important; right: -6px !important; left: auto !important; bottom: auto !important; border-top: 3px solid #2563eb !important; border-right: 3px solid #2563eb !important; }
+.writer-image-crop-se { right: -6px !important; bottom: -6px !important; left: auto !important; top: auto !important; border-bottom: 3px solid #2563eb !important; border-right: 3px solid #2563eb !important; }
+.writer-image-crop-sw { left: -6px !important; bottom: -6px !important; right: auto !important; top: auto !important; border-bottom: 3px solid #2563eb !important; border-left: 3px solid #2563eb !important; }
+.writer-image-crop-n, .writer-image-crop-s {
+  width: 24px !important; height: 4px !important;
+  min-width: 24px !important; min-height: 4px !important;
+  background: #2563eb !important; border-radius: 2px !important;
+}
+.writer-image-crop-e, .writer-image-crop-w {
+  width: 4px !important; height: 24px !important;
+  min-width: 4px !important; min-height: 24px !important;
+  background: #2563eb !important; border-radius: 2px !important;
+}
+.writer-image-crop-n { top: -2px !important; left: calc(50% - 12px) !important; }
+.writer-image-crop-s { bottom: -2px !important; left: calc(50% - 12px) !important; }
+.writer-image-crop-e { right: -2px !important; top: calc(50% - 12px) !important; }
+.writer-image-crop-w { left: -2px !important; top: calc(50% - 12px) !important; }
+@media (max-width: 420px) {
+  .writer-image-crop-handle { width: 20px !important; height: 20px !important; min-width: 20px !important; min-height: 20px !important; }
+  .writer-image-crop-n, .writer-image-crop-s {
+    width: 24px !important; height: 4px !important; min-width: 24px !important; min-height: 4px !important;
+  }
+  .writer-image-crop-e, .writer-image-crop-w {
+    width: 4px !important; height: 24px !important; min-width: 4px !important; min-height: 24px !important;
+  }
+  .writer-image-crop-n { top: -2px !important; left: calc(50% - 12px) !important; }
+  .writer-image-crop-s { bottom: -2px !important; left: calc(50% - 12px) !important; }
+  .writer-image-crop-e { right: -2px !important; top: calc(50% - 12px) !important; }
+  .writer-image-crop-w { left: -2px !important; top: calc(50% - 12px) !important; }
+}
