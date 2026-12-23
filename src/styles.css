@@ -5547,3 +5547,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
     background-image: none !important;
   }
 }
+
+
+/* BERSA Writer — les numéros d'appel et de note restent de vrais exposants.
+   Cette règle finale neutralise les anciennes règles de compatibilité qui
+   remettaient vertical-align: baseline sur les appels et les numéros en bas. */
+.home-editor .writer-paper-host .footnote-ref,
+.home-editor .writer-paper-host .footnote-ref > a,
+.home-editor .writer-paper-host .writer-note-row > a > sup {
+  font-size: 0.72em !important;
+  line-height: 0 !important;
+  vertical-align: super !important;
+  position: static !important;
+  top: auto !important;
+  display: inline !important;
+}
+.home-editor .writer-paper-host .writer-note-row > a > sup {
+  font-size: 0.75em !important;
+}
