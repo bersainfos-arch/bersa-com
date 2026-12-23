@@ -3970,7 +3970,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
     position: fixed !important;
     left: 50% !important;
     right: auto !important;
-    bottom: auto;
     inset-inline: auto !important;
     transform: translateX(-50%) !important;
     z-index: 75 !important;
@@ -4076,4 +4075,23 @@ img, video, canvas, iframe, table { max-width: 100%; }
   width: 20px;
   height: 20px;
   flex: 0 0 20px;
+}
+
+/* Présentation mobile : ruban blanc fin, sept commandes équilibrées,
+   libellés courts sous les pictogrammes et position au-dessus du clavier. */
+@media screen and (max-width: 768px) {
+  .home-editor .writer-bottom-dock { bottom: max(6px, env(safe-area-inset-bottom)); }
+  .home-editor .writer-bottom-dock-bar {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 0 !important; min-height: 52px !important; padding: 3px 2px !important;
+    border-radius: 12px !important; background: #fff !important;
+    box-shadow: 0 2px 12px rgba(24, 39, 58, .14) !important;
+  }
+  .home-editor .writer-bottom-dock-bar > button {
+    gap: 2px !important; min-height: 46px !important; padding: 2px 0 !important;
+    border-radius: 7px !important; color: #3f4b5b !important;
+    font-size: 8.5px !important; line-height: 1.05 !important; font-weight: 500 !important;
+  }
+  .home-editor .writer-bottom-dock-bar > button.active { background: #edf3fb !important; color: #24528a !important; }
+  .home-editor .writer-bottom-dock-bar > button:focus-visible { outline: 2px solid #477bb8 !important; outline-offset: -2px !important; }
 }
