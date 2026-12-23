@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
-  Maximize, Keyboard, KeyboardOff, Type, Image as ImageIcon, Pilcrow,
+  Maximize, Keyboard, KeyboardOff, TextCursor,
   ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, Plus, ListOrdered,
   Search, Replace, Monitor, Smartphone, X,
   Columns2, File, History, TextCursorInput,
@@ -23,19 +23,35 @@ function WriterFitIcon() {
 }
 
 function WriterTextIcon() {
-  return <Type className="writer-dock-wps-icon" data-testid="writer-text-toolbar-icon" aria-hidden="true" />;
+  return <svg className="writer-dock-wps-icon" data-testid="writer-text-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.8 18 8.1 6h1.8l4.3 12M5.3 14h7.4M15.5 10.2h5M18 7.7v10.6" /></svg>;
 }
 
 function WriterImageToolbarIcon() {
-  return <ImageIcon className="writer-dock-wps-icon" data-testid="writer-image-toolbar-icon" aria-hidden="true" />;
+  return <svg className="writer-dock-wps-icon" data-testid="writer-image-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.2" /><circle cx="15.7" cy="9" r="1.5" /><path d="m5.2 17 4.4-4.5 2.7 2.5 2.1-2 4.4 4" /></svg>;
 }
 
 function WriterKeyboardToolbarIcon() {
-  return <Keyboard className="writer-dock-wps-icon" data-testid="writer-keyboard-toolbar-icon" aria-hidden="true" />;
+  return <svg className="writer-dock-wps-icon" data-testid="writer-keyboard-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="13" rx="1.5" /><path d="M5.8 9h.1M9 9h.1M12.2 9h.1M15.4 9h.1M18.2 9h.1M5.8 12h.1M9 12h.1M12.2 12h.1M15.4 12h.1M18.2 12h.1M8 15.5h8" /></svg>;
 }
 
 function ParagraphToolbarIcon() {
-  return <Pilcrow className="writer-dock-paragraph-icon" data-testid="writer-paragraph-toolbar-icon" aria-hidden="true" />;
+  return (
+    <svg
+      className="writer-dock-paragraph-icon"
+      data-testid="writer-paragraph-toolbar-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8 5h13M8 9h13M8 13h13M8 17h9" />
+      <path d="M4 4v16M2 7h4M2 17h4" />
+      <path d="m4 5-2 2 2 2M4 15l-2 2 2 2" />
+    </svg>
+  );
 }
 
 export function WriterMobileCommandDock({
