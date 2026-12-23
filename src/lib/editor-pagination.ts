@@ -10,7 +10,7 @@ export function resolveWriterKeptBlockPlacement(
   usedHeight: number,
   blockHeight: number,
   usableHeight: number,
-  options: { keepWithNext?: boolean; hasNext?: boolean; nextBlockHeight?: number; keepTogether?: boolean } = {},
+  options: { keepWithNext?: boolean; hasNext?: boolean; nextBlockHeight?: number | undefined; keepTogether?: boolean } = {},
 ): { moveToNextPage: boolean; usedAfter: number } {
   const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
   const used = safe(usedHeight);
