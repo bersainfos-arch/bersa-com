@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import {
   Maximize, Type, Pilcrow, Image as ImageIcon, MoreHorizontal, Keyboard,
@@ -18,7 +18,7 @@ type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "more" | "key
 export function WriterMobileCommandDock({
   editor, settings, setSettings, fitPaper, attach, correct, translate,
   exportPdf, exportDocument, saveVersion, openVersions, cloudState,
-  keyboardOffset, assistantPanel,
+  keyboardOffset, assistantPanel, openAssistantPanel,
 }: {
   editor: Editor | null;
   settings: PageSettings;
@@ -34,11 +34,13 @@ export function WriterMobileCommandDock({
   cloudState: string;
   keyboardOffset: number;
   assistantPanel?: ReactNode;
+  openAssistantPanel?: boolean;
 }) {
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Accueil");
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
+  useEffect(() => { if (openAssistantPanel) setPanel("more"); }, [openAssistantPanel]);
   if (!editor) return null;
 
   const toggle = (next: Exclude<DockPanel, null>) => setPanel(current => current === next ? null : next);
@@ -131,8 +133,9 @@ export function WriterMobileCommandDock({
         <input aria-label="Remplacer par" placeholder="Remplacer par" value={replaceValue} onChange={e => setReplaceValue(e.target.value)} />
         <Button type="button" size="sm" disabled={!findValue} onClick={() => {
           const matches = findTextMatches(editor, findValue);
-          if (!matches.length) { toast.info("Aucune occurrence trouvée."); return; }
-          editor.chain().focus().setTextSelection(matches[0]).scrollIntoView().run();
+          const first = matches[0];
+          if (!first) { toast.info("Aucune occurrence trouvée."); return; }
+          editor.chain().focus().setTextSelection({ from: first.from, to: first.to }).scrollIntoView().run();
           toast.success(`${matches.length} occurrence(s) trouvée(s).`);
         }}><Search /> Rechercher</Button>
         <Button type="button" size="sm" variant="secondary" disabled={!findValue} onClick={() => {
