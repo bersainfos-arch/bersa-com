@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { hasWriterContentAfterPageBreak } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, hasWriterContentAfterPageBreak } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -626,6 +626,18 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
 
 });
 
+
+describe("mesure du texte dans la réserve basse du papier", () => {
+  it("ignore le blanc ajouté par flex-grow quand le dernier paragraphe reçoit du texte", () => {
+    // La boîte visuelle peut mesurer 700px alors que le texte ne fait que deux lignes.
+    expect(calculateWriterBlockHeight(700, 44, 22, true)).toBe(44);
+  });
+
+  it("conserve la hauteur de boîte des blocs ordinaires et des fins sans mesure", () => {
+    expect(calculateWriterBlockHeight(180, 44, 22, false)).toBe(180);
+    expect(calculateWriterBlockHeight(180, 0, 22, true)).toBe(180);
+  });
+});
 
 describe("sauts de page Writer", () => {
   let editor: Editor | null = null;
