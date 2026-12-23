@@ -184,8 +184,8 @@ describe("export Word réel", () => {
     zip.file("word/footer1.xml", footer.replace("</w:ftr>", "<w:p><w:r><w:t>Deuxième pied</w:t></w:r></w:p></w:ftr>"));
     const bytes = await zip.generateAsync({ type: "uint8array" });
     const imported = await readDocxLayout(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
-    expect(imported?.headerText).toBe("Premier en-tête\\nDeuxième en-tête");
-    expect(imported?.footerText).toBe("Premier pied\\nDeuxième pied");
+    expect(imported?.headerText).toBe("Premier en-tête\nDeuxième en-tête");
+    expect(imported?.footerText).toBe("Premier pied\nDeuxième pied");
   });
 
   it("réimporte les notes Word comme de vrais appels de notes Writer", async () => {
