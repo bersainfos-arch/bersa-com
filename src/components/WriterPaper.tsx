@@ -49,11 +49,19 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const sheet = editor?.view.dom;
     const ref = sheet?.querySelector<HTMLElement>(`[data-fn-num="${number}"]`);
     if (!sheet || !ref) return 0;
-    const page = ref.closest<HTMLElement>(".writer-page-node, .a4-page");
-    if (!page) return 0;
-    const pages = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page"));
-    const index = pages.indexOf(page);
-    return index < 0 ? 0 : index;
+    const firstPage = sheet.querySelector<HTMLElement>(".writer-page-node, .a4-page");
+    if (!firstPage) return 0;
+    const anchorRect = ref.getBoundingClientRect();
+    const firstPageRect = firstPage.getBoundingClientRect();
+    const scale = firstPage.offsetHeight > 0 ? firstPageRect.height / firstPage.offsetHeight : 1;
+    return resolveWriterVisualPageIndex(
+      anchorRect.top,
+      firstPageRect.top,
+      layout.height,
+      pageSpacing,
+      scale,
+      layout.pages,
+    );
   };
   
   useEffect(() => {
