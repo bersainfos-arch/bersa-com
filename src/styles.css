@@ -3771,3 +3771,48 @@ img, video, canvas, iframe, table { max-width: 100%; }
     margin-bottom: 6px !important;
   }
 }
+
+/* BERSA Writer — chaque page est une surface papier autonome.
+   La couleur reste strictement dans les limites de la feuille ; la coupure
+   entre deux feuilles est un vrai espace du bureau, extérieur au papier.
+   Les réserves d'en-tête/pied et le zoom utilisateur ne sont pas modifiés. */
+.home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node,
+.home-editor .bersa-writer-workspace .writer-editor-content > .a4-page {
+  position: relative !important;
+  box-sizing: border-box !important;
+  background-color: var(--writer-page-color, #ffffff) !important;
+  background-image: none !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
+  border-radius: 0 !important;
+  margin: 0 0 18px 0 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .14) !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node:last-child,
+.home-editor .bersa-writer-workspace .writer-editor-content > .a4-page:last-child {
+  margin-bottom: 0 !important;
+}
+/* Le contenu éditable et les champs superposés restent transparents :
+   seule la feuille porte la couleur, sans débordement sur le bureau. */
+.home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node > .writer-page-node-content,
+.home-editor .bersa-writer-workspace .writer-editor-content > .a4-page > .writer-page-node-content {
+  background: transparent !important;
+  background-image: none !important;
+}
+/* Impression : la séparation écran disparaît, chaque feuille garde sa coupure papier. */
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node,
+  .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page {
+    margin: 0 !important;
+    box-shadow: none !important;
+    background-color: var(--writer-print-page-color, var(--writer-page-color, #ffffff)) !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node:last-child,
+  .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
