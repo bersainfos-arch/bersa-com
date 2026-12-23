@@ -10,7 +10,7 @@ it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx",
 });
 it.each(["Normales", "Étroites", "Larges"] as const)("fits landscape paper with %s margins without modifying them", margin => {
   const fit = writerTextFit(430, "Paysage", margin);
-  expect(fit.pageWidth).toBe(1123);
+  expect(fit.pageWidth).toBeCloseTo(297 * 96 / 25.4);
   expect(fit.pageWidth * fit.scale).toBeCloseTo(414);
   expect(fit.scrollLeft).toBe(0);
 });
