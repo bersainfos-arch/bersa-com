@@ -8,6 +8,7 @@ type TableControlAnchor = Readonly<{ row: number; column: number; top: number; l
 export function WriterPaperControls({ editor }: { editor: Editor | null }) {
   const [anchor, setAnchor] = useState<TableControlAnchor | null>(null);
   const tableCells = useRef<Array<Array<HTMLTableCellElement | undefined>>>([]);
+  const tableRows = useRef<HTMLTableRowElement[]>([]);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const hostRef = useRef<HTMLElement | null>(null);
 
@@ -28,6 +29,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
 
     if (!tableElement) {
       tableCells.current = [];
+      tableRows.current = [];
       hostRef.current?.remove();
       hostRef.current = null;
       setPortalTarget(null);
@@ -49,7 +51,12 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
 
     const host = hostRef.current;
     if (!host) return;
-    const domRows = Array.from(tableElement.rows);
+    // Les rangées auto-page-gap sont des décorations de pagination, pas des
+    // rangées ProseMirror : les inclure décale les index des commandes de ligne.
+    const domRows = Array.from(tableElement.rows).filter(row =>
+      !row.classList.contains("auto-table-page-gap") && !row.classList.contains("auto-page-gap"),
+    );
+    tableRows.current = domRows;
     const rows = domRows.map(row => Array.from(row.cells));
     const rowGroupEnds = domRows.map((row, index) => {
       const nextGroupRow = domRows.findIndex((candidate, candidateIndex) => candidateIndex > index && candidate.parentElement !== row.parentElement);
@@ -77,7 +84,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     }
 
     const row = activeCell.parentElement instanceof HTMLTableRowElement
-      ? activeCell.parentElement.rowIndex
+      ? Math.max(0, domRows.indexOf(activeCell.parentElement))
       : 0;
     const column = Math.max(0, grid[Math.max(0, row)]?.indexOf(activeCell) ?? 0);
     const hostRect = host.getBoundingClientRect();
@@ -127,7 +134,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       rowIndex,
       columnIndex,
       candidate => candidate.parentElement instanceof HTMLTableRowElement
-        ? candidate.parentElement.rowIndex
+        ? tableRows.current.indexOf(candidate.parentElement)
         : null,
       findColumnOrigin,
     );
