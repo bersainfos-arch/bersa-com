@@ -44,7 +44,7 @@ describe("préservation de la mise en forme importée", () => {
   });
 
   it("préserve exactement les caractères Unicode, les marques et les éléments imbriqués", () => {
-    const source = "École · Français · Lingála · Kiswahili · 中文 · العربية · हिन्दी · e\\u0301 · 👩🏽‍💻";
+    const source = "École · Français · Lingála · Kiswahili · 中文 · العربية · हिन्दी · e\u0301 · 👩🏽‍💻";
     const html = `<p><strong>${source}</strong> <em>italique</em> <u>souligné</u> <sup>2</sup><sub>n</sub></p><ol><li><p>Élément numéroté</p></li></ol><blockquote><p>Une citation</p></blockquote><table><tbody><tr><th><p>Colonne</p></th><td><p>Valeur</p></td></tr></tbody></table>`;
     const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
     expect(parsed.querySelector("strong")?.textContent).toBe(source);
