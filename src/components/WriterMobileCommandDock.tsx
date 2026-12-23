@@ -354,8 +354,13 @@ export function WriterMobileCommandDock({
               return;
             }
             clearKeyboardLongPress();
-            setPanel(null);
-            editor.commands.focus();
+            if (keyboardOffset > 80 || editor.isFocused) {
+              editor.view.dom.blur();
+              setPanel(null);
+            } else {
+              setPanel(null);
+              editor.commands.focus();
+            }
           }}
         >
           <WriterKeyboardToolbarIcon />
