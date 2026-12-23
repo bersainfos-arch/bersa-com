@@ -62,6 +62,17 @@ export function pdfColumnGeometry(pageWidth: number, marginPx: number, columns =
   return { count, gap, width: Math.max(1, usableWidth / count) };
 }
 
+/** Géométrie de la bordure intérieure appliquée aux pages PDF de continuation. */
+export function pdfPageBorderGeometry(widthMm: number, heightMm: number, insetPx = 28) {
+  const inset = Math.max(0, Number.isFinite(insetPx) ? insetPx : 28) * 25.4 / 96;
+  return {
+    x: inset,
+    y: inset,
+    width: Math.max(0, widthMm - inset * 2),
+    height: Math.max(0, heightMm - inset * 2),
+  };
+}
+
 /** Fit an image inside one printable page while preserving its aspect ratio. */
 export function fitImageToPage(width: number, height: number, maxWidth: number, maxHeight: number) {
   const safeWidth = Number.isFinite(width) && width > 0 ? width : 1;
@@ -499,6 +510,14 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         if (/^[0-9a-f]{6}$/i.test(paperHex)) {
           pdf.setFillColor(parseInt(paperHex.slice(0, 2), 16), parseInt(paperHex.slice(2, 4), 16), parseInt(paperHex.slice(4, 6), 16));
           pdf.rect(0, 0, wmm, hmm, "F");
+        }
+        // Les pages ajoutées pour poursuivre une note doivent conserver
+        // le même cadre que les feuilles principales rendues depuis le papier.
+        if (opts.pageBorder) {
+          const border = pdfPageBorderGeometry(wmm, hmm);
+          pdf.setDrawColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
+          pdf.setLineWidth(0.53);
+          pdf.rect(border.x, border.y, border.width, border.height);
         }
         drawWatermark();
         drawFootnoteGroup(continuation);
