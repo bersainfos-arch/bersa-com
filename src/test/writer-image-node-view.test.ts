@@ -13,12 +13,19 @@ const WriterDocument = Node.create({
 });
 
 const WriterImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      writerRotation: { default: 0 },
+      writerCrop: { default: "0,0,0,0" },
+    };
+  },
   addNodeView() {
     return ({ node, editor, getPos }) => createWriterImageNodeView(node, editor.view, getPos);
   },
 });
 
-describe("rognage attach́e au vrai contenu de la feuille", () => {
+describe("rognage attaché au vrai contenu de la feuille", () => {
   let editor: Editor | null = null;
 
   afterEach(() => {
