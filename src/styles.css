@@ -5421,3 +5421,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
     widows: 1 !important;
   }
 }
+
+
+/* Pied de page Writer : zone tactile large et prioritaire, distincte des notes. */
+.home-editor .bersa-writer-workspace .writer-internal-footer {
+  z-index: 40 !important;
+  min-height: 36px !important;
+  padding: 5px 2px !important;
+  cursor: text !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
