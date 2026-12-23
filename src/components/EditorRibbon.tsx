@@ -379,7 +379,7 @@ export function EditorRibbon({
       <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
 
       {/* Onglets principaux du Ruban WPS / Word */}
-      <div className="flex flex-nowrap items-center gap-0.5 px-1.5 pt-0.5 border-b border-border/60 overflow-x-auto scrollbar-none">
+      <div className="writer-ribbon-tabs flex flex-nowrap items-center gap-0.5 px-1.5 pt-0.5 border-b border-border/60 overflow-x-auto scrollbar-none">
         {menus.map(([m, Icon]) => (
           <Button variant="ghost" key={m} type="button" onClick={() => { setActiveMenu(m); setTab(m); }} aria-pressed={activeMenu === m} aria-label={m} title={m}
             className={`writer-ribbon-tab shrink-0 flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${activeMenu === m ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/40"}`}>
