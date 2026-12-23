@@ -17,30 +17,31 @@ it.each(["Normales", "Étroites", "Larges"] as const)("fits landscape paper with
 
 import { writerTextFit as fit55 } from "@/lib/writer-viewport";
 test("téléphone large : lecture agrandie sans modifier le papier", () => {
-  expect(fit55(480, "Portrait", "Normales").pageWidth).toBe(794);
+  expect(fit55(480, "Portrait", "Normales").pageWidth).toBeCloseTo(210 * 96 / 25.4);
   expect(fit55(480, "Portrait", "Normales").scale).toBeGreaterThan(0.55);
 });
 test("téléphone 360 px : le texte reste entièrement visible", () => {
   const fit = fit55(360, "Portrait", "Normales");
-  expect(794 * fit.scale).toBeCloseTo(344);
+  expect((210 * 96 / 25.4) * fit.scale).toBeCloseTo(344);
   expect(fit.scrollLeft).toBe(0);
 });
 it.each([1, 1.15, 1.5, 2, 3])("preserves the actual Word line spacing %s", value => expect(writerLineSpacing(value)).toBe(value));
 
 it.each([
-  ["A4", 794, 1123], ["A5", 559, 559 * 210 / 148], ["B5", 665, 945], ["Letter", 816, 1056], ["A3", 1123, 1123 * 420 / 297], ["Legal", 816, 1344],
+  ["A4", 210 * 96 / 25.4, 297 * 96 / 25.4], ["A5", 148 * 96 / 25.4, 210 * 96 / 25.4], ["B5", 176 * 96 / 25.4, 250 * 96 / 25.4], ["Letter", 8.5 * 96, 11 * 96], ["A3", 297 * 96 / 25.4, 420 * 96 / 25.4], ["Legal", 8.5 * 96, 14 * 96],
 ] as const)("uses the real %s paper dimensions", (format, width, height) => {
   expect(writerPageSize(format, "Portrait")).toEqual({ width, height });
   expect(writerPageSize(format, "Paysage")).toEqual({ width: height, height: width });
 });
 it("fits non-A4 paper without changing the physical margins", () => {
   const fit = writerTextFit(390, "Portrait", "Normales", "A5");
-  expect(fit.pageWidth).toBe(559);
+  expect(fit.pageWidth).toBeCloseTo(148 * 96 / 25.4);
   expect(fit.padding).toBeCloseTo(794 * 0.1189);
 });
 it.each(["A4", "A5", "B5", "Letter", "A3", "Legal"] as const)("derives one fixed content geometry for %s", format => {
   const geometry = writerPageGeometry(format, "Portrait", { top: 80, right: 60, bottom: 90, left: 60 });
   const paper = writerPageSize(format, "Portrait");
+  expect(paper.width).toBeCloseTo(paper.height * ({ A4: 210 / 297, A5: 148 / 210, B5: 176 / 250, Letter: 8.5 / 11, A3: 297 / 420, Legal: 8.5 / 14 }[format]));
   expect(geometry).toMatchObject({
     width: paper.width, height: paper.height, top: 80, right: 60, bottom: 90, left: 60,
     contentWidth: paper.width - 120, contentHeight: paper.height - 170,
