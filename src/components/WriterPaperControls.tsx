@@ -84,14 +84,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     const rowIndex = activeCell.parentElement instanceof HTMLTableRowElement
       ? activeCell.parentElement.rowIndex
       : -1;
-    const columnIndex = findWriterTableCellOrigin(
-      grid,
-      Math.max(0, rowIndex),
-      0,
-      cell => cell.parentElement instanceof HTMLTableRowElement ? cell.parentElement.rowIndex : null,
-    ) === activeCell
-      ? Math.max(0, grid[Math.max(0, rowIndex)]?.indexOf(activeCell) ?? 0)
-      : Math.max(0, grid[Math.max(0, rowIndex)]?.indexOf(activeCell) ?? 0);
+    const columnIndex = Math.max(0, grid[Math.max(0, rowIndex)]?.indexOf(activeCell) ?? 0);
 
     const hostRect = host.getBoundingClientRect();
     const tableRect = tableElement.getBoundingClientRect();
