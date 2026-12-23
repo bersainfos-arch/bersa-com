@@ -104,9 +104,9 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
       return event;
     };
     handle.dispatchEvent(pointerEvent("pointerdown", 0));
-    document.dispatchEvent(pointerEvent("pointermove", 20));
+    document.dispatchEvent(pointerEvent("pointermove", -20));
     expect(image.style.clipPath).not.toBe("inset(0% 0% 0% 0%)");
-    document.dispatchEvent(pointerEvent("pointerup", 20));
+    document.dispatchEvent(pointerEvent("pointerup", -20));
     const updated = editor.state.doc.nodeAt(imagePosition);
     expect(updated?.attrs["writerCrop"]).not.toBe("0,0,0,0");
     expect(image.style.clipPath).not.toBe("inset(0% 0% 0% 0%)");
