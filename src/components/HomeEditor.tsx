@@ -388,6 +388,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     },
   });
 
+  // Toute modification des réglages de feuille est répercutée dans le modèle ProseMirror,
+  // afin que les attributs pageSettings restent synchronisés avec l'interface et l'enregistrement.
+  useEffect(() => {
+    if (!editor) return;
+    persistWriterPageSettings(editor, settings);
+  }, [editor, settings]);
+
   // L'impression navigateur doit respecter le même format, l'orientation et les marges que le papier affiché.
   // Le style est généré depuis les réglages actifs, sans modifier le contenu du document.
   useEffect(() => {
