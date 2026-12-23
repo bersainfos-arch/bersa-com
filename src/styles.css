@@ -4567,12 +4567,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Dock Writer : trois commandes fixes et une piste horizontale pour les autres outils. */
+/* Dock Writer : ordre historique conservé, commandes supplémentaires défilantes. */
 @media screen and (max-width: 768px) {
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll {
     display: flex !important;
     align-items: stretch !important;
-    justify-content: space-between !important;
+    justify-content: center !important;
     gap: 0 !important;
     overflow: hidden !important;
     padding: 2px 1px !important;
@@ -4585,7 +4585,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane {
     display: flex !important;
-    flex: 1 1 auto !important;
+    flex: 1 1 0 !important;
     min-width: 0 !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
@@ -4595,9 +4595,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
     touch-action: pan-x !important;
     gap: 0 !important;
   }
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane::-webkit-scrollbar {
-    display: none !important;
-  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane::-webkit-scrollbar { display: none !important; }
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button {
     flex: 0 0 48px !important;
     width: 48px !important;
@@ -4609,8 +4607,22 @@ img, video, canvas, iframe, table { max-width: 100%; }
     padding-inline: 0 !important;
     font-size: 7.4px !important;
   }
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button > span,
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-fixed > span {
+  /* Même boîte d’icône pour tous les boutons : aucun SVG/PNG ne peut agrandir sa barre. */
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll > button > svg,
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll > button > img {
+    display: block !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    max-width: 20px !important;
+    max-height: 20px !important;
+    flex: 0 0 20px !important;
+    object-fit: contain !important;
+    box-sizing: border-box !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-fixed > span,
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button > span {
     font-size: inherit !important;
     line-height: 1.05 !important;
     white-space: nowrap !important;
