@@ -3,11 +3,10 @@ import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { expandWriterTableGrid, findWriterTableCellOrigin } from "../lib/writer-table-overlay";
 
-type TableControlAnchor = Readonly<{ index: number; top: number; left: number }>;
+type TableControlAnchor = Readonly<{ row: number; column: number; top: number; left: number }>;
 
 export function WriterPaperControls({ editor }: { editor: Editor | null }) {
-  const [rowAnchor, setRowAnchor] = useState<TableControlAnchor | null>(null);
-  const [columnAnchor, setColumnAnchor] = useState<TableControlAnchor | null>(null);
+  const [anchor, setAnchor] = useState<TableControlAnchor | null>(null);
   const tableCells = useRef<Array<Array<HTMLTableCellElement | undefined>>>([]);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const hostRef = useRef<HTMLElement | null>(null);
@@ -32,22 +31,18 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       hostRef.current?.remove();
       hostRef.current = null;
       setPortalTarget(null);
-      setRowAnchor(null);
-      setColumnAnchor(null);
+      setAnchor(null);
       return;
     }
 
-    // Le portail est local à la surface éditable de la feuille, pas au viewport
-    // ni au wrapper défilant du tableau : les commandes peuvent ainsi rester juste
-    // à l'extérieur des bords du tableau sans être coupées par son overflow.
-    const pageHost = tableElement.closest<HTMLElement>(".writer-page-node-content") ?? tableElement.parentElement;
-    if (!pageHost) return;
-    if (hostRef.current?.parentElement !== pageHost) {
+    const tableHost = tableElement.closest<HTMLElement>(".tableWrapper") ?? tableElement.parentElement;
+    if (!tableHost) return;
+    if (hostRef.current?.parentElement !== tableHost) {
       hostRef.current?.remove();
       const host = document.createElement("div");
       host.className = "writer-table-controls-host";
-      if (getComputedStyle(pageHost).position === "static") pageHost.style.position = "relative";
-      pageHost.append(host);
+      if (getComputedStyle(tableHost).position === "static") tableHost.style.position = "relative";
+      tableHost.append(host);
       hostRef.current = host;
       setPortalTarget(host);
     }
@@ -63,8 +58,6 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     const grid = expandWriterTableGrid(rows, cell => ({ colSpan: cell.colSpan, rowSpan: cell.rowSpan }), rowGroupEnds);
     tableCells.current = grid;
 
-    // Les commandes suivent uniquement la cellule active : une paire pour sa ligne
-    // et une paire pour sa colonne, au lieu de répéter des boutons sur tout le tableau.
     let activeCell: HTMLTableCellElement | null = null;
     try {
       const at = editor.view.domAtPos(selection.from);
@@ -79,30 +72,26 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
         ?? null;
     }
     if (!activeCell) {
-      setRowAnchor(null);
-      setColumnAnchor(null);
+      setAnchor(null);
       return;
     }
 
-    const rowIndex = activeCell.parentElement instanceof HTMLTableRowElement
+    const row = activeCell.parentElement instanceof HTMLTableRowElement
       ? activeCell.parentElement.rowIndex
-      : -1;
-    const columnIndex = Math.max(0, grid[Math.max(0, rowIndex)]?.indexOf(activeCell) ?? 0);
-
+      : 0;
+    const column = Math.max(0, grid[Math.max(0, row)]?.indexOf(activeCell) ?? 0);
     const hostRect = host.getBoundingClientRect();
     const tableRect = tableElement.getBoundingClientRect();
-    const rowRect = activeCell.parentElement!.getBoundingClientRect();
     const cellRect = activeCell.getBoundingClientRect();
-    const size = 27;
-    setRowAnchor({
-      index: Math.max(0, rowIndex),
-      top: rowRect.top - hostRect.top + (rowRect.height - size * 2 - 2) / 2,
-      left: tableRect.left - hostRect.left - size - 4,
-    });
-    setColumnAnchor({
-      index: columnIndex,
-      top: tableRect.top - hostRect.top - size - 4,
-      left: cellRect.left - hostRect.left + (cellRect.width - size * 2 - 2) / 2,
+    const toolbarHeight = 29;
+
+    // Une seule barre compacte suit la cellule active. Elle reste collée au
+    // tableau et regroupe les quatre opérations au lieu d'éparpiller deux panneaux.
+    setAnchor({
+      row: Math.max(0, row),
+      column,
+      top: Math.max(tableRect.top - hostRect.top + 2, cellRect.top - hostRect.top - toolbarHeight - 3),
+      left: Math.max(tableRect.left - hostRect.left + 2, Math.min(cellRect.left - hostRect.left, tableRect.right - hostRect.left - 150)),
     });
   }, [editor]);
 
@@ -123,7 +112,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     };
   }, [editor, refresh]);
 
-  const focusTableCell = (rowIndex: number, columnIndex = 0, findColumnOrigin = false): boolean => {
+  const focusTableCell = (rowIndex: number, columnIndex: number, findColumnOrigin = false): boolean => {
     if (!editor || editor.isDestroyed) return false;
     const cell = findWriterTableCellOrigin(
       tableCells.current,
@@ -144,22 +133,14 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     }
   };
 
-  if (!portalTarget || !editor?.isActive("table") || (!rowAnchor && !columnAnchor)) return null;
+  if (!portalTarget || !editor?.isActive("table") || !anchor) return null;
   return createPortal(
-    <>
-      {rowAnchor && (
-        <div className="writer-paper-table-controls writer-table-row-controls" style={{ top: rowAnchor.top, left: rowAnchor.left }}>
-          <button type="button" aria-label="Ajouter une ligne après la ligne active" title="Ajouter une ligne après" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(rowAnchor.index)) editor.chain().focus().addRowAfter().run(); }}>+</button>
-          <button type="button" aria-label="Supprimer la ligne active" title="Supprimer cette ligne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(rowAnchor.index)) editor.chain().focus().deleteRow().run(); }}>−</button>
-        </div>
-      )}
-      {columnAnchor && (
-        <div className="writer-paper-table-controls writer-table-column-controls" style={{ top: columnAnchor.top, left: columnAnchor.left }}>
-          <button type="button" aria-label="Ajouter une colonne après la colonne active" title="Ajouter une colonne après" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, columnAnchor.index, true)) editor.chain().focus().addColumnAfter().run(); }}>+</button>
-          <button type="button" aria-label="Supprimer la colonne active" title="Supprimer cette colonne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, columnAnchor.index, true)) editor.chain().focus().deleteColumn().run(); }}>−</button>
-        </div>
-      )}
-    </>,
+    <div className="writer-paper-table-controls writer-table-context-controls" style={{ top: anchor.top, left: anchor.left }}>
+      <button type="button" aria-label="Ajouter une ligne après la ligne active" title="Ajouter une ligne après" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.row, 0)) editor.chain().focus().addRowAfter().run(); }}>L+</button>
+      <button type="button" aria-label="Supprimer la ligne active" title="Supprimer la ligne active" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.row, 0)) editor.chain().focus().deleteRow().run(); }}>L−</button>
+      <button type="button" aria-label="Ajouter une colonne après la colonne active" title="Ajouter une colonne après" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.column, true)) editor.chain().focus().addColumnAfter().run(); }}>C+</button>
+      <button type="button" aria-label="Supprimer la colonne active" title="Supprimer la colonne active" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.column, true)) editor.chain().focus().deleteColumn().run(); }}>C−</button>
+    </div>,
     portalTarget,
   );
 }
