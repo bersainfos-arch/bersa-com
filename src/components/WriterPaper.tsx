@@ -94,15 +94,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         headerHeight + 8,
         footerHeight + 8,
       );
-      const pageNode = sheet.querySelector<HTMLElement>(".writer-page-node, .a4-page");
-      const pageStyle = pageNode ? getComputedStyle(pageNode) : null;
-      const baseTop = Math.max(0, Number.parseFloat(pageStyle?.paddingTop || "") || 72);
-      const baseBottom = Math.max(0, Number.parseFloat(pageStyle?.paddingBottom || "") || baseTop);
+      // Le padding dynamique est appliqué directement à la feuille physique.
+      // Le contentDOM ne doit donc jamais ajouter une seconde réserve intérieure.
       const values: Record<string, string> = {
         "--writer-page-padding-top": `${Math.ceil(reserves.top)}px`,
         "--writer-page-padding-bottom": `${Math.ceil(reserves.bottom)}px`,
-        "--writer-page-base-padding-top": `${Math.ceil(baseTop)}px`,
-        "--writer-page-base-padding-bottom": `${Math.ceil(baseBottom)}px`,
       };
       let changed = false;
       for (const [property, value] of Object.entries(values)) {
@@ -120,7 +116,6 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       observer.disconnect();
       for (const property of [
         "--writer-page-padding-top", "--writer-page-padding-bottom",
-        "--writer-page-base-padding-top", "--writer-page-base-padding-bottom",
       ]) sheet.style.removeProperty(property);
     };
   }, [
