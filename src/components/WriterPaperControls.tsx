@@ -1,42 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
-import {
-  parseWriterCrop,
-  serializeWriterCrop,
-  updateWriterCropFromDrag,
-  normalizeWriterCrop,
-  type WriterCropHandle,
-} from "../lib/writer-image-model";
 import { buildWriterTableOverlay, expandWriterTableGrid, findWriterTableCellOrigin, type WriterTableAnchor } from "../lib/writer-table-overlay";
 
-type Rect = { top: number; left: number; width: number; height: number };
-type Drag = {
-  handle: WriterCropHandle;
-  x: number;
-  y: number;
-  rect: Rect;
-  initialCrop: ReturnType<typeof parseWriterCrop>;
-  crop: ReturnType<typeof parseWriterCrop>;
-};
-
-const CROP_HANDLES: readonly WriterCropHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
-
 export function WriterPaperControls({ editor }: { editor: Editor | null }) {
-  const [imageRect, setImageRect] = useState<Rect | null>(null);
-  const [previewCrop, setPreviewCrop] = useState<ReturnType<typeof parseWriterCrop> | null>(null);
   const [tableRows, setTableRows] = useState<readonly WriterTableAnchor[]>([]);
   const [tableColumns, setTableColumns] = useState<readonly WriterTableAnchor[]>([]);
   const tableCells = useRef<Array<Array<HTMLTableCellElement | undefined>>>([]);
-  const drag = useRef<Drag | null>(null);
 
   const refresh = useCallback(() => {
     if (!editor || editor.isDestroyed) return;
     const selection = editor.state.selection;
-    let image: HTMLElement | null = null;
-    if ((selection as any).node?.type?.name === "image") {
-      image = editor.view.nodeDOM(selection.from) as HTMLElement | null;
-      if (image && image.tagName !== "IMG") image = image.querySelector("img");
-    }
     let tableElement: HTMLTableElement | null = null;
     const $from = selection.$from;
     for (let depth = $from.depth; depth > 0; depth -= 1) {
@@ -48,7 +21,6 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       if (candidate instanceof HTMLTableElement) tableElement = candidate;
       break;
     }
-    setImageRect(image ? (() => { const r = image!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
     if (tableElement) {
       const domRows = Array.from(tableElement.rows);
       const rows = domRows.map(row => Array.from(row.cells));
@@ -173,29 +145,9 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     }
   };
 
-  const selectedImageAttrs = (editor?.state.selection as any)?.node?.type?.name === "image"
-    ? (editor?.state.selection as any).node.attrs
-    : null;
-  const activeCrop = normalizeWriterCrop(previewCrop ?? parseWriterCrop(selectedImageAttrs?.writerCrop));
-  const imageSelection = Boolean(selectedImageAttrs);
   const tableSelection = Boolean(editor?.isActive("table"));
   return (
     <>
-      {imageRect && imageSelection && (
-        <div className="writer-paper-image-handles" style={{ top: imageRect.top, left: imageRect.left, width: imageRect.width, height: imageRect.height }}>
-          <div className="writer-image-crop-region" style={{ top: `${activeCrop.top}%`, right: `${activeCrop.right}%`, bottom: `${activeCrop.bottom}%`, left: `${activeCrop.left}%` }}>
-            <div className="writer-image-crop-frame" aria-hidden="true" />
-            {CROP_HANDLES.map(handle => (
-              <button key={handle} type="button" className={`writer-image-crop-handle writer-image-crop-${handle}`} aria-label={`Rogner l’image depuis ${handle}`} title="Faire glisser pour rogner" onPointerDown={event => startCrop(handle, event)} />
-            ))}
-          </div>
-          <div className="writer-image-inline-tools" onPointerDown={event => event.preventDefault()}>
-            <button type="button" aria-label="Tourner l’image à gauche" title="Tourner à gauche" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerRotation: (Number(a.writerRotation) || 0) - 90 }).run(); }}>↶</button>
-            <button type="button" aria-label="Tourner l’image à droite" title="Tourner à droite" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerRotation: (Number(a.writerRotation) || 0) + 90 }).run(); }}>↷</button>
-            <button type="button" aria-label="Annuler le rognage" title="Annuler le rognage" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerCrop: "0,0,0,0" }).run(); }}>Annuler rognage</button>
-          </div>
-        </div>
-      )}
       {tableSelection && tableRows.map(anchor => (
         <div key={`row-${anchor.index}`} className="writer-paper-table-controls writer-table-row-controls" style={{ top: anchor.top, left: anchor.left }}>
           <button type="button" aria-label={`Ajouter une ligne après la ligne ${anchor.index + 1}`} title="Ajouter une ligne après" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.index)) editor?.chain().focus().addRowAfter().run(); }}>+</button>
