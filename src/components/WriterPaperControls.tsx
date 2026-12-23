@@ -45,10 +45,21 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       const rows = Array.from(tableElement.rows).map(row => Array.from(row.cells));
       const grid = expandWriterTableGrid(rows, cell => ({ colSpan: cell.colSpan, rowSpan: cell.rowSpan }));
       tableCells.current = grid;
-      const measured = grid.map(row => row.map(cell => {
+      const measured = grid.map((row, rowIndex) => row.map((cell, columnIndex) => {
         if (!cell) return null;
         const r = cell.getBoundingClientRect();
-        return { top: r.top, left: r.left, width: r.width, height: r.height };
+        // Une cellule fusionnée occupe plusieurs cases logiques : répartir sa
+        // géométrie évite de superposer les commandes de colonnes/lignes.
+        const startColumn = row.indexOf(cell);
+        const startRow = grid.findIndex(candidate => candidate.includes(cell));
+        const colSpan = Math.max(1, cell.colSpan);
+        const rowSpan = cell.rowSpan === 0 ? grid.length - startRow : Math.max(1, cell.rowSpan);
+        return {
+          top: r.top + (rowIndex - startRow) * r.height / rowSpan,
+          left: r.left + (columnIndex - startColumn) * r.width / colSpan,
+          width: r.width / colSpan,
+          height: r.height / rowSpan,
+        };
       }));
       const overlay = buildWriterTableOverlay(measured, { width: window.innerWidth, height: window.innerHeight });
       setTableRows(overlay.rowAnchors);
