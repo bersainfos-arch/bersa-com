@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -834,5 +834,26 @@ describe("pagination sans réserve fictive", () => {
     const layout = calculateTableRowBreaksWithPageReserves([20], 0, 0, 1, () => 0);
     expect(layout.breaks).toEqual([]);
     expect(layout.used).toBe(20);
+  });
+});
+
+
+describe("rattachement des notes aux pages visuelles", () => {
+  it("suit les coupures automatiques à l'intérieur d'une même feuille structurelle", () => {
+    expect(resolveWriterVisualPageIndex(100, 100, 1123, 16, 1, 3)).toBe(0);
+    expect(resolveWriterVisualPageIndex(1239, 100, 1123, 16, 1, 3)).toBe(1);
+    expect(resolveWriterVisualPageIndex(2378, 100, 1123, 16, 1, 3)).toBe(2);
+  });
+
+  it("conserve le bon numéro avec le zoom et les formats plus courts", () => {
+    expect(resolveWriterVisualPageIndex(100 + (793 + 16) * 0.75 + 20, 100, 793, 16, 0.75, 4)).toBe(1);
+    expect(resolveWriterVisualPageIndex(100 + (1123 + 16) * 1.25 + 5, 100, 1123, 16, 1.25, 4)).toBe(1);
+  });
+
+  it("borne les coordonnées hors feuille et protège les mesures invalides", () => {
+    expect(resolveWriterVisualPageIndex(-500, 100, 1123, 16, 1, 2)).toBe(0);
+    expect(resolveWriterVisualPageIndex(9000, 100, 1123, 16, 1, 2)).toBe(1);
+    expect(resolveWriterVisualPageIndex(900, 100, 0, 16, 1, 2)).toBe(0);
+    expect(resolveWriterVisualPageIndex(900, 100, 1123, 16, 0, 2)).toBe(0);
   });
 });
