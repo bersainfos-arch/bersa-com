@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { findWriterTableCellOrigin } from "./writer-table-overlay";
 import { buildWriterTableOverlay, expandWriterTableGrid } from "./writer-table-overlay";
 
 describe("BERSA table overlay geometry", () => {
@@ -64,5 +65,24 @@ describe("BERSA table overlay geometry", () => {
   it("ignores invalid cells and handles empty tables", () => {
     expect(buildWriterTableOverlay([], { width: 320, height: 640 })).toEqual({ rowAnchors: [], columnAnchors: [] });
     expect(buildWriterTableOverlay([[{ top: 0, left: 0, width: 0, height: 20 }]], { width: 320, height: 640 })).toEqual({ rowAnchors: [], columnAnchors: [] });
+  });
+
+  it("selects only cells originating in the requested logical row", () => {
+    const a = { id: "a", origin: 0 };
+    const b = { id: "b", origin: 0 };
+    const c = { id: "c", origin: 1 };
+    const d = { id: "d", origin: 2 };
+    const grid = [[a, b], [a, c], [d, c]];
+    expect(findWriterTableCellOrigin(grid, 1, 0, cell => cell.origin)?.id).toBe("c");
+    expect(findWriterTableCellOrigin(grid, 2, 0, cell => cell.origin)?.id).toBe("d");
+  });
+
+  it("finds a real origin for a logical column covered by rowspans", () => {
+    const a = { id: "a", origin: 0 };
+    const b = { id: "b", origin: 0 };
+    const c = { id: "c", origin: 1 };
+    const grid = [[a, b], [a, c], [a, c]];
+    expect(findWriterTableCellOrigin(grid, 0, 1, cell => cell.origin, true)?.id).toBe("b");
+    expect(findWriterTableCellOrigin(grid, 0, 0, cell => cell.origin, true)?.id).toBe("a");
   });
 });
