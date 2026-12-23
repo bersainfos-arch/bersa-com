@@ -124,7 +124,13 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
           {(["nw", "ne", "se", "sw"] as const).map(corner => (
             <button key={corner} type="button" className={`writer-image-crop-handle writer-image-crop-${corner}`} aria-label={`Rogner l’image depuis le coin ${corner}`} title="Faire glisser pour rogner" onPointerDown={event => startCrop(corner, event)} />
           ))}
-          <button type="button" className="writer-image-crop-reset" onPointerDown={event => event.preventDefault()} onClick={() => { const attrs = (editor?.state.selection as any)?.node?.attrs; if (!attrs) return; editor?.chain().focus().updateAttributes("image", { src: attrs.writerOriginalSrc || attrs.src, writerCrop: "0,0,0,0", writerOriginalSrc: null }).run(); }}>Annuler le rognage</button>
+          <div className="writer-image-inline-tools" onPointerDown={event => event.preventDefault()}>
+            <button type="button" aria-label="Tourner l’image à gauche" title="Tourner à gauche" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerRotation: (Number(a.writerRotation) || 0) - 90 }).run(); }}>↶</button>
+            <button type="button" aria-label="Tourner l’image à droite" title="Tourner à droite" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerRotation: (Number(a.writerRotation) || 0) + 90 }).run(); }}>↷</button>
+            <button type="button" aria-label="Réduire l’image" title="Réduire" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { width: Math.max(80, (Number(a.width) || imageRect.width) - 40) }).run(); }}>−</button>
+            <button type="button" aria-label="Agrandir l’image" title="Agrandir" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { width: Math.min(1600, (Number(a.width) || imageRect.width) + 40) }).run(); }}>+</button>
+            <button type="button" aria-label="Annuler le rognage" title="Annuler le rognage" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (!a) return; editor?.chain().focus().updateAttributes("image", { src: a.writerOriginalSrc || a.src, writerCrop: "0,0,0,0", writerOriginalSrc: null }).run(); }}>Annuler rognage</button>
+          </div>
         </div>
       )}
       {tableRect && editor?.isActive("table") && (
