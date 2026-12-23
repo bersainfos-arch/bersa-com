@@ -356,7 +356,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   if (/\.(html|htm|doc)$/i.test(file.name)) {
     const text = await readDocumentText(file);
     if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
-      return { html: sanitizeDocumentHtml(text) };
+      return { html: sanitizeDocumentHtml(restoreMammothFootnotes(text)) };
     }
     if (/\.doc$/i.test(file.name)) {
       throw new Error("Ce fichier .doc est un ancien format Word binaire. Ouvrez-le dans Word ou WPS puis enregistrez-le en .docx avant de l’importer.");
