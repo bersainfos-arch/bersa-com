@@ -63,34 +63,34 @@ describe("moteur canonique expérimental de pagination Writer", () => {
 
   it("adapte les coupures de tableau à la réserve de notes de chaque page", () => {
     const result = calculateTableRowBreaksWithPageReserves(
-      [40, 40, 40, 40],
-      100,
+      [80, 80, 80, 80],
+      200,
       0,
       1,
-      page => page === 2 ? 30 : 0,
+      page => page === 2 ? 80 : 0,
     );
     expect(result.breaks).toEqual([
-      { index: 2, usedBefore: 80, noteReserve: 0 },
-      { index: 3, usedBefore: 40, noteReserve: 30 },
+      { index: 2, usedBefore: 160, noteReserve: 0 },
+      { index: 3, usedBefore: 80, noteReserve: 80 },
     ]);
     expect(result.pageNumber).toBe(3);
-    expect(result.used).toBe(40);
+    expect(result.used).toBe(80);
   });
 
   it("ne conserve pas la réserve d’une page précédente après un saut de tableau", () => {
     const result = calculateTableRowBreaksWithPageReserves(
-      [60, 60, 60, 60],
-      140,
+      [120, 120, 120, 120],
+      240,
       0,
       1,
-      page => page === 2 ? 50 : 0,
+      page => page === 2 ? 100 : 0,
     );
     expect(result.breaks).toEqual([
-      { index: 2, usedBefore: 120, noteReserve: 0 },
-      { index: 3, usedBefore: 60, noteReserve: 50 },
+      { index: 2, usedBefore: 240, noteReserve: 0 },
+      { index: 3, usedBefore: 120, noteReserve: 100 },
     ]);
     expect(result.pageNumber).toBe(3);
-    expect(result.used).toBe(60);
+    expect(result.used).toBe(120);
   });
 
   it("conserve une rangée de tableau indivisible", () => {
