@@ -38,6 +38,14 @@ export function writerPageSize(format: WriterPaperFormat = "A4", orientation: "P
     : { width: portraitWidth, height: portraitHeight };
 }
 
+/** Nombre de graduations entières d'un centimètre dans la zone de texte réelle. */
+export function writerRulerCentimeterCount(pageWidth: number, marginPx: number): number {
+  const width = Number.isFinite(pageWidth) ? Math.max(0, pageWidth) : 0;
+  const margin = Number.isFinite(marginPx) ? Math.max(0, marginPx) : 0;
+  const contentWidth = Math.max(0, width - margin * 2);
+  return Math.floor(contentWidth / (96 / 2.54));
+}
+
 
 /** Géométrie logique commune à la pagination, à l'aperçu et à l'export. */
 export function writerPageGeometry(
