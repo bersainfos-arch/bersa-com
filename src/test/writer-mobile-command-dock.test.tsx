@@ -162,6 +162,24 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
   });
 
+  it("associe une icône fonctionnelle distincte à chaque rubrique du Menu", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    for (const label of ["Accueil", "Insérer", "Fichier", "Mise en page", "Révision", "Afficher", "Tableau", "Dessin", "Paramètres", "Références"]) {
+      expect(screen.getByRole("button", { name: label }).querySelector("svg")).toBeInTheDocument();
+    }
+  });
+
+  it("affiche les icônes fonctionnelles dans les panneaux Paragraphe, Plus et Clavier", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
+    expect(screen.getByRole("button", { name: "Augmenter le retrait" }).querySelector("svg")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    expect(screen.getByText("Mots").parentElement?.querySelector("svg")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clavier" }));
+    expect(screen.getByRole("button", { name: "Masquer le clavier" }).querySelector("svg")).toBeInTheDocument();
+  });
+
   it("affiche et masque le clavier Android sans perdre la position du curseur", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Clavier" }));
