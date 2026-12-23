@@ -84,7 +84,20 @@ export function WriterMobileCommandDock({
   const [scanBusy, setScanBusy] = useState(false);
   const [scanText, setScanText] = useState("");
   const scanInputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (openAssistantPanel) setPanel("improve"); }, [openAssistantPanel]);
+  const keyboardLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keyboardLongPressTriggered = useRef(false);
+  const clearKeyboardLongPress = () => {
+    if (keyboardLongPressTimer.current !== null) {
+      clearTimeout(keyboardLongPressTimer.current);
+      keyboardLongPressTimer.current = null;
+    }
+  };
+  useEffect(() => {
+    if (openAssistantPanel) setPanel("improve");
+  }, [openAssistantPanel]);
+  useEffect(() => () => {
+    if (keyboardLongPressTimer.current !== null) clearTimeout(keyboardLongPressTimer.current);
+  }, []);
   if (!editor) return null;
 
   const toggle = (next: Exclude<DockPanel, null>) => setPanel(current => current === next ? null : next);
@@ -299,7 +312,43 @@ export function WriterMobileCommandDock({
         </div>
         <button type="button" className={panel === "insert" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus /><span>Insérer</span></button>
         <button type="button" className={panel === "menu" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
-        <button type="button" className={panel === "keyboard" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "keyboard"} onClick={() => toggle("keyboard")}><WriterKeyboardToolbarIcon /><span>Clavier</span></button>
+        <button
+          type="button"
+          className={panel === "keyboard" ? "active writer-dock-fixed" : "writer-dock-fixed"}
+          aria-label="Clavier : toucher pour afficher le clavier du téléphone, maintenir appuyé pour les options"
+          aria-expanded={panel === "keyboard"}
+          title="Toucher : afficher le clavier · Appui long : options"
+          onPointerDown={event => {
+            if (event.button !== 0) return;
+            clearKeyboardLongPress();
+            keyboardLongPressTriggered.current = false;
+            keyboardLongPressTimer.current = setTimeout(() => {
+              keyboardLongPressTriggered.current = true;
+              setPanel("keyboard");
+            }, 550);
+          }}
+          onPointerUp={clearKeyboardLongPress}
+          onPointerLeave={clearKeyboardLongPress}
+          onPointerCancel={clearKeyboardLongPress}
+          onContextMenu={event => {
+            event.preventDefault();
+            clearKeyboardLongPress();
+            keyboardLongPressTriggered.current = true;
+            setPanel("keyboard");
+          }}
+          onClick={() => {
+            if (keyboardLongPressTriggered.current) {
+              keyboardLongPressTriggered.current = false;
+              return;
+            }
+            clearKeyboardLongPress();
+            setPanel(null);
+            editor.commands.focus();
+          }}
+        >
+          <WriterKeyboardToolbarIcon />
+          <span>Clavier</span>
+        </button>
       </div>
     </div>
     </div>,
