@@ -60,7 +60,7 @@ export function BersaWordA4({
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+      StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
       Underline,
       TextStyle,
       Highlight.configure({ multicolor: true }),
