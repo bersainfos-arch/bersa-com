@@ -88,7 +88,7 @@ export function restoreMammothFootnotes(html: string): string {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"]'));
   for (const item of items) {
-    const match = item.id.match(/^footnote-(\\d+)$/);
+    const match = item.id.match(/^footnote-(\d+)$/);
     if (!match) continue;
     const number = match[1]!;
     const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
@@ -100,7 +100,7 @@ export function restoreMammothFootnotes(html: string): string {
 
     const noteContent = item.cloneNode(true) as HTMLElement;
     noteContent.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#_ftnref"]').forEach(link => link.remove());
-    const note = (noteContent.textContent || "").replace(/^\\s*\\[?\\d+\\]?\\s*[.)]?\\s*/, "").trim();
+    const note = (noteContent.textContent || "").replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "").trim();
     const sup = doc.createElement("sup");
     sup.className = "footnote-ref";
     sup.id = `fnref-${number}`;
