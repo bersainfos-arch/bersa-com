@@ -1541,6 +1541,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   correct={() => { setAction("correct"); void run("correct"); }}
                   translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
                   exportPdf={() => void exportPdf()}
+                  exportDocument={format => void openSaveModal(format)}
                   saveVersion={() => void saveVersion()}
                   openVersions={() => void openVersions()}
                   cloudState={cloudState}
@@ -1561,6 +1562,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   correct={() => { setAction("correct"); void run("correct"); }}
                   translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
                   exportPdf={() => void exportPdf()}
+                  exportDocument={format => void openSaveModal(format)}
                   saveVersion={() => void saveVersion()}
                   openVersions={() => void openVersions()}
                   cloudState={cloudState}
@@ -1581,6 +1583,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   correct={() => { setAction("correct"); void run("correct"); }}
                   translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
                   exportPdf={() => void exportPdf()}
+                  exportDocument={format => void openSaveModal(format)}
                   saveVersion={() => void saveVersion()}
                   openVersions={() => void openVersions()}
                   cloudState={cloudState}
