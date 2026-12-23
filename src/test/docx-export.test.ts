@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
+import { restoreMammothFootnotes } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -119,6 +120,23 @@ describe("export Word réel", () => {
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
     expect(value).toContain("Référence administrative");
     expect(value).toContain('id="footnote-1"');
+  });
+
+  it("réimporte les notes Word comme de vrais appels de notes Writer", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", content: [
+        { type: "text", text: "Texte source" },
+        { type: "footnote", attrs: { number: 1, note: "Note réimportée" } },
+      ] }],
+    });
+    const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const restored = restoreMammothFootnotes(value);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const reference = parsed.querySelector("sup.footnote-ref");
+    expect(reference?.getAttribute("data-fn-num")).toBe("1");
+    expect(reference?.getAttribute("data-note")).toContain("Note réimportée");
+    expect(parsed.querySelector('li[id^="footnote-"]')).toBeNull();
   });
 
   it("exporte les blocs de plusieurs feuilles Writer dans le bon ordre sans perdre les accents", async () => {
