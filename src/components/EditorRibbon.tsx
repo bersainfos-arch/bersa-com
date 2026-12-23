@@ -266,7 +266,7 @@ export function EditorRibbon({
       toast.error("Valeurs invalides. Entrez quatre pourcentages de 0 à 45 : haut, droite, bas, gauche.");
       return;
     }
-    const [t, r, b, l] = values.map(n => n / 100);
+    const [t = 0, r = 0, b = 0, l = 0] = values.map(n => n / 100);
     try {
       const img = new Image(); img.crossOrigin = "anonymous";
       img.src = String(sel.node.attrs["src"]);
