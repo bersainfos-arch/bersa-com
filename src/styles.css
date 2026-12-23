@@ -3774,3 +3774,44 @@ img, video, canvas, iframe, table { max-width: 100%; }
     background-size: 100% 100% !important;
   }
 }
+
+/* BERSA Writer — fond continu des pages virtuelles : la couche de contenu
+   Le contenu ProseMirror dépasse la hauteur de la première feuille lorsque
+   AutoPages crée des continuations. Son pseudo-fond est étendu jusqu'aux bords
+   physiques avec les réserves exactes, sans modifier la largeur de composition
+   du texte. Le widget de coupure reste au-dessus et conserve son interstice. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  :is(.writer-page-node, .a4-page) > .writer-page-node-content {
+    position: relative !important;
+    isolation: isolate !important;
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  :is(.writer-page-node, .a4-page) > .writer-page-node-content::before {
+    content: "" !important;
+    position: absolute !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
+    top: calc(-1 * var(--writer-page-padding-top, var(--writer-page-margin, 96px))) !important;
+    right: calc(-1 * var(--writer-page-margin, 96px)) !important;
+    bottom: calc(-1 * var(--writer-page-padding-bottom, var(--writer-page-margin, 96px))) !important;
+    left: calc(-1 * var(--writer-page-margin, 96px)) !important;
+    background: var(--writer-paper-surface, #ffffff) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap) {
+    background: linear-gradient(
+      to bottom,
+      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start),
+      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start) var(--writer-gap-separator-end),
+      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end) 100%
+    ) !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+  }
+}
+
