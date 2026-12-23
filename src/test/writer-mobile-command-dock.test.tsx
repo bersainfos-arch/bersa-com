@@ -120,9 +120,12 @@ describe("barre mobile BERSA Writer", () => {
     const dock = screen.getByRole("group", { name: "Barres principales de Writer" }).closest(".writer-bottom-dock");
     expect(dock).toHaveStyle({
       bottom: "242px",
-      left: "50%",
-      right: "auto",
-      transform: "translateX(-50%)",
+      left: "0px",
+      right: "0px",
+      marginLeft: "auto",
+      marginRight: "auto",
+      transform: "none",
+      width: "min(calc(100vw - 12px), 760px)",
     });
   });
 
@@ -131,9 +134,12 @@ describe("barre mobile BERSA Writer", () => {
     const dock = screen.getByRole("group", { name: "Barres principales de Writer" }).closest(".writer-bottom-dock");
     expect(dock).toHaveStyle({
       bottom: "6px",
-      left: "50%",
-      right: "auto",
-      transform: "translateX(-50%)",
+      left: "0px",
+      right: "0px",
+      marginLeft: "auto",
+      marginRight: "auto",
+      transform: "none",
+      width: "min(calc(100vw - 12px), 760px)",
     });
   });
 
