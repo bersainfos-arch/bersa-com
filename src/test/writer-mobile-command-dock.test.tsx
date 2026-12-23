@@ -97,7 +97,7 @@ describe("barre mobile BERSA Writer", () => {
   it("conserve les trois icônes exigées", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
-    expect(within(bar).getByRole("button", { name: "Paragraphe" }).querySelector("svg.lucide-pilcrow")).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Paragraphe" }).querySelector("svg[data-testid="writer-paragraph-toolbar-icon"]")).toBeInTheDocument();
     const menuIcon = within(bar).getByRole("button", { name: "Menu" }).querySelector("img.writer-dock-tools-icon");
     expect(menuIcon).toHaveAttribute("src", "/outils-icon.png");
     expect(within(bar).getByRole("button", { name: "Plus" }).querySelector("svg.lucide-plus")).toBeInTheDocument();
