@@ -24,7 +24,7 @@ export function refreshToc(editor: Editor, history = false) {
   const targets: Array<{ pos: number; size: number; text: string }> = [];
 
   state.doc.descendants((node, pos, parent, index) => {
-    if (node.type.name !== "heading" || node.textContent.trim() !== TOC_TITLE || !parent) return;
+    if (node.type.name !== "heading" || normalizeHeadingLabel(node.textContent) !== normalizeHeadingLabel(TOC_TITLE) || !parent) return;
     const nextIndex = index + 1;
     if (nextIndex >= parent.childCount) return;
     const next = parent.child(nextIndex);
