@@ -3507,3 +3507,22 @@ img, video, canvas, iframe, table { max-width: 100%; }
     min-height: 27px !important;
   }
 }
+
+
+/* BERSA Writer — la réserve blanche du bas devient une vraie zone de saisie.
+   Le dernier paragraphe vide est un nœud ProseMirror (pas un calque décoratif) :
+   il grandit dans l'espace restant et reçoit directement le curseur tactile. */
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:empty {
+  flex: 1 0 auto !important;
+  min-height: 1.4em !important;
+  margin-block: 0 !important;
+  cursor: text;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:empty::before {
+  content: none !important;
+}
