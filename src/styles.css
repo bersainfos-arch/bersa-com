@@ -5418,6 +5418,30 @@ img, video, canvas, iframe, table { max-width: 100%; }
     max-height: none !important;
     overflow: visible !important;
   }
+  .writer-mobile-plus-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 4px 0;
+  }
+  .writer-mobile-plus-tabs button {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid #dce3ec;
+    border-radius: 9px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .writer-mobile-plus-tabs button.active {
+    border-color: #b7c9e2;
+    background: #eaf1fb;
+    color: #1e4778;
+  }
   .writer-mobile-menu-shortcuts {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
