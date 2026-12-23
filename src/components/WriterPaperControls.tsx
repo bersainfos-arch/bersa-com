@@ -84,14 +84,22 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     const tableRect = tableElement.getBoundingClientRect();
     const cellRect = activeCell.getBoundingClientRect();
     const toolbarHeight = 29;
+    // Convertir les coordonnées écran en unités CSS locales : le wrapper est
+    // zoomé avec le papier, mais top/left restent exprimés dans son repère natif.
+    const screenScale = hostRect.width / (host.offsetWidth || 1) || 1;
+    const tableTop = (tableRect.top - hostRect.top) / screenScale;
+    const tableLeft = (tableRect.left - hostRect.left) / screenScale;
+    const tableRight = (tableRect.right - hostRect.left) / screenScale;
+    const cellTop = (cellRect.top - hostRect.top) / screenScale;
+    const cellLeft = (cellRect.left - hostRect.left) / screenScale;
 
     // Une seule barre compacte suit la cellule active. Elle reste collée au
     // tableau et regroupe les quatre opérations au lieu d'éparpiller deux panneaux.
     setAnchor({
       row: Math.max(0, row),
       column,
-      top: Math.max(tableRect.top - hostRect.top + 2, cellRect.top - hostRect.top - toolbarHeight - 3),
-      left: Math.max(tableRect.left - hostRect.left + 2, Math.min(cellRect.left - hostRect.left, tableRect.right - hostRect.left - 150)),
+      top: Math.max(tableTop + 2, cellTop - toolbarHeight - 3),
+      left: Math.max(tableLeft + 2, Math.min(cellLeft, tableRight - 150)),
     });
   }, [editor]);
 
