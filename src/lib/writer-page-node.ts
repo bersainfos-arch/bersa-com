@@ -1,4 +1,5 @@
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
+import { Plugin } from "@tiptap/pm/state";
 
 /**
  * Feuille structurelle native de BERSA Writer.
@@ -47,6 +48,31 @@ export function persistWriterPageSettings(editor: Editor, settings: object): boo
   return true;
 }
 
+/** Ajoute un vrai paragraphe ProseMirror vide à la fin de chaque feuille.
+ * Ce paragraphe reçoit l'espace libre du papier et sert de zone de saisie réelle,
+ * contrairement aux widgets de pagination qui sont volontairement non éditables.
+ */
+function ensureEditablePageEnd(state: import("@tiptap/pm/state").EditorState) {
+  const paragraph = state.schema.nodes["paragraph"];
+  if (!paragraph) return null;
+  const insertions: number[] = [];
+  state.doc.descendants((node, position) => {
+    if (node.type.name !== "writerPage") return;
+    const last = node.lastChild;
+    if (last?.type.name === "paragraph" && last.content.size === 0) return false;
+    insertions.push(position + node.nodeSize - 1);
+    return false;
+  });
+  if (!insertions.length) return null;
+  const tr = state.tr;
+  for (const position of insertions.sort((a, b) => b - a)) {
+    tr.insert(position, paragraph.createAndFill()!);
+  }
+  tr.setMeta("addToHistory", false);
+  tr.setMeta("writerEditablePageEnd", true);
+  return tr;
+}
+
 export const WriterPageNode = Node.create({
   name: "writerPage",
   // Groupe dédié : les pages sont admises à la racine du document Writer,
@@ -61,6 +87,20 @@ export const WriterPageNode = Node.create({
   // et de suppression : ProseMirror peut alors normaliser une suppression
   // inter-pages sans laisser un paragraphe orphelin hors d’une feuille.
   isolating: false,
+
+  onCreate() {
+    const transaction = ensureEditablePageEnd(this.editor.state);
+    if (transaction) this.editor.view.dispatch(transaction);
+  },
+
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      appendTransaction(transactions, _oldState, newState) {
+        if (!transactions.some(transaction => transaction.docChanged)) return null;
+        return ensureEditablePageEnd(newState);
+      },
+    })];
+  },
 
   addAttributes() {
     return {
