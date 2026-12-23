@@ -4239,3 +4239,24 @@ img, video, canvas, iframe, table { max-width: 100%; }
   stroke-width: 1.8;
 }
 .home-editor .writer-mobile-stat-grid strong { line-height: 1.15; }
+
+
+/* Rubans internes Writer : pictogrammes cohérents, alignés et à taille uniforme. */
+.home-editor .writer-tool-row > svg,
+.home-editor .writer-tool-line button > svg,
+.home-editor .writer-insert-shortcuts button > svg {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  flex: 0 0 18px;
+  stroke-width: 1.8;
+}
+.home-editor .writer-tool-row {
+  align-items: center;
+  gap: 7px;
+}
+.home-editor .writer-tool-line button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
