@@ -4645,3 +4645,122 @@ img, video, canvas, iframe, table { max-width: 100%; }
     font-size: 12px !important;
   }
 }
+
+
+/* Finition mobile Writer : icônes homogènes, libellés lisibles et barre d’état
+   flottante indépendante du papier et du dock de commandes. */
+@media screen and (max-width: 640px) {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock {
+    z-index: 75 !important;
+    width: calc(100vw - 12px) !important;
+    max-width: calc(100vw - 12px) !important;
+    pointer-events: none !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 50px !important;
+    overflow: hidden !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    box-sizing: border-box !important;
+    padding: 2px !important;
+    gap: 0 !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button {
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    min-height: 46px !important;
+    padding: 2px 0 !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-fixed {
+    flex: 0 0 46px !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    min-height: 46px !important;
+    padding: 2px 0 !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll button > svg,
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll button > img {
+    display: block !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    max-width: 20px !important;
+    max-height: 20px !important;
+    flex: 0 0 20px !important;
+    object-fit: contain !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll button > span {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+    font-size: 7px !important;
+    line-height: 1.1 !important;
+    letter-spacing: -.2px !important;
+  }
+
+  /* La barre Page / Mots / Zoom reste visible en bas, juste au-dessus du dock.
+     Elle ne participe pas au flux et ne réduit jamais la hauteur des feuilles. */
+  html body .home-editor .bersa-writer-statusbar {
+    position: fixed !important;
+    left: 6px !important;
+    right: 6px !important;
+    bottom: calc(54px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 74 !important;
+    display: flex !important;
+    width: auto !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 7px !important;
+    gap: 5px !important;
+    overflow: hidden !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 9px !important;
+    background: rgba(248, 250, 252, .97) !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .12) !important;
+    backdrop-filter: blur(10px) !important;
+    font-size: 9px !important;
+    pointer-events: auto !important;
+  }
+  html body .home-editor .bersa-writer-statusbar > div {
+    min-width: 0 !important;
+    gap: 4px !important;
+    white-space: nowrap !important;
+  }
+  html body .home-editor .bersa-writer-statusbar > div:last-child {
+    margin-left: auto !important;
+  }
+  html body .home-editor .bersa-writer-statusbar > div:last-child > span.font-medium {
+    display: none !important;
+  }
+  html body .home-editor .bersa-writer-workspace {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+    scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
