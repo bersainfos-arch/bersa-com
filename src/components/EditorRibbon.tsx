@@ -446,18 +446,18 @@ export function EditorRibbon({
         )}
         {activeMenu === "Image" && (
           <div className="writer-table-tools flex flex-wrap items-center gap-1" role="toolbar" aria-label="Outils de l’image sélectionnée">
-            {iconOnly(<RotateCcw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image").writerRotation) || 0) - 90 }, "Image tournée de 90° vers la gauche."), false, "Tourner à gauche")}
-            {iconOnly(<RotateCw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image").writerRotation) || 0) + 90 }, "Image tournée de 90° vers la droite."), false, "Tourner à droite")}
+            {iconOnly(<RotateCcw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")['writerRotation']) || 0) - 90 }, "Image tournée de 90° vers la gauche."), false, "Tourner à gauche")}
+            {iconOnly(<RotateCw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")['writerRotation']) || 0) + 90 }, "Image tournée de 90° vers la droite."), false, "Tourner à droite")}
             {iconOnly(<Scissors />, cropImage, false, "Rogner l’image")}
             <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs">
               <Square className="h-4 w-4" /><span>Forme</span>
-              <select aria-label="Forme de l’image" className="max-w-[100px] bg-background" value={String(editor.getAttributes("image").writerShape || "original")} onChange={ev => updateSelectedImage({ writerShape: ev.target.value }, "Forme de l’image modifiée.")}>
+              <select aria-label="Forme de l’image" className="max-w-[100px] bg-background" value={String(editor.getAttributes("image")['writerShape'] || "original")} onChange={ev => updateSelectedImage({ writerShape: ev.target.value }, "Forme de l’image modifiée.")}>
                 <option value="original">Originale</option><option value="circle">Cercle</option><option value="square">Carré</option><option value="rounded">Coins arrondis</option><option value="oval">Ovale</option>
               </select>
             </label>
             <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs">
               <Paintbrush className="h-4 w-4" /><span>Couleur</span>
-              <select aria-label="Filtre de couleur de l’image" className="max-w-[105px] bg-background" value={String(editor.getAttributes("image").writerFilter || "none")} onChange={ev => updateSelectedImage({ writerFilter: ev.target.value }, "Couleur de l’image modifiée.")}>
+              <select aria-label="Filtre de couleur de l’image" className="max-w-[105px] bg-background" value={String(editor.getAttributes("image")['writerFilter'] || "none")} onChange={ev => updateSelectedImage({ writerFilter: ev.target.value }, "Couleur de l’image modifiée.")}>
                 <option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option>
               </select>
             </label>
