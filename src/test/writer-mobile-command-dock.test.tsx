@@ -92,6 +92,10 @@ describe("barre mobile BERSA Writer", () => {
       "Ajuster", "Texte", "Paragraphe", "Image", "Menu", "Plus", "Clavier",
     ]);
     expect(bar.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Ajuster à l’écran" }).querySelector('[data-testid="writer-fit-toolbar-icon"]')).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Texte" }).querySelector('[data-testid="writer-text-toolbar-icon"]')).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Image" }).querySelector('[data-testid="writer-image-toolbar-icon"]')).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Clavier" }).querySelector('[data-testid="writer-keyboard-toolbar-icon"]')).toBeInTheDocument();
   });
 
   it("conserve les trois icônes exigées", () => {
