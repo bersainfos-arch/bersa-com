@@ -5,7 +5,7 @@ import {
   Maximize, Type, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
   ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, AlignLeft, AlignCenter,
   AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease,
-  Plus as PlusIcon, Search, Replace, Monitor, Smartphone, SlidersHorizontal,
+  Search, Replace, Monitor, Smartphone, SlidersHorizontal,
   Columns2, File, Paintbrush, History, ImagePlus, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
   Hash as HashIcon, ScanText, Sparkles, ImagePlus,
@@ -159,7 +159,7 @@ export function WriterMobileCommandDock({
   );
 
   const morePanel = (
-    <div className="writer-mobile-panel-content" aria-label="Plus de commandes">
+    <div className="writer-mobile-panel-content" aria-label="Améliorer">
       <div className="writer-mobile-command-row">
         <Button type="button" variant="outline" size="sm" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()}><Undo2 /> Annuler</Button>
         <Button type="button" variant="outline" size="sm" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()}><Redo2 /> Rétablir</Button>
