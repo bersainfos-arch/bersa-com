@@ -716,7 +716,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap {
   display: block !important;
   position: relative !important;
-  height: calc(var(--pad-y) * 2 + 16px) !important;
+  /* La hauteur est fournie en ligne par calculatePageGapGeometry().
+     Une hauteur CSS fixe écrasait cette mesure et désalignait la surface papier
+     dès que les marges ou la réserve de notes différaient des valeurs par défaut. */
   margin: 0 calc(var(--pad-x) * -1) !important;
   width: calc(100% + var(--pad-x) * 2) !important;
   max-width: none !important;
