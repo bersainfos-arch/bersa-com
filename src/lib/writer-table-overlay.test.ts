@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWriterTableOverlay } from "./writer-table-overlay";
+import { buildWriterTableOverlay, expandWriterTableGrid } from "./writer-table-overlay";
 
 describe("BERSA table overlay geometry", () => {
   it("anchors row controls to each measured row and column controls to each column", () => {
@@ -14,6 +14,25 @@ describe("BERSA table overlay geometry", () => {
     expect(result.columnAnchors[0]!.index).toBe(0);
     expect(result.columnAnchors[0]!.left).toBe(114);
     expect(result.columnAnchors[0]!.top).toBe(64);
+  });
+
+  it("maps merged cells to their real logical rows and columns", () => {
+    const a = { id: "a", colSpan: 2, rowSpan: 1 };
+    const b = { id: "b", colSpan: 1, rowSpan: 2 };
+    const c = { id: "c", colSpan: 1, rowSpan: 1 };
+    const d = { id: "d", colSpan: 1, rowSpan: 1 };
+    const grid = expandWriterTableGrid([[a, b], [c, d]], cell => cell);
+    expect(grid[0]).toEqual([a, a, b]);
+    expect(grid[1]).toEqual([c, d, b]);
+  });
+
+  it("preserves logical column indexes when a row has a missing cell", () => {
+    const result = buildWriterTableOverlay([
+      [{ top: 100, left: 0, width: 40, height: 30 }, null, { top: 100, left: 80, width: 40, height: 30 }],
+      [{ top: 130, left: 0, width: 40, height: 30 }, { top: 130, left: 40, width: 40, height: 30 }, { top: 130, left: 80, width: 40, height: 30 }],
+    ], { width: 360, height: 800 });
+    expect(result.columnAnchors.map(anchor => anchor.index)).toEqual([0, 1, 2]);
+    expect(result.columnAnchors[2]!.left).toBe(84);
   });
 
   it("keeps controls within a narrow mobile viewport", () => {
