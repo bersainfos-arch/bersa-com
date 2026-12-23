@@ -22,6 +22,27 @@ describe("export DOCX — styles hérités du paragraphe", () => {
     expect(archive).toContain('w:fill="FFF2CC"');
   });
 
+
+  it("exporte rotation, forme et filtre monochrome des images dans Word", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "writerPage",
+        content: [{
+          type: "paragraph",
+          content: [{
+            type: "image",
+            attrs: { src: "image-test", writerRotation: 90, writerShape: "circle", writerFilter: "grayscale" },
+          }],
+        }],
+      }],
+    }, {}, [{ id: "rIdImg1", name: "image-test", data: new Uint8Array([1, 2, 3]), ext: "png", w: 120, h: 90 }]);
+    const archive = new TextDecoder().decode(bytes);
+    expect(archive).toContain('rot="5400000"');
+    expect(archive).toContain('prst="ellipse"');
+    expect(archive).toContain("<a:grayscl/>");
+  });
+
   it("les marques explicites restent exportées avec le texte", () => {
     const bytes = buildDocxBytes({
       type: "doc",
