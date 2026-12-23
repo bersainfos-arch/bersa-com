@@ -105,11 +105,10 @@ export function resolveWriterPageIndexFromBreaks(
 ): number {
   if (![structuralPageIndex, pageCount].every(Number.isFinite) || pageCount < 1) return 0;
   let pageNumber = Math.max(1, Math.floor(structuralPageIndex) + 1);
-  // data-next-page désigne déjà le numéro de la page qui suit le marqueur.
-  // Un marqueur placé avant une feuille structurelle ne doit donc pas ajouter
-  // une page supplémentaire : la feuille qui suit est précisément value.
+  // Le numéro du marqueur est celui de la page suivante : l'index de page
+  // est donc obtenu en ajoutant une unité avant de le comparer à la feuille.
   for (const value of precedingBreakPageNumbers) {
-    if (Number.isFinite(value) && value >= 1) pageNumber = Math.max(pageNumber, Math.floor(value));
+    if (Number.isFinite(value) && value >= 1) pageNumber = Math.max(pageNumber, Math.floor(value) + 1);
   }
   for (const value of localBreakPageNumbers) {
     if (Number.isFinite(value) && value >= 1) pageNumber = Math.max(pageNumber, Math.floor(value));
