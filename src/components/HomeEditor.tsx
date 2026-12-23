@@ -71,7 +71,7 @@ import { AutoPages } from "@/lib/editor-pagination";
 import { AppShell, AppShellMenuButton } from "@/components/AppShell";
 import { BackGlyph } from "@/components/BackGlyph";
 import { Button } from "@/components/ui/button";
-import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
+import type { PageSettings } from "@/components/EditorRibbon";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
 import { supabase } from "@/integrations/supabase/client";
 import { useDailyQuota } from "@/components/QuotaMeter";
