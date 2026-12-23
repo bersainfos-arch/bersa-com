@@ -319,7 +319,7 @@ export function WriterMobileCommandDock({
           aria-expanded={panel === "keyboard"}
           title="Toucher : afficher le clavier · Appui long : options"
           onPointerDown={event => {
-            if (event.button !== 0) return;
+            if (event.pointerType === "mouse" && event.button !== 0) return;
             clearKeyboardLongPress();
             keyboardLongPressTriggered.current = false;
             keyboardLongPressTimer.current = setTimeout(() => {
