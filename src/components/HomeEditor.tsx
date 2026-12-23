@@ -1790,7 +1790,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               </Link>
             </div>
           </div>
-        </div>, document.body)}
+        </div>, embedded ? document.querySelector(".home-editor-embedded") ?? document.body : document.body)}
         {audioUrl && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <audio controls src={audioUrl} className="h-9 min-w-0 max-w-full flex-1" />
@@ -1901,7 +1901,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 {/* ========================================================= */}
         {/* Barre d'état inférieure permanente BERSA WRITER (Word/WPS) */}
         {/* ========================================================= */}
-        <div className="bersa-writer-statusbar no-print" aria-label="Informations du document et zoom">
+        <div className={`bersa-writer-statusbar no-print ${assistantOpen ? "assistant-chat-active" : ""}`} aria-label="Informations du document et zoom">
           <div className={`writer-status-control writer-status-stats ${statusPanel === "stats" ? "is-open" : ""}`}>
             {statusPanel === "stats" && (
               <div className="writer-status-popover" role="region" aria-label="Détails de la page et du texte">
