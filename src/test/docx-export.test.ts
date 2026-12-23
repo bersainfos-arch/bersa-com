@@ -69,6 +69,17 @@ describe("export Word réel", () => {
     expect(archive).toContain('<w:instrText xml:space="preserve"> PAGE </w:instrText>');
   });
 
+  it("ne réserve pas une seconde ligne inutile pour un pied auteur-pagination partagé", () => {
+    const archive = new TextDecoder().decode(buildDocxBytes(doc, {
+      marginCm: 1.27,
+      footerText: "BERSA",
+      footerAlign: "left",
+      pageNumbers: true,
+      pageNumberAlign: "right",
+    }));
+    expect(archive).toContain('w:bottom="1159"');
+  });
+
   it("garde la même ligne auteur-pagination sur le pied de première page", () => {
     const archive = new TextDecoder().decode(buildDocxBytes(doc, {
       differentFirstPage: true,
