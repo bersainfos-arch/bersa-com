@@ -223,7 +223,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
       extensions: writerExtensions,
       content: html,
     });
-    expect(editor.getJSON().content?.[0]?.attrs?.["pageSettings"]).toEqual(settings);
+    expect(editor!.getJSON().content?.[0]?.attrs?.["pageSettings"]).toEqual(settings);
     expect(editor!.state.doc.textContent).toBe("Page persistante");
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
@@ -243,8 +243,8 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
       extensions: writerExtensions,
       content: '<section data-writer-page="" data-page-settings="{&quot;format&quot;:"></section>',
     });
-    expect(editor.getJSON().content?.[0]?.attrs?.["pageSettings"]).toBeNull();
-    expect(() => editor.state.doc.check()).not.toThrow();
+    expect(editor!.getJSON().content?.[0]?.attrs?.["pageSettings"]).toBeNull();
+    expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
   it("préserve la structure des pages dans le round-trip HTML", () => {
@@ -288,18 +288,18 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     editor.view.dispatch(editor.state.tr.setSelection(selection).deleteSelection());
 
     expect(() => editor!.state.doc.check()).not.toThrow();
-    expect(editor.state.doc.textContent).toBe("");
+    expect(editor!.state.doc.textContent).toBe("");
     // Une suppression totale peut réduire deux pages devenues vides à une
     // seule page éditable ; l'historique doit restaurer exactement les deux.
     expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
     expect(editor.state.doc.childCount).toBe(1);
     expect(editor.commands.undo()).toBe(true);
-    expect(editor.state.doc.textContent).toBe("DébutFin");
+    expect(editor!.state.doc.textContent).toBe("DébutFin");
     expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(2);
     expect(editor.state.doc.childCount).toBe(2);
     expect(() => editor!.state.doc.check()).not.toThrow();
     expect(editor.commands.redo()).toBe(true);
-    expect(editor.state.doc.textContent).toBe("");
+    expect(editor!.state.doc.textContent).toBe("");
     expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
     expect(editor.state.doc.childCount).toBe(1);
     expect(() => editor!.state.doc.check()).not.toThrow();
@@ -469,7 +469,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(editor.state.doc.childCount).toBe(1);
     expect(editor.state.doc.firstChild?.type.name).toBe("writerPage");
     expect(editor.state.doc.firstChild?.childCount).toBe(3);
-    expect(editor.state.doc.textContent).toBe("Titre historiqueTexte accentué et conservéÉlément imbriqué");
+    expect(editor!.state.doc.textContent).toBe("Titre historiqueTexte accentué et conservéÉlément imbriqué");
     expect(editor.state.doc.firstChild?.child(1).firstChild?.marks.map(mark => mark.type.name)).toContain("bold");
 
     const saved = editor.getJSON();
