@@ -304,8 +304,8 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   if (xml.querySelector("parsererror")) return html;
 
   const normalize = (value: string) => value
-    .replace(/[\\u00a0\\u200b\\ufeff]/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/[\u00a0\u200b\ufeff]/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
   const sourceParagraphs = Array.from(xml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
   const doc = new DOMParser().parseFromString(html, "text/html");
