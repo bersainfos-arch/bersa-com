@@ -71,22 +71,23 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     );
     expect(result.breaks).toEqual([
       { index: 2, usedBefore: 80, noteReserve: 0 },
+      { index: 3, usedBefore: 40, noteReserve: 30 },
     ]);
-    expect(result.pageNumber).toBe(2);
-    expect(result.used).toBe(80);
+    expect(result.pageNumber).toBe(3);
+    expect(result.used).toBe(40);
   });
 
   it("ne conserve pas la réserve d’une page précédente après un saut de tableau", () => {
     const result = calculateTableRowBreaksWithPageReserves(
-      [60, 60, 60],
+      [60, 60, 60, 60],
       140,
       0,
       1,
       page => page === 2 ? 50 : 0,
     );
     expect(result.breaks).toEqual([
-      { index: 1, usedBefore: 60, noteReserve: 0 },
-      { index: 2, usedBefore: 60, noteReserve: 50 },
+      { index: 2, usedBefore: 120, noteReserve: 0 },
+      { index: 3, usedBefore: 60, noteReserve: 50 },
     ]);
     expect(result.pageNumber).toBe(3);
     expect(result.used).toBe(60);
