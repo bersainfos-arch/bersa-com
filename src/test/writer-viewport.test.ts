@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry } from "@/lib/writer-viewport";
+import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry } from "@/lib/writer-viewport";
 
 it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx", width => {
   const fit = writerTextFit(width, "Portrait", "Normales");
@@ -51,4 +51,17 @@ it("keeps page geometry identical when the display is rotated to landscape", () 
   const landscape = writerPageGeometry("A4", "Paysage");
   expect(landscape.width).toBe(portrait.height);
   expect(landscape.height).toBe(portrait.width);
+});
+
+
+describe("graduations de la règle selon la zone de texte réelle", () => {
+  it.each([
+    ["A4 normal", 794, 96, 15],
+    ["A4 étroit", 794, 48, 18],
+    ["A4 large", 794, 132.288, 14],
+    ["A5 normal", 559, 96, 9],
+    ["A4 paysage normal", 1123, 96, 24],
+  ] as const)("mesure les centimètres utiles pour %s", (_label, width, margin, expected) => {
+    expect(writerRulerCentimeterCount(width, margin)).toBe(expected);
+  });
 });
