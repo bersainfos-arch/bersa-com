@@ -119,6 +119,7 @@ describe("barre mobile BERSA Writer", () => {
     renderDock(makeEditor(), { keyboardOffset: 236 });
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
     expect(bar).toHaveStyle({ left: "50%", transform: "translateX(-50%)", width: "min(90vw, 680px)" });
+    expect(bar).toHaveStyle({ order: "1" });
     const dock = bar.closest(".writer-bottom-dock");
     expect(dock).toHaveStyle({
       bottom: "242px",
