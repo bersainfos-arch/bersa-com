@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak, shouldTriggerWriterPageAtCursor } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -626,6 +626,20 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
 
 });
 
+
+describe("déclenchement de la page suivante au curseur", () => {
+  it("déclenche lorsque le curseur atteint la dernière ligne utilisable", () => {
+    expect(shouldTriggerWriterPageAtCursor(500, 280, 800, 22)).toBe(true);
+  });
+
+  it("ne déclenche pas lorsque le curseur est encore loin du bas", () => {
+    expect(shouldTriggerWriterPageAtCursor(300, 200, 800, 22)).toBe(false);
+  });
+
+  it("ne déclenche pas si le curseur a déjà dépassé de plus d'une ligne", () => {
+    expect(shouldTriggerWriterPageAtCursor(700, 140, 800, 22)).toBe(false);
+  });
+});
 
 describe("mesure des lignes de texte dans le pied de feuille", () => {
   it("regroupe les fragments inline d'une même ligne et compte les lignes suivantes", () => {
