@@ -5600,3 +5600,31 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-paper-host .writer-header-page-number.align-left { justify-content: flex-start; text-align: left; }
 .home-editor .writer-paper-host .writer-header-page-number.align-center { justify-content: center; text-align: center; }
 .home-editor .writer-paper-host .writer-header-page-number.align-right { justify-content: flex-end; text-align: right; }
+
+
+/* BERSA Writer — papier stable et séparation physique des feuilles.
+   Le zoom reste porté par le conteneur de présentation : aucune dimension
+   interne de la feuille ni aucun padding du texte n'est recalculé au geste. */
+.home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box !important;
+  background-color: var(--writer-page-color, #fff) !important;
+  border: 1px solid rgba(100, 116, 139, .52) !important;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, .08), 0 8px 18px rgba(15, 23, 42, .08) !important;
+}
+.home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap {
+  background: var(--editor-desk, #e6edf5) !important;
+  border-block: 1px solid rgba(100, 116, 139, .38) !important;
+  box-shadow: 0 -2px 5px rgba(15, 23, 42, .06), 0 2px 5px rgba(15, 23, 42, .06) !important;
+}
+.home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) .page-break {
+  background: var(--editor-desk, #e6edf5) !important;
+  border-block: 1px solid rgba(100, 116, 139, .38) !important;
+}
+@media (max-width: 640px) {
+  .home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) {
+    border-width: 1px !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, .09), 0 6px 14px rgba(15, 23, 42, .08) !important;
+  }
+}
