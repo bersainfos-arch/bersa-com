@@ -8,7 +8,7 @@ import {
   Search, Replace, Monitor, Smartphone, SlidersHorizontal,
   Columns2, File, Paintbrush, History, ImagePlus, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
-  Hash as HashIcon, ScanText, Sparkles, ImagePlus,
+  Hash as HashIcon, ScanText, Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
