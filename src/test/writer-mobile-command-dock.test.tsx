@@ -141,6 +141,12 @@ describe("barre mobile BERSA Writer", () => {
     });
   });
 
+  it("masque le dock lorsque le chat Assistant occupe la zone du clavier", () => {
+    renderDock(makeEditor(), { assistantChatOpen: true });
+    const dock = screen.getByRole("group", { name: "Barres principales de Writer" }).closest(".writer-bottom-dock");
+    expect(dock).toHaveStyle({ display: "none" });
+  });
+
   it("garde une marge de sécurité lorsque le clavier est fermé", () => {
     renderDock(makeEditor(), { keyboardOffset: 0 });
     const dock = screen.getByRole("group", { name: "Barres principales de Writer" }).closest(".writer-bottom-dock");
