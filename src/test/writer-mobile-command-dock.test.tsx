@@ -172,6 +172,16 @@ describe("barre mobile BERSA Writer", () => {
     expect(editor.view.dom.blur).toHaveBeenCalledTimes(1);
   });
 
+  it("affiche le panneau Texte en feuille plein écran avec son bouton de fermeture", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Texte" }));
+    const panel = screen.getByRole("region", { name: "Panneau Texte" });
+    expect(panel).toHaveClass("writer-dock-open-panel");
+    expect(within(panel).getByRole("button", { name: "Fermer le panneau" })).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Fermer le panneau" }));
+    expect(screen.queryByRole("region", { name: "Panneau Texte" })).not.toBeInTheDocument();
+  });
+
   it("ouvre le panneau Texte avec le ruban Accueil existant", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Texte" }));
