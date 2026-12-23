@@ -5398,14 +5398,40 @@ img, video, canvas, iframe, table { max-width: 100%; }
     min-height: 0 !important;
     overflow: visible !important;
   }
+  /* Tous les panneaux utilisent un seul défilement vertical, sans ruban latéral. */
   .writer-dock-open-panel-body .writer-tool-panel {
+    display: flex !important;
+    height: auto !important;
+    min-height: 0 !important;
     max-height: none !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
+    flex-wrap: wrap !important;
+    align-content: flex-start;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+  }
+  .writer-dock-open-panel-body .writer-tool-panel > div {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
   .writer-dock-open-panel-body .writer-tool-panel-table {
     max-height: none !important;
     overflow: visible !important;
+  }
+  .writer-mobile-menu-shortcuts {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px !important;
+    overflow: visible !important;
+    padding: 8px 4px !important;
+  }
+  .writer-mobile-menu-shortcuts button {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
   }
 }
 
