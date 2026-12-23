@@ -150,8 +150,8 @@ function xmlText(element: Element | null): string {
         return;
       }
       if (el.localName === "t") { if (!skipFieldResult) parts.push(el.textContent || ""); }
-      else if (el.localName === "tab") parts.push("\\t");
-      else if (el.localName === "br" || el.localName === "cr") parts.push("\\n");
+      else if (el.localName === "tab") parts.push("\t");
+      else if (el.localName === "br" || el.localName === "cr") parts.push("\n");
       else Array.from(el.childNodes).forEach(walk);
     };
     Array.from(paragraph.childNodes).forEach(walk);
