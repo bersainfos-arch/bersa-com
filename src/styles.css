@@ -1585,6 +1585,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   color: #1d4ed8;
   background: #eff6ff;
 }
+.writer-bottom-dock-bar > button > span { max-width: 100%; overflow: hidden; text-overflow: clip; }
 .writer-bottom-dock-bar > button:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: -2px;
