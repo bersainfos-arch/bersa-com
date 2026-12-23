@@ -46,6 +46,18 @@ export function resolveWriterPageInsets(
   };
 }
 
+/**
+ * Mesure le contenu réel d'un paragraphe flexible de fin de feuille.
+ * Son offsetHeight inclut l'espace vide absorbé par flex-grow ; utiliser cette
+ * hauteur de boîte ferait croire à AutoPages que le texte occupe toute la réserve.
+ */
+export function calculateWriterBlockHeight(boxHeight: number, contentHeight: number, lineHeight: number, flexibleEnd = false): number {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  const box = safe(boxHeight);
+  if (!flexibleEnd || safe(contentHeight) <= 0) return box;
+  return Math.max(safe(lineHeight), safe(contentHeight));
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -262,7 +274,24 @@ export const AutoPages = Extension.create({
               // le bas de la feuille. Sa hauteur visuelle ne doit pas être comptée
               // comme du texte, sinon AutoPages le repousserait sur la page suivante.
               if (index === page.childCount - 1 && node.type.name === "paragraph" && node.content.size === 0) return;
-              const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
+              const elementStyle = getComputedStyle(element);
+              const marginBottom = parseFloat(elementStyle.marginBottom || "0") || 0;
+              const isFlexibleEndParagraph = index === page.childCount - 1 && node.type.name === "paragraph";
+              let contentHeight = 0;
+              if (isFlexibleEndParagraph && node.content.size > 0) {
+                // Le dernier paragraphe est étiré visuellement dans l'espace libre.
+                // Une Range mesure seulement ses lignes réellement écrites, pas le blanc flex.
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                contentHeight = range.getBoundingClientRect().height;
+                range.detach?.();
+              }
+              const height = calculateWriterBlockHeight(
+                element.offsetHeight,
+                contentHeight,
+                parseFloat(elementStyle.lineHeight) || lineHeight,
+                isFlexibleEndParagraph,
+              ) + marginBottom;
 
               const keepWithNext = Boolean(node.attrs["keepWithNext"]);
               if (keepWithNext && used > 0 && index + 1 < page.childCount) {
