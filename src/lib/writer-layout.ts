@@ -152,7 +152,11 @@ export function writerPageReserves(
     // générale du document : garder la marge entière ici bloquait inutilement
     // la dernière bande de rédaction au-dessus du pied. La hauteur du pied
     // (et un dégagement minimal) reste protégée contre tout chevauchement.
-    bottom: distanceToPixels(footerDistance) + Math.max(30, footerExtraPx),
+    // Le pied et les notes restent dans la marge basse : la zone de rédaction
+    // ne peut jamais descendre sous la marge physique choisie. Les notes qui
+    // remontent au-dessus de cette limite sont ensuite réservées au pixel près
+    // par calculateWriterNoteOverlapReserve, sans bloquer la marge entière.
+    bottom: Math.max(margin, distanceToPixels(footerDistance) + Math.max(30, footerExtraPx)),
   };
 }
 
