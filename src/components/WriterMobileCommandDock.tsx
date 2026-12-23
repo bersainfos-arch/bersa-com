@@ -251,21 +251,7 @@ export function WriterMobileCommandDock({
 
   return createPortal(
     <div className="home-editor writer-mobile-dock-portal" style={{ display: "contents" }}>
-    <div
-      className="no-print writer-bottom-dock"
-      style={{
-        position: "fixed",
-        bottom: `${Math.max(6, keyboardOffset + 6)}px`,
-        left: "0",
-        right: "0",
-        marginLeft: "auto",
-        marginRight: "auto",
-        transform: "none",
-        width: "calc(100vw - 12px)",
-        display: assistantChatOpen ? "none" : undefined,
-      }}
-    >
-            {panel && panel !== "keyboard" && (
+    {!assistantChatOpen && panel && panel !== "keyboard" && (
         <section className="writer-dock-open-panel" data-open-panel={panel} role="region" aria-label={`Panneau ${({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}`}>
           <header className="writer-dock-open-panel-header">
             <strong>{({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}</strong>
@@ -317,6 +303,21 @@ export function WriterMobileCommandDock({
           </div>
         </section>
       )}
+
+    <div
+      className="no-print writer-bottom-dock"
+      style={{
+        position: "fixed",
+        bottom: `${Math.max(6, keyboardOffset + 6)}px`,
+        left: "0",
+        right: "0",
+        marginLeft: "auto",
+        marginRight: "auto",
+        transform: "none",
+        width: "calc(100vw - 12px)",
+        display: assistantChatOpen ? "none" : undefined,
+      }}
+    >
       {panel === "keyboard" && keyboardPanel}
       <div className="writer-bottom-dock-bar writer-bottom-dock-bar-scroll" role="group" aria-label="Barres principales de Writer" style={{ position: "relative", order: 1, left: "50%", transform: "translateX(-50%)", width: "calc(100vw - 12px)", maxWidth: "min(calc(100vw - 12px), 760px)", margin: 0, boxSizing: "border-box" }}>
         <div className="writer-dock-scroll-lane" aria-label="Commandes principales, faire défiler horizontalement">
