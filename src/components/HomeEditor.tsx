@@ -167,7 +167,7 @@ const emptyWriterDocument = { type: "doc", content: [{ type: "writerPage", attrs
 const DEFAULT_WRITER_PAGE_SETTINGS: PageSettings = {
   margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false,
   watermark: "", lineNumbers: false, viewMode: "page", headerText: "",
-  footerText: "BERSA-BERCEAU DU SAVOIR", pageNumbers: true, pageNumberAlign: "right",
+  footerText: "BERSA-BERCEAU DU SAVOIR", pageNumbers: true, pageNumberPosition: "footer", pageNumberAlign: "right",
   pageNumberFormat: "arabic", headerDistance: "1.25cm", footerDistance: "1.25cm",
   headerAlign: "center", footerAlign: "left", lineSpacing: "1.15",
   fontFamily: "Aptos", fontSize: "11pt", spellcheck: true, spellcheckLanguage: "fr-FR",
@@ -177,7 +177,7 @@ const DEFAULT_WRITER_PAGE_SETTINGS: PageSettings = {
 // Ces valeurs ne s'appliquent qu'à la restauration d'un document existant.
 const LEGACY_WRITER_PAGE_SETTINGS: PageSettings = {
   ...DEFAULT_WRITER_PAGE_SETTINGS,
-  footerText: "", pageNumbers: false, pageNumberAlign: "center", footerAlign: "center",
+  footerText: "", pageNumbers: false, pageNumberPosition: "footer", pageNumberAlign: "center", footerAlign: "center",
 };
 
 // Le document natif créé dans BERSA Writer est un document Word (.docx).
@@ -689,7 +689,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       document.removeEventListener("visibilitychange", keepSessionAlive);
     };
   }, []);
-  const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, spellcheckLanguage: settings.spellcheckLanguage, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
+  const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, spellcheckLanguage: settings.spellcheckLanguage, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberPosition: settings.pageNumberPosition, pageNumberFormat: settings.pageNumberFormat });
   const docxExportOptions = () => {
     const marginPx = writerMarginPixels(settings.margin);
     return {
@@ -976,7 +976,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText,
         headerAlign: settings.headerAlign, footerAlign: settings.footerAlign,
         headerDistance: settings.headerDistance, footerDistance: settings.footerDistance,
-        pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
+        pageNumberAlign: settings.pageNumberAlign, pageNumberPosition: settings.pageNumberPosition, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
     } else {
       blob = new Blob([editor.getText({ blockSeparator: "\n\n" })], { type: "text/plain;charset=utf-8" });
     }
