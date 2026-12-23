@@ -339,11 +339,24 @@ export function EditorRibbon({
 
   return (
     <div className="no-print border-b border-border bg-card/95 backdrop-blur-sm select-none">
-      <input type="file" ref={objectInput} accept=".docx,.doc,.txt,.md,.csv,.html,.pdf" className="hidden" onChange={async e => {
-        const file = e.target.files?.[0]; e.target.value = "";
-        if (!file) return;
-        try { const result = await importDocumentFile(file); const inserted = editor.chain().focus().insertContent(result.html).run(); inserted ? toast.success("Contenu du fichier inséré.") : toast.error("Le contenu du fichier n’a pas pu être inséré à cet emplacement."); }
-        catch (error) { toast.error(error instanceof Error ? error.message : "Insertion impossible"); }
+      <input type="file" ref={objectInput} accept=".docx,.docm,.dotx,.dotm,.doc,.txt,.md,.csv,.html,.pdf" multiple className="hidden" onChange={async e => {
+        const files = Array.from(e.target.files || []); e.target.value = "";
+        if (!files.length) return;
+        let insertedCount = 0;
+        const failures: string[] = [];
+        for (const file of files) {
+          try {
+            const result = await importDocumentFile(file);
+            const separator = insertedCount > 0 ? "<div class=\"page-break\" data-imported-file-break=\"true\"></div>" : "";
+            const inserted = editor.chain().focus().insertContent(separator + result.html).run();
+            if (!inserted) throw new Error("Insertion refusée par l’éditeur.");
+            insertedCount += 1;
+          } catch (error) {
+            failures.push(`${file.name} : ${error instanceof Error ? error.message : "import impossible"}`);
+          }
+        }
+        if (insertedCount) toast.success(`${insertedCount} fichier(s) importé(s) dans le document.`);
+        if (failures.length) toast.error(failures.slice(0, 3).join(" · "));
       }} />
       <input type="file" ref={scanInput} accept="image/*" className="hidden" onChange={e => { void scanFile(e.target.files?.[0]); e.target.value = ""; }} />
       <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
