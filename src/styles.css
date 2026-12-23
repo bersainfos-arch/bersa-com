@@ -4350,3 +4350,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
     max-width: 100% !important;
   }
 }
+
+
+/* BERSA Writer — centrage robuste du dock : sans left:50% ni translation.
+   Les marges automatiques répartissent l'espace entre les deux bords du viewport. */
+@media screen {
+  body > .writer-mobile-dock-portal .writer-bottom-dock,
+  body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    inset-inline: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    transform: none !important;
+    width: min(calc(100vw - 12px), 760px) !important;
+    max-width: min(calc(100vw - 12px), 760px) !important;
+  }
+}
