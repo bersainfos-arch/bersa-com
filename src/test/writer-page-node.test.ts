@@ -26,6 +26,34 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     editor = null;
   });
 
+
+  it("garde une vraie zone de saisie en fin de feuille et la renouvelle après la frappe", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Texte existant" }] }],
+        }],
+      },
+    });
+
+    const page = editor.state.doc.firstChild!;
+    expect(page.lastChild?.type.name).toBe("paragraph");
+    expect(page.lastChild?.content.size).toBe(0);
+    const fillerStart = 1 + page.content.size - page.lastChild!.nodeSize;
+    editor.view.dispatch(editor.state.tr.insertText("Saisie dans la réserve", fillerStart + 1));
+
+    const updatedPage = editor.state.doc.firstChild!;
+    expect(updatedPage.textContent).toBe("Texte existantSaisie dans la réserve");
+    expect(updatedPage.lastChild?.type.name).toBe("paragraph");
+    expect(updatedPage.lastChild?.content.size).toBe(0);
+    expect(updatedPage.childCount).toBe(3);
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
   it("monte chaque feuille dans un NodeView avec son propre contentDOM", () => {
     const element = document.createElement("div");
     editor = new Editor({
@@ -127,7 +155,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     });
 
     const page = editor.state.doc.firstChild!;
-    expect(page.childCount).toBe(5);
+    expect(page.childCount).toBe(6);
     expect(page.child(0).type.name).toBe("heading");
     expect(page.child(2).type.name).toBe("bulletList");
     expect(page.child(3).type.name).toBe("blockquote");
@@ -176,7 +204,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     });
 
     const page = editor.state.doc.firstChild!;
-    expect(page.childCount).toBe(3);
+    expect(page.childCount).toBe(4);
     expect(page.child(1).type.name).toBe("image");
     expect(page.child(2).type.name).toBe("table");
     expect(editor.view.dom.querySelectorAll(".writer-page-node")).toHaveLength(1);
@@ -540,7 +568,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(() => editor!.state.doc.check()).not.toThrow();
     expect(editor.state.doc.childCount).toBe(1);
     expect(editor.state.doc.firstChild?.type.name).toBe("writerPage");
-    expect(editor.state.doc.firstChild?.childCount).toBe(3);
+    expect(editor.state.doc.firstChild?.childCount).toBe(4);
     expect(editor!.state.doc.textContent).toBe("Titre historiqueTexte accentué et conservéÉlément imbriqué");
     expect(editor.state.doc.firstChild?.child(1).firstChild?.marks.map(mark => mark.type.name)).toContain("bold");
 
