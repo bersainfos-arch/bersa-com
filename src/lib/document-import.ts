@@ -163,7 +163,7 @@ async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout |
   Array.from(relationshipsDoc.getElementsByTagNameNS("*", "Relationship")).forEach(rel => {
     const id = rel.getAttribute("Id");
     const target = rel.getAttribute("Target");
-    if (id && target) rels.set(id, target.startsWith("/") ? target.slice(1) : target.startsWith("word/") ? target : `word/${target.replace(/^\\.\\//, "")}`);
+    if (id && target) rels.set(id, target.startsWith("/") ? target.slice(1) : target.startsWith("word/") ? target : `word/${target.replace(/^\.\//, "")}`);
   });
   const section = documentDoc.getElementsByTagNameNS("*", "sectPr")[0];
   const readMarginText = async (kind: "header" | "footer", pageType: "default" | "first" = "default") => {
