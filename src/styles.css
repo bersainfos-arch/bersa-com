@@ -3747,3 +3747,30 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: transparent !important;
   box-shadow: none !important;
 }
+
+
+/* BERSA Writer — fond des continuations automatiques.
+   AutoPages réserve un div.auto-page-gap dont la hauteur contient :
+   le bas blanc de la feuille courante, l'interstice du bureau, puis le
+   haut blanc de la feuille suivante. Le fond transparent précédent laissait
+   le bureau apparaître dans ces deux zones blanches. On peint donc exactement
+   ces trois bandes à partir des coordonnées déjà calculées par AutoPages,
+   sans toucher à la hauteur, au texte, au zoom ni aux marges verticales. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > div.auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap) {
+    box-sizing: border-box !important;
+    width: calc(100% + 2 * var(--writer-page-margin, 96px)) !important;
+    max-width: none !important;
+    margin-left: calc(-1 * var(--writer-page-margin, 96px)) !important;
+    margin-right: calc(-1 * var(--writer-page-margin, 96px)) !important;
+    background: linear-gradient(
+      to bottom,
+      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start),
+      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start) var(--writer-gap-separator-end),
+      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end) 100%
+    ) !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+  }
+}
