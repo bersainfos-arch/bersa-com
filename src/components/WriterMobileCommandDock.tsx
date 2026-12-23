@@ -79,7 +79,7 @@ export function WriterMobileCommandDock({
   onPanelVisibilityChange?: (isOpen: boolean) => void;
 }) {
   const [panel, setPanel] = useState<DockPanel>(null);
-  const [menuTab, setMenuTab] = useState("Accueil");
+  const [menuTab, setMenuTab] = useState("Fichier");
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
   const [scanBusy, setScanBusy] = useState(false);
@@ -253,10 +253,9 @@ export function WriterMobileCommandDock({
         <div className="writer-mobile-menu-panel">
           <div className="writer-mobile-menu-shortcuts">
             {([
-              ["Accueil", "Accueil", Type], ["Insérer", "Insérer", ImagePlus], ["Fichier", "Fichier", File],
+              ["Fichier", "Fichier", File],
               ["Mise en page", "Mise en page", Columns2], ["Révision", "Révision", CheckSquare],
               ["Afficher", "Afficher", Eye], ["Tableau", "Tableau", TableIcon],
-              ["Dessin", "Insérer", Paintbrush], ["Paramètres", "Afficher", SlidersHorizontal],
               ["Références", "Références", BookOpen],
             ] as const).map(([label, target, Icon]) => (
               <button type="button" key={label} className={menuTab === target ? "active" : ""} onClick={() => setMenuTab(target)}>
