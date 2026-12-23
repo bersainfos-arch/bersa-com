@@ -191,6 +191,41 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(html).toContain("<table");
   });
 
+  it("synchronise les attributs de page dans le vrai DOM du NodeView après transaction", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageId: "live-page", pageSettings: { format: "A4", headerText: "Ancien en-tête" } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Contenu vivant" }] }],
+        }],
+      },
+    });
+
+    const page = editor.view.dom.querySelector<HTMLElement>(".writer-page-node");
+    expect(page?.getAttribute("data-page-id")).toBe("live-page");
+    expect(JSON.parse(page?.getAttribute("data-page-settings") || "{}")).toEqual({
+      format: "A4", headerText: "Ancien en-tête",
+    });
+
+    const current = editor.state.doc.firstChild!;
+    const nextSettings = { format: "A4", headerText: "Nouvel en-tête", footerText: "Pied persistant" };
+    editor.view.dispatch(editor.state.tr.setNodeMarkup(0, undefined, {
+      ...current.attrs,
+      pageSettings: nextSettings,
+    }));
+
+    const updatedPage = editor.view.dom.querySelector<HTMLElement>(".writer-page-node");
+    expect(updatedPage?.getAttribute("data-page-id")).toBe("live-page");
+    expect(JSON.parse(updatedPage?.getAttribute("data-page-settings") || "{}")).toEqual(nextSettings);
+    expect(updatedPage?.querySelector(".writer-page-node-content")?.textContent).toBe("Contenu vivant");
+    expect(editor.getHTML()).toContain("Nouvel en-tête");
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
   it("conserve les paramètres propres à une page dans le JSON et le HTML", () => {
     const settings = {
       format: "A4",
