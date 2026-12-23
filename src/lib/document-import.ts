@@ -165,7 +165,7 @@ function xmlParagraphAlign(element: Element | null): "left" | "center" | "right"
   return value === "center" ? "center" : value === "right" || value === "end" ? "right" : "left";
 }
 
-async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout | undefined> {
+export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout | undefined> {
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(buffer);
   const documentFile = zip.file("word/document.xml");
