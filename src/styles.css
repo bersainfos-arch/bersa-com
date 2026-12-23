@@ -5565,3 +5565,20 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-paper-host .writer-note-row > a > sup {
   font-size: 0.75em !important;
 }
+
+
+/* BERSA Writer — le bureau encadre la feuille sans réduire sa surface imprimable.
+   Sur grand écran, les gouttières latérales sont symétriques et le papier reste centré.
+   Sur téléphone, on conserve une petite marge tactile sans décentrer une feuille
+   plus large que l'écran ni modifier le zoom et les dimensions physiques du papier. */
+@media screen and (min-width: 769px) {
+  .home-editor :is(.writer-paper-desk, .a4-desk) {
+    padding-inline: max(18px, calc((100% - 830px) / 2)) !important;
+    align-items: center !important;
+  }
+}
+@media screen and (max-width: 768px) {
+  .home-editor :is(.writer-paper-desk, .a4-desk) {
+    padding-inline: 8px !important;
+  }
+}
