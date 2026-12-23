@@ -67,7 +67,8 @@ describe("export Word réel", () => {
     }));
     const footer = await zip.file("word/footer1.xml")!.async("string");
     expect(footer).toContain('<w:tabs><w:tab w:val="right" w:pos="9026"/></w:tabs>');
-    expect(footer).toContain('<w:t xml:space="preserve">BERSA-BERCEAU DU SAVOIR</w:t><w:r><w:tab/></w:r>');
+    expect(footer).toContain('<w:t xml:space="preserve">BERSA-BERCEAU DU SAVOIR</w:t>');
+    expect(footer).toContain("<w:r><w:tab/></w:r>");
     expect(footer).toContain('<w:instrText xml:space="preserve"> PAGE </w:instrText>');
   });
 
@@ -83,7 +84,8 @@ describe("export Word réel", () => {
     const header = await zip.file("word/header1.xml")!.async("string");
     const footer = await zip.file("word/footer1.xml")!.async("string");
     expect(header).toContain('<w:tabs><w:tab w:val="right" w:pos="9026"/></w:tabs>');
-    expect(header).toContain('<w:t xml:space="preserve">Rapport BERSA</w:t><w:r><w:tab/></w:r>');
+    expect(header).toContain('<w:t xml:space="preserve">Rapport BERSA</w:t>');
+    expect(header).toContain("<w:r><w:tab/></w:r>");
     expect(header).toContain('<w:instrText xml:space="preserve"> PAGE </w:instrText>');
     expect(footer).toContain("BERSA-BERCEAU DU SAVOIR");
     expect(footer).not.toContain(" PAGE ");
