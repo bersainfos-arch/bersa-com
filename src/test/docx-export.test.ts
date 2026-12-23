@@ -385,3 +385,24 @@ describe("compatibilité des variantes Word OOXML", () => {
     expect(isOpenXmlWordFileName(name)).toBe(false);
   });
 });
+
+
+describe("hiérarchie complète des titres DOCX", () => {
+  it("exporte les niveaux 1 à 6 avec leurs styles Word correspondants", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [1, 2, 3, 4, 5, 6].map(level => ({
+        type: "heading",
+        attrs: { level },
+        content: [{ type: "text", text: `Titre niveau ${level}` }],
+      })),
+    });
+    const zip = await JSZip.loadAsync(bytes);
+    const documentXml = await zip.file("word/document.xml")!.async("string");
+    const stylesXml = await zip.file("word/styles.xml")!.async("string");
+    for (let level = 1; level <= 6; level++) {
+      expect(documentXml).toContain(`w:pStyle w:val="Heading${level}"`);
+      expect(stylesXml).toContain(`w:styleId="Heading${level}"`);
+    }
+  });
+});
