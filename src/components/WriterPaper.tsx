@@ -72,7 +72,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       structuralPageIndex,
       preceding,
       local,
-      Math.max(layout.pages, 1),
+      Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1),
     );
   };
   
