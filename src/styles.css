@@ -2971,52 +2971,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* BERSA Writer — commandes contextuelles directement sur le papier. */
-.writer-paper-image-handles {
-  position: fixed;
-  z-index: 90;
-  box-sizing: border-box;
-  border: 0;
-  outline: 1px dashed hsl(var(--primary) / .9);
-  outline-offset: -1px;
-  background: transparent;
-  pointer-events: none;
-}
-.writer-image-crop-handle {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  min-width: 16px;
-  min-height: 16px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  pointer-events: auto;
-  touch-action: none;
-  z-index: 2;
-}
-.writer-image-crop-nw { top: -1px; left: -1px; border-top: 3px solid #1d4ed8; border-left: 3px solid #1d4ed8; cursor: nwse-resize; }
-.writer-image-crop-ne { top: -1px; right: -1px; border-top: 3px solid #1d4ed8; border-right: 3px solid #1d4ed8; cursor: nesw-resize; }
-.writer-image-crop-se { right: -1px; bottom: -1px; border-bottom: 3px solid #1d4ed8; border-right: 3px solid #1d4ed8; cursor: nwse-resize; }
-.writer-image-crop-sw { left: -1px; bottom: -1px; border-bottom: 3px solid #1d4ed8; border-left: 3px solid #1d4ed8; cursor: nesw-resize; }
-.writer-image-crop-reset {
-  position: absolute;
-  right: 0;
-  top: -36px;
-  min-height: 30px;
-  padding: 4px 9px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 8px;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-size: 11px;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(0,0,0,.16);
-  pointer-events: auto;
-  white-space: nowrap;
-}
+/* Le rognage est désormais rendu par le NodeView de l’image dans la feuille. */
 .writer-paper-table-controls {
   position: fixed;
   z-index: 91;
@@ -3340,15 +3295,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .writer-image-crop-e { right: -2px !important; top: calc(50% - 12px) !important; }
   .writer-image-crop-w { left: -2px !important; top: calc(50% - 12px) !important; }
 }
-
-/* Rognage Writer : ne jamais tracer le contour de l'image entière.
-   Le cadre bleu et ses poignées doivent suivre uniquement la zone recadrée. */
-.writer-paper-image-handles {
-  outline: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-}
-
 
 /* BERSA Writer — image et commandes de rognage dans le vrai flux de la feuille.
    Aucun cadre fixe dans le viewport : l’ensemble suit le nœud image du document. */
