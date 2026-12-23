@@ -2976,27 +2976,31 @@ img, video, canvas, iframe, table { max-width: 100%; }
   position: fixed;
   z-index: 90;
   box-sizing: border-box;
-  border: 1px solid hsl(var(--primary));
+  border: 0;
+  outline: 1px dashed hsl(var(--primary) / .9);
+  outline-offset: -1px;
+  background: transparent;
   pointer-events: none;
 }
 .writer-image-crop-handle {
   position: absolute;
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-  min-height: 22px;
-  border: 2px solid hsl(var(--primary));
-  border-radius: 6px;
-  background: hsl(var(--background));
-  box-shadow: 0 1px 5px rgba(0,0,0,.28);
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   pointer-events: auto;
   touch-action: none;
   z-index: 2;
 }
-.writer-image-crop-nw { top: -11px; left: -11px; cursor: nwse-resize; }
-.writer-image-crop-ne { top: -11px; right: -11px; cursor: nesw-resize; }
-.writer-image-crop-se { right: -11px; bottom: -11px; cursor: nwse-resize; }
-.writer-image-crop-sw { left: -11px; bottom: -11px; cursor: nesw-resize; }
+.writer-image-crop-nw { top: -1px; left: -1px; border-top: 3px solid #1d4ed8; border-left: 3px solid #1d4ed8; cursor: nwse-resize; }
+.writer-image-crop-ne { top: -1px; right: -1px; border-top: 3px solid #1d4ed8; border-right: 3px solid #1d4ed8; cursor: nesw-resize; }
+.writer-image-crop-se { right: -1px; bottom: -1px; border-bottom: 3px solid #1d4ed8; border-right: 3px solid #1d4ed8; cursor: nwse-resize; }
+.writer-image-crop-sw { left: -1px; bottom: -1px; border-bottom: 3px solid #1d4ed8; border-left: 3px solid #1d4ed8; cursor: nesw-resize; }
 .writer-image-crop-reset {
   position: absolute;
   right: 0;
@@ -3040,9 +3044,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .writer-paper-table-controls button:active { background: hsl(var(--primary) / .16); }
 @media (max-width: 420px) {
-  .writer-image-crop-handle { width: 26px; height: 26px; min-width: 26px; min-height: 26px; }
-  .writer-paper-table-controls { gap: 2px; padding: 3px; }
-  .writer-paper-table-controls button { min-height: 32px; min-width: 31px; padding-inline: 5px; font-size: 10px; }
+  .writer-image-crop-handle { width: 18px; height: 18px; min-width: 18px; min-height: 18px; }
+  .writer-paper-table-controls { gap: 2px; padding: 2px; }
+  .writer-paper-table-controls button { min-height: 30px; min-width: 30px; width: 30px; padding: 0; font-size: 16px; line-height: 1; }
 }
 @media print {
   .writer-paper-image-handles, .writer-paper-table-controls { display: none !important; }
@@ -3138,4 +3142,57 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-paper-host .writer-note-row textarea {
     overflow: visible !important;
   }
+}
+
+
+/* Ajustements précis des commandes contextuelles et de l'alignement des notes. */
+.writer-paper-table-controls {
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+}
+.writer-paper-table-controls button {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  line-height: 1;
+}
+.writer-table-row-controls { flex-direction: column; }
+.writer-table-column-controls { flex-direction: row; }
+.home-editor .writer-paper-host .writer-note-row {
+  align-items: baseline !important;
+  line-height: 1.15 !important;
+}
+.home-editor .writer-paper-host .writer-note-row textarea {
+  position: relative;
+  top: -1px;
+  vertical-align: baseline !important;
+  line-height: 1.15 !important;
+}
+.home-editor .writer-paper-host .writer-footer-row {
+  align-items: baseline !important;
+  gap: 4px;
+}
+.home-editor .writer-paper-host .writer-footer-row textarea {
+  flex: 1 1 auto;
+  width: 1px !important;
+  min-height: 1.25em;
+  line-height: 1.25 !important;
+}
+.home-editor .writer-paper-host .writer-page-number {
+  flex: 0 0 auto;
+  align-self: baseline;
+  line-height: 1.25 !important;
+  white-space: nowrap;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content > :first-child {
+  margin-top: 0 !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content > :last-child {
+  margin-bottom: 0 !important;
 }
