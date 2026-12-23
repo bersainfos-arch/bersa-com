@@ -146,7 +146,7 @@ function xmlText(element: Element | null): string {
         return;
       }
       if (el.localName === "instrText") {
-        if (/\\bPAGE\\b/i.test(el.textContent || "")) skipFieldResult = true;
+        if (/\bPAGE\b/i.test(el.textContent || "")) skipFieldResult = true;
         return;
       }
       if (el.localName === "t") { if (!skipFieldResult) parts.push(el.textContent || ""); }
@@ -232,7 +232,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
         node.getAttributeNS("*", "instr") || node.getAttribute("w:instr") || "",
       );
       const instruction = [...instructions, ...simpleFields].find(value => /\\bPAGE\\b/i.test(value));
-      if (instruction) return /\\*\\s*roman\\b/i.test(instruction) ? "roman" : "arabic";
+      if (instruction) return /\*\s*roman\b/i.test(instruction) ? "roman" : "arabic";
     }
     return null;
   };
