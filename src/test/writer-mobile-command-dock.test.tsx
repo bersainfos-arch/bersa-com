@@ -92,9 +92,11 @@ describe("barre mobile BERSA Writer", () => {
     expect(bar.getByRole("button", { name: "Ajouter" })).toBeInTheDocument();
     expect(bar.getByRole("button", { name: "Clavier" })).toBeInTheDocument();
     expect(bar.getByLabelText("Autres commandes, faire défiler horizontalement")).toBeInTheDocument();
-    for (const label of ["Ajuster", "Texte", "Paragraphe", "Image", "Insérer", "Améliorer", "Scanner"]) {
-      expect(bar.getByRole("button", { name: label })).toBeInTheDocument();
+    const lane = within(bar.getByLabelText("Autres commandes, faire défiler horizontalement"));
+    for (const label of ["Texte", "Paragraphe", "Image", "Insérer", "Améliorer", "Scanner"]) {
+      expect(lane.getByRole("button", { name: label })).toBeInTheDocument();
     }
+    expect(lane.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
     expect(bar.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
     expect(bar.getByRole("button", { name: "Ajuster à l’écran" }).querySelector('[data-testid="writer-fit-toolbar-icon"]')).toBeInTheDocument();
     expect(bar.getByRole("button", { name: "Texte" }).querySelector('[data-testid="writer-text-toolbar-icon"]')).toBeInTheDocument();
@@ -208,8 +210,11 @@ describe("barre mobile BERSA Writer", () => {
   it("associe une icône fonctionnelle distincte à chaque rubrique du Menu", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Outils" }));
+    const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
+    expect(shortcuts).toBeInTheDocument();
     for (const label of ["Accueil", "Insérer", "Fichier", "Mise en page", "Révision", "Afficher", "Tableau", "Dessin", "Paramètres", "Références"]) {
-      expect(screen.getByRole("button", { name: label }).querySelector("svg")).toBeInTheDocument();
+      const button = within(shortcuts as HTMLElement).getByRole("button", { name: label });
+      expect(button.querySelector("svg")).toBeInTheDocument();
     }
   });
 
