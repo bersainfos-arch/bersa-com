@@ -98,7 +98,8 @@ const WriterImage = Image.extend({
         renderHTML: attributes => {
           const shape = String(attributes["writerShape"] || "original");
           const radius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : shape === "rounded" ? "14px" : "0";
-          return { "data-writer-shape": shape, style: `border-radius:${radius};object-fit:cover;` };
+          const square = shape === "circle" || shape === "square";
+          return { "data-writer-shape": shape, style: `border-radius:${radius};object-fit:cover;${square ? "aspect-ratio:1 / 1;" : ""}` };
         },
       },
       writerFilter: {
