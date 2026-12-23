@@ -137,8 +137,8 @@ describe("export Word réel", () => {
     });
     const file = new NodeFile([Buffer.from(bytes)], "mise-en-page.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }) as unknown as File;
     const imported = await importDocumentFile(file);
-    expect(imported.layout?.headerText).toContain("En-tête importé");
-    expect(imported.layout?.footerText).toContain("Pied importé");
+    expect(imported.layout?.headerText).toBe("En-tête importé");
+    expect(imported.layout?.footerText).toBe("Pied importé");
     expect(imported.layout?.headerAlign).toBe("center");
     expect(imported.layout?.footerAlign).toBe("right");
     expect(imported.layout?.pageNumbers).toBe(true);
