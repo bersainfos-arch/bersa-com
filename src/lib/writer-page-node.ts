@@ -59,7 +59,10 @@ function ensureEditablePageEnd(state: import("@tiptap/pm/state").EditorState) {
   state.doc.descendants((node, position) => {
     if (node.type.name !== "writerPage") return;
     const last = node.lastChild;
-    if (last?.type.name === "paragraph" && last.content.size === 0) return false;
+    // Tout bloc texte (paragraphe, titre, bloc de code...) offre déjà
+    // une position de saisie à sa fin. N'ajoutons pas une ligne vide
+    // systématique : elle fausse la hauteur utile et crée un blanc artificiel.
+    if (last?.isTextblock) return false;
     insertions.push(position + node.nodeSize - 1);
     return false;
   });
