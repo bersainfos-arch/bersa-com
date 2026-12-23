@@ -213,27 +213,40 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     footerText,
     firstHeaderText,
     firstFooterText,
-    differentFirstPage: Boolean(firstHeaderText || firstFooterText),
+    differentFirstPage: Boolean(firstHeaderText || firstFooterText || section?.getElementsByTagNameNS("*", "titlePg").length),
     headerAlign,
     footerAlign,
     pageNumbers: false,
   };
-  const pageFieldIn = async (kind: "header" | "footer") => {
+  const pageFieldFormatIn = async (kind: "header" | "footer"): Promise<"arabic" | "roman" | null> => {
     const refs = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || []);
     for (const refNode of refs) {
       const relId = refNode.getAttributeNS("*", "id") || refNode.getAttribute("r:id");
       const target = relId ? rels.get(relId) : undefined;
       const part = target ? zip.file(target) : null;
-      if (part && /<w:instrText[^>]*>\s*PAGE\b/i.test(await part.async("string"))) return true;
+      if (!part) continue;
+      const xml = await part.async("string");
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      const instructions = Array.from(doc.getElementsByTagNameNS("*", "instrText")).map(node => node.textContent || "");
+      const simpleFields = Array.from(doc.getElementsByTagNameNS("*", "fldSimple")).map(node =>
+        node.getAttributeNS("*", "instr") || node.getAttribute("w:instr") || "",
+      );
+      const instruction = [...instructions, ...simpleFields].find(value => /\\bPAGE\\b/i.test(value));
+      if (instruction) return /\\*\\s*roman\\b/i.test(instruction) ? "roman" : "arabic";
     }
-    return false;
+    return null;
   };
-  const [headerPage, footerPage] = await Promise.all([pageFieldIn("header"), pageFieldIn("footer")]);
-  layout.pageNumbers = headerPage || footerPage;
-  if (headerPage) layout.pageNumberPosition = "header";
-  else if (footerPage) layout.pageNumberPosition = "footer";
-  if (headerPage) layout.pageNumberAlign = headerAlign;
-  else if (footerPage) layout.pageNumberAlign = footerAlign;
+  const [headerPageFormat, footerPageFormat] = await Promise.all([pageFieldFormatIn("header"), pageFieldFormatIn("footer")]);
+  layout.pageNumbers = Boolean(headerPageFormat || footerPageFormat);
+  if (headerPageFormat) {
+    layout.pageNumberPosition = "header";
+    layout.pageNumberAlign = headerAlign;
+    layout.pageNumberFormat = headerPageFormat;
+  } else if (footerPageFormat) {
+    layout.pageNumberPosition = "footer";
+    layout.pageNumberAlign = footerAlign;
+    layout.pageNumberFormat = footerPageFormat;
+  }
   const pageSize = section?.getElementsByTagNameNS("*", "pgSz")[0];
   const width = Number(pageSize?.getAttributeNS("*", "w") || pageSize?.getAttribute("w:w"));
   const height = Number(pageSize?.getAttributeNS("*", "h") || pageSize?.getAttribute("w:h"));
