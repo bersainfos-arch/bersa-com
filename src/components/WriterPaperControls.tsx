@@ -37,14 +37,17 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       return;
     }
 
-    const tableHost = tableElement.closest<HTMLElement>(".tableWrapper") ?? tableElement.parentElement;
-    if (!tableHost) return;
-    if (hostRef.current?.parentElement !== tableHost) {
+    // Le portail est local à la surface éditable de la feuille, pas au viewport
+    // ni au wrapper défilant du tableau : les commandes peuvent ainsi rester juste
+    // à l'extérieur des bords du tableau sans être coupées par son overflow.
+    const pageHost = tableElement.closest<HTMLElement>(".writer-page-node-content") ?? tableElement.parentElement;
+    if (!pageHost) return;
+    if (hostRef.current?.parentElement !== pageHost) {
       hostRef.current?.remove();
       const host = document.createElement("div");
       host.className = "writer-table-controls-host";
-      if (getComputedStyle(tableHost).position === "static") tableHost.style.position = "relative";
-      tableHost.append(host);
+      if (getComputedStyle(pageHost).position === "static") pageHost.style.position = "relative";
+      pageHost.append(host);
       hostRef.current = host;
       setPortalTarget(host);
     }
@@ -94,11 +97,11 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     setRowAnchor({
       index: Math.max(0, rowIndex),
       top: rowRect.top - hostRect.top + (rowRect.height - size * 2 - 2) / 2,
-      left: tableRect.left - hostRect.left + 2,
+      left: tableRect.left - hostRect.left - size - 4,
     });
     setColumnAnchor({
       index: columnIndex,
-      top: tableRect.top - hostRect.top + 2,
+      top: tableRect.top - hostRect.top - size - 4,
       left: cellRect.left - hostRect.left + (cellRect.width - size * 2 - 2) / 2,
     });
   }, [editor]);
