@@ -229,7 +229,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByText("Mots").parentElement?.querySelector("svg")).toBeInTheDocument();
     const keyboardButton = screen.getByRole("button", { name: "Clavier" });
     vi.useFakeTimers();
-    fireEvent.pointerDown(keyboardButton, { button: 0, pointerId: 1 });
+    fireEvent.pointerDown(keyboardButton, { button: 0, pointerId: 1, pointerType: "touch" });
     vi.advanceTimersByTime(600);
     expect(screen.getByRole("button", { name: "Masquer le clavier" }).querySelector("svg")).toBeInTheDocument();
     vi.useRealTimers();
