@@ -5242,3 +5242,22 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @media screen {
   .bersa-writer-statusbar.assistant-chat-active { display: none !important; }
 }
+
+
+/* Finition : mini-panneaux ton papier et icône Assistant neutre. */
+@media screen {
+  .bersa-writer-statusbar .writer-status-trigger,
+  .bersa-writer-statusbar .writer-status-popover {
+    background: #fdfcf8 !important;
+    border-color: #e8e4d8 !important;
+    color: #45443f !important;
+    box-shadow: 0 2px 7px rgba(55, 50, 38, .09) !important;
+  }
+  .bersa-writer-statusbar .writer-status-trigger strong,
+  .bersa-writer-statusbar .writer-status-popover > strong { color: #5c594f !important; }
+  .bersa-writer-statusbar .writer-status-zoom-actions button {
+    background: #f5f3eb !important;
+    border-color: #e5e1d5 !important;
+    color: #45443f !important;
+  }
+}
