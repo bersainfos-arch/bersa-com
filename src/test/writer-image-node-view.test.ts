@@ -65,11 +65,12 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(imageNode).not.toBeNull();
     expect(imageNode?.parentElement?.closest(".writer-page-node")).not.toBeNull();
     expect(imageNode?.querySelector(".writer-image-node-crop-region")).not.toBeNull();
+    expect(imageNode?.querySelector(".writer-image-node-controls")?.hasAttribute("hidden")).toBe(false);
     expect(imageNode?.querySelectorAll(".writer-image-node-handle")).toHaveLength(8);
     expect(editor.view.dom.querySelector(".writer-paper-image-handles")).toBeNull();
   });
 
-  it("enregistre la rotation par transaction dans le nœud image", () => {
+  it("reflète les attributs persistants après une transaction", () => {
     const element = document.createElement("div");
     editor = new Editor({
       element,
@@ -78,7 +79,7 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
         type: "doc",
         content: [{
           type: "writerPage",
-          content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo.png", writerRotation: 0 } }] }],
+          content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo.png", writerRotation: 0, writerCrop: "0,0,0,0" } }] }],
         }],
       },
     });
@@ -86,11 +87,18 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     editor.state.doc.descendants((node, position) => {
       if (node.type.name === "image") imagePosition = position;
     });
-    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
-    const rotateLeft = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node-toolbar button");
-    expect(rotateLeft).not.toBeNull();
-    rotateLeft!.click();
-    expect(editor.state.doc.nodeAt(imagePosition)?.attrs["writerRotation"]).toBe(-90);
-    expect(editor.view.dom.querySelector(".writer-image-node-image")?.getAttribute("src")).toContain("/photo.png");
+    const image = editor.state.doc.nodeAt(imagePosition);
+    expect(image).not.toBeNull();
+    editor.view.dispatch(editor.state.tr.setNodeMarkup(imagePosition, undefined, {
+      ...image!.attrs,
+      writerRotation: 90,
+      writerCrop: "5,10,15,20",
+    }));
+    const renderedImage = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image");
+    expect(renderedImage?.style.transform).toBe("rotate(90deg)");
+    expect(renderedImage?.style.clipPath).toContain("5%");
+    expect(editor.state.doc.nodeAt(imagePosition)?.attrs["writerRotation"]).toBe(90);
+    expect(editor.state.doc.nodeAt(imagePosition)?.attrs["writerCrop"]).toBe("5,10,15,20");
   });
+
 });
