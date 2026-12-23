@@ -5311,8 +5311,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   justify-content: space-between;
   gap: 12px;
   padding: 7px 12px;
-  background: #f4f7fb;
-  border-bottom: 1px solid #dce3ec;
+  background: #fff !important;
+  border-bottom: 1px solid #e5eaf0;
   color: #183b60;
   font-size: 14px;
   font-weight: 750;
