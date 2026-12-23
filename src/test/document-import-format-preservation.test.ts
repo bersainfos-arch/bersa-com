@@ -29,6 +29,13 @@ describe("préservation de la mise en forme importée", () => {
     expect(parsed.body.textContent).toContain("Lien");
   });
 
+  it("refuse les images SVG intégrées actives tout en gardant les images raster sûres", () => {
+    const html = '<img src="data:image/svg+xml;base64,PHN2Zz4=" alt="svg"><img src="data:image/png;base64,AAAA" alt="png">';
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
+    expect(parsed.querySelector('img[alt="svg"]')?.hasAttribute("src")).toBe(false);
+    expect(parsed.querySelector('img[alt="png"]')?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+  });
+
   it("conserve les liens HTTPS et les images incorporées prises en charge", () => {
     const html = '<a href="https://example.test/doc">Source</a><img src="data:image/png;base64,AAAA" alt="image">';
     const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
