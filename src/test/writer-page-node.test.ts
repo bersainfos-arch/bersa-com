@@ -186,7 +186,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     const json = editor.getJSON();
     expect(json.content?.[0]?.content?.[1]).toMatchObject({ type: "image", attrs: { alt: "Illustration" } });
     expect(json.content?.[0]?.content?.[2]?.type).toBe("table");
-    const html = editor.getHTML();
+    const html = editor!.getHTML();
     expect(html).toContain("<img");
     expect(html).toContain("<table");
   });
@@ -212,7 +212,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
       },
     });
 
-    expect(editor.getJSON().content?.[0]?.attrs?.["pageSettings"]).toEqual(settings);
+    expect(editor!.getJSON().content?.[0]?.attrs?.["pageSettings"]).toEqual(settings);
     const html = editor.getHTML();
     expect(html).toContain('data-page-settings=');
     expect(html).toContain("En-tête page 1");
@@ -224,8 +224,8 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
       content: html,
     });
     expect(editor.getJSON().content?.[0]?.attrs?.["pageSettings"]).toEqual(settings);
-    expect(editor.state.doc.textContent).toBe("Page persistante");
-    expect(() => editor.state.doc.check()).not.toThrow();
+    expect(editor!.state.doc.textContent).toBe("Page persistante");
+    expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
   it("ignore sans bloquer les anciens attributs de page absents ou mal formés", () => {
@@ -234,8 +234,8 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
       extensions: writerExtensions,
       content: '<section data-writer-page="" data-page-id="legacy"><p>Ancien contenu</p></section>',
     });
-    expect(editor.getJSON().content?.[0]?.attrs?.["pageSettings"]).toBeNull();
-    expect(editor.state.doc.textContent).toBe("Ancien contenu");
+    expect(editor!.getJSON().content?.[0]?.attrs?.["pageSettings"]).toBeNull();
+    expect(editor!.state.doc.textContent).toBe("Ancien contenu");
 
     editor.destroy();
     editor = new Editor({
