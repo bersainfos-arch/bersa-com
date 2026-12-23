@@ -3760,10 +3760,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .bersa-writer-workspace .writer-editor-content
   .writer-page-node-content > div.auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap) {
     box-sizing: border-box !important;
-    width: calc(100% + 2 * var(--writer-page-margin, 96px)) !important;
+    /* Le widget part de la zone de texte : reprendre exactement le padding
+       horizontal réel de la feuille, y compris le zoom et le format choisis. */
+    width: calc(100% + 2 * var(--pad-x, 96px)) !important;
     max-width: none !important;
-    margin-left: calc(-1 * var(--writer-page-margin, 96px)) !important;
-    margin-right: calc(-1 * var(--writer-page-margin, 96px)) !important;
+    margin-left: calc(-1 * var(--pad-x, 96px)) !important;
+    margin-right: calc(-1 * var(--pad-x, 96px)) !important;
     background: linear-gradient(
       to bottom,
       var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start),
