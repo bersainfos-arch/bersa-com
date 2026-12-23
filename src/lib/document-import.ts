@@ -71,7 +71,16 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
   // 1. Fichiers Word récents .docx
   if (/\.docx$/i.test(file.name)) {
     const mammoth = await import("mammoth");
-    const result = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+    const result = await mammoth.convertToHtml(
+      { arrayBuffer: await file.arrayBuffer() },
+      {
+        // Les images intégrées au DOCX sont conservées dans le HTML éditable.
+        // Le nettoyeur n'accepte ensuite que les formats image intégrés sûrs.
+        convertImage: mammoth.images.imgElement(async image => ({
+          src: `data:${image.contentType};base64,${await image.read("base64")}`,
+        })),
+      },
+    );
     if (!result.value.trim()) throw new Error("Document Word vide.");
     return { html: sanitizeDocumentHtml(result.value) };
   }
