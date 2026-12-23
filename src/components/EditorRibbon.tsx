@@ -364,6 +364,7 @@ export function EditorRibbon({
         {/* 1. FICHIER */}
         {activeMenu === "Fichier" && (
           <div className="flex items-center gap-1.5">
+            {btn(<FilePlus className="w-4 h-4" />, "Importer un document", () => objectInput.current?.click())}
             {btn(<Download className="w-4 h-4 text-blue-600" />, "Exporter PDF", exportPdf)}
             {btn(<Printer className="w-4 h-4" />, "Imprimer", () => window.print())}
             <div className="h-5 w-[1px] bg-border mx-1" />
@@ -436,6 +437,10 @@ export function EditorRibbon({
               {row(<Trash2 />, "Supprimer la colonne", () => runTableAction("Colonne supprimée.", () => editor.chain().focus().deleteColumn().run()))}
               {row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}
             </>)}
+            {group("Couleur des cellules", <div className="writer-tool-line">
+              <label className="writer-color-control" title="Couleur de fond de la cellule"><Paintbrush /><input aria-label="Couleur de fond de la cellule" type="color" defaultValue="#fff2cc" onChange={event => runTableAction("Fond de cellule appliqué.", () => (editor.chain().focus() as any).setCellAttribute("backgroundColor", event.target.value).run())} /></label>
+              {btn(<Eraser className="w-4 h-4" />, "Retirer le fond de la cellule", () => runTableAction("Fond de cellule retiré.", () => (editor.chain().focus() as any).setCellAttribute("backgroundColor", null).run()))}
+            </div>)}
             {group("Alignement des cellules", <div className="writer-tool-line">
               {iconOnly(<AlignLeft />, () => runTableAction("Contenu aligné à gauche.", () => editor.chain().focus().setTextAlign("left").run()), editor.isActive({ textAlign: "left" }), "Aligner à gauche")}
               {iconOnly(<AlignCenter />, () => runTableAction("Contenu centré.", () => editor.chain().focus().setTextAlign("center").run()), editor.isActive({ textAlign: "center" }), "Centrer")}
