@@ -104,7 +104,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const noteRect = notes.getBoundingClientRect();
         const contentRect = content.getBoundingClientRect();
         const paperRect = paper.getBoundingClientRect();
-        const physicalScale = paper.offsetWidth > 0 ? paperRect.width / paper.offsetWidth : 1;
+        const physicalScale = paperRect.width > 0 ? paper.offsetWidth / paperRect.width : 1;
         const visualPageBottom = resolveWriterVisualPageContentBottom(
           contentRect.bottom,
           markers,
