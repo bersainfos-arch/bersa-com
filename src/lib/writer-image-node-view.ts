@@ -45,8 +45,9 @@ export function createWriterImageNodeView(
 ): NodeView {
   let node = initialNode;
   let selected = false;
-  let drag: { mode: "crop" | "resize"; handle?: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> } | null = null;
-  let resizePreview: { width: number; height: number } | null = null;
+  type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
+  type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; nextWidth: number; nextHeight: number };
+  let drag: CropDrag | ResizeDrag | null = null;
 
   const dom = document.createElement("span");
   dom.className = "writer-image-node";
@@ -109,22 +110,34 @@ export function createWriterImageNodeView(
     if (!drag) return;
     const dx = (event.clientX - drag.x) / drag.width * 100;
     const dy = (event.clientY - drag.y) / drag.height * 100;
-    drag.current = updateWriterCropFromDrag(drag.initial, drag.handle, dx, dy);
-    renderCrop(drag.current);
+    if (drag.mode === "crop") {
+      drag.current = updateWriterCropFromDrag(drag.initial, drag.handle, dx, dy);
+      renderCrop(drag.current);
+      return;
+    }
+    const nextWidth = Math.max(40, Math.min(dom.parentElement instanceof HTMLElement ? dom.parentElement.clientWidth : window.innerWidth, drag.width + event.clientX - drag.x));
+    drag.nextWidth = nextWidth;
+    drag.nextHeight = Math.max(30, nextWidth / drag.aspect);
+    image.style.width = `${drag.nextWidth}px`;
+    image.style.height = `${drag.nextHeight}px`;
   };
   const onUp = () => {
     if (!drag) return;
     const finished = drag;
     drag = null;
-    if (serializeWriterCrop(finished.current) !== serializeWriterCrop(finished.initial)) {
-      dispatchAttrs({ writerCrop: serializeWriterCrop(finished.current) });
-    } else render();
+    if (finished.mode === "resize") {
+      if (Math.abs(finished.nextWidth - finished.width) > 1) dispatchAttrs({ width: Math.round(finished.nextWidth), height: Math.round(finished.nextHeight) });
+      else render();
+      return;
+    }
+    if (serializeWriterCrop(finished.current) !== serializeWriterCrop(finished.initial)) dispatchAttrs({ writerCrop: serializeWriterCrop(finished.current) });
+    else render();
   };
-  const onCancel = () => { if (!drag) return; drag = null; resizePreview = null; render(); };
+  const onCancel = () => { if (!drag) return; drag = null; render(); };
   const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs["writerRotation"]) || 0) + delta });
   const reset = () => dispatchAttrs({ writerCrop: "0,0,0,0" });
   const rotateButton = document.createElement("button");
-  rotateButton.type = "button"; rotateButton.textContent = "⤾"; rotateButton.title = "Pivoter l’image de 90°"; rotateButton.setAttribute("aria-label", "Pivoter l’image de 90 degrés");
+  rotateButton.type = "button"; rotateButton.textContent = "↶"; rotateButton.title = "Pivoter l’image de 90°"; rotateButton.setAttribute("aria-label", "Pivoter l’image de 90 degrés");
   rotateButton.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); rotate(90); });
   const fillPage = document.createElement("button");
   fillPage.type = "button"; fillPage.textContent = "Pleine page"; fillPage.title = "Ajuster l’image à toute la largeur utile du papier";
@@ -145,8 +158,9 @@ export function createWriterImageNodeView(
   resizeHandle.addEventListener("pointerdown", event => {
     event.preventDefault(); event.stopPropagation();
     const rect = image.getBoundingClientRect();
-    const crop = parseWriterCrop(node.attrs["writerCrop"]);
-    drag = { mode: "resize", x: event.clientX, y: event.clientY, width: Math.max(1, rect.width), height: Math.max(1, rect.height), initial: crop, current: crop };
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+    drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, nextWidth: width, nextHeight: height };
   });
   controls.append(region, toolBar, resizeHandle);
   dom.append(image, controls);
