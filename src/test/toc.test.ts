@@ -7,6 +7,8 @@ const WriterPage = Node.create({
   name: "writerPage",
   group: "block",
   content: "block*",
+  parseHTML() { return [{ tag: "section[data-writer-page]" }]; },
+  renderHTML() { return ["section", { "data-writer-page": "" }, 0]; },
 });
 
 let editor: Editor | undefined;
