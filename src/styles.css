@@ -4875,3 +4875,67 @@ img, video, canvas, iframe, table { max-width: 100%; }
     overscroll-behavior: contain !important;
   }
 }
+
+
+/* Affinage du dock mobile : commandes plus rapprochées sans supprimer les noms,
+   et panneaux légèrement resserrés sur les côtés. */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-inline: 1px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane {
+    flex-basis: min(176px, calc(100vw - 162px)) !important;
+    width: min(176px, calc(100vw - 162px)) !important;
+    max-width: min(176px, calc(100vw - 162px)) !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button {
+    flex-basis: 25% !important;
+    width: 25% !important;
+    min-width: 25% !important;
+    max-width: 25% !important;
+    padding-inline: 0 !important;
+    gap: 1px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-fixed {
+    flex-basis: 42px !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    max-width: 42px !important;
+    padding-inline: 0 !important;
+    gap: 1px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > svg,
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > img {
+    width: 19px !important;
+    height: 19px !important;
+    min-width: 19px !important;
+    min-height: 19px !important;
+    max-width: 19px !important;
+    max-height: 19px !important;
+    flex-basis: 19px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > span {
+    font-size: 7.5px !important;
+    letter-spacing: -.2px !important;
+    line-height: 1.05 !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-ribbon,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-panel-content,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel {
+    width: calc(100% - 16px) !important;
+    max-width: calc(100% - 16px) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+}
