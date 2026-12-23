@@ -93,8 +93,10 @@ export function restoreMammothFootnotes(html: string): string {
     const number = match[1]!;
     const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
       .find(anchor => anchor.getAttribute("href") === `#footnote-${number}`);
-    const referenceSup = reference?.closest("sup");
-    if (!reference || !referenceSup) continue;
+    // Mammoth peut placer l'appel dans un <sup> ou conserver un lien seul.
+    // Dans les deux cas, le remplacer par le nœud natif Writer est sûr.
+    const referenceContainer = reference?.closest("sup") ?? reference;
+    if (!reference || !referenceContainer) continue;
 
     const noteContent = item.cloneNode(true) as HTMLElement;
     noteContent.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#_ftnref"]').forEach(link => link.remove());
@@ -111,7 +113,7 @@ export function restoreMammothFootnotes(html: string): string {
     link.setAttribute("aria-label", `Aller à la note de bas de page ${number}`);
     link.textContent = number;
     sup.appendChild(link);
-    referenceSup.replaceWith(sup);
+    referenceContainer.replaceWith(sup);
     item.remove();
   }
 
