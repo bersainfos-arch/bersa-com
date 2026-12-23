@@ -64,9 +64,10 @@ export function buildWriterTableOverlay(
     Number.isFinite(cell.width) && Number.isFinite(cell.height) &&
     cell.width > 0 && cell.height > 0 ? cell : null
   ));
+  const visible = (cell: WriterTableRect) => cell.left + cell.width > 0 && cell.left < finite(viewport.width) && cell.top + cell.height > 0 && cell.top < finite(viewport.height);
   const rowAnchors: WriterTableAnchor[] = [];
   normalized.forEach((row, index) => {
-    const cells = row.filter((cell): cell is WriterTableRect => Boolean(cell));
+    const cells = row.filter((cell): cell is WriterTableRect => Boolean(cell) && visible(cell));
     if (!cells.length) return;
     const left = Math.min(...cells.map(c => c.left));
     const right = Math.max(...cells.map(c => c.left + c.width));
@@ -86,7 +87,7 @@ export function buildWriterTableOverlay(
   const maxColumns = Math.max(0, ...normalized.map(row => row.length));
   const columnAnchors: WriterTableAnchor[] = [];
   for (let index = 0; index < maxColumns; index += 1) {
-    const cells = normalized.map(row => row[index]).filter((cell): cell is WriterTableRect => Boolean(cell));
+    const cells = normalized.map(row => row[index]).filter((cell): cell is WriterTableRect => Boolean(cell) && visible(cell));
     if (!cells.length) continue;
     const left = Math.min(...cells.map(c => c.left));
     const right = Math.max(...cells.map(c => c.left + c.width));
