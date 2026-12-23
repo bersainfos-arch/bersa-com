@@ -46,10 +46,12 @@ describe("table des matières dans les pages Writer", () => {
   it("met à jour le contenu existant après le renommage d’un titre", () => {
     const e = makeEditor();
     refreshToc(e);
-    const title = e.state.doc.textContent.indexOf("Chapitre 1");
-    expect(title).toBeGreaterThanOrEqual(0);
-    e.commands.setTextSelection({ from:  e.state.doc.content.size - 12, to: e.state.doc.content.size - 3 });
-    e.commands.insertContent("Chapitre A");
+    let headingPosition = -1;
+    e.state.doc.descendants((node, pos) => {
+      if (node.type.name === "heading" && node.textContent === "Chapitre 1") headingPosition = pos;
+    });
+    expect(headingPosition).toBeGreaterThanOrEqual(0);
+    e.view.dispatch(e.state.tr.insertText("Chapitre A", headingPosition + 1, headingPosition + 1 + "Chapitre 1".length));
     refreshToc(e);
     const paragraph = e.getJSON().content?.[0]?.content?.[1];
     expect(paragraph?.content?.map(item => item.text || "").join("")).toContain("Chapitre A");
