@@ -2657,7 +2657,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace.show-marks .writer-page-node-content br::after {
   content: "↵";
   color: #94a3b8;
-  font: 9px Arial, sans-serif;
+  font: 9px/1 Arial, sans-serif;
+  /* Le symbole de retour reste superposé au repère, sans créer une colonne. */
+  display: inline-block;
+  width: 0;
+  overflow: visible;
+  white-space: nowrap;
+  pointer-events: none;
 }
 @media print {
   .home-editor .bersa-writer-workspace.show-marks .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6)::after,
