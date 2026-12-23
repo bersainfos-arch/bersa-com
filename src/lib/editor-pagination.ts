@@ -38,6 +38,32 @@ export function calculateTableRowBreaks(rowHeights: number[], usableHeight: numb
   return { breaks, used };
 }
 
+/** Calcule les coupures d’un tableau ou d’une liste avec une réserve de notes différente pour chaque page. */
+export function calculateTableRowBreaksWithPageReserves(
+  rowHeights: number[],
+  baseUsableHeight: number,
+  initialUsed: number,
+  initialPage: number,
+  reserveForPage: (page: number) => number,
+) {
+  const base = Number.isFinite(baseUsableHeight) && baseUsableHeight > 0 ? baseUsableHeight : 1;
+  let page = Math.max(1, Math.floor(Number.isFinite(initialPage) ? initialPage : 1));
+  let used = Number.isFinite(initialUsed) ? Math.max(0, initialUsed) : 0;
+  const reserve = (pageNumber: number) => Math.max(0, Number(reserveForPage(pageNumber)) || 0);
+  const usable = (pageNumber: number) => Math.max(120, base - reserve(pageNumber));
+  const breaks: Array<{ index: number; usedBefore: number; noteReserve: number }> = [];
+  rowHeights.forEach((rawHeight, index) => {
+    const height = Number.isFinite(rawHeight) ? Math.max(0, rawHeight) : 0;
+    if (used > 0 && used + height > usable(page)) {
+      breaks.push({ index, usedBefore: used, noteReserve: reserve(page) });
+      page += 1;
+      used = 0;
+    }
+    used += height;
+  });
+  return { breaks, used, pageNumber: page };
+}
+
 /** Indique si un saut de page est suivi d'un contenu réellement imprimable. */
 export function hasWriterContentAfterPageBreak(doc: ProseMirrorNode, afterPosition: number): boolean {
   const start = Math.max(0, Math.min(doc.content.size, Number.isFinite(afterPosition) ? afterPosition : 0));
@@ -229,7 +255,7 @@ export const AutoPages = Extension.create({
                   rowEntries.push({ pos: rowPos, height: rowHeight });
                 });
                 if (rowEntries.length === node.childCount) {
-                  const rowLayout = calculateTableRowBreaks(rowEntries.map(row => row.height), usable, used);
+                  const rowLayout = calculateTableRowBreaksWithPageReserves(rowEntries.map(row => row.height), baseUsable, used, number, noteReserveForPage);
                   const columns = Math.max(1, ...Array.from({ length: node.childCount }, (_, index) => {
                     const row = node.child(index);
                     let count = 0;
@@ -239,8 +265,9 @@ export const AutoPages = Extension.create({
                   rowLayout.breaks.forEach(point => {
                     number++;
                     const row = rowEntries[point.index];
-                    if (row) decos.push(gapWidget(row.pos, Math.max(0, usable - point.usedBefore), number, false, noteReserve, columns));
+                    if (row) decos.push(gapWidget(row.pos, Math.max(0, baseUsable - point.noteReserve - point.usedBefore), number, false, point.noteReserve, columns));
                   });
+                  number = rowLayout.pageNumber;
                   used = rowLayout.used;
                   return;
                 }
@@ -261,12 +288,13 @@ export const AutoPages = Extension.create({
                   itemEntries.push({ pos: itemPos, height: itemHeight });
                 });
                 if (itemEntries.length === node.childCount) {
-                  const itemLayout = calculateTableRowBreaks(itemEntries.map(item => item.height), usable, used);
+                  const itemLayout = calculateTableRowBreaksWithPageReserves(itemEntries.map(item => item.height), baseUsable, used, number, noteReserveForPage);
                   itemLayout.breaks.forEach(point => {
                     number++;
                     const item = itemEntries[point.index];
-                    if (item) decos.push(gapWidget(item.pos, Math.max(0, usable - point.usedBefore), number, false, noteReserve, undefined, true));
+                    if (item) decos.push(gapWidget(item.pos, Math.max(0, baseUsable - point.noteReserve - point.usedBefore), number, false, point.noteReserve, undefined, true));
                   });
+                  number = itemLayout.pageNumber;
                   used = itemLayout.used;
                 }
                 return;
