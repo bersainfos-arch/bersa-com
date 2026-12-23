@@ -167,7 +167,7 @@ const emptyWriterDocument = { type: "doc", content: [{ type: "writerPage", attrs
 const DEFAULT_WRITER_PAGE_SETTINGS: PageSettings = {
   margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false,
   watermark: "", lineNumbers: false, viewMode: "page", headerText: "",
-  footerText: "BERSA-BERCEAU DU SAVOIR", pageNumbers: true, pageNumberPosition: "footer", pageNumberAlign: "right",
+  footerText: "", pageNumbers: true, pageNumberPosition: "footer", pageNumberAlign: "right",
   pageNumberFormat: "arabic", headerDistance: "1.25cm", footerDistance: "1.25cm",
   headerAlign: "center", footerAlign: "left", lineSpacing: "1.15",
   fontFamily: "Aptos", fontSize: "11pt", spellcheck: true, spellcheckLanguage: "fr-FR",
