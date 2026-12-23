@@ -3734,3 +3734,40 @@ img, video, canvas, iframe, table { max-width: 100%; }
     -webkit-user-select: text;
   }
 }
+
+
+/* BERSA Writer — la règle suit exactement la zone de texte du papier.
+   Chaque graduation pleine vaut 1 cm CSS à 96 dpi; le dernier segment peut être partiel.
+   Le zoom est identique à celui de la feuille et les repères restent visibles sur mobile. */
+.home-editor .bersa-writer-workspace .bersa-writer-ruler {
+  width: calc(var(--writer-page-width, 794px) - var(--writer-page-margin, 96px) - var(--writer-page-margin, 96px)) !important;
+  max-width: none !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+  zoom: var(--writer-zoom, 1) !important;
+  overflow: hidden !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+.home-editor .bersa-writer-workspace .bersa-writer-ruler .bersa-writer-ruler-tick {
+  flex: 0 0 37.795px !important;
+  box-sizing: border-box !important;
+  justify-content: flex-end !important;
+  border-left: 0 !important;
+  border-right: 1px solid #9bb2cc !important;
+  padding-left: 0 !important;
+  padding-right: 2px !important;
+}
+.home-editor .bersa-writer-workspace .bersa-writer-ruler::after {
+  content: "";
+  flex: 1 1 auto;
+  min-width: 0;
+  border-right: 1px solid #9bb2cc;
+}
+@media screen and (max-width: 640px) {
+  .home-editor .bersa-writer-workspace .bersa-writer-ruler {
+    display: flex !important;
+    height: 18px !important;
+    margin-bottom: 6px !important;
+  }
+}
