@@ -24,7 +24,7 @@ export function headerPageNumberSharesLine(
   pageNumberAlign: "left" | "center" | "right" | undefined,
   pageNumberPosition: "header" | "footer" | undefined,
 ): boolean {
-  return headerTextLines > 0 && pageNumbers === true && pageNumberPosition === "header"
+  return headerTextLines === 1 && pageNumbers === true && pageNumberPosition === "header"
     && headerAlign === "left" && pageNumberAlign === "right";
 }
 
