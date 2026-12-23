@@ -71,6 +71,12 @@ export function calculateWriterBlockHeight(boxHeight: number, contentHeight: num
   return Math.max(safe(lineHeight), safe(contentHeight));
 }
 
+/** Reconnaît un appui dans le blanc final du corps, sous le dernier bloc rédigé. */
+export function isWriterTrailingBlankAreaClick(clickY: number, previousBlockBottom: number | null): boolean {
+  if (!Number.isFinite(clickY)) return false;
+  return previousBlockBottom === null || !Number.isFinite(previousBlockBottom) || clickY >= previousBlockBottom - 1;
+}
+
 /** Déclenche la page suivante lorsque le curseur arrive sur la dernière ligne utilisable. */
 export function shouldTriggerWriterPageAtCursor(used: number, cursorOffset: number, usableHeight: number, lineHeight: number): boolean {
   const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -173,7 +179,22 @@ export const AutoPages = Extension.create({
               if (last?.type.name !== "paragraph" || last.content.size !== 0) return false;
               const lastPosition = position + node.nodeSize - last.nodeSize - 1;
               const lastElement = view.nodeDOM(lastPosition);
-              if (lastElement instanceof HTMLElement && (lastElement === target || lastElement.contains(target))) {
+              const contentDOM = pageElement.querySelector<HTMLElement>(":scope > .writer-page-node-content");
+              const clickedInsideEnd = lastElement instanceof HTMLElement
+                && (lastElement === target || lastElement.contains(target));
+              // Sur certains navigateurs tactiles, l'appui dans le blanc sous le
+              // dernier bloc cible le contentDOM parent plutôt que le paragraphe
+              // vide étiré par flex. Sans ce cas, ProseMirror replace le curseur
+              // dans le paragraphe précédent et la frappe semble écraser le texte.
+              const previousBlock = lastElement instanceof HTMLElement
+                ? lastElement.previousElementSibling
+                : null;
+              const previousBottom = previousBlock instanceof HTMLElement
+                ? previousBlock.getBoundingClientRect().bottom
+                : null;
+              const clickedTrailingBlank = target === contentDOM
+                && isWriterTrailingBlankAreaClick(event.clientY, previousBottom);
+              if (clickedInsideEnd || clickedTrailingBlank) {
                 editableEndPosition = lastPosition + 1;
               }
               return false;
