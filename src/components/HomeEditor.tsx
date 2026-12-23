@@ -559,7 +559,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           if (draft.settings) {
             const language = typeof draft.settings["spellcheckLanguage"] === "string" ? draft.settings["spellcheckLanguage"] as string : "fr-FR";
             editor.view.dom.setAttribute("lang", language);
-            setSettings(current => ({ ...LEGACY_WRITER_PAGE_SETTINGS, ...current, ...draft.settings, spellcheckLanguage: language } as PageSettings));
+            setSettings(current => ({ ...current, ...LEGACY_WRITER_PAGE_SETTINGS, ...draft.settings, spellcheckLanguage: language } as PageSettings));
           }
         } catch {}
       }
