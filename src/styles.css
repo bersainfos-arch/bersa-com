@@ -4095,3 +4095,61 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-bottom-dock-bar > button.active { background: #edf3fb !important; color: #24528a !important; }
   .home-editor .writer-bottom-dock-bar > button:focus-visible { outline: 2px solid #477bb8 !important; outline-offset: -2px !important; }
 }
+
+/* Ajustement fin aux écrans étroits : aucune commande ne déborde de la largeur utile. */
+@media screen and (max-width: 380px) {
+  .home-editor .writer-bottom-dock {
+    width: calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right)) !important;
+    max-width: calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right)) !important;
+  }
+  .home-editor .writer-bottom-dock-bar {
+    box-sizing: border-box !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    padding-inline: 1px !important;
+  }
+  .home-editor .writer-bottom-dock-bar > button {
+    min-width: 0 !important;
+    padding-inline: 0 !important;
+    font-size: 7.2px !important;
+    letter-spacing: -.12px !important;
+  }
+  .home-editor .writer-bottom-dock-bar > button .writer-dock-wps-icon,
+  .home-editor .writer-bottom-dock-bar > button > svg {
+    width: 17px !important;
+    height: 17px !important;
+    flex-basis: 17px !important;
+  }
+  .home-editor .writer-bottom-dock-bar > button .writer-dock-paragraph-icon {
+    width: 18px !important;
+    height: 18px !important;
+    flex-basis: 18px !important;
+  }
+  .home-editor .writer-bottom-dock-bar > button .writer-dock-tools-icon {
+    width: 23px !important;
+    height: 23px !important;
+    flex-basis: 23px !important;
+  }
+  .home-editor .writer-bottom-dock-bar > button > span {
+    display: block !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    text-align: center !important;
+  }
+}
+
+/* Le panneau reste entièrement consultable dans la hauteur réellement disponible. */
+@media screen {
+  .home-editor .writer-bottom-dock {
+    box-sizing: border-box !important;
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+  }
+  .home-editor .writer-dock-ribbon,
+  .home-editor .writer-mobile-panel-content,
+  .home-editor .writer-mobile-menu-panel {
+    min-height: 0;
+    max-height: min(43dvh, 430px);
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+  }
+}
