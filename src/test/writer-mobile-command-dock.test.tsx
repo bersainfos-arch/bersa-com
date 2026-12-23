@@ -213,20 +213,18 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tableau" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
     expect(screen.queryByRole("button", { name: "Accueil" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Insérer" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Insérer" })).toBeInTheDocument();
   });
 
-  it("place les références dans Plus plutôt que de les dupliquer dans Menu", () => {
+  it("regroupe Insérer et Références dans Menu et ouvre Insérer depuis Plus", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
     fireEvent.click(screen.getByRole("button", { name: "Références" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(screen.queryByRole("button", { name: "Références" })).not.toBeInTheDocument();
-  });
-  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
+  });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
     const { editor } = renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText("Pages")).toBeInTheDocument();
@@ -239,7 +237,7 @@ describe("barre mobile BERSA Writer", () => {
 
   it("garde les actions Annuler et Rétablir dans le sous-panneau Améliorer de Plus", () => {
     const { editor } = renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     fireEvent.click(screen.getByRole("button", { name: /Annuler/ }));
     fireEvent.click(screen.getByRole("button", { name: /Rétablir/ }));
@@ -267,7 +265,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
-    for (const label of ["Fichier", "Mise en page", "Révision", "Afficher", "Tableau"]) {
+    for (const label of ["Fichier", "Insérer", "Références", "Mise en page", "Révision", "Afficher", "Tableau", "Scanner", "Améliorer"]) {
       const button = within(shortcuts as HTMLElement).getByRole("button", { name: label });
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
@@ -277,7 +275,7 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
-    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("Mots").parentElement?.querySelector("svg")).toBeInTheDocument();
     const keyboardButton = screen.getByRole("button", { name: "Clavier" });
@@ -290,8 +288,8 @@ describe("barre mobile BERSA Writer", () => {
 
   it("expose le scanner de texte et son entrée de capture d’image", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
-    fireEvent.click(screen.getByRole("button", { name: "Scanner un texte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Scanner" }));
     expect(screen.getByRole("button", { name: "Scanner le texte" })).toBeInTheDocument();
     expect(screen.getByLabelText("Choisir ou photographier une page")).toBeInTheDocument();
   });
