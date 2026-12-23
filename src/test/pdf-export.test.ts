@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, splitListByItems, paginateFootnoteLines } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
@@ -101,6 +101,16 @@ describe("pagination des grands tableaux PDF", () => {
     const table = document.createElement("table");
     table.innerHTML = "<tbody><tr><td>A</td></tr><tr><td>B</td></tr></tbody>";
     expect(splitTableByRows(table, [20, 20], 100)[0]).toBe(table);
+  });
+});
+
+describe("bordure des pages PDF de continuation", () => {
+  it("reproduit le retrait intérieur du cadre de la feuille Writer", () => {
+    const border = pdfPageBorderGeometry(210, 297);
+    expect(border.x).toBeCloseTo(7.408, 3);
+    expect(border.y).toBeCloseTo(7.408, 3);
+    expect(border.width).toBeCloseTo(195.183, 3);
+    expect(border.height).toBeCloseTo(282.183, 3);
   });
 });
 
