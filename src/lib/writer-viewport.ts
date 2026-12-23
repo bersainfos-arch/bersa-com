@@ -2,13 +2,18 @@
 export const MOBILE_BASE_SCALE = 0.435;
 
 /** The fitted text width is the 100% reference for this screen. */
+/** Convertit un multiplicateur réel en zoom affiché, borné aux commandes Writer. */
 export function scaleToDisplayZoom(scale: number, baseScale = MOBILE_BASE_SCALE): number {
-  return Math.round((scale / baseScale) * 100);
+  const reference = Number.isFinite(baseScale) && baseScale > 0 ? baseScale : MOBILE_BASE_SCALE;
+  const actual = Number.isFinite(scale) && scale > 0 ? scale : reference;
+  return Math.min(400, Math.max(20, Math.round((actual / reference) * 100)));
 }
 
-/** Convertit le pourcentage affiché en multiplicateur réel. */
+/** Convertit le pourcentage affiché en multiplicateur réel, sans changer la géométrie du papier. */
 export function displayZoomToScale(displayPercent: number, baseScale = MOBILE_BASE_SCALE): number {
-  return Math.max(0.2, (displayPercent / 100) * baseScale);
+  const reference = Number.isFinite(baseScale) && baseScale > 0 ? baseScale : MOBILE_BASE_SCALE;
+  const percent = Number.isFinite(displayPercent) ? Math.min(400, Math.max(20, displayPercent)) : 100;
+  return reference * percent / 100;
 }
 
 /**
