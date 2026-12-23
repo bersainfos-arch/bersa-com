@@ -375,3 +375,13 @@ describe("fidélité des dimensions des images Word importées", () => {
     expect(await restoreDocxImageDimensions(html, bytes)).toBe(html);
   });
 });
+
+
+describe("compatibilité des variantes Word OOXML", () => {
+  it.each(["rapport.docx", "rapport.docm", "modele.dotx", "modele.dotm", "RAPPORT.DOCX"])("reconnaît le conteneur Word %s", name => {
+    expect(isOpenXmlWordFileName(name)).toBe(true);
+  });
+  it.each(["rapport.doc", "rapport.pdf", "rapport.docx.pdf", "document.txt"])("ne confond pas le format %s avec OOXML", name => {
+    expect(isOpenXmlWordFileName(name)).toBe(false);
+  });
+});
