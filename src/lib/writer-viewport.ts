@@ -16,14 +16,25 @@ export function displayZoomToScale(displayPercent: number, baseScale = MOBILE_BA
  * Conserve la compatibilité avec l'architecture A4 et les tests.
  */
 export type WriterPaperFormat = "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal";
-const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = {
-  A4: [794, 1123],
-  A5: [559, 559 * 210 / 148],
-  B5: [665, 945],
-  Letter: [816, 1056],
-  A3: [1123, 1123 * 420 / 297],
-  Legal: [816, 1344],
+// Dimensions normalisées depuis les dimensions physiques ISO/US, converties
+// en pixels CSS à 96 dpi. On conserve les fractions de pixel : arrondir chaque
+// format indépendamment déforme légèrement son rapport largeur/hauteur.
+const CSS_PX_PER_INCH = 96;
+const MM_PER_INCH = 25.4;
+const mmToCssPixels = (millimeters: number) => millimeters * CSS_PX_PER_INCH / MM_PER_INCH;
+const PAPER_MILLIMETERS: Record<WriterPaperFormat, [number, number]> = {
+  A4: [210, 297],
+  A5: [148, 210],
+  B5: [176, 250],
+  Letter: [215.9, 279.4],
+  A3: [297, 420],
+  Legal: [215.9, 355.6],
 };
+const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = Object.fromEntries(
+  Object.entries(PAPER_MILLIMETERS).map(([format, [width, height]]) => [
+    format, [mmToCssPixels(width), mmToCssPixels(height)],
+  ]),
+) as Record<WriterPaperFormat, [number, number]>;
 
 export type WriterPageInsets = { top: number; right: number; bottom: number; left: number };
 export type WriterPageGeometry = {
