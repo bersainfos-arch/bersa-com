@@ -148,9 +148,11 @@ export function writerPageReserves(
   const margin = Math.max(0, Number.isFinite(marginPx) ? marginPx : 0);
   return {
     top: Math.max(margin, distanceToPixels(headerDistance) + Math.max(30, headerExtraPx)),
-    // Le pied ne doit jamais réduire la marge basse choisie dans les réglages.
-    // Si son contenu est plus haut, la réserve s'agrandit pour éviter le chevauchement.
-    bottom: Math.max(margin, distanceToPixels(footerDistance) + Math.max(30, footerExtraPx)),
+    // La réserve basse suit la position réelle du pied de page, pas la marge
+    // générale du document : garder la marge entière ici bloquait inutilement
+    // la dernière bande de rédaction au-dessus du pied. La hauteur du pied
+    // (et un dégagement minimal) reste protégée contre tout chevauchement.
+    bottom: distanceToPixels(footerDistance) + Math.max(30, footerExtraPx),
   };
 }
 
