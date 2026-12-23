@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
@@ -23,6 +23,16 @@ describe("préparation PDF des pages Writer", () => {
     const nodes = flattenWriterPageNodes(source);
     expect(nodes).toHaveLength(1);
     expect((nodes[0] as HTMLElement).textContent).toBe("Ancien document");
+  });
+});
+
+describe("alignement de l'en-tête PDF", () => {
+  it("réserve et place le numéro à droite de l'en-tête sur une ligne partagée", () => {
+    expect(headerPageNumberSharesLine(1, true, "left", "right", "header")).toBe(true);
+    expect(headerPageNumberSharesLine(0, true, "left", "right", "header")).toBe(false);
+  });
+  it("n'active pas la règle si la pagination reste au pied", () => {
+    expect(headerPageNumberSharesLine(1, true, "left", "right", "footer")).toBe(false);
   });
 });
 
