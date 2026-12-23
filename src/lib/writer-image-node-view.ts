@@ -115,7 +115,8 @@ export function createWriterImageNodeView(
       renderCrop(drag.current);
       return;
     }
-    const nextWidth = Math.max(40, Math.min(dom.parentElement instanceof HTMLElement ? dom.parentElement.clientWidth : window.innerWidth, drag.width + event.clientX - drag.x));
+    const availableWidth = dom.parentElement instanceof HTMLElement ? (dom.parentElement.clientWidth || window.innerWidth) : window.innerWidth;
+    const nextWidth = Math.max(40, Math.min(Math.max(40, availableWidth), drag.width + event.clientX - drag.x));
     drag.nextWidth = nextWidth;
     drag.nextHeight = Math.max(30, nextWidth / drag.aspect);
     image.style.width = `${drag.nextWidth}px`;
