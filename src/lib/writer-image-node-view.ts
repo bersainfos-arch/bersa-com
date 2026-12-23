@@ -141,7 +141,17 @@ export function createWriterImageNodeView(
   rotateButton.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); rotate(90); });
   const fillPage = document.createElement("button");
   fillPage.type = "button"; fillPage.textContent = "Pleine page"; fillPage.title = "Ajuster l’image à toute la largeur utile du papier";
-  fillPage.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); dispatchAttrs({ width: "100%", height: null }); });
+  fillPage.addEventListener("click", event => {
+    event.preventDefault(); event.stopPropagation();
+    const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content")
+      ?? dom.parentElement;
+    const availableWidth = Math.max(1, pageContent?.clientWidth ?? image.clientWidth);
+    const availableHeight = Math.max(1, pageContent?.clientHeight ?? image.clientHeight);
+    const naturalWidth = Math.max(1, image.naturalWidth || image.clientWidth);
+    const naturalHeight = Math.max(1, image.naturalHeight || image.clientHeight);
+    const scale = Math.min(availableWidth / naturalWidth, availableHeight / naturalHeight);
+    dispatchAttrs({ width: Math.round(naturalWidth * scale), height: Math.round(naturalHeight * scale) });
+  });
   const clear = document.createElement("button");
   clear.type = "button"; clear.textContent = "Annuler rognage"; clear.title = "Annuler le rognage";
   clear.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); reset(); });
