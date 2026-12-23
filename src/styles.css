@@ -3747,22 +3747,3 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: transparent !important;
   box-shadow: none !important;
 }
-
-/* BERSA Writer — fond net des pages virtuelles de continuation.
-   AutoPages conserve les continuations dans le même nœud ProseMirror :
-   le fond doit donc répéter une feuille exacte, puis laisser apparaître
-   le bureau sur les 16px de séparation. Les arrêts sont francs (sans fondu)
-   et utilisent la hauteur réelle du format courant. */
-.home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node {
-  background-color: transparent !important;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    var(--writer-paper-surface, #ffffff) 0,
-    var(--writer-paper-surface, #ffffff) var(--writer-page-height, 1123px),
-    transparent var(--writer-page-height, 1123px),
-    transparent calc(var(--writer-page-height, 1123px) + 16px)
-  ) !important;
-  background-repeat: repeat-y !important;
-  background-origin: border-box !important;
-  background-clip: border-box !important;
-}
