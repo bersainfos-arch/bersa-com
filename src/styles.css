@@ -5046,13 +5046,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > svg,
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > img {
-    width: 18px !important;
-    height: 18px !important;
-    min-width: 18px !important;
-    min-height: 18px !important;
-    max-width: 18px !important;
-    max-height: 18px !important;
-    flex: 0 0 18px !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    max-width: 20px !important;
+    max-height: 20px !important;
+    flex: 0 0 20px !important;
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > span {
     display: block !important;
@@ -5062,8 +5062,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
     overflow: visible !important;
     text-overflow: clip !important;
     white-space: nowrap !important;
-    font-size: 7px !important;
+    font-size: 8px !important;
     line-height: 1.05 !important;
-    letter-spacing: -.2px !important;
+    letter-spacing: -.15px !important;
   }
 }
