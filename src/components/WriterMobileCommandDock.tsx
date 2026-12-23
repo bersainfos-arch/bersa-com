@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
-  Maximize, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
+  Maximize, Keyboard, KeyboardOff, TextCursor,
   ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, Plus, ListOrdered,
   Search, Replace, Monitor, Smartphone, X,
   Columns2, File, History, TextCursorInput,
