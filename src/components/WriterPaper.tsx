@@ -163,6 +163,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   const footerBottom = distanceToPixels(settings.footerDistance || "1.25cm");
 
   return <div ref={host} className="writer-paper-host">
+    <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: layout.pages * (layout.height + pageSpacing) }}>
+      {Array.from({ length: layout.pages }, (_, index) => (
+        <div key={index} className="writer-page-surface" style={{ top: index * (layout.height + pageSpacing), height: layout.height }} />
+      ))}
+    </div>
     {children}
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt" } as React.CSSProperties}>
       {Array.from({ length: layout.pages }, (_, index) => {
