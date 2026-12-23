@@ -246,7 +246,6 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
                 ref={autoGrow}
                 rows={1}
                 aria-label={`Pied de la page ${index + 1}`}
-                placeholder={firstPage ? "Pied de la première page" : "Pied de page"}
                 value={footerValue}
                 style={{ textAlign: settings.footerAlign || "center" }}
                 onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstFooterText: e.target.value }) : ({ ...s, footerText: e.target.value })); }}
