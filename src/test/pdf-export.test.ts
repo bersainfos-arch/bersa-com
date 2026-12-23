@@ -29,6 +29,7 @@ describe("préparation PDF des pages Writer", () => {
 describe("alignement de l'en-tête PDF", () => {
   it("réserve et place le numéro à droite de l'en-tête sur une ligne partagée", () => {
     expect(headerPageNumberSharesLine(1, true, "left", "right", "header")).toBe(true);
+    expect(headerPageNumberSharesLine(2, true, "left", "right", "header")).toBe(false);
     expect(headerPageNumberSharesLine(0, true, "left", "right", "header")).toBe(false);
   });
   it("n'active pas la règle si la pagination reste au pied", () => {
