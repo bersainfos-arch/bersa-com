@@ -57,7 +57,13 @@ export function moveWriterBlockToNextPage(
   const mappedNextPage = transaction.doc.nodeAt(mappedNextPagePos);
   if (!mappedNextPage || mappedNextPage.type.name !== "writerPage") return null;
 
-  const insertionPos = mappedNextPagePos + mappedNextPage.nodeSize - 1;
+  const destinationEnd = mappedNextPagePos + mappedNextPage.nodeSize - 1;
+  const trailingEditableParagraph = mappedNextPage.lastChild?.type.name === "paragraph"
+    && mappedNextPage.lastChild.content.size === 0
+    ? mappedNextPage.lastChild.nodeSize
+    : 0;
+  // Insérer avant la zone finale éditable afin qu’elle reste toujours le dernier bloc.
+  const insertionPos = destinationEnd - trailingEditableParagraph;
   transaction.insert(insertionPos, block);
 
   if (selectionInsideBlock) {
