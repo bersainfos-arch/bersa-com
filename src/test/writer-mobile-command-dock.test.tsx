@@ -98,6 +98,14 @@ describe("barre mobile BERSA Writer", () => {
     expect(bar.getByRole("button", { name: "Clavier" }).querySelector('[data-testid="writer-keyboard-toolbar-icon"]')).toBeInTheDocument();
   });
 
+  it("monte la barre directement sous document.body pour échapper aux conteneurs transformés", () => {
+    renderDock();
+    const portal = document.body.querySelector(".writer-mobile-dock-portal");
+    expect(portal).toBeInTheDocument();
+    expect(portal?.parentElement).toBe(document.body);
+    expect(portal?.querySelector(".writer-bottom-dock-bar")).toBeInTheDocument();
+  });
+
   it("conserve les trois icônes exigées", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
