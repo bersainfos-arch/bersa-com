@@ -7,12 +7,14 @@ import {
   Search, Replace, Monitor, Smartphone, X,
   Columns2, File, History, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
-  Hash as HashIcon, ScanText, Sparkles,
+  Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
+  PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
 import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
+import { pageGeometry } from "@/lib/writer-layout";
 import { toast } from "sonner";
 
 type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "insert" | "improve" | "scan" | "keyboard" | null;
@@ -106,6 +108,34 @@ export function WriterMobileCommandDock({
 
   const toggle = (next: Exclude<DockPanel, null>) => setPanel(current => current === next ? null : next);
   const updateZoom = (delta: number) => setSettings(s => ({ ...s, zoom: `${Math.max(20, Math.min(400, (parseFloat(s.zoom) || 100) + delta))}%` }));
+  const setZoom = (value: number) => setSettings(s => ({ ...s, zoom: `${Math.max(20, Math.min(400, value))}%` }));
+  const goToPage = (page: number) => {
+    const total = Math.max(1, Number(editor.view.dom.dataset["pages"]) || 1);
+    const target = Math.max(1, Math.min(total, Math.floor(page)));
+    const sheet = editor.view.dom;
+    const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride;
+    const desk = sheet.closest(".writer-paper-desk");
+    if (desk && desk.scrollHeight > desk.clientHeight) {
+      desk.scrollTo({ top: desk.scrollTop + sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (target - 1) * stride, behavior: "smooth" });
+    } else {
+      const top = sheet.getBoundingClientRect().top + window.scrollY + (target - 1) * stride;
+      window.scrollTo({ top, behavior: "smooth" });
+    }
+  };
+  const toggleDocumentFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { toast.error("Le plein écran n’est pas disponible sur cet appareil."); }
+  };
+  const askPage = () => {
+    const total = Math.max(1, Number(editor.view.dom.dataset["pages"]) || 1);
+    const value = window.prompt(`Atteindre quelle page ? (1 à ${total})`, "1");
+    if (value === null) return;
+    const page = Number(value);
+    if (!Number.isInteger(page) || page < 1 || page > total) { toast.error(`Saisissez un numéro entre 1 et ${total}.`); return; }
+    goToPage(page);
+  };
   const selectionText = () => editor.state.selection.empty
     ? editor.getText()
     : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, "\n");
@@ -215,21 +245,49 @@ export function WriterMobileCommandDock({
           </header>
           <div className="writer-dock-open-panel-body" data-testid="writer-dock-panel-scroll-region">
       {panel === "fit" && (
-        <div className="writer-mobile-panel-content" aria-label="Ajuster à l’écran">
-          <div className="writer-mobile-command-row">
-            <Button type="button" variant="outline" onClick={() => { fitPaper(); setPanel(null); }}><Maximize /> Ajuster à l’écran</Button>
-            <Button type="button" size="icon" variant="ghost" aria-label="Réduire le zoom" title="Réduire le zoom" onClick={() => updateZoom(-10)}><ZoomOut /></Button>
-            <strong className="writer-mobile-zoom-value">{Math.round(parseFloat(settings.zoom) || 100)}%</strong>
-            <Button type="button" size="icon" variant="ghost" aria-label="Augmenter le zoom" title="Augmenter le zoom" onClick={() => updateZoom(10)}><ZoomIn /></Button>
-            <Button type="button" size="icon" variant="ghost" aria-label="Réinitialiser le zoom" title="Réinitialiser le zoom" onClick={() => setSettings(s => ({ ...s, zoom: "100%" }))}><RotateCcw /></Button>
-          </div>
-          <label className="writer-mobile-zoom-slider">Zoom
-            <input type="range" min="20" max="400" step="5" value={Math.round(parseFloat(settings.zoom) || 100)} onChange={e => setSettings(s => ({ ...s, zoom: `${e.target.value}%` }))} />
-          </label>
-          <div className="writer-mobile-command-row">
-            <Button type="button" size="sm" variant={settings.viewMode === "page" ? "secondary" : "ghost"} onClick={() => setSettings(s => ({ ...s, viewMode: "page" }))}><Monitor /> Page</Button>
-            <Button type="button" size="sm" variant={settings.viewMode === "lecture" ? "secondary" : "ghost"} onClick={() => setSettings(s => ({ ...s, viewMode: "lecture" }))}><Smartphone /> Lecture mobile</Button>
-          </div>
+        <div className="writer-mobile-panel-content writer-fit-panel" aria-label="Ajuster à l’écran">
+          <section className="writer-fit-group" aria-label="Ajustement">
+            <h4>Ajustement</h4>
+            <div className="writer-fit-tool-grid writer-fit-three">
+              <button type="button" onClick={() => { setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" })); fitPaper(); }}><Scan /><span>Ajuster à la page</span></button>
+              <button type="button" onClick={fitPaper}><Scaling /><span>Ajustement auto</span></button>
+              <button type="button" onClick={() => { const width = pageGeometry(window.innerWidth - 28, settings.orientation === "Paysage", settings.format).width; const available = Math.max(20, window.innerWidth - 28); setZoom(Math.floor(available / width * 100)); }}><ArrowLeftRight /><span>Ajuster largeur</span></button>
+            </div>
+          </section>
+          <section className="writer-fit-group" aria-label="Zoom">
+            <h4>Zoom</h4>
+            <div className="writer-fit-tool-grid writer-fit-three">
+              <button type="button" onClick={() => updateZoom(-10)}><ZoomOut /><span>Réduire</span></button>
+              <button type="button" onClick={() => updateZoom(10)}><ZoomIn /><span>Agrandir</span></button>
+              <button type="button" onClick={() => { const value = window.prompt("Choisissez le zoom en pourcentage (20 à 400) :", String(Math.round(parseFloat(settings.zoom) || 100))); if (value === null) return; const n = Number(value); if (!Number.isInteger(n) || n < 20 || n > 400) { toast.error("Le zoom doit être un nombre entier entre 20 et 400."); return; } setZoom(n); }}><SlidersHorizontal /><span>Zoom précis</span></button>
+            </div>
+            <label className="writer-mobile-zoom-slider">Zoom · {Math.round(parseFloat(settings.zoom) || 100)}%
+              <input type="range" min="20" max="400" step="5" value={Math.round(parseFloat(settings.zoom) || 100)} onChange={e => setZoom(Number(e.target.value))} />
+            </label>
+          </section>
+          <section className="writer-fit-group" aria-label="Présentation">
+            <h4>Présentation</h4>
+            <div className="writer-fit-tool-grid writer-fit-three">
+              <button type="button" className={settings.viewMode === "page" && (parseFloat(settings.zoom) || 100) >= 95 ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" }))}><File /><span>Une page</span></button>
+              <button type="button" className={(parseFloat(settings.zoom) || 100) <= 75 && settings.viewMode === "page" ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "70%" }))}><PanelsTopLeft /><span>Plusieurs pages</span></button>
+              <button type="button" className={settings.viewMode === "lecture" ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "lecture" }))}><BookOpen /><span>Mode lecture</span></button>
+            </div>
+          </section>
+          <section className="writer-fit-group" aria-label="Écran">
+            <h4>Écran</h4>
+            <div className="writer-fit-tool-grid writer-fit-two">
+              <button type="button" onClick={() => { if (!document.fullscreenElement) void toggleDocumentFullscreen(); }}><Maximize /><span>Plein écran</span></button>
+              <button type="button" onClick={() => { if (document.fullscreenElement) void toggleDocumentFullscreen(); }}><Minimize /><span>Quitter plein écran</span></button>
+            </div>
+          </section>
+          <section className="writer-fit-group" aria-label="Navigation">
+            <h4>Navigation</h4>
+            <div className="writer-fit-tool-grid writer-fit-three">
+              <button type="button" onClick={() => goToPage((Number(editor.view.dom.dataset["pages"]) || 1) > 1 ? Math.max(1, Number(editor.view.dom.dataset["currentPage"]) || 1) - 1 : 1)}><CircleChevronLeft /><span>Page précédente</span></button>
+              <button type="button" onClick={askPage}><FileSearch /><span>Atteindre une page</span></button>
+              <button type="button" onClick={() => goToPage(Math.min(Number(editor.view.dom.dataset["pages"]) || 1, (Number(editor.view.dom.dataset["currentPage"]) || 1) + 1))}><CircleChevronRight /><span>Page suivante</span></button>
+            </div>
+          </section>
         </div>
       )}
       {panel === "text" && ribbon("Accueil")}
