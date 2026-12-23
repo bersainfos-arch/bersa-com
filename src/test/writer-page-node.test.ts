@@ -27,6 +27,32 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
   });
 
 
+  it("rend aussi une feuille vide éditable dans un document multipage", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", attrs: { pageId: "blank-page" }, content: [] },
+          {
+            type: "writerPage",
+            attrs: { pageId: "filled-page" },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Contenu" }] }],
+          },
+        ],
+      },
+    });
+
+    const pages = editor.state.doc.content.content;
+    expect(pages).toHaveLength(2);
+    for (const page of pages) {
+      expect(page.lastChild?.type.name).toBe("paragraph");
+      expect(page.lastChild?.content.size).toBe(0);
+    }
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
   it("garde une vraie zone de saisie en fin de feuille et la renouvelle après la frappe", () => {
     editor = new Editor({
       element: document.createElement("div"),
