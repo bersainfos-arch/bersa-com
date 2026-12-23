@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves } from "@/lib/writer-layout";
-import { calculateWriterNoteOverlapReserve } from "@/lib/editor-pagination";
+import { calculateWriterNoteOverlapReserve, resolveWriterVisualPageIndex } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
