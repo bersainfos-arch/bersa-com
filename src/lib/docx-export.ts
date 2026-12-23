@@ -343,7 +343,6 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   collectLinks(doc);
   const body = blocks(doc.content, { imgs, links, widthTwips: pw - 2 * m }) || "<w:p/>";
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
-  const pageNumberInHeader = opts.pageNumberPosition === "header";
   const hasHeader = !!opts.headerText || !!opts.firstHeaderText || !!opts.watermark?.trim() || (!!opts.pageNumbers && pageNumberInHeader);
   const hasFooter = !!opts.footerText || !!opts.firstFooterText || (!!opts.pageNumbers && !pageNumberInHeader);
   const hasFirstHeader = !!opts.differentFirstPage && hasHeader;
