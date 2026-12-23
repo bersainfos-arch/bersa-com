@@ -163,6 +163,16 @@ describe("export Word réel", () => {
     expect(imported?.lineNumbers).toBe(true);
   });
 
+  it("préserve les retours à la ligne dans les en-têtes et pieds de page Word", async () => {
+    const bytes = buildDocxBytes(doc, {
+      headerText: "Première ligne\\nDeuxième ligne",
+      footerText: "Pied de page",
+    });
+    const imported = await readDocxLayout(Uint8Array.from(bytes).buffer as ArrayBuffer);
+    expect(imported?.headerText).toBe("Première ligne\\nDeuxième ligne");
+    expect(imported?.footerText).toBe("Pied de page");
+  });
+
   it("réimporte les notes Word comme de vrais appels de notes Writer", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
