@@ -4080,7 +4080,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* Présentation mobile : ruban blanc fin, sept commandes équilibrées,
    libellés courts sous les pictogrammes et position au-dessus du clavier. */
 @media screen and (max-width: 768px) {
-  .home-editor .writer-bottom-dock { bottom: max(6px, env(safe-area-inset-bottom)); }
+  /* Toujours centré horizontalement ; le bas est piloté exclusivement par
+     keyboardOffset/visualViewport en React, jamais par une règle CSS fixe. */
+  .home-editor .writer-bottom-dock {
+    left: 50% !important;
+    right: auto !important;
+    inset-inline: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(97vw, 760px) !important;
+    max-width: min(97vw, 760px) !important;
+  }
   .home-editor .writer-bottom-dock-bar {
     grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
     gap: 0 !important; min-height: 52px !important; padding: 3px 2px !important;
