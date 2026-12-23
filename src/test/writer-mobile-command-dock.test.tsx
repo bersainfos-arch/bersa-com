@@ -85,23 +85,30 @@ describe("barre mobile BERSA Writer", () => {
     vi.clearAllMocks();
   });
 
-  it("garde Outils, Ajouter et Clavier fixes et expose les autres commandes sur une piste défilante", () => {
+  it("conserve l’ordre des commandes, fixe Outils/Ajouter/Clavier et sépare les pistes défilantes", () => {
     renderDock();
-    const bar = within(screen.getByRole("group", { name: "Barres principales de Writer" }));
-    expect(bar.getByRole("button", { name: "Outils" })).toBeInTheDocument();
-    expect(bar.getByRole("button", { name: "Ajouter" })).toBeInTheDocument();
-    expect(bar.getByRole("button", { name: "Clavier" })).toBeInTheDocument();
-    expect(bar.getByLabelText("Autres commandes, faire défiler horizontalement")).toBeInTheDocument();
-    const lane = within(bar.getByLabelText("Autres commandes, faire défiler horizontalement"));
-    for (const label of ["Texte", "Paragraphe", "Image", "Insérer", "Améliorer", "Scanner"]) {
-      expect(lane.getByRole("button", { name: label })).toBeInTheDocument();
+    const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
+    const labels = Array.from(bar.querySelectorAll(":scope > button, :scope > .writer-dock-scroll-lane"))
+      .map((node) => node.classList.contains("writer-dock-scroll-lane")
+        ? Array.from(node.querySelectorAll("button > span")).map((span) => span.textContent).join(",")
+        : node.querySelector("span")?.textContent);
+    expect(labels).toEqual(["Ajuster,Texte,Paragraphe,Image", "Outils", "Insérer,Améliorer,Scanner", "Ajouter", "Clavier"]);
+    const originalLane = within(bar.querySelector(".writer-dock-scroll-lane-original") as HTMLElement);
+    const extraLane = within(bar.querySelector(".writer-dock-scroll-lane-extra") as HTMLElement);
+    expect(originalLane.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
+    for (const label of ["Texte", "Paragraphe", "Image"]) {
+      expect(originalLane.getByRole("button", { name: label })).toBeInTheDocument();
     }
-    expect(lane.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
-    expect(bar.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
-    expect(bar.getByRole("button", { name: "Ajuster à l’écran" }).querySelector('[data-testid="writer-fit-toolbar-icon"]')).toBeInTheDocument();
-    expect(bar.getByRole("button", { name: "Texte" }).querySelector('[data-testid="writer-text-toolbar-icon"]')).toBeInTheDocument();
-    expect(bar.getByRole("button", { name: "Image" }).querySelector('[data-testid="writer-image-toolbar-icon"]')).toBeInTheDocument();
-    expect(bar.getByRole("button", { name: "Clavier" }).querySelector('[data-testid="writer-keyboard-toolbar-icon"]')).toBeInTheDocument();
+    for (const label of ["Insérer", "Améliorer", "Scanner"]) {
+      expect(extraLane.getByRole("button", { name: label })).toBeInTheDocument();
+    }
+    expect(within(bar).getByRole("button", { name: "Outils" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Ajouter" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Clavier" })).toBeInTheDocument();
+    expect(bar.querySelectorAll('button[aria-expanded][class*="writer-dock-fixed"]')).toHaveLength(3);
+    expect(bar.querySelectorAll('button[aria-expanded]')).toHaveLength(10);
+    expect(originalLane.getByRole("button", { name: "Image" })).toBeInTheDocument();
+    expect(bar.querySelectorAll('button[aria-expanded="false"]')).toHaveLength(10);
   });
 
   it("monte la barre directement sous document.body pour échapper aux conteneurs transformés", () => {
