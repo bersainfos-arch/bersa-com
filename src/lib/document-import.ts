@@ -182,11 +182,12 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     const target = rel.getAttribute("Target");
     if (id && target) rels.set(id, target.startsWith("/") ? target.slice(1) : target.startsWith("word/") ? target : `word/${target.replace(/^\.\//, "")}`);
   });
-  // Word peut placer des sectPr intermédiaires dans les paragraphes. Le sectPr
-  // final du corps décrit la mise en page de la dernière section et doit primer
-  // sur ces marqueurs précédents pour éviter d’importer un en-tête/format obsolète.
+  // Les paramètres globaux de Writer doivent commencer par la première section
+  // du document. Prendre le dernier sectPr écrasait le format, l'orientation et
+  // les marges de toutes les pages précédentes lorsqu'un fichier Word changeait
+  // de section en cours de route.
   const sectionNodes = Array.from(documentDoc.getElementsByTagNameNS("*", "sectPr"));
-  const section = sectionNodes[sectionNodes.length - 1];
+  const section = sectionNodes[0];
   const readMarginText = async (kind: "header" | "footer", pageType: "default" | "first" = "default") => {
     const refNode = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || [])
       .find(node => (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === pageType);
@@ -289,6 +290,69 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   return layout;
 }
 
+/** Restaure les sauts de page et de section explicites perdus par Mammoth.
+ * Les marqueurs sont réinsérés comme blocs .page-break que Writer sait paginer.
+ * Le rapprochement se fait par le texte normalisé des paragraphes afin de ne pas
+ * dépendre des identifiants XML, absents du HTML généré par Mammoth.
+ */
+export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const documentFile = zip.file("word/document.xml");
+  if (!documentFile) return html;
+  const xml = new DOMParser().parseFromString(await documentFile.async("string"), "application/xml");
+  if (xml.querySelector("parsererror")) return html;
+
+  const normalize = (value: string) => value
+    .replace(/[\\u00a0\\u200b\\ufeff]/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
+  const sourceParagraphs = Array.from(xml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const htmlParagraphs = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
+  let cursor = 0;
+
+  const addBreak = (paragraph: HTMLElement, position: "before" | "after") => {
+    const sibling = position === "before" ? paragraph.previousElementSibling : paragraph.nextElementSibling;
+    if (sibling?.classList.contains("page-break")) return;
+    const marker = doc.createElement("div");
+    marker.className = "page-break";
+    marker.setAttribute("data-imported-page-break", "true");
+    paragraph.insertAdjacentElement(position === "before" ? "beforebegin" : "afterend", marker);
+  };
+
+  for (const source of sourceParagraphs) {
+    const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""));
+    if (!text) continue;
+    let matchedIndex = -1;
+    for (let index = cursor; index < htmlParagraphs.length; index++) {
+      if (normalize(htmlParagraphs[index]?.textContent || "") === text) {
+        matchedIndex = index;
+        break;
+      }
+    }
+    if (matchedIndex < 0) continue;
+    const target = htmlParagraphs[matchedIndex];
+    if (!target) continue;
+    cursor = matchedIndex + 1;
+
+    const properties = Array.from(source.children).find(node => node.localName === "pPr");
+    const pageBreakBefore = Boolean(properties?.getElementsByTagNameNS("*", "pageBreakBefore").length);
+    const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br")).some(node =>
+      (node.getAttributeNS("*", "type") || node.getAttribute("w:type")) === "page",
+    );
+    const sectionProperties = properties?.getElementsByTagNameNS("*", "sectPr")[0];
+    const sectionType = sectionProperties?.getElementsByTagNameNS("*", "type")[0];
+    const sectionBreak = Boolean(sectionProperties) &&
+      (sectionType?.getAttributeNS("*", "val") || sectionType?.getAttribute("w:val") || "nextPage") !== "continuous";
+
+    if (pageBreakBefore) addBreak(target, "before");
+    if (explicitBreak || sectionBreak) addBreak(target, "after");
+  }
+
+  return doc.body.innerHTML;
+}
+
 /** Restaure les dimensions physiques des images DOCX à partir du DrawingML.
  * Mammoth conserve le contenu des images mais omet parfois leurs dimensions Word.
  * On réapplique la largeur enregistrée en EMU, sans forcer la hauteur : le ratio
@@ -354,7 +418,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
       },
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    const withImageDimensions = await restoreDocxImageDimensions(result.value, buffer);
+    const withPageBreaks = await restoreDocxPageBreaks(result.value, buffer);
+    const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
     return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withImageDimensions)), ...(layout ? { layout } : {}) };
   }
 
