@@ -736,8 +736,8 @@ export function EditorRibbon({
               <Button type="button" size="icon" variant="ghost" aria-label="Fermer" onClick={() => setTableDialogOpen(false)}><X className="h-4 w-4" /></Button>
             </div>
             <p className="mb-2 text-xs text-muted-foreground">Modèles rapides : touchez une grille pour l’insérer directement.</p>
-            <div className="mb-4 grid grid-cols-5 gap-1.5">
-              {([{r:2,c:2},{r:3,c:3},{r:4,c:4},{r:5,c:3},{r:6,c:4}] as const).map(p => (
+            <div className="mb-4 grid grid-cols-4 gap-1.5">
+              {([{r:1,c:1},{r:2,c:2},{r:2,c:3},{r:3,c:2},{r:3,c:3},{r:4,c:4},{r:4,c:5},{r:5,c:3},{r:5,c:5},{r:6,c:4},{r:6,c:6},{r:8,c:5}] as const).map(p => (
                 <Button key={`${p.r}-${p.c}`} type="button" variant="outline" className="h-14 min-w-0 flex-col gap-0.5 px-1" aria-label={`Insérer un tableau de ${p.r} lignes et ${p.c} colonnes`} title={`${p.r} lignes × ${p.c} colonnes`} onClick={() => insertTablePreset(p.r,p.c)}>
                   <span className="grid gap-px" style={{gridTemplateColumns:`repeat(${p.c}, 5px)`}}>{Array.from({length:p.r*p.c},(_,i)=><span key={i} className="h-1.5 w-1.5 rounded-[1px] bg-primary/70" />)}</span>
                   <span className="text-[10px]">{p.r}×{p.c}</span>
