@@ -12,8 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
-import { changeIndent, findTextMatches, replaceAllText } from "@/lib/writer-commands";
-import { setParagraphLayout } from "@/lib/writer-layout";
+import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
 import { toast } from "sonner";
 
@@ -137,45 +136,7 @@ export function WriterMobileCommandDock({
     </div>
   );
 
-  const paragraphPanel = (
-    <div className="writer-mobile-panel-content" aria-label="Commandes de paragraphe">
-      <div className="writer-mobile-command-group">
-        <span className="writer-mobile-group-title">Alignement</span>
-        <div className="writer-mobile-command-row">
-          {([["left", AlignLeft, "Gauche"], ["center", AlignCenter, "Centrer"], ["right", AlignRight, "Droite"], ["justify", AlignJustify, "Justifier"]] as const).map(([align, Icon, label]) => (
-            <Button key={align} type="button" size="icon" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={label} title={label} onMouseDown={e => e.preventDefault()} onClick={() => paragraphAction(label, () => editor.chain().focus().setTextAlign(align).run())}><Icon /></Button>
-          ))}
-        </div>
-      </div>
-      <div className="writer-mobile-command-group">
-        <span className="writer-mobile-group-title">Listes et retraits</span>
-        <div className="writer-mobile-command-row">
-          <Button type="button" size="icon" variant={editor.isActive("bulletList") ? "secondary" : "ghost"} title="Puces" aria-label="Puces" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleBulletList().run()}><List /></Button>
-          <Button type="button" size="icon" variant={editor.isActive("orderedList") ? "secondary" : "ghost"} title="Numérotation" aria-label="Numérotation" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered /></Button>
-          <Button type="button" size="icon" variant="ghost" title="Augmenter le retrait" aria-label="Augmenter le retrait" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = changeIndent(editor, 1); ok ? toast.success("Retrait augmenté.") : toast.info("Placez le curseur dans un paragraphe."); }}><IndentIncrease /></Button>
-          <Button type="button" size="icon" variant="ghost" title="Diminuer le retrait" aria-label="Diminuer le retrait" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = changeIndent(editor, -1); ok ? toast.success("Retrait diminué.") : toast.info("Placez le curseur dans un paragraphe."); }}><IndentDecrease /></Button>
-        </div>
-      </div>
-      <div className="writer-mobile-select-grid">
-        <label>Interligne
-          <select value={String(editor.getAttributes("paragraph")["paragraphLine"] || settings.lineSpacing || "1.15")} onChange={e => { const v = e.target.value; setSettings(s => ({ ...s, lineSpacing: v })); paragraphAction("Interligne appliqué.", () => setParagraphLayout(editor, { paragraphLine: v })); }}>
-            {["1", "1.15", "1.5", "2", "2.5", "3"].map(v => <option key={v} value={v}>{v}</option>)}
-          </select>
-        </label>
-        <label>Espacement après
-          <select value={String(editor.getAttributes("paragraph")["paragraphSpacing"] ?? "8pt")} onChange={e => paragraphAction("Espacement appliqué.", () => setParagraphLayout(editor, { paragraphSpacing: e.target.value }))}>
-            {["0pt", "4pt", "6pt", "8pt", "12pt", "18pt", "24pt"].map(v => <option key={v}>{v}</option>)}
-          </select>
-        </label>
-        <label>Retrait première ligne
-          <select value={String(editor.getAttributes("paragraph")["firstLineIndent"] ?? 0)} onChange={e => paragraphAction("Retrait appliqué.", () => setParagraphLayout(editor, { firstLineIndent: Number(e.target.value) }))}>
-            {[-1, -0.5, 0, 0.5, 1, 1.25, 1.5, 2].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}
-          </select>
-        </label>
-      </div>
-      <p className="writer-mobile-panel-note">Les retraits, espacements et alignements s’appliquent au paragraphe du curseur ou à la sélection.</p>
-    </div>
-  );
+  const paragraphPanel = ribbon("Paragraphe");
 
   const morePanel = (
     <div className="writer-mobile-panel-content" aria-label="Améliorer">
