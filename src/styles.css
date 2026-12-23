@@ -3800,6 +3800,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
     content: "" !important;
     display: block !important;
     position: absolute !important;
+    isolation: isolate !important;
     top: 100% !important;
     left: 0 !important;
     width: 100% !important;
