@@ -114,9 +114,9 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
     expect(within(bar).getByRole("button", { name: "Paragraphe" }).querySelector('svg[data-testid="writer-paragraph-toolbar-icon"]')).toBeInTheDocument();
-    const menuIcon = within(bar).getByRole("button", { name: "Menu" }).querySelector("img.writer-dock-tools-icon");
+    const menuIcon = within(bar).getByRole("button", { name: "Outils" }).querySelector("img.writer-dock-tools-icon");
     expect(menuIcon).toHaveAttribute("src", "/outils-icon.png");
-    expect(within(bar).getByRole("button", { name: "Plus" }).querySelector("svg.lucide-plus")).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Insérer" }).querySelector("svg")).toBeInTheDocument();
   });
 
   it("ancre le dock au-dessus du clavier à partir du décalage visualViewport", () => {
@@ -192,7 +192,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: /Remplacer/ }));
   });
 
-  it("garde les actions Annuler et Rétablir dans Plus", () => {
+  it("garde les actions Annuler et Rétablir dans Améliorer", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     fireEvent.click(screen.getByRole("button", { name: /Annuler/ }));
@@ -207,7 +207,7 @@ describe("barre mobile BERSA Writer", () => {
 
   it("associe une icône fonctionnelle distincte à chaque rubrique du Menu", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Outils" }));
     for (const label of ["Accueil", "Insérer", "Fichier", "Mise en page", "Révision", "Afficher", "Tableau", "Dessin", "Paramètres", "Références"]) {
       expect(screen.getByRole("button", { name: label }).querySelector("svg")).toBeInTheDocument();
     }
@@ -217,7 +217,7 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
     expect(screen.getByRole("button", { name: "Augmenter le retrait" }).querySelector("svg")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("Mots").parentElement?.querySelector("svg")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clavier" }));
     expect(screen.getByRole("button", { name: "Masquer le clavier" }).querySelector("svg")).toBeInTheDocument();
