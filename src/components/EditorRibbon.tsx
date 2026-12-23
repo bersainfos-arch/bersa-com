@@ -344,15 +344,26 @@ export function EditorRibbon({
         if (!files.length) return;
         let insertedCount = 0;
         const failures: string[] = [];
+        const importedParts: string[] = [];
         for (const file of files) {
           try {
             const result = await importDocumentFile(file);
-            const separator = insertedCount > 0 ? "<div class=\"page-break\" data-imported-file-break=\"true\"></div>" : "";
-            const inserted = editor.chain().focus().insertContent(separator + result.html).run();
-            if (!inserted) throw new Error("Insertion refusée par l’éditeur.");
+            if (!result.html.trim()) throw new Error("Le fichier ne contient aucun contenu importable.");
+            importedParts.push(result.html);
             insertedCount += 1;
           } catch (error) {
             failures.push(`${file.name} : ${error instanceof Error ? error.message : "import impossible"}`);
+          }
+        }
+        // Une seule transaction garantit l'ordre de sélection des fichiers et
+        // évite que les insertions successives déplacent le curseur de façon
+        // différente selon le type de bloc (tableau, image, liste ou texte).
+        if (importedParts.length) {
+          const combinedHtml = importedParts.join("<div class=\"page-break\" data-imported-file-break=\"true\"></div>");
+          const inserted = editor.chain().focus().insertContent(combinedHtml).run();
+          if (!inserted) {
+            failures.unshift("Les fichiers ont été lus, mais leur insertion dans le document a été refusée.");
+            insertedCount = 0;
           }
         }
         if (insertedCount) toast.success(`${insertedCount} fichier(s) importé(s) dans le document.`);
