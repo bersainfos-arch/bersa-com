@@ -281,7 +281,6 @@ export const AutoPages = Extension.create({
           );
           let paddingTop = 96;
           let paddingBottom = 96;
-          const paddingTotal = () => paddingTop + paddingBottom;
 
           const measure = () => {
             if (running || view.isDestroyed) return;
