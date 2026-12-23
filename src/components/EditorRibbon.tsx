@@ -257,29 +257,13 @@ export function EditorRibbon({
     refreshToc(editor, true);
     toast.success("Table des matières insérée — elle se met à jour automatiquement.");
   };
-  const cropImage = async () => {
-    const sel = editor.state.selection as unknown as { node?: { type: { name: string }; attrs: Record<string, unknown> } };
-    if (sel.node?.type.name !== "image") { toast.info("Touchez d'abord une image pour la sélectionner."); return; }
-    const v = window.prompt("Rogner (%) : haut, droite, bas, gauche", "10,10,10,10");
-    if (!v) return;
-    const values = v.split(",").map(part => Number(part.trim()));
-    if (values.length !== 4 || values.some(n => !Number.isFinite(n) || n < 0 || n > 45) || values[0]! + values[2]! >= 90 || values[1]! + values[3]! >= 90) {
-      toast.error("Valeurs invalides. Entrez quatre pourcentages de 0 à 45 : haut, droite, bas, gauche.");
+  const cropImage = () => {
+    const sel = editor.state.selection as unknown as { node?: { type: { name: string } } };
+    if (sel.node?.type.name !== "image") {
+      toast.info("Touchez une image dans le papier pour afficher ses poignées de rognage.");
       return;
     }
-    const [t = 0, r = 0, b = 0, l = 0] = values.map(n => n / 100);
-    try {
-      const img = new Image(); img.crossOrigin = "anonymous";
-      img.src = String(sel.node.attrs["src"]);
-      await img.decode();
-      const sx = img.naturalWidth * l, sy = img.naturalHeight * t;
-      const w = img.naturalWidth * (1 - l - r), h = img.naturalHeight * (1 - t - b);
-      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
-      const ctx = c.getContext("2d"); if (!ctx) throw new Error("Canvas indisponible");
-      ctx.drawImage(img, sx, sy, w, h, 0, 0, c.width, c.height);
-      editor.chain().focus().updateAttributes("image", { src: c.toDataURL("image/png") }).run();
-      toast.success("Image rognée");
-    } catch { toast.error("Cette image ne peut pas être rognée (source externe protégée)."); }
+    toast.info("Faites glisser l’une des quatre poignées aux coins de l’image pour la rogner.");
   };
 
   // Recherche, navigation et remplacement
