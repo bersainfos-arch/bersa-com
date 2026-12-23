@@ -3823,3 +3823,40 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
 }
 
+
+
+/* BERSA Writer — prolonger chaque continuation sur toute la zone de texte.
+   Le widget de coupure peint déjà le bas de la feuille précédente, l'interstice
+   et la marge haute de la suivante. Sans cette couche, le texte qui suit le
+   widget retombe sur le bureau : seule la bande d'en-tête paraît blanche.
+   Cette couche absolue prolonge le papier depuis le début du corps jusqu'au
+   bord inférieur exact de la feuille suivante, sans ajouter de hauteur au flux. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .writer-explicit-gap {
+    position: relative !important;
+    overflow: visible !important;
+    z-index: 1 !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::after,
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .writer-explicit-gap::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    top: 100% !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: calc(
+      var(--writer-page-height, 1123px)
+      - var(--writer-page-padding-top, 96px)
+    ) !important;
+    background: var(--writer-paper-surface, #ffffff) !important;
+  }
+}
