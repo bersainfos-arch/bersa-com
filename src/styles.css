@@ -3789,39 +3789,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 
-/* Isole la couche négative du widget : elle reste au-dessus du fond du papier
-   parent et derrière les blocs éditables qui suivent dans le flux. */
-@media screen {
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap) {
-    isolation: isolate !important;
-  }
-}
-
-/* BERSA Writer — surface des pages virtuelles après une coupure automatique.
-   Le widget de coupure réserve le bas de la feuille précédente, l'interfeuille
-   et la marge haute suivante. Le corps qui suit déborde ensuite du premier
-   writerPage physique : cette couche prolonge le papier derrière ce corps,
-   sans participer au flux, capter les appuis ni recouvrir le texte. */
-@media screen {
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::after {
-    content: "" !important;
-    display: block !important;
-    position: absolute !important;
-    isolation: isolate !important;
-    top: 100% !important;
-    left: 0 !important;
-    width: 100% !important;
-    height: var(--writer-page-height, 1123px) !important;
-    background: var(--writer-paper-surface, #ffffff) !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    pointer-events: none !important;
-    z-index: -1 !important;
-  }
-}
-
 /* BERSA Writer — source unique de couleur pour toutes les feuilles physiques
    et toutes les portions de feuille dessinées par la pagination automatique.
    Les modes nuit et confort modifient la variable commune, jamais une page isolée. */
