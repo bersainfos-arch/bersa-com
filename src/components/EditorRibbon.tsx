@@ -99,7 +99,6 @@ export function EditorRibbon({
   const [activeFindIndex, setActiveFindIndex] = useState(-1);
   const [speaking, setSpeaking] = useState(false);
   const [readPage, setReadPage] = useState(1);
-  useEffect(() => { if (tab) setActiveMenu(tab); }, [tab]);
   useEffect(() => () => { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
   const [replaceText, setReplaceText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
