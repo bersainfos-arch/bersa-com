@@ -68,29 +68,29 @@ export function createWriterImageNodeView(
     const transaction = view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
     view.dispatch(transaction);
   };
+  const handleButtons = HANDLES.map(handle => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `writer-image-node-handle writer-image-node-${handle}`;
+    button.setAttribute("aria-label", `Rogner l’image depuis ${handle}`);
+    button.title = "Faire glisser pour rogner";
+    button.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const rect = image.getBoundingClientRect();
+      const current = parseWriterCrop(node.attrs["writerCrop"]);
+      drag = { handle, x: event.clientX, y: event.clientY, width: Math.max(1, rect.width), height: Math.max(1, rect.height), initial: current, current };
+      try { button.setPointerCapture(event.pointerId); } catch { /* document listeners remain available */ }
+    });
+    return button;
+  });
+  region.append(frame, ...handleButtons);
   const renderCrop = (crop: ReturnType<typeof parseWriterCrop>) => {
     image.style.clipPath = `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}%)`;
     region.style.top = `${crop.top}%`;
     region.style.right = `${crop.right}%`;
     region.style.bottom = `${crop.bottom}%`;
     region.style.left = `${crop.left}%`;
-    region.replaceChildren(frame);
-    for (const handle of HANDLES) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `writer-image-node-handle writer-image-node-${handle}`;
-      button.setAttribute("aria-label", `Rogner l’image depuis ${handle}`);
-      button.title = "Faire glisser pour rogner";
-      button.addEventListener("pointerdown", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        const rect = image.getBoundingClientRect();
-        const current = parseWriterCrop(node.attrs["writerCrop"]);
-        drag = { handle, x: event.clientX, y: event.clientY, width: Math.max(1, rect.width), height: Math.max(1, rect.height), initial: current, current };
-        try { button.setPointerCapture(event.pointerId); } catch { /* document listeners remain available */ }
-      });
-      region.append(button);
-    }
   };
   const render = () => {
     setImageAttributes(image, node);
