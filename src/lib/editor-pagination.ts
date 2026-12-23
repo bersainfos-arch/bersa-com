@@ -46,6 +46,19 @@ export function resolveWriterPageInsets(
   };
 }
 
+/** Convertit les rectangles de texte en hauteur de lignes sans compter deux fois les fragments inline. */
+export function calculateWriterTextLinesHeight(rects: Array<{ top: number; height: number }>, lineHeight: number): number {
+  const safeLineHeight = Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : 20;
+  const tops: number[] = [];
+  let rectHeight = 0;
+  for (const rect of rects) {
+    if (!Number.isFinite(rect.top) || !Number.isFinite(rect.height) || rect.height <= 0) continue;
+    rectHeight = Math.max(rectHeight, rect.height);
+    if (!tops.some(top => Math.abs(top - rect.top) <= 1.5)) tops.push(rect.top);
+  }
+  return Math.max(rectHeight, tops.length * safeLineHeight);
+}
+
 /**
  * Mesure le contenu réel d'un paragraphe flexible de fin de feuille.
  * Son offsetHeight inclut l'espace vide absorbé par flex-grow ; utiliser cette
@@ -283,20 +296,14 @@ export const AutoPages = Extension.create({
                 // Une Range mesure seulement ses lignes réellement écrites, pas le blanc flex.
                 const range = document.createRange();
                 range.selectNodeContents(element);
-                const lineRects = Array.from(range.getClientRects());
-                const lineTops: number[] = [];
-                for (const rect of lineRects) {
-                  if (rect.height <= 0) continue;
-                  if (!lineTops.some(top => Math.abs(top - rect.top) <= 1.5)) lineTops.push(rect.top);
-                }
                 const actualLineHeight = parseFloat(elementStyle.lineHeight) || lineHeight;
-                // Plusieurs fragments inline peuvent partager une ligne : on les
-                // regroupe par coordonnée verticale, puis on réserve une vraie
-                // hauteur de ligne (interligne compris) pour chaque ligne écrite.
-                contentHeight = Math.max(
-                  range.getBoundingClientRect().height,
-                  lineTops.length * actualLineHeight,
+                // Plusieurs fragments inline peuvent partager une ligne : le helper
+                // les regroupe par coordonnée verticale et respecte l'interligne.
+                contentHeight = calculateWriterTextLinesHeight(
+                  Array.from(range.getClientRects()).map(rect => ({ top: rect.top, height: rect.height })),
+                  actualLineHeight,
                 );
+                contentHeight = Math.max(contentHeight, range.getBoundingClientRect().height);
                 range.detach?.();
               }
               const height = calculateWriterBlockHeight(
