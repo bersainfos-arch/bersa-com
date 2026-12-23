@@ -148,9 +148,9 @@ export function writerPageReserves(
   const margin = Math.max(0, Number.isFinite(marginPx) ? marginPx : 0);
   return {
     top: Math.max(margin, distanceToPixels(headerDistance) + Math.max(30, headerExtraPx)),
-    // Le corps peut utiliser le blanc sous la marge générale, mais s'arrête
-    // toujours avant le pied réellement positionné sur la feuille.
-    bottom: distanceToPixels(footerDistance) + Math.max(30, footerExtraPx),
+    // Le pied ne doit jamais réduire la marge basse choisie dans les réglages.
+    // Si son contenu est plus haut, la réserve s'agrandit pour éviter le chevauchement.
+    bottom: Math.max(margin, distanceToPixels(footerDistance) + Math.max(30, footerExtraPx)),
   };
 }
 
