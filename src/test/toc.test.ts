@@ -43,7 +43,7 @@ describe("table des matières dans les pages Writer", () => {
       "\u00a0".repeat(15) + "Annexe",
     ]);
     refreshToc(e);
-    const paragraph = e.getJSON().content?.[0]?.content?.[1];
+    const paragraph = e.getJSON().content?.[0]?.content?.[1] as unknown as { type?: string; content?: Array<{ type?: string; text?: string }> } | undefined;
     expect(paragraph?.type).toBe("paragraph");
     expect(paragraph?.content?.map(item => item.text || "").join("")).toBe(lines.join(""));
     expect(paragraph?.content?.filter(item => item.type === "hardBreak")).toHaveLength(2);
@@ -64,7 +64,7 @@ describe("table des matières dans les pages Writer", () => {
     expect(headingPosition).toBeGreaterThanOrEqual(0);
     e.view.dispatch(e.state.tr.insertText("Chapitre A", headingPosition + 1, headingPosition + 1 + "Chapitre 1".length));
     refreshToc(e);
-    const paragraph = e.getJSON().content?.[0]?.content?.[1];
+    const paragraph = e.getJSON().content?.[0]?.content?.[1] as unknown as { type?: string; content?: Array<{ type?: string; text?: string }> } | undefined;
     expect(paragraph?.content?.map(item => item.text || "").join("")).toContain("Chapitre A");
   });
 });
