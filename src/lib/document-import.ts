@@ -348,7 +348,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
       },
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    const withImageDimensions = await restoreDocxImageDimensions(result.value, buffer);\n    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withImageDimensions)), ...(layout ? { layout } : {}) };
+    const withImageDimensions = await restoreDocxImageDimensions(result.value, buffer);
+    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withImageDimensions)), ...(layout ? { layout } : {}) };
   }
 
   // 2. Pages HTML et anciens fichiers .doc exportés en HTML.
