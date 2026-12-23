@@ -231,7 +231,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
       const simpleFields = Array.from(doc.getElementsByTagNameNS("*", "fldSimple")).map(node =>
         node.getAttributeNS("*", "instr") || node.getAttribute("w:instr") || "",
       );
-      const instruction = [...instructions, ...simpleFields].find(value => /\\bPAGE\\b/i.test(value));
+      const instruction = [...instructions, ...simpleFields].find(value => /\bPAGE\b/i.test(value));
       if (instruction) return /\*\s*roman\b/i.test(instruction) ? "roman" : "arabic";
     }
     return null;
