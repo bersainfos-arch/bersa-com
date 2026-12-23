@@ -90,7 +90,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
           const context = canvas.getContext("2d");
           if (!context) return;
           context.drawImage(source, sx, sy, width, height, 0, 0, canvas.width, canvas.height);
-          editor.chain().focus().updateAttributes("image", { src: canvas.toDataURL("image/png"), writerCrop: "0,0,0,0" }).run();
+          editor.chain().focus().updateAttributes("image", { src: canvas.toDataURL("image/png"), writerCrop: "0,0,0,0", writerOriginalSrc: attrs.writerOriginalSrc || attrs.src }).run();
           refresh();
         } catch {
           // Les sources externes qui interdisent Canvas restent rognées visuellement et gardent leurs réglages.
@@ -124,7 +124,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
           {(["nw", "ne", "se", "sw"] as const).map(corner => (
             <button key={corner} type="button" className={`writer-image-crop-handle writer-image-crop-${corner}`} aria-label={`Rogner l’image depuis le coin ${corner}`} title="Faire glisser pour rogner" onPointerDown={event => startCrop(corner, event)} />
           ))}
-          <button type="button" className="writer-image-crop-reset" onPointerDown={event => event.preventDefault()} onClick={() => editor?.chain().focus().updateAttributes("image", { writerCrop: "0,0,0,0" }).run()}>Réinitialiser le rognage</button>
+          <button type="button" className="writer-image-crop-reset" onPointerDown={event => event.preventDefault()} onClick={() => { const attrs = (editor?.state.selection as any)?.node?.attrs; if (!attrs) return; editor?.chain().focus().updateAttributes("image", { src: attrs.writerOriginalSrc || attrs.src, writerCrop: "0,0,0,0", writerOriginalSrc: null }).run(); }}>Annuler le rognage</button>
         </div>
       )}
       {tableRect && editor?.isActive("table") && (
