@@ -26,6 +26,20 @@ describe("BERSA table overlay geometry", () => {
     expect(grid[1]).toEqual([c, d, b]);
   });
 
+  it("limits rowspan=0 to the end of its own row group", () => {
+    const head = { id: "head", colSpan: 1, rowSpan: 0 };
+    const bodyA = { id: "body-a", colSpan: 1, rowSpan: 1 };
+    const bodyB = { id: "body-b", colSpan: 1, rowSpan: 1 };
+    const grid = expandWriterTableGrid(
+      [[head], [bodyA], [bodyB]],
+      cell => cell,
+      [1, 3, 3],
+    );
+    expect(grid[0]).toEqual([head]);
+    expect(grid[1]).toEqual([bodyA]);
+    expect(grid[2]).toEqual([bodyB]);
+  });
+
   it("preserves logical column indexes when a row has a missing cell", () => {
     const result = buildWriterTableOverlay([
       [{ top: 100, left: 0, width: 40, height: 30 }, null, { top: 100, left: 80, width: 40, height: 30 }],
