@@ -2521,13 +2521,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
   /* La bande du bureau se place entre les réserves basse et haute,
      pas au bord inférieur du séparateur : chaque zone colorée garde ainsi
      exactement la hauteur physique de sa feuille. */
+  /* Les deux portions papier du séparateur sont peintes explicitement.
+     La partie supérieure de la page suivante reste colorée même lorsqu'elle
+     dépasse la hauteur du premier nœud ProseMirror. Seule la bande centrale
+     de 16px révèle le bureau. */
+  background-color: var(--writer-page-color, #ffffff) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
   background-image: linear-gradient(
     to bottom,
-    transparent 0,
-    transparent var(--writer-gap-separator-start, calc(100% - 16px)),
+    var(--writer-page-color, #ffffff) 0,
+    var(--writer-page-color, #ffffff) var(--writer-gap-separator-start, calc(100% - 16px)),
     var(--editor-desk, #e6edf5) var(--writer-gap-separator-start, calc(100% - 16px)),
     var(--editor-desk, #e6edf5) var(--writer-gap-separator-end, 100%),
-    transparent var(--writer-gap-separator-end, 100%)
+    var(--writer-page-color, #ffffff) var(--writer-gap-separator-end, 100%),
+    var(--writer-page-color, #ffffff) 100%
   ) !important;
   border: 0 !important;
   box-shadow: none !important;
