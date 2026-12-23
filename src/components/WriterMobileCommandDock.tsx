@@ -3,8 +3,8 @@ import type { Editor } from "@tiptap/react";
 import {
   Maximize, Type, Pilcrow, Image as ImageIcon, MoreHorizontal, Keyboard,
   ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, AlignLeft, AlignCenter,
-  AlignRight, AlignJustify, List, ListOrdered, Indent, Outdent, ArrowDownUp,
-  Search, Replace, Hash, FileText, X, Check, Eye, Monitor, Smartphone,
+  AlignRight, AlignJustify, List, ListOrdered, Indent, Outdent,
+  Search, Replace, Monitor, Smartphone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
@@ -173,7 +173,7 @@ export function WriterMobileCommandDock({
       )}
       {panel === "text" && ribbon("Accueil")}
       {panel === "paragraph" && paragraphPanel}
-      {panel === "image" && ribbon("Image")}
+      {panel === "image" && ribbon(editor.isActive("image") ? "Image" : "Insérer")}
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel">
           <div className="writer-mobile-menu-shortcuts">
