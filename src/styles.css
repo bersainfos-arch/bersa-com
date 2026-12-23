@@ -3427,11 +3427,24 @@ img, video, canvas, iframe, table { max-width: 100%; }
   z-index: 13;
 }
 .writer-image-node-toolbar button[aria-label="Pivoter l’image de 90 degrés"] {
+  position: relative;
   min-width: 36px;
   width: 36px;
   padding-inline: 0;
   font-size: 22px;
   line-height: 1;
+}
+.writer-image-node-toolbar button[aria-label="Pivoter l’image de 90 degrés"]::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 7px;
+  top: -5px;
+  left: 50%;
+  border-top: 2px solid currentColor;
+  border-radius: 50% 50% 0 0;
+  transform: translateX(-50%) rotate(-8deg);
+  pointer-events: none;
 }
 .writer-image-node-resize {
   position: absolute;
@@ -3464,20 +3477,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
    toucher cet espace permet de reprendre le texte avant la zone des notes. */
 .home-editor .bersa-writer-workspace .writer-page-node-content {
   box-sizing: border-box !important;
-  /* Le contenu commence exactement après la réserve mesurée de l'en-tête,
-     et s'arrête avant celle du pied, sans modifier la taille physique du papier. */
-  padding-top: max(0px, calc(
-    var(--writer-page-padding-top, 96px)
-    - var(--writer-page-base-padding-top, 72px)
-  )) !important;
-  padding-bottom: max(0px, calc(
-    var(--writer-page-padding-bottom, 96px)
-    - var(--writer-page-base-padding-bottom, 72px)
-  )) !important;
+  /* Le parent (.writer-page-node) porte déjà les réserves physiques mesurées.
+     Le contenu ne rajoute aucun padding : sa hauteur utile est la hauteur papier
+     moins les deux réserves, sans double comptage du pied ni de l'en-tête. */
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
   min-height: max(0px, calc(
     var(--writer-page-height, 1123px)
-    - var(--writer-page-base-padding-top, 72px)
-    - var(--writer-page-base-padding-bottom, 72px)
+    - var(--writer-page-padding-top, 96px)
+    - var(--writer-page-padding-bottom, 96px)
   )) !important;
 }
 
