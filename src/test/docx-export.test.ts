@@ -33,6 +33,13 @@ describe("export Word réel", () => {
   it("calcule le CRC32 standard", () => {
     expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
   });
+  it("exporte une bordure de page Word avec une couleur XML valide", () => {
+    const archive = new TextDecoder().decode(buildDocxBytes(doc, { pageBorder: true }));
+    expect(archive).toContain('<w:pgBorders w:offsetFrom="page">');
+    expect(archive).toContain('w:color="1E3A8A"');
+    expect(archive).not.toContain("${borderColor}");
+  });
+
   it("préserve une première page différente sans numérotation imposée", () => {
     const archive = new TextDecoder().decode(buildDocxBytes(doc, { differentFirstPage: true, headerText: "BERSA", pageNumbers: false }));
     expect(archive).toContain("<w:titlePg/>");
