@@ -3619,3 +3619,45 @@ img, video, canvas, iframe, table { max-width: 100%; }
     scroll-padding-bottom: 72px !important;
   }
 }
+
+
+/* BERSA Writer — restauration explicite des zones tactiles des marges.
+   Le calque global reste transparent aux gestes pour préserver la frappe dans le corps.
+   Seules les bandes réellement interactives récupèrent les événements tactiles.
+   Cela évite que le parent pointer-events:none neutralise les zones de pied et de notes
+   sur les navigateurs mobiles, tout en gardant le corps du papier éditable. */
+.home-editor .bersa-writer-workspace .writer-margin-layer {
+  pointer-events: none !important;
+  z-index: 30 !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins {
+  pointer-events: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-header {
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  position: absolute;
+  z-index: 31 !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-bottom {
+  pointer-events: auto !important;
+  position: absolute;
+  z-index: 31 !important;
+  isolation: isolate;
+}
+.home-editor .bersa-writer-workspace .writer-internal-notes,
+.home-editor .bersa-writer-workspace .writer-note-row,
+.home-editor .bersa-writer-workspace .writer-note-row textarea,
+.home-editor .bersa-writer-workspace .writer-note-row a,
+.home-editor .bersa-writer-workspace .writer-footer-row,
+.home-editor .bersa-writer-workspace .writer-footer-row textarea {
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+.home-editor .bersa-writer-workspace .writer-internal-bottom textarea {
+  position: relative;
+  z-index: 32 !important;
+  -webkit-user-select: text;
+  user-select: text;
+  caret-color: var(--paper-ink, #111827);
+}
