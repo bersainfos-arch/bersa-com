@@ -3457,3 +3457,53 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-right: 2px solid #fff;
   border-bottom: 2px solid #fff;
 }
+
+
+/* Writer — le corps éditable occupe toute la hauteur utile de la feuille.
+   L'espace vide sous le dernier paragraphe reste ainsi une vraie zone de saisie :
+   toucher cet espace permet de reprendre le texte avant la zone des notes. */
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  min-height: max(0px, calc(var(--writer-page-height, 1123px) - (192px * var(--writer-margin-scale, 1)) - 2px)) !important;
+}
+
+/* Commandes de tableau : petits boutons indépendants, plaqués aux bords
+   des lignes et colonnes plutôt qu'un panneau flottant. */
+.writer-paper-table-controls {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 2px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.writer-paper-table-controls button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px !important;
+  min-width: 25px !important;
+  height: 25px !important;
+  min-height: 25px !important;
+  padding: 0 !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 50% !important;
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .18);
+  font-size: 16px !important;
+  line-height: 1 !important;
+}
+.writer-table-row-controls { flex-direction: column !important; }
+.writer-table-column-controls { flex-direction: row !important; }
+@media (max-width: 420px) {
+  .writer-paper-table-controls button {
+    width: 27px !important;
+    min-width: 27px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+  }
+}
