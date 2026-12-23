@@ -4391,3 +4391,28 @@ img, video, canvas, iframe, table { max-width: 100%; }
     box-sizing: border-box !important;
   }
 }
+
+
+/* Centrage explicite de la barre elle-même : indépendant des marges du dock. */
+@media screen {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    align-items: stretch !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar {
+    position: relative !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(calc(100vw - 12px), 760px) !important;
+    max-width: min(calc(100vw - 12px), 760px) !important;
+    margin: 0 !important;
+    align-self: auto !important;
+    box-sizing: border-box !important;
+  }
+}
