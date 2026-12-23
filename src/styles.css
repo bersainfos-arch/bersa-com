@@ -5238,3 +5238,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
     box-sizing: border-box;
   }
 }
+
+@media screen {
+  .bersa-writer-statusbar.assistant-chat-active { display: none !important; }
+}
