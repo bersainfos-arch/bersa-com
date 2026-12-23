@@ -94,23 +94,35 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         headerHeight + 8,
         footerHeight + 8,
       );
-      const top = `${Math.round(reserves.top)}px`;
-      const bottom = `${Math.round(reserves.bottom)}px`;
+      const pageNode = sheet.querySelector<HTMLElement>(".writer-page-node, .a4-page");
+      const pageStyle = pageNode ? getComputedStyle(pageNode) : null;
+      const baseTop = Math.max(0, Number.parseFloat(pageStyle?.paddingTop || "") || 72);
+      const baseBottom = Math.max(0, Number.parseFloat(pageStyle?.paddingBottom || "") || baseTop);
+      const values: Record<string, string> = {
+        "--writer-page-padding-top": `${Math.ceil(reserves.top)}px`,
+        "--writer-page-padding-bottom": `${Math.ceil(reserves.bottom)}px`,
+        "--writer-page-base-padding-top": `${Math.ceil(baseTop)}px`,
+        "--writer-page-base-padding-bottom": `${Math.ceil(baseBottom)}px`,
+      };
       let changed = false;
-      if (sheet.style.getPropertyValue("--writer-page-padding-top") !== top) {
-        sheet.style.setProperty("--writer-page-padding-top", top);
-        changed = true;
-      }
-      if (sheet.style.getPropertyValue("--writer-page-padding-bottom") !== bottom) {
-        sheet.style.setProperty("--writer-page-padding-bottom", bottom);
-        changed = true;
+      for (const [property, value] of Object.entries(values)) {
+        if (sheet.style.getPropertyValue(property) !== value) {
+          sheet.style.setProperty(property, value);
+          changed = true;
+        }
       }
       if (changed) sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     };
     const observer = new ResizeObserver(measureMarginBands);
     root.querySelectorAll(".writer-internal-header, .writer-footer-row").forEach(el => observer.observe(el));
     measureMarginBands();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      for (const property of [
+        "--writer-page-padding-top", "--writer-page-padding-bottom",
+        "--writer-page-base-padding-top", "--writer-page-base-padding-bottom",
+      ]) sheet.style.removeProperty(property);
+    };
   }, [
     editor, settings.margin, settings.headerDistance, settings.footerDistance,
     settings.headerText, settings.footerText, settings.firstHeaderText,
