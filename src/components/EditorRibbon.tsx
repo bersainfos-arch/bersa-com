@@ -5,7 +5,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Indent, Outdent,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
-  Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, ArrowDownUp, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square
+  Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, ArrowDownUp, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square, RotateCw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -110,7 +110,11 @@ export function EditorRibbon({
   }, [editor]);
   useEffect(() => {
     if (!editor) return;
-    const update = () => { force(x => x + 1); if (activeMenu === "Tableau" && !editor.isActive("table")) setActiveMenu("Accueil"); };
+    const update = () => {
+      force(x => x + 1);
+      if (editor.isActive("image")) setActiveMenu("Image");
+      else if (activeMenu === "Image" || (activeMenu === "Tableau" && !editor.isActive("table"))) setActiveMenu("Accueil");
+    };
     editor.on("selectionUpdate", update); editor.on("transaction", update);
     return () => { editor.off("selectionUpdate", update); editor.off("transaction", update); };
   }, [editor, activeMenu]);
@@ -290,7 +294,8 @@ export function EditorRibbon({
   };
 
   const tableActive = editor.isActive("table");
-  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Mise en page", Layout], ["Références", BookOpen], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
+  const imageActive = editor.isActive("image");
+  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ...(imageActive ? [["Image", ImageIcon] as [string, any]] : []), ["Mise en page", Layout], ["Références", BookOpen], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
   const moreMenus: Array<[string, any]> = [];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 11;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
@@ -305,6 +310,18 @@ export function EditorRibbon({
     if (!inserted) { toast.error("Insertion impossible. Placez le curseur dans le document puis réessayez."); return; }
     setTableDialogOpen(false);
     toast.success(`Tableau de ${r} lignes et ${c} colonnes inséré.`);
+  };
+  const insertTablePreset = (rows: number, cols: number) => {
+    setTableRows(String(rows)); setTableCols(String(cols));
+    const inserted = editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+    if (!inserted) { toast.error("Insertion impossible à cet emplacement."); return; }
+    setTableDialogOpen(false);
+    toast.success(`Modèle ${rows} × ${cols} inséré.`);
+  };
+  const updateSelectedImage = (attrs: Record<string, unknown>, message: string) => {
+    if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image dans la page."); return; }
+    const ok = editor.chain().focus().updateAttributes("image", attrs).run();
+    ok ? toast.success(message) : toast.error("Modification de l’image impossible.");
   };
   const runTableAction = (label: string, action: () => boolean, needsTable = true) => {
     if (needsTable && !editor.isActive("table")) { toast.info("Placez d’abord le curseur dans un tableau."); return; }
@@ -425,6 +442,27 @@ export function EditorRibbon({
               {iconOnly(<AlignRight />, () => runTableAction("Contenu aligné à droite.", () => editor.chain().focus().setTextAlign("right").run()), editor.isActive({ textAlign: "right" }), "Aligner à droite")}
               {iconOnly(<AlignJustify />, () => runTableAction("Contenu justifié.", () => editor.chain().focus().setTextAlign("justify").run()), editor.isActive({ textAlign: "justify" }), "Justifier")}
             </div>)}
+          </div>
+        )}
+        {activeMenu === "Image" && (
+          <div className="writer-table-tools flex flex-wrap items-center gap-1" role="toolbar" aria-label="Outils de l’image sélectionnée">
+            {iconOnly(<RotateCcw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image").writerRotation) || 0) - 90 }, "Image tournée de 90° vers la gauche."), false, "Tourner à gauche")}
+            {iconOnly(<RotateCw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image").writerRotation) || 0) + 90 }, "Image tournée de 90° vers la droite."), false, "Tourner à droite")}
+            {iconOnly(<Scissors />, cropImage, false, "Rogner l’image")}
+            <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs">
+              <Square className="h-4 w-4" /><span>Forme</span>
+              <select aria-label="Forme de l’image" className="max-w-[100px] bg-background" value={String(editor.getAttributes("image").writerShape || "original")} onChange={ev => updateSelectedImage({ writerShape: ev.target.value }, "Forme de l’image modifiée.")}>
+                <option value="original">Originale</option><option value="circle">Cercle</option><option value="square">Carré</option><option value="rounded">Coins arrondis</option><option value="oval">Ovale</option>
+              </select>
+            </label>
+            <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs">
+              <Paintbrush className="h-4 w-4" /><span>Couleur</span>
+              <select aria-label="Filtre de couleur de l’image" className="max-w-[105px] bg-background" value={String(editor.getAttributes("image").writerFilter || "none")} onChange={ev => updateSelectedImage({ writerFilter: ev.target.value }, "Couleur de l’image modifiée.")}>
+                <option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option>
+              </select>
+            </label>
+            {iconOnly(<Expand />, () => { const current = editor.getAttributes("image"); const width = window.prompt("Largeur de l’image en pixels (100 à 1600) :", String(current.width || 480)); if (width === null) return; const n = Math.round(Number(width)); if (!Number.isFinite(n) || n < 100 || n > 1600) { toast.error("Largeur invalide : choisissez 100 à 1600 px."); return; } updateSelectedImage({ width: n }, "Largeur de l’image ajustée."); }, false, "Redimensionner")}
+            {iconOnly(<Eraser />, () => updateSelectedImage({ writerRotation: 0, writerShape: "original", writerFilter: "none" }, "Effets de l’image réinitialisés."), false, "Réinitialiser les effets")}
           </div>
         )}
         {/* 4. MISE EN PAGE */}
@@ -589,7 +627,16 @@ export function EditorRibbon({
               <h3 id="writer-table-dialog-title" className="text-base font-semibold">Insérer un tableau</h3>
               <Button type="button" size="icon" variant="ghost" aria-label="Fermer" onClick={() => setTableDialogOpen(false)}><X className="h-4 w-4" /></Button>
             </div>
-            <p className="mb-4 text-xs text-muted-foreground">Choisissez les dimensions. La première ligne sera préparée comme en-tête.</p>
+            <p className="mb-2 text-xs text-muted-foreground">Modèles rapides : touchez une grille pour l’insérer directement.</p>
+            <div className="mb-4 grid grid-cols-5 gap-1.5">
+              {([{r:2,c:2},{r:3,c:3},{r:4,c:4},{r:5,c:3},{r:6,c:4}] as const).map(p => (
+                <Button key={`${p.r}-${p.c}`} type="button" variant="outline" className="h-14 min-w-0 flex-col gap-0.5 px-1" aria-label={`Insérer un tableau de ${p.r} lignes et ${p.c} colonnes`} title={`${p.r} lignes × ${p.c} colonnes`} onClick={() => insertTablePreset(p.r,p.c)}>
+                  <span className="grid gap-px" style={{gridTemplateColumns:`repeat(${p.c}, 5px)`}}>{Array.from({length:p.r*p.c},(_,i)=><span key={i} className="h-1.5 w-1.5 rounded-[1px] bg-primary/70" />)}</span>
+                  <span className="text-[10px]">{p.r}×{p.c}</span>
+                </Button>
+              ))}
+            </div>
+            <p className="mb-2 text-xs text-muted-foreground">Ou définissez vos propres dimensions (jusqu’à 50 × 20).</p>
             <div className="grid grid-cols-2 gap-3">
               <label className="text-sm font-medium">Lignes
                 <Input type="number" inputMode="numeric" min="1" max="50" value={tableRows} onChange={e => setTableRows(e.target.value)} className="mt-1 h-10" />
