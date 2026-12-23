@@ -123,6 +123,11 @@ const WriterImage = Image.extend({
           };
         },
       },
+      writerOriginalSrc: {
+        default: null,
+        parseHTML: element => element.getAttribute("data-writer-original-src"),
+        renderHTML: attributes => attributes["writerOriginalSrc"] ? { "data-writer-original-src": String(attributes["writerOriginalSrc"]) } : {},
+      },
     };
   },
 });
