@@ -3340,3 +3340,11 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .writer-image-crop-e { right: -2px !important; top: calc(50% - 12px) !important; }
   .writer-image-crop-w { left: -2px !important; top: calc(50% - 12px) !important; }
 }
+
+/* Rognage Writer : ne jamais tracer le contour de l'image entière.
+   Le cadre bleu et ses poignées doivent suivre uniquement la zone recadrée. */
+.writer-paper-image-handles {
+  outline: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
