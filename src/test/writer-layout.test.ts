@@ -234,3 +234,32 @@ describe("conservation des blocs typographiques", () => {
     expect(shouldMoveKeptGroup(700, 950, 900)).toBe(false);
   });
 });
+
+
+describe("comptabilisation des blocs déplacés entre pages", () => {
+  it("compte le titre déplacé avant de mesurer son paragraphe suivant", async () => {
+    const { resolveWriterKeptBlockPlacement } = await import("@/lib/editor-pagination");
+    expect(resolveWriterKeptBlockPlacement(760, 90, 900, {
+      keepWithNext: true, hasNext: true, nextBlockHeight: 140,
+    })).toEqual({ moveToNextPage: true, usedAfter: 90 });
+  });
+
+  it("compte un bloc indivisible déplacé sur la page d'arrivée", async () => {
+    const { resolveWriterKeptBlockPlacement } = await import("@/lib/editor-pagination");
+    expect(resolveWriterKeptBlockPlacement(820, 160, 900, { keepTogether: true }))
+      .toEqual({ moveToNextPage: true, usedAfter: 160 });
+  });
+
+  it("ne déplace pas un bloc qui tient dans l'espace restant", async () => {
+    const { resolveWriterKeptBlockPlacement } = await import("@/lib/editor-pagination");
+    expect(resolveWriterKeptBlockPlacement(100, 160, 900, { keepTogether: true }))
+      .toEqual({ moveToNextPage: false, usedAfter: 260 });
+  });
+
+  it("garde le comportement de repli si le groupe lié entier ne tient pas sur une page vide", async () => {
+    const { resolveWriterKeptBlockPlacement } = await import("@/lib/editor-pagination");
+    expect(resolveWriterKeptBlockPlacement(820, 850, 900, {
+      keepWithNext: true, hasNext: true, nextBlockHeight: 100, keepTogether: true,
+    })).toEqual({ moveToNextPage: true, usedAfter: 850 });
+  });
+});
