@@ -17,7 +17,7 @@ const WRITER_PAGE_LAYOUT_KEYS = [
   "margin", "orientation", "format", "pageColor", "pageBorder", "columns",
   "headerText", "footerText", "firstHeaderText", "firstFooterText",
   "headerAlign", "footerAlign", "headerDistance", "footerDistance",
-  "pageNumbers", "differentFirstPage", "pageNumberAlign", "pageNumberFormat",
+  "pageNumbers", "differentFirstPage", "pageNumberAlign", "pageNumberPosition", "pageNumberFormat",
   "watermark", "lineSpacing", "fontFamily", "fontSize", "lineNumbers",
 ] as const;
 
