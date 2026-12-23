@@ -3517,12 +3517,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
   flex-direction: column !important;
   align-items: stretch !important;
 }
-.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:empty {
+.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:empty,
+.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:has(> br.ProseMirror-trailingBreak) {
   flex: 1 0 auto !important;
   min-height: 1.4em !important;
   margin-block: 0 !important;
   cursor: text;
 }
-.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:empty::before {
+.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:empty::before,
+.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:has(> br.ProseMirror-trailingBreak)::before {
   content: none !important;
 }
