@@ -26,10 +26,19 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       image = editor.view.nodeDOM(selection.from) as HTMLElement | null;
       if (image && image.tagName !== "IMG") image = image.querySelector("img");
     }
-    const tableAnchor = editor.view.dom.ownerDocument.getSelection()?.anchorNode;
-    let tableElement = (tableAnchor?.nodeType === 1 ? tableAnchor as Element : tableAnchor?.parentElement)?.closest("table") as HTMLTableElement | null;
-    if (!tableElement) tableElement = editor.view.dom.querySelector("td.selectedCell, th.selectedCell")?.closest("table") as HTMLTableElement | null;
-    if (!tableElement && editor.isActive("table")) tableElement = editor.view.dom.querySelector("table");
+    // Résoudre la table depuis la sélection ProseMirror : ne jamais prendre
+    // la première table du document lorsque plusieurs tableaux sont présents.
+    let tableElement: HTMLTableElement | null = null;
+    const $from = selection.$from;
+    for (let depth = $from.depth; depth > 0; depth -= 1) {
+      if ($from.node(depth).type.name !== "table") continue;
+      const tableNode = editor.view.nodeDOM($from.before(depth));
+      const candidate = tableNode instanceof HTMLElement
+        ? (tableNode.matches("table") ? tableNode : tableNode.querySelector("table"))
+        : null;
+      if (candidate instanceof HTMLTableElement) tableElement = candidate;
+      break;
+    }
     setImageRect(image ? (() => { const r = image!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
     setTableRect(tableElement ? (() => { const r = tableElement!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
   }, [editor]);
