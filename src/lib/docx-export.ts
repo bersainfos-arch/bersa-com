@@ -351,7 +351,16 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">${watermark}${opts.headerText ? marginParagraph(opts.headerText, opts.headerAlign || "center") : ""}</w:hdr>`;
   const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${opts.footerText ? marginParagraph(opts.footerText, opts.footerAlign || "center") : ""}${opts.pageNumbers ? `<w:p><w:pPr><w:jc w:val="${opts.pageNumberAlign === "left" ? "left" : opts.pageNumberAlign === "right" ? "right" : "center"}"/></w:pPr>${pageField}</w:p>` : (opts.footerText ? "" : "<w:p/>")}</w:ftr>`;
   const firstHeader = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">${watermark}${opts.firstHeaderText ? marginParagraph(opts.firstHeaderText, opts.headerAlign || "center") : ""}</w:hdr>`;
-  const firstFooter = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${opts.firstFooterText ? marginParagraph(opts.firstFooterText, opts.footerAlign || "center") : ""}${opts.pageNumbers ? `<w:p><w:pPr><w:jc w:val="${opts.pageNumberAlign === "left" ? "left" : opts.pageNumberAlign === "right" ? "right" : "center"}"/></w:pPr>${pageField}</w:p>` : (opts.firstFooterText ? "" : "<w:p/>")}</w:ftr>`;
+  const footerContent = (value: string | undefined, align: string) => {
+    if (opts.pageNumbers && opts.pageNumberAlign === "right" && align === "left" && value) {
+      // Un seul paragraphe Word : texte d'auteur à gauche, tabulation droite,
+      // puis champ PAGE. La position est calculée sur la largeur imprimable.
+      return `<w:p><w:pPr><w:jc w:val="left"/><w:tabs><w:tab w:val="right" w:pos="${Math.max(1, pw - 2 * m)}"/></w:tabs></w:pPr>${runsWithLineBreaks(value, 18)}<w:r><w:tab/></w:r>${pageField}</w:p>`;
+    }
+    return `${value ? marginParagraph(value, align) : ""}${opts.pageNumbers ? `<w:p><w:pPr><w:jc w:val="${opts.pageNumberAlign === "left" ? "left" : opts.pageNumberAlign === "right" ? "right" : "center"}"/></w:pPr>${pageField}</w:p>` : (value ? "" : "<w:p/>")}`;
+  };
+  const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${footerContent(opts.footerText, opts.footerAlign || "center")}</w:ftr>`;
+  const firstFooter = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${footerContent(opts.firstFooterText, opts.footerAlign || "center")}</w:ftr>`;
   const hStyle = (i: number, sz: number) => `<w:style w:type="paragraph" w:styleId="Heading${i}"><w:name w:val="heading ${i}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="${i - 1}"/></w:pPr><w:rPr><w:b/><w:color w:val="${headingColor}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr></w:style>`;
   const defaultFont = (opts.fontFamily || "Aptos").replace(/[<>&"\\]/g, "");
   const writerInk = writerInkForColor(opts.pageColor || "#ffffff").replace("#", "").toUpperCase();
