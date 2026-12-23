@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
 import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
-import { pageGeometry } from "@/lib/writer-layout";
 import { toast } from "sonner";
 
 type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "insert" | "improve" | "scan" | "keyboard" | null;
@@ -253,7 +252,7 @@ export function WriterMobileCommandDock({
             <div className="writer-fit-tool-grid writer-fit-three">
               <button type="button" onClick={() => { setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" })); fitPaper(); }}><Scan /><span>Ajuster à la page</span></button>
               <button type="button" onClick={fitPaper}><Scaling /><span>Ajustement auto</span></button>
-              <button type="button" onClick={() => { const width = pageGeometry(window.innerWidth - 28, settings.orientation === "Paysage", settings.format).width; const available = Math.max(20, window.innerWidth - 28); setZoom(Math.floor(available / width * 100)); }}><ArrowLeftRight /><span>Ajuster largeur</span></button>
+              <button type="button" onClick={() => { fitPaper(); }}><ArrowLeftRight /><span>Ajuster largeur</span></button>
             </div>
           </section>
           <section className="writer-fit-group" aria-label="Zoom">
