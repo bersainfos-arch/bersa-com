@@ -119,6 +119,26 @@ export function resolveWriterUsableHeight(
   return Math.max(120, safe(pageHeight) - safe(paddingTop) - safe(paddingBottom));
 }
 
+/** Retrouve la dernière position de texte réellement située dans la zone disponible.
+ * posAtCoords peut tomber dans la marge située après le dernier glyphe et renvoyer
+ * la fin du paragraphe : on remonte alors progressivement dans la dernière ligne
+ * au lieu de déplacer tout le paragraphe et de laisser un blanc inutile.
+ */
+export function findWriterTextSplitPosition(
+  boundaryY: number,
+  maxProbe: number,
+  findPositionAtY: (y: number) => number | null,
+  isInsideTextblock: (position: number) => boolean,
+): number | null {
+  if (!Number.isFinite(boundaryY) || !Number.isFinite(maxProbe) || maxProbe < 0) return null;
+  const steps = Math.ceil(Math.min(maxProbe, 80));
+  for (let offset = 0; offset <= steps; offset += 1) {
+    const position = findPositionAtY(boundaryY - offset);
+    if (position !== null && Number.isFinite(position) && isInsideTextblock(position)) return position;
+  }
+  return null;
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -513,15 +533,20 @@ export const AutoPages = Extension.create({
               while (used + height - consumed > usable && guard++ < 60) {
                 const avail = usable - used;
                 if (node.isTextblock && node.content.size > 0 && (avail >= lineHeight || consumed > 0)) {
-                  const hit = view.posAtCoords({ left: rect.left + 2 * scale, top: rect.top + (consumed + avail) * scale - 1 });
-                  const inside = hit && hit.pos > pos + 1 && hit.pos < pos + node.nodeSize - 1;
-                  if (inside) {
-                    const lineTop = (view.coordsAtPos(hit.pos, 1).top - rect.top) / scale;
+                  const boundaryY = rect.top + (consumed + avail) * scale - 1;
+                  const splitPosition = findWriterTextSplitPosition(
+                    boundaryY,
+                    Math.max(2, lineHeight * scale),
+                    probeY => view.posAtCoords({ left: rect.left + 2 * scale, top: probeY })?.pos ?? null,
+                    candidate => candidate > pos + 1 && candidate < pos + node.nodeSize - 1,
+                  );
+                  if (splitPosition !== null) {
+                    const lineTop = (view.coordsAtPos(splitPosition, 1).top - rect.top) / scale;
                     const placed = Math.max(0, lineTop - consumed);
                     if (placed > 0 || consumed > 0) {
                       const previousReserve = noteReserve;
                       number++;
-                      decos.push(gapWidget(hit.pos, Math.max(0, usable - used - placed), number, true, previousReserve));
+                      decos.push(gapWidget(splitPosition, Math.max(0, usable - used - placed), number, true, previousReserve));
                       consumed += placed;
                       used = 0;
                       noteReserve = noteReserveForPage(number);
