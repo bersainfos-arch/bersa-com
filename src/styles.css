@@ -2648,10 +2648,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
     --pad-x: var(--writer-page-margin, 96px);
     --pad-y: var(--writer-page-margin, 96px);
     padding: var(--pad-y) var(--pad-x) !important;
-    /* Une seule source de vérité : WriterPaper mesure les réserves réelles
-       de l'en-tête et du pied, puis les partage avec AutoPages. */
-    padding-top: var(--writer-page-padding-top, max(var(--pad-y), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em))) !important;
-    padding-bottom: var(--writer-page-padding-bottom, max(var(--pad-y), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em))) !important;
+    padding-top: max(var(--pad-y), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
+    padding-bottom: max(var(--pad-y), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
   }
 }
 
