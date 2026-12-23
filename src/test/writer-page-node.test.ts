@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak, shouldTriggerWriterPageAtCursor } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, shouldTriggerWriterPageAtCursor } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -626,6 +626,21 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
 
 });
 
+
+describe("placement du curseur dans le blanc final sur mobile", () => {
+  it("redirige un appui sous le dernier bloc vers le paragraphe vide de fin", () => {
+    expect(isWriterTrailingBlankAreaClick(640, 612)).toBe(true);
+  });
+
+  it("ne détourne pas un appui situé au-dessus du dernier bloc", () => {
+    expect(isWriterTrailingBlankAreaClick(590, 612)).toBe(false);
+  });
+
+  it("accepte une feuille vide et rejette une coordonnée invalide", () => {
+    expect(isWriterTrailingBlankAreaClick(300, null)).toBe(true);
+    expect(isWriterTrailingBlankAreaClick(Number.NaN, null)).toBe(false);
+  });
+});
 
 describe("déclenchement de la page suivante au curseur", () => {
   it("déclenche lorsque le curseur atteint la dernière ligne utilisable", () => {
