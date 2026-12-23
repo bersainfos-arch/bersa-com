@@ -4461,3 +4461,30 @@ img, video, canvas, iframe, table { max-width: 100%; }
     font-size: 7.6px !important;
   }
 }
+
+
+/* Ouverture des panneaux vers le bas : barre en premier, contenu sous la barre
+   dans l’espace disponible au-dessus du clavier Android. */
+@media screen {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock {
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    gap: 4px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar {
+    order: 1 !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-ribbon,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-panel-content,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel {
+    order: 2 !important;
+    width: min(90vw, 680px) !important;
+    max-width: min(90vw, 680px) !important;
+    max-height: min(43dvh, 400px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    align-self: center !important;
+    box-sizing: border-box !important;
+  }
+}
