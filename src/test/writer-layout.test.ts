@@ -193,10 +193,10 @@ describe("marges physiques communes à toutes les sorties Writer", () => {
 
 
 describe("réservation des zones d'en-tête et de pied", () => {
-  it("garde le corps du texte à distance des en-têtes et pieds rapprochés", () => {
+  it("conserve la marge haute et réserve seulement la bande réellement nécessaire au pied", () => {
     const normal = writerPageReserves(96, "1.25cm", "1.25cm");
     expect(normal.top).toBe(96);
-    expect(normal.bottom).toBe(96);
+    expect(normal.bottom).toBeCloseTo(77.244, 2);
     const close = writerPageReserves(96, "2.5cm", "2cm");
     expect(close.top).toBeCloseTo(124.488, 2);
     expect(close.bottom).toBeCloseTo(105.591, 2);
