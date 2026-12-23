@@ -3512,19 +3512,24 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* BERSA Writer — la réserve blanche du bas devient une vraie zone de saisie.
    Le dernier paragraphe vide est un nœud ProseMirror (pas un calque décoratif) :
    il grandit dans l'espace restant et reçoit directement le curseur tactile. */
-.home-editor .bersa-writer-workspace .writer-page-node-content {
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) > .writer-page-node-content {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
 }
-.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:empty,
-.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:has(> br.ProseMirror-trailingBreak) {
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child:empty,
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child:has(> br.ProseMirror-trailingBreak) {
   flex: 1 0 auto !important;
   min-height: 1.4em !important;
   margin-block: 0 !important;
   cursor: text;
 }
-.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:empty::before,
-.home-editor .bersa-writer-workspace .writer-page-node-content > p:last-child:has(> br.ProseMirror-trailingBreak)::before {
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child:empty::before,
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child:has(> br.ProseMirror-trailingBreak)::before {
   content: none !important;
 }
