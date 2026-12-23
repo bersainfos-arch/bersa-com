@@ -3539,3 +3539,30 @@ img, video, canvas, iframe, table { max-width: 100%; }
 :is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child:has(> br.ProseMirror-trailingBreak)::before {
   content: none !important;
 }
+
+
+/* Barre unique des commandes de tableau : compacte, regroupée et ancrée à la cellule active. */
+.writer-paper-table-controls.writer-table-context-controls {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  width: max-content !important;
+  max-width: calc(100% - 4px) !important;
+  padding: 2px !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 7px !important;
+  background: hsl(var(--background)) !important;
+  box-shadow: 0 2px 7px rgba(15, 23, 42, .18) !important;
+}
+.writer-paper-table-controls.writer-table-context-controls button {
+  width: 25px !important;
+  min-width: 25px !important;
+  height: 25px !important;
+  min-height: 25px !important;
+  border-radius: 5px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+}
