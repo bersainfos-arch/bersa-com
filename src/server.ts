@@ -1026,7 +1026,22 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const normalizedResponse = await normalizeCatastrophicSsrResponse(response);
+      // Les pages HTML ne doivent jamais rester en cache après un déploiement :
+      // elles référencent des chunks JS fingerprintés qui peuvent appartenir à
+      // une version précédente du Worker. Les assets hashés gardent leur cache
+      // indépendant ; cette règle ne concerne que les réponses HTML SSR.
+      if ((normalizedResponse.headers.get("content-type") ?? "").toLowerCase().includes("text/html")) {
+        const headers = new Headers(normalizedResponse.headers);
+        headers.set("cache-control", "no-store, max-age=0, must-revalidate");
+        headers.set("pragma", "no-cache");
+        return new Response(normalizedResponse.body, {
+          status: normalizedResponse.status,
+          statusText: normalizedResponse.statusText,
+          headers,
+        });
+      }
+      return normalizedResponse;
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
