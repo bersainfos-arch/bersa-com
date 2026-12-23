@@ -484,7 +484,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           const { data } = await supabase.auth.getUser();
           setIsAcademicGenerated(false);
           try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
-          let savedHtml = result.html;
+          let savedHtml = result.layout ? attachLayout(result.html, result.layout) : result.html;
           let sourcePathForDoc = "";
           setSourceFilePath("");
           if (data.user && /\.pdf$/i.test(file.name)) {
@@ -907,7 +907,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       setSourceFilePath("");
       setIsAcademicGenerated(false);
       try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
-      loadWithLayout(result.html);
+      loadWithLayout(result.layout ? attachLayout(result.html, result.layout) : result.html);
       let localUid: string | null = currentEditorUserId.current || null;
       if (!localUid) {
         try { const { data: authData } = await supabase.auth.getUser(); localUid = authData.user?.id ?? null; } catch {}
