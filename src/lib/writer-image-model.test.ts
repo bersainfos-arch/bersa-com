@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import {
+  normalizeWriterCrop,
+  normalizeWriterRotation,
+  parseWriterCrop,
+  resizeWriterImageWidth,
+  serializeWriterCrop,
+  updateWriterCropFromDrag,
+  writerCropBounds,
+} from "./writer-image-model";
+
+describe("BERSA Writer image model", () => {
+  it("normalizes invalid crop values and keeps at least ten percent visible", () => {
+    expect(normalizeWriterCrop({ top: -5, right: 80, bottom: 30, left: 80 })).toEqual({
+      top: 45,
+      right: 45,
+      bottom: 45,
+      left: 45,
+    });
+    expect(normalizeWriterCrop({ top: Number.NaN, right: Infinity, bottom: -1, left: 12 })).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 12,
+    });
+  });
+
+  it("parses and serializes crop values consistently", () => {
+    expect(parseWriterCrop("10,20,5,15")).toEqual({ top: 10, right: 20, bottom: 5, left: 15 });
+    expect(serializeWriterCrop({ top: 10.04, right: 20, bottom: 5, left: 15 })).toBe("10,20,5,15");
+  });
+
+  it("moves all eight crop handles in the expected directions", () => {
+    const initial = { top: 10, right: 10, bottom: 10, left: 10 };
+    expect(updateWriterCropFromDrag(initial, "nw", 5, 6)).toEqual({ top: 16, right: 10, bottom: 10, left: 15 });
+    expect(updateWriterCropFromDrag(initial, "n", 5, 6)).toEqual({ top: 16, right: 10, bottom: 10, left: 10 });
+    expect(updateWriterCropFromDrag(initial, "e", 5, 6)).toEqual({ top: 10, right: 5, bottom: 10, left: 10 });
+    expect(updateWriterCropFromDrag(initial, "sw", 5, 6)).toEqual({ top: 10, right: 10, bottom: 4, left: 15 });
+  });
+
+  it("never lets the crop remove the entire visible image", () => {
+    const next = updateWriterCropFromDrag(
+      { top: 0, right: 0, bottom: 0, left: 0 },
+      "e",
+      -500,
+      0,
+    );
+    expect(next.left + next.right).toBeLessThanOrEqual(90);
+    expect(writerCropBounds(400, 200, next).width).toBeGreaterThanOrEqual(40);
+  });
+
+  it("calculates the visible image bounds from percentages", () => {
+    expect(writerCropBounds(400, 200, { top: 10, right: 20, bottom: 5, left: 15 })).toEqual({
+      x: 60,
+      y: 20,
+      width: 260,
+      height: 170,
+    });
+  });
+
+  it("normalizes rotation and clamps image width", () => {
+    expect(normalizeWriterRotation(450)).toBe(90);
+    expect(normalizeWriterRotation(-90)).toBe(270);
+    expect(resizeWriterImageWidth(300, 40)).toBe(340);
+    expect(resizeWriterImageWidth(50, -500)).toBe(40);
+  });
+});
