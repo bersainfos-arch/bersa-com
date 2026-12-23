@@ -3810,35 +3810,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 
-/* BERSA Writer — source unique de couleur pour toutes les feuilles physiques
-   et toutes les portions de feuille dessinées par la pagination automatique.
-   Les modes nuit et confort modifient la variable commune, jamais une page isolée. */
-.home-editor .bersa-writer-workspace {
-  --writer-paper-surface: var(--writer-page-color, #ffffff);
-}
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-  background-color: var(--writer-paper-surface, #ffffff) !important;
-  background-image: none !important;
-}
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
-.auto-page-gap:not(.auto-table-page-gap),
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
-.writer-explicit-gap {
-  background-color: var(--writer-paper-surface, #ffffff) !important;
-  background-image: linear-gradient(
-    to bottom,
-    var(--writer-paper-surface, #ffffff) 0,
-    var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-start, calc(100% - 16px)),
-    var(--editor-desk, #e6edf5) var(--writer-gap-separator-start, calc(100% - 16px)),
-    var(--editor-desk, #e6edf5) var(--writer-gap-separator-end, 100%),
-    var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end, 100%),
-    var(--writer-paper-surface, #ffffff) 100%
-  ) !important;
-}
-.home-editor .bersa-writer-workspace .writer-page-node-content,
-.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
-  background: transparent !important;
-}
+
+
+
 @media print {
   .home-editor .bersa-writer-workspace {
     --writer-paper-surface: var(--writer-print-page-color, var(--writer-page-color, #ffffff)) !important;
@@ -3850,7 +3824,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
     -webkit-print-color-adjust: exact !important;
   }
 }
-
 
 /* La feuille réelle est le nœud ProseMirror writerPage.
    Les pages virtuelles utilisent la peinture du widget AutoPages dans le flux,
