@@ -1,0 +1,57 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { Editor, Node } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { refreshToc, TOC_TITLE, tocLines } from "@/lib/toc";
+
+const WriterPage = Node.create({
+  name: "writerPage",
+  group: "block",
+  content: "block*",
+});
+
+let editor: Editor | undefined;
+afterEach(() => editor?.destroy());
+
+function makeEditor() {
+  editor = new Editor({
+    extensions: [StarterKit, WriterPage],
+    content: {
+      type: "doc",
+      content: [{
+        type: "writerPage",
+        content: [
+          { type: "heading", attrs: { level: 3 }, content: [{ type: "text", text: TOC_TITLE }] },
+          { type: "paragraph", content: [{ type: "text", text: "…" }] },
+          { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Chapitre 1" }] },
+          { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Section 1.1" }] },
+        ],
+      }],
+    },
+  });
+  return editor;
+}
+
+describe("table des matières dans les pages Writer", () => {
+  it("actualise le sommaire à l’intérieur d’une feuille structurelle", () => {
+    const e = makeEditor();
+    expect(tocLines(e)).toEqual(["Chapitre 1", "\u00a0\u00a0\u00a0Section 1.1"]);
+    refreshToc(e);
+    const page = e.getJSON().content?.[0];
+    const tocParagraph = page?.content?.[1];
+    expect(tocParagraph?.type).toBe("paragraph");
+    expect(tocParagraph?.content?.map(item => item.text || "").join("")).toBe("Chapitre 1Section 1.1");
+    expect(tocParagraph?.content?.filter(item => item.type === "hardBreak")).toHaveLength(1);
+  });
+
+  it("met à jour le contenu existant après le renommage d’un titre", () => {
+    const e = makeEditor();
+    refreshToc(e);
+    const title = e.state.doc.textContent.indexOf("Chapitre 1");
+    expect(title).toBeGreaterThanOrEqual(0);
+    e.commands.setTextSelection({ from:  e.state.doc.content.size - 12, to: e.state.doc.content.size - 3 });
+    e.commands.insertContent("Chapitre A");
+    refreshToc(e);
+    const paragraph = e.getJSON().content?.[0]?.content?.[1];
+    expect(paragraph?.content?.map(item => item.text || "").join("")).toContain("Chapitre A");
+  });
+});
