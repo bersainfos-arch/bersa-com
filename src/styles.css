@@ -5446,3 +5446,19 @@ img, video, canvas, iframe, table { max-width: 100%; }
   pointer-events: auto !important;
   touch-action: manipulation !important;
 }
+
+
+/* Mobile: les marges A4 logiques doivent se réduire avec la feuille affichée.
+   Cette règle tardive corrige l'ancienne déclaration padding:94px !important,
+   qui neutralisait le premier ajustement mobile et rétrécissait la zone de saisie. */
+@media screen and (max-width: 640px) {
+  .home-editor :is(.writer-page-node, .a4-page) {
+    padding: 32px 20px !important;
+  }
+  .home-editor :is(.writer-page-node, .a4-page)::before {
+    top: 32px;
+    bottom: 32px;
+    left: 20px;
+    right: 20px;
+  }
+}
