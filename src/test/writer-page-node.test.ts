@@ -640,6 +640,14 @@ describe("placement du curseur dans le blanc final sur mobile", () => {
     expect(isWriterTrailingBlankAreaClick(300, null)).toBe(true);
     expect(isWriterTrailingBlankAreaClick(Number.NaN, null)).toBe(false);
   });
+
+  it("limite le clic redirigé à la vraie zone éditable de la feuille", () => {
+    const bounds = { left: 20, right: 380, top: 100, bottom: 700 };
+    expect(isWriterTrailingBlankAreaClick(650, 612, bounds, 200)).toBe(true);
+    expect(isWriterTrailingBlankAreaClick(590, 612, bounds, 200)).toBe(false);
+    expect(isWriterTrailingBlankAreaClick(720, 612, bounds, 200)).toBe(false);
+    expect(isWriterTrailingBlankAreaClick(650, 612, bounds, 10)).toBe(false);
+  });
 });
 
 describe("mesure des lignes de texte dans le pied de feuille", () => {
