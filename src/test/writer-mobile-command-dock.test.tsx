@@ -205,15 +205,17 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
 
-  it("ouvre Menu et donne accès aux sections Tableau, Dessin et Paramètres", () => {
+  it("ouvre Menu sans dupliquer Texte et Plus et donne accès aux catégories documentaires", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fichier" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Fichier");
     fireEvent.click(screen.getByRole("button", { name: "Tableau" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
-    fireEvent.click(screen.getByRole("button", { name: "Dessin" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
-    fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+    fireEvent.click(screen.getByRole("button", { name: "Références" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
+    expect(screen.queryByRole("button", { name: "Accueil" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Insérer" })).not.toBeInTheDocument();
   });
 
   it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
