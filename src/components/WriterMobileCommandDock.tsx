@@ -201,10 +201,14 @@ export function WriterMobileCommandDock({
     <div
       className="no-print writer-bottom-dock"
       style={{
+        position: "fixed",
         bottom: `${Math.max(6, keyboardOffset + 6)}px`,
-        left: "50%",
-        right: "auto",
-        transform: "translateX(-50%)",
+        left: "0",
+        right: "0",
+        marginLeft: "auto",
+        marginRight: "auto",
+        transform: "none",
+        width: "min(calc(100vw - 12px), 760px)",
       }}
     >
       {panel === "fit" && (
