@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines } from "@/lib/pdf-export";
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
@@ -23,6 +23,18 @@ describe("préparation PDF des pages Writer", () => {
     const nodes = flattenWriterPageNodes(source);
     expect(nodes).toHaveLength(1);
     expect((nodes[0] as HTMLElement).textContent).toBe("Ancien document");
+  });
+});
+
+describe("alignement du pied de page PDF", () => {
+  it("place l'auteur à gauche et la pagination à droite sur la même ligne", () => {
+    expect(footerPageNumberSharesLine(1, true, "left", "right")).toBe(true);
+    expect(footerPageNumberSharesLine(2, true, "left", "right")).toBe(true);
+  });
+  it("conserve une ligne séparée si le pied est centré, si la pagination est désactivée ou si le texte manque", () => {
+    expect(footerPageNumberSharesLine(1, true, "center", "right")).toBe(false);
+    expect(footerPageNumberSharesLine(1, false, "left", "right")).toBe(false);
+    expect(footerPageNumberSharesLine(0, true, "left", "right")).toBe(false);
   });
 });
 
