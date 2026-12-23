@@ -46,7 +46,7 @@ export function createWriterImageNodeView(
   let node = initialNode;
   let selected = false;
   type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
-  type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; nextWidth: number; nextHeight: number };
+  type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; screenScale: number; nextWidth: number; nextHeight: number };
   let drag: CropDrag | ResizeDrag | null = null;
 
   const dom = document.createElement("span");
@@ -116,7 +116,7 @@ export function createWriterImageNodeView(
       return;
     }
     const availableWidth = dom.parentElement instanceof HTMLElement ? (dom.parentElement.clientWidth || window.innerWidth) : window.innerWidth;
-    const nextWidth = Math.max(40, Math.min(Math.max(40, availableWidth), drag.width + event.clientX - drag.x));
+    const nextWidth = Math.max(40, Math.min(Math.max(40, availableWidth), drag.width + (event.clientX - drag.x) / drag.screenScale));
     drag.nextWidth = nextWidth;
     drag.nextHeight = Math.max(30, nextWidth / drag.aspect);
     image.style.width = `${drag.nextWidth}px`;
@@ -150,6 +150,7 @@ export function createWriterImageNodeView(
     const availableHeight = Math.max(1, pageContent?.clientHeight ?? image.clientHeight);
     const naturalWidth = Math.max(1, image.naturalWidth || image.clientWidth);
     const naturalHeight = Math.max(1, image.naturalHeight || image.clientHeight);
+    if (naturalWidth <= 1 || naturalHeight <= 1) return;
     const scale = Math.min(availableWidth / naturalWidth, availableHeight / naturalHeight);
     dispatchAttrs({ width: Math.round(naturalWidth * scale), height: Math.round(naturalHeight * scale) });
   });
@@ -173,7 +174,10 @@ export function createWriterImageNodeView(
     // donc le bon rapport largeur/hauteur même après un pivot de 90 degrés.
     const width = Math.max(1, image.offsetWidth || Number.parseFloat(image.style.width) || rect.width);
     const height = Math.max(1, image.offsetHeight || Number.parseFloat(image.style.height) || rect.height);
-    drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, nextWidth: width, nextHeight: height };
+    const quarterTurn = Math.abs(Math.round((Number(node.attrs["writerRotation"]) || 0) / 90)) % 2 === 1;
+    const displayedWidthBeforeScale = quarterTurn ? height : width;
+    const screenScale = rect.width / displayedWidthBeforeScale || 1;
+    drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, screenScale, nextWidth: width, nextHeight: height };
   });
   controls.append(region, toolBar, resizeHandle);
   dom.append(image, controls);
