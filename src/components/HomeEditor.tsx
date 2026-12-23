@@ -398,7 +398,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit.configure({ document: false, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
+    extensions: [StarterKit.configure({ document: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
     content: emptyWriterDocument,
     onUpdate: ({ editor: e }) => {
       renumberFootnotes(e);
