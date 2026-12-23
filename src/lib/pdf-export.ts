@@ -290,8 +290,9 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     const body = document.createElement("div");
     body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;`;
     const notes = document.createElement("div");
-    const maxFootnoteReserve = Math.max(72, (pageH - reserves.top - reserves.bottom) * 0.35);
-    notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${opts.marginPx}px;right:${opts.marginPx}px;max-height:${maxFootnoteReserve}px;overflow:hidden;font-size:9pt;line-height:1.2;overflow-wrap:anywhere;word-break:normal;max-width:100%;`;
+    // Ne jamais couper silencieusement une note longue : sa hauteur réelle
+    // sera déduite de la capacité du corps avant le placement des blocs.
+    notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${opts.marginPx}px;right:${opts.marginPx}px;overflow:visible;font-size:9pt;line-height:1.2;overflow-wrap:anywhere;word-break:normal;max-width:100%;`;
     sheet.append(body, notes); host.appendChild(sheet);
     const page = { sheet, body, notes, footnotes: [] as { number: string; note: string }[] }; pages.push(page); return page;
   };
@@ -333,7 +334,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         });
       }
       refreshNotes(page);
-      let capacity = pageH - reserves.top - reserves.bottom - Math.min(page.notes.offsetHeight, Math.max(72, (pageH - reserves.top - reserves.bottom) * 0.35));
+      let capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
       if (node instanceof HTMLElement && columns.count === 1
         && node.dataset["keepNext"] === "true") {
         let nextIndex = nodeIndex + 1;
@@ -344,7 +345,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
           page.body.appendChild(nextNode);
           await Promise.all(Array.from(nextNode.querySelectorAll("img")).map(img => img.decode().catch(() => undefined)));
           refreshNotes(page);
-          capacity = pageH - reserves.top - reserves.bottom - Math.min(page.notes.offsetHeight, Math.max(72, (pageH - reserves.top - reserves.bottom) * 0.35));
+          capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
           const measureBlock = (element: HTMLElement) => {
             const style = getComputedStyle(element);
             return element.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
@@ -356,17 +357,17 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
             page = makePage();
             page.body.appendChild(node);
             refreshNotes(page);
-            capacity = pageH - reserves.top - reserves.bottom - Math.min(page.notes.offsetHeight, Math.max(72, (pageH - reserves.top - reserves.bottom) * 0.35));
+            capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
           } else {
             nextNode.remove();
             refreshNotes(page);
-            capacity = pageH - reserves.top - reserves.bottom - Math.min(page.notes.offsetHeight, Math.max(72, (pageH - reserves.top - reserves.bottom) * 0.35));
+            capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
           }
         }
       }
       if (page.body.getBoundingClientRect().height > capacity && page.body.childNodes.length > 1) {
         node.remove(); refreshNotes(page); page = makePage(); page.body.appendChild(node); refreshNotes(page);
-        capacity = pageH - reserves.top - reserves.bottom - Math.min(page.notes.offsetHeight, Math.max(72, (pageH - reserves.top - reserves.bottom) * 0.35));
+        capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
       }
       if (node instanceof HTMLTableElement && page.body.childNodes.length === 1 && page.body.getBoundingClientRect().height > capacity) {
         const allRows = Array.from(node.rows);
@@ -415,7 +416,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
           let remainder = parts[1];
           while (remainder.textContent?.trim()) {
             page = makePage(); page.body.appendChild(remainder); refreshNotes(page);
-            const nextCapacity = pageH - reserves.top - reserves.bottom - Math.min(page.notes.offsetHeight, Math.max(72, (pageH - reserves.top - reserves.bottom) * 0.35));
+            const nextCapacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
             if (page.body.getBoundingClientRect().height <= nextCapacity) break;
             const nextParts = splitParagraphToFit(remainder, nextCapacity, columns.width);
             if (!nextParts) break;
