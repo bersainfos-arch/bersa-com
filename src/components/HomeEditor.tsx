@@ -20,6 +20,7 @@ import Superscript from "@tiptap/extension-superscript";
 import { ParagraphIndent } from "@/lib/writer-commands";
 import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale, writerPageReserves, writerInkForColor } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
+import { WriterPaperControls } from "@/components/WriterPaperControls";
 import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
 import { toast } from "sonner";
 import { saveDeviceFile } from "@/lib/device-save";
@@ -108,6 +109,18 @@ const WriterImage = Image.extend({
         renderHTML: attributes => {
           const filters: Record<string,string> = { grayscale: "grayscale(1)", sepia: "sepia(1)", vivid: "saturate(1.7) contrast(1.08)", warm: "sepia(.25) saturate(1.2)", cool: "hue-rotate(18deg) saturate(.9)" };
           return { "data-writer-filter": String(attributes["writerFilter"] || "none"), style: `filter:${filters[String(attributes["writerFilter"])] || "none"};` };
+        },
+      },
+      writerCrop: {
+        default: "0,0,0,0",
+        parseHTML: element => element.getAttribute("data-writer-crop") || "0,0,0,0",
+        renderHTML: attributes => {
+          const values = String(attributes["writerCrop"] || "0,0,0,0").split(",").map(Number);
+          const [top = 0, right = 0, bottom = 0, left = 0] = values;
+          return {
+            "data-writer-crop": String(attributes["writerCrop"] || "0,0,0,0"),
+            style: `clip-path:inset(${top}% ${right}% ${bottom}% ${left}%);`,
+          };
         },
       },
     };
@@ -1477,6 +1490,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           <WriterPaper editor={editor} settings={settings} setSettings={setSettings} footnotes={footnotes}>
             <EditorContent editor={editor} className="writer-editor-content" />
           </WriterPaper>
+          <WriterPaperControls editor={editor} />
           {versions && (
             <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-3 sm:items-center" onClick={() => setVersions(null)}>
               <div className="w-full max-w-md rounded-xl bg-card p-4 shadow-xl" onClick={e => e.stopPropagation()}>
