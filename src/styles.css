@@ -4163,7 +4163,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
     flex-direction: column !important;
     justify-content: flex-end !important;
     gap: 6px !important;
-    bottom: max(6px, calc(var(--writer-keyboard-offset, 0px) + env(safe-area-inset-bottom, 0px) + 6px)) !important;
     max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 8px) !important;
   }
 
