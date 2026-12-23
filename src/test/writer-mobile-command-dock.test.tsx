@@ -37,7 +37,8 @@ function makeEditor() {
   return {
     chain: vi.fn(() => chain),
     isActive: vi.fn(() => false),
-    getText: vi.fn(() => "Bonjour monde\nDeuxième paragraphe"),
+    getText: vi.fn(() => "Bonjour monde
+Deuxième paragraphe"),
     getAttributes: vi.fn(() => ({})),
     state: {
       selection: { empty: true, from: 1, to: 1 },
@@ -223,7 +224,14 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByRole("button", { name: "Masquer le clavier" }).querySelector("svg")).toBeInTheDocument();
   });
 
-  it("expose le scanner de texte et son entrée de capture d’image", () => {\n    renderDock();\n    fireEvent.click(screen.getByRole("button", { name: "Scanner" }));\n    expect(screen.getByRole("button", { name: "Scanner le texte" })).toBeInTheDocument();\n    expect(screen.getByLabelText("Choisir ou photographier une page")).toBeInTheDocument();\n  });\n\n  it("affiche et masque le clavier Android sans perdre la position du curseur", () => {
+  it("expose le scanner de texte et son entrée de capture d’image", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Scanner" }));
+    expect(screen.getByRole("button", { name: "Scanner le texte" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Choisir ou photographier une page")).toBeInTheDocument();
+  });
+
+  it("affiche et masque le clavier Android sans perdre la position du curseur", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Clavier" }));
     fireEvent.click(screen.getByRole("button", { name: "Afficher le clavier Android" }));
