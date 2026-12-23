@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -334,5 +334,20 @@ describe("limite réelle des pages visuelles pour les notes", () => {
       { nextPage: 2, top: 700, remaining: Number.NaN, scale: 1 },
     ], 2)).toBe(1123);
     expect(resolveWriterVisualPageContentBottom(Number.NaN, [], 2)).toBe(0);
+  });
+});
+
+
+describe("correspondance des notes avec les pages visuelles", () => {
+  it("ne décale pas d'une page un marqueur précédant une feuille structurelle", () => {
+    expect(resolveWriterPageIndexFromBreaks(1, [2], [], 4)).toBe(1);
+  });
+
+  it("respecte le numéro de page porté par un marqueur dans la feuille structurelle", () => {
+    expect(resolveWriterPageIndexFromBreaks(0, [], [3], 4)).toBe(2);
+  });
+
+  it("borne le résultat au nombre de pages disponibles", () => {
+    expect(resolveWriterPageIndexFromBreaks(5, [8], [], 3)).toBe(2);
   });
 });
