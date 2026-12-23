@@ -42,18 +42,18 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     return () => { resize.disconnect(); mutation.disconnect(); };
   }, [editor, footnotes.length, settings.margin, settings.orientation, settings.format]);
 
-    const pageOf = (number: number) => {
+  // Une note appartient à la feuille qui contient réellement son appel.
+  // Ne pas déduire son numéro par division d'une coordonnée verticale :
+  // le zoom, les formats A5/Letter et les règles mobiles changent cette géométrie.
+  const pageOf = (number: number) => {
     const sheet = editor?.view.dom;
     const ref = sheet?.querySelector<HTMLElement>(`[data-fn-num="${number}"]`);
     if (!sheet || !ref) return 0;
-    // Les coordonnées de référence restent strictement locales au papier A4 : le zoom ne déplace pas la note
-    let top = ref.offsetTop;
-    let parent = ref.offsetParent as HTMLElement | null;
-    while (parent && parent !== sheet && sheet.contains(parent)) {
-      top += parent.offsetTop;
-      parent = parent.offsetParent as HTMLElement | null;
-    }
-    return Math.min(layout.pages - 1, Math.max(0, Math.floor(top / (layout.height + 16))));
+    const page = ref.closest<HTMLElement>(".writer-page-node, .a4-page");
+    if (!page) return 0;
+    const pages = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page"));
+    const index = pages.indexOf(page);
+    return index < 0 ? 0 : index;
   };
   
   useEffect(() => {
