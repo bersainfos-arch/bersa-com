@@ -112,6 +112,26 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(image.style.clipPath).not.toBe("inset(0% 0% 0% 0%)");
   });
 
+  it("ne présente qu’une commande de rotation sur l’image et enregistre le pivot", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo.png", writerRotation: 0 } }] }] }],
+      },
+    });
+    let imagePosition = -1;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    const controls = editor.view.dom.querySelector(".writer-image-node-controls")!;
+    const rotateButtons = controls.querySelectorAll<HTMLButtonElement>('[aria-label="Pivoter l’image de 90 degrés"]');
+    expect(rotateButtons).toHaveLength(1);
+    rotateButtons[0]?.click();
+    expect(editor.state.doc.nodeAt(imagePosition)?.attrs["writerRotation"]).toBe(90);
+  });
+
   it("redimensionne l’image sur la feuille et conserve ses proportions", () => {
     const element = document.createElement("div");
     editor = new Editor({
