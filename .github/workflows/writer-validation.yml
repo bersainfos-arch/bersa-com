@@ -1,0 +1,58 @@
+name: BERSA Writer — validation isolée
+
+on:
+  push:
+    branches: [icon-512.png]
+    paths:
+      - "src/components/WriterPaper.tsx"
+      - "src/components/WriterPaperControls.tsx"
+      - "src/components/HomeEditor.tsx"
+      - "src/lib/editor-pagination.ts"
+      - "src/lib/writer-*.ts"
+      - "src/test/writer-*.test.ts"
+      - "src/styles.css"
+      - "package.json"
+      - "bun.lock"
+      - "bun.lockb"
+      - "vite.config.*"
+      - "wrangler.*"
+      - ".github/workflows/writer-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bersa-writer-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-writer:
+    name: Vérifier BERSA Writer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        run: bun install --frozen-lockfile
+
+      - name: Vérification TypeScript
+        run: bun run typecheck
+
+      - name: Tests Writer
+        run: bunx vitest run "src/test/writer-*.test.ts" "src/lib/writer-*.test.ts"
+
+      - name: Build de production (validation sans déploiement)
+        env:
+          VITE_SUPABASE_URL: https://writer-validation.invalid
+          SUPABASE_URL: https://writer-validation.invalid
+          VITE_SUPABASE_PROJECT_ID: writer-validation
+          SUPABASE_PROJECT_ID: writer-validation
+          VITE_SUPABASE_PUBLISHABLE_KEY: writer-validation-build-only
+          SUPABASE_PUBLISHABLE_KEY: writer-validation-build-only
+        run: bun run build
