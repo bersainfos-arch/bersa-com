@@ -57,7 +57,7 @@ describe("déplacement expérimental de blocs entre feuilles Writer", () => {
     expect(pages[0]?.attrs["pageId"]).toBe("source");
     expect(pages[1]?.attrs["pageId"]).toBe("destination");
     expect(pages[0]?.childCount).toBe(1);
-    expect(pages[1]?.childCount).toBe(3);
+    expect(pages[1]?.childCount).toBe(2);
     expect(pages[1]?.child(0).textContent).toBe("Already here");
     expect(pages[1]?.child(1).textContent).toBe("Move me");
     expect(pages[1]?.child(1).firstChild?.marks.map(mark => mark.type.name)).toContain("bold");
@@ -107,7 +107,7 @@ describe("déplacement expérimental de blocs entre feuilles Writer", () => {
 
     const pages = editor.state.doc.content.content;
     expect(pages[0]?.childCount).toBe(1);
-    expect(pages[1]?.childCount).toBe(3);
+    expect(pages[1]?.childCount).toBe(2);
     expect(pages[1]?.child(1).type.name).toBe("bulletList");
     expect(pages[1]?.child(1).textContent).toBe("Élément conservé");
     expect(editor.state.doc.textContent).toBe("DestinationÉlément conservé");
