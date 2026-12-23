@@ -318,7 +318,9 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const maxMarginChars = Math.max(8, Math.floor(printableWidthPt / 4.5));
   const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => estimateMarginTextLines(value, maxMarginChars)));
   const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => estimateMarginTextLines(value, maxMarginChars)));
-  const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines ? 1 : 0));
+  const footerSharesLineWithPageNumber = opts.pageNumbers === true
+    && opts.pageNumberAlign === "right" && opts.footerAlign === "left";
+  const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines && !footerSharesLineWithPageNumber ? 1 : 0));
   const reserves = writerPageReserves(marginPx, opts.headerDistance, opts.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
   const topMargin = Math.round(reserves.top * 15);
   const bottomMargin = Math.round(reserves.bottom * 15);
