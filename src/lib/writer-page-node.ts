@@ -110,14 +110,40 @@ export const WriterPageNode = Node.create({
   },
 
   addNodeView() {
-    return () => {
+    return ({ node }) => {
       const dom = document.createElement("section");
       dom.className = "writer-page-node";
       dom.setAttribute("data-writer-page", "");
       const contentDOM = document.createElement("div");
       contentDOM.className = "writer-page-node-content";
       dom.append(contentDOM);
-      return { dom, contentDOM };
+
+      const syncPageAttributes = (page: typeof node) => {
+        const pageId = page.attrs["pageId"];
+        if (typeof pageId === "string" && pageId) dom.setAttribute("data-page-id", pageId);
+        else dom.removeAttribute("data-page-id");
+
+        const pageSettings = page.attrs["pageSettings"];
+        if (pageSettings && typeof pageSettings === "object" && !Array.isArray(pageSettings)) {
+          dom.setAttribute("data-page-settings", JSON.stringify(pageSettings));
+        } else {
+          dom.removeAttribute("data-page-settings");
+        }
+      };
+
+      syncPageAttributes(node);
+      return {
+        dom,
+        contentDOM,
+        update: nextNode => {
+          if (nextNode.type !== node.type) return false;
+          syncPageAttributes(nextNode);
+          return true;
+        },
+        // Les attributs visuels de la feuille sont pilotés par les transactions
+        // ProseMirror ; ignorer leur mutation DOM évite une relecture parasite.
+        ignoreMutation: mutation => mutation.type === "attributes" && mutation.target === dom,
+      };
     };
   },
 });
