@@ -20,7 +20,7 @@ type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "more" | "key
 
 
 function WriterFitIcon() {
-  return <svg className="writer-dock-wps-icon" data-testid="writer-fit-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.8h8l4 4V20H6z" /><path d="M14 3.8V8h4M9 12h6M9 15.5h6" /></svg>;
+  return <Maximize className="writer-dock-wps-icon" data-testid="writer-fit-toolbar-icon" aria-hidden="true" />;
 }
 
 function WriterTextIcon() {
