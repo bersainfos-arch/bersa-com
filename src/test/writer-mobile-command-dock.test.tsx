@@ -94,6 +94,15 @@ describe("barre mobile BERSA Writer", () => {
     expect(bar.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
   });
 
+  it("conserve les trois icônes exigées", () => {
+    renderDock();
+    const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
+    expect(within(bar).getByRole("button", { name: "Paragraphe" }).querySelector("svg.lucide-pilcrow")).toBeInTheDocument();
+    const menuIcon = within(bar).getByRole("button", { name: "Menu" }).querySelector("img.writer-dock-tools-icon");
+    expect(menuIcon).toHaveAttribute("src", "/outils-icon.png");
+    expect(within(bar).getByRole("button", { name: "Plus" }).querySelector("svg.lucide-plus")).toBeInTheDocument();
+  });
+
   it("ouvre le panneau Texte avec le ruban Accueil existant", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Texte" }));
