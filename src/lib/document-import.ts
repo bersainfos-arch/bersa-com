@@ -247,6 +247,18 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     layout.pageNumberAlign = footerAlign;
     layout.pageNumberFormat = footerPageFormat;
   }
+  const background = documentDoc.getElementsByTagNameNS("*", "background")[0];
+  const backgroundColor = background?.getAttributeNS("*", "color") || background?.getAttribute("w:color") || "";
+  if (/^[0-9a-f]{6}$/i.test(backgroundColor)) layout.pageColor = `#${backgroundColor.toLowerCase()}`;
+  const pageBorders = section?.getElementsByTagNameNS("*", "pgBorders")[0];
+  if (pageBorders) {
+    const edges = ["top", "right", "bottom", "left"].flatMap(edge => Array.from(pageBorders.getElementsByTagNameNS("*", edge)));
+    layout.pageBorder = edges.some(edge => (edge.getAttributeNS("*", "val") || edge.getAttribute("w:val") || "single") !== "none");
+  }
+  const columns = section?.getElementsByTagNameNS("*", "cols")[0];
+  const columnCount = Number(columns?.getAttributeNS("*", "num") || columns?.getAttribute("w:num"));
+  if (Number.isFinite(columnCount) && columnCount >= 1) layout.columns = Math.min(3, Math.floor(columnCount));
+  layout.lineNumbers = Boolean(section?.getElementsByTagNameNS("*", "lnNumType").length);
   const pageSize = section?.getElementsByTagNameNS("*", "pgSz")[0];
   const width = Number(pageSize?.getAttributeNS("*", "w") || pageSize?.getAttribute("w:w"));
   const height = Number(pageSize?.getAttributeNS("*", "h") || pageSize?.getAttribute("w:h"));
