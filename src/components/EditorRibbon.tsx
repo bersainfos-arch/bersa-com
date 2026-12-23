@@ -266,6 +266,21 @@ export function EditorRibbon({
     toast.info("Faites glisser l’une des quatre poignées aux coins de l’image pour la rogner.");
   };
 
+  const applyPageTemplate = (template: string) => {
+    const presets: Record<string, Partial<PageSettings>> = {
+      standard: { format: "A4", orientation: "Portrait", margin: "Normales", columns: 1, pageNumbers: true, pageNumberAlign: "right", pageNumberFormat: "arabic", headerDistance: "1.25cm", footerDistance: "1.25cm", lineSpacing: "1.5" },
+      report: { format: "A4", orientation: "Portrait", margin: "Normales", columns: 1, pageNumbers: true, pageNumberAlign: "right", pageNumberFormat: "arabic", differentFirstPage: true, headerDistance: "1.5cm", footerDistance: "1.5cm", lineSpacing: "1.5" },
+      thesis: { format: "A4", orientation: "Portrait", margin: "Larges", columns: 1, pageNumbers: true, pageNumberAlign: "center", pageNumberFormat: "arabic", differentFirstPage: true, headerDistance: "1.5cm", footerDistance: "1.5cm", lineSpacing: "1.5" },
+      letter: { format: "A4", orientation: "Portrait", margin: "Normales", columns: 1, pageNumbers: false, differentFirstPage: false, headerDistance: "1cm", footerDistance: "1cm", lineSpacing: "1.15" },
+      landscape: { format: "A4", orientation: "Paysage", margin: "Normales", columns: 1, pageNumbers: true, pageNumberAlign: "right", pageNumberFormat: "arabic", headerDistance: "1.25cm", footerDistance: "1.25cm" },
+      booklet: { format: "A5", orientation: "Portrait", margin: "Étroites", columns: 1, pageNumbers: true, pageNumberAlign: "center", pageNumberFormat: "arabic", headerDistance: "1cm", footerDistance: "1cm" },
+    };
+    const preset = presets[template];
+    if (!preset) return;
+    setSettings(current => ({ ...current, ...preset }));
+    toast.success("Modèle de page appliqué. Votre texte est conservé.");
+  };
+
   // Recherche, navigation et remplacement
   const handleFindNavigate = (direction: -1 | 1) => {
     const matches = findTextMatches(editor, findText);
@@ -466,6 +481,19 @@ export function EditorRibbon({
         {activeMenu === "Mise en page" && (
           <div className="flex flex-nowrap items-center gap-1">
             {fitPaper && btn(<Layout className="w-4 h-4" />, "Ajuster à l’écran", fitPaper)}
+            <label className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground">
+              <FileText className="h-4 w-4" />
+              <span>Modèle</span>
+              <select aria-label="Choisir un modèle de page" className="h-8 max-w-[150px] rounded-md border border-input bg-background px-1 text-xs text-foreground" value="" onChange={e => { applyPageTemplate(e.target.value); e.currentTarget.value = ""; }}>
+                <option value="" disabled>Choisir…</option>
+                <option value="standard">Document standard</option>
+                <option value="report">Rapport professionnel</option>
+                <option value="thesis">Mémoire / recherche</option>
+                <option value="letter">Lettre</option>
+                <option value="landscape">Paysage</option>
+                <option value="booklet">Petit format A5</option>
+              </select>
+            </label>
             <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Marges :</span>
             <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "ghost"} aria-label="Marges normales 2,54 cm" title="Marges normales · 2,54 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>2,54 cm</span></Button>
             <Button type="button" size="sm" variant={settings.margin === "Étroites" ? "secondary" : "ghost"} aria-label="Marges étroites 1,27 cm" title="Marges étroites · 1,27 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Étroites" }))}><PanelTop className="h-4 w-4" /><span>1,27 cm</span></Button>
