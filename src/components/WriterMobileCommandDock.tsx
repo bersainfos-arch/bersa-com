@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
@@ -8,7 +8,7 @@ import {
   Plus as PlusIcon, Search, Replace, Monitor, Smartphone, SlidersHorizontal,
   Columns2, File, Paintbrush, History, ImagePlus, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
-  Hash as HashIcon,
+  Hash as HashIcon, ScanText, Sparkles, ImagePlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
@@ -17,7 +17,7 @@ import { setParagraphLayout } from "@/lib/writer-layout";
 import { countWriterWords } from "@/lib/writer-statistics";
 import { toast } from "sonner";
 
-type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "more" | "keyboard" | null;
+type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "insert" | "improve" | "scan" | "keyboard" | null;
 
 
 function WriterFitIcon() {
@@ -81,7 +81,10 @@ export function WriterMobileCommandDock({
   const [menuTab, setMenuTab] = useState("Accueil");
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
-  useEffect(() => { if (openAssistantPanel) setPanel("more"); }, [openAssistantPanel]);
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanText, setScanText] = useState("");
+  const scanInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (openAssistantPanel) setPanel("improve"); }, [openAssistantPanel]);
   if (!editor) return null;
 
   const toggle = (next: Exclude<DockPanel, null>) => setPanel(current => current === next ? null : next);
@@ -188,6 +191,37 @@ export function WriterMobileCommandDock({
     </div>
   );
 
+  const scanPanel = (
+    <div className="writer-mobile-panel-content writer-mobile-scan-panel" aria-label="Scanner le texte">
+      <p className="writer-mobile-panel-note">Photographiez une page ou choisissez une image pour reconnaître son texte et l’insérer dans le document.</p>
+      <input ref={scanInputRef} type="file" accept="image/*" capture="environment" aria-label="Choisir ou photographier une page" onChange={async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setScanBusy(true); setScanText("");
+        try {
+          const { createWorker } = await import("tesseract.js");
+          const worker = await createWorker("fra+eng");
+          try {
+            const result = await worker.recognize(file);
+            const recognized = result.data.text.trim();
+            setScanText(recognized);
+            if (recognized) {
+              editor.chain().focus().insertContent(recognized.replace(/\\n/g, " ")).run();
+              toast.success("Texte reconnu et inséré dans le document.");
+            } else toast.info("Aucun texte lisible détecté. Essayez une image plus nette.");
+          } finally { await worker.terminate(); }
+        } catch (error) {
+          console.error("Writer OCR scan failed", error);
+          toast.error("La reconnaissance du texte a échoué. Réessayez avec une image plus nette.");
+        } finally { setScanBusy(false); e.target.value = ""; }
+      }} />
+      <Button type="button" variant="outline" disabled={scanBusy} onClick={() => scanInputRef.current?.click()}>
+        <ScanText /> {scanBusy ? "Reconnaissance en cours…" : "Scanner le texte"}
+      </Button>
+      {scanText && <div className="writer-mobile-scan-result" aria-live="polite">{scanText}</div>}
+    </div>
+  );
+
   const keyboardPanel = (
     <div className="writer-mobile-panel-content writer-mobile-keyboard-panel">
       <Button type="button" variant="outline" onClick={() => { editor.commands.focus(); setPanel(null); }}><Keyboard /> Afficher le clavier Android</Button>
@@ -231,7 +265,8 @@ export function WriterMobileCommandDock({
       )}
       {panel === "text" && ribbon("Accueil")}
       {panel === "paragraph" && paragraphPanel}
-      {panel === "image" && ribbon(editor.isActive("image") ? "Image" : "Insérer")}
+      {panel === "image" && ribbon("Image")}
+      {panel === "insert" && ribbon("Insérer")}
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel">
           <div className="writer-mobile-menu-shortcuts">
@@ -250,16 +285,22 @@ export function WriterMobileCommandDock({
           {ribbon(menuTab)}
         </div>
       )}
-      {panel === "more" && morePanel}
+      {panel === "improve" && morePanel}
+      {panel === "scan" && scanPanel}
       {panel === "keyboard" && keyboardPanel}
-      <div className="writer-bottom-dock-bar" role="group" aria-label="Barres principales de Writer" style={{ position: "relative", order: 1, left: "50%", transform: "translateX(-50%)", width: "min(82vw, 680px)", maxWidth: "min(82vw, 680px)", margin: 0, boxSizing: "border-box" }}>
-        <button type="button" aria-label="Ajuster à l’écran" title="Ajuster à l’écran" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><WriterFitIcon /><span>Ajuster</span></button>
-        <button type="button" className={panel === "text" ? "active" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><WriterTextIcon /><span>Texte</span></button>
-        <button type="button" className={panel === "paragraph" ? "active" : ""} aria-expanded={panel === "paragraph"} onClick={() => toggle("paragraph")}><ParagraphToolbarIcon /><span>Paragraphe</span></button>
-        <button type="button" className={panel === "image" ? "active" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><WriterImageToolbarIcon /><span>Image</span></button>
-        <button type="button" className={panel === "menu" ? "active" : ""} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
-        <button type="button" className={panel === "more" ? "active" : ""} aria-expanded={panel === "more"} onClick={() => toggle("more")}><PlusIcon /><span>Plus</span></button>
-        <button type="button" className={panel === "keyboard" ? "active" : ""} aria-expanded={panel === "keyboard"} onClick={() => toggle("keyboard")}><WriterKeyboardToolbarIcon /><span>Clavier</span></button>
+      <div className="writer-bottom-dock-bar writer-bottom-dock-bar-scroll" role="group" aria-label="Barres principales de Writer" style={{ position: "relative", order: 1, left: "50%", transform: "translateX(-50%)", width: "min(82vw, 680px)", maxWidth: "min(82vw, 680px)", margin: 0, boxSizing: "border-box" }}>
+        <button type="button" className={panel === "menu" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Outils</span></button>
+        <div className="writer-dock-scroll-lane" aria-label="Autres commandes, faire défiler horizontalement">
+          <button type="button" aria-label="Ajuster à l’écran" title="Ajuster à l’écran" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><WriterFitIcon /><span>Ajuster</span></button>
+          <button type="button" className={panel === "text" ? "active" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><WriterTextIcon /><span>Texte</span></button>
+          <button type="button" className={panel === "paragraph" ? "active" : ""} aria-expanded={panel === "paragraph"} onClick={() => toggle("paragraph")}><ParagraphToolbarIcon /><span>Paragraphe</span></button>
+          <button type="button" className={panel === "image" ? "active" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><WriterImageToolbarIcon /><span>Image</span></button>
+          <button type="button" className={panel === "insert" ? "active" : ""} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><ImagePlus /><span>Insérer</span></button>
+          <button type="button" className={panel === "improve" ? "active" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles /><span>Améliorer</span></button>
+          <button type="button" className={panel === "scan" ? "active" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText /><span>Scanner</span></button>
+        </div>
+        <button type="button" className={panel === "image" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "image"} onClick={() => toggle("image")}><ImagePlus /><span>Ajouter</span></button>
+        <button type="button" className={panel === "keyboard" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "keyboard"} onClick={() => toggle("keyboard")}><WriterKeyboardToolbarIcon /><span>Clavier</span></button>
       </div>
     </div>
     </div>,
