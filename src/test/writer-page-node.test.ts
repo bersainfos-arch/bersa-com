@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -647,6 +647,22 @@ describe("placement du curseur dans le blanc final sur mobile", () => {
     expect(isWriterTrailingBlankAreaClick(590, 612, bounds, 200)).toBe(false);
     expect(isWriterTrailingBlankAreaClick(720, 612, bounds, 200)).toBe(false);
     expect(isWriterTrailingBlankAreaClick(650, 612, bounds, 10)).toBe(false);
+  });
+});
+
+describe("réserve réelle des notes de bas de page", () => {
+  it("ne retire rien lorsque les notes restent entièrement dans la marge basse", () => {
+    expect(calculateWriterNoteOverlapReserve(900, 920)).toBe(0);
+  });
+
+  it("ne retire que le chevauchement réel avec la zone de rédaction", () => {
+    expect(calculateWriterNoteOverlapReserve(900, 880)).toBe(30);
+    expect(calculateWriterNoteOverlapReserve(900, 880, 0.5)).toBe(20);
+  });
+
+  it("ignore les mesures invalides sans bloquer le texte", () => {
+    expect(calculateWriterNoteOverlapReserve(Number.NaN, 880)).toBe(0);
+    expect(calculateWriterNoteOverlapReserve(900, 880, 0)).toBe(0);
   });
 });
 
