@@ -83,6 +83,42 @@ export function sanitizeDocumentHtml(html: string) {
   }
   return doc.body.innerHTML;
 }
+/** Convertit les notes Mammoth en véritables appels Writer, reliés à la couche de notes de bas de page. */
+export function restoreMammothFootnotes(html: string): string {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"]'));
+  for (const item of items) {
+    const match = item.id.match(/^footnote-(\\d+)$/);
+    if (!match) continue;
+    const number = match[1]!;
+    const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
+      .find(anchor => anchor.getAttribute("href") === `#footnote-${number}`);
+    const referenceSup = reference?.closest("sup");
+    if (!reference || !referenceSup) continue;
+
+    const note = (item.textContent || "").replace(/^\\s*\\[?\\d+\\]?\\s*[.)]?\\s*/, "").trim();
+    const sup = doc.createElement("sup");
+    sup.className = "footnote-ref";
+    sup.id = `fnref-${number}`;
+    sup.setAttribute("data-fn-num", number);
+    sup.setAttribute("data-note", note);
+    sup.title = `${note} (Cliquer pour voir la note)`;
+    const link = doc.createElement("a");
+    link.href = `#fn-${number}`;
+    link.className = "footnote-link";
+    link.setAttribute("aria-label", `Aller à la note de bas de page ${number}`);
+    link.textContent = number;
+    sup.appendChild(link);
+    referenceSup.replaceWith(sup);
+    item.remove();
+  }
+
+  doc.querySelectorAll("ol, ul").forEach(list => {
+    if (list.children.length === 0 && !list.textContent?.trim()) list.remove();
+  });
+  return doc.body.innerHTML;
+}
+
 export async function importDocumentFile(file: File): Promise<{ html: string }> {
   if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
@@ -108,7 +144,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
       },
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    return { html: sanitizeDocumentHtml(result.value) };
+    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(result.value)) };
   }
 
   // 2. Pages HTML et anciens fichiers .doc exportés en HTML.
