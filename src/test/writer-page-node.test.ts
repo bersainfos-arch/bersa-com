@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, hasWriterContentAfterPageBreak } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -626,6 +626,24 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
 
 });
 
+
+describe("mesure des lignes de texte dans le pied de feuille", () => {
+  it("regroupe les fragments inline d'une même ligne et compte les lignes suivantes", () => {
+    expect(calculateWriterTextLinesHeight([
+      { top: 10, height: 14 },
+      { top: 10.5, height: 14 },
+      { top: 32, height: 14 },
+    ], 22)).toBe(44);
+  });
+
+  it("ignore les rectangles invalides et protège une interligne invalide", () => {
+    expect(calculateWriterTextLinesHeight([
+      { top: 10, height: 12 },
+      { top: Number.NaN, height: 12 },
+      { top: 40, height: 0 },
+    ], 0)).toBe(40);
+  });
+});
 
 describe("mesure du texte dans la réserve basse du papier", () => {
   it("ignore le blanc ajouté par flex-grow quand le dernier paragraphe reçoit du texte", () => {
