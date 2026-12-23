@@ -5,6 +5,27 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry, shouldMoveKeptGroup } from "./writer-layout";
 
 /** Calcule la position exacte de la bande de bureau entre deux surfaces papier. */
+/** Décide si un bloc lié doit être déplacé et conserve sa hauteur dans la page d'arrivée. */
+export function resolveWriterKeptBlockPlacement(
+  usedHeight: number,
+  blockHeight: number,
+  usableHeight: number,
+  options: { keepWithNext?: boolean; hasNext?: boolean; nextBlockHeight?: number; keepTogether?: boolean } = {},
+): { moveToNextPage: boolean; usedAfter: number } {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  const used = safe(usedHeight);
+  const block = safe(blockHeight);
+  const usable = safe(usableHeight);
+  const moveWithNext = Boolean(options.keepWithNext && options.hasNext)
+    && shouldMoveKeptGroup(used, block + safe(options.nextBlockHeight ?? 0), usable);
+  const moveTogether = !moveWithNext && Boolean(options.keepTogether)
+    && shouldMoveKeptGroup(used, block, usable);
+  const moveToNextPage = moveWithNext || moveTogether;
+  // Le bloc courant est déjà placé sur la nouvelle page : son espace doit être
+  // compté avant d'examiner le bloc suivant dans le même flux.
+  return { moveToNextPage, usedAfter: moveToNextPage ? block : used + block };
+}
+
 export function calculatePageGapGeometry(rest: number, paddingTop: number, paddingBottom: number, separator = 16, reservedFootnotes = 0) {
   const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
   const remaining = safe(rest);
@@ -510,23 +531,26 @@ export const AutoPages = Extension.create({
               ) + marginBottom;
 
               const keepWithNext = Boolean(node.attrs["keepWithNext"]);
-              if (keepWithNext && used > 0 && index + 1 < page.childCount) {
+              let nextBlockHeight: number | undefined;
+              let hasNextBlock = false;
+              if (keepWithNext && index + 1 < page.childCount) {
                 const nextNode = page.child(index + 1);
                 const nextElement = nextNode.type.name === "pageBreak" ? null : view.nodeDOM(pos + node.nodeSize);
                 if (nextElement instanceof HTMLElement) {
-                  const nextHeight = nextElement.offsetHeight + parseFloat(getComputedStyle(nextElement).marginBottom || "0");
-                  if (shouldMoveKeptGroup(used, height + nextHeight, usable)) {
-                    number++;
-                    decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve));
-                    used = 0;
-                    return;
-                  }
+                  nextBlockHeight = nextElement.offsetHeight + parseFloat(getComputedStyle(nextElement).marginBottom || "0");
+                  hasNextBlock = true;
                 }
               }
-              if (Boolean(node.attrs["keepTogether"]) && shouldMoveKeptGroup(used, height, usable)) {
+              const keptPlacement = resolveWriterKeptBlockPlacement(used, height, usable, {
+                keepWithNext,
+                hasNext: hasNextBlock,
+                nextBlockHeight,
+                keepTogether: Boolean(node.attrs["keepTogether"]),
+              });
+              if (keptPlacement.moveToNextPage) {
                 number++;
                 decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve));
-                used = 0;
+                used = keptPlacement.usedAfter;
                 return;
               }
 
