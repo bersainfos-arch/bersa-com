@@ -1,9 +1,8 @@
 import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
-import { File as NodeFile } from "node:buffer";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { importDocumentFile, restoreMammothFootnotes } from "@/lib/document-import";
+import { readDocxLayout, restoreMammothFootnotes } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -135,17 +134,17 @@ describe("export Word réel", () => {
       landscape: true,
       marginCm: 3.17,
     });
-    const file = new NodeFile([Buffer.from(bytes)], "mise-en-page.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }) as unknown as File;
-    const imported = await importDocumentFile(file);
-    expect(imported.layout?.headerText).toBe("En-tête importé");
-    expect(imported.layout?.footerText).toBe("Pied importé");
-    expect(imported.layout?.headerAlign).toBe("center");
-    expect(imported.layout?.footerAlign).toBe("right");
-    expect(imported.layout?.pageNumbers).toBe(true);
-    expect(imported.layout?.pageNumberPosition).toBe("header");
-    expect(imported.layout?.orientation).toBe("Paysage");
-    expect(imported.layout?.format).toBe("A4");
-    expect(imported.layout?.margin).toBe("Larges");
+    const buffer = Uint8Array.from(bytes).buffer as ArrayBuffer;
+    const imported = await readDocxLayout(buffer);
+    expect(imported?.headerText).toBe("En-tête importé");
+    expect(imported?.footerText).toBe("Pied importé");
+    expect(imported?.headerAlign).toBe("center");
+    expect(imported?.footerAlign).toBe("right");
+    expect(imported?.pageNumbers).toBe(true);
+    expect(imported?.pageNumberPosition).toBe("header");
+    expect(imported?.orientation).toBe("Paysage");
+    expect(imported?.format).toBe("A4");
+    expect(imported?.margin).toBe("Larges");
   });
 
   it("réimporte les notes Word comme de vrais appels de notes Writer", async () => {
