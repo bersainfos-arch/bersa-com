@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { readDocxLayout, restoreMammothFootnotes } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreMammothFootnotes } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -281,5 +281,42 @@ describe("mesure des en-têtes et pieds Word", () => {
     expect(estimateMarginTextLines("Ligne courte", 40)).toBe(1);
     expect(estimateMarginTextLines("un deux trois quatre cinq six sept huit neuf dix", 12)).toBeGreaterThan(1);
     expect(estimateMarginTextLines("première ligne\nseconde ligne", 40)).toBe(2);
+  });
+});
+
+
+describe("fidélité des dimensions des images Word importées", () => {
+  it("récupère les dimensions DrawingML sans déformer le ratio des images", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+        <w:body><w:p>
+          <w:r><w:drawing><wp:inline><wp:extent cx="5715000" cy="2857500"/>
+            <a:graphic><a:graphicData><a:blip r:embed="rId1" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/></a:graphicData></a:graphic>
+          </wp:inline></w:drawing></w:r>
+          <w:r><w:drawing><wp:inline><wp:extent cx="2857500" cy="5715000"/>
+            <a:graphic><a:graphicData><a:blip r:embed="rId2" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/></a:graphicData></a:graphic>
+          </wp:inline></w:drawing></w:r>
+        </w:p></w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxImageDimensions('<p><img src="first.png"/><img src="second.png"/></p>', bytes);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const images = Array.from(parsed.querySelectorAll("img"));
+    expect(images[0]?.getAttribute("width")).toBe("600");
+    expect(images[1]?.getAttribute("width")).toBe("300");
+    expect(images[0]?.style.height).toBe("auto");
+    expect(images[1]?.style.height).toBe("auto");
+    expect(images[0]?.style.maxWidth).toBe("100%");
+    expect(images[1]?.style.maxWidth).toBe("100%");
+  });
+
+  it("laisse intact le HTML lorsque le DOCX ne contient pas de dimensions d’image", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p/></w:body></w:document>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = '<p><img src="photo.png" alt="Photo"/></p>';
+    expect(await restoreDocxImageDimensions(html, bytes)).toBe(html);
   });
 });
