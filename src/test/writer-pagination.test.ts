@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -340,5 +340,38 @@ describe("limite réelle des pages visuelles pour les notes", () => {
       { nextPage: 2, top: 700, remaining: Number.NaN, scale: 1 },
     ], 2)).toBe(1123);
     expect(resolveWriterVisualPageContentBottom(Number.NaN, [], 2)).toBe(0);
+  });
+});
+
+
+describe("sauts manuels entre feuilles structurelles Writer", () => {
+  const page = (children: Array<{ type: string; size?: number }>) => ({
+    childCount: children.length,
+    child: (index: number) => {
+      const item = children[index]!;
+      return { type: { name: item.type }, content: { size: item.size ?? 1 } };
+    },
+  });
+
+  it("reconnaît le saut manuel final même si le plugin ajoute un paragraphe vide", () => {
+    expect(writerPageEndsWithExplicitBreak(page([
+      { type: "paragraph", size: 7 },
+      { type: "pageBreak" },
+      { type: "paragraph", size: 0 },
+    ]))).toBe(true);
+  });
+
+  it("ne confond pas un paragraphe vide final ordinaire avec un saut manuel", () => {
+    expect(writerPageEndsWithExplicitBreak(page([
+      { type: "paragraph", size: 7 },
+      { type: "paragraph", size: 0 },
+    ]))).toBe(false);
+  });
+
+  it("ignore une feuille composée uniquement de paragraphes vides", () => {
+    expect(writerPageEndsWithExplicitBreak(page([
+      { type: "paragraph", size: 0 },
+      { type: "paragraph", size: 0 },
+    ]))).toBe(false);
   });
 });
