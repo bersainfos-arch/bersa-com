@@ -1,4 +1,4 @@
-import { Node, mergeAttributes } from "@tiptap/core";
+import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 
 /**
  * Feuille structurelle native de BERSA Writer.
@@ -6,6 +6,47 @@ import { Node, mergeAttributes } from "@tiptap/core";
  * éditables restent dans le même arbre ProseMirror pour préserver les sélections,
  * l’historique, les marques et les transactions inter-pages.
  */
+
+/**
+ * Copie les seuls réglages qui décrivent la feuille dans ses attributs natifs.
+ * Les préférences d'affichage (zoom, thème, règle, langue, etc.) restent hors
+ * du document et ne contaminent pas les paramètres persistants de chaque page.
+ */
+const WRITER_PAGE_LAYOUT_KEYS = [
+  "margin", "orientation", "format", "pageColor", "pageBorder", "columns",
+  "headerText", "footerText", "firstHeaderText", "firstFooterText",
+  "headerAlign", "footerAlign", "headerDistance", "footerDistance",
+  "pageNumbers", "differentFirstPage", "pageNumberAlign", "pageNumberFormat",
+  "watermark", "lineSpacing", "fontFamily", "fontSize", "lineNumbers",
+] as const;
+
+export function persistWriterPageSettings(editor: Editor, settings: object): boolean {
+  const source = settings as Record<string, unknown>;
+  const pageLayout = Object.fromEntries(
+    WRITER_PAGE_LAYOUT_KEYS
+      .filter(key => source[key] !== undefined)
+      .map(key => [key, source[key]]),
+  );
+  if (Object.keys(pageLayout).length === 0) return false;
+
+  const tr = editor.state.tr;
+  editor.state.doc.descendants((node, position) => {
+    if (node.type.name !== "writerPage") return;
+    const current = node.attrs["pageSettings"];
+    const existing = current && typeof current === "object" && !Array.isArray(current)
+      ? current as Record<string, unknown>
+      : {};
+    const next = { ...existing, ...pageLayout };
+    if (JSON.stringify(existing) !== JSON.stringify(next)) {
+      tr.setNodeMarkup(position, undefined, { ...node.attrs, pageSettings: next });
+    }
+  });
+  if (!tr.docChanged) return false;
+  tr.setMeta("addToHistory", false);
+  editor.view.dispatch(tr);
+  return true;
+}
+
 export const WriterPageNode = Node.create({
   name: "writerPage",
   // Groupe dédié : les pages sont admises à la racine du document Writer,
