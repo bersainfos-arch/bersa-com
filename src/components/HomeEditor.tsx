@@ -166,10 +166,18 @@ const WriterDocument = Node.create({ name: "doc", topNode: true, content: "write
 const emptyWriterDocument = { type: "doc", content: [{ type: "writerPage", attrs: { pageId: "writer-page-1" }, content: [{ type: "paragraph" }] }] };
 const DEFAULT_WRITER_PAGE_SETTINGS: PageSettings = {
   margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false,
-  watermark: "", lineNumbers: false, viewMode: "page", headerText: "", footerText: "",
-  headerDistance: "1.25cm", footerDistance: "1.25cm", headerAlign: "center",
-  footerAlign: "center", lineSpacing: "1.15", fontFamily: "Aptos", fontSize: "11pt",
-  spellcheck: true, spellcheckLanguage: "fr-FR",
+  watermark: "", lineNumbers: false, viewMode: "page", headerText: "",
+  footerText: "BERSA-BERCEAU DU SAVOIR", pageNumbers: true, pageNumberAlign: "right",
+  pageNumberFormat: "arabic", headerDistance: "1.25cm", footerDistance: "1.25cm",
+  headerAlign: "center", footerAlign: "left", lineSpacing: "1.15",
+  fontFamily: "Aptos", fontSize: "11pt", spellcheck: true, spellcheckLanguage: "fr-FR",
+};
+
+// Les anciens documents sans ces propriétés gardent leur présentation historique.
+// Ces valeurs ne s'appliquent qu'à la restauration d'un document existant.
+const LEGACY_WRITER_PAGE_SETTINGS: PageSettings = {
+  ...DEFAULT_WRITER_PAGE_SETTINGS,
+  footerText: "", pageNumbers: false, pageNumberAlign: "center", footerAlign: "center",
 };
 
 // Le document natif créé dans BERSA Writer est un document Word (.docx).
@@ -551,7 +559,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           if (draft.settings) {
             const language = typeof draft.settings["spellcheckLanguage"] === "string" ? draft.settings["spellcheckLanguage"] as string : "fr-FR";
             editor.view.dom.setAttribute("lang", language);
-            setSettings(current => ({ ...current, ...draft.settings, spellcheckLanguage: language } as PageSettings));
+            setSettings(current => ({ ...LEGACY_WRITER_PAGE_SETTINGS, ...current, ...draft.settings, spellcheckLanguage: language } as PageSettings));
           }
         } catch {}
       }
@@ -730,14 +738,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (layout) {
       const { version, ...savedSettings } = layout;
       const language = savedSettings.spellcheckLanguage || "fr-FR";
-      const nextSettings = { ...DEFAULT_WRITER_PAGE_SETTINGS, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || DEFAULT_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings;
+      const nextSettings = { ...LEGACY_WRITER_PAGE_SETTINGS, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || LEGACY_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings;
       editor.view.dom.setAttribute("lang", language);
       setSettings(nextSettings);
       persistWriterPageSettings(editor, nextSettings);
     } else {
       editor.view.dom.setAttribute("lang", "fr-FR");
-      setSettings(DEFAULT_WRITER_PAGE_SETTINGS);
-      persistWriterPageSettings(editor, DEFAULT_WRITER_PAGE_SETTINGS);
+      setSettings(LEGACY_WRITER_PAGE_SETTINGS);
+      persistWriterPageSettings(editor, LEGACY_WRITER_PAGE_SETTINGS);
     }
   };
     
