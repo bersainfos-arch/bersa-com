@@ -689,7 +689,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       document.removeEventListener("visibilitychange", keepSessionAlive);
     };
   }, []);
-  const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, spellcheckLanguage: settings.spellcheckLanguage, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberPosition: settings.pageNumberPosition, pageNumberFormat: settings.pageNumberFormat });
+  const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, pageNumberPosition: settings.pageNumberPosition, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, spellcheckLanguage: settings.spellcheckLanguage, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberPosition: settings.pageNumberPosition, pageNumberFormat: settings.pageNumberFormat });
   const docxExportOptions = () => {
     const marginPx = writerMarginPixels(settings.margin);
     return {
@@ -1386,9 +1386,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const paperSize = writerPageSize(settings.format, settings.orientation);
   const rulerCentimeterCount = writerRulerCentimeterCount(paperSize.width, writerMarginPixels(settings.margin));
-  const headerLines = Math.max(1, ...[settings.headerText, settings.firstHeaderText].filter(Boolean).map(value => String(value).split("\n").length));
+  const headerTextLines = Math.max(0, ...[settings.headerText, settings.firstHeaderText].filter(Boolean).map(value => String(value).split("\n").length));
   const footerTextLines = Math.max(0, ...[settings.footerText, settings.firstFooterText].filter(Boolean).map(value => String(value).split("\n").length));
-  const footerLines = Math.max(1, footerTextLines + (settings.pageNumbers && footerTextLines ? 1 : 0));
+  const pageNumberInHeader = settings.pageNumberPosition === "header";
+  const headerSharesPageNumberLine = pageNumberInHeader && settings.pageNumbers && headerTextLines > 0 && settings.headerAlign === "left" && settings.pageNumberAlign === "right";
+  const footerSharesPageNumberLine = !pageNumberInHeader && settings.pageNumbers && footerTextLines > 0 && settings.footerAlign === "left" && settings.pageNumberAlign === "right";
+  const headerLines = Math.max(1, headerTextLines + (pageNumberInHeader && settings.pageNumbers && headerTextLines > 0 && !headerSharesPageNumberLine ? 1 : 0));
+  const footerLines = Math.max(1, footerTextLines + (!pageNumberInHeader && settings.pageNumbers && footerTextLines > 0 && !footerSharesPageNumberLine ? 1 : 0));
   const pageReserves = writerPageReserves(
     writerMarginPixels(settings.margin),
     settings.headerDistance || "1.25cm",
