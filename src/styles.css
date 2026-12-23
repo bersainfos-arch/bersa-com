@@ -5610,7 +5610,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   isolation: isolate;
   box-sizing: border-box !important;
   background-color: var(--writer-page-color, #fff) !important;
-  border: 1px solid rgba(100, 116, 139, .52) !important;
+  border: 0 !important;
+  outline: 1px solid rgba(100, 116, 139, .58) !important;
+  outline-offset: -1px;
   box-shadow: 0 2px 5px rgba(15, 23, 42, .08), 0 8px 18px rgba(15, 23, 42, .08) !important;
 }
 .home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap {
@@ -5624,7 +5626,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 @media (max-width: 640px) {
   .home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) {
-    border-width: 1px !important;
+    outline-width: 1px !important;
     box-shadow: 0 1px 4px rgba(15, 23, 42, .09), 0 6px 14px rgba(15, 23, 42, .08) !important;
   }
 }
