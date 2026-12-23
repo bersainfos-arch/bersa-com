@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
 
@@ -230,7 +230,7 @@ describe("barre mobile BERSA Writer", () => {
     const keyboardButton = screen.getByRole("button", { name: "Clavier" });
     vi.useFakeTimers();
     fireEvent.touchStart(keyboardButton);
-    vi.advanceTimersByTime(600);
+    act(() => { vi.advanceTimersByTime(600); });
     expect(screen.getByRole("button", { name: "Masquer le clavier" }).querySelector("svg")).toBeInTheDocument();
     vi.useRealTimers();
   });
