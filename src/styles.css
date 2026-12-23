@@ -4514,3 +4514,54 @@ img, video, canvas, iframe, table { max-width: 100%; }
     flex-basis: 24px !important;
   }
 }
+
+
+/* Réglage final unifié du dock mobile : cette règle terminale neutralise
+   les anciennes valeurs contradictoires et correspond à la largeur du composant. */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar {
+    width: min(82vw, 680px) !important;
+    max-width: min(82vw, 680px) !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    column-gap: 0 !important;
+    row-gap: 0 !important;
+    padding: 2px 1px !important;
+    min-height: 48px !important;
+    box-sizing: border-box !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar > button {
+    min-width: 0 !important;
+    min-height: 44px !important;
+    gap: 1px !important;
+    padding: 1px 0 !important;
+    font-size: 7.8px !important;
+    line-height: 1.05 !important;
+    letter-spacing: -.15px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar > button svg,
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar > button img {
+    width: 20px !important;
+    height: 20px !important;
+    flex: 0 0 20px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar > button .writer-dock-paragraph-icon {
+    width: 22px !important;
+    height: 22px !important;
+    flex-basis: 22px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar > button .writer-dock-tools-icon {
+    width: 23px !important;
+    height: 23px !important;
+    flex-basis: 23px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar > button > span {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+  }
+}
