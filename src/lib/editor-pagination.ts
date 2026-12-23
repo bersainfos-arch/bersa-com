@@ -252,6 +252,23 @@ export function calculateTableRowBreaksWithPageReserves(
   return { breaks, used, pageNumber: page };
 }
 
+/** Reconnaît un saut manuel à la fin d'une feuille structurelle.
+ * Le plugin Writer ajoute parfois un paragraphe vide après ce saut pour garder
+ * une position de saisie valide ; ce paragraphe technique ne doit pas compter
+ * comme du contenu entre deux feuilles physiques.
+ */
+export function writerPageEndsWithExplicitBreak(page: {
+  childCount: number;
+  child(index: number): { type: { name: string }; content: { size: number } };
+}): boolean {
+  for (let index = page.childCount - 1; index >= 0; index--) {
+    const child = page.child(index);
+    if (child.type.name === "paragraph" && child.content.size === 0) continue;
+    return child.type.name === "pageBreak";
+  }
+  return false;
+}
+
 /** Indique si un saut de page est suivi d'un contenu réellement imprimable. */
 export function hasWriterContentAfterPageBreak(doc: ProseMirrorNode, afterPosition: number): boolean {
   const start = Math.max(0, Math.min(doc.content.size, Number.isFinite(afterPosition) ? afterPosition : 0));
@@ -443,15 +460,16 @@ export const AutoPages = Extension.create({
             let number = 1;
 
             let pageIndex = 0;
+            let previousPageEndedWithBreak = false;
             view.state.doc.forEach((page, pagePos) => {
               if (page.type.name !== "writerPage") return;
               if (pageIndex > 0) {
-                // Chaque writerPage est déjà une feuille physique avec sa propre
-                // hauteur minimale et ses marges. Ajouter ici un auto-page-gap
-                // au début de la feuille suivante double l'espace blanc en haut
-                // de cette page (et décale son texte). Les séparateurs automatiques
-                // restent réservés aux coupures à l'intérieur d'une même feuille.
-                number++;
+                // Une feuille structurelle suivante est déjà une nouvelle page.
+                // Si la feuille précédente se terminait par un saut manuel, ce
+                // saut a déjà incrémenté le compteur : ne pas compter deux fois.
+                // Les séparateurs automatiques restent réservés aux coupures
+                // à l'intérieur d'une même feuille.
+                if (!previousPageEndedWithBreak) number++;
                 used = 0;
               }
               pageIndex++;
@@ -648,6 +666,7 @@ export const AutoPages = Extension.create({
               }
               used += Math.max(0, height - consumed);
               });
+              previousPageEndedWithBreak = writerPageEndsWithExplicitBreak(page);
             });
 
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.create(view.state.doc, decos)));
