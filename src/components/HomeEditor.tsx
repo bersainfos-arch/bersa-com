@@ -1584,6 +1584,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           )}
           {/* Boutons flottants persistants (mobile et ordinateur) style capsule, restant au-dessus du clavier */}
                   {/* Espace de commande & Résultats ChatGPT / WPS Word */}
+        {typeof document !== "undefined" && createPortal(
         <div
           hidden={!embedded && !assistantOpen}
           className={`no-print home-editor-commands border border-border bg-background p-2 shadow-2xl backdrop-blur-md transition-all duration-150 ease-out ${
@@ -1789,7 +1790,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               </Link>
             </div>
           </div>
-        </div>
+        </div>, document.body)}
         {audioUrl && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <audio controls src={audioUrl} className="h-9 min-w-0 max-w-full flex-1" />
