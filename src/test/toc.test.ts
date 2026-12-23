@@ -14,7 +14,7 @@ afterEach(() => editor?.destroy());
 
 function makeEditor() {
   editor = new Editor({
-    extensions: [StarterKit, WriterPage],
+    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }), WriterPage],
     content: {
       type: "doc",
       content: [{
@@ -24,6 +24,7 @@ function makeEditor() {
           { type: "paragraph", content: [{ type: "text", text: "…" }] },
           { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Chapitre 1" }] },
           { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Section 1.1" }] },
+          { type: "heading", attrs: { level: 6 }, content: [{ type: "text", text: "Annexe" }] },
         ],
       }],
     },
@@ -41,6 +42,13 @@ describe("table des matières dans les pages Writer", () => {
     expect(tocParagraph?.type).toBe("paragraph");
     expect(tocParagraph?.content?.map(item => item.text || "").join("")).toBe("Chapitre 1\\u00a0\\u00a0\\u00a0Section 1.1");
     expect(tocParagraph?.content?.filter(item => item.type === "hardBreak")).toHaveLength(1);
+  });
+
+  it("ignore le titre du sommaire même si sa casse et ses espaces varient", () => {
+    const e = makeEditor();
+    const page = e.getJSON().content?.[0];
+    page?.content?.push?.({ type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "  table des matières  " }] });
+    expect(tocLines(e)).not.toContain("table des matières");
   });
 
   it("met à jour le contenu existant après le renommage d’un titre", () => {
