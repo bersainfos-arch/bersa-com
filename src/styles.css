@@ -682,27 +682,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor :is(.writer-page-node, .a4-page) > :first-child { margin-top: 0; }
 .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap,
 .home-editor :is(.writer-page-node, .a4-page) .page-break { margin-inline: 0 !important; width: 100% !important; box-sizing: border-box !important; }
-/* Ancienne peinture multi-couches des coins et séparateurs supprimée. */
-.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap::after {
-  top: 0; bottom: 0; height: auto; border: none;
-  /* Les portions de feuille dans le séparateur reprennent exactement la couleur papier choisie. */
-  background-color: var(--writer-page-color, #ffffff) !important;
-  background-repeat: no-repeat;
-  background-image:
-    linear-gradient(var(--editor-desk), var(--editor-desk)),
-    linear-gradient(var(--mark-color), var(--mark-color)), linear-gradient(var(--mark-color), var(--mark-color)),
-    linear-gradient(var(--mark-color), var(--mark-color)), linear-gradient(var(--mark-color), var(--mark-color)),
-    linear-gradient(var(--mark-color), var(--mark-color)), linear-gradient(var(--mark-color), var(--mark-color)),
-    linear-gradient(var(--mark-color), var(--mark-color)), linear-gradient(var(--mark-color), var(--mark-color));
-  background-size: 100% 18px,
-    var(--mark) 1px, 1px var(--mark), var(--mark) 1px, 1px var(--mark),
-    var(--mark) 1px, 1px var(--mark), var(--mark) 1px, 1px var(--mark);
-  background-position: 0 calc(var(--rest) + var(--pad-y)),
-    calc(var(--pad-x) - var(--mark)) var(--rest), var(--pad-x) var(--rest),
-    calc(100% - var(--pad-x) + var(--mark)) var(--rest), calc(100% - var(--pad-x)) var(--rest),
-    calc(var(--pad-x) - var(--mark)) 100%, var(--pad-x) 100%,
-    calc(100% - var(--pad-x) + var(--mark)) 100%, calc(100% - var(--pad-x)) 100%;
-}
+/* Les séparateurs n'ajoutent aucune peinture pseudo-élémentaire. */
 @media (max-width: 640px) {
   .home-editor :is(.writer-paper-desk, .a4-desk) { padding-inline: 0 !important; }
 }
@@ -2228,20 +2208,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border: 0 !important;
   pointer-events: none !important;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
-.auto-page-gap:not(.auto-table-page-gap)::after {
-  content: "" !important;
-  position: absolute !important;
-  left: calc(-1 * var(--writer-page-bleed, 0px)) !important;
-  right: calc(-1 * var(--writer-page-bleed, 0px)) !important;
-  top: calc(var(--gap-rest, 0px) + var(--pad-y, 40px)) !important;
-  bottom: auto !important;
-  height: 16px !important;
-  background: var(--editor-desk, #e2e8f0) !important;
-  border-top: 1px solid rgba(100,116,139,.28) !important;
-  border-bottom: 1px solid rgba(100,116,139,.28) !important;
-  box-shadow: 0 2px 4px rgba(15,23,42,.10), 0 -2px 4px rgba(15,23,42,.08) !important;
-}
+/* Aucun pseudo-élément de séparateur ne peut dépasser la feuille. */
 @media print {
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
   .auto-page-gap:not(.auto-table-page-gap) {
