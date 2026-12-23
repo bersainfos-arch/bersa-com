@@ -1,0 +1,152 @@
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { EditorView, NodeView } from "@tiptap/pm/view";
+import {
+  parseWriterCrop,
+  serializeWriterCrop,
+  updateWriterCropFromDrag,
+  type WriterCropHandle,
+} from "./writer-image-model";
+
+const HANDLES: readonly WriterCropHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+
+function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
+  const attrs = node.attrs as Record<string, unknown>;
+  if (typeof attrs.src === "string") image.src = attrs.src;
+  else image.removeAttribute("src");
+  for (const key of ["alt", "title"] as const) {
+    const value = attrs[key];
+    if (typeof value === "string" && value) image.setAttribute(key, value);
+    else image.removeAttribute(key);
+  }
+  if (attrs.width != null) image.style.width = typeof attrs.width === "number" ? `${attrs.width}px` : String(attrs.width);
+  else image.style.removeProperty("width");
+  if (attrs.height != null) image.style.height = typeof attrs.height === "number" ? `${attrs.height}px` : String(attrs.height);
+  else image.style.removeProperty("height");
+  const rotation = Number(attrs.writerRotation) || 0;
+  image.style.transform = rotation ? `rotate(${rotation}deg)` : "";
+  const crop = parseWriterCrop(attrs.writerCrop);
+  image.style.clipPath = `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}%)`;
+  const filters: Record<string, string> = {
+    grayscale: "grayscale(1)", sepia: "sepia(1)", vivid: "saturate(1.7) contrast(1.08)",
+    warm: "sepia(.25) saturate(1.2)", cool: "hue-rotate(18deg) saturate(.9)",
+  };
+  image.style.filter = filters[String(attrs.writerFilter)] || "";
+  const shape = String(attrs.writerShape || "original");
+  image.style.borderRadius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : shape === "rounded" ? "14px" : "0";
+  image.style.objectFit = shape === "original" ? "" : "cover";
+}
+
+export function createWriterImageNodeView(
+  initialNode: ProseMirrorNode,
+  view: EditorView,
+  getPos: () => number | undefined,
+): NodeView {
+  let node = initialNode;
+  let selected = false;
+  let drag: { handle: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> } | null = null;
+
+  const dom = document.createElement("span");
+  dom.className = "writer-image-node";
+  dom.contentEditable = "false";
+  const image = document.createElement("img");
+  image.className = "writer-image-node-image";
+  image.draggable = false;
+  const controls = document.createElement("span");
+  controls.className = "writer-image-node-controls";
+  controls.setAttribute("aria-label", "Commandes de l’image sur la feuille");
+  const region = document.createElement("span");
+  region.className = "writer-image-node-crop-region";
+  const frame = document.createElement("span");
+  frame.className = "writer-image-node-crop-frame";
+  region.append(frame);
+  const toolBar = document.createElement("span");
+  toolBar.className = "writer-image-node-toolbar";
+
+  const dispatchAttrs = (attrs: Record<string, unknown>) => {
+    const pos = getPos();
+    if (typeof pos !== "number" || view.isDestroyed) return;
+    const transaction = view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+    view.dispatch(transaction);
+  };
+  const renderCrop = (crop: ReturnType<typeof parseWriterCrop>) => {
+    region.style.top = `${crop.top}%`;
+    region.style.right = `${crop.right}%`;
+    region.style.bottom = `${crop.bottom}%`;
+    region.style.left = `${crop.left}%`;
+    region.replaceChildren(frame);
+    for (const handle of HANDLES) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `writer-image-node-handle writer-image-node-${handle}`;
+      button.setAttribute("aria-label", `Rogner l’image depuis ${handle}`);
+      button.title = "Faire glisser pour rogner";
+      button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const rect = image.getBoundingClientRect();
+        const current = parseWriterCrop(node.attrs.writerCrop);
+        drag = { handle, x: event.clientX, y: event.clientY, width: Math.max(1, rect.width), height: Math.max(1, rect.height), initial: current, current };
+        try { button.setPointerCapture(event.pointerId); } catch { /* document listeners remain available */ }
+      });
+      region.append(button);
+    }
+  };
+  const render = () => {
+    setImageAttributes(image, node);
+    dom.classList.toggle("is-selected", selected);
+    controls.hidden = !selected;
+    renderCrop(parseWriterCrop(node.attrs.writerCrop));
+  };
+  const onMove = (event: PointerEvent) => {
+    if (!drag) return;
+    const dx = (event.clientX - drag.x) / drag.width * 100;
+    const dy = (event.clientY - drag.y) / drag.height * 100;
+    drag.current = updateWriterCropFromDrag(drag.initial, drag.handle, dx, dy);
+    renderCrop(drag.current);
+  };
+  const onUp = () => {
+    if (!drag) return;
+    const finished = drag;
+    drag = null;
+    if (serializeWriterCrop(finished.current) !== serializeWriterCrop(finished.initial)) {
+      dispatchAttrs({ writerCrop: serializeWriterCrop(finished.current) });
+    } else render();
+  };
+  const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs.writerRotation) || 0) + delta });
+  const reset = () => dispatchAttrs({ writerCrop: "0,0,0,0" });
+  const left = document.createElement("button");
+  left.type = "button"; left.textContent = "↶"; left.title = "Tourner à gauche"; left.setAttribute("aria-label", "Tourner l’image à gauche");
+  left.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); rotate(-90); });
+  const right = document.createElement("button");
+  right.type = "button"; right.textContent = "↷"; right.title = "Tourner à droite"; right.setAttribute("aria-label", "Tourner l’image à droite");
+  right.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); rotate(90); });
+  const clear = document.createElement("button");
+  clear.type = "button"; clear.textContent = "Annuler rognage"; clear.title = "Annuler le rognage";
+  clear.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); reset(); });
+  toolBar.append(left, right, clear);
+  controls.append(region, toolBar);
+  dom.append(image, controls);
+  document.addEventListener("pointermove", onMove, { passive: true });
+  document.addEventListener("pointerup", onUp);
+  document.addEventListener("pointercancel", onUp);
+  render();
+
+  return {
+    dom,
+    selectNode() { selected = true; render(); },
+    deselectNode() { selected = false; drag = null; render(); },
+    update(nextNode) {
+      if (nextNode.type !== node.type) return false;
+      node = nextNode;
+      render();
+      return true;
+    },
+    stopEvent(event) { return controls.contains(event.target as globalThis.Node); },
+    ignoreMutation() { return true; },
+    destroy() {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      document.removeEventListener("pointercancel", onUp);
+    },
+  };
+}
