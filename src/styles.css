@@ -3661,3 +3661,23 @@ img, video, canvas, iframe, table { max-width: 100%; }
   user-select: text;
   caret-color: var(--paper-ink, #111827);
 }
+
+
+/* BERSA Writer — les réserves mesurées deviennent les marges physiques réelles.
+   Cette règle est volontairement placée après les anciennes règles de feuille :
+   aucune règle ultérieure ne doit rétablir 96px fixes et ignorer l'en-tête/le pied.
+   Le dernier paragraphe vide conserve ainsi toute la zone libre ENTRE ces réserves. */
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) {
+  padding-top: var(--writer-page-padding-top, calc(96px * var(--writer-margin-scale, 1))) !important;
+  padding-bottom: var(--writer-page-padding-bottom, calc(96px * var(--writer-margin-scale, 1))) !important;
+  box-sizing: border-box !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) > .writer-page-node-content {
+  min-height: max(0px, calc(
+    var(--writer-page-height, 1123px)
+    - var(--writer-page-padding-top, 96px)
+    - var(--writer-page-padding-bottom, 96px)
+  )) !important;
+}
