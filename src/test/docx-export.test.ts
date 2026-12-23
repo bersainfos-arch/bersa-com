@@ -17,7 +17,7 @@ describe("fidélité de la pagination Word à l'import", () => {
     zip.file("word/document.xml", `<?xml version="1.0"?>
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
         <w:p><w:r><w:t>Première page</w:t></w:r></w:p>
-        <w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Deuxième page</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Deuxième page</w:t><w:lastRenderedPageBreak/></w:r></w:p>
         <w:p><w:r><w:t>Troisième page</w:t><w:br w:type="page"/></w:r></w:p>
         <w:p><w:pPr><w:sectPr><w:type w:val="nextPage"/></w:sectPr></w:pPr><w:r><w:t>Quatrième page</w:t></w:r></w:p>
         <w:sectPr/>
@@ -29,8 +29,9 @@ describe("fidélité de la pagination Word à l'import", () => {
     );
     const parsed = new DOMParser().parseFromString(html, "text/html");
     const paragraphs = Array.from(parsed.querySelectorAll("p"));
-    expect(parsed.querySelectorAll(".page-break")).toHaveLength(3);
+    expect(parsed.querySelectorAll(".page-break")).toHaveLength(4);
     expect(paragraphs[1]?.previousElementSibling?.classList.contains("page-break")).toBe(true);
+    expect(paragraphs[1]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
     expect(paragraphs[2]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
     expect(paragraphs[3]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
     expect(paragraphs.map(paragraph => paragraph.textContent)).toEqual([
