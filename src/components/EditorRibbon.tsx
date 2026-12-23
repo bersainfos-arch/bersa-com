@@ -86,7 +86,7 @@ export function EditorRibbon({
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string>(tab === "Insérer" ? "Insérer" : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(tab || "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [scanning, setScanning] = useState(false);
   const scanInput = useRef<HTMLInputElement>(null);
