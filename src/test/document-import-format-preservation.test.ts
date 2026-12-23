@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeDocumentHtml } from "@/lib/document-import";
+import { decodeDocumentText, sanitizeDocumentHtml } from "@/lib/document-import";
 
 describe("préservation de la mise en forme importée", () => {
   it("conserve les propriétés typographiques et de page sûres", () => {
@@ -56,6 +56,18 @@ describe("préservation de la mise en forme importée", () => {
     expect(parsed.querySelector("blockquote")?.textContent).toBe("Une citation");
     expect(parsed.querySelector("table th")?.textContent).toBe("Colonne");
     expect(parsed.querySelector("table td")?.textContent).toBe("Valeur");
+  });
+
+
+  it("décode UTF-8, BOM UTF-16 et anciens fichiers Windows sans perdre les accents", () => {
+    const utf8 = new TextEncoder().encode("École — Lingála — 中文");
+    expect(decodeDocumentText(utf8)).toBe("École — Lingála — 中文");
+    const utf8Bom = new Uint8Array([0xef, 0xbb, 0xbf, ...utf8]);
+    expect(decodeDocumentText(utf8Bom)).toBe("École — Lingála — 中文");
+    const utf16le = new Uint8Array([0xff, 0xfe, 0xc9, 0x00, 0x63, 0x00, 0x6f, 0x00, 0x6c, 0x00, 0x65, 0x00]);
+    expect(decodeDocumentText(utf16le)).toBe("École");
+    const windows1252 = new Uint8Array([0xc9, 0x63, 0x6f, 0x6c, 0x65, 0x20, 0x96, 0x20, 0x4c, 0x69, 0x6e, 0x67, 0x61, 0x6c, 0xe1]);
+    expect(decodeDocumentText(windows1252)).toBe("École – Lingalá");
   });
 
 });
