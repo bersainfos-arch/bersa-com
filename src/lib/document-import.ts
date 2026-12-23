@@ -217,6 +217,8 @@ async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout |
   layout.pageNumbers = headerPage || footerPage;
   if (headerPage) layout.pageNumberPosition = "header";
   else if (footerPage) layout.pageNumberPosition = "footer";
+  if (headerPage) layout.pageNumberAlign = headerAlign;
+  else if (footerPage) layout.pageNumberAlign = footerAlign;
   const pageSize = section?.getElementsByTagNameNS("*", "pgSz")[0];
   const width = Number(pageSize?.getAttributeNS("*", "w") || pageSize?.getAttribute("w:w"));
   const height = Number(pageSize?.getAttributeNS("*", "h") || pageSize?.getAttribute("w:h"));
