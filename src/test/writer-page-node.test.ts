@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -839,6 +839,20 @@ describe("pagination sans réserve fictive", () => {
 
 
 describe("rattachement des notes aux pages visuelles", () => {
+  it("préfère les marqueurs de coupure réels aux distances théoriques", () => {
+    expect(resolveWriterPageIndexFromBreaks(0, [], [2], 4)).toBe(1);
+    // Une deuxième feuille structurelle commence après trois pages visuelles
+    // générées dans la première feuille.
+    expect(resolveWriterPageIndexFromBreaks(1, [3], [], 5)).toBe(3);
+    expect(resolveWriterPageIndexFromBreaks(1, [3], [5], 5)).toBe(4);
+  });
+
+  it("borne les marqueurs absents, invalides et hors document", () => {
+    expect(resolveWriterPageIndexFromBreaks(0, [Number.NaN, 0], [], 3)).toBe(0);
+    expect(resolveWriterPageIndexFromBreaks(9, [], [], 3)).toBe(2);
+    expect(resolveWriterPageIndexFromBreaks(0, [], [], 0)).toBe(0);
+  });
+
   it("suit les coupures automatiques à l'intérieur d'une même feuille structurelle", () => {
     expect(resolveWriterVisualPageIndex(100, 100, 1123, 16, 1, 3)).toBe(0);
     expect(resolveWriterVisualPageIndex(1239, 100, 1123, 16, 1, 3)).toBe(1);
