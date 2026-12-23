@@ -184,7 +184,10 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     });
 
     const page = editor.state.doc.firstChild!;
-    expect(page.childCount).toBe(6);
+    // Le bloc de code est lui-même éditable en dernière position :
+    // aucun paragraphe vide ne doit être ajouté après lui.
+    expect(page.childCount).toBe(5);
+    expect(page.lastChild?.type.name).toBe("codeBlock");
     expect(page.child(0).type.name).toBe("heading");
     expect(page.child(2).type.name).toBe("bulletList");
     expect(page.child(3).type.name).toBe("blockquote");
