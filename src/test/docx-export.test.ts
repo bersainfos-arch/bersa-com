@@ -71,6 +71,21 @@ describe("export Word réel", () => {
     expect(footer).toContain('<w:instrText xml:space="preserve"> PAGE </w:instrText>');
   });
 
+  it("exporte la pagination dans l'en-tête Word quand cette position est choisie", async () => {
+    const zip = await JSZip.loadAsync(buildDocxBytes(doc, {
+      headerText: "Rapport BERSA",
+      headerAlign: "left",
+      pageNumbers: true,
+      pageNumberPosition: "header",
+      pageNumberAlign: "right",
+    }));
+    const header = await zip.file("word/header1.xml")!.async("string");
+    expect(header).toContain('<w:tabs><w:tab w:val="right" w:pos="9026"/></w:tabs>');
+    expect(header).toContain('<w:t xml:space="preserve">Rapport BERSA</w:t><w:r><w:tab/></w:r>');
+    expect(header).toContain('<w:instrText xml:space="preserve"> PAGE </w:instrText>');
+    expect(zip.file("word/footer1.xml")).toBeNull();
+  });
+
   it("ne réserve pas une seconde ligne inutile pour un pied auteur-pagination partagé", () => {
     const archive = new TextDecoder().decode(buildDocxBytes(doc, {
       marginCm: 1.27,
