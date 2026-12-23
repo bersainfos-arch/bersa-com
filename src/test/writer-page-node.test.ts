@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -647,6 +647,18 @@ describe("placement du curseur dans le blanc final sur mobile", () => {
     expect(isWriterTrailingBlankAreaClick(590, 612, bounds, 200)).toBe(false);
     expect(isWriterTrailingBlankAreaClick(720, 612, bounds, 200)).toBe(false);
     expect(isWriterTrailingBlankAreaClick(650, 612, bounds, 10)).toBe(false);
+  });
+});
+
+describe("mesure réelle de la zone de rédaction du papier", () => {
+  it("privilégie la hauteur effective du contentDOM après cascade CSS", () => {
+    expect(resolveWriterUsableHeight(1123, 96, 77, 930)).toBe(930);
+    expect(resolveWriterUsableHeight(1123, 96, 77, 0)).toBe(950);
+  });
+
+  it("retombe sur la géométrie des marges si la feuille n'est pas encore mesurable", () => {
+    expect(resolveWriterUsableHeight(1123, 96, 77, Number.NaN)).toBe(950);
+    expect(resolveWriterUsableHeight(1123, 96, 77, -10)).toBe(950);
   });
 });
 
