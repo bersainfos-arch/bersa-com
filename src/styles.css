@@ -3550,9 +3550,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   align-items: stretch !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content
-:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child:empty,
-.home-editor .bersa-writer-workspace .writer-editor-content
-:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child:has(> br.ProseMirror-trailingBreak) {
+:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child {
   flex: 1 0 auto !important;
   min-height: 1.4em !important;
   margin-block: 0 !important;
@@ -3732,7 +3730,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
     min-width: 0;
   }
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) > .writer-page-node-content > p:has(> br.ProseMirror-trailingBreak):last-child {
+  :is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child {
     flex: 1 0 auto !important;
     width: 100% !important;
     min-height: 1.5em !important;
