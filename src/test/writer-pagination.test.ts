@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -311,5 +311,28 @@ describe("réserves physiques des en-têtes et pieds Writer", () => {
       top: 88,
       bottom: 102,
     });
+  });
+});
+
+
+describe("limite réelle des pages visuelles pour les notes", () => {
+  it("utilise le marqueur de la page suivante au lieu du bas de la feuille structurelle", () => {
+    expect(resolveWriterVisualPageContentBottom(2400, [
+      { nextPage: 2, top: 700, remaining: 120, scale: 0.75 },
+      { nextPage: 3, top: 1800, remaining: 90, scale: 0.75 },
+    ], 2)).toBe(790);
+  });
+
+  it("retombe sur le bas structurel quand aucun marqueur ne correspond", () => {
+    expect(resolveWriterVisualPageContentBottom(1123, [
+      { nextPage: 3, top: 700, remaining: 120, scale: 1 },
+    ], 2)).toBe(1123);
+  });
+
+  it("ignore les mesures invalides sans fabriquer une limite", () => {
+    expect(resolveWriterVisualPageContentBottom(1123, [
+      { nextPage: 2, top: 700, remaining: Number.NaN, scale: 1 },
+    ], 2)).toBe(1123);
+    expect(resolveWriterVisualPageContentBottom(Number.NaN, [], 2)).toBe(0);
   });
 });
