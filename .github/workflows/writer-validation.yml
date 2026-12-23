@@ -45,7 +45,7 @@ jobs:
         run: bun run typecheck
 
       - name: Tests Writer
-        run: bunx vitest run "src/test/writer-*.test.ts" "src/lib/writer-*.test.ts"
+        run: bunx vitest run writer
 
       - name: Build de production (validation sans déploiement)
         env:
