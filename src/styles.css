@@ -3820,3 +3820,39 @@ img, video, canvas, iframe, table { max-width: 100%; }
     -webkit-print-color-adjust: exact !important;
   }
 }
+
+
+/* BERSA Writer — fond des pages virtuelles automatiques.
+   AutoPages place les coupures dans le flux ProseMirror, mais le flux continue
+   au-delà de la hauteur du nœud writerPage. Ces surfaces indépendantes restent
+   derrière le contenu et couvrent chaque feuille virtuelle, pas le bureau. */
+.home-editor .bersa-writer-workspace .writer-paper-host {
+  position: relative !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-surfaces {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  pointer-events: none !important;
+  zoom: var(--writer-zoom, 1) !important;
+  z-index: 0 !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-surface {
+  position: absolute !important;
+  left: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: var(--writer-paper-surface, var(--writer-page-color, #ffffff)) !important;
+  border: 1px solid var(--paper-border, #d8dee8) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .14) !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content {
+  position: relative !important;
+  z-index: 1 !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer {
+  z-index: 2 !important;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-page-surfaces { display: none !important; }
+}
