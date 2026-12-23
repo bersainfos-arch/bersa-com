@@ -5418,6 +5418,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
     max-height: none !important;
     overflow: visible !important;
   }
+  .writer-dock-open-panel-body .writer-ribbon-tabs { display: none !important; }
   .writer-mobile-plus-tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
