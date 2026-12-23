@@ -5462,3 +5462,84 @@ img, video, canvas, iframe, table { max-width: 100%; }
     right: 20px;
   }
 }
+
+
+/* BERSA Writer — fond documentaire unique, répété sur toutes les pages visuelles.
+   Principe repris de Word/WPS : une couleur de document unique, appliquée à
+   toute la bande de pagination. Le fond du bureau n'est peint que dans les
+   16px séparant les feuilles. Les pages physiques et virtuelles laissent
+   voir cette même surface : aucune page ne choisit sa propre couleur.
+   La répétition suit la hauteur réelle du format et le zoom de Writer. */
+@media screen {
+  .home-editor .bersa-writer-workspace {
+    --writer-paper-surface: var(--writer-page-color, #ffffff) !important;
+    --writer-page-visual-height: calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1));
+    --writer-page-visual-step: calc(var(--writer-page-visual-height) + 16px);
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content {
+    background-color: transparent !important;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--writer-paper-surface, #ffffff) 0 var(--writer-page-visual-height),
+      var(--editor-desk, #e9eef5) var(--writer-page-visual-height) var(--writer-page-visual-step)
+    ) !important;
+    background-repeat: repeat-y !important;
+    background-position: 0 0 !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content,
+  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node-content {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::before,
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::after,
+  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node-content::before,
+  .home-editor .bersa-writer-workspace .writer-editor-content .auto-page-gap::after,
+  .home-editor .bersa-writer-workspace .writer-editor-content .writer-explicit-gap::after {
+    content: none !important;
+    display: none !important;
+    background: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content .auto-page-gap,
+  .home-editor .bersa-writer-workspace .writer-editor-content .writer-explicit-gap {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-internal-notes {
+    background: var(--writer-paper-surface, #ffffff) !important;
+  }
+}
+
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content {
+    background: none !important;
+    background-image: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    background: var(--writer-print-page-color, #ffffff) !important;
+    background-color: var(--writer-print-page-color, #ffffff) !important;
+    background-image: none !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content .auto-page-gap,
+  .home-editor .bersa-writer-workspace .writer-editor-content .writer-explicit-gap {
+    background: transparent !important;
+    background-image: none !important;
+  }
+}
