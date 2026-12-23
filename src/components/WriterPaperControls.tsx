@@ -67,7 +67,36 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       editor.chain().focus().updateAttributes("image", { writerCrop: serializeCrop(crop) }).run();
       refresh();
     };
-    const up = () => { drag.current = null; };
+    const up = () => {
+      drag.current = null;
+      const selection = editor.state.selection as any;
+      const attrs = selection.node?.type?.name === "image" ? selection.node.attrs : null;
+      const crop = parseCrop(attrs?.writerCrop);
+      if (!attrs?.src || crop.top + crop.right + crop.bottom + crop.left === 0) return;
+      void (async () => {
+        try {
+          const source = new Image();
+          source.crossOrigin = "anonymous";
+          source.src = String(attrs.src);
+          await source.decode();
+          const sx = source.naturalWidth * crop.left / 100;
+          const sy = source.naturalHeight * crop.top / 100;
+          const width = source.naturalWidth * (1 - (crop.left + crop.right) / 100);
+          const height = source.naturalHeight * (1 - (crop.top + crop.bottom) / 100);
+          if (width < 1 || height < 1) return;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(width));
+          canvas.height = Math.max(1, Math.round(height));
+          const context = canvas.getContext("2d");
+          if (!context) return;
+          context.drawImage(source, sx, sy, width, height, 0, 0, canvas.width, canvas.height);
+          editor.chain().focus().updateAttributes("image", { src: canvas.toDataURL("image/png"), writerCrop: "0,0,0,0" }).run();
+          refresh();
+        } catch {
+          // Les sources externes qui interdisent Canvas restent rognées visuellement et gardent leurs réglages.
+        }
+      })();
+    };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up, { once: true });
     window.addEventListener("pointercancel", up, { once: true });
