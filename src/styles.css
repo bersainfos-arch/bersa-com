@@ -3793,13 +3793,19 @@ img, video, canvas, iframe, table { max-width: 100%; }
   :is(.writer-page-node, .a4-page) > .writer-page-node-content::before {
     content: "" !important;
     position: absolute !important;
-    z-index: -1 !important;
+    z-index: 0 !important;
     pointer-events: none !important;
-    top: calc(-1 * var(--writer-page-padding-top, var(--writer-page-margin, 96px))) !important;
-    right: calc(-1 * var(--writer-page-margin, 96px)) !important;
-    bottom: calc(-1 * var(--writer-page-padding-bottom, var(--writer-page-margin, 96px))) !important;
-    left: calc(-1 * var(--writer-page-margin, 96px)) !important;
+    top: calc(-1 * var(--pad-y, 96px)) !important;
+    right: calc(-1 * var(--pad-x, 96px)) !important;
+    bottom: calc(-1 * var(--pad-y, 96px)) !important;
+    left: calc(-1 * var(--pad-x, 96px)) !important;
     background: var(--writer-paper-surface, #ffffff) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  :is(.writer-page-node, .a4-page) > .writer-page-node-content > * {
+    position: relative !important;
+    z-index: 1 !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content
