@@ -3246,3 +3246,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .writer-image-crop-sw { left: -7px !important; bottom: -7px !important; }
   .writer-image-crop-w { left: -7px !important; }
 }
+
+
+.writer-image-crop-region {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 2;
+  pointer-events: none;
+}
+.writer-image-crop-region .writer-image-crop-frame {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid #2563eb;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.writer-image-crop-region .writer-image-crop-handle {
+  pointer-events: auto;
+}
