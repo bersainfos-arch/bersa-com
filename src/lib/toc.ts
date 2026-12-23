@@ -2,12 +2,17 @@ import type { Editor } from "@tiptap/react";
 
 export const TOC_TITLE = "TABLE DES MATIÈRES";
 
+function normalizeHeadingLabel(value: string): string {
+  return value.normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("fr-FR");
+}
+
 export function tocLines(editor: Editor): string[] {
   const out: string[] = [];
   editor.state.doc.descendants(node => {
-    if (node.type.name === "heading" && node.textContent.trim() && node.textContent.trim() !== TOC_TITLE) {
+    const label = node.textContent.trim();
+    if (node.type.name === "heading" && label && normalizeHeadingLabel(label) !== normalizeHeadingLabel(TOC_TITLE)) {
       const level = Math.max(1, Math.min(6, Number(node.attrs["level"]) || 1));
-      out.push(`${"\u00a0\u00a0\u00a0".repeat(level - 1)}${node.textContent.trim()}`);
+      out.push(`${"\u00a0\u00a0\u00a0".repeat(level - 1)}${label}`);
     }
   });
   return out;
