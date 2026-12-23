@@ -4,6 +4,7 @@ import {
   parseWriterCrop,
   serializeWriterCrop,
   updateWriterCropFromDrag,
+  normalizeWriterCrop,
   type WriterCropHandle,
 } from "../lib/writer-image-model";
 
@@ -84,22 +85,36 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     };
   };
 
-  const imageSelection = Boolean(editor && (editor.state.selection as any).node?.type?.name === "image");
+  const selectedImageAttrs = (editor?.state.selection as any)?.node?.type?.name === "image"
+    ? (editor?.state.selection as any).node.attrs
+    : null;
+  const activeCrop = normalizeWriterCrop(parseWriterCrop(selectedImageAttrs?.writerCrop));
+  const imageSelection = Boolean(selectedImageAttrs);
   return (
     <>
       {imageRect && imageSelection && (
         <div className="writer-paper-image-handles" style={{ top: imageRect.top, left: imageRect.left, width: imageRect.width, height: imageRect.height }}>
-          <div className="writer-image-crop-frame" aria-hidden="true" />
-          {CROP_HANDLES.map(handle => (
-            <button
-              key={handle}
-              type="button"
-              className={`writer-image-crop-handle writer-image-crop-${handle}`}
-              aria-label={`Rogner l’image depuis ${handle}`}
-              title="Faire glisser pour rogner"
-              onPointerDown={event => startCrop(handle, event)}
-            />
-          ))}
+          <div
+            className="writer-image-crop-region"
+            style={{
+              top: `${activeCrop.top}%`,
+              right: `${activeCrop.right}%`,
+              bottom: `${activeCrop.bottom}%`,
+              left: `${activeCrop.left}%`,
+            }}
+          >
+            <div className="writer-image-crop-frame" aria-hidden="true" />
+            {CROP_HANDLES.map(handle => (
+              <button
+                key={handle}
+                type="button"
+                className={`writer-image-crop-handle writer-image-crop-${handle}`}
+                aria-label={`Rogner l’image depuis ${handle}`}
+                title="Faire glisser pour rogner"
+                onPointerDown={event => startCrop(handle, event)}
+              />
+            ))}
+          </div>
           <div className="writer-image-inline-tools" onPointerDown={event => event.preventDefault()}>
             <button type="button" aria-label="Tourner l’image à gauche" title="Tourner à gauche" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerRotation: (Number(a.writerRotation) || 0) - 90 }).run(); }}>↶</button>
             <button type="button" aria-label="Tourner l’image à droite" title="Tourner à droite" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerRotation: (Number(a.writerRotation) || 0) + 90 }).run(); }}>↷</button>
