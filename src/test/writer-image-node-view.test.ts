@@ -128,8 +128,11 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     const controls = editor.view.dom.querySelector(".writer-image-node-controls")!;
     const rotateButtons = controls.querySelectorAll<HTMLButtonElement>('[aria-label="Pivoter l’image de 90 degrés"]');
     expect(rotateButtons).toHaveLength(1);
+    rotateButtons[0]?.dispatchEvent(new Event("pointerdown", { bubbles: true, cancelable: true }));
     rotateButtons[0]?.click();
-    expect(editor.state.doc.nodeAt(imagePosition)?.attrs["writerRotation"]).toBe(90);
+    let rotation: unknown;
+    editor.state.doc.descendants(node => { if (node.type.name === "image") rotation = node.attrs["writerRotation"]; });
+    expect(rotation).toBe(90);
   });
 
   it("redimensionne l’image sur la feuille et conserve ses proportions", () => {
