@@ -168,11 +168,12 @@ export function EditorRibbon({
     }
     const max = Math.max(1, ...values);
     const bars = labels.map((label, index) => {
-      const height = Math.round((values[index] / max) * 210);
+      const value = values[index] ?? 0;
+      const height = Math.round((value / max) * 210);
       const x = 76 + index * (500 / labels.length) + 12;
       const width = Math.max(18, 420 / labels.length - 24);
-      const safeLabel = label.replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[char] || char)).slice(0, 18);
-      return `<rect x="${x}" y="${270 - height}" width="${width}" height="${height}" rx="5" fill="#3976c6"/><text x="${x + width / 2}" y="292" text-anchor="middle" font-size="13" fill="#263447">${safeLabel}</text><text x="${x + width / 2}" y="${260 - height}" text-anchor="middle" font-size="13" font-weight="700" fill="#263447">${values[index]}</text>`;
+      const safeLabel = label.replace(/[&<>"]/g, char => char === "&" ? "&amp;" : char === "<" ? "&lt;" : char === ">" ? "&gt;" : "&quot;").slice(0, 18);
+      return `<rect x="${x}" y="${270 - height}" width="${width}" height="${height}" rx="5" fill="#3976c6"/><text x="${x + width / 2}" y="292" text-anchor="middle" font-size="13" fill="#263447">${safeLabel}</text><text x="${x + width / 2}" y="${260 - height}" text-anchor="middle" font-size="13" font-weight="700" fill="#263447">${value}</text>`;
     }).join("");
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="340" viewBox="0 0 640 340"><rect width="640" height="340" fill="#ffffff"/><path d="M55 270H610" stroke="#64748b" stroke-width="2"/><text x="320" y="32" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#263447">Graphique en colonnes</text>${bars}</svg>`;
     const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
