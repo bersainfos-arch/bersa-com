@@ -209,7 +209,7 @@ async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout |
       const relId = refNode.getAttributeNS("*", "id") || refNode.getAttribute("r:id");
       const target = relId ? rels.get(relId) : undefined;
       const part = target ? zip.file(target) : null;
-      if (part && /<w:instrText[^>]*>\\s*PAGE\\b/i.test(await part.async("string"))) return true;
+      if (part && /<w:instrText[^>]*>\s*PAGE\b/i.test(await part.async("string"))) return true;
     }
     return false;
   };
@@ -256,7 +256,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   if (/\.docx$/i.test(file.name)) {
     const mammoth = await import("mammoth");
     const buffer = await file.arrayBuffer();
-    const layout = await readDocxLayout(buffer);
+    let layout: ImportedDocxLayout | undefined;
+    try { layout = await readDocxLayout(buffer); } catch { /* Le texte principal reste importable si les métadonnées Word sont atypiques. */ }
     const result = await mammoth.convertToHtml(
       { arrayBuffer: buffer },
       {
