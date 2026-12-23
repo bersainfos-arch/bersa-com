@@ -212,12 +212,18 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Fichier");
     fireEvent.click(screen.getByRole("button", { name: "Tableau" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
-    fireEvent.click(screen.getByRole("button", { name: "Références" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
     expect(screen.queryByRole("button", { name: "Accueil" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Insérer" })).not.toBeInTheDocument();
   });
 
+  it("place les références dans Plus plutôt que de les dupliquer dans Menu", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Références" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.queryByRole("button", { name: "Références" })).not.toBeInTheDocument();
+  });
   it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Plus" }));
