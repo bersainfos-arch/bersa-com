@@ -22,7 +22,7 @@ import { ParagraphIndent } from "@/lib/writer-commands";
 import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale, writerPageReserves, writerInkForColor } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
-import { writerTextFit, writerPageSize, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
+import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
 import { toast } from "sonner";
 import { saveDeviceFile } from "@/lib/device-save";
 import { ArrowUp, Share2,
@@ -1356,6 +1356,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   };
 
   const paperSize = writerPageSize(settings.format, settings.orientation);
+  const rulerCentimeterCount = writerRulerCentimeterCount(paperSize.width, writerMarginPixels(settings.margin));
   const headerLines = Math.max(1, ...[settings.headerText, settings.firstHeaderText].filter(Boolean).map(value => String(value).split("\n").length));
   const footerTextLines = Math.max(0, ...[settings.footerText, settings.firstFooterText].filter(Boolean).map(value => String(value).split("\n").length));
   const footerLines = Math.max(1, footerTextLines + (settings.pageNumbers && footerTextLines ? 1 : 0));
@@ -1498,7 +1499,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         >
           {settings.ruler && (
             <div className="bersa-writer-ruler no-print mx-auto mb-2" aria-hidden="true">
-              {Array.from({ length: 16 }).map((_, i) => (
+              {Array.from({ length: rulerCentimeterCount }).map((_, i) => (
                 <div key={i} className="bersa-writer-ruler-tick">
                   <span>{i + 1}</span>
                 </div>
