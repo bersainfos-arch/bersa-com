@@ -4153,3 +4153,59 @@ img, video, canvas, iframe, table { max-width: 100%; }
     touch-action: pan-y;
   }
 }
+
+
+/* Barre Writer : le bord inférieur reste ancré juste au-dessus du clavier virtuel.
+   Les panneaux gardent un défilement vertical naturel vers le bas, sans inverser leur contenu. */
+@media screen {
+  .home-editor .writer-bottom-dock {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    bottom: max(6px, calc(var(--writer-keyboard-offset, 0px) + env(safe-area-inset-bottom, 0px) + 6px)) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 8px) !important;
+  }
+
+  .home-editor .writer-bottom-dock-bar {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+  }
+
+  .home-editor .writer-dock-ribbon,
+  .home-editor .writer-mobile-panel-content,
+  .home-editor .writer-mobile-menu-panel {
+    order: 1;
+    min-height: 0 !important;
+    max-height: min(48dvh, 440px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    scrollbar-gutter: stable;
+  }
+
+  .home-editor .writer-mobile-menu-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  .home-editor .writer-mobile-menu-panel .writer-mobile-menu-shortcuts {
+    flex: 0 0 auto !important;
+  }
+
+  .home-editor .writer-mobile-menu-panel .writer-dock-ribbon {
+    flex: 1 1 auto !important;
+    max-height: none !important;
+  }
+}
+
+@media screen and (max-height: 520px) {
+  .home-editor .writer-dock-ribbon,
+  .home-editor .writer-mobile-panel-content,
+  .home-editor .writer-mobile-menu-panel {
+    max-height: min(38dvh, 260px) !important;
+  }
+}
