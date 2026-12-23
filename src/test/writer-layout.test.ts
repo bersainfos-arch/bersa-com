@@ -196,10 +196,17 @@ describe("réservation des zones d'en-tête et de pied", () => {
   it("libère la zone basse jusqu'au dégagement réel du pied sans chevauchement", () => {
     const normal = writerPageReserves(96, "1.25cm", "1.25cm");
     expect(normal.top).toBe(96);
-    expect(normal.bottom).toBeCloseTo(77.244, 2);
+    expect(normal.bottom).toBe(96);
     const close = writerPageReserves(96, "2.5cm", "2cm");
     expect(close.top).toBeCloseTo(124.488, 2);
     expect(close.bottom).toBeCloseTo(105.591, 2);
+  });
+  it("ne réduit jamais la marge basse quand le pied est proche du bord", () => {
+    expect(writerPageReserves(96, "1.25cm", "0.5cm", 30, 30).bottom).toBe(96);
+    expect(writerPageReserves(48, "1.25cm", "0.5cm", 30, 30).bottom).toBe(48);
+  });
+  it("augmente la réserve uniquement si le pied exige plus que la marge", () => {
+    expect(writerPageReserves(96, "1.25cm", "2.5cm", 30, 60).bottom).toBeCloseTo(124.488, 2);
   });
   it("convertit les distances en unités Word", () => {
     expect(distanceToTwips("2cm")).toBe(1134);
