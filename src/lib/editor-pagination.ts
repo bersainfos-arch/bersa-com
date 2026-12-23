@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry, shouldMoveKeptGroup } from "./writer-layout";
 
@@ -118,7 +118,39 @@ export const AutoPages = Extension.create({
           // Conserve les séparations existantes pendant la frappe au lieu de tout détruire
           apply: (tr, previous) => tr.getMeta(key) ?? previous.map(tr.mapping, tr.doc),
         },
-        props: { decorations: (state) => key.getState(state) },
+        props: {
+          decorations: (state) => key.getState(state),
+          // Sur mobile, un appui dans le grand paragraphe vide de fin de feuille
+          // doit toujours placer le curseur dans cette vraie zone ProseMirror.
+          // Le calcul natif des coordonnées peut sinon viser le bloc précédent
+          // lorsque le paragraphe vide est étiré sur toute la réserve basse.
+          handleClick(view, _position, event) {
+            const target = event.target;
+            if (!(target instanceof HTMLElement)) return false;
+            if (target.closest(".writer-internal-notes, .writer-footer-row, .writer-internal-header")) return false;
+            const pageElement = target.closest<HTMLElement>(".writer-page-node, .a4-page");
+            if (!pageElement) return false;
+
+            let editableEndPosition: number | null = null;
+            view.state.doc.descendants((node, position) => {
+              if (node.type.name !== "writerPage") return true;
+              if (view.nodeDOM(position) !== pageElement) return false;
+              const last = node.lastChild;
+              if (last?.type.name !== "paragraph" || last.content.size !== 0) return false;
+              const lastPosition = position + node.nodeSize - last.nodeSize - 1;
+              const lastElement = view.nodeDOM(lastPosition);
+              if (lastElement instanceof HTMLElement && (lastElement === target || lastElement.contains(target))) {
+                editableEndPosition = lastPosition + 1;
+              }
+              return false;
+            });
+
+            if (editableEndPosition === null) return false;
+            const selection = TextSelection.near(view.state.doc.resolve(editableEndPosition));
+            view.dispatch(view.state.tr.setSelection(selection).scrollIntoView());
+            return true;
+          },
+        },
         view(view) {
           let timer: ReturnType<typeof setTimeout>;
           let running = false;
