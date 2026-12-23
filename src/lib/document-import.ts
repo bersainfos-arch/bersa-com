@@ -393,6 +393,13 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
   return doc.body.innerHTML;
 }
 
+/** Les variantes OOXML Word partagent le même conteneur ZIP et le même document WordprocessingML.
+ * Les macros éventuelles des .docm/.dotm ne sont jamais exécutées pendant l'import.
+ */
+export function isOpenXmlWordFileName(name: string): boolean {
+  return /\.(?:docx|docm|dotx|dotm)$/i.test(name);
+}
+
 export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
   if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
@@ -404,8 +411,9 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     });
     return { html: `<figure style="text-align:center"><img src="${dataUrl}" alt="${file.name.replace(/[<>&"]/g, "")}" style="max-width:100%;height:auto" /></figure>` };
   }
-  // 1. Fichiers Word récents .docx
-  if (/\.docx$/i.test(file.name)) {
+  // 1. Documents et modèles Word OOXML : .docx, .docm, .dotx et .dotm.
+  // Les macros ne sont ni chargées ni exécutées ; seul le contenu documentaire est converti.
+  if (isOpenXmlWordFileName(file.name)) {
     const mammoth = await import("mammoth");
     const buffer = await file.arrayBuffer();
     let layout: ImportedDocxLayout | undefined;
@@ -469,7 +477,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   // 6. Fichiers texte simples
   if (/\.txt$/i.test(file.name)) return { html: textHtml(await readDocumentText(file)) };
 
-  throw new Error("Formats acceptés : Word .docx, PDF, HTML, CSV, Markdown, TXT et images PNG/JPEG/WebP.");
+  throw new Error("Formats acceptés : Word .docx/.docm/.dotx/.dotm, PDF, HTML, CSV, Markdown, TXT et images PNG/JPEG/WebP. Les anciens .doc binaires doivent être convertis en .docx.");
 }
 
 function textHtml(text: string) {
