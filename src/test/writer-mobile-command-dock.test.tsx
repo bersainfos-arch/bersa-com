@@ -237,8 +237,9 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: /Remplacer/ }));
   });
 
-  it("garde les actions Annuler et Rétablir dans Améliorer", () => {
+  it("garde les actions Annuler et Rétablir dans le sous-panneau Améliorer de Plus", () => {
     const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
     fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     fireEvent.click(screen.getByRole("button", { name: /Annuler/ }));
     fireEvent.click(screen.getByRole("button", { name: /Rétablir/ }));
