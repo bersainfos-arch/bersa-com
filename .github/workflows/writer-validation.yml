@@ -8,6 +8,7 @@ on:
       - "src/components/WriterPaperControls.tsx"
       - "src/components/HomeEditor.tsx"
       - "src/components/WriterMobileCommandDock.tsx"
+      - "src/components/EditorRibbon.tsx"
       - "src/lib/editor-pagination.ts"
       - "src/lib/writer-*.ts"
       - "src/lib/pdf-export.ts"
