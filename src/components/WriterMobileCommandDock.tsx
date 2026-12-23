@@ -5,7 +5,7 @@ import {
   Maximize, Type, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
   ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, Plus, AlignLeft, AlignCenter,
   AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease,
-  Search, Replace, Monitor, Smartphone, SlidersHorizontal,
+  Search, Replace, Monitor, Smartphone, SlidersHorizontal, X,
   Columns2, File, Paintbrush, History, ImagePlus, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
   Hash as HashIcon, ScanText, Sparkles,
@@ -260,6 +260,14 @@ export function WriterMobileCommandDock({
         display: assistantChatOpen ? "none" : undefined,
       }}
     >
+      {panel && panel !== "keyboard" && (
+        <section className="writer-dock-open-panel" data-open-panel={panel} role="region" aria-label={`Panneau ${({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}`}>
+          <header className="writer-dock-open-panel-header">
+            <strong>{({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}</strong>
+            <button type="button" aria-label="Fermer le panneau" title="Fermer" onClick={() => setPanel(null)}><X size={20} /></button>
+          </header>
+          <div className="writer-dock-open-panel-body">
+      )}
       {panel === "fit" && (
         <div className="writer-mobile-panel-content" aria-label="Ajuster à l’écran">
           <div className="writer-mobile-command-row">
@@ -303,6 +311,10 @@ export function WriterMobileCommandDock({
       {panel === "improve" && morePanel}
       {panel === "scan" && scanPanel}
       {panel === "keyboard" && keyboardPanel}
+      {panel && panel !== "keyboard" && (
+          </div>
+        </section>
+      )}
       <div className="writer-bottom-dock-bar writer-bottom-dock-bar-scroll" role="group" aria-label="Barres principales de Writer" style={{ position: "relative", order: 1, left: "50%", transform: "translateX(-50%)", width: "calc(100vw - 12px)", maxWidth: "min(calc(100vw - 12px), 760px)", margin: 0, boxSizing: "border-box" }}>
         <div className="writer-dock-scroll-lane" aria-label="Commandes principales, faire défiler horizontalement">
           <button type="button" aria-label="Ajuster à l’écran" title="Ajuster à l’écran" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><WriterFitIcon /><span>Ajuster</span></button>
