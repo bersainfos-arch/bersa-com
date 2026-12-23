@@ -1511,24 +1511,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             <EditorContent editor={editor} className="writer-editor-content" />
           </WriterPaper>
           <WriterPaperControls editor={editor} />
-          {versions && (
-            <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-3 sm:items-center" onClick={() => setVersions(null)}>
-              <div className="w-full max-w-md rounded-xl bg-card p-4 shadow-xl" onClick={e => e.stopPropagation()}>
-                <div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Historique des versions</h3><Button size="sm" variant="ghost" onClick={() => setVersions(null)}>Fermer</Button></div>
-                {versions.length === 0 ? <p className="text-sm text-muted-foreground">Aucune version enregistrée.</p> : (
-                  <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
-                    {versions.map(v => <li key={v.id}><button type="button" className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted" onClick={() => void restoreVersion(v.id)}>{v.title}</button></li>)}
-                  </ul>
-                )}
-              </div>
-            </div>
-          )}
-        
-        </div>
-
-        <div className="no-print writer-document-count" data-revision={documentRevision} aria-live="polite">
-          Texte intégral : {editor?.getText().length ?? 0}
-        </div>
 
           <div className={`no-print writer-bottom-dock ${embedded ? "embedded" : ""}`} style={!embedded ? { bottom: keyboardOffset > 0 ? `${keyboardOffset}px` : "0px" } : undefined}>
             <div className="writer-bottom-dock-bar" role="group" aria-label="Fenêtres principales de Writer">
@@ -1626,6 +1608,24 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               </div>
             )}
           </div>
+          {versions && (
+            <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-3 sm:items-center" onClick={() => setVersions(null)}>
+              <div className="w-full max-w-md rounded-xl bg-card p-4 shadow-xl" onClick={e => e.stopPropagation()}>
+                <div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Historique des versions</h3><Button size="sm" variant="ghost" onClick={() => setVersions(null)}>Fermer</Button></div>
+                {versions.length === 0 ? <p className="text-sm text-muted-foreground">Aucune version enregistrée.</p> : (
+                  <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
+                    {versions.map(v => <li key={v.id}><button type="button" className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted" onClick={() => void restoreVersion(v.id)}>{v.title}</button></li>)}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        
+        </div>
+
+        <div className="no-print writer-document-count" data-revision={documentRevision} aria-live="polite">
+          Texte intégral : {editor?.getText().length ?? 0}
+        </div>
 
           {!embedded && !assistantOpen && (
             <button type="button" onClick={() => setAssistantOpen(true)} className="no-print fixed right-2 top-1/2 z-[65] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary/90 text-primary-foreground shadow-md opacity-80 hover:opacity-100" style={{ right: "max(6px, env(safe-area-inset-right))" }} aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Star className="h-4 w-4 fill-current" /></button>
