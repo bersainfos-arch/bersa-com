@@ -31,9 +31,14 @@ export function resolveWriterPageInsets(
 ) {
   const read = (value: string, fallback: string) => {
     const parsed = Number.parseFloat(value);
-    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
     const safeFallback = Number.parseFloat(fallback);
-    return Number.isFinite(safeFallback) && safeFallback >= 0 ? safeFallback : 96;
+    const physicalPadding = Number.isFinite(safeFallback) && safeFallback >= 0 ? safeFallback : 96;
+    // La réserve calculée ne peut jamais être inférieure au padding réellement
+    // présent sur la feuille : sinon la pagination autoriserait le texte dans
+    // la zone physique occupée par le pied ou l'en-tête.
+    return Number.isFinite(parsed) && parsed >= 0
+      ? Math.max(parsed, physicalPadding)
+      : physicalPadding;
   };
   return {
     top: read(reservedTop, computedTop),
