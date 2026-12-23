@@ -168,8 +168,6 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
           <div className="writer-image-inline-tools" onPointerDown={event => event.preventDefault()}>
             <button type="button" aria-label="Tourner l’image à gauche" title="Tourner à gauche" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerRotation: (Number(a.writerRotation) || 0) - 90 }).run(); }}>↶</button>
             <button type="button" aria-label="Tourner l’image à droite" title="Tourner à droite" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerRotation: (Number(a.writerRotation) || 0) + 90 }).run(); }}>↷</button>
-            <button type="button" aria-label="Réduire l’image" title="Réduire" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { width: Math.max(80, (Number(a.width) || imageRect.width) - 40) }).run(); }}>−</button>
-            <button type="button" aria-label="Agrandir l’image" title="Agrandir" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { width: Math.min(1600, (Number(a.width) || imageRect.width) + 40) }).run(); }}>+</button>
             <button type="button" aria-label="Annuler le rognage" title="Annuler le rognage" onClick={() => { const a = (editor?.state.selection as any)?.node?.attrs; if (a) editor?.chain().focus().updateAttributes("image", { writerCrop: "0,0,0,0" }).run(); }}>Annuler rognage</button>
           </div>
         </div>
