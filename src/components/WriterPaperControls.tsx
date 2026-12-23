@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Editor } from "@tiptap/react";
 
 type Rect = { top: number; left: number; width: number; height: number };
@@ -25,7 +25,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     if (!editor || editor.isDestroyed) return;
     const selection = editor.state.selection;
     let image: HTMLElement | null = null;
-    if (selection instanceof editor.state.selection.constructor && (selection as any).node?.type?.name === "image") {
+    if ((selection as any).node?.type?.name === "image") {
       image = editor.view.nodeDOM(selection.from) as HTMLElement | null;
       if (image && image.tagName !== "IMG") image = image.querySelector("img");
     }
@@ -78,7 +78,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     };
   }, [editor, refresh, imageRect]);
 
-  const startCrop = (corner: Drag["corner"], event: React.PointerEvent<HTMLButtonElement>) => {
+  const startCrop = (corner: Drag["corner"], event: ReactPointerEvent<HTMLButtonElement>) => {
     if (!editor || !imageRect) return;
     event.preventDefault();
     event.stopPropagation();
