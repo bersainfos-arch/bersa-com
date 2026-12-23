@@ -368,7 +368,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
 
   const firstHeader = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">${watermark}${headerContent(opts.firstHeaderText, opts.headerAlign || "center")}</w:hdr>`;
   const footerContent = (value: string | undefined, align: string) => {
-    if (opts.pageNumbers && opts.pageNumberAlign === "right" && align === "left" && value) {
+    if (opts.pageNumbers && !pageNumberInHeader && opts.pageNumberAlign === "right" && align === "left" && value) {
       // Un seul paragraphe Word : texte d'auteur à gauche, tabulation droite,
       // puis champ PAGE. La position est calculée sur la largeur imprimable.
       return `<w:p><w:pPr><w:jc w:val="left"/><w:tabs><w:tab w:val="right" w:pos="${Math.max(1, pw - 2 * m)}"/></w:tabs></w:pPr>${runsWithLineBreaks(value, 18)}<w:r><w:tab/></w:r>${pageField}</w:p>`;
