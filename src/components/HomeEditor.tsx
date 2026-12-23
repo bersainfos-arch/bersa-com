@@ -610,7 +610,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     let start = 0, base = 1;
     const read = () => Number(desk.style.getPropertyValue("--writer-zoom")) || 1;
       const apply = (z: number, x: number, y: number) => {
-      const old = read(), next = Math.min(4, Math.max(0.2, z));
+      const old = read();
+      // Le geste tactile suit exactement la même plage 20–400 % que le zoom
+      // du ruban. La référence d'ajustement écran reste constante pendant le geste.
+      const reference = Number.isFinite(baseScaleRef.current) && baseScaleRef.current > 0
+        ? baseScaleRef.current
+        : 0.435;
+      const next = Math.min(reference * 4, Math.max(reference * 0.2, z));
       const horizontal = (desk.scrollLeft + x) * next / old - x;
       const vertical = (desk.scrollTop + y) * next / old - y;
       desk.style.setProperty("--writer-zoom", String(next));
