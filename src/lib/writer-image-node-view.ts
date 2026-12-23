@@ -131,6 +131,10 @@ export function createWriterImageNodeView(
   const clear = document.createElement("button");
   clear.type = "button"; clear.textContent = "Annuler rognage"; clear.title = "Annuler le rognage";
   clear.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); reset(); });
+  for (const button of [left, right, clear]) {
+    button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
+    button.addEventListener("mousedown", event => { event.preventDefault(); event.stopPropagation(); });
+  }
   toolBar.append(left, right, clear);
   controls.append(region, toolBar);
   dom.append(image, controls);
