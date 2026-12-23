@@ -2969,3 +2969,81 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: transparent !important;
   pointer-events: auto !important;
 }
+
+
+/* BERSA Writer — commandes contextuelles directement sur le papier. */
+.writer-paper-image-handles {
+  position: fixed;
+  z-index: 90;
+  box-sizing: border-box;
+  border: 1px solid hsl(var(--primary));
+  pointer-events: none;
+}
+.writer-image-crop-handle {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  border: 2px solid hsl(var(--primary));
+  border-radius: 6px;
+  background: hsl(var(--background));
+  box-shadow: 0 1px 5px rgba(0,0,0,.28);
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 2;
+}
+.writer-image-crop-nw { top: -11px; left: -11px; cursor: nwse-resize; }
+.writer-image-crop-ne { top: -11px; right: -11px; cursor: nesw-resize; }
+.writer-image-crop-se { right: -11px; bottom: -11px; cursor: nwse-resize; }
+.writer-image-crop-sw { left: -11px; bottom: -11px; cursor: nesw-resize; }
+.writer-image-crop-reset {
+  position: absolute;
+  right: 0;
+  top: -36px;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0,0,0,.16);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.writer-paper-table-controls {
+  position: fixed;
+  z-index: 91;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100vw - 12px);
+  padding: 4px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  background: hsl(var(--background));
+  box-shadow: 0 3px 12px rgba(0,0,0,.18);
+}
+.writer-paper-table-controls button {
+  min-width: 34px;
+  min-height: 30px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted));
+  font-size: 11px;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+.writer-paper-table-controls button:active { background: hsl(var(--primary) / .16); }
+@media (max-width: 420px) {
+  .writer-image-crop-handle { width: 26px; height: 26px; min-width: 26px; min-height: 26px; }
+  .writer-paper-table-controls { gap: 2px; padding: 3px; }
+  .writer-paper-table-controls button { min-height: 32px; min-width: 31px; padding-inline: 5px; font-size: 10px; }
+}
+@media print {
+  .writer-paper-image-handles, .writer-paper-table-controls { display: none !important; }
+}
