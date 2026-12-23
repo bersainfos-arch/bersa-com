@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
 });
 
 describe("moteur canonique expérimental de pagination Writer", () => {
+  it("adapte la borne de découpage aux longs paragraphes, sans plafond fixe de pages", () => {
+    expect(writerTextPaginationIterationLimit(10_000)).toBe(10_002);
+    expect(writerTextPaginationIterationLimit(1_000)).toBeGreaterThan(60);
+    expect(writerTextPaginationIterationLimit(Number.NaN)).toBe(2);
+  });
+
   it("ne crée aucune page pour un document vide", () => {
     const plan = buildPaginationPlan([], { pageHeight: 100 });
     expect(plan.pages).toEqual([]);
