@@ -1,12 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect, useRef } from "react";
-import { HomeEditor } from "@/components/HomeEditor";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { RedactionHub, ACADEMIC_TYPES } from "@/components/redaction-center/RedactionHub";
-import { VisualGraphicEditor } from "@/components/redaction-center/VisualGraphicEditor";
-import { AcademicProgressiveWriter } from "@/components/redaction-center/AcademicProgressiveWriter";
 import type { ModelItem, GenerationFormData } from "@/lib/redaction-center/redaction-types";
 import { supabase } from "@/integrations/supabase/client";
 import { readActiveGeneration, rememberGeneration } from "@/lib/redaction-center/generation-session";
+
+const HomeEditor = lazy(() => import("@/components/HomeEditor").then((module) => ({ default: module.HomeEditor })));
+const VisualGraphicEditor = lazy(() => import("@/components/redaction-center/VisualGraphicEditor").then((module) => ({ default: module.VisualGraphicEditor })));
+const AcademicProgressiveWriter = lazy(() => import("@/components/redaction-center/AcademicProgressiveWriter").then((module) => ({ default: module.AcademicProgressiveWriter })));
+
+function WriterLoading() {
+  return (
+    <div className="flex min-h-[45vh] items-center justify-center px-4" role="status" aria-live="polite">
+      <span className="text-sm text-muted-foreground">Préparation de votre espace…</span>
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/redaction")({
   head: () => ({
@@ -38,14 +47,10 @@ function RedactionPage() {
     } catch {}
     let active = true;
     void supabase.auth.getSession().then(({ data: auth }) => {
-      // Ne jamais restaurer une ancienne session par-dessus une nouvelle demande
-      // que l'utilisateur vient de lancer sur cet écran.
       if (!active || userInitiatedNavigation.current || !auth.session) return;
       const pending = readActiveGeneration(auth.session.user.id);
       if (pending) { setActiveGenerationData(pending); setView("generating"); }
-    }).catch(() => {
-      // L'écran d'accueil reste accessible si la lecture de session échoue.
-    });
+    }).catch(() => {});
     return () => { active = false; };
   }, []);
 
@@ -55,9 +60,7 @@ function RedactionPage() {
     const targetType = params.get("type");
     if (targetType) {
       const match = ACADEMIC_TYPES.find((t) => t.id === targetType);
-      if (match) {
-        console.log("Document sélectionné par lien externe :", match.title);
-      }
+      if (match) console.log("Document sélectionné par lien externe :", match.title);
     }
   }, []);
 
@@ -94,30 +97,15 @@ function RedactionPage() {
   };
 
   if (view === "graphic" && selectedGraphicModel) {
-    return (
-      <VisualGraphicEditor
-        model={selectedGraphicModel}
-        onBack={() => setView("hub")}
-      />
-    );
+    return <Suspense fallback={<WriterLoading />}><VisualGraphicEditor model={selectedGraphicModel} onBack={() => setView("hub")} /></Suspense>;
   }
 
   if (view === "generating" && activeGenerationData) {
-    return (
-      <AcademicProgressiveWriter
-        data={activeGenerationData}
-        onTransferToEditor={handleTransferToEditor}
-        onBackToHub={() => setView("hub")}
-      />
-    );
+    return <Suspense fallback={<WriterLoading />}><AcademicProgressiveWriter data={activeGenerationData} onTransferToEditor={handleTransferToEditor} onBackToHub={() => setView("hub")} /></Suspense>;
   }
 
   if (view === "editor") {
-    return (
-      <div className="relative">
-        <HomeEditor />
-      </div>
-    );
+    return <Suspense fallback={<WriterLoading />}><div className="relative"><HomeEditor /></div></Suspense>;
   }
 
   return (
@@ -127,4 +115,4 @@ function RedactionPage() {
       onOpenGraphicEditor={handleOpenGraphicEditor}
     />
   );
-            }
+}
