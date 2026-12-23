@@ -3383,3 +3383,31 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .writer-image-node-n, .writer-image-node-s { width: 24px; height: 4px; min-width: 24px; min-height: 4px; }
   .writer-image-node-e, .writer-image-node-w { width: 4px; height: 24px; min-width: 4px; min-height: 24px; }
 }
+
+/* BERSA Writer — commandes d’image compactes et redimensionnement sur la feuille */
+.writer-image-node { max-width: 100%; }
+.writer-image-node-image { max-width: 100%; }
+.writer-image-node-toolbar { gap: 4px; }
+.writer-image-node-toolbar button {
+  min-width: 32px; min-height: 32px; padding: 4px 8px;
+  border: 1px solid #cbd5e1; border-radius: 7px;
+  background: #fff; color: #172554; font-size: 13px; font-weight: 650;
+  box-shadow: 0 2px 6px rgba(15,23,42,.16); touch-action: manipulation;
+}
+.writer-image-node-toolbar button:first-child { min-width: 36px; font-size: 23px; line-height: 1; }
+.writer-image-node-resize {
+  position: absolute; right: -7px; bottom: -7px; z-index: 4;
+  width: 22px; height: 22px; min-width: 22px; min-height: 22px;
+  border: 2px solid #fff; border-radius: 5px;
+  background: #2563eb; box-shadow: 0 1px 5px rgba(15,23,42,.35);
+  pointer-events: auto; touch-action: none; cursor: nwse-resize;
+}
+.writer-image-node-resize::after {
+  content: ""; position: absolute; inset: 4px;
+  border-right: 2px solid #fff; border-bottom: 2px solid #fff;
+}
+@media (max-width: 420px) {
+  .writer-image-node-toolbar { top: -38px; gap: 3px; }
+  .writer-image-node-toolbar button { min-height: 34px; min-width: 34px; padding: 3px 7px; }
+}
+@media print { .writer-image-node-controls { display: none !important; } }
