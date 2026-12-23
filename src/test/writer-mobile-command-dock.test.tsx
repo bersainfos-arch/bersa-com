@@ -43,7 +43,8 @@ function makeEditor() {
       selection: { empty: true, from: 1, to: 1 },
       doc: { textBetween: vi.fn(() => "Bonjour monde") },
     },
-    view: { dom: { dataset: { pages: "2" } } },
+    view: { dom: { dataset: { pages: "2" }, blur: vi.fn() } },
+    isFocused: false,
     commands: { focus: vi.fn() },
   } as unknown as Editor;
 }
@@ -159,6 +160,16 @@ describe("barre mobile BERSA Writer", () => {
       transform: "none",
       width: "calc(100vw - 12px)",
     });
+  });
+
+  it("bascule le clavier : premier toucher donne le focus, second le retire", () => {
+    const { editor } = renderDock();
+    const button = screen.getByRole("button", { name: "Clavier" });
+    fireEvent.click(button);
+    expect(editor.commands.focus).toHaveBeenCalledTimes(1);
+    (editor as any).isFocused = true;
+    fireEvent.click(button);
+    expect(editor.view.dom.blur).toHaveBeenCalledTimes(1);
   });
 
   it("ouvre le panneau Texte avec le ruban Accueil existant", () => {
