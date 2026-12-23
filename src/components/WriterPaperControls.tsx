@@ -33,9 +33,10 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     let tableElement = (tableAnchor?.nodeType === 1 ? tableAnchor as Element : tableAnchor?.parentElement)?.closest("table") as HTMLTableElement | null;
     if (!tableElement) tableElement = editor.view.dom.querySelector("td.selectedCell, th.selectedCell")?.closest("table") as HTMLTableElement | null;
     if (!tableElement && editor.isActive("table")) tableElement = editor.view.dom.querySelector("table");
-    const table = tableElement?.closest(".tableWrapper") || tableElement;
+    // Mesurer la vraie table, jamais son wrapper extensible : sur mobile le wrapper
+    // peut occuper toute la largeur de la page et éloigner les commandes des cellules.
     setImageRect(image ? (() => { const r = image!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
-    setTableRect(table ? (() => { const r = table.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
+    setTableRect(tableElement ? (() => { const r = tableElement!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
   }, [editor]);
 
   useEffect(() => {
@@ -137,11 +138,11 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       )}
       {tableRect && editor?.isActive("table") && (
         <>
-          <div className="writer-paper-table-controls writer-table-row-controls" style={{ top: Math.max(4, Math.min(tableRect.top + tableRect.height / 2 - 34, window.innerHeight - 76)), left: Math.max(4, tableRect.left - 34) }}>
+          <div className="writer-paper-table-controls writer-table-row-controls" style={{ top: Math.max(4, Math.min(tableRect.top + tableRect.height / 2 - 32, window.innerHeight - 68)), left: Math.max(4, Math.min(tableRect.left - 36, window.innerWidth - 68)) }}>
             <button type="button" aria-label="Ajouter une ligne" title="Ajouter une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addRowAfter().run()}>+</button>
             <button type="button" aria-label="Retirer une ligne" title="Retirer une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteRow().run()}>−</button>
           </div>
-          <div className="writer-paper-table-controls writer-table-column-controls" style={{ top: Math.max(4, tableRect.top - 34), left: Math.max(4, Math.min(tableRect.left + tableRect.width / 2 - 34, window.innerWidth - 76)) }}>
+          <div className="writer-paper-table-controls writer-table-column-controls" style={{ top: Math.max(4, Math.min(tableRect.top - 36, window.innerHeight - 68)), left: Math.max(4, Math.min(tableRect.left + tableRect.width - 68, window.innerWidth - 68)) }}>
             <button type="button" aria-label="Ajouter une colonne" title="Ajouter une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addColumnAfter().run()}>+</button>
             <button type="button" aria-label="Retirer une colonne" title="Retirer une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteColumn().run()}>−</button>
           </div>
