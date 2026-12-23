@@ -299,6 +299,13 @@ describe("réserves physiques des en-têtes et pieds Writer", () => {
     });
   });
 
+  it("ne réduit jamais la réserve du pied sous le padding réel de la feuille", () => {
+    expect(resolveWriterPageInsets("77px", "77px", "94px", "94px")).toEqual({
+      top: 94,
+      bottom: 94,
+    });
+  });
+
   it("neutralise les valeurs invalides sans supprimer les marges physiques", () => {
     expect(resolveWriterPageInsets("-4px", "NaN", "88px", "102px")).toEqual({
       top: 88,
