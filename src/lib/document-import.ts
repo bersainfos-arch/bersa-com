@@ -96,7 +96,9 @@ export function restoreMammothFootnotes(html: string): string {
     const referenceSup = reference?.closest("sup");
     if (!reference || !referenceSup) continue;
 
-    const note = (item.textContent || "").replace(/^\\s*\\[?\\d+\\]?\\s*[.)]?\\s*/, "").trim();
+    const noteContent = item.cloneNode(true) as HTMLElement;
+    noteContent.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#_ftnref"]').forEach(link => link.remove());
+    const note = (noteContent.textContent || "").replace(/^\\s*\\[?\\d+\\]?\\s*[.)]?\\s*/, "").trim();
     const sup = doc.createElement("sup");
     sup.className = "footnote-ref";
     sup.id = `fnref-${number}`;
