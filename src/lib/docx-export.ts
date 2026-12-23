@@ -3,7 +3,7 @@ import { distanceToTwips, writerPageReserves, writerInkForColor } from "./writer
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
 export type JNode = { type: string; attrs?: any; content?: JNode[]; text?: string; marks?: { type: string; attrs?: any }[] };
-export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; columns?: number | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined };
+export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; columns?: number | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined };
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
 type LinkRef = { id: string; href: string };
 const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : "";
@@ -316,11 +316,15 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const m = Math.round(marginPx * 15);
   const printableWidthPt = Math.max(1, (pw - 2 * m) / 20);
   const maxMarginChars = Math.max(8, Math.floor(printableWidthPt / 4.5));
-  const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => estimateMarginTextLines(value, maxMarginChars)));
+  const headerTextLines = Math.max(0, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => estimateMarginTextLines(value, maxMarginChars)));
   const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => estimateMarginTextLines(value, maxMarginChars)));
-  const footerSharesLineWithPageNumber = opts.pageNumbers === true
-    && opts.pageNumberAlign === "right" && opts.footerAlign === "left";
-  const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines && !footerSharesLineWithPageNumber ? 1 : 0));
+  const pageNumberInHeader = opts.pageNumberPosition === "header";
+  const headerSharesLineWithPageNumber = opts.pageNumbers === true && pageNumberInHeader
+    && opts.pageNumberAlign === "right" && opts.headerAlign === "left" && headerTextLines > 0;
+  const footerSharesLineWithPageNumber = opts.pageNumbers === true && !pageNumberInHeader
+    && opts.pageNumberAlign === "right" && opts.footerAlign === "left" && footerTextLines > 0;
+  const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && pageNumberInHeader && headerTextLines > 0 && !headerSharesLineWithPageNumber ? 1 : 0));
+  const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && !pageNumberInHeader && footerTextLines > 0 && !footerSharesLineWithPageNumber ? 1 : 0));
   const reserves = writerPageReserves(marginPx, opts.headerDistance, opts.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
   const topMargin = Math.round(reserves.top * 15);
   const bottomMargin = Math.round(reserves.bottom * 15);
@@ -339,7 +343,11 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   collectLinks(doc);
   const body = blocks(doc.content, { imgs, links, widthTwips: pw - 2 * m }) || "<w:p/>";
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
-  const hasHeader = !!opts.headerText || !!opts.firstHeaderText || !!opts.watermark?.trim(); const hasFooter = !!opts.footerText || !!opts.firstFooterText || !!opts.pageNumbers; const hasFirstHeader = !!opts.differentFirstPage && hasHeader; const hasFirstFooter = !!opts.differentFirstPage && hasFooter;
+  const pageNumberInHeader = opts.pageNumberPosition === "header";
+  const hasHeader = !!opts.headerText || !!opts.firstHeaderText || !!opts.watermark?.trim() || (!!opts.pageNumbers && pageNumberInHeader);
+  const hasFooter = !!opts.footerText || !!opts.firstFooterText || (!!opts.pageNumbers && !pageNumberInHeader);
+  const hasFirstHeader = !!opts.differentFirstPage && hasHeader;
+  const hasFirstFooter = !!opts.differentFirstPage && hasFooter;
   const columns = Math.max(1, Math.min(3, Math.floor(opts.columns ?? 1)));
   const lineNumbers = opts.lineNumbers ? '<w:lnNumType w:countBy="1" w:restart="continuous" w:distance="360"/>' : "";
   const pageBorderColor = writerInkForColor(opts.pageColor || "#ffffff") === "#f8fafc" ? "F8FAFC" : "1E3A8A";
@@ -350,16 +358,22 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const pageField = `<w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:instrText xml:space="preserve"> PAGE${opts.pageNumberFormat === "roman" ? " \\* roman" : ""} </w:instrText></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
   const footnotes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${NS}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>${notes.map(n => `<w:footnote w:id="${Number(n.attrs?.number) || 1}"><w:p><w:r><w:footnoteRef/></w:r>${runsWithLineBreaks(" " + String(n.attrs?.note || ""))}</w:p></w:footnote>`).join("")}</w:footnotes>`;
   const watermark = opts.watermark?.trim() ? `<w:p><w:r><w:pict><v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@5,21600e"><v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/><v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/><v:f eqn="mid @5 @6"/><v:f eqn="mid @8 @5"/><v:f eqn="mid @7 @8"/><v:f eqn="mid @6 @7"/><v:f eqn="sum @6 0 @5"/></v:formulas><v:path textpathok="t" o:connecttype="none"/><o:lock v:ext="edit" text="t" shapetype="t"/></v:shapetype><v:shape id="PowerPlusWaterMarkObject" o:spid="_x0000_s2049" type="#_x0000_t136" style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:117pt;rotation:315;z-index:-251654144;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin" fillcolor="#D8D8D8" stroked="f"><v:fill opacity=".35"/><v:textpath style="font-family:'Calibri';font-size:1pt" string="${esc(opts.watermark)}"/><o:lock v:ext="edit" rotation="t"/></v:shape></w:pict></w:r></w:p>` : "";
-  const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">${watermark}${opts.headerText ? marginParagraph(opts.headerText, opts.headerAlign || "center") : ""}</w:hdr>`;
+  const headerContent = (value: string | undefined, align: string) => {
+    if (opts.pageNumbers && pageNumberInHeader && opts.pageNumberAlign === "right" && align === "left" && value) {
+      return `<w:p><w:pPr><w:jc w:val="left"/><w:tabs><w:tab w:val="right" w:pos="${Math.max(1, pw - 2 * m)}"/></w:tabs></w:pPr>${runsWithLineBreaks(value, 18)}<w:r><w:tab/></w:r>${pageField}</w:p>`;
+    }
+    return `${value ? marginParagraph(value, align) : ""}${opts.pageNumbers && pageNumberInHeader ? `<w:p><w:pPr><w:jc w:val="${opts.pageNumberAlign === "left" ? "left" : opts.pageNumberAlign === "right" ? "right" : "center"}"/></w:pPr>${pageField}</w:p>` : (value ? "" : "<w:p/>")}`;
+  };
+  const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">${watermark}${headerContent(opts.headerText, opts.headerAlign || "center")}</w:hdr>`;
 
-  const firstHeader = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">${watermark}${opts.firstHeaderText ? marginParagraph(opts.firstHeaderText, opts.headerAlign || "center") : ""}</w:hdr>`;
+  const firstHeader = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">${watermark}${headerContent(opts.firstHeaderText, opts.headerAlign || "center")}</w:hdr>`;
   const footerContent = (value: string | undefined, align: string) => {
     if (opts.pageNumbers && opts.pageNumberAlign === "right" && align === "left" && value) {
       // Un seul paragraphe Word : texte d'auteur à gauche, tabulation droite,
       // puis champ PAGE. La position est calculée sur la largeur imprimable.
       return `<w:p><w:pPr><w:jc w:val="left"/><w:tabs><w:tab w:val="right" w:pos="${Math.max(1, pw - 2 * m)}"/></w:tabs></w:pPr>${runsWithLineBreaks(value, 18)}<w:r><w:tab/></w:r>${pageField}</w:p>`;
     }
-    return `${value ? marginParagraph(value, align) : ""}${opts.pageNumbers ? `<w:p><w:pPr><w:jc w:val="${opts.pageNumberAlign === "left" ? "left" : opts.pageNumberAlign === "right" ? "right" : "center"}"/></w:pPr>${pageField}</w:p>` : (value ? "" : "<w:p/>")}`;
+    return `${value ? marginParagraph(value, align) : ""}${opts.pageNumbers && !pageNumberInHeader ? `<w:p><w:pPr><w:jc w:val="${opts.pageNumberAlign === "left" ? "left" : opts.pageNumberAlign === "right" ? "right" : "center"}"/></w:pPr>${pageField}</w:p>` : (value ? "" : "<w:p/>")}`;
   };
   const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${footerContent(opts.footerText, opts.footerAlign || "center")}</w:ftr>`;
   const firstFooter = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${footerContent(opts.firstFooterText, opts.footerAlign || "center")}</w:ftr>`;
