@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
   Maximize, Type, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
-  ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, AlignLeft, AlignCenter,
+  ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, Plus, AlignLeft, AlignCenter,
   AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease,
   Search, Replace, Monitor, Smartphone, SlidersHorizontal,
   Columns2, File, Paintbrush, History, ImagePlus, TextCursorInput,
@@ -297,7 +297,7 @@ export function WriterMobileCommandDock({
           <button type="button" className={panel === "scan" ? "active" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText /><span>Scanner</span></button>
           <button type="button" className={panel === "improve" ? "active" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles /><span>Améliorer</span></button>
         </div>
-        <button type="button" className={panel === "insert" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><ImagePlus /><span>Insérer</span></button>
+        <button type="button" className={panel === "insert" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus /><span>Insérer</span></button>
         <button type="button" className={panel === "menu" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
         <button type="button" className={panel === "keyboard" ? "active writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "keyboard"} onClick={() => toggle("keyboard")}><WriterKeyboardToolbarIcon /><span>Clavier</span></button>
       </div>
