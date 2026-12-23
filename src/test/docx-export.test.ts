@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes, isOpenXmlWordFileName } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
