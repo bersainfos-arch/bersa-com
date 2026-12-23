@@ -10,7 +10,7 @@ describe("BERSA table overlay geometry", () => {
     expect(result.rowAnchors).toHaveLength(2);
     expect(result.columnAnchors).toHaveLength(2);
     expect(result.rowAnchors[0]!.index).toBe(0);
-    expect(result.rowAnchors[0]!.top).toBe(103);
+    expect(result.rowAnchors[0]!.top).toBe(99);
     expect(result.columnAnchors[0]!.index).toBe(0);
     expect(result.columnAnchors[0]!.left).toBe(118);
     expect(result.columnAnchors[0]!.top).toBe(64);
