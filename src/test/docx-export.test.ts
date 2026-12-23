@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
+import { File as NodeFile } from "node:buffer";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
 import { importDocumentFile, restoreMammothFootnotes } from "@/lib/document-import";
@@ -134,7 +135,7 @@ describe("export Word réel", () => {
       landscape: true,
       marginCm: 3.17,
     });
-    const buffer = new ArrayBuffer(bytes.length);\n    new Uint8Array(buffer).set(bytes);\n    const file = new File([buffer], "mise-en-page.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    const buffer = new ArrayBuffer(bytes.length);\n    new Uint8Array(buffer).set(bytes);\n    const file = new NodeFile([buffer], "mise-en-page.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     const imported = await importDocumentFile(file);
     expect(imported.layout?.headerText).toContain("En-tête importé");
     expect(imported.layout?.footerText).toContain("Pied importé");
