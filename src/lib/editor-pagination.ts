@@ -136,6 +136,12 @@ export const AutoPages = Extension.create({
             const pageHeight = parseFloat(rootStyle.getPropertyValue("--writer-page-height"))
               || pageGeometry(width, landscape, format).height;
             const baseUsable = Math.max(120, pageHeight - paddingTotal());
+            let noteReserves: number[] = [];
+            try {
+              const parsed: unknown = JSON.parse(dom.dataset["noteReserves"] || "[]");
+              if (Array.isArray(parsed)) noteReserves = parsed.map(value => Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0);
+            } catch { noteReserves = []; }
+            const noteReserveForPage = (pageNumber: number) => noteReserves[Math.max(0, pageNumber - 1)] || 0;
 
             const decos: Decoration[] = [];
             let used = 0;
@@ -154,10 +160,9 @@ export const AutoPages = Extension.create({
                 used = 0;
               }
               pageIndex++;
-              const pageElement = view.nodeDOM(pagePos);
-              const noteReserve = pageElement instanceof HTMLElement ? Number(pageElement.dataset["noteReserve"]) || 0 : 0;
-              const usable = Math.max(120, baseUsable - noteReserve);
               page.forEach((node, offset, index) => {
+              let noteReserve = noteReserveForPage(number);
+              let usable = Math.max(120, baseUsable - noteReserve);
               const pos = pagePos + 1 + offset;
               const element = view.nodeDOM(pos);
               if (!(element instanceof HTMLElement)) return;
@@ -281,19 +286,25 @@ export const AutoPages = Extension.create({
                     const lineTop = (view.coordsAtPos(hit.pos, 1).top - rect.top) / scale;
                     const placed = Math.max(0, lineTop - consumed);
                     if (placed > 0 || consumed > 0) {
+                      const previousReserve = noteReserve;
                       number++;
-                      decos.push(gapWidget(hit.pos, Math.max(0, usable - used - placed), number, true, noteReserve));
+                      decos.push(gapWidget(hit.pos, Math.max(0, usable - used - placed), number, true, previousReserve));
                       consumed += placed;
                       used = 0;
+                      noteReserve = noteReserveForPage(number);
+                      usable = Math.max(120, baseUsable - noteReserve);
                       if (placed === 0) consumed += lineHeight;
                       continue;
                     }
                   }
                 }
                 if (used > 0 && consumed === 0) {
+                  const previousReserve = noteReserve;
                   number++;
-                  decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve));
+                  decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, previousReserve));
                   used = 0;
+                  noteReserve = noteReserveForPage(number);
+                  usable = Math.max(120, baseUsable - noteReserve);
                   continue;
                 }
                 break;
