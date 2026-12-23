@@ -5,7 +5,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Indent, Outdent,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
-  Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, ArrowDownUp, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square, RotateCw, RotateCcw, Expand
+  Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, ArrowDownUp, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square, Expand
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
