@@ -82,6 +82,35 @@ import { countWriterWords } from "@/lib/writer-statistics";
 import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
 
 const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
+const WriterImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      writerRotation: {
+        default: 0,
+        parseHTML: element => Number(element.getAttribute("data-writer-rotation")) || 0,
+        renderHTML: attributes => ({ "data-writer-rotation": String(attributes.writerRotation ?? 0), style: `transform:rotate(${Number(attributes.writerRotation) || 0}deg);` }),
+      },
+      writerShape: {
+        default: "original",
+        parseHTML: element => element.getAttribute("data-writer-shape") || "original",
+        renderHTML: attributes => {
+          const shape = String(attributes.writerShape || "original");
+          const radius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : shape === "rounded" ? "14px" : "0";
+          return { "data-writer-shape": shape, style: `border-radius:${radius};object-fit:cover;` };
+        },
+      },
+      writerFilter: {
+        default: "none",
+        parseHTML: element => element.getAttribute("data-writer-filter") || "none",
+        renderHTML: attributes => {
+          const filters: Record<string,string> = { grayscale: "grayscale(1)", sepia: "sepia(1)", vivid: "saturate(1.7) contrast(1.08)", warm: "sepia(.25) saturate(1.2)", cool: "hue-rotate(18deg) saturate(.9)" };
+          return { "data-writer-filter": String(attributes.writerFilter || "none"), style: `filter:${filters[String(attributes.writerFilter)] || "none"};` };
+        },
+      },
+    };
+  },
+});
 const paragraphs = (text: string) => stripMarkdown(text).split(/\n/).map(line => ({ type: "paragraph", ...(line ? { content: [{ type: "text", text: line }] } : {}) }));
 
 function withWriterSourcePath(html: string, sourcePath: string) {
@@ -322,7 +351,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), Image.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, TableCell, TableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
+    extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, TableCell, TableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
     content: emptyWriterDocument,
     onUpdate: ({ editor: e }) => {
       renumberFootnotes(e);
