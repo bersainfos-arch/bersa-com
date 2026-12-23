@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { restoreMammothFootnotes } from "@/lib/document-import";
+import { importDocumentFile, restoreMammothFootnotes } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -120,6 +120,31 @@ describe("export Word réel", () => {
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
     expect(value).toContain("Référence administrative");
     expect(value).toContain('id="footnote-1"');
+  });
+
+  it("importe les en-têtes, pieds de page et réglages de page Word dans Writer", async () => {
+    const bytes = buildDocxBytes(doc, {
+      headerText: "En-tête importé",
+      footerText: "Pied importé",
+      headerAlign: "center",
+      footerAlign: "right",
+      pageNumbers: true,
+      pageNumberPosition: "header",
+      format: "A4",
+      landscape: true,
+      margin: "Larges",
+    });
+    const file = new File([bytes], "mise-en-page.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    const imported = await importDocumentFile(file);
+    expect(imported.layout?.headerText).toContain("En-tête importé");
+    expect(imported.layout?.footerText).toContain("Pied importé");
+    expect(imported.layout?.headerAlign).toBe("center");
+    expect(imported.layout?.footerAlign).toBe("right");
+    expect(imported.layout?.pageNumbers).toBe(true);
+    expect(imported.layout?.pageNumberPosition).toBe("header");
+    expect(imported.layout?.orientation).toBe("Paysage");
+    expect(imported.layout?.format).toBe("A4");
+    expect(imported.layout?.margin).toBe("Larges");
   });
 
   it("réimporte les notes Word comme de vrais appels de notes Writer", async () => {
