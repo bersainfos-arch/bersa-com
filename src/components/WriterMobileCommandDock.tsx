@@ -327,7 +327,17 @@ export function WriterMobileCommandDock({
               setPanel("keyboard");
             }, 550);
           }}
+          onTouchStart={() => {
+            clearKeyboardLongPress();
+            keyboardLongPressTriggered.current = false;
+            keyboardLongPressTimer.current = setTimeout(() => {
+              keyboardLongPressTriggered.current = true;
+              setPanel("keyboard");
+            }, 550);
+          }}
           onPointerUp={clearKeyboardLongPress}
+          onTouchEnd={clearKeyboardLongPress}
+          onTouchCancel={clearKeyboardLongPress}
           onPointerLeave={clearKeyboardLongPress}
           onPointerCancel={clearKeyboardLongPress}
           onContextMenu={event => {
