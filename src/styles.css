@@ -4064,3 +4064,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
   color: #64748b !important;
   opacity: .72 !important;
 }
+
+/* Icônes principales dessinées dans la famille linéaire de WPS Writer mobile. */
+.home-editor .writer-bottom-dock-bar > button .writer-dock-wps-icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  stroke-width: 1.7;
+}
+.home-editor .writer-bottom-dock-bar > button .writer-dock-paragraph-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
