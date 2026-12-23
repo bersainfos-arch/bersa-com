@@ -117,7 +117,7 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
       else if (m.type === "highlight") pr += `<w:shd w:val="clear" w:color="auto" w:fill="${hex(m.attrs?.color) || "FFFF00"}"/>`;
       else if (m.type === "link") link = m.attrs?.href ?? "";
     }
-    const color = hex(textMark.color || inherited.color);
+    const color = hex(textMark.color || inherited["color"]);
     const family = String(textMark.fontFamily || inherited["font-family"] || "").split(",")[0]?.replace(/['"]/g, "").trim();
     const size = ptSize(String(textMark.fontSize || inherited["font-size"] || ""));
     const bold = String(inherited["font-weight"] || "").toLowerCase();
