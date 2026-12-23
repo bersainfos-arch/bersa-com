@@ -71,6 +71,11 @@ export function calculateWriterBlockHeight(boxHeight: number, contentHeight: num
   return Math.max(safe(lineHeight), safe(contentHeight));
 }
 
+/** Borne de sécurité fondée sur la taille réelle du bloc, jamais sur un nombre fixe de pages. */
+export function writerTextPaginationIterationLimit(contentSize: number): number {
+  return Math.max(1, Math.floor(Number.isFinite(contentSize) ? contentSize : 0) + 2);
+}
+
 /** Reconnaît un appui dans le blanc final du corps, sous le dernier bloc rédigé. */
 export function isWriterTrailingBlankAreaClick(
   clickY: number,
@@ -598,8 +603,12 @@ export const AutoPages = Extension.create({
               const scale = rect.width / (element.offsetWidth || 1) || 1;
               let consumed = 0;
               let guard = 0;
-              // Le texte remplit chaque page jusqu'en bas : un paragraphe trop long continue sur la page suivante
-              while (used + height - consumed > usable && guard++ < 60) {
+              let lastSplitPosition = pos;
+              const maxIterations = writerTextPaginationIterationLimit(node.content.size);
+              // Le texte remplit chaque page jusqu'en bas. La borne suit la taille
+              // réelle du bloc : un long paragraphe ne s'arrête plus après un quota
+              // arbitraire de pages. Chaque coupure doit avancer dans le document.
+              while (used + height - consumed > usable && guard++ < maxIterations) {
                 const avail = usable - used;
                 if (node.isTextblock && node.content.size > 0 && (avail >= lineHeight || consumed > 0)) {
                   const boundaryY = rect.top + (consumed + avail) * scale - 1;
@@ -609,7 +618,8 @@ export const AutoPages = Extension.create({
                     probeY => view.posAtCoords({ left: rect.left + 2 * scale, top: probeY })?.pos ?? null,
                     candidate => candidate > pos + 1 && candidate < pos + node.nodeSize - 1,
                   );
-                  if (splitPosition !== null) {
+                  if (splitPosition !== null && splitPosition > lastSplitPosition) {
+                    lastSplitPosition = splitPosition;
                     const lineTop = (view.coordsAtPos(splitPosition, 1).top - rect.top) / scale;
                     const placed = Math.max(0, lineTop - consumed);
                     if (placed > 0 || consumed > 0) {
