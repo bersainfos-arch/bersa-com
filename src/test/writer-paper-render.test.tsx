@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
 import { WriterPaper } from "@/components/WriterPaper";
 
@@ -18,6 +18,29 @@ const settings = {
 } satisfies PageSettings;
 
 describe("rendu des couches de marge BERSA Writer", () => {
+  it("dessine toutes les couches de marge au-delà de 40 pages sans plafond fixe", async () => {
+    vi.stubGlobal("ResizeObserver", class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    });
+    const sheet = document.createElement("div");
+    sheet.className = "home-ai-sheet";
+    sheet.dataset["pages"] = "45";
+    const editor = { view: { dom: sheet } } as never;
+    const { container } = render(
+      <div className="writer-paper-desk">
+        <WriterPaper editor={editor} settings={settings} setSettings={vi.fn() as never} footnotes={[]}>
+          {sheet}
+        </WriterPaper>
+      </div>,
+    );
+    await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(45));
+    const pages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
+    expect(pages[0]?.style.top).toBe("0px");
+    expect(Number.parseFloat(pages[44]?.style.top || "0")).toBeGreaterThan(40 * 1100);
+  });
+
   it("n'affiche jamais les séquences d'échappement littérales autour de l'en-tête et du pied de page", () => {
     const { container } = render(
       <WriterPaper
