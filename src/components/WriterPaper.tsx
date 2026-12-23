@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves } from "@/lib/writer-layout";
+import { calculateWriterNoteOverlapReserve } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
@@ -60,9 +61,17 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     if (!sheet || !root) return;
     const measureNotes = () => {
       const marginPages = Array.from(root.querySelectorAll<HTMLElement>(".writer-page-margins"));
-      const reserves = marginPages.map(page => {
+      const paperPages = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page"));
+      const reserves = marginPages.map((page, index) => {
         const notes = page.querySelector<HTMLElement>(".writer-internal-notes");
-        return notes && notes.offsetHeight > 0 ? Math.ceil(notes.offsetHeight + 10) : 0;
+        const paper = paperPages[index];
+        const content = paper?.querySelector<HTMLElement>(":scope > .writer-page-node-content");
+        if (!notes || !paper || !content || notes.offsetHeight <= 0) return 0;
+        const noteRect = notes.getBoundingClientRect();
+        const contentRect = content.getBoundingClientRect();
+        const paperRect = paper.getBoundingClientRect();
+        const scale = paperRect.height > 0 ? paper.clientHeight / paperRect.height : 1;
+        return calculateWriterNoteOverlapReserve(contentRect.bottom, noteRect.top, scale, 10);
       });
       const value = JSON.stringify(reserves);
       if (sheet.dataset["noteReserves"] !== value) {
@@ -183,6 +192,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
             value={footerValue}
             style={{ bottom: footerBottom, left: horizontalInset, width: Math.max(1, layout.width - horizontalInset * 2), textAlign: settings.footerAlign || "center" }}
             onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstFooterText: e.target.value }) : ({ ...s, footerText: e.target.value })); }}
+            onClick={e => e.currentTarget.focus()}
           />
           <div className="writer-internal-bottom" style={{ bottom: footerBottom, left: horizontalInset, right: horizontalInset }}>
             {notes.length > 0 && <section className="writer-internal-notes" aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
