@@ -1,4 +1,5 @@
 name: BERSA Writer — validation isolée
+# Contrôle isolé des modifications de mise en page, sommaires et formats Writer.
 
 on:
   push:
