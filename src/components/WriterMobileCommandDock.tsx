@@ -242,7 +242,7 @@ export function WriterMobileCommandDock({
         marginLeft: "auto",
         marginRight: "auto",
         transform: "none",
-        width: "min(calc(100vw - 12px), 760px)",
+        width: "calc(100vw - 12px)",
       }}
     >
       {panel === "fit" && (
@@ -288,7 +288,7 @@ export function WriterMobileCommandDock({
       {panel === "improve" && morePanel}
       {panel === "scan" && scanPanel}
       {panel === "keyboard" && keyboardPanel}
-      <div className="writer-bottom-dock-bar writer-bottom-dock-bar-scroll" role="group" aria-label="Barres principales de Writer" style={{ position: "relative", order: 1, left: "50%", transform: "translateX(-50%)", width: "min(calc(100vw - 12px), 760px)", maxWidth: "min(calc(100vw - 12px), 760px)", margin: 0, boxSizing: "border-box" }}>
+      <div className="writer-bottom-dock-bar writer-bottom-dock-bar-scroll" role="group" aria-label="Barres principales de Writer" style={{ position: "relative", order: 1, left: "50%", transform: "translateX(-50%)", width: "calc(100vw - 12px)", maxWidth: "min(calc(100vw - 12px), 760px)", margin: 0, boxSizing: "border-box" }}>
         <div className="writer-dock-scroll-lane" aria-label="Commandes principales, faire défiler horizontalement">
           <button type="button" aria-label="Ajuster à l’écran" title="Ajuster à l’écran" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><WriterFitIcon /><span>Ajuster</span></button>
           <button type="button" className={panel === "text" ? "active" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><WriterTextIcon /><span>Texte</span></button>
