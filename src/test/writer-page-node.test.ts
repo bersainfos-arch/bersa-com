@@ -53,7 +53,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
-  it("garde une vraie zone de saisie en fin de feuille et la renouvelle après la frappe", () => {
+  it("permet de continuer la saisie à la fin du dernier bloc texte sans ajouter une ligne vide", () => {
     editor = new Editor({
       element: document.createElement("div"),
       extensions: writerExtensions,
@@ -68,15 +68,15 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
 
     const page = editor.state.doc.firstChild!;
     expect(page.lastChild?.type.name).toBe("paragraph");
-    expect(page.lastChild?.content.size).toBe(0);
-    const fillerStart = 1 + page.content.size - page.lastChild!.nodeSize;
-    editor.view.dispatch(editor.state.tr.insertText("Saisie dans la réserve", fillerStart + 1));
+    expect(page.lastChild?.isTextblock).toBe(true);
+    expect(page.childCount).toBe(1);
+    const endOfText = 2 + "Texte existant".length;
+    editor.view.dispatch(editor.state.tr.insertText(" Saisie continue", endOfText));
 
     const updatedPage = editor.state.doc.firstChild!;
-    expect(updatedPage.textContent).toBe("Texte existantSaisie dans la réserve");
-    expect(updatedPage.lastChild?.type.name).toBe("paragraph");
-    expect(updatedPage.lastChild?.content.size).toBe(0);
-    expect(updatedPage.childCount).toBe(3);
+    expect(updatedPage.textContent).toBe("Texte existant Saisie continue");
+    expect(updatedPage.childCount).toBe(1);
+    expect(updatedPage.lastChild?.isTextblock).toBe(true);
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
