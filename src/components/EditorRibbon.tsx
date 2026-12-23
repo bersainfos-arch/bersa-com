@@ -345,11 +345,13 @@ export function EditorRibbon({
         let insertedCount = 0;
         const failures: string[] = [];
         const importedParts: string[] = [];
+        const importedLayouts: Array<Partial<PageSettings> | undefined> = [];
         for (const file of files) {
           try {
             const result = await importDocumentFile(file);
             if (!result.html.trim()) throw new Error("Le fichier ne contient aucun contenu importable.");
             importedParts.push(result.html);
+            importedLayouts.push(result.layout as Partial<PageSettings> | undefined);
             insertedCount += 1;
           } catch (error) {
             failures.push(`${file.name} : ${error instanceof Error ? error.message : "import impossible"}`);
@@ -364,6 +366,10 @@ export function EditorRibbon({
           if (!inserted) {
             failures.unshift("Les fichiers ont été lus, mais leur insertion dans le document a été refusée.");
             insertedCount = 0;
+          } else if (importedParts.length === 1 && importedLayouts[0]) {
+            // Un DOCX importé seul peut appliquer ses paramètres de page sans
+            // écraser les réglages d'autres documents déjà présents.
+            setSettings(current => ({ ...current, ...importedLayouts[0] }));
           }
         }
         if (insertedCount) toast.success(`${insertedCount} fichier(s) importé(s) dans le document.`);
