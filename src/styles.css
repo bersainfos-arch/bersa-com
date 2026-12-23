@@ -5069,27 +5069,30 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Agrandissement maîtrisé des icônes et libellés : dock et panneaux inchangés. */
+/* Étirement vertical maîtrisé des icônes et libellés dans le dock existant. */
 @media screen and (max-width: 768px) {
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll .writer-dock-scroll-lane > button,
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-fixed {
     min-height: 48px !important;
     height: 48px !important;
+    max-height: 48px !important;
     justify-content: flex-start !important;
-    padding-top: 2px !important;
-    padding-bottom: 1px !important;
-    gap: 1px !important;
+    align-items: center !important;
+    padding-top: 4px !important;
+    padding-bottom: 2px !important;
+    gap: 2px !important;
     box-sizing: border-box !important;
+    overflow: hidden !important;
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > svg,
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > img {
     width: 23px !important;
-    height: 23px !important;
+    height: 24px !important;
     min-width: 23px !important;
-    min-height: 23px !important;
+    min-height: 24px !important;
     max-width: 23px !important;
-    max-height: 23px !important;
-    flex: 0 0 23px !important;
+    max-height: 24px !important;
+    flex: 0 0 24px !important;
     object-fit: contain !important;
     margin-inline: auto !important;
   }
@@ -5099,11 +5102,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
     min-width: 0 !important;
     max-width: 100% !important;
     font-size: 9px !important;
-    line-height: 1.05 !important;
+    line-height: 1.1 !important;
     letter-spacing: -.25px !important;
     white-space: nowrap !important;
     text-align: center !important;
-    overflow: visible !important;
+    overflow: hidden !important;
     text-overflow: clip !important;
+    box-sizing: border-box !important;
   }
 }
