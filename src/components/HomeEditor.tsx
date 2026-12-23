@@ -223,7 +223,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [statusPanel, setStatusPanel] = useState<"stats" | "zoom" | null>(null);
   useEffect(() => {
     if (statusPanel !== "zoom") return;
-    const timeout = window.setTimeout(() => setStatusPanel(current => current === "zoom" ? null : current), 3000);
+    const timeout = window.setTimeout(() => setStatusPanel(current => current === "zoom" ? null : current), 5000);
     return () => window.clearTimeout(timeout);
   }, [statusPanel]);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
@@ -1587,7 +1587,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               setKeyboardOffset(0);
               setStatusPanel(null);
               setAssistantOpen(true);
-            }} className="no-print fixed right-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[76] flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-foreground shadow-none transition-transform active:scale-95" aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Sparkles size={18} strokeWidth={1.9} /></button>
+            }} className="no-print fixed right-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[76] flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-foreground shadow-none transition-transform active:scale-95" aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Sparkles size={18} strokeWidth={2.1} style={{ color: "#8b5cf6", filter: "drop-shadow(0 1px 3px rgba(139,92,246,.35))" }} /></button>
           )}
           {/* Boutons flottants persistants (mobile et ordinateur) style capsule, restant au-dessus du clavier */}
                   {/* Espace de commande & Résultats ChatGPT / WPS Word */}
