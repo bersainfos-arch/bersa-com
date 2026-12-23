@@ -192,6 +192,10 @@ export const AutoPages = Extension.create({
               const pos = pagePos + 1 + offset;
               const element = view.nodeDOM(pos);
               if (!(element instanceof HTMLElement)) return;
+              // Le dernier paragraphe vide est une vraie zone de saisie qui remplit
+              // le bas de la feuille. Sa hauteur visuelle ne doit pas être comptée
+              // comme du texte, sinon AutoPages le repousserait sur la page suivante.
+              if (index === page.childCount - 1 && node.type.name === "paragraph" && node.content.size === 0) return;
               const height = element.offsetHeight + parseFloat(getComputedStyle(element).marginBottom || "0");
 
               const keepWithNext = Boolean(node.attrs["keepWithNext"]);
