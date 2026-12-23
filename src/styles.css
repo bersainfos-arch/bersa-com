@@ -5619,14 +5619,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
   outline-offset: -1px;
   box-shadow: 0 2px 5px rgba(15, 23, 42, .08), 0 8px 18px rgba(15, 23, 42, .08) !important;
 }
-.home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap {
-  background: var(--editor-desk, #e6edf5) !important;
-  border-block: 1px solid rgba(100, 116, 139, .38) !important;
-  box-shadow: 0 -2px 5px rgba(15, 23, 42, .06), 0 2px 5px rgba(15, 23, 42, .06) !important;
-}
+/* Les marqueurs de pagination ne doivent pas dessiner de trait dans la
+   marge basse de la feuille : leur bande de bureau est déjà peinte par les
+   bornes calculées de AutoPages. Les bordures créaient une fausse ligne
+   horizontale juste au-dessus du pied de page sur mobile. */
+.home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap,
 .home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) .page-break {
-  background: var(--editor-desk, #e6edf5) !important;
-  border-block: 1px solid rgba(100, 116, 139, .38) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0 var(--writer-gap-separator-start, 0px),
+    var(--editor-desk, #e6edf5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px),
+    transparent var(--writer-gap-separator-end, 16px) 100%
+  ) !important;
 }
 @media (max-width: 640px) {
   .home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) {
