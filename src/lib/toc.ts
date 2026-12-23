@@ -7,7 +7,7 @@ export function tocLines(editor: Editor): string[] {
   editor.state.doc.descendants(node => {
     if (node.type.name === "heading" && node.textContent.trim() && node.textContent.trim() !== TOC_TITLE) {
       const level = Math.max(1, Math.min(6, Number(node.attrs["level"]) || 1));
-      out.push(`${"\\u00a0\\u00a0\\u00a0".repeat(level - 1)}${node.textContent.trim()}`);
+      out.push(`${"\u00a0\u00a0\u00a0".repeat(level - 1)}${node.textContent.trim()}`);
     }
   });
   return out;
