@@ -38,6 +38,18 @@ describe("export Word réel", () => {
     expect(archive).toContain("<w:titlePg/>");
     expect(archive).not.toContain(" PAGE ");
   });
+
+  it("préserve le rognage d’image dans le DrawingML Word et adapte les dimensions visibles", () => {
+    const image = { id: "rIdImg1", name: "image-test", data: new Uint8Array([1, 2, 3]), ext: "png", w: 400, h: 200 };
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "image", attrs: { src: "image-test", writerCrop: "10,20,5,15" } }],
+    }, {}, [image]);
+    const archive = new TextDecoder().decode(bytes);
+    expect(archive).toContain('<a:srcRect l="15000" t="10000" r="20000" b="5000"/>');
+    expect(archive).toContain('<wp:extent cx="2476500" cy="1619250"/>');
+  });
+
   it("exporte les vraies notes de bas de page et leur contenu", async () => {
     const bytes = buildDocxBytes({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Document" }, { type: "footnote", attrs: { number: 1, note: "Référence administrative" } }] }] });
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
