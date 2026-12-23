@@ -3930,10 +3930,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @media screen {
   .home-editor .writer-bottom-dock {
     position: relative !important;
-    inset: auto !important;
+    /* Ne pas réinitialiser inset/bottom : le dock mobile reçoit son ancrage
+       clavier depuis le style calculé avec visualViewport dans React. */
     left: auto !important;
     right: auto !important;
-    bottom: auto !important;
     transform: none !important;
     z-index: 5 !important;
     flex: 0 0 auto !important;
