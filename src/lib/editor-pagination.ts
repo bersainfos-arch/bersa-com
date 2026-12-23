@@ -88,6 +88,22 @@ export function isWriterTrailingBlankAreaClick(
   return previousBlockBottom === null || !Number.isFinite(previousBlockBottom) || clickY >= previousBlockBottom - 1;
 }
 
+/** Détermine la hauteur de rédaction à partir de la vraie boîte du papier.
+ * Le DOM calculé prévaut sur la soustraction théorique des marges : les règles
+ * CSS finales, bordures et arrondis du navigateur sont ainsi réellement pris en compte.
+ */
+export function resolveWriterUsableHeight(
+  pageHeight: number,
+  paddingTop: number,
+  paddingBottom: number,
+  measuredContentHeight = 0,
+): number {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  const measured = safe(measuredContentHeight);
+  if (measured > 0) return Math.max(120, measured);
+  return Math.max(120, safe(pageHeight) - safe(paddingTop) - safe(paddingBottom));
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -299,7 +315,16 @@ export const AutoPages = Extension.create({
             const width = parseFloat(rootStyle.getPropertyValue("--writer-page-width")) || pageNode.clientWidth || dom.clientWidth || 794;
             const pageHeight = parseFloat(rootStyle.getPropertyValue("--writer-page-height"))
               || pageGeometry(width, landscape, format).height;
-            const baseUsable = Math.max(120, pageHeight - paddingTotal());
+            // Lire la hauteur de la vraie zone éditable du papier, après cascade CSS.
+            // La soustraction pageHeight - paddings n'est qu'un repli si le DOM n'a
+            // pas encore de boîte mesurable (premier rendu / écran masqué).
+            const paperContent = pageNode.querySelector<HTMLElement>(":scope > .writer-page-node-content");
+            const baseUsable = resolveWriterUsableHeight(
+              pageHeight,
+              paddingTop,
+              paddingBottom,
+              paperContent?.clientHeight ?? 0,
+            );
             let noteReserves: number[] = [];
             try {
               const parsed: unknown = JSON.parse(dom.dataset["noteReserves"] || "[]");
