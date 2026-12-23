@@ -220,6 +220,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   // Affichage aéré et épuré (sans encombrement)
   
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [dockPanelOpen, setDockPanelOpen] = useState(false);
   const [statusPanel, setStatusPanel] = useState<"stats" | "zoom" | null>(null);
   useEffect(() => {
     if (statusPanel !== "zoom") return;
@@ -1548,6 +1549,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             cloudState={cloudState}
             keyboardOffset={keyboardOffset}
             assistantChatOpen={assistantOpen}
+            onPanelVisibilityChange={setDockPanelOpen}
             openAssistantPanel={openAssistantTools}
             assistantPanel={
               <section className="writer-mobile-assistant-section" aria-label="Améliorer le texte">
@@ -1581,7 +1583,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           Texte intégral : {editor?.getText().length ?? 0}
         </div>
 
-          {!embedded && !assistantOpen && (
+          {!embedded && !assistantOpen && !dockPanelOpen && (
             <button type="button" onClick={() => {
               (document.activeElement as HTMLElement | null)?.blur?.();
               setKeyboardOffset(0);
