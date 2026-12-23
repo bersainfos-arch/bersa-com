@@ -85,12 +85,16 @@ describe("barre mobile BERSA Writer", () => {
     vi.clearAllMocks();
   });
 
-  it("affiche les sept commandes dans l’ordre exact sur une seule barre", () => {
+  it("garde Outils, Ajouter et Clavier fixes et expose les autres commandes sur une piste défilante", () => {
     renderDock();
     const bar = within(screen.getByRole("group", { name: "Barres principales de Writer" }));
-    expect(bar.getAllByRole("button").map(button => button.textContent?.trim())).toEqual([
-      "Ajuster", "Texte", "Paragraphe", "Image", "Menu", "Plus", "Clavier",
-    ]);
+    expect(bar.getByRole("button", { name: "Outils" })).toBeInTheDocument();
+    expect(bar.getByRole("button", { name: "Ajouter" })).toBeInTheDocument();
+    expect(bar.getByRole("button", { name: "Clavier" })).toBeInTheDocument();
+    expect(bar.getByLabelText("Autres commandes, faire défiler horizontalement")).toBeInTheDocument();
+    for (const label of ["Ajuster", "Texte", "Paragraphe", "Image", "Insérer", "Améliorer", "Scanner"]) {
+      expect(bar.getByRole("button", { name: label })).toBeInTheDocument();
+    }
     expect(bar.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
     expect(bar.getByRole("button", { name: "Ajuster à l’écran" }).querySelector('[data-testid="writer-fit-toolbar-icon"]')).toBeInTheDocument();
     expect(bar.getByRole("button", { name: "Texte" }).querySelector('[data-testid="writer-text-toolbar-icon"]')).toBeInTheDocument();
@@ -162,12 +166,12 @@ describe("barre mobile BERSA Writer", () => {
   it("ouvre Image sur les commandes d’insertion quand aucune image n’est sélectionnée", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Image" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
 
   it("ouvre Menu et donne accès aux sections Tableau, Dessin et Paramètres", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Outils" }));
     fireEvent.click(screen.getByRole("button", { name: "Tableau" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
     fireEvent.click(screen.getByRole("button", { name: "Dessin" }));
@@ -176,9 +180,9 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
   });
 
-  it("affiche les statistiques, lance la recherche et remplace le texte dans Plus", () => {
+  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
     const { editor } = renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText("Pages")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Rechercher dans le document" }), { target: { value: "Bonjour" } });
@@ -190,13 +194,13 @@ describe("barre mobile BERSA Writer", () => {
 
   it("garde les actions Annuler et Rétablir dans Plus", () => {
     const { editor } = renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     fireEvent.click(screen.getByRole("button", { name: /Annuler/ }));
     fireEvent.click(screen.getByRole("button", { name: /Rétablir/ }));
     expect(editor.chain).toHaveBeenCalled();
   });
 
-  it("ouvre directement Plus si une demande de l’assistant est transmise", () => {
+  it("ouvre directement Améliorer si une demande de l’assistant est transmise", () => {
     renderDock(makeEditor(), { openAssistantPanel: true, assistantPanel: <div>Assistant BERSA — toutes les actions</div> });
     expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
   });
@@ -209,7 +213,7 @@ describe("barre mobile BERSA Writer", () => {
     }
   });
 
-  it("affiche les icônes fonctionnelles dans les panneaux Paragraphe, Plus et Clavier", () => {
+  it("affiche les icônes fonctionnelles dans les panneaux Paragraphe, Améliorer et Clavier", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
     expect(screen.getByRole("button", { name: "Augmenter le retrait" }).querySelector("svg")).toBeInTheDocument();
@@ -219,7 +223,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByRole("button", { name: "Masquer le clavier" }).querySelector("svg")).toBeInTheDocument();
   });
 
-  it("affiche et masque le clavier Android sans perdre la position du curseur", () => {
+  it("expose le scanner de texte et son entrée de capture d’image", () => {\n    renderDock();\n    fireEvent.click(screen.getByRole("button", { name: "Scanner" }));\n    expect(screen.getByRole("button", { name: "Scanner le texte" })).toBeInTheDocument();\n    expect(screen.getByRole("textbox", { name: "Choisir ou photographier une page" })).toBeInTheDocument();\n  });\n\n  it("affiche et masque le clavier Android sans perdre la position du curseur", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Clavier" }));
     fireEvent.click(screen.getByRole("button", { name: "Afficher le clavier Android" }));
