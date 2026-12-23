@@ -1390,7 +1390,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const headerTextLines = Math.max(0, ...[settings.headerText, settings.firstHeaderText].filter(Boolean).map(value => String(value).split("\n").length));
   const footerTextLines = Math.max(0, ...[settings.footerText, settings.firstFooterText].filter(Boolean).map(value => String(value).split("\n").length));
   const pageNumberInHeader = settings.pageNumberPosition === "header";
-  const headerSharesPageNumberLine = pageNumberInHeader && settings.pageNumbers && headerTextLines > 0 && settings.headerAlign === "left" && settings.pageNumberAlign === "right";
+  const headerSharesPageNumberLine = pageNumberInHeader && settings.pageNumbers && headerTextLines === 1 && settings.headerAlign === "left" && settings.pageNumberAlign === "right";
   const footerSharesPageNumberLine = !pageNumberInHeader && settings.pageNumbers && footerTextLines > 0 && settings.footerAlign === "left" && settings.pageNumberAlign === "right";
   const headerLines = Math.max(1, headerTextLines + (pageNumberInHeader && settings.pageNumbers && headerTextLines > 0 && !headerSharesPageNumberLine ? 1 : 0));
   const footerLines = Math.max(1, footerTextLines + (!pageNumberInHeader && settings.pageNumbers && footerTextLines > 0 && !footerSharesPageNumberLine ? 1 : 0));
