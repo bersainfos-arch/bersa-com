@@ -291,7 +291,9 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const wrapMarginText = (value?: string) => splitMarginTextLines(value, printableMarginWidth, (line, maxWidth) => pdf.splitTextToSize(line, maxWidth));
   const headerLines = Math.max(1, ...[opts.headerText, opts.firstHeaderText].filter(Boolean).map(value => wrapMarginText(value).length));
   const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText].filter(Boolean).map(value => wrapMarginText(value).length));
-  const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines ? 1 : 0));
+  const footerSharesLineWithPageNumber = footerTextLines > 0 && opts.pageNumbers === true
+    && opts.footerAlign === "left" && opts.pageNumberAlign === "right";
+  const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && footerTextLines && !footerSharesLineWithPageNumber ? 1 : 0));
   const headerExtraPx = Math.max(30, headerLines * 14.4 + 14.7);
   const footerExtraPx = Math.max(30, footerLines * 14.4 + 14.7);
   const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance, headerExtraPx, footerExtraPx);
@@ -459,7 +461,9 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
       if (opts.pageNumbers) {
         const align = opts.pageNumberAlign || "center";
         const x = align === "left" ? marginMm : align === "right" ? wmm - marginMm : wmm / 2;
-        const y = footerTextLinesForPage.length ? Math.max(5, footerY - footerTextLinesForPage.length * 4.5) : footerY;
+        const y = footerTextLinesForPage.length
+          ? (footerSharesLineWithPageNumber ? footerY : Math.max(5, footerY - footerTextLinesForPage.length * 4.5))
+          : footerY;
         pdf.text(formatPageNumber(pageNumber, opts.pageNumberFormat), x, y, { align });
       }
     };
