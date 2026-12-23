@@ -4260,3 +4260,84 @@ img, video, canvas, iframe, table { max-width: 100%; }
   align-items: center;
   justify-content: center;
 }
+
+
+/* Rubans internes sur téléphone : réorganiser les commandes en blocs lisibles.
+   Le panneau parent assure le défilement vertical ; aucun libellé ni sélecteur
+   ne doit être tronqué dans une bande horizontale de 48 px. */
+@media screen and (max-width: 768px) {
+  .home-editor .writer-dock-ribbon .writer-tool-panel {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    gap: 6px !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel > div,
+  .home-editor .writer-dock-ribbon .writer-home-tools,
+  .home-editor .writer-dock-ribbon .writer-insert-tools {
+    flex: 1 1 100% !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-group,
+  .home-editor .writer-dock-ribbon .writer-tool-surface,
+  .home-editor .writer-dock-ribbon .writer-tool-line,
+  .home-editor .writer-dock-ribbon .writer-insert-shortcuts {
+    flex-wrap: wrap !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-group {
+    flex: 1 1 100% !important;
+    padding: 5px 0 !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-group h4 {
+    display: block !important;
+    flex: 0 0 100% !important;
+    margin: 0 0 4px !important;
+    color: #64748b !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-row {
+    flex: 1 1 145px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 36px !important;
+    white-space: normal !important;
+    justify-content: flex-start !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-select-row {
+    flex: 1 1 145px !important;
+    flex-wrap: wrap !important;
+    height: auto !important;
+    min-height: 36px !important;
+    max-width: 100% !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-select-row > span {
+    display: inline !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-select-row select {
+    flex: 1 1 90px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
