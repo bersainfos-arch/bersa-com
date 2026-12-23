@@ -3488,7 +3488,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
     position: fixed !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: 0 !important;
+    /* Le bas est calculé par React selon visualViewport et le clavier Android. */
     margin: 0 !important;
     padding-bottom: max(5px, env(safe-area-inset-bottom, 0px)) !important;
   }
