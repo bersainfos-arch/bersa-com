@@ -32,7 +32,7 @@ const PAPER_MILLIMETERS: Record<WriterPaperFormat, [number, number]> = {
 };
 const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = Object.fromEntries(
   Object.entries(PAPER_MILLIMETERS).map(([format, [width, height]]) => [
-    format, [mmToCssPixels(width), mmToCssPixels(height)],
+    format, format === "Letter" ? [8.5 * CSS_PX_PER_INCH, 11 * CSS_PX_PER_INCH] : format === "Legal" ? [8.5 * CSS_PX_PER_INCH, 14 * CSS_PX_PER_INCH] : [mmToCssPixels(width), mmToCssPixels(height)],
   ]),
 ) as Record<WriterPaperFormat, [number, number]>;
 
