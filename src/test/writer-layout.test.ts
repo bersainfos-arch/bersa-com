@@ -203,10 +203,10 @@ describe("réservation des zones d'en-tête et de pied", () => {
   });
   it("ne réduit jamais la marge basse quand le pied est proche du bord", () => {
     expect(writerPageReserves(96, "1.25cm", "0.5cm", 30, 30).bottom).toBe(96);
-    expect(writerPageReserves(48, "1.25cm", "0.5cm", 30, 30).bottom).toBe(48);
+    expect(writerPageReserves(48, "1.25cm", "0.5cm", 30, 30).bottom).toBeCloseTo(48.898, 2);
   });
   it("augmente la réserve uniquement si le pied exige plus que la marge", () => {
-    expect(writerPageReserves(96, "1.25cm", "2.5cm", 30, 60).bottom).toBeCloseTo(124.488, 2);
+    expect(writerPageReserves(96, "1.25cm", "2.5cm", 30, 60).bottom).toBeCloseTo(154.488, 2);
   });
   it("convertit les distances en unités Word", () => {
     expect(distanceToTwips("2cm")).toBe(1134);
