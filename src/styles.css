@@ -1654,7 +1654,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-toolbar-left { gap: 2px; }
 .home-editor .writer-toolbar-left > button:first-child { margin-right: 2px; }
 .home-editor .writer-main-toolbar { border: 0; box-shadow: none; }
-.home-editor .writer-bottom-dock { z-index: 60; }
+.home-editor .writer-bottom-dock { z-index: 75; }
 .home-editor :is(.writer-paper-desk, .a4-desk) { scroll-margin-top: 2px; }
 @media (max-width: 480px) {
   .home-editor .writer-toolbar-left { gap: 1px; }
