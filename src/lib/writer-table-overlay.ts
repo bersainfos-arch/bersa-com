@@ -4,20 +4,44 @@ export type WriterTableOverlay = Readonly<{ rowAnchors: readonly WriterTableAnch
 
 const finite = (value: number, fallback = 0) => Number.isFinite(value) ? value : fallback;
 
-/** Build overlay anchors from the measured cell rectangles, not from the table wrapper. */
+/** Expand DOM table cells into their logical grid, accounting for rowspan and colspan. */
+export function expandWriterTableGrid<T>(
+  rows: readonly (readonly T[])[],
+  getSpan: (cell: T) => Readonly<{ colSpan: number; rowSpan: number }>,
+): Array<Array<T | undefined>> {
+  const grid: Array<Array<T | undefined>> = Array.from({ length: rows.length }, () => []);
+  rows.forEach((cells, rowIndex) => {
+    let column = 0;
+    for (const cell of cells) {
+      while (grid[rowIndex]![column] !== undefined) column += 1;
+      const span = getSpan(cell);
+      const colSpan = Math.max(1, Math.floor(finite(span.colSpan, 1)));
+      const requestedRows = Math.floor(finite(span.rowSpan, 1));
+      const rowSpan = requestedRows === 0 ? rows.length - rowIndex : Math.max(1, requestedRows);
+      for (let r = rowIndex; r < Math.min(rows.length, rowIndex + rowSpan); r += 1) {
+        for (let c = column; c < column + colSpan; c += 1) grid[r]![c] = cell;
+      }
+      column += colSpan;
+    }
+  });
+  return grid;
+}
+
+/** Build overlay anchors from measured logical cell rectangles, not from the table wrapper. */
 export function buildWriterTableOverlay(
-  rows: readonly (readonly WriterTableRect[])[],
+  rows: readonly (readonly (WriterTableRect | null | undefined)[])[],
   viewport: Readonly<{ width: number; height: number }>,
   buttonSize = 32,
   gap = 4,
 ): WriterTableOverlay {
-  const normalized = rows.map(row => row.filter(cell =>
-    Number.isFinite(cell.top) && Number.isFinite(cell.left) &&
+  const normalized = rows.map(row => row.map(cell =>
+    cell && Number.isFinite(cell.top) && Number.isFinite(cell.left) &&
     Number.isFinite(cell.width) && Number.isFinite(cell.height) &&
-    cell.width > 0 && cell.height > 0
+    cell.width > 0 && cell.height > 0 ? cell : null
   ));
   const rowAnchors: WriterTableAnchor[] = [];
-  normalized.forEach((cells, index) => {
+  normalized.forEach((row, index) => {
+    const cells = row.filter((cell): cell is WriterTableRect => Boolean(cell));
     if (!cells.length) return;
     const left = Math.min(...cells.map(c => c.left));
     const right = Math.max(...cells.map(c => c.left + c.width));
