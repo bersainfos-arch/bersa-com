@@ -115,8 +115,12 @@ export function resolveWriterUsableHeight(
 ): number {
   const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
   const measured = safe(measuredContentHeight);
-  if (measured > 0) return Math.max(120, measured);
-  return Math.max(120, safe(pageHeight) - safe(paddingTop) - safe(paddingBottom));
+  // Si le DOM a fourni une mesure réelle, elle est l'autorité : ne jamais
+  // inventer 120 px de zone de texte quand l'en-tête, le pied ou les notes
+  // ont réellement réduit l'espace disponible. Cette marge fictive faisait
+  // déborder le dernier texte vers la zone des notes / le bas du papier.
+  if (measured > 0) return measured;
+  return Math.max(0, safe(pageHeight) - safe(paddingTop) - safe(paddingBottom));
 }
 
 /** Retrouve la dernière position de texte réellement située dans la zone disponible.
@@ -385,7 +389,7 @@ export const AutoPages = Extension.create({
               pageIndex++;
               page.forEach((node, offset, index) => {
               let noteReserve = noteReserveForPage(number);
-              let usable = Math.max(120, baseUsable - noteReserve);
+              let usable = Math.max(0, baseUsable - noteReserve);
               const pos = pagePos + 1 + offset;
               const element = view.nodeDOM(pos);
               if (!(element instanceof HTMLElement)) return;
@@ -550,7 +554,7 @@ export const AutoPages = Extension.create({
                       consumed += placed;
                       used = 0;
                       noteReserve = noteReserveForPage(number);
-                      usable = Math.max(120, baseUsable - noteReserve);
+                      usable = Math.max(0, baseUsable - noteReserve);
                       if (placed === 0) consumed += lineHeight;
                       continue;
                     }
@@ -562,7 +566,7 @@ export const AutoPages = Extension.create({
                   decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, previousReserve));
                   used = 0;
                   noteReserve = noteReserveForPage(number);
-                  usable = Math.max(120, baseUsable - noteReserve);
+                  usable = Math.max(0, baseUsable - noteReserve);
                   continue;
                 }
                 break;
