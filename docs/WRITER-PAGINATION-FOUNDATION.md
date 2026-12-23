@@ -194,28 +194,34 @@ Limites restantes :
 
 La prochaine intégration reste conditionnée à des tests navigateur réels, aux sauvegardes/réouvertures, au presse-papiers, aux commandes undo/redo et aux exports PDF/DOCX.
 
-## État révisé après intégration de BERSA Writer — 22 décembre 2026
+## État révisé — branche icon-512.png, contrôle du 23 décembre 2026
 
-Les sections historiques ci-dessus décrivent les étapes au moment où elles ont été rédigées. Elles ne décrivent plus exactement le HEAD actuel de la branche. Les changements suivants sont désormais intégrés dans `HomeEditor` :
+Cette section décrit l'état constaté sur la branche de production `icon-512.png`. Les sections historiques précédentes restent conservées comme journal des décisions et prototypes.
 
-- Le schéma Tiptap de l'éditeur principal est `doc(writerPage+)` et le contenu initial est enveloppé dans une feuille native.
-- `WriterPageNode` est enregistré dans les extensions de `HomeEditor`. Chaque feuille rend un `section.writer-page-node` avec son propre `writer-page-node-content`.
-- Les voies principales d'import HTML, de restauration JSON, de chargement cloud et de génération de contenu passent par les normaliseurs HTML/JSON ou par le document vierge structuré. Les appels `setContent` du composant ont été contrôlés : aucun ne transmet directement un ancien document brut.
-- Le conteneur principal utilise maintenant `.writer-paper-desk` et `.writer-editor-content`. Les anciens wrappers `.home-ai-sheet`, `.home-paper-desk` et `.home-paper-content` ne sont plus utilisés dans `HomeEditor`.
-- Les exports PDF et DOCX disposent de tests de conservation des frontières entre feuilles structurelles. Les tests du nœud page couvrent également la sélection, l'insertion, la suppression, undo/redo et les allers-retours HTML/JSON.
+### Architecture effectivement intégrée
 
-### Ce qui est validé par la CI du HEAD
+- Le document Tiptap principal utilise le schéma `doc(writerPage+)`; chaque feuille est un nœud `writerPage` rendu dans un `section.writer-page-node` avec son propre `writer-page-node-content`.
+- `WriterPageNode` est enregistré dans `HomeEditor`. Les réglages de feuille sont persistés dans les attributs `pageSettings`.
+- Les chemins de chargement, de normalisation HTML/JSON et de création de document vierge enveloppent le contenu dans la structure de feuilles.
+- `AutoPages` reste le mécanisme actif pour calculer les coupures à l'intérieur d'une feuille. Il mesure le DOM et ajoute des décorations de séparation; il ne constitue pas encore le moteur canonique `writer-pagination-runtime`.
+- Les en-têtes, pieds, numéros et notes restent rendus par la couche `WriterPaper`, distincte du flux ProseMirror. Les réserves des notes sont mesurées pour ajuster la zone de texte.
+- L'export DOCX produit des frontières entre feuilles et des notes Word natives. L'export PDF reconstruit sa pagination à partir du contenu DOM et dispose de tests de conservation des frontières, des notes, des tableaux et des images.
 
-Commit contrôlé : `e264fa479e5d2bb9e774b05072dcb070f7cc16bf`.
+### Validation technique vérifiée
 
-Le workflow GitHub Actions `51026236820` est terminé avec succès. Le job `verify` confirme TypeScript, tests automatisés, tests du cœur conversationnel BERSA, tests modèles/entraînement/BERSA Image, build de production et contrôle d'indépendance des moteurs. Le job de déploiement Cloudflare a été ignoré (skipped) : aucun déploiement de production n'est attesté par ce run.
+Commit contrôlé et déployé : `348b7a9129a67e9049fa4c89a1908ac9ec9acaa6`.
 
-### Limites qui interdisent encore le feu vert de livraison
+- Validation Writer isolée : TypeScript, tests Writer et build réussis.
+- Validation générale : TypeScript, tests automatisés, tests du cœur BERSA, tests des modèles et build réussis.
+- Déploiement Cloudflare Worker : job terminé avec succès; la version associée au commit `348b7a9` reçoit 100 % du trafic et le contrôle après déploiement est réussi.
+- La migration privée des mémoires nécessitant une autorisation explicite a été ignorée; aucune migration n'a été déclenchée dans ce travail.
 
-- `AutoPages` reste actif dans `HomeEditor` et calcule les espacements de pagination par décorations DOM. Le nouveau module `writer-pagination-runtime.ts` n'est pas encore le moteur unique qui pilote le rendu de l'éditeur.
-- Le fractionnement automatique d'un paragraphe long en fragments structurels persistants, avec continuité de sélection, de marques, d'annulation et de reconstitution à l'export, n'est pas démontré de bout en bout.
-- Les tests automatisés ne remplacent pas un contrôle navigateur réel sur téléphone : saisie au clavier mobile, curseur aux frontières, collage, sauvegarde puis réouverture, tableaux/images, orientation et zoom.
-- L'export PDF/DOCX et l'impression doivent encore être contrôlés sur un navigateur réel avec plusieurs pages, tableaux, images, notes et sauts manuels.
-- Aucun déploiement Preview/Cloudflare de cette branche n'est confirmé dans le run cité.
+### Défauts et limites qui restent à vérifier avant le feu vert final
 
-**Conclusion :** l'intégration du modèle de feuilles natives dans le composant principal est effectuée et la CI du HEAD est verte. En revanche, le moteur de pagination n'est pas encore unifié et les validations visuelles/réelles ne sont pas terminées. La PR 61 doit rester en brouillon et la branche de production `icon-512.png` ne doit pas être modifiée avant ces contrôles.
+- Le moteur de pagination canonique `writer-pagination-runtime` n'est pas encore la source unique du rendu de production.
+- Les paragraphes longs sont encore gérés par les coupures et décorations du moteur actif; la continuité persistante en fragments structurels n'est pas démontrée de bout en bout avec sélection, marques, undo/redo et reconstitution à l'export.
+- Les notes sont affichées dans une couche de marge séparée. Leur comportement visuel doit encore être éprouvé sur de longs textes et aux frontières de plusieurs pages.
+- Les tests jsdom et CI ne remplacent pas un navigateur réel sur Android : clavier, curseur au bord des feuilles, collage, défilement, zoom, rotation et redimensionnement.
+- L'impression et les exports PDF/DOCX doivent encore être ouverts dans des lecteurs réels pour contrôler les documents complexes, y compris tableaux multi-pages, images, notes et sauts manuels.
+
+**Conclusion :** la structure de feuilles natives, la validation automatique et le déploiement du commit contrôlé sont confirmés. Le feu vert final de livraison reste conditionné aux essais réels sur téléphone et à la vérification des documents exportés. Ne pas activer de nouveau moteur expérimental ni supprimer `AutoPages` avant une migration complète et testée.
