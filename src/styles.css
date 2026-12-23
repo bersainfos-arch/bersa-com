@@ -3834,7 +3834,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   left: 0 !important;
   top: 0 !important;
   pointer-events: none !important;
-  zoom: var(--writer-zoom, 1) !important;
+  /* Même échelle relative que la vraie feuille mesurée dans WriterPaper. */
+  zoom: var(--writer-surface-zoom, var(--writer-zoom, 1)) !important;
   z-index: 0 !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-surface {
