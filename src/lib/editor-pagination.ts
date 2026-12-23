@@ -73,14 +73,14 @@ export const AutoPages = Extension.create({
           let timer: ReturnType<typeof setTimeout>;
           let running = false;
 
-          const gapWidget = (pos: number, rest: number, page: number, inline: boolean, tableColumns?: number, listItem = false) => Decoration.widget(
+          const gapWidget = (pos: number, rest: number, page: number, inline: boolean, noteReserve: number, tableColumns?: number, listItem = false) => Decoration.widget(
             pos,
             () => {
               const el = tableColumns
                 ? document.createElement("tr")
                 : listItem ? document.createElement("li") : document.createElement(inline ? "span" : "div");
               el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : listItem ? "auto-page-gap auto-list-page-gap" : "auto-page-gap";
-              const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, 16, Number(view.dom.dataset["noteReserve"]) || 0);
+              const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, 16, noteReserve);
               el.style.height = `${gap.height}px`;
               el.style.setProperty("--writer-gap-height", `${gap.height}px`);
               el.style.setProperty("--writer-gap-separator-start", `${gap.separatorStart}px`);
@@ -135,7 +135,7 @@ export const AutoPages = Extension.create({
             const width = parseFloat(rootStyle.getPropertyValue("--writer-page-width")) || pageNode.clientWidth || dom.clientWidth || 794;
             const pageHeight = parseFloat(rootStyle.getPropertyValue("--writer-page-height"))
               || pageGeometry(width, landscape, format).height;
-            const usable = Math.max(120, pageHeight - paddingTotal() - (Number(dom.dataset["noteReserve"]) || 0));
+            const baseUsable = Math.max(120, pageHeight - paddingTotal());
 
             const decos: Decoration[] = [];
             let used = 0;
@@ -154,6 +154,9 @@ export const AutoPages = Extension.create({
                 used = 0;
               }
               pageIndex++;
+              const pageElement = view.nodeDOM(pagePos);
+              const noteReserve = pageElement instanceof HTMLElement ? Number(pageElement.dataset["noteReserve"]) || 0 : 0;
+              const usable = Math.max(120, baseUsable - noteReserve);
               page.forEach((node, offset, index) => {
               const pos = pagePos + 1 + offset;
               const element = view.nodeDOM(pos);
@@ -168,7 +171,7 @@ export const AutoPages = Extension.create({
                   const nextHeight = nextElement.offsetHeight + parseFloat(getComputedStyle(nextElement).marginBottom || "0");
                   if (shouldMoveKeptGroup(used, height + nextHeight, usable)) {
                     number++;
-                    decos.push(gapWidget(pos, Math.max(0, usable - used), number, false));
+                    decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve));
                     used = 0;
                     return;
                   }
@@ -185,7 +188,7 @@ export const AutoPages = Extension.create({
                 element.classList.add("writer-explicit-gap");
                 if (hasWriterContentAfterPageBreak(view.state.doc, pos + node.nodeSize)) {
                   const rest = Math.max(0, usable - used);
-                  const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, 16, Number(view.dom.dataset["noteReserve"]) || 0);
+                  const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, 16, noteReserve);
                   element.style.height = `${gap.height}px`;
                   element.style.setProperty("--writer-gap-height", `${gap.height}px`);
                   element.style.setProperty("--writer-gap-separator-start", `${gap.separatorStart}px`);
@@ -231,7 +234,7 @@ export const AutoPages = Extension.create({
                   rowLayout.breaks.forEach(point => {
                     number++;
                     const row = rowEntries[point.index];
-                    if (row) decos.push(gapWidget(row.pos, Math.max(0, usable - point.usedBefore), number, false, columns));
+                    if (row) decos.push(gapWidget(row.pos, Math.max(0, usable - point.usedBefore), number, false, noteReserve, columns));
                   });
                   used = rowLayout.used;
                   return;
@@ -257,7 +260,7 @@ export const AutoPages = Extension.create({
                   itemLayout.breaks.forEach(point => {
                     number++;
                     const item = itemEntries[point.index];
-                    if (item) decos.push(gapWidget(item.pos, Math.max(0, usable - point.usedBefore), number, false, undefined, true));
+                    if (item) decos.push(gapWidget(item.pos, Math.max(0, usable - point.usedBefore), number, false, noteReserve, undefined, true));
                   });
                   used = itemLayout.used;
                 }
