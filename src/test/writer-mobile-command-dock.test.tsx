@@ -232,6 +232,17 @@ describe("barre mobile BERSA Writer", () => {
     expect(editor.chain).toHaveBeenCalled();
   });
 
+
+  it("masque le bouton flottant du chat pendant l’ouverture d’un panneau de barre", () => {
+    const onPanelVisibilityChange = vi.fn();
+    renderDock(makeEditor(), { onPanelVisibilityChange });
+    expect(onPanelVisibilityChange).toHaveBeenLastCalledWith(false);
+    fireEvent.click(screen.getByRole("button", { name: "Texte" }));
+    expect(onPanelVisibilityChange).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByRole("button", { name: "Fermer le panneau" }));
+    expect(onPanelVisibilityChange).toHaveBeenLastCalledWith(false);
+  });
+
   it("ouvre directement Améliorer si une demande de l’assistant est transmise", () => {
     renderDock(makeEditor(), { openAssistantPanel: true, assistantPanel: <div>Assistant BERSA — toutes les actions</div> });
     expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
