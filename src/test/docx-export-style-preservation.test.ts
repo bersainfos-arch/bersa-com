@@ -52,11 +52,8 @@ describe("export DOCX — styles hérités du paragraphe", () => {
       content: [{
         type: "writerPage",
         content: [{
-          type: "paragraph",
-          content: [{
-            type: "image",
-            attrs: { src: "image-test", writerRotation: 90, writerShape: "circle", writerFilter: "grayscale" },
-          }],
+          type: "image",
+          attrs: { src: "image-test", writerRotation: 90, writerShape: "circle", writerFilter: "grayscale" },
         }],
       }],
     }, {}, [{ id: "rIdImg1", name: "image-test", data: new Uint8Array([1, 2, 3]), ext: "png", w: 120, h: 90 }]);
