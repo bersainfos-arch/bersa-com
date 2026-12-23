@@ -112,4 +112,39 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(image.style.clipPath).not.toBe("inset(0% 0% 0% 0%)");
   });
 
+  it("redimensionne l’image sur la feuille et conserve ses proportions", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo.png", width: 100, height: 100, writerRotation: 0, writerCrop: "0,0,0,0" } }] }] }],
+      },
+    });
+    let imagePosition = -1;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    image.getBoundingClientRect = () => ({
+      x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100,
+      toJSON: () => ({}),
+    });
+    const handle = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node-resize")!;
+    const pointerEvent = (type: string, x: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { clientX: { value: x }, clientY: { value: 0 }, pointerId: { value: 2 } });
+      return event;
+    };
+    handle.dispatchEvent(pointerEvent("pointerdown", 0));
+    document.dispatchEvent(pointerEvent("pointermove", 40));
+    expect(image.style.width).toBe("140px");
+    expect(image.style.height).toBe("140px");
+    document.dispatchEvent(pointerEvent("pointerup", 40));
+    let saved: Record<string, unknown> | null = null;
+    editor.state.doc.descendants(node => { if (node.type.name === "image") saved = node.attrs; });
+    expect(saved?.["width"]).toBe(140);
+    expect(saved?.["height"]).toBe(140);
+  });
+
 });
