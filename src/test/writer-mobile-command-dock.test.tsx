@@ -227,8 +227,12 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByRole("button", { name: "Augmenter le retrait" }).querySelector("svg")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("Mots").parentElement?.querySelector("svg")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Clavier" }));
+    const keyboardButton = screen.getByRole("button", { name: "Clavier" });
+    vi.useFakeTimers();
+    fireEvent.pointerDown(keyboardButton, { button: 0, pointerId: 1 });
+    vi.advanceTimersByTime(600);
     expect(screen.getByRole("button", { name: "Masquer le clavier" }).querySelector("svg")).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it("expose le scanner de texte et son entrée de capture d’image", () => {
@@ -238,10 +242,19 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByLabelText("Choisir ou photographier une page")).toBeInTheDocument();
   });
 
-  it("affiche et masque le clavier Android sans perdre la position du curseur", () => {
+  it("affiche le clavier Android au toucher bref et les options à l’appui long", () => {
     const { editor } = renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Clavier" }));
-    fireEvent.click(screen.getByRole("button", { name: "Afficher le clavier Android" }));
+    const keyboardButton = screen.getByRole("button", { name: "Clavier" });
+    fireEvent.click(keyboardButton);
     expect(editor.commands.focus).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Afficher le clavier Android" })).not.toBeInTheDocument();
+
+    vi.useFakeTimers();
+    fireEvent.pointerDown(keyboardButton, { button: 0, pointerId: 1 });
+    vi.advanceTimersByTime(600);
+    expect(screen.getByRole("button", { name: "Afficher le clavier Android" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Masquer le clavier" }));
+    expect(screen.queryByRole("button", { name: "Masquer le clavier" })).not.toBeInTheDocument();
+    vi.useRealTimers();
   });
 });
