@@ -2,9 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
-  Maximize, Type, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
-  ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, Plus, AlignLeft, AlignCenter,
-  AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease,
+  Maximize, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
+  ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, Plus, ListOrdered,
   Search, Replace, Monitor, Smartphone, X,
   Columns2, File, History, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
@@ -110,10 +109,6 @@ export function WriterMobileCommandDock({
   const selectionText = () => editor.state.selection.empty
     ? editor.getText()
     : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, "\n");
-  const paragraphAction = (label: string, action: () => boolean) => {
-    const ok = action();
-    ok ? toast.success(label) : toast.info("Action non disponible à cet emplacement.");
-  };
   const ribbon = (tab: string) => (
     <div className="writer-dock-ribbon" aria-label={`Panneau ${tab}`}>
       <EditorRibbon
