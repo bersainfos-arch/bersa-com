@@ -136,7 +136,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     if (!sheet || !root) return;
     const measureMarginBands = () => {
       const headers = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-header"));
-      const footers = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-footer"));
+      const footers = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-footer, .writer-footer-row textarea"));
       const headerHeight = headers.length ? Math.max(...headers.map(el => el.offsetHeight)) : 0;
       const footerHeight = footers.length ? Math.max(...footers.map(el => el.offsetHeight)) : 0;
       const reserves = writerPageReserves(
@@ -162,7 +162,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       if (changed) sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     };
     const observer = new ResizeObserver(measureMarginBands);
-    root.querySelectorAll(".writer-internal-header, .writer-internal-footer").forEach(el => observer.observe(el));
+    root.querySelectorAll(".writer-internal-header, .writer-internal-footer, .writer-footer-row textarea").forEach(el => observer.observe(el));
     measureMarginBands();
     return () => {
       observer.disconnect();
@@ -196,10 +196,10 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         return Math.max(0, ...fields.map(field => Math.max(field.scrollHeight, field.offsetHeight)));
       };
       workspace.style.setProperty("--writer-header-height", `${heightOf(".writer-internal-header")}px`);
-      workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-internal-footer")}px`);
+      workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-internal-footer, .writer-footer-row textarea")}px`);
     };
     const observer = new ResizeObserver(updateReservedAreas);
-    root.querySelectorAll(".writer-internal-header, .writer-internal-footer").forEach(field => observer.observe(field));
+    root.querySelectorAll(".writer-internal-header, .writer-internal-footer, .writer-footer-row textarea").forEach(field => observer.observe(field));
     updateReservedAreas();
     return () => {
       observer.disconnect();
