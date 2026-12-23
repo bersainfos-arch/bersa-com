@@ -39,7 +39,7 @@ describe("table des matières dans les pages Writer", () => {
     const page = e.getJSON().content?.[0];
     const tocParagraph = page?.content?.[1];
     expect(tocParagraph?.type).toBe("paragraph");
-    expect(tocParagraph?.content?.map(item => item.text || "").join("")).toBe("Chapitre 1Section 1.1");
+    expect(tocParagraph?.content?.map(item => item.text || "").join("")).toBe("Chapitre 1\\u00a0\\u00a0\\u00a0Section 1.1");
     expect(tocParagraph?.content?.filter(item => item.type === "hardBreak")).toHaveLength(1);
   });
 
