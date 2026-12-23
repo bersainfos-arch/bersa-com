@@ -302,7 +302,7 @@ export function EditorRibbon({
 
   const tableActive = editor.isActive("table");
   const imageActive = editor.isActive("image");
-  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ...(imageActive ? [["Image", ImageIcon] as [string, any]] : []), ["Mise en page", Layout], ["Références", BookOpen], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
+  const menus: Array<[string, any]> = [["Accueil", Type], ["Insérer", Plus], ["Mise en page", Layout], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ...(imageActive ? [["Image", ImageIcon] as [string, any]] : []), ["Références", BookOpen], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
   const moreMenus: Array<[string, any]> = [];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 11;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
