@@ -205,6 +205,17 @@ describe("export Word réel", () => {
     expect(parsed.querySelector('li[id^="footnote-"]')).toBeNull();
   });
 
+  it("importe aussi les ancres de notes Word historiques (_ftn1)", () => {
+    const html = '<p>Texte <a id="_ftnref1" href="#_ftn1"><sup>1</sup></a></p><ol><li id="_ftn1">1. Référence historique <a href="#_ftnref1">retour</a></li></ol>';
+    const restored = restoreMammothFootnotes(html);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const reference = parsed.querySelector("sup.footnote-ref");
+    expect(reference?.getAttribute("data-fn-num")).toBe("1");
+    expect(reference?.getAttribute("data-note")).toContain("Référence historique");
+    expect(parsed.querySelector('li[id="_ftn1"]')).toBeNull();
+    expect(parsed.querySelector('a[href="#_ftn1"]')).toBeNull();
+  });
+
   it("exporte les blocs de plusieurs feuilles Writer dans le bon ordre sans perdre les accents", async () => {
     const paginated = {
       type: "doc",
