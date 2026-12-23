@@ -115,7 +115,8 @@ export function EditorRibbon({
     const update = () => {
       force(x => x + 1);
       if (editor.isActive("image")) setActiveMenu("Image");
-      else if (activeMenu === "Image" || (activeMenu === "Tableau" && !editor.isActive("table"))) setActiveMenu("Accueil");
+      else if (editor.isActive("table")) setActiveMenu("Tableau");
+      else if (activeMenu === "Image" || activeMenu === "Tableau") setActiveMenu("Accueil");
     };
     editor.on("selectionUpdate", update); editor.on("transaction", update);
     return () => { editor.off("selectionUpdate", update); editor.off("transaction", update); };
@@ -433,17 +434,17 @@ export function EditorRibbon({
           <div className="writer-table-tools">
             {group("Structure", <>
               
-              {row(<Plus />, "Ajouter une ligne après", () => runTableAction("Ligne ajoutée après la sélection.", () => editor.chain().focus().addRowAfter().run()))}
-              {row(<Plus />, "Ajouter une ligne avant", () => runTableAction("Ligne ajoutée avant la sélection.", () => editor.chain().focus().addRowBefore().run()))}
-              {row(<Plus />, "Ajouter une colonne après", () => runTableAction("Colonne ajoutée après la sélection.", () => editor.chain().focus().addColumnAfter().run()))}
-              {row(<Plus />, "Ajouter une colonne avant", () => runTableAction("Colonne ajoutée avant la sélection.", () => editor.chain().focus().addColumnBefore().run()))}
+              {row(<Plus />, "Ligne + après", () => runTableAction("Ligne ajoutée après la sélection.", () => editor.chain().focus().addRowAfter().run()))}
+              {row(<Plus />, "Ligne + avant", () => runTableAction("Ligne ajoutée avant la sélection.", () => editor.chain().focus().addRowBefore().run()))}
+              {row(<Plus />, "Colonne + après", () => runTableAction("Colonne ajoutée après la sélection.", () => editor.chain().focus().addColumnAfter().run()))}
+              {row(<Plus />, "Colonne + avant", () => runTableAction("Colonne ajoutée avant la sélection.", () => editor.chain().focus().addColumnBefore().run()))}
             </>)}
             {group("Cellules", <>
               {row(<Columns />, "Fusionner les cellules", () => runTableAction("Cellules fusionnées.", () => editor.chain().focus().mergeCells().run()))}
               {row(<Columns />, "Fractionner la cellule", () => runTableAction("Cellule fractionnée.", () => editor.chain().focus().splitCell().run()))}
               {row(<TableIcon />, "Activer / retirer l’en-tête", () => runTableAction("En-tête du tableau modifié.", () => (editor.chain().focus() as any).toggleHeaderRow().run()))}
-              {row(<Trash2 />, "Supprimer la ligne", () => runTableAction("Ligne supprimée.", () => editor.chain().focus().deleteRow().run()))}
-              {row(<Trash2 />, "Supprimer la colonne", () => runTableAction("Colonne supprimée.", () => editor.chain().focus().deleteColumn().run()))}
+              {row(<Trash2 />, "Ligne −", () => runTableAction("Ligne supprimée.", () => editor.chain().focus().deleteRow().run()))}
+              {row(<Trash2 />, "Colonne −", () => runTableAction("Colonne supprimée.", () => editor.chain().focus().deleteColumn().run()))}
               {row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}
             </>)}
             {group("Couleur des cellules", <div className="writer-tool-line">
