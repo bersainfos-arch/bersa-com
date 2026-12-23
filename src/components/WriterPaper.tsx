@@ -226,23 +226,24 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         return <div key={index} className={`writer-page-margins${settings.pageBorder ? " has-page-border" : ""}`} style={{ top: index * (layout.height + pageSpacing), height: layout.height }}>
           {settings.watermark?.trim() && <div className="writer-page-watermark" aria-hidden="true">{settings.watermark}</div>}
           <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: headerTop, left: horizontalInset, width: Math.max(1, layout.width - horizontalInset * 2), textAlign: settings.headerAlign || "center" }} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />
-          <textarea
-            ref={autoGrow}
-            rows={1}
-            className="writer-internal-footer"
-            aria-label={`Pied de la page ${index + 1}`}
-            placeholder={firstPage ? "Pied de la première page" : "Pied de page"}
-            value={footerValue}
-            style={{ bottom: footerBottom, left: horizontalInset, width: Math.max(1, layout.width - horizontalInset * 2), textAlign: settings.footerAlign || "center" }}
-            onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstFooterText: e.target.value }) : ({ ...s, footerText: e.target.value })); }}
-            onClick={e => e.currentTarget.focus()}
-          />
           <div className="writer-internal-bottom" style={{ bottom: footerBottom, left: horizontalInset, right: horizontalInset }}>
             {notes.length > 0 && <section className="writer-internal-notes" aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
               <a href={`#fnref-${fn.number}`} onClick={e => { e.preventDefault(); editor?.view.dom.querySelector(`#fnref-${fn.number}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }} aria-label={`Retour à la note ${fn.number}`}><sup>{fn.number}</sup></a>
               <textarea ref={autoGrow} rows={1} data-fn-input={fn.number} aria-label={`Note de bas de page ${fn.number}`} value={fn.note} onChange={e => { autoGrow(e.currentTarget); if (editor) updateFootnote(editor, fn.pos, e.target.value); }} />
             </div>)}</section>}
-            <div className={`writer-footer-row align-${align}`}>{number}</div>
+            <div className={`writer-footer-row align-${align}`}>
+              <textarea
+                ref={autoGrow}
+                rows={1}
+                aria-label={`Pied de la page ${index + 1}`}
+                placeholder={firstPage ? "Pied de la première page" : "Pied de page"}
+                value={footerValue}
+                style={{ textAlign: settings.footerAlign || "center" }}
+                onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstFooterText: e.target.value }) : ({ ...s, footerText: e.target.value })); }}
+                onClick={e => e.currentTarget.focus()}
+              />
+              {number}
+            </div>
           </div>
         </div>;
       })}
