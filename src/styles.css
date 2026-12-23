@@ -3874,3 +3874,41 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
+/* BERSA Writer — bord net du papier, sans halo ni débordement décoratif.
+   La boîte de chaque feuille est la limite unique de sa surface ; les guides
+   et couches de marge restent transparents et les séparateurs restent dedans. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  box-sizing: border-box !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: var(--writer-paper-surface, #ffffff) !important;
+  background-color: var(--writer-paper-surface, #ffffff) !important;
+  background-image: none !important;
+  background-clip: border-box !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+:is(.auto-page-gap, .writer-explicit-gap) {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-inline: 0 !important;
+  transform: none !important;
+  overflow: clip !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+:is(.auto-page-gap, .writer-explicit-gap)::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+:is(.auto-page-gap, .writer-explicit-gap)::after {
+  content: none !important;
+  display: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content {
+  background: transparent !important;
+  background-image: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  background: transparent !important;
+  box-shadow: none !important;
+}
