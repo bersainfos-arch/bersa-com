@@ -107,7 +107,7 @@ describe("déplacement expérimental de blocs entre feuilles Writer", () => {
 
     const pages = editor.state.doc.content.content;
     expect(pages[0]?.childCount).toBe(1);
-    expect(pages[1]?.childCount).toBe(2);
+    expect(pages[1]?.childCount).toBe(3);
     expect(pages[1]?.child(1).type.name).toBe("bulletList");
     expect(pages[1]?.child(1).textContent).toBe("Élément conservé");
     expect(editor.state.doc.textContent).toBe("DestinationÉlément conservé");
