@@ -3196,3 +3196,53 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content > :last-child {
   margin-bottom: 0 !important;
 }
+
+
+/* BERSA Image — cadre de rognage précis, distinct des poignées de sélection. */
+.writer-paper-image-handles {
+  outline: 0 !important;
+  border: 0 !important;
+}
+.writer-image-crop-frame {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid #2563eb;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 1;
+}
+.writer-image-crop-handle {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  min-height: 12px !important;
+  border: 2px solid #fff !important;
+  border-radius: 2px !important;
+  background: #2563eb !important;
+  box-shadow: 0 0 0 1px #1e40af, 0 1px 3px rgba(0,0,0,.25) !important;
+  z-index: 3;
+}
+.writer-image-crop-nw { top: -6px !important; left: -6px !important; right: auto !important; bottom: auto !important; cursor: nwse-resize; }
+.writer-image-crop-n { top: -6px !important; left: calc(50% - 6px) !important; cursor: ns-resize; }
+.writer-image-crop-ne { top: -6px !important; right: -6px !important; left: auto !important; bottom: auto !important; cursor: nesw-resize; }
+.writer-image-crop-e { right: -6px !important; top: calc(50% - 6px) !important; cursor: ew-resize; }
+.writer-image-crop-se { right: -6px !important; bottom: -6px !important; left: auto !important; top: auto !important; cursor: nwse-resize; }
+.writer-image-crop-s { left: calc(50% - 6px) !important; bottom: -6px !important; cursor: ns-resize; }
+.writer-image-crop-sw { left: -6px !important; bottom: -6px !important; right: auto !important; top: auto !important; cursor: nesw-resize; }
+.writer-image-crop-w { left: -6px !important; top: calc(50% - 6px) !important; cursor: ew-resize; }
+@media (max-width: 420px) {
+  .writer-image-crop-handle {
+    width: 14px !important;
+    height: 14px !important;
+    min-width: 14px !important;
+    min-height: 14px !important;
+  }
+  .writer-image-crop-nw { top: -7px !important; left: -7px !important; }
+  .writer-image-crop-n { top: -7px !important; }
+  .writer-image-crop-ne { top: -7px !important; right: -7px !important; }
+  .writer-image-crop-e { right: -7px !important; }
+  .writer-image-crop-se { right: -7px !important; bottom: -7px !important; }
+  .writer-image-crop-s { bottom: -7px !important; }
+  .writer-image-crop-sw { left: -7px !important; bottom: -7px !important; }
+  .writer-image-crop-w { left: -7px !important; }
+}
