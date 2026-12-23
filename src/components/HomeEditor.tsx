@@ -371,7 +371,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
+    extensions: [StarterKit.configure({ document: false, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
     content: emptyWriterDocument,
     onUpdate: ({ editor: e }) => {
       renumberFootnotes(e);
@@ -1368,10 +1368,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               <BackGlyph className="h-5 w-5" />
             </Button>
             <div className="flex items-center gap-0 rounded-lg bg-card/90 px-0.5 py-0.5">
-              <Button type="button" variant="ghost" size="icon" onClick={() => editor?.chain().focus().undo().run()} disabled={!editor?.can().undo()} className="h-11 w-11 p-0 rounded-md text-foreground hover:bg-muted hover:text-primary disabled:opacity-30" title="Annuler (Ctrl+Z)" aria-label="Annuler">
+              <Button type="button" variant="ghost" size="icon" onClick={() => { if (editor?.can().undo()) editor.chain().focus().undo().run(); }} disabled={!editor?.can().undo()} className="h-11 w-11 p-0 rounded-md text-foreground hover:bg-muted hover:text-primary disabled:opacity-30" title="Annuler la dernière modification (Ctrl+Z)" aria-label="Annuler la dernière modification">
                 <Undo2 className="h-6 w-6 stroke-[2.4]" />
               </Button>
-              <Button type="button" variant="ghost" size="icon" onClick={() => editor?.chain().focus().redo().run()} disabled={!editor?.can().redo()} className="h-11 w-11 p-0 rounded-md text-foreground hover:bg-muted hover:text-primary disabled:opacity-30" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">
+              <Button type="button" variant="ghost" size="icon" onClick={() => { if (editor?.can().redo()) editor.chain().focus().redo().run(); }} disabled={!editor?.can().redo()} className="h-11 w-11 p-0 rounded-md text-foreground hover:bg-muted hover:text-primary disabled:opacity-30" title="Rétablir la modification annulée (Ctrl+Y)" aria-label="Rétablir la modification annulée">
                 <Redo2 className="h-6 w-6 stroke-[2.4]" />
               </Button>
             </div>
