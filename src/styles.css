@@ -5111,3 +5111,130 @@ img, video, canvas, iframe, table { max-width: 100%; }
     box-sizing: border-box !important;
   }
 }
+
+
+/* BERSA Writer — deux mini-panneaux d'état indépendants, ouvrables au toucher. */
+@media screen {
+  html body .home-editor .bersa-writer-statusbar {
+    justify-content: space-between !important;
+    overflow: visible !important;
+    padding: 0 5px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  .bersa-writer-statusbar .writer-status-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 48%;
+  }
+  .bersa-writer-statusbar .writer-status-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 27px;
+    max-width: 100%;
+    padding: 0 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: rgba(248, 250, 252, .98);
+    color: #334155;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .12);
+    font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .bersa-writer-statusbar .writer-status-trigger strong {
+    color: #1e3a8a;
+    font-weight: 800;
+  }
+  .bersa-writer-statusbar .writer-status-popover {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 7px);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 132px;
+    max-width: min(190px, calc(100vw - 24px));
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .98);
+    color: #334155;
+    box-shadow: 0 5px 18px rgba(15, 23, 42, .18);
+    font-size: 10px;
+    line-height: 1.25;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(7px);
+    transition: opacity .16s ease, transform .16s ease;
+  }
+  .bersa-writer-statusbar .writer-status-control.is-open .writer-status-popover {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .bersa-writer-statusbar .writer-status-popover > strong {
+    color: #1e3a8a;
+    font-size: 10px;
+  }
+  .bersa-writer-statusbar .writer-status-zoom .writer-status-popover {
+    left: auto;
+    right: 0;
+    min-width: 150px;
+  }
+  .writer-status-zoom-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .writer-status-zoom-actions button {
+    width: 26px;
+    height: 25px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #f8fafc;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .writer-status-zoom-actions span {
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .writer-status-zoom-popover input[type="range"] {
+    width: 100%;
+    min-width: 0;
+    accent-color: var(--primary);
+  }
+  .home-editor-commands[hidden] { display: none !important; }
+  body > .home-editor-commands {
+    position: fixed !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    top: auto !important;
+    width: min(calc(100vw - 16px), 768px) !important;
+    max-width: min(calc(100vw - 16px), 768px) !important;
+    max-height: min(68dvh, 560px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    transform: translate3d(-50%, 0, 0) !important;
+    box-sizing: border-box !important;
+    z-index: 100 !important;
+    margin: 0 !important;
+  }
+  body > .home-editor-commands textarea {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
