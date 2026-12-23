@@ -619,7 +619,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 :is(.writer-page-node, .a4-page) td, :is(.writer-page-node, .a4-page) th { overflow-wrap: anywhere; min-width: 0; }
 
 /* Anciennes décorations de saut supprimées : le séparateur est peint dans la boîte de page. */
-.home-writing-layout {.home-writing-layout { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.home-writing-layout { padding-bottom: env(safe-area-inset-bottom, 0px); }
 @media (max-width: 640px) {
   .home-editor :is(.writer-page-node, .a4-page) { min-height: calc((100vw - 16px) * 297 / 210); font-size: 13pt; line-height: 1.6; }
   :is(.writer-page-node, .a4-page) .auto-page-gap, :is(.writer-page-node, .a4-page) .page-break { margin-inline: 0 !important; }
