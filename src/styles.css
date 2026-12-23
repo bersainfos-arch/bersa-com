@@ -3482,23 +3482,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Writer — le corps éditable occupe toute la hauteur utile de la feuille.
-   L'espace vide sous le dernier paragraphe reste ainsi une vraie zone de saisie :
-   toucher cet espace permet de reprendre le texte avant la zone des notes. */
-.home-editor .bersa-writer-workspace .writer-page-node-content {
-  box-sizing: border-box !important;
-  /* Le parent (.writer-page-node) porte déjà les réserves physiques mesurées.
-     Le contenu ne rajoute aucun padding : sa hauteur utile est la hauteur papier
-     moins les deux réserves, sans double comptage du pied ni de l'en-tête. */
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  min-height: max(0px, calc(
-    var(--writer-page-height, 1123px)
-    - var(--writer-page-padding-top, 96px)
-    - var(--writer-page-padding-bottom, 96px)
-  )) !important;
-}
-
 /* Commandes de tableau : petits boutons indépendants, plaqués aux bords
    des lignes et colonnes plutôt qu'un panneau flottant. */
 .writer-paper-table-controls {
@@ -3539,30 +3522,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
     height: 27px !important;
     min-height: 27px !important;
   }
-}
-
-
-/* BERSA Writer — la réserve blanche du bas devient une vraie zone de saisie.
-   Le dernier paragraphe vide est un nœud ProseMirror (pas un calque décoratif) :
-   il grandit dans l'espace restant et reçoit directement le curseur tactile. */
-.home-editor .bersa-writer-workspace .writer-editor-content
-:is(.writer-page-node, .a4-page) > .writer-page-node-content {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-}
-.home-editor .bersa-writer-workspace .writer-editor-content
-:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child {
-  flex: 1 0 auto !important;
-  min-height: 1.4em !important;
-  margin-block: 0 !important;
-  cursor: text;
-}
-.home-editor .bersa-writer-workspace .writer-editor-content
-:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child:empty::before,
-.home-editor .bersa-writer-workspace .writer-editor-content
-:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:last-child:has(> br.ProseMirror-trailingBreak)::before {
-  content: none !important;
 }
 
 
