@@ -132,9 +132,9 @@ describe("export Word réel", () => {
       pageNumberPosition: "header",
       format: "A4",
       landscape: true,
-      margin: "Larges",
+      marginCm: 3.17,
     });
-    const file = new File([bytes], "mise-en-page.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    const buffer = new ArrayBuffer(bytes.length);\n    new Uint8Array(buffer).set(bytes);\n    const file = new File([buffer], "mise-en-page.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     const imported = await importDocumentFile(file);
     expect(imported.layout?.headerText).toContain("En-tête importé");
     expect(imported.layout?.footerText).toContain("Pied importé");
