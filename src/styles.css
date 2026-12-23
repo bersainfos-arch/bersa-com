@@ -728,33 +728,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border: 0 !important;
   pointer-events: none;
 }
-.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after {
-  content: "" !important; display: block !important;
-  position: absolute !important; left: -1px !important; right: -1px !important;
-  top: var(--pad-y) !important; height: 16px !important; bottom: auto !important;
-  background: var(--editor-desk, #e2e8f0) !important; background-image: none !important;
-  box-shadow: inset 0 3px 4px -3px rgba(15,23,42,.25), inset 0 -3px 4px -3px rgba(15,23,42,.25);
-}
-.home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-repeat: no-repeat;
-  background-image:
-    linear-gradient(var(--mark-color), var(--mark-color)), linear-gradient(var(--mark-color), var(--mark-color)),
-    linear-gradient(var(--mark-color), var(--mark-color)), linear-gradient(var(--mark-color), var(--mark-color)),
-    linear-gradient(var(--mark-color), var(--mark-color)), linear-gradient(var(--mark-color), var(--mark-color)),
-    linear-gradient(var(--mark-color), var(--mark-color)), linear-gradient(var(--mark-color), var(--mark-color));
-  background-size: var(--mark) 1px, 1px var(--mark), var(--mark) 1px, 1px var(--mark),
-    var(--mark) 1px, 1px var(--mark), var(--mark) 1px, 1px var(--mark);
-  background-position:
-    calc(var(--pad-x) - var(--mark)) 0, var(--pad-x) 0,
-    calc(50% - var(--pad-x)) 0, calc(100% - var(--pad-x)) 0,
-    calc(var(--pad-x) - var(--mark)) 100%, var(--pad-x) 100%,
-    calc(50% - var(--pad-x)) 100%, calc(100% - var(--pad-x)) 100%;
-}
-.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap .page-gap-badge {
-  position: absolute; left: 50%; top: var(--pad-y); transform: translate(-50%, -2px); z-index: 1;
-  font-size: 9px; padding: 1px 8px; line-height: 16px;
-}
+/* Anciennes décorations pseudo-éléments des séparateurs supprimées. */
 @media print {
   .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap { height: 0 !important; margin: 0 !important; break-before: page; }
   .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::before,
@@ -1939,81 +1913,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* BERSA Writer — séparation pleine largeur entre deux feuilles.
-   Les marges latérales du papier sont incluses dans le séparateur, sans toucher
-   aux dimensions ni au contenu imprimé de chaque feuille. */
-.home-editor :is(.writer-page-node, .a4-page) {
-  /* La coupure doit traverser les marges réelles de la feuille, quel que soit le zoom. */
-  --writer-page-bleed: var(--pad-x, 96px);
-}
-.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap),
-.home-editor :is(.writer-page-node, .a4-page) .page-break,
-.home-editor :is(.writer-page-node, .a4-page) .a4-page-break {
-  display: block !important;
-  box-sizing: border-box !important;
-  width: calc(100% + 2 * var(--writer-page-bleed)) !important;
-  min-height: 0 !important;
-  /* La hauteur inline est calculée par AutoPages selon la place restante sur la feuille. */
-  height: auto;
-  max-width: none !important;
-  margin: 0 calc(-1 * var(--writer-page-bleed)) !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  /* Transparent sur toute la hauteur utile : le papier blanc reste continu.
-     Seule la bande inférieure représente l'espace entre deux feuilles. */
-  background: transparent !important;
-  box-shadow: none !important;
-  flex: none !important;
-  clear: both !important;
-  position: relative !important;
-  z-index: 1;
-  user-select: none !important;
-}
-.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::before,
-.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::after,
-.home-editor :is(.writer-page-node, .a4-page) .page-break::before,
-.home-editor :is(.writer-page-node, .a4-page) .page-break::after,
-.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::before,
-.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: rgba(100,116,139,.28);
-  pointer-events: none;
-}
-.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::before,
-.home-editor :is(.writer-page-node, .a4-page) .page-break::before,
-.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::before {
-  top: auto;
-  bottom: 16px;
-  background: rgba(100,116,139,.22);
-}
-.home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap)::after,
-.home-editor :is(.writer-page-node, .a4-page) .page-break::after,
-.home-editor :is(.writer-page-node, .a4-page) .a4-page-break::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 16px;
-  background: var(--editor-desk, #e2e8f0);
-  pointer-events: none;
-}
-@media (max-width: 768px) {
-  .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap),
-  .home-editor :is(.writer-page-node, .a4-page) .page-break,
-  .home-editor :is(.writer-page-node, .a4-page) .a4-page-break {
-    width: calc(100% + 2 * var(--writer-page-bleed)) !important;
-    min-height: 0 !important;
-    height: auto;
-    margin-left: calc(-1 * var(--writer-page-bleed)) !important;
-    margin-right: calc(-1 * var(--writer-page-bleed)) !important;
-  }
-}
+/* Ancien système de débordement des séparateurs supprimé. */
 @media print {
   .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap,
   .home-editor :is(.writer-page-node, .a4-page) .page-break,
