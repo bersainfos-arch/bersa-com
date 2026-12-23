@@ -135,6 +135,34 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(rotation).toBe(90);
   });
 
+  it("ajuste l’image à toute la surface utile de la page sans dépasser ses proportions", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo.png", writerRotation: 0 } }] }] }],
+      },
+    });
+    let imagePosition = -1;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const pageContent = image.closest(".writer-page-node-content") as HTMLElement;
+    Object.defineProperty(pageContent, "clientWidth", { configurable: true, value: 600 });
+    Object.defineProperty(pageContent, "clientHeight", { configurable: true, value: 900 });
+    Object.defineProperty(image, "naturalWidth", { configurable: true, value: 1200 });
+    Object.defineProperty(image, "naturalHeight", { configurable: true, value: 800 });
+    const fit = editor.view.dom.querySelector<HTMLButtonElement>('.writer-image-node-toolbar button[title="Ajuster l’image à toute la largeur utile du papier"]')!;
+    fit.dispatchEvent(new Event("pointerdown", { bubbles: true, cancelable: true }));
+    fit.click();
+    let saved: Record<string, unknown> | null = null;
+    editor.state.doc.descendants(node => { if (node.type.name === "image") saved = node.attrs; });
+    expect(saved?.["width"]).toBe(600);
+    expect(saved?.["height"]).toBe(400);
+  });
+
   it("redimensionne l’image sur la feuille et conserve ses proportions", () => {
     const element = document.createElement("div");
     editor = new Editor({
