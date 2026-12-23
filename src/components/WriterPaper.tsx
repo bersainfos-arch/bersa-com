@@ -81,7 +81,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       if (sheet.dataset["noteReserve"] !== undefined) delete sheet.dataset["noteReserve"];
     };
     const observer = new ResizeObserver(measureNotes);
-    root.querySelectorAll(".writer-internal-notes").forEach(el => observer.observe(el));
+    // Une modification des marges ou de la hauteur du papier déplace le bord
+    // inférieur éditable sans nécessairement redimensionner la note elle-même.
+    // Observer les deux géométries évite de conserver une ancienne réserve.
+    root.querySelectorAll(".writer-internal-notes, .writer-page-node-content, .writer-page-node, .a4-page")
+      .forEach(el => observer.observe(el));
     measureNotes();
     return () => observer.disconnect();
   }, [editor, footnotes, layout.height, layout.pages]);
