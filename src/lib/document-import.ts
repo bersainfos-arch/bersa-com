@@ -123,7 +123,114 @@ export function restoreMammothFootnotes(html: string): string {
   return doc.body.innerHTML;
 }
 
-export async function importDocumentFile(file: File): Promise<{ html: string }> {
+type ImportedDocxLayout = import("@/lib/writer-layout").SavedLayout;
+
+function xmlText(element: Element | null): string {
+  if (!element) return "";
+  const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
+  return paragraphs.map(paragraph => {
+    const parts: string[] = [];
+    const walk = (node: Node) => {
+      if (node.nodeType === Node.TEXT_NODE) return;
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const el = node as Element;
+      if (el.localName === "t") parts.push(el.textContent || "");
+      else if (el.localName === "tab") parts.push("\\t");
+      else if (el.localName === "br" || el.localName === "cr") parts.push("\\n");
+      else Array.from(el.childNodes).forEach(walk);
+    };
+    Array.from(paragraph.childNodes).forEach(walk);
+    return parts.join("").trim();
+  }).filter(Boolean).join("\\n");
+}
+
+function xmlParagraphAlign(element: Element | null): "left" | "center" | "right" {
+  const value = element?.getElementsByTagNameNS("*", "jc")[0]?.getAttributeNS("*", "val")
+    || element?.getElementsByTagNameNS("*", "jc")[0]?.getAttribute("w:val");
+  return value === "center" ? "center" : value === "right" || value === "end" ? "right" : "left";
+}
+
+async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout | undefined> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const documentFile = zip.file("word/document.xml");
+  const relationshipsFile = zip.file("word/_rels/document.xml.rels");
+  if (!documentFile || !relationshipsFile) return undefined;
+  const [documentXml, relationshipsXml] = await Promise.all([documentFile.async("string"), relationshipsFile.async("string")]);
+  const documentDoc = new DOMParser().parseFromString(documentXml, "application/xml");
+  const relationshipsDoc = new DOMParser().parseFromString(relationshipsXml, "application/xml");
+  const rels = new Map<string, string>();
+  Array.from(relationshipsDoc.getElementsByTagNameNS("*", "Relationship")).forEach(rel => {
+    const id = rel.getAttribute("Id");
+    const target = rel.getAttribute("Target");
+    if (id && target) rels.set(id, target.startsWith("/") ? target.slice(1) : target.startsWith("word/") ? target : `word/${target.replace(/^\\.\\//, "")}`);
+  });
+  const section = documentDoc.getElementsByTagNameNS("*", "sectPr")[0];
+  const readMarginText = async (kind: "header" | "footer", pageType: "default" | "first" = "default") => {
+    const refNode = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || [])
+      .find(node => (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === pageType);
+    if (!refNode) return "";
+    const relId = refNode.getAttributeNS("*", "id") || refNode.getAttribute("r:id");
+    const target = relId ? rels.get(relId) : undefined;
+    if (!target) return "";
+    const part = zip.file(target);
+    if (!part) return "";
+    const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
+    return xmlText(xml.documentElement);
+  };
+  const [headerText, footerText, firstHeaderText, firstFooterText] = await Promise.all([
+    readMarginText("header"), readMarginText("footer"), readMarginText("header", "first"), readMarginText("footer", "first"),
+  ]);
+  const layout: ImportedDocxLayout = {
+    version: 2,
+    headerText,
+    footerText,
+    firstHeaderText,
+    firstFooterText,
+    differentFirstPage: Boolean(firstHeaderText || firstFooterText),
+    headerAlign: xmlParagraphAlign(zip.file(rels.get(Array.from(section?.getElementsByTagNameNS("*", "headerReference") || [])[0]?.getAttributeNS("*", "id") || "") || "") ? null : null),
+    footerAlign: "left",
+    pageNumbers: false,
+  };
+  const pageFieldIn = async (kind: "header" | "footer") => {
+    const refs = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || []);
+    for (const refNode of refs) {
+      const relId = refNode.getAttributeNS("*", "id") || refNode.getAttribute("r:id");
+      const target = relId ? rels.get(relId) : undefined;
+      const part = target ? zip.file(target) : null;
+      if (part && /<w:instrText[^>]*>\\s*PAGE\\b/i.test(await part.async("string"))) return true;
+    }
+    return false;
+  };
+  const [headerPage, footerPage] = await Promise.all([pageFieldIn("header"), pageFieldIn("footer")]);
+  layout.pageNumbers = headerPage || footerPage;
+  if (headerPage) layout.pageNumberPosition = "header";
+  else if (footerPage) layout.pageNumberPosition = "footer";
+  const pageSize = section?.getElementsByTagNameNS("*", "pgSz")[0];
+  const width = Number(pageSize?.getAttributeNS("*", "w") || pageSize?.getAttribute("w:w"));
+  const height = Number(pageSize?.getAttributeNS("*", "h") || pageSize?.getAttribute("w:h"));
+  if (width > 0 && height > 0) {
+    const landscape = width > height;
+    layout.orientation = landscape ? "Paysage" : "Portrait";
+    const short = Math.min(width, height);
+    const long = Math.max(width, height);
+    const candidates: Array<[ImportedDocxLayout["format"], number, number]> = [
+      ["A4", 11906, 16838], ["A5", 8391, 11906], ["B5", 9978, 14173],
+      ["Letter", 12240, 15840], ["A3", 16838, 23811], ["Legal", 12240, 20160],
+    ];
+    const match = candidates.find(([, w, h]) => Math.abs(short - w) < 180 && Math.abs(long - h) < 180);
+    if (match) layout.format = match[0] || "A4";
+  }
+  const margins = section?.getElementsByTagNameNS("*", "pgMar")[0];
+  const left = Number(margins?.getAttributeNS("*", "left") || margins?.getAttribute("w:left"));
+  if (left > 0) {
+    const cm = left / 1440 * 2.54;
+    layout.margin = cm < 1.8 ? "Étroites" : cm > 2.7 ? "Larges" : "Normales";
+  }
+  return layout;
+}
+
+export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
   if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
     const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -137,8 +244,10 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
   // 1. Fichiers Word récents .docx
   if (/\.docx$/i.test(file.name)) {
     const mammoth = await import("mammoth");
+    const buffer = await file.arrayBuffer();
+    const layout = await readDocxLayout(buffer);
     const result = await mammoth.convertToHtml(
-      { arrayBuffer: await file.arrayBuffer() },
+      { arrayBuffer: buffer },
       {
         // Les images intégrées au DOCX sont conservées dans le HTML éditable.
         // Le nettoyeur n'accepte ensuite que les formats image intégrés sûrs.
@@ -148,7 +257,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string }> 
       },
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(result.value)) };
+    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(result.value)), ...(layout ? { layout } : {}) };
   }
 
   // 2. Pages HTML et anciens fichiers .doc exportés en HTML.
