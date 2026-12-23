@@ -48,9 +48,11 @@ export function persistWriterPageSettings(editor: Editor, settings: object): boo
   return true;
 }
 
-/** Ajoute un vrai paragraphe ProseMirror vide à la fin de chaque feuille.
- * Ce paragraphe reçoit l'espace libre du papier et sert de zone de saisie réelle,
- * contrairement aux widgets de pagination qui sont volontairement non éditables.
+/** Garantit une position de saisie réelle à la fin de chaque feuille.
+ * Un paragraphe n'est ajouté que si la page est vide ou se termine par un bloc
+ * non textuel (tableau, image, liste...). Un dernier bloc texte est déjà éditable :
+ * lui ajouter un paragraphe vide créerait une ligne artificielle et fausserait
+ * la mesure de l'espace disponible sur le papier.
  */
 function ensureEditablePageEnd(state: import("@tiptap/pm/state").EditorState) {
   const paragraph = state.schema.nodes["paragraph"];
