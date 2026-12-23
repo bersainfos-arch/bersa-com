@@ -306,7 +306,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       vv.addEventListener("resize", updateOffset);
       vv.addEventListener("scroll", updateOffset);
     }
+    window.addEventListener("resize", updateOffset);
     window.addEventListener("scroll", updateOffset);
+    // Mesurer dès le montage : le clavier peut déjà être ouvert au rendu du dock.
+    updateOffset();
     
 
    // Approche WPS Word : accompagnement doux du focus centré sur le curseur
@@ -340,6 +343,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         vv.removeEventListener("resize", updateOffset);
         vv.removeEventListener("scroll", updateOffset);
       }
+      window.removeEventListener("resize", updateOffset);
       window.removeEventListener("scroll", updateOffset);
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
