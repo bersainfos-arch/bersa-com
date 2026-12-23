@@ -85,30 +85,26 @@ describe("barre mobile BERSA Writer", () => {
     vi.clearAllMocks();
   });
 
-  it("conserve l’ordre des commandes, fixe Outils/Ajouter/Clavier et sépare les pistes défilantes", () => {
+  it("conserve l’ordre exact, fait défiler Scanner/Améliorer et fixe Insérer/Menu/Clavier", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
     const labels = Array.from(bar.querySelectorAll(":scope > button, :scope > .writer-dock-scroll-lane"))
       .map((node) => node.classList.contains("writer-dock-scroll-lane")
         ? Array.from(node.querySelectorAll("button > span")).map((span) => span.textContent).join(",")
         : node.querySelector("span")?.textContent);
-    expect(labels).toEqual(["Ajuster,Texte,Paragraphe,Image", "Outils", "Insérer,Améliorer,Scanner", "Ajouter", "Clavier"]);
-    const originalLane = within(bar.querySelector(".writer-dock-scroll-lane-original") as HTMLElement);
-    const extraLane = within(bar.querySelector(".writer-dock-scroll-lane-extra") as HTMLElement);
-    expect(originalLane.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
-    for (const label of ["Texte", "Paragraphe", "Image"]) {
-      expect(originalLane.getByRole("button", { name: label })).toBeInTheDocument();
+    expect(labels).toEqual(["Ajuster,Texte,Paragraphe,Image,Scanner,Améliorer", "Insérer", "Menu", "Clavier"]);
+    const lane = within(bar.querySelector(".writer-dock-scroll-lane") as HTMLElement);
+    for (const label of ["Ajuster à l’écran", "Texte", "Paragraphe", "Image", "Scanner", "Améliorer"]) {
+      expect(lane.getByRole("button", { name: label })).toBeInTheDocument();
     }
-    for (const label of ["Insérer", "Améliorer", "Scanner"]) {
-      expect(extraLane.getByRole("button", { name: label })).toBeInTheDocument();
+    for (const label of ["Insérer", "Menu", "Clavier"]) {
+      const fixed = within(bar).getByRole("button", { name: label });
+      expect(fixed).toBeInTheDocument();
+      expect(fixed).toHaveClass("writer-dock-fixed");
     }
-    expect(within(bar).getByRole("button", { name: "Outils" })).toBeInTheDocument();
-    expect(within(bar).getByRole("button", { name: "Ajouter" })).toBeInTheDocument();
-    expect(within(bar).getByRole("button", { name: "Clavier" })).toBeInTheDocument();
     expect(bar.querySelectorAll('button[aria-expanded][class*="writer-dock-fixed"]')).toHaveLength(3);
-    expect(bar.querySelectorAll('button[aria-expanded]')).toHaveLength(10);
-    expect(originalLane.getByRole("button", { name: "Image" })).toBeInTheDocument();
-    expect(bar.querySelectorAll('button[aria-expanded="false"]')).toHaveLength(10);
+    expect(bar.querySelectorAll('button[aria-expanded]')).toHaveLength(9);
+    expect(bar.querySelectorAll('button[aria-expanded="false"]')).toHaveLength(9);
   });
 
   it("monte la barre directement sous document.body pour échapper aux conteneurs transformés", () => {
@@ -123,7 +119,7 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
     expect(within(bar).getByRole("button", { name: "Paragraphe" }).querySelector('svg[data-testid="writer-paragraph-toolbar-icon"]')).toBeInTheDocument();
-    const menuIcon = within(bar).getByRole("button", { name: "Outils" }).querySelector("img.writer-dock-tools-icon");
+    const menuIcon = within(bar).getByRole("button", { name: "Menu" }).querySelector("img.writer-dock-tools-icon");
     expect(menuIcon).toHaveAttribute("src", "/outils-icon.png");
     expect(within(bar).getByRole("button", { name: "Insérer" }).querySelector("svg")).toBeInTheDocument();
   });
@@ -131,7 +127,7 @@ describe("barre mobile BERSA Writer", () => {
   it("ancre le dock au-dessus du clavier à partir du décalage visualViewport", () => {
     renderDock(makeEditor(), { keyboardOffset: 236 });
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
-    expect(bar).toHaveStyle({ left: "50%", transform: "translateX(-50%)", width: "min(82vw, 680px)" });
+    expect(bar).toHaveStyle({ left: "50%", transform: "translateX(-50%)", width: "min(calc(100vw - 12px), 760px)" });
     expect(bar).toHaveStyle({ order: "1" });
     const dock = bar.closest(".writer-bottom-dock");
     expect(dock).toHaveStyle({
@@ -180,7 +176,7 @@ describe("barre mobile BERSA Writer", () => {
 
   it("ouvre Menu et donne accès aux sections Tableau, Dessin et Paramètres", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Outils" }));
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Tableau" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
     fireEvent.click(screen.getByRole("button", { name: "Dessin" }));
