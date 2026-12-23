@@ -2565,6 +2565,33 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
+
+/* Correctif final des débordements : aucun séparateur ne peut dépasser la boîte
+   réelle de la feuille, y compris sous les anciennes règles mobiles de bleed. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap:not(.auto-table-page-gap),
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  transform: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.auto-page-gap::after,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap::before,
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
+.writer-explicit-gap::after {
+  left: 0 !important;
+  right: 0 !important;
+  max-width: 100% !important;
+}
+
 /* BERSA Writer — géométrie papier consolidée.
    Les repères de marge sont des guides de saisie, jamais un second cadre peint
    sur la feuille. La seule bordure visible par défaut est le contour extérieur
