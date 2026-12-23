@@ -167,11 +167,13 @@ export function calculateTableRowBreaksWithPageReserves(
   initialPage: number,
   reserveForPage: (page: number) => number,
 ) {
-  const base = Number.isFinite(baseUsableHeight) && baseUsableHeight > 0 ? baseUsableHeight : 1;
+  const base = Number.isFinite(baseUsableHeight) ? Math.max(0, baseUsableHeight) : 0;
   let page = Math.max(1, Math.floor(Number.isFinite(initialPage) ? initialPage : 1));
   let used = Number.isFinite(initialUsed) ? Math.max(0, initialUsed) : 0;
   const reserve = (pageNumber: number) => Math.max(0, Number(reserveForPage(pageNumber)) || 0);
-  const usable = (pageNumber: number) => Math.max(120, base - reserve(pageNumber));
+  // Ne pas fabriquer une réserve minimale : elle ferait entrer tableaux et
+  // listes dans les notes quand l'espace physique disponible est inférieur.
+  const usable = (pageNumber: number) => Math.max(0, base - reserve(pageNumber));
   const breaks: Array<{ index: number; usedBefore: number; noteReserve: number }> = [];
   rowHeights.forEach((rawHeight, index) => {
     const height = Number.isFinite(rawHeight) ? Math.max(0, rawHeight) : 0;
