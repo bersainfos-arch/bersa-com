@@ -94,11 +94,11 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     setRowAnchor({
       index: Math.max(0, rowIndex),
       top: rowRect.top - hostRect.top + (rowRect.height - size * 2 - 2) / 2,
-      left: tableRect.left - hostRect.left - size - 4,
+      left: tableRect.left - hostRect.left + 2,
     });
     setColumnAnchor({
       index: columnIndex,
-      top: tableRect.top - hostRect.top - size - 4,
+      top: tableRect.top - hostRect.top + 2,
       left: cellRect.left - hostRect.left + (cellRect.width - size * 2 - 2) / 2,
     });
   }, [editor]);
