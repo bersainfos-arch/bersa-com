@@ -42,4 +42,20 @@ describe("préservation de la mise en forme importée", () => {
     expect(parsed.querySelector("a")?.getAttribute("href")).toBe("https://example.test/doc");
     expect(parsed.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
   });
+
+  it("préserve exactement les caractères Unicode, les marques et les éléments imbriqués", () => {
+    const source = "École · Français · Lingála · Kiswahili · 中文 · العربية · हिन्दी · e\\u0301 · 👩🏽‍💻";
+    const html = `<p><strong>${source}</strong> <em>italique</em> <u>souligné</u> <sup>2</sup><sub>n</sub></p><ol><li><p>Élément numéroté</p></li></ol><blockquote><p>Une citation</p></blockquote><table><tbody><tr><th><p>Colonne</p></th><td><p>Valeur</p></td></tr></tbody></table>`;
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
+    expect(parsed.querySelector("strong")?.textContent).toBe(source);
+    expect(parsed.querySelector("em")?.textContent).toBe("italique");
+    expect(parsed.querySelector("u")?.textContent).toBe("souligné");
+    expect(parsed.querySelector("sup")?.textContent).toBe("2");
+    expect(parsed.querySelector("sub")?.textContent).toBe("n");
+    expect(parsed.querySelector("ol li")?.textContent).toBe("Élément numéroté");
+    expect(parsed.querySelector("blockquote")?.textContent).toBe("Une citation");
+    expect(parsed.querySelector("table th")?.textContent).toBe("Colonne");
+    expect(parsed.querySelector("table td")?.textContent).toBe("Valeur");
+  });
+
 });
