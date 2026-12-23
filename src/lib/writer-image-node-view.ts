@@ -45,7 +45,8 @@ export function createWriterImageNodeView(
 ): NodeView {
   let node = initialNode;
   let selected = false;
-  let drag: { handle: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> } | null = null;
+  let drag: { mode: "crop" | "resize"; handle?: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> } | null = null;
+  let resizePreview: { width: number; height: number } | null = null;
 
   const dom = document.createElement("span");
   dom.className = "writer-image-node";
@@ -85,7 +86,7 @@ export function createWriterImageNodeView(
       event.stopPropagation();
       const rect = image.getBoundingClientRect();
       const current = parseWriterCrop(node.attrs["writerCrop"]);
-      drag = { handle, x: event.clientX, y: event.clientY, width: Math.max(1, rect.width), height: Math.max(1, rect.height), initial: current, current };
+      drag = { mode: "crop", handle, x: event.clientX, y: event.clientY, width: Math.max(1, rect.width), height: Math.max(1, rect.height), initial: current, current };
       try { button.setPointerCapture(event.pointerId); } catch { /* document listeners remain available */ }
     });
     return button;
@@ -119,24 +120,35 @@ export function createWriterImageNodeView(
       dispatchAttrs({ writerCrop: serializeWriterCrop(finished.current) });
     } else render();
   };
-  const onCancel = () => { if (!drag) return; drag = null; render(); };
+  const onCancel = () => { if (!drag) return; drag = null; resizePreview = null; render(); };
   const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs["writerRotation"]) || 0) + delta });
   const reset = () => dispatchAttrs({ writerCrop: "0,0,0,0" });
-  const left = document.createElement("button");
-  left.type = "button"; left.textContent = "↶"; left.title = "Tourner à gauche"; left.setAttribute("aria-label", "Tourner l’image à gauche");
-  left.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); rotate(-90); });
-  const right = document.createElement("button");
-  right.type = "button"; right.textContent = "↷"; right.title = "Tourner à droite"; right.setAttribute("aria-label", "Tourner l’image à droite");
-  right.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); rotate(90); });
+  const rotateButton = document.createElement("button");
+  rotateButton.type = "button"; rotateButton.textContent = "⤾"; rotateButton.title = "Pivoter l’image de 90°"; rotateButton.setAttribute("aria-label", "Pivoter l’image de 90 degrés");
+  rotateButton.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); rotate(90); });
+  const fillPage = document.createElement("button");
+  fillPage.type = "button"; fillPage.textContent = "Pleine page"; fillPage.title = "Ajuster l’image à toute la largeur utile du papier";
+  fillPage.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); dispatchAttrs({ width: "100%", height: null }); });
   const clear = document.createElement("button");
   clear.type = "button"; clear.textContent = "Annuler rognage"; clear.title = "Annuler le rognage";
   clear.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); reset(); });
-  for (const button of [left, right, clear]) {
+  for (const button of [rotateButton, fillPage, clear]) {
     button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
     button.addEventListener("mousedown", event => { event.preventDefault(); event.stopPropagation(); });
   }
-  toolBar.append(left, right, clear);
-  controls.append(region, toolBar);
+  toolBar.append(rotateButton, fillPage, clear);
+  const resizeHandle = document.createElement("button");
+  resizeHandle.type = "button";
+  resizeHandle.className = "writer-image-node-resize";
+  resizeHandle.setAttribute("aria-label", "Redimensionner l’image");
+  resizeHandle.title = "Faire glisser pour agrandir ou réduire";
+  resizeHandle.addEventListener("pointerdown", event => {
+    event.preventDefault(); event.stopPropagation();
+    const rect = image.getBoundingClientRect();
+    const crop = parseWriterCrop(node.attrs["writerCrop"]);
+    drag = { mode: "resize", x: event.clientX, y: event.clientY, width: Math.max(1, rect.width), height: Math.max(1, rect.height), initial: crop, current: crop };
+  });
+  controls.append(region, toolBar, resizeHandle);
   dom.append(image, controls);
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
