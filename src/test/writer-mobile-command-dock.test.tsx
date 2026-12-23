@@ -108,8 +108,8 @@ describe("barre mobile BERSA Writer", () => {
   });
 
   it("ancre le dock au-dessus du clavier à partir du décalage visualViewport", () => {
-    const { container } = renderDock(makeEditor(), { keyboardOffset: 236 });
-    const dock = container.querySelector(".writer-bottom-dock");
+    renderDock(makeEditor(), { keyboardOffset: 236 });
+    const dock = screen.getByRole("group", { name: "Barres principales de Writer" }).closest(".writer-bottom-dock");
     expect(dock).toHaveStyle({
       bottom: "242px",
       left: "50%",
@@ -119,8 +119,8 @@ describe("barre mobile BERSA Writer", () => {
   });
 
   it("garde une marge de sécurité lorsque le clavier est fermé", () => {
-    const { container } = renderDock(makeEditor(), { keyboardOffset: 0 });
-    const dock = container.querySelector(".writer-bottom-dock");
+    renderDock(makeEditor(), { keyboardOffset: 0 });
+    const dock = screen.getByRole("group", { name: "Barres principales de Writer" }).closest(".writer-bottom-dock");
     expect(dock).toHaveStyle({
       bottom: "6px",
       left: "50%",
