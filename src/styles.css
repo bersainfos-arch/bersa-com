@@ -3681,3 +3681,50 @@ img, video, canvas, iframe, table { max-width: 100%; }
     - var(--writer-page-padding-bottom, 96px)
   )) !important;
 }
+
+/* BERSA Writer — rendre toute la zone blanche finale réellement éditable.
+   La feuille garde sa hauteur papier; le contentDOM remplit la zone imprimable
+   et le dernier paragraphe ProseMirror vide absorbe l'espace restant. */
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) {
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+  min-height: calc(var(--sheet-w, 794px) * 297 / 210) !important;
+  padding-top: var(--writer-page-padding-top, var(--pad-y, 79.4px)) !important;
+  padding-bottom: var(--writer-page-padding-bottom, var(--pad-y, 79.4px)) !important;
+}
+.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content
+:is(.writer-page-node, .a4-page) {
+  min-height: calc(var(--sheet-w, 1123px) * 210 / 297) !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) > .writer-page-node-content {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: max(1.5em, calc(
+    var(--sheet-w, 794px) * 297 / 210
+    - var(--writer-page-padding-top, var(--pad-y, 79.4px))
+    - var(--writer-page-padding-bottom, var(--pad-y, 79.4px))
+    - 2px
+  )) !important;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) > .writer-page-node-content > * {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.home-editor .bersa-writer-workspace .writer-editor-content
+:is(.writer-page-node, .a4-page) > .writer-page-node-content > p:has(> br.ProseMirror-trailingBreak):last-child {
+  flex: 1 0 auto !important;
+  width: 100% !important;
+  min-height: 1.5em !important;
+  margin-bottom: 0 !important;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
