@@ -675,6 +675,10 @@ describe("mesure réelle de la zone de rédaction du papier", () => {
   it("retombe sur la géométrie des marges si la feuille n'est pas encore mesurable", () => {
     expect(resolveWriterUsableHeight(1123, 96, 77, Number.NaN)).toBe(950);
     expect(resolveWriterUsableHeight(1123, 96, 77, -10)).toBe(950);
+    // La vraie hauteur mesurée doit primer, même si les notes / marges
+    // réduisent exceptionnellement la zone à moins de 120 px.
+    expect(resolveWriterUsableHeight(1123, 96, 77, 84)).toBe(84);
+    expect(resolveWriterUsableHeight(100, 80, 30, 0)).toBe(0);
   });
 });
 
