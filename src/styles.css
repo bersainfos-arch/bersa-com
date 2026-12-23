@@ -4585,7 +4585,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane {
     display: flex !important;
-    flex: 1 1 0 !important;
+    flex: 1 1 auto !important;
     min-width: 0 !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
@@ -4608,8 +4608,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
     font-size: 7.4px !important;
   }
   /* Même boîte d’icône pour tous les boutons : aucun SVG/PNG ne peut agrandir sa barre. */
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll > button > svg,
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll > button > img {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll button > svg,
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll button > img {
     display: block !important;
     width: 20px !important;
     height: 20px !important;
