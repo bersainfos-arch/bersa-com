@@ -445,8 +445,6 @@ export function EditorRibbon({
         )}
         {activeMenu === "Image" && (
           <div className="writer-table-tools flex flex-wrap items-center gap-1" role="toolbar" aria-label="Outils de l’image sélectionnée">
-            {iconOnly(<RotateCcw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")['writerRotation']) || 0) - 90 }, "Image tournée de 90° vers la gauche."), false, "Tourner à gauche")}
-            {iconOnly(<RotateCw />, () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")['writerRotation']) || 0) + 90 }, "Image tournée de 90° vers la droite."), false, "Tourner à droite")}
             {iconOnly(<Scissors />, cropImage, false, "Rogner l’image")}
             <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs">
               <Square className="h-4 w-4" /><span>Forme</span>
