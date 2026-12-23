@@ -88,6 +88,27 @@ export function isWriterTrailingBlankAreaClick(
   return previousBlockBottom === null || !Number.isFinite(previousBlockBottom) || clickY >= previousBlockBottom - 1;
 }
 
+/** Convertit la position réelle d'un appel de note en numéro de feuille visuelle.
+ * Les pages structurelles peuvent contenir plusieurs coupures automatiques :
+ * on mesure donc l'ancre par rapport au premier papier, pas seulement son ancêtre DOM.
+ * Les coordonnées écran sont ramenées à l'échelle physique du papier pour supporter le zoom.
+ */
+export function resolveWriterVisualPageIndex(
+  anchorTop: number,
+  firstPageTop: number,
+  pageHeight: number,
+  pageGap: number,
+  scale: number,
+  pageCount: number,
+): number {
+  if (![anchorTop, firstPageTop, pageHeight, pageGap, scale, pageCount].every(Number.isFinite)
+    || pageHeight <= 0 || pageGap < 0 || scale <= 0 || pageCount < 1) return 0;
+  const stride = (pageHeight + pageGap) * scale;
+  if (stride <= 0) return 0;
+  const relativeTop = Math.max(0, anchorTop - firstPageTop);
+  return Math.min(Math.max(0, Math.floor(relativeTop / stride)), Math.ceil(pageCount) - 1);
+}
+
 /** Réserve uniquement la partie des notes qui empiète sur le corps éditable.
  * Les notes déjà entièrement dans la marge basse ne doivent pas réduire la zone de texte.
  * scale convertit les coordonnées visuelles (getBoundingClientRect) en pixels papier.
