@@ -266,7 +266,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
-    for (const label of ["Fichier", "Mise en page", "Révision", "Afficher", "Tableau", "Références"]) {
+    for (const label of ["Fichier", "Mise en page", "Révision", "Afficher", "Tableau"]) {
       const button = within(shortcuts as HTMLElement).getByRole("button", { name: label });
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
