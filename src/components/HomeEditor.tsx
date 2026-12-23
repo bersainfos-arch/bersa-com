@@ -1474,6 +1474,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-font-size" as string]: settings.fontSize || "11pt",
             ["--writer-margin-scale" as string]: String(writerMarginScale(settings.margin)), 
             ["--writer-page-color" as string]: settings.pageColor || "#ffffff",
+            ["--writer-paper-surface" as string]: settings.pageColor || "#ffffff",
             ["--writer-print-page-color" as string]: settings.pageColor || "#ffffff",
             ["--writer-print-ink" as string]: writerInkForColor(settings.pageColor || "#ffffff"),
             ["--writer-page-width" as string]: `${paperSize.width}px`,
