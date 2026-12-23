@@ -5,7 +5,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
-import { WriterPageNode } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { hasWriterContentAfterPageBreak } from "@/lib/editor-pagination";
 
@@ -225,6 +225,43 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     });
     expect(editor!.getJSON().content?.[0]?.attrs?.["pageSettings"]).toEqual(settings);
     expect(editor!.state.doc.textContent).toBe("Page persistante");
+    expect(() => editor!.state.doc.check()).not.toThrow();
+  });
+
+
+  it("migre les anciens réglages de document dans chaque page native sans stocker les préférences d'affichage", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", attrs: { pageId: "legacy-a" }, content: [{ type: "paragraph" }] },
+          { type: "writerPage", attrs: { pageId: "legacy-b" }, content: [{ type: "paragraph" }] },
+        ],
+      },
+    });
+
+    const changed = persistWriterPageSettings(editor, {
+      format: "A4", orientation: "Paysage", margin: "Étroites",
+      headerText: "En-tête", footerText: "Pied", pageNumbers: true,
+      pageBorder: true, zoom: "65%", nightMode: true, ruler: true,
+    });
+
+    expect(changed).toBe(true);
+    const pages = editor.getJSON().content ?? [];
+    expect(pages).toHaveLength(2);
+    for (const page of pages) {
+      expect(page.attrs?.["pageSettings"]).toMatchObject({
+        format: "A4", orientation: "Paysage", margin: "Étroites",
+        headerText: "En-tête", footerText: "Pied", pageNumbers: true, pageBorder: true,
+      });
+      expect(page.attrs?.["pageSettings"]).not.toHaveProperty("zoom");
+      expect(page.attrs?.["pageSettings"]).not.toHaveProperty("nightMode");
+      expect(page.attrs?.["pageSettings"]).not.toHaveProperty("ruler");
+    }
+    const html = editor.getHTML();
+    expect(html.match(/data-page-settings=/g)).toHaveLength(2);
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
