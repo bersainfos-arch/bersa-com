@@ -1581,6 +1581,20 @@ img, video, canvas, iframe, table { max-width: 100%; }
   stroke-width: 1.9;
   object-fit: contain;
 }
+/* Preserve the app's original icon shapes; compensate only for transparent PNG padding. */
+.writer-bottom-dock-bar > button .writer-dock-paragraph-icon {
+  width: 21px;
+  height: 21px;
+  flex-basis: 21px;
+  stroke-width: 1.9;
+}
+.writer-bottom-dock-bar > button .writer-dock-tools-icon {
+  width: 29px;
+  height: 29px;
+  flex-basis: 29px;
+  object-fit: contain;
+  transform: none;
+}
 .writer-bottom-dock-bar > button.active {
   color: #1d4ed8;
   background: #eff6ff;
