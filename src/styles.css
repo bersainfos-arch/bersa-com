@@ -3614,7 +3614,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
 
   .home-editor .bersa-writer-workspace {
-    padding-bottom: 0 !important;
+    /* Le dock est fixe et recouvre le bas du bureau : garder une vraie
+       course de défilement après la dernière feuille permet de remonter
+       le pied de page au-dessus des commandes, sans modifier la feuille. */
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
     margin-bottom: 0 !important;
     scroll-padding-bottom: 72px !important;
   }
