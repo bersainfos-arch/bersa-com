@@ -3047,3 +3047,36 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @media print {
   .writer-paper-image-handles, .writer-paper-table-controls { display: none !important; }
 }
+
+.writer-image-inline-tools {
+  position: absolute;
+  top: -42px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: min(92vw, 390px);
+  padding: 3px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  background: hsl(var(--background));
+  box-shadow: 0 3px 12px rgba(0,0,0,.18);
+  pointer-events: auto;
+}
+.writer-image-inline-tools button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted));
+  font-size: 12px;
+  font-weight: 700;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+.writer-image-inline-tools button:active { background: hsl(var(--primary) / .16); }
+@media (max-width: 420px) {
+  .writer-image-inline-tools { gap: 2px; max-width: calc(100vw - 24px); }
+  .writer-image-inline-tools button { min-width: 28px; min-height: 32px; padding-inline: 5px; font-size: 11px; }
+}
