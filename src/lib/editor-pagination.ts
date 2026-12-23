@@ -72,8 +72,19 @@ export function calculateWriterBlockHeight(boxHeight: number, contentHeight: num
 }
 
 /** Reconnaît un appui dans le blanc final du corps, sous le dernier bloc rédigé. */
-export function isWriterTrailingBlankAreaClick(clickY: number, previousBlockBottom: number | null): boolean {
+export function isWriterTrailingBlankAreaClick(
+  clickY: number,
+  previousBlockBottom: number | null,
+  contentBounds?: { left: number; right: number; top: number; bottom: number },
+  clickX?: number,
+): boolean {
   if (!Number.isFinite(clickY)) return false;
+  if (contentBounds) {
+    const { left, right, top, bottom } = contentBounds;
+    if (![left, right, top, bottom].every(Number.isFinite)) return false;
+    if (clickY < top - 1 || clickY > bottom + 1) return false;
+    if (!Number.isFinite(clickX) || (clickX as number) < left - 1 || (clickX as number) > right + 1) return false;
+  }
   return previousBlockBottom === null || !Number.isFinite(previousBlockBottom) || clickY >= previousBlockBottom - 1;
 }
 
@@ -183,8 +194,23 @@ export const AutoPages = Extension.create({
               const previousBottom = previousBlock instanceof HTMLElement
                 ? previousBlock.getBoundingClientRect().bottom
                 : null;
-              const clickedTrailingBlank = target === contentDOM
-                && isWriterTrailingBlankAreaClick(event.clientY, previousBottom);
+              const contentRect = contentDOM?.getBoundingClientRect();
+              // Android peut remonter la feuille elle-même comme cible du toucher,
+              // même lorsque l'appui se trouve dans le blanc éditable du contentDOM.
+              // Vérifier les coordonnées dans la vraie boîte de contenu évite de
+              // confondre ce blanc avec la marge du pied de page ou le bureau.
+              const clickedTrailingBlank = (target === contentDOM || target === pageElement)
+                && isWriterTrailingBlankAreaClick(
+                  event.clientY,
+                  previousBottom,
+                  contentRect ? {
+                    left: contentRect.left,
+                    right: contentRect.right,
+                    top: contentRect.top,
+                    bottom: contentRect.bottom,
+                  } : undefined,
+                  event.clientX,
+                );
               if (clickedInsideEnd || clickedTrailingBlank) {
                 editableEndPosition = lastPosition + 1;
               }
