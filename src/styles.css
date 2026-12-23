@@ -5347,3 +5347,42 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .writer-dock-open-panel { bottom: calc(58px + env(safe-area-inset-bottom)); }
   .writer-dock-open-panel-header { min-height: 42px; }
 }
+
+
+/* Les panneaux Writer utilisent uniquement la zone basse, comme l’espace du clavier.
+   Le titre et la barre restent fixes ; seul le corps du panneau défile verticalement. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel {
+    top: auto !important;
+    bottom: calc(62px + env(safe-area-inset-bottom)) !important;
+    height: min(46dvh, 420px) !important;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-top)) !important;
+    min-height: 170px !important;
+  }
+  .writer-dock-open-panel-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .writer-dock-open-panel-body > .writer-dock-ribbon,
+  .writer-dock-open-panel-body > .writer-mobile-panel-content,
+  .writer-dock-open-panel-body > .writer-mobile-menu-panel {
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .writer-dock-open-panel-body .writer-tool-panel {
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  .writer-dock-open-panel-body .writer-tool-panel-table {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
