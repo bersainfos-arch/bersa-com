@@ -71,6 +71,15 @@ export function calculateWriterBlockHeight(boxHeight: number, contentHeight: num
   return Math.max(safe(lineHeight), safe(contentHeight));
 }
 
+/** Déclenche la page suivante lorsque le curseur arrive sur la dernière ligne utilisable. */
+export function shouldTriggerWriterPageAtCursor(used: number, cursorOffset: number, usableHeight: number, lineHeight: number): boolean {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  const position = safe(used) + safe(cursorOffset);
+  const limit = safe(usableHeight);
+  const line = Math.max(1, safe(lineHeight));
+  return limit > 0 && position >= limit - line && position <= limit + line;
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -313,6 +322,25 @@ export const AutoPages = Extension.create({
                 isFlexibleEndParagraph,
               ) + marginBottom;
 
+              // Si le curseur termine le paragraphe sur la dernière ligne utile,
+              // préparer la page suivante sans couper ni déplacer ce paragraphe.
+              const selection = view.state.selection;
+              const cursorAtBlockEnd = selection.empty
+                && selection.$from.parent === node
+                && selection.$from.parentOffset === node.content.size;
+              if (cursorAtBlockEnd && node.isTextblock && used + height <= usable + 1) {
+                const caret = view.coordsAtPos(selection.head, 1);
+                const blockRect = element.getBoundingClientRect();
+                const blockScale = blockRect.width / (element.offsetWidth || 1) || 1;
+                const cursorOffset = (caret.bottom - blockRect.top) / blockScale;
+                if (shouldTriggerWriterPageAtCursor(used, cursorOffset, usable, lineHeight)) {
+                  number++;
+                  decos.push(gapWidget(pos + node.nodeSize - 1, Math.max(0, usable - used - height), number, true, noteReserve));
+                  used = 0;
+                  return;
+                }
+              }
+
               const keepWithNext = Boolean(node.attrs["keepWithNext"]);
               if (keepWithNext && used > 0 && index + 1 < page.childCount) {
                 const nextNode = page.child(index + 1);
@@ -479,7 +507,7 @@ export const AutoPages = Extension.create({
 
           return {
             update: (v, old) => {
-              if (!old.doc.eq(v.state.doc)) schedule();
+              if (!old.doc.eq(v.state.doc) || !old.selection.eq(v.state.selection)) schedule();
             },
             destroy: () => {
               clearTimeout(timer);
