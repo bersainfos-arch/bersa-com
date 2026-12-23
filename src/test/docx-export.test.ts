@@ -137,6 +137,10 @@ describe("export Word réel", () => {
       format: "A4",
       landscape: true,
       marginCm: 3.17,
+      pageColor: "#f8fafc",
+      pageBorder: true,
+      columns: 2,
+      lineNumbers: true,
     });
     const buffer = Uint8Array.from(bytes).buffer as ArrayBuffer;
     const imported = await readDocxLayout(buffer);
@@ -153,6 +157,10 @@ describe("export Word réel", () => {
     expect(imported?.orientation).toBe("Paysage");
     expect(imported?.format).toBe("A4");
     expect(imported?.margin).toBe("Larges");
+    expect(imported?.pageColor).toBe("#f8fafc");
+    expect(imported?.pageBorder).toBe(true);
+    expect(imported?.columns).toBe(2);
+    expect(imported?.lineNumbers).toBe(true);
   });
 
   it("réimporte les notes Word comme de vrais appels de notes Writer", async () => {
