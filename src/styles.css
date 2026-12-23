@@ -3961,6 +3961,59 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
+
+
+/* BERSA Writer — priorité finale du dock mobile à sept commandes.
+   Neutralise les anciennes règles de grille à quatre colonnes et d'ancrage sous la feuille. */
+@media screen {
+  .home-editor .writer-bottom-dock {
+    position: fixed !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto;
+    inset-inline: auto !important;
+    transform: translateX(-50%) !important;
+    z-index: 75 !important;
+    width: min(97vw, 760px) !important;
+    max-width: min(97vw, 760px) !important;
+    max-height: min(52dvh, 520px) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    pointer-events: none;
+  }
+  .home-editor .writer-bottom-dock > * { pointer-events: auto; }
+  .home-editor .writer-bottom-dock-bar {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 1px !important;
+    width: 100% !important;
+    min-height: 50px !important;
+    padding: 3px 4px !important;
+    border: 0 !important;
+    border-radius: 13px !important;
+    background: rgba(255,255,255,.98) !important;
+    box-shadow: 0 3px 16px rgba(15,23,42,.13) !important;
+  }
+  .home-editor .writer-bottom-dock-bar > button {
+    display: flex !important;
+    min-width: 0 !important;
+    min-height: 46px !important;
+    max-height: none !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 3px 1px !important;
+    border: 0 !important;
+    background: transparent !important;
+    white-space: nowrap !important;
+  }
+}
+
 /* Pied de page : champ frère direct de l'en-tête dans chaque page.
    Cette structure retire le champ éditable du conteneur imbriqué qui interceptait
    les pressions tactiles sur mobile. */
