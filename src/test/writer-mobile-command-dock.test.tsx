@@ -37,8 +37,7 @@ function makeEditor() {
   return {
     chain: vi.fn(() => chain),
     isActive: vi.fn(() => false),
-    getText: vi.fn(() => "Bonjour monde
-Deuxième paragraphe"),
+    getText: vi.fn(() => "Bonjour monde\nDeuxième paragraphe"),
     getAttributes: vi.fn(() => ({})),
     state: {
       selection: { empty: true, from: 1, to: 1 },
