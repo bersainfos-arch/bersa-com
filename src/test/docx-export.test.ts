@@ -173,6 +173,21 @@ describe("export Word réel", () => {
     expect(imported?.footerText).toBe("Pied de page");
   });
 
+  it("sépare correctement les paragraphes multiples des en-têtes et pieds de page Word", async () => {
+    const zip = await JSZip.loadAsync(buildDocxBytes(doc, {
+      headerText: "Premier en-tête",
+      footerText: "Premier pied",
+    }));
+    const header = await zip.file("word/header1.xml")!.async("string");
+    const footer = await zip.file("word/footer1.xml")!.async("string");
+    zip.file("word/header1.xml", header.replace("</w:hdr>", "<w:p><w:r><w:t>Deuxième en-tête</w:t></w:r></w:p></w:hdr>"));
+    zip.file("word/footer1.xml", footer.replace("</w:ftr>", "<w:p><w:r><w:t>Deuxième pied</w:t></w:r></w:p></w:ftr>"));
+    const bytes = await zip.generateAsync({ type: "uint8array" });
+    const imported = await readDocxLayout(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+    expect(imported?.headerText).toBe("Premier en-tête\\nDeuxième en-tête");
+    expect(imported?.footerText).toBe("Premier pied\\nDeuxième pied");
+  });
+
   it("réimporte les notes Word comme de vrais appels de notes Writer", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
