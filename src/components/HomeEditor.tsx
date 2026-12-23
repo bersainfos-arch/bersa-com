@@ -5,7 +5,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
-import { WriterPageNode } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import StarterKit from "@tiptap/starter-kit";
@@ -698,11 +698,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (layout) {
       const { version, ...savedSettings } = layout;
       const language = savedSettings.spellcheckLanguage || "fr-FR";
+      const nextSettings = { ...DEFAULT_WRITER_PAGE_SETTINGS, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || DEFAULT_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings;
       editor.view.dom.setAttribute("lang", language);
-      setSettings({ ...DEFAULT_WRITER_PAGE_SETTINGS, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || DEFAULT_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings);
+      setSettings(nextSettings);
+      persistWriterPageSettings(editor, nextSettings);
     } else {
       editor.view.dom.setAttribute("lang", "fr-FR");
       setSettings(DEFAULT_WRITER_PAGE_SETTINGS);
+      persistWriterPageSettings(editor, DEFAULT_WRITER_PAGE_SETTINGS);
     }
   };
     
