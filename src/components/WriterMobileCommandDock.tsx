@@ -8,7 +8,7 @@ import {
   Columns2, File, History, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
   Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
-  PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch,
+  PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
@@ -85,6 +85,7 @@ export function WriterMobileCommandDock({
   const [replaceValue, setReplaceValue] = useState("");
   const [scanBusy, setScanBusy] = useState(false);
   const [scanText, setScanText] = useState("");
+  const [fitCurrentPage, setFitCurrentPage] = useState(1);
   const scanInputRef = useRef<HTMLInputElement>(null);
   const keyboardLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keyboardLongPressTriggered = useRef(false);
@@ -112,6 +113,7 @@ export function WriterMobileCommandDock({
   const goToPage = (page: number) => {
     const total = Math.max(1, Number(editor.view.dom.dataset["pages"]) || 1);
     const target = Math.max(1, Math.min(total, Math.floor(page)));
+    setFitCurrentPage(target);
     const sheet = editor.view.dom;
     const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride;
     const desk = sheet.closest(".writer-paper-desk");
@@ -285,7 +287,7 @@ export function WriterMobileCommandDock({
             <div className="writer-fit-tool-grid writer-fit-three">
               <button type="button" onClick={() => goToPage((Number(editor.view.dom.dataset["pages"]) || 1) > 1 ? Math.max(1, Number(editor.view.dom.dataset["currentPage"]) || 1) - 1 : 1)}><CircleChevronLeft /><span>Page précédente</span></button>
               <button type="button" onClick={askPage}><FileSearch /><span>Atteindre une page</span></button>
-              <button type="button" onClick={() => goToPage(Math.min(Number(editor.view.dom.dataset["pages"]) || 1, (Number(editor.view.dom.dataset["currentPage"]) || 1) + 1))}><CircleChevronRight /><span>Page suivante</span></button>
+              <button type="button" onClick={() => goToPage(Math.min(Number(editor.view.dom.dataset["pages"]) || 1, fitCurrentPage + 1))}><CircleChevronRight /><span>Page suivante</span></button>
             </div>
           </section>
         </div>
