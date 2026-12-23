@@ -4939,3 +4939,66 @@ img, video, canvas, iframe, table { max-width: 100%; }
     box-sizing: border-box !important;
   }
 }
+
+
+/* Resserrement effectif du dock : largeur totale maîtrisée, quatre commandes
+   visibles plus compactes et trois commandes fixes réduites sans retirer les libellés. */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock {
+    width: min(274px, calc(100vw - 20px)) !important;
+    max-width: min(274px, calc(100vw - 20px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    justify-content: center !important;
+    padding: 1px 0 !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane {
+    flex: 0 0 min(160px, calc(100vw - 134px)) !important;
+    width: min(160px, calc(100vw - 134px)) !important;
+    max-width: min(160px, calc(100vw - 134px)) !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button {
+    flex: 0 0 25% !important;
+    width: 25% !important;
+    min-width: 25% !important;
+    max-width: 25% !important;
+    padding: 1px 0 !important;
+    gap: 0 !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-fixed {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    padding: 1px 0 !important;
+    gap: 0 !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > svg,
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > img {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    min-height: 18px !important;
+    max-width: 18px !important;
+    max-height: 18px !important;
+    flex-basis: 18px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > span {
+    font-size: 7px !important;
+    letter-spacing: -.25px !important;
+    line-height: 1 !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-ribbon,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-panel-content,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel {
+    width: calc(100% - 8px) !important;
+    max-width: calc(100% - 8px) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
