@@ -3693,18 +3693,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap,
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap {
-  background-color: var(--writer-paper-surface, #ffffff) !important;
-  background-image: linear-gradient(
-    to bottom,
-    var(--writer-paper-surface, #ffffff) 0,
-    var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-start, calc(100% - 16px)),
-    var(--editor-desk, #e6edf5) var(--writer-gap-separator-start, calc(100% - 16px)),
-    var(--editor-desk, #e6edf5) var(--writer-gap-separator-end, 100%),
-    var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end, 100%),
-    var(--writer-paper-surface, #ffffff) 100%
-  ) !important;
-  background-repeat: no-repeat !important;
-  background-size: 100% 100% !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 .home-editor .bersa-writer-workspace .writer-internal-notes {
   background-color: var(--writer-paper-surface, #ffffff) !important;
