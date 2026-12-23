@@ -646,3 +646,52 @@ describe("sauts de page Writer", () => {
     expect(hasWriterContentAfterPageBreak(editor.state.doc, afterPosition)).toBe(true);
   });
 });
+
+
+describe("uniformité des feuilles Writer", () => {
+  let uniformEditor: Editor | null = null;
+  afterEach(() => {
+    uniformEditor?.destroy();
+    uniformEditor = null;
+  });
+
+  it("propage la même couleur, le même format et les mêmes marges à toutes les feuilles", () => {
+    uniformEditor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          {
+            type: "writerPage",
+            attrs: { pageId: "uniform-page-1", pageSettings: { pageColor: "#ffffff", format: "A4" } },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Première page" }] }],
+          },
+          {
+            type: "writerPage",
+            attrs: { pageId: "uniform-page-2", pageSettings: { pageColor: "#ffffff", format: "A4" } },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Page suivante" }] }],
+          },
+        ],
+      },
+    });
+
+    expect(persistWriterPageSettings(uniformEditor, {
+      pageColor: "#fff8e6",
+      format: "A4",
+      orientation: "Portrait",
+      margin: "Normales",
+    })).toBe(true);
+
+    const pages = uniformEditor.state.doc.content.content;
+    expect(pages).toHaveLength(2);
+    expect(pages.map(page => page.attrs["pageSettings"])).toEqual([
+      expect.objectContaining({ pageColor: "#fff8e6", format: "A4", orientation: "Portrait", margin: "Normales" }),
+      expect.objectContaining({ pageColor: "#fff8e6", format: "A4", orientation: "Portrait", margin: "Normales" }),
+    ]);
+
+    persistWriterPageSettings(uniformEditor, { pageColor: "#ffffff" });
+    expect(uniformEditor.state.doc.content.content.map(page => page.attrs["pageSettings"]?.pageColor))
+      .toEqual(["#ffffff", "#ffffff"]);
+  });
+});
