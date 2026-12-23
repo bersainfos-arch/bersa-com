@@ -5,8 +5,8 @@ import {
   Maximize, Type, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
   ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, Plus, AlignLeft, AlignCenter,
   AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease,
-  Search, Replace, Monitor, Smartphone, SlidersHorizontal, X,
-  Columns2, File, Paintbrush, History, ImagePlus, TextCursorInput,
+  Search, Replace, Monitor, Smartphone, X,
+  Columns2, File, History, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
   Hash as HashIcon, ScanText, Sparkles,
 } from "lucide-react";
