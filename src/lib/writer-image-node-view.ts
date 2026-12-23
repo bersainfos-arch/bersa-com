@@ -11,27 +11,27 @@ const HANDLES: readonly WriterCropHandle[] = ["nw", "n", "ne", "e", "se", "s", "
 
 function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   const attrs = node.attrs as Record<string, unknown>;
-  if (typeof attrs.src === "string") image.src = attrs.src;
+  if (typeof attrs["src"] === "string") image.src = attrs["src"];
   else image.removeAttribute("src");
   for (const key of ["alt", "title"] as const) {
     const value = attrs[key];
     if (typeof value === "string" && value) image.setAttribute(key, value);
     else image.removeAttribute(key);
   }
-  if (attrs.width != null) image.style.width = typeof attrs.width === "number" ? `${attrs.width}px` : String(attrs.width);
+  if (attrs["width"] != null) image.style.width = typeof attrs["width"] === "number" ? `${attrs["width"]}px` : String(attrs["width"]);
   else image.style.removeProperty("width");
-  if (attrs.height != null) image.style.height = typeof attrs.height === "number" ? `${attrs.height}px` : String(attrs.height);
+  if (attrs["height"] != null) image.style.height = typeof attrs["height"] === "number" ? `${attrs["height"]}px` : String(attrs["height"]);
   else image.style.removeProperty("height");
-  const rotation = Number(attrs.writerRotation) || 0;
+  const rotation = Number(attrs["writerRotation"]) || 0;
   image.style.transform = rotation ? `rotate(${rotation}deg)` : "";
-  const crop = parseWriterCrop(attrs.writerCrop);
+  const crop = parseWriterCrop(attrs["writerCrop"]);
   image.style.clipPath = `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}%)`;
   const filters: Record<string, string> = {
     grayscale: "grayscale(1)", sepia: "sepia(1)", vivid: "saturate(1.7) contrast(1.08)",
     warm: "sepia(.25) saturate(1.2)", cool: "hue-rotate(18deg) saturate(.9)",
   };
-  image.style.filter = filters[String(attrs.writerFilter)] || "";
-  const shape = String(attrs.writerShape || "original");
+  image.style.filter = filters[String(attrs["writerFilter"])] || "";
+  const shape = String(attrs["writerShape"] || "original");
   image.style.borderRadius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : shape === "rounded" ? "14px" : "0";
   image.style.objectFit = shape === "original" ? "" : "cover";
 }
@@ -85,7 +85,7 @@ export function createWriterImageNodeView(
         event.preventDefault();
         event.stopPropagation();
         const rect = image.getBoundingClientRect();
-        const current = parseWriterCrop(node.attrs.writerCrop);
+        const current = parseWriterCrop(node.attrs["writerCrop"]);
         drag = { handle, x: event.clientX, y: event.clientY, width: Math.max(1, rect.width), height: Math.max(1, rect.height), initial: current, current };
         try { button.setPointerCapture(event.pointerId); } catch { /* document listeners remain available */ }
       });
@@ -96,7 +96,7 @@ export function createWriterImageNodeView(
     setImageAttributes(image, node);
     dom.classList.toggle("is-selected", selected);
     controls.hidden = !selected;
-    renderCrop(parseWriterCrop(node.attrs.writerCrop));
+    renderCrop(parseWriterCrop(node.attrs["writerCrop"]));
   };
   const onMove = (event: PointerEvent) => {
     if (!drag) return;
@@ -113,7 +113,7 @@ export function createWriterImageNodeView(
       dispatchAttrs({ writerCrop: serializeWriterCrop(finished.current) });
     } else render();
   };
-  const onCancel = () => { if (!drag) return; drag = null; render(); };\n  const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs.writerRotation) || 0) + delta });
+  const onCancel = () => { if (!drag) return; drag = null; render(); };\n  const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs["writerRotation"]) || 0) + delta });
   const reset = () => dispatchAttrs({ writerCrop: "0,0,0,0" });
   const left = document.createElement("button");
   left.type = "button"; left.textContent = "↶"; left.title = "Tourner à gauche"; left.setAttribute("aria-label", "Tourner l’image à gauche");
