@@ -196,7 +196,15 @@ export function WriterMobileCommandDock({
   );
 
   return (
-    <div className="no-print writer-bottom-dock" style={{ bottom: `${Math.max(6, keyboardOffset + 6)}px` }}>
+    <div
+      className="no-print writer-bottom-dock"
+      style={{
+        bottom: `${Math.max(6, keyboardOffset + 6)}px`,
+        left: "50%",
+        right: "auto",
+        transform: "translateX(-50%)",
+      }}
+    >
       {panel === "fit" && (
         <div className="writer-mobile-panel-content" aria-label="Ajuster à l’écran">
           <div className="writer-mobile-command-row">
