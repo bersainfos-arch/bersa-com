@@ -8,6 +8,7 @@ const finite = (value: number, fallback = 0) => Number.isFinite(value) ? value :
 export function expandWriterTableGrid<T>(
   rows: readonly (readonly T[])[],
   getSpan: (cell: T) => Readonly<{ colSpan: number; rowSpan: number }>,
+  rowGroupEnds?: readonly number[],
 ): Array<Array<T | undefined>> {
   const grid: Array<Array<T | undefined>> = Array.from({ length: rows.length }, () => []);
   rows.forEach((cells, rowIndex) => {
@@ -17,7 +18,10 @@ export function expandWriterTableGrid<T>(
       const span = getSpan(cell);
       const colSpan = Math.max(1, Math.floor(finite(span.colSpan, 1)));
       const requestedRows = Math.floor(finite(span.rowSpan, 1));
-      const rowSpan = requestedRows === 0 ? rows.length - rowIndex : Math.max(1, requestedRows);
+      const groupEnd = rowGroupEnds?.[rowIndex];
+      const rowSpan = requestedRows === 0
+        ? Math.max(1, (Number.isInteger(groupEnd) ? Math.min(rows.length, groupEnd as number) : rows.length) - rowIndex)
+        : Math.max(1, requestedRows);
       for (let r = rowIndex; r < Math.min(rows.length, rowIndex + rowSpan); r += 1) {
         for (let c = column; c < column + colSpan; c += 1) grid[r]![c] = cell;
       }
