@@ -342,6 +342,7 @@ export const AutoPages = Extension.create({
         },
         view(view) {
           let timer: ReturnType<typeof setTimeout>;
+          let frame: number | null = null;
           let running = false;
 
           const gapWidget = (pos: number, rest: number, page: number, inline: boolean, noteReserve: number, tableColumns?: number, listItem = false) => Decoration.widget(
@@ -646,15 +647,31 @@ export const AutoPages = Extension.create({
             running = false;
           };
 
-          const schedule = () => {
+          // Les changements de géométrie (premier affichage, marges, format
+          // et redimensionnement) doivent être visibles dès la prochaine frame.
+          // Seules les modifications successives du texte restent regroupées
+          // sur 300 ms pour éviter de recalculer la pagination à chaque frappe.
+          const schedule = (immediate = false) => {
             clearTimeout(timer);
-            timer = setTimeout(measure, 300);
+            if (frame !== null) {
+              cancelAnimationFrame(frame);
+              frame = null;
+            }
+            if (immediate) {
+              frame = requestAnimationFrame(() => {
+                frame = null;
+                measure();
+              });
+            } else {
+              timer = setTimeout(measure, 300);
+            }
           };
+          const resizeChange = () => schedule(true);
+          const layoutChange = () => schedule(true);
 
-          // Mesure uniquement sur redimensionnement de la fenêtre, sans boucle récursive
-          window.addEventListener("resize", schedule);
-          view.dom.addEventListener("writer-layout-change", schedule);
-          schedule();
+          window.addEventListener("resize", resizeChange);
+          view.dom.addEventListener("writer-layout-change", layoutChange);
+          schedule(true);
 
           return {
             update: (v, old) => {
@@ -662,8 +679,9 @@ export const AutoPages = Extension.create({
             },
             destroy: () => {
               clearTimeout(timer);
-              window.removeEventListener("resize", schedule);
-              view.dom.removeEventListener("writer-layout-change", schedule);
+              if (frame !== null) cancelAnimationFrame(frame);
+              window.removeEventListener("resize", resizeChange);
+              view.dom.removeEventListener("writer-layout-change", layoutChange);
             },
           };
         },
