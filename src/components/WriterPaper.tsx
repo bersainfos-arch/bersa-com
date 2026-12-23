@@ -136,8 +136,14 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     if (!sheet || !root) return;
     const measureMarginBands = () => {
       const headers = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-header"));
+      const headerNumbers = Array.from(root.querySelectorAll<HTMLElement>(".writer-header-page-number"));
       const footers = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-footer, .writer-footer-row textarea"));
-      const headerHeight = headers.length ? Math.max(...headers.map(el => el.offsetHeight)) : 0;
+      const headerDistancePx = distanceToPixels(settings.headerDistance || "1.25cm");
+      const headerHeight = Math.max(
+        0,
+        ...headers.map(el => el.offsetHeight),
+        ...headerNumbers.map(el => Math.max(0, el.offsetTop + el.offsetHeight - headerDistancePx)),
+      );
       const footerHeight = footers.length ? Math.max(...footers.map(el => el.offsetHeight)) : 0;
       const reserves = writerPageReserves(
         writerMarginPixels(settings.margin),
@@ -162,7 +168,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       if (changed) sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     };
     const observer = new ResizeObserver(measureMarginBands);
-    root.querySelectorAll(".writer-internal-header, .writer-internal-footer, .writer-footer-row textarea").forEach(el => observer.observe(el));
+    root.querySelectorAll(".writer-internal-header, .writer-header-page-number, .writer-internal-footer, .writer-footer-row textarea").forEach(el => observer.observe(el));
     measureMarginBands();
     return () => {
       observer.disconnect();
@@ -173,7 +179,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   }, [
     editor, settings.margin, settings.headerDistance, settings.footerDistance,
     settings.headerText, settings.footerText, settings.firstHeaderText,
-    settings.firstFooterText, settings.differentFirstPage, settings.pageNumbers,
+    settings.firstFooterText, settings.differentFirstPage, settings.pageNumbers, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign,
     layout.width, layout.height, layout.pages,
   ]);
 
@@ -199,14 +205,14 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       workspace.style.setProperty("--writer-footer-height", `${heightOf(".writer-internal-footer, .writer-footer-row textarea")}px`);
     };
     const observer = new ResizeObserver(updateReservedAreas);
-    root.querySelectorAll(".writer-internal-header, .writer-internal-footer, .writer-footer-row textarea").forEach(field => observer.observe(field));
+    root.querySelectorAll(".writer-internal-header, .writer-header-page-number, .writer-internal-footer, .writer-footer-row textarea").forEach(field => observer.observe(field));
     updateReservedAreas();
     return () => {
       observer.disconnect();
       workspace.style.removeProperty("--writer-header-height");
       workspace.style.removeProperty("--writer-footer-height");
     };
-  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, layout.pages]);
+  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign, layout.pages]);
 
   const align = settings.pageNumberAlign || "center";
   const pageSpacing = 16; // Espace régulier et net entre les pages A4
