@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
   Maximize, Type, Image as ImageIcon, Keyboard, KeyboardOff, TextCursor,
@@ -195,7 +196,8 @@ export function WriterMobileCommandDock({
     </div>
   );
 
-  return (
+  return createPortal(
+    <div className="home-editor writer-mobile-dock-portal" style={{ display: "contents" }}>
     <div
       className="no-print writer-bottom-dock"
       style={{
@@ -256,5 +258,7 @@ export function WriterMobileCommandDock({
         <button type="button" className={panel === "keyboard" ? "active" : ""} aria-expanded={panel === "keyboard"} onClick={() => toggle("keyboard")}><WriterKeyboardToolbarIcon /><span>Clavier</span></button>
       </div>
     </div>
+    </div>,
+    document.body,
   );
 }
