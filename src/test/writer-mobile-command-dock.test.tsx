@@ -127,7 +127,7 @@ describe("barre mobile BERSA Writer", () => {
   it("ancre le dock au-dessus du clavier à partir du décalage visualViewport", () => {
     renderDock(makeEditor(), { keyboardOffset: 236 });
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
-    expect(bar).toHaveStyle({ left: "50%", transform: "translateX(-50%)", width: "min(calc(100vw - 12px), 760px)" });
+    expect(bar).toHaveStyle({ left: "50%", transform: "translateX(-50%)", width: "calc(100vw - 12px)" });
     expect(bar).toHaveStyle({ order: "1" });
     const dock = bar.closest(".writer-bottom-dock");
     expect(dock).toHaveStyle({
@@ -137,7 +137,7 @@ describe("barre mobile BERSA Writer", () => {
       marginLeft: "auto",
       marginRight: "auto",
       transform: "none",
-      width: "min(calc(100vw - 12px), 760px)",
+      width: "calc(100vw - 12px)",
     });
   });
 
@@ -151,7 +151,7 @@ describe("barre mobile BERSA Writer", () => {
       marginLeft: "auto",
       marginRight: "auto",
       transform: "none",
-      width: "min(calc(100vw - 12px), 760px)",
+      width: "calc(100vw - 12px)",
     });
   });
 
@@ -212,7 +212,7 @@ describe("barre mobile BERSA Writer", () => {
 
   it("associe une icône fonctionnelle distincte à chaque rubrique du Menu", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Outils" }));
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
     for (const label of ["Accueil", "Insérer", "Fichier", "Mise en page", "Révision", "Afficher", "Tableau", "Dessin", "Paramètres", "Références"]) {
