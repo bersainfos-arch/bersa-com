@@ -5491,11 +5491,11 @@ img, video, canvas, iframe, table { max-width: 100%; }
     background-image: none !important;
   }
 
+  /* Masquer les anciens repères décoratifs de feuille, mais conserver les
+     pseudo-surfaces qui prolongent réellement le papier après chaque coupure.
+     Les désactiver ici laissait le texte des pages virtuelles sur le bureau. */
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::before,
-  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::after,
-  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node-content::before,
-  .home-editor .bersa-writer-workspace .writer-editor-content .auto-page-gap::after,
-  .home-editor .bersa-writer-workspace .writer-editor-content .writer-explicit-gap::after {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::after {
     content: none !important;
     display: none !important;
     background: none !important;
