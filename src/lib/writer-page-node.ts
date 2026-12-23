@@ -58,10 +58,6 @@ function ensureEditablePageEnd(state: import("@tiptap/pm/state").EditorState) {
   const insertions: number[] = [];
   state.doc.descendants((node, position) => {
     if (node.type.name !== "writerPage") return;
-    // Une feuille structurellement vide au milieu d'un déplacement doit rester
-    // vide : on n'ajoute le point d'insertion qu'aux feuilles ayant du contenu,
-    // ou à l'unique feuille du document. Cela préserve les transactions inter-pages.
-    if (node.childCount === 0 && state.doc.childCount > 1) return false;
     const last = node.lastChild;
     if (last?.type.name === "paragraph" && last.content.size === 0) return false;
     insertions.push(position + node.nodeSize - 1);
