@@ -31,6 +31,27 @@ export function expandWriterTableGrid<T>(
   return grid;
 }
 
+
+/** Find a cell whose DOM origin is the requested logical row. For columns,
+ * scan downward because a rowspan may occupy the first row without starting there.
+ */
+export function findWriterTableCellOrigin<T>(
+  grid: readonly (readonly (T | undefined)[])[],
+  rowIndex: number,
+  columnIndex: number,
+  getOriginRow: (cell: T) => number | null,
+  searchColumn = false,
+): T | undefined {
+  if (searchColumn) {
+    for (let row = 0; row < grid.length; row += 1) {
+      const cell = grid[row]?.[columnIndex];
+      if (cell !== undefined && getOriginRow(cell) === row) return cell;
+    }
+    return undefined;
+  }
+  return grid[rowIndex]?.find(cell => cell !== undefined && getOriginRow(cell) === rowIndex);
+}
+
 /** Build overlay anchors from measured logical cell rectangles, not from the table wrapper. */
 export function buildWriterTableOverlay(
   rows: readonly (readonly (WriterTableRect | null | undefined)[])[],
