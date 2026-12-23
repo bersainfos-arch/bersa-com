@@ -64,11 +64,12 @@ export function createWriterImageNodeView(
 
   const dispatchAttrs = (attrs: Record<string, unknown>) => {
     const pos = getPos();
-    if (typeof pos !== "number" || view.isDestroyed) return;
+    if (typeof pos !== "number") return;
     const transaction = view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
     view.dispatch(transaction);
   };
   const renderCrop = (crop: ReturnType<typeof parseWriterCrop>) => {
+    image.style.clipPath = `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}%)`;
     region.style.top = `${crop.top}%`;
     region.style.right = `${crop.right}%`;
     region.style.bottom = `${crop.bottom}%`;
@@ -112,7 +113,7 @@ export function createWriterImageNodeView(
       dispatchAttrs({ writerCrop: serializeWriterCrop(finished.current) });
     } else render();
   };
-  const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs.writerRotation) || 0) + delta });
+  const onCancel = () => { if (!drag) return; drag = null; render(); };\n  const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs.writerRotation) || 0) + delta });
   const reset = () => dispatchAttrs({ writerCrop: "0,0,0,0" });
   const left = document.createElement("button");
   left.type = "button"; left.textContent = "↶"; left.title = "Tourner à gauche"; left.setAttribute("aria-label", "Tourner l’image à gauche");
@@ -128,7 +129,7 @@ export function createWriterImageNodeView(
   dom.append(image, controls);
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
-  document.addEventListener("pointercancel", onUp);
+  document.addEventListener("pointercancel", onCancel);
   render();
 
   return {
@@ -146,7 +147,7 @@ export function createWriterImageNodeView(
     destroy() {
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerup", onUp);
-      document.removeEventListener("pointercancel", onUp);
+      document.removeEventListener("pointercancel", onCancel);
     },
   };
 }
