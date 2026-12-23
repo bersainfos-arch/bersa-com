@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves } from "@/lib/writer-layout";
-import { calculateWriterNoteOverlapReserve, resolveWriterVisualPageIndex } from "@/lib/editor-pagination";
+import { calculateWriterNoteOverlapReserve, resolveWriterPageIndexFromBreaks } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
@@ -42,25 +42,37 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     return () => { resize.disconnect(); mutation.disconnect(); };
   }, [editor, footnotes.length, settings.margin, settings.orientation, settings.format]);
 
-  // Une note appartient à la feuille qui contient réellement son appel.
-  // Ne pas déduire son numéro par division d'une coordonnée verticale :
-  // le zoom, les formats A5/Letter et les règles mobiles changent cette géométrie.
+  // Les notes suivent les coupures effectivement créées par AutoPages.
+  // On ne divise plus une coordonnée écran par une hauteur théorique : les
+  // marqueurs data-next-page suivent la géométrie réelle, le zoom et les formats.
   const pageOf = (number: number) => {
     const sheet = editor?.view.dom;
     const ref = sheet?.querySelector<HTMLElement>(`[data-fn-num="${number}"]`);
     if (!sheet || !ref) return 0;
-    const firstPage = sheet.querySelector<HTMLElement>(".writer-page-node, .a4-page");
-    if (!firstPage) return 0;
-    const anchorRect = ref.getBoundingClientRect();
-    const firstPageRect = firstPage.getBoundingClientRect();
-    const scale = firstPage.offsetHeight > 0 ? firstPageRect.height / firstPage.offsetHeight : 1;
-    return resolveWriterVisualPageIndex(
-      anchorRect.top,
-      firstPageRect.top,
-      layout.height,
-      pageSpacing,
-      scale,
-      layout.pages,
+    const page = ref.closest<HTMLElement>(".writer-page-node, .a4-page");
+    if (!page) return 0;
+    const pages = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page"));
+    const structuralPageIndex = pages.indexOf(page);
+    if (structuralPageIndex < 0) return 0;
+    const markers = Array.from(sheet.querySelectorAll<HTMLElement>(
+      ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]",
+    ));
+    const preceding: number[] = [];
+    const local: number[] = [];
+    for (const marker of markers) {
+      const beforeRef = Boolean(marker.compareDocumentPosition(ref) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (!beforeRef) continue;
+      const beforePage = Boolean(marker.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const afterPage = Boolean(page.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const pageNumber = Number(marker.dataset["nextPage"]);
+      if (beforePage) preceding.push(pageNumber);
+      else if (afterPage) local.push(pageNumber);
+    }
+    return resolveWriterPageIndexFromBreaks(
+      structuralPageIndex,
+      preceding,
+      local,
+      Math.max(layout.pages, 1),
     );
   };
   
