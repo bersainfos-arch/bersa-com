@@ -719,9 +719,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   /* La hauteur est fournie en ligne par calculatePageGapGeometry().
      Une hauteur CSS fixe écrasait cette mesure et désalignait la surface papier
      dès que les marges ou la réserve de notes différaient des valeurs par défaut. */
-  margin: 0 calc(var(--pad-x) * -1) !important;
-  width: calc(100% + var(--pad-x) * 2) !important;
-  max-width: none !important;
+  /* Le séparateur reste strictement dans la boîte de page qui le contient.
+     L'ancien débordement négatif élargissait sa surface blanche au-delà du papier. */
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
   background: transparent !important;
   border: 0 !important;
   pointer-events: none;
