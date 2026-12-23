@@ -1974,10 +1974,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
   color: transparent !important;
   opacity: 0 !important;
 }
-.home-editor .writer-paper-host .writer-internal-header:focus::placeholder,
-.home-editor .writer-paper-host .writer-footer-row textarea:focus::placeholder {
+.home-editor .writer-paper-host .writer-internal-header:focus::placeholder {
   color: #64748b !important;
   opacity: .72 !important;
+}
+/* Le pied de page reste visuellement vierge même lorsqu'on le sélectionne. */
+.home-editor .writer-paper-host .writer-footer-row textarea:focus::placeholder {
+  color: transparent !important;
+  opacity: 0 !important;
 }
 @media print {
   .home-editor .writer-paper-host .writer-internal-header::placeholder,
@@ -4074,8 +4078,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   opacity: 0 !important;
 }
 .home-editor .bersa-writer-workspace .writer-internal-footer:focus::placeholder {
-  color: #64748b !important;
-  opacity: .72 !important;
+  color: transparent !important;
+  opacity: 0 !important;
 }
 
 /* Icônes principales dessinées dans la famille linéaire de WPS Writer mobile. */
