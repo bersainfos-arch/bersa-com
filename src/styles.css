@@ -3585,36 +3585,37 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* BERSA Writer — centrage réel sur mobile et suppression de l'espace mort sous le compteur.
-   Le papier est peint à l'échelle du zoom, mais son hôte gardait la largeur
-   physique non zoomée (794 px). Sur téléphone, ses marges automatiques ne
-   pouvaient donc pas le centrer : il restait collé au bord gauche.
-   Le compteur en flux ajoutait en outre une bande vide au-dessus du dock. */
+/* BERSA Writer — suppression de la bande vide inférieure sur mobile.
+   Le zoom du papier reste entièrement contrôlé par le réglage utilisateur.
+   Le compteur est retiré du flux (pas simplement rendu invisible) et le dock
+   reste ancré au bord inférieur de la fenêtre. */
 @media screen and (max-width: 640px) {
-  .home-editor .bersa-writer-workspace .writer-paper-host {
-    box-sizing: border-box !important;
-    flex: 0 0 calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;
-    width: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;
-    min-width: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;
-    max-width: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
-
   .home-editor .writer-document-count {
     display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
   }
 
   .home-editor:not(.home-editor-embedded) {
     padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
   }
 
   .home-editor .writer-bottom-dock {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
     bottom: 0 !important;
+    margin: 0 !important;
     padding-bottom: max(5px, env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .home-editor .bersa-writer-workspace {
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
     scroll-padding-bottom: 72px !important;
   }
 }
