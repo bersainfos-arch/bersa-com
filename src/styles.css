@@ -3786,7 +3786,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background-clip: border-box !important;
   border: 1px solid var(--paper-border, #d8dee8) !important;
   border-radius: 0 !important;
-  margin: 0 0 18px 0 !important;
+  /* Doit rester identique à WriterPaper.pageSpacing et au saut de pagination (16px). */
+  margin: 0 0 16px 0 !important;
   box-shadow: 0 2px 8px rgba(15, 23, 42, .14) !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node:last-child,
@@ -3807,6 +3808,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
     margin: 0 !important;
     box-shadow: none !important;
     background-color: var(--writer-print-page-color, var(--writer-page-color, #ffffff)) !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
     break-after: page;
     page-break-after: always;
   }
