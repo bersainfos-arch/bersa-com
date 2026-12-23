@@ -19,7 +19,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   children: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState({ width: 794, height: 1123, left: 0, top: 0, pages: 1, surfaceLeft: 0, surfaceTop: 0, surfaceWidth: 794, surfaceHeight: 1123, surfaceZoom: 1 });
+  const [layout, setLayout] = useState({ width: 794, height: 1123, left: 0, top: 0, pages: 1 });
 
   useEffect(() => {
     if (!editor || !host.current) return;
@@ -30,22 +30,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       // non zoomés. Le zoom visuel est appliqué une seule fois à chaque couche.
       const physical = writerPageSize(settings.format, settings.orientation);
       const geometry = pageGeometry(physical.width, settings.orientation === "Paysage", settings.format);
-      const paper = sheet.querySelector<HTMLElement>(".writer-page-node, .a4-page");
-      const hostRect = host.current.getBoundingClientRect();
-      const hostScale = host.current.offsetWidth > 0 ? hostRect.width / host.current.offsetWidth : 1;
-      const paperRect = paper?.getBoundingClientRect();
-      const paperScale = paper && paper.offsetWidth > 0 && hostScale > 0
-        ? paperRect!.width / paper.offsetWidth / hostScale
-        : 1;
-      const surfaceWidth = paper?.offsetWidth || physical.width;
-      const surfaceHeight = paper?.offsetHeight || physical.height || geometry.height;
-      const surfaceLeft = paperRect && hostScale > 0 ? (paperRect.left - hostRect.left) / hostScale : 0;
-      const surfaceTop = paperRect && hostScale > 0 ? (paperRect.top - hostRect.top) / hostScale : 0;
-      setLayout({
-        width: physical.width, height: physical.height || geometry.height,
-        left: 0, top: 0, pages: Number(sheet.dataset["pages"]) || 1,
-        surfaceLeft, surfaceTop, surfaceWidth, surfaceHeight, surfaceZoom: paperScale,
-      });
+      setLayout({ width: physical.width, height: physical.height || geometry.height, left: 0, top: 0, pages: Number(sheet.dataset["pages"]) || 1 });
     };
     const resize = new ResizeObserver(measure);
     resize.observe(sheet);
@@ -178,11 +163,6 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   const footerBottom = distanceToPixels(settings.footerDistance || "1.25cm");
 
   return <div ref={host} className="writer-paper-host">
-    <div className="writer-page-surfaces" aria-hidden="true" style={{ left: layout.surfaceLeft, top: layout.surfaceTop, width: layout.surfaceWidth, height: layout.pages * (layout.surfaceHeight + pageSpacing), ["--writer-surface-zoom" as string]: String(layout.surfaceZoom) } as React.CSSProperties}>
-      {Array.from({ length: layout.pages }, (_, index) => (
-        <div key={index} className="writer-page-surface" style={{ top: index * (layout.surfaceHeight + pageSpacing), height: layout.surfaceHeight }} />
-      ))}
-    </div>
     {children}
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt" } as React.CSSProperties}>
       {Array.from({ length: layout.pages }, (_, index) => {
