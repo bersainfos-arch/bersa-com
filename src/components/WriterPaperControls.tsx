@@ -42,8 +42,13 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     }
     setImageRect(image ? (() => { const r = image!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
     if (tableElement) {
-      const rows = Array.from(tableElement.rows).map(row => Array.from(row.cells));
-      const grid = expandWriterTableGrid(rows, cell => ({ colSpan: cell.colSpan, rowSpan: cell.rowSpan }));
+      const domRows = Array.from(tableElement.rows);
+      const rows = domRows.map(row => Array.from(row.cells));
+      const rowGroupEnds = domRows.map((row, index) => {
+        const nextGroupRow = domRows.findIndex((candidate, candidateIndex) => candidateIndex > index && candidate.parentElement !== row.parentElement);
+        return nextGroupRow < 0 ? domRows.length : nextGroupRow;
+      });
+      const grid = expandWriterTableGrid(rows, cell => ({ colSpan: cell.colSpan, rowSpan: cell.rowSpan }), rowGroupEnds);
       tableCells.current = grid;
       const measured = grid.map((row, rowIndex) => row.map((cell, columnIndex) => {
         if (!cell) return null;
@@ -53,7 +58,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
         const startColumn = row.indexOf(cell);
         const startRow = grid.findIndex(candidate => candidate.includes(cell));
         const colSpan = Math.max(1, cell.colSpan);
-        const rowSpan = cell.rowSpan === 0 ? grid.length - startRow : Math.max(1, cell.rowSpan);
+        const rowSpan = Math.max(1, grid.reduce((count, logicalRow) => count + Number(logicalRow.includes(cell)), 0));
         return {
           top: r.top + (rowIndex - startRow) * r.height / rowSpan,
           left: r.left + (columnIndex - startColumn) * r.width / colSpan,
