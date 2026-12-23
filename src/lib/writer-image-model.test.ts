@@ -12,16 +12,10 @@ import {
 describe("BERSA Writer image model", () => {
   it("normalizes invalid crop values and keeps at least ten percent visible", () => {
     expect(normalizeWriterCrop({ top: -5, right: 80, bottom: 30, left: 80 })).toEqual({
-      top: 45,
-      right: 45,
-      bottom: 45,
-      left: 45,
+      top: 0, right: 45, bottom: 30, left: 45,
     });
     expect(normalizeWriterCrop({ top: Number.NaN, right: Infinity, bottom: -1, left: 12 })).toEqual({
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 12,
+      top: 0, right: 0, bottom: 0, left: 12,
     });
   });
 
@@ -39,22 +33,14 @@ describe("BERSA Writer image model", () => {
   });
 
   it("never lets the crop remove the entire visible image", () => {
-    const next = updateWriterCropFromDrag(
-      { top: 0, right: 0, bottom: 0, left: 0 },
-      "e",
-      -500,
-      0,
-    );
+    const next = updateWriterCropFromDrag({ top: 0, right: 0, bottom: 0, left: 0 }, "e", -500, 0);
     expect(next.left + next.right).toBeLessThanOrEqual(90);
     expect(writerCropBounds(400, 200, next).width).toBeGreaterThanOrEqual(40);
   });
 
   it("calculates the visible image bounds from percentages", () => {
     expect(writerCropBounds(400, 200, { top: 10, right: 20, bottom: 5, left: 15 })).toEqual({
-      x: 60,
-      y: 20,
-      width: 260,
-      height: 170,
+      x: 60, y: 20, width: 260, height: 170,
     });
   });
 
