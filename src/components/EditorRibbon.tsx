@@ -5,7 +5,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Indent, Outdent,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
-  Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, ArrowDownUp, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square, RotateCw
+  Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, ArrowDownUp, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square, RotateCw, RotateCcw, Expand
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -461,7 +461,7 @@ export function EditorRibbon({
                 <option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option>
               </select>
             </label>
-            {iconOnly(<Expand />, () => { const current = editor.getAttributes("image"); const width = window.prompt("Largeur de l’image en pixels (100 à 1600) :", String(current.width || 480)); if (width === null) return; const n = Math.round(Number(width)); if (!Number.isFinite(n) || n < 100 || n > 1600) { toast.error("Largeur invalide : choisissez 100 à 1600 px."); return; } updateSelectedImage({ width: n }, "Largeur de l’image ajustée."); }, false, "Redimensionner")}
+            {iconOnly(<Expand />, () => { const current = editor.getAttributes("image"); const width = window.prompt("Largeur de l’image en pixels (100 à 1600) :", String(current['width'] || 480)); if (width === null) return; const n = Math.round(Number(width)); if (!Number.isFinite(n) || n < 100 || n > 1600) { toast.error("Largeur invalide : choisissez 100 à 1600 px."); return; } updateSelectedImage({ width: n }, "Largeur de l’image ajustée."); }, false, "Redimensionner")}
             {iconOnly(<Eraser />, () => updateSelectedImage({ writerRotation: 0, writerShape: "original", writerFilter: "none" }, "Effets de l’image réinitialisés."), false, "Réinitialiser les effets")}
           </div>
         )}
