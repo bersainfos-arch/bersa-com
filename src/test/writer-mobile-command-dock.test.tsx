@@ -145,7 +145,7 @@ describe("barre mobile BERSA Writer", () => {
   });
 
   it("ouvre directement Plus si une demande de l’assistant est transmise", () => {
-    renderDock(makeEditor(), { openAssistantPanel: true });
+    renderDock(makeEditor(), { openAssistantPanel: true, assistantPanel: <div>Assistant BERSA — toutes les actions</div> });
     expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
   });
 
