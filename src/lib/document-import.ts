@@ -341,13 +341,16 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br")).some(node =>
       (node.getAttributeNS("*", "type") || node.getAttribute("w:type")) === "page",
     );
+    // Word mémorise souvent les coupures réellement affichées sous forme de
+    // lastRenderedPageBreak, même lorsque le saut n'est pas un w:br explicite.
+    const renderedBreak = source.getElementsByTagNameNS("*", "lastRenderedPageBreak").length > 0;
     const sectionProperties = properties?.getElementsByTagNameNS("*", "sectPr")[0];
     const sectionType = sectionProperties?.getElementsByTagNameNS("*", "type")[0];
     const sectionBreak = Boolean(sectionProperties) &&
       (sectionType?.getAttributeNS("*", "val") || sectionType?.getAttribute("w:val") || "nextPage") !== "continuous";
 
     if (pageBreakBefore) addBreak(target, "before");
-    if (explicitBreak || sectionBreak) addBreak(target, "after");
+    if (explicitBreak || renderedBreak || sectionBreak) addBreak(target, "after");
   }
 
   return doc.body.innerHTML;
