@@ -4764,3 +4764,114 @@ img, video, canvas, iframe, table { max-width: 100%; }
     scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* Correction de finition demandée : seules quatre commandes du rail sont visibles
+   au repos ; Scanner et Améliorer restent entièrement masquées jusqu'au défilement.
+   Icône et libellé sont empilés dans chaque bouton, sans chevauchement. */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll {
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane {
+    display: flex !important;
+    flex: 0 0 min(192px, calc(100vw - 154px)) !important;
+    width: min(192px, calc(100vw - 154px)) !important;
+    min-width: 0 !important;
+    max-width: min(192px, calc(100vw - 154px)) !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x mandatory !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane::-webkit-scrollbar {
+    display: none !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button {
+    display: flex !important;
+    flex: 0 0 25% !important;
+    width: 25% !important;
+    min-width: 25% !important;
+    max-width: 25% !important;
+    min-height: 48px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    padding: 2px 1px !important;
+    overflow: hidden !important;
+    scroll-snap-align: start !important;
+    box-sizing: border-box !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-fixed {
+    display: flex !important;
+    flex: 0 0 46px !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    min-height: 48px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    padding: 2px 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll .writer-dock-scroll-lane button > svg,
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll .writer-dock-scroll-lane button > img,
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-fixed > svg,
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-fixed > img {
+    display: block !important;
+    width: 21px !important;
+    height: 21px !important;
+    min-width: 21px !important;
+    min-height: 21px !important;
+    max-width: 21px !important;
+    max-height: 21px !important;
+    flex: 0 0 21px !important;
+    margin: 0 auto !important;
+    object-fit: contain !important;
+    transform: none !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > span {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    text-align: center !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+    letter-spacing: -.12px !important;
+  }
+  /* Le panneau garde un couloir libre pour la barre Page/Zoom sous lui. */
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-ribbon,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-panel-content,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel {
+    max-height: min(34dvh, 300px) !important;
+    margin-bottom: 34px !important;
+  }
+}
+
+/* Sur bureau/tablette large, les panneaux restent contenus et laissent visible
+   la zone d'état : compteur de pages à gauche, contrôle Zoom à droite. */
+@media screen and (min-width: 769px) {
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-ribbon,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-panel-content,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel {
+    max-height: min(38vh, 360px) !important;
+    margin-bottom: 42px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+}
