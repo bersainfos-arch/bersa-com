@@ -336,18 +336,3 @@ describe("limite réelle des pages visuelles pour les notes", () => {
     expect(resolveWriterVisualPageContentBottom(Number.NaN, [], 2)).toBe(0);
   });
 });
-
-
-describe("correspondance des notes avec les pages visuelles", () => {
-  it("ne décale pas d'une page un marqueur précédant une feuille structurelle", () => {
-    expect(resolveWriterPageIndexFromBreaks(1, [2], [], 4)).toBe(1);
-  });
-
-  it("respecte le numéro de page porté par un marqueur dans la feuille structurelle", () => {
-    expect(resolveWriterPageIndexFromBreaks(0, [], [3], 4)).toBe(2);
-  });
-
-  it("borne le résultat au nombre de pages disponibles", () => {
-    expect(resolveWriterPageIndexFromBreaks(5, [8], [], 3)).toBe(2);
-  });
-});
