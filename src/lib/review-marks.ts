@@ -91,9 +91,20 @@ export const bibliographyHtml = (list: Source[]) =>
 /** Formes simples insérées comme images SVG. */
 export const SHAPES: Record<string, string> = {
   Rectangle: '<rect x="4" y="4" width="152" height="92" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Cercle: '<ellipse cx="80" cy="50" rx="74" ry="44" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Flèche: '<path d="M6 50h120M100 20l40 30-40 30" fill="none" stroke="#1e3a8a" stroke-width="6"/>',
+  "Rectangle arrondi": '<rect x="4" y="4" width="152" height="92" rx="16" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
+  Carré: '<rect x="34" y="4" width="92" height="92" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
+  Cercle: '<ellipse cx="80" cy="50" rx="46" ry="46" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
+  Ovale: '<ellipse cx="80" cy="50" rx="74" ry="42" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
   Triangle: '<path d="M80 6 154 94H6Z" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
+  Losange: '<path d="M80 4 156 50 80 96 4 50Z" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
+  Pentagone: '<path d="M80 4 154 38 126 96H34L6 38Z" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
+  Hexagone: '<path d="M32 4H128L156 50 128 96H32L4 50Z" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
+  Étoile: '<path d="m80 4 18 30 34-2-18 29 12 32-46-16-46 16 12-32L28 32l34 2Z" fill="none" stroke="#1e3a8a" stroke-width="4" stroke-linejoin="round"/>',
+  Cœur: '<path d="M80 92 18 42C-2 12 38-6 58 16l22 22 22-22c20-22 60-4 40 26Z" fill="none" stroke="#1e3a8a" stroke-width="4" stroke-linejoin="round"/>',
+  Bulle: '<path d="M8 8H152V76H72L42 96V76H8Z" fill="none" stroke="#1e3a8a" stroke-width="4" stroke-linejoin="round"/>',
+  Flèche: '<path d="M6 50h120M100 20l40 30-40 30" fill="none" stroke="#1e3a8a" stroke-width="6" stroke-linejoin="round"/>',
+  "Double flèche": '<path d="M8 50h144M34 24 8 50l26 26M126 24l26 26-26 26" fill="none" stroke="#1e3a8a" stroke-width="6" stroke-linejoin="round"/>',
+  "Flèche vers le haut": '<path d="M80 94V16M50 46 80 16l30 30" fill="none" stroke="#1e3a8a" stroke-width="6" stroke-linejoin="round"/>',
   Ligne: '<path d="M4 50h152" stroke="#1e3a8a" stroke-width="4"/>',
 };
 export const shapeSrc = (name: string) =>
