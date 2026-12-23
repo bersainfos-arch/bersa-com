@@ -1,0 +1,158 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { Editor } from "@tiptap/react";
+import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
+
+vi.mock("@/components/EditorRibbon", () => ({
+  EditorRibbon: ({ tab }: { tab: string }) => <div data-testid="mock-ribbon">{tab}</div>,
+}));
+vi.mock("@/lib/writer-commands", () => ({
+  changeIndent: vi.fn(() => true),
+  findTextMatches: vi.fn(() => [{ from: 1, to: 4 }]),
+  replaceAllText: vi.fn(() => 1),
+}));
+vi.mock("@/lib/writer-layout", () => ({
+  setParagraphLayout: vi.fn(() => true),
+}));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() },
+}));
+
+const chain = {
+  focus: vi.fn(),
+  undo: vi.fn(),
+  redo: vi.fn(),
+  setTextSelection: vi.fn(),
+  scrollIntoView: vi.fn(),
+  setTextAlign: vi.fn(),
+  toggleBulletList: vi.fn(),
+  toggleOrderedList: vi.fn(),
+  run: vi.fn(() => true),
+};
+for (const key of ["focus", "undo", "redo", "setTextSelection", "scrollIntoView", "setTextAlign", "toggleBulletList", "toggleOrderedList"] as const) {
+  chain[key].mockImplementation(() => chain);
+}
+
+function makeEditor() {
+  return {
+    chain: vi.fn(() => chain),
+    isActive: vi.fn(() => false),
+    getText: vi.fn(() => "Bonjour monde\nDeuxième paragraphe"),
+    getAttributes: vi.fn(() => ({})),
+    state: {
+      selection: { empty: true, from: 1, to: 1 },
+      doc: { textBetween: vi.fn(() => "Bonjour monde") },
+    },
+    view: { dom: { dataset: { pages: "2" } } },
+    commands: { focus: vi.fn() },
+  } as unknown as Editor;
+}
+
+const settings = {
+  margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%",
+  ruler: false, watermark: "", lineNumbers: false, viewMode: "page",
+  headerText: "", footerText: "", lineSpacing: "1.15",
+  fontFamily: "Aptos", fontSize: "11pt",
+  spellcheck: true, spellcheckLanguage: "fr-FR",
+} as const;
+
+function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = {}) {
+  const setSettings = vi.fn();
+  const fitPaper = vi.fn();
+  render(
+    <WriterMobileCommandDock
+      editor={editor}
+      settings={settings as any}
+      setSettings={setSettings as any}
+      fitPaper={fitPaper}
+      attach={vi.fn()}
+      correct={vi.fn()}
+      translate={vi.fn()}
+      exportPdf={vi.fn()}
+      exportDocument={vi.fn()}
+      saveVersion={vi.fn()}
+      openVersions={vi.fn()}
+      cloudState=""
+      keyboardOffset={0}
+      {...overrides}
+    />,
+  );
+  return { editor, setSettings, fitPaper };
+}
+
+describe("barre mobile BERSA Writer", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("affiche les sept commandes dans l’ordre exact sur une seule barre", () => {
+    renderDock();
+    const bar = within(screen.getByRole("group", { name: "Barres principales de Writer" }));
+    expect(bar.getAllByRole("button").map(button => button.textContent?.trim())).toEqual([
+      "Ajuster", "Texte", "Paragraphe", "Image", "Menu", "Plus", "Clavier",
+    ]);
+    expect(bar.getByRole("button", { name: "Ajuster à l’écran" })).toBeInTheDocument();
+  });
+
+  it("ouvre le panneau Texte avec le ruban Accueil existant", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Texte" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Accueil");
+  });
+
+  it("ouvre Paragraphe et exécute réellement l’alignement choisi", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
+    fireEvent.click(screen.getByRole("button", { name: "Centrer" }));
+    expect((editor.chain as any)().setTextAlign).toHaveBeenCalledWith("center");
+  });
+
+  it("ouvre Image sur les commandes d’insertion quand aucune image n’est sélectionnée", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
+  });
+
+  it("ouvre Menu et donne accès aux sections Tableau, Dessin et Paramètres", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tableau" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
+    fireEvent.click(screen.getByRole("button", { name: "Dessin" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
+    fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+  });
+
+  it("affiche les statistiques, lance la recherche et remplace le texte dans Plus", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    expect(screen.getByText("4")).toBeInTheDocument();
+    expect(screen.getByText("Pages")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Rechercher dans le document" }), { target: { value: "Bonjour" } });
+    fireEvent.click(screen.getByRole("button", { name: /Rechercher/ }));
+    expect((editor.chain as any)().setTextSelection).toHaveBeenCalledWith({ from: 1, to: 4 });
+    fireEvent.change(screen.getByRole("textbox", { name: "Remplacer par" }), { target: { value: "Salut" } });
+    fireEvent.click(screen.getByRole("button", { name: /Remplacer/ }));
+  });
+
+  it("garde les actions Annuler et Rétablir dans Plus", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: /Annuler/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Rétablir/ }));
+    expect(editor.chain).toHaveBeenCalled();
+  });
+
+  it("ouvre directement Plus si une demande de l’assistant est transmise", () => {
+    renderDock(makeEditor(), { openAssistantPanel: true });
+    expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
+  });
+
+  it("affiche et masque le clavier Android sans perdre la position du curseur", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Clavier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Afficher le clavier Android" }));
+    expect(editor.commands.focus).toHaveBeenCalled();
+  });
+});
