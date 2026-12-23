@@ -59,7 +59,7 @@ function ParagraphToolbarIcon() {
 export function WriterMobileCommandDock({
   editor, settings, setSettings, fitPaper, attach, correct, translate,
   exportPdf, exportDocument, saveVersion, openVersions, cloudState,
-  keyboardOffset, assistantPanel, openAssistantPanel, assistantChatOpen,
+  keyboardOffset, assistantPanel, openAssistantPanel, assistantChatOpen, onPanelVisibilityChange,
 }: {
   editor: Editor | null;
   settings: PageSettings;
@@ -77,6 +77,7 @@ export function WriterMobileCommandDock({
   assistantPanel?: ReactNode;
   openAssistantPanel?: boolean;
   assistantChatOpen?: boolean;
+  onPanelVisibilityChange?: (isOpen: boolean) => void;
 }) {
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Accueil");
@@ -96,6 +97,10 @@ export function WriterMobileCommandDock({
   useEffect(() => {
     if (openAssistantPanel) setPanel("improve");
   }, [openAssistantPanel]);
+  useEffect(() => {
+    onPanelVisibilityChange?.(panel !== null);
+    return () => onPanelVisibilityChange?.(false);
+  }, [panel, onPanelVisibilityChange]);
   useEffect(() => () => {
     if (keyboardLongPressTimer.current !== null) clearTimeout(keyboardLongPressTimer.current);
   }, []);
