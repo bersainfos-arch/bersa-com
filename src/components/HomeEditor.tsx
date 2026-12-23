@@ -72,6 +72,7 @@ import { AppShell, AppShellMenuButton } from "@/components/AppShell";
 import { BackGlyph } from "@/components/BackGlyph";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
+import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
 import { supabase } from "@/integrations/supabase/client";
 import { useDailyQuota } from "@/components/QuotaMeter";
 import { PlanQuickList } from "@/components/PlanQuickList";
@@ -221,7 +222,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [showHistory, setShowHistory] = useState(false);
   
-  const [dockPanel, setDockPanel] = useState<"improve" | "home" | "insert" | "tools" | null>(null);
   
   const [generatedResponse, setGeneratedResponse] = useState("");
   const [showResultCard, setShowResultCard] = useState(false);
@@ -1512,29 +1512,30 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </WriterPaper>
           <WriterPaperControls editor={editor} />
 
-          <div className={`no-print writer-bottom-dock ${embedded ? "embedded" : ""}`}>
-            <div className="writer-bottom-dock-bar" role="group" aria-label="Fenêtres principales de Writer">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "improve" ? null : "improve")} className={"writer-dock-tile writer-dock-ai" + (dockPanel === "improve" ? " active" : "")} aria-expanded={dockPanel === "improve"} aria-label="Améliorer" title="Améliorer">
-                <Sparkles className="writer-dock-tile-icon writer-dock-ai-icon" aria-hidden="true" />
-                <span>Améliorer</span>
-              </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "home" ? null : "home")} className={"writer-dock-tile writer-dock-home" + (dockPanel === "home" ? " active" : "")} aria-expanded={dockPanel === "home"} aria-label="Accueil" title="Accueil">
-                <Home className="writer-dock-tile-icon" aria-hidden="true" />
-                <span>Accueil</span>
-              </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "insert" ? null : "insert")} className={"writer-dock-tile writer-dock-insert" + (dockPanel === "insert" ? " active" : "")} aria-expanded={dockPanel === "insert"} aria-label="Insérer" title="Insérer">
-                <Plus className="writer-dock-tile-icon" aria-hidden="true" />
-                <span>Insérer</span>
-              </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "tools" ? null : "tools")} className={"writer-dock-tile writer-dock-tools" + (dockPanel === "tools" ? " active" : "")} aria-expanded={dockPanel === "tools"} aria-label="Outils" title="Outils">
-                <img src="/outils-icon.png" alt="" aria-hidden="true" className="writer-dock-tile-icon writer-dock-tools-icon object-contain" />
-                <span>Outils</span>
-              </Button>
-            </div>
-
-            {dockPanel === "improve" && (
-              <div className="writer-dock-quick-panel" role="group" aria-label="Outils d'amélioration">
-                <div className="writer-dock-panel-heading"><Sparkles className="h-4 w-4" /><span>Améliorer le texte</span></div>
+          <WriterMobileCommandDock
+            editor={editor}
+            settings={settings}
+            setSettings={update => { setFitText(false); setSettings(update); }}
+            fitPaper={fitPaper}
+            attach={() => openFileInput.current?.click()}
+            correct={() => { setAction("correct"); void run("correct"); }}
+            translate={(lang: string) => {
+              if (!editor) return;
+              const { from, to } = editor.state.selection;
+              const selected = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim();
+              if (!selected) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; }
+              setAction("translate");
+              void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${selected}`);
+            }}
+            exportPdf={() => void exportPdf()}
+            exportDocument={format => void openSaveModal(format)}
+            saveVersion={() => void saveVersion()}
+            openVersions={() => void openVersions()}
+            cloudState={cloudState}
+            keyboardOffset={keyboardOffset}
+            assistantPanel={
+              <section className="writer-mobile-assistant-section" aria-label="Améliorer le texte">
+                <div className="writer-mobile-group-title"><Sparkles className="h-4 w-4" /> Assistant BERSA — toutes les actions</div>
                 <div className="writer-dock-action-grid">
                   {assistantActions.map(([id, label]) => (
                     <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording} onClick={() => { setAction(id); void run(id); }} className={`writer-ai-action writer-dock-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
@@ -1542,72 +1543,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {dockPanel === "home" && (
-              <div className="writer-dock-ribbon writer-dock-ribbon-home" aria-label="Outils Accueil">
-                <EditorRibbon
-                  editor={editor}
-                  tab="Accueil"
-                  setTab={setTab}
-                  settings={settings}
-                  setSettings={update => { setFitText(false); setSettings(update); }}
-                  fitPaper={fitPaper}
-                  attach={() => openFileInput.current?.click()}
-                  correct={() => { setAction("correct"); void run("correct"); }}
-                  translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
-                  exportPdf={() => void exportPdf()}
-                  exportDocument={format => void openSaveModal(format)}
-                  saveVersion={() => void saveVersion()}
-                  openVersions={() => void openVersions()}
-                  cloudState={cloudState}
-                />
-              </div>
-            )}
-
-            {dockPanel === "insert" && (
-              <div className="writer-dock-ribbon writer-dock-ribbon-insert" aria-label="Outils Insérer">
-                <EditorRibbon
-                  editor={editor}
-                  tab="Insérer"
-                  setTab={setTab}
-                  settings={settings}
-                  setSettings={update => { setFitText(false); setSettings(update); }}
-                  fitPaper={fitPaper}
-                  attach={() => openFileInput.current?.click()}
-                  correct={() => { setAction("correct"); void run("correct"); }}
-                  translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
-                  exportPdf={() => void exportPdf()}
-                  exportDocument={format => void openSaveModal(format)}
-                  saveVersion={() => void saveVersion()}
-                  openVersions={() => void openVersions()}
-                  cloudState={cloudState}
-                />
-              </div>
-            )}
-
-            {dockPanel === "tools" && (
-              <div className="writer-dock-ribbon" aria-label="Tous les outils Writer">
-                <EditorRibbon
-                  editor={editor}
-                  tab={tab}
-                  setTab={setTab}
-                  settings={settings}
-                  setSettings={update => { setFitText(false); setSettings(update); }}
-                  fitPaper={fitPaper}
-                  attach={() => openFileInput.current?.click()}
-                  correct={() => { setAction("correct"); void run("correct"); }}
-                  translate={(lang: string) => { if (!editor) return; const { from, to } = editor.state.selection; const t = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim(); if (!t) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; } setAction("translate"); void run("translate", false, `Traduis fidèlement en ${lang} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${t}`); }}
-                  exportPdf={() => void exportPdf()}
-                  exportDocument={format => void openSaveModal(format)}
-                  saveVersion={() => void saveVersion()}
-                  openVersions={() => void openVersions()}
-                  cloudState={cloudState}
-                />
-              </div>
-            )}
-          </div>
+              </section>
+            }
+          />
           {versions && (
             <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-3 sm:items-center" onClick={() => setVersions(null)}>
               <div className="w-full max-w-md rounded-xl bg-card p-4 shadow-xl" onClick={e => e.stopPropagation()}>
