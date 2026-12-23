@@ -3900,31 +3900,4 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: transparent !important;
 }
 
-/* Formats paysage : neutralise les anciens calculs A4 fixes (794/1123 px).
-   La largeur de chaque format vient exclusivement de writerPageSize(format, orientation). */
-.home-editor .bersa-writer-workspace.orientation-Paysage .writer-paper-host,
-.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content {
-  width: var(--writer-page-width, 794px) !important;
-  min-width: var(--writer-page-width, 794px) !important;
-  max-width: none !important;
-}
-.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content {
-  zoom: var(--writer-zoom, 1) !important;
-}
-.home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content :is(.writer-page-node, .a4-page) {
-  --sheet-w: var(--writer-page-width, 794px) !important;
-  --pad-x: calc(96px * var(--writer-margin-scale, 1)) !important;
-  width: var(--writer-page-width, 794px) !important;
-  min-width: var(--writer-page-width, 794px) !important;
-  max-width: none !important;
-  min-height: var(--writer-page-height, 1123px) !important;
-  box-sizing: border-box !important;
-  padding: var(--writer-page-padding-top, 96px) calc(96px * var(--writer-margin-scale, 1)) var(--writer-page-padding-bottom, 96px) calc(96px * var(--writer-margin-scale, 1)) !important;
-}
-.home-editor .bersa-writer-workspace.orientation-Paysage .writer-margin-layer {
-  width: var(--writer-page-width, 794px) !important;
-  min-width: var(--writer-page-width, 794px) !important;
-  max-width: none !important;
-  zoom: var(--writer-zoom, 1) !important;
-}
 
