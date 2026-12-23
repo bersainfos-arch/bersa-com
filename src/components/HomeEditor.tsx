@@ -221,6 +221,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [statusPanel, setStatusPanel] = useState<"stats" | "zoom" | null>(null);
+  useEffect(() => {
+    if (statusPanel !== "zoom") return;
+    const timeout = window.setTimeout(() => setStatusPanel(current => current === "zoom" ? null : current), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [statusPanel]);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [showHistory, setShowHistory] = useState(false);
   const [openAssistantTools, setOpenAssistantTools] = useState(false);
@@ -318,6 +323,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest(".writer-page-node")) {
+        setAssistantOpen(false);
+        setStatusPanel(null);
         setTimeout(() => {
           const selection = window.getSelection();
           const node = selection?.anchorNode;
@@ -1580,7 +1587,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               setKeyboardOffset(0);
               setStatusPanel(null);
               setAssistantOpen(true);
-            }} className="no-print fixed right-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[76] flex h-8 w-8 items-center justify-center rounded-full border border-primary/30 bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95" aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Star size={16} strokeWidth={2.2} fill="currentColor" /></button>
+            }} className="no-print fixed right-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[76] flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-foreground shadow-none transition-transform active:scale-95" aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Sparkles size={18} strokeWidth={1.9} /></button>
           )}
           {/* Boutons flottants persistants (mobile et ordinateur) style capsule, restant au-dessus du clavier */}
                   {/* Espace de commande & Résultats ChatGPT / WPS Word */}
