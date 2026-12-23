@@ -228,7 +228,9 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
             const rowSpan = Math.max(1, Math.min(rows.length - rowIndex, Number(c.attrs?.rowspan) || 1));
             const width = cw * span;
             if (rowSpan > 1) next.set(col, { span, remaining: rowSpan - 1 });
-            cells.push('<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + (span > 1 ? '<w:gridSpan w:val="' + span + '"/>' : '') + (rowSpan > 1 ? '<w:vMerge w:val="restart"/>' : '') + (c.type === "tableHeader" ? '<w:shd w:val="clear" w:color="auto" w:fill="DBEAFE"/>' : '') + '</w:tcPr>' + (blocks(c.content, { ...ctx, list: undefined, widthTwips: width }) || '<w:p/>') + '</w:tc>');
+            const cellFill = hex(c.attrs?.["backgroundColor"]) || (c.type === "tableHeader" ? "DBEAFE" : "");
+            const shading = cellFill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + cellFill + '"/>' : "";
+            cells.push('<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + (span > 1 ? '<w:gridSpan w:val="' + span + '"/>' : '') + (rowSpan > 1 ? '<w:vMerge w:val="restart"/>' : '') + shading + '</w:tcPr>' + (blocks(c.content, { ...ctx, list: undefined, widthTwips: width }) || '<w:p/>') + '</w:tc>');
             col += span;
           }
           active.clear();
