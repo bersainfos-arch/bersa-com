@@ -7,6 +7,7 @@ import {
   normalizeWriterCrop,
   type WriterCropHandle,
 } from "../lib/writer-image-model";
+import { buildWriterTableOverlay, type WriterTableAnchor } from "../lib/writer-table-overlay";
 
 type Rect = { top: number; left: number; width: number; height: number };
 type Drag = { handle: WriterCropHandle; x: number; y: number; rect: Rect; crop: ReturnType<typeof parseWriterCrop> };
@@ -15,7 +16,9 @@ const CROP_HANDLES: readonly WriterCropHandle[] = ["nw", "n", "ne", "e", "se", "
 
 export function WriterPaperControls({ editor }: { editor: Editor | null }) {
   const [imageRect, setImageRect] = useState<Rect | null>(null);
-  const [tableRect, setTableRect] = useState<Rect | null>(null);
+  const [tableRows, setTableRows] = useState<readonly WriterTableAnchor[]>([]);
+  const [tableColumns, setTableColumns] = useState<readonly WriterTableAnchor[]>([]);
+  const tableCells = useRef<HTMLTableCellElement[][]>([]);
   const drag = useRef<Drag | null>(null);
 
   const refresh = useCallback(() => {
@@ -26,8 +29,6 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       image = editor.view.nodeDOM(selection.from) as HTMLElement | null;
       if (image && image.tagName !== "IMG") image = image.querySelector("img");
     }
-    // Résoudre la table depuis la sélection ProseMirror : ne jamais prendre
-    // la première table du document lorsque plusieurs tableaux sont présents.
     let tableElement: HTMLTableElement | null = null;
     const $from = selection.$from;
     for (let depth = $from.depth; depth > 0; depth -= 1) {
@@ -40,7 +41,21 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       break;
     }
     setImageRect(image ? (() => { const r = image!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
-    setTableRect(tableElement ? (() => { const r = tableElement!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
+    if (tableElement) {
+      const rows = Array.from(tableElement.rows).map(row => Array.from(row.cells));
+      tableCells.current = rows;
+      const measured = rows.map(row => row.map(cell => {
+        const r = cell.getBoundingClientRect();
+        return { top: r.top, left: r.left, width: r.width, height: r.height };
+      }));
+      const overlay = buildWriterTableOverlay(measured, { width: window.innerWidth, height: window.innerHeight });
+      setTableRows(overlay.rowAnchors);
+      setTableColumns(overlay.columnAnchors);
+    } else {
+      tableCells.current = [];
+      setTableRows([]);
+      setTableColumns([]);
+    }
   }, [editor]);
 
   useEffect(() => {
@@ -94,34 +109,32 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     };
   };
 
+  const focusTableCell = (rowIndex: number, columnIndex = 0) => {
+    if (!editor || editor.isDestroyed) return;
+    const cell = tableCells.current[rowIndex]?.[columnIndex];
+    if (!cell || !editor.view.dom.contains(cell)) return;
+    try {
+      const position = editor.view.posAtDOM(cell, 0);
+      editor.chain().focus().setTextSelection(position + 1).run();
+    } catch {
+      // A cell can disappear between the pointer event and the selection update.
+    }
+  };
+
   const selectedImageAttrs = (editor?.state.selection as any)?.node?.type?.name === "image"
     ? (editor?.state.selection as any).node.attrs
     : null;
   const activeCrop = normalizeWriterCrop(parseWriterCrop(selectedImageAttrs?.writerCrop));
   const imageSelection = Boolean(selectedImageAttrs);
+  const tableSelection = Boolean(editor?.isActive("table"));
   return (
     <>
       {imageRect && imageSelection && (
         <div className="writer-paper-image-handles" style={{ top: imageRect.top, left: imageRect.left, width: imageRect.width, height: imageRect.height }}>
-          <div
-            className="writer-image-crop-region"
-            style={{
-              top: `${activeCrop.top}%`,
-              right: `${activeCrop.right}%`,
-              bottom: `${activeCrop.bottom}%`,
-              left: `${activeCrop.left}%`,
-            }}
-          >
+          <div className="writer-image-crop-region" style={{ top: `${activeCrop.top}%`, right: `${activeCrop.right}%`, bottom: `${activeCrop.bottom}%`, left: `${activeCrop.left}%` }}>
             <div className="writer-image-crop-frame" aria-hidden="true" />
             {CROP_HANDLES.map(handle => (
-              <button
-                key={handle}
-                type="button"
-                className={`writer-image-crop-handle writer-image-crop-${handle}`}
-                aria-label={`Rogner l’image depuis ${handle}`}
-                title="Faire glisser pour rogner"
-                onPointerDown={event => startCrop(handle, event)}
-              />
+              <button key={handle} type="button" className={`writer-image-crop-handle writer-image-crop-${handle}`} aria-label={`Rogner l’image depuis ${handle}`} title="Faire glisser pour rogner" onPointerDown={event => startCrop(handle, event)} />
             ))}
           </div>
           <div className="writer-image-inline-tools" onPointerDown={event => event.preventDefault()}>
@@ -133,18 +146,18 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
           </div>
         </div>
       )}
-      {tableRect && editor?.isActive("table") && (
-        <>
-          <div className="writer-paper-table-controls writer-table-row-controls" style={{ top: Math.max(4, Math.min(tableRect.top + tableRect.height / 2 - 32, window.innerHeight - 68)), left: Math.max(4, Math.min(tableRect.left - 36, window.innerWidth - 68)) }}>
-            <button type="button" aria-label="Ajouter une ligne" title="Ajouter une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addRowAfter().run()}>+</button>
-            <button type="button" aria-label="Retirer une ligne" title="Retirer une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteRow().run()}>−</button>
-          </div>
-          <div className="writer-paper-table-controls writer-table-column-controls" style={{ top: Math.max(4, Math.min(tableRect.top - 36, window.innerHeight - 68)), left: Math.max(4, Math.min(tableRect.left + tableRect.width - 68, window.innerWidth - 68)) }}>
-            <button type="button" aria-label="Ajouter une colonne" title="Ajouter une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addColumnAfter().run()}>+</button>
-            <button type="button" aria-label="Retirer une colonne" title="Retirer une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteColumn().run()}>−</button>
-          </div>
-        </>
-      )}
+      {tableSelection && tableRows.map(anchor => (
+        <div key={`row-${anchor.index}`} className="writer-paper-table-controls writer-table-row-controls" style={{ top: anchor.top, left: anchor.left }}>
+          <button type="button" aria-label={`Ajouter une ligne après la ligne ${anchor.index + 1}`} title="Ajouter une ligne après" onPointerDown={e => e.preventDefault()} onClick={() => { focusTableCell(anchor.index); editor?.chain().focus().addRowAfter().run(); }}>+</button>
+          <button type="button" aria-label={`Supprimer la ligne ${anchor.index + 1}`} title="Supprimer cette ligne" onPointerDown={e => e.preventDefault()} onClick={() => { focusTableCell(anchor.index); editor?.chain().focus().deleteRow().run(); }}>−</button>
+        </div>
+      ))}
+      {tableSelection && tableColumns.map(anchor => (
+        <div key={`column-${anchor.index}`} className="writer-paper-table-controls writer-table-column-controls" style={{ top: anchor.top, left: anchor.left }}>
+          <button type="button" aria-label={`Ajouter une colonne après la colonne ${anchor.index + 1}`} title="Ajouter une colonne après" onPointerDown={e => e.preventDefault()} onClick={() => { focusTableCell(0, anchor.index); editor?.chain().focus().addColumnAfter().run(); }}>+</button>
+          <button type="button" aria-label={`Supprimer la colonne ${anchor.index + 1}`} title="Supprimer cette colonne" onPointerDown={e => e.preventDefault()} onClick={() => { focusTableCell(0, anchor.index); editor?.chain().focus().deleteColumn().run(); }}>−</button>
+        </div>
+      ))}
     </>
   );
 }
