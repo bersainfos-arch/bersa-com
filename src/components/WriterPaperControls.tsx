@@ -10,12 +10,20 @@ import {
 import { buildWriterTableOverlay, expandWriterTableGrid, findWriterTableCellOrigin, type WriterTableAnchor } from "../lib/writer-table-overlay";
 
 type Rect = { top: number; left: number; width: number; height: number };
-type Drag = { handle: WriterCropHandle; x: number; y: number; rect: Rect; crop: ReturnType<typeof parseWriterCrop> };
+type Drag = {
+  handle: WriterCropHandle;
+  x: number;
+  y: number;
+  rect: Rect;
+  initialCrop: ReturnType<typeof parseWriterCrop>;
+  crop: ReturnType<typeof parseWriterCrop>;
+};
 
 const CROP_HANDLES: readonly WriterCropHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 
 export function WriterPaperControls({ editor }: { editor: Editor | null }) {
   const [imageRect, setImageRect] = useState<Rect | null>(null);
+  const [previewCrop, setPreviewCrop] = useState<ReturnType<typeof parseWriterCrop> | null>(null);
   const [tableRows, setTableRows] = useState<readonly WriterTableAnchor[]>([]);
   const [tableColumns, setTableColumns] = useState<readonly WriterTableAnchor[]>([]);
   const tableCells = useRef<Array<Array<HTMLTableCellElement | undefined>>>([]);
@@ -98,18 +106,32 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       if (!active || editor.isDestroyed) return;
       const dx = (event.clientX - active.x) / Math.max(1, active.rect.width) * 100;
       const dy = (event.clientY - active.y) / Math.max(1, active.rect.height) * 100;
-      const crop = updateWriterCropFromDrag(active.crop, active.handle, dx, dy);
-      editor.chain().focus().updateAttributes("image", { writerCrop: serializeWriterCrop(crop) }).run();
-      refresh();
+      const crop = updateWriterCropFromDrag(active.initialCrop, active.handle, dx, dy);
+      active.crop = crop;
+      setPreviewCrop(crop);
     };
-    const finish = () => { drag.current = null; };
+    const finish = (commit: boolean) => {
+      const active = drag.current;
+      drag.current = null;
+      if (commit && active && !editor.isDestroyed &&
+          serializeWriterCrop(active.crop) !== serializeWriterCrop(active.initialCrop)) {
+        // Un seul commit ProseMirror à la fin du geste : le glissement reste fluide
+        // et une opération de rognage correspond à une seule étape d'annulation.
+        editor.chain().focus().updateAttributes("image", {
+          writerCrop: serializeWriterCrop(active.crop),
+        }).run();
+      }
+      setPreviewCrop(null);
+    };
+    const pointerUp = () => finish(true);
+    const pointerCancel = () => finish(false);
     window.addEventListener("pointermove", move, { passive: true });
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", finish);
+    window.addEventListener("pointerup", pointerUp);
+    window.addEventListener("pointercancel", pointerCancel);
     return () => {
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
+      window.removeEventListener("pointerup", pointerUp);
+      window.removeEventListener("pointercancel", pointerCancel);
     };
   }, [editor, refresh]);
 
@@ -123,8 +145,10 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       x: event.clientX,
       y: event.clientY,
       rect: imageRect,
+      initialCrop: parseWriterCrop(selection.node?.attrs?.writerCrop),
       crop: parseWriterCrop(selection.node?.attrs?.writerCrop),
     };
+    setPreviewCrop(parseWriterCrop(selection.node?.attrs?.writerCrop));
   };
 
   const focusTableCell = (rowIndex: number, columnIndex = 0, findColumnOrigin = false): boolean => {
@@ -152,7 +176,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
   const selectedImageAttrs = (editor?.state.selection as any)?.node?.type?.name === "image"
     ? (editor?.state.selection as any).node.attrs
     : null;
-  const activeCrop = normalizeWriterCrop(parseWriterCrop(selectedImageAttrs?.writerCrop));
+  const activeCrop = normalizeWriterCrop(previewCrop ?? parseWriterCrop(selectedImageAttrs?.writerCrop));
   const imageSelection = Boolean(selectedImageAttrs);
   const tableSelection = Boolean(editor?.isActive("table"));
   return (
