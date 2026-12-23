@@ -206,7 +206,7 @@ export function WriterMobileCommandDock({
             const recognized = result.data.text.trim();
             setScanText(recognized);
             if (recognized) {
-              editor.chain().focus().insertContent(recognized.replace(/\\n/g, " ")).run();
+              editor.chain().focus().insertContent(recognized).run();
               toast.success("Texte reconnu et inséré dans le document.");
             } else toast.info("Aucun texte lisible détecté. Essayez une image plus nette.");
           } finally { await worker.terminate(); }
