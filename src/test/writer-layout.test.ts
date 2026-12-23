@@ -12,11 +12,11 @@ const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, 
 
 describe("zoom mobile du papier Writer", () => {
   it("ajuste toute la feuille à la largeur disponible à 100 %, marges comprises", async () => {
-    const { writerTextFit, displayZoomToScale } = await import("@/lib/writer-viewport");
+    const { writerTextFit, writerPageSize, displayZoomToScale } = await import("@/lib/writer-viewport");
     const fit = writerTextFit(360, "Portrait", "Normales", "A4");
-    expect(fit.scale).toBeCloseTo(344 / 794, 5);
+    expect(fit.scale).toBeCloseTo(344 / writerPageSize("A4", "Portrait").width, 5);
     expect(fit.scrollLeft).toBe(0);
-    expect(794 * displayZoomToScale(100, fit.scale)).toBeCloseTo(344, 0);
+    expect(writerPageSize("A4", "Portrait").width * displayZoomToScale(100, fit.scale)).toBeCloseTo(344, 5);
   });
   it("conserve l'échelle naturelle sur écran assez large", async () => {
     const { writerTextFit } = await import("@/lib/writer-viewport");
