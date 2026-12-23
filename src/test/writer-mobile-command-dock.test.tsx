@@ -117,7 +117,9 @@ describe("barre mobile BERSA Writer", () => {
 
   it("ancre le dock au-dessus du clavier à partir du décalage visualViewport", () => {
     renderDock(makeEditor(), { keyboardOffset: 236 });
-    const dock = screen.getByRole("group", { name: "Barres principales de Writer" }).closest(".writer-bottom-dock");
+    const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
+    expect(bar).toHaveStyle({ left: "50%", transform: "translateX(-50%)", width: "min(calc(100vw - 12px), 760px)" });
+    const dock = bar.closest(".writer-bottom-dock");
     expect(dock).toHaveStyle({
       bottom: "242px",
       left: "0px",
