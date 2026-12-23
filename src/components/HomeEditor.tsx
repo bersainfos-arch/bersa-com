@@ -221,6 +221,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [showHistory, setShowHistory] = useState(false);
+  const [openAssistantTools, setOpenAssistantTools] = useState(false);
   
   
   const [generatedResponse, setGeneratedResponse] = useState("");
@@ -511,7 +512,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const assistantPrompt = sessionStorage.getItem("bersa-assistant-prompt");
     if (assistantPrompt) {
       setPromptInput(assistantPrompt);
-      setDockPanel("improve");
+      setOpenAssistantTools(true);
       sessionStorage.removeItem("bersa-assistant-prompt");
     }
   }, []);
@@ -1533,6 +1534,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             openVersions={() => void openVersions()}
             cloudState={cloudState}
             keyboardOffset={keyboardOffset}
+            openAssistantPanel={openAssistantTools}
             assistantPanel={
               <section className="writer-mobile-assistant-section" aria-label="Améliorer le texte">
                 <div className="writer-mobile-group-title"><Sparkles className="h-4 w-4" /> Assistant BERSA — toutes les actions</div>
