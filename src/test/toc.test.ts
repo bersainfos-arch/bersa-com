@@ -34,18 +34,27 @@ function makeEditor() {
 }
 
 describe("table des matières dans les pages Writer", () => {
-  it("actualise le sommaire à l’intérieur d’une feuille structurelle", () => {
+  it("actualise le sommaire dans une feuille et conserve les six niveaux", () => {
     const e = makeEditor();
-    expect(tocLines(e)).toEqual(["Chapitre 1", "\u00a0\u00a0\u00a0Section 1.1"]);
+    const lines = tocLines(e);
+    expect(lines).toEqual([
+      "Chapitre 1",
+      "\u00a0".repeat(3) + "Section 1.1",
+      "\u00a0".repeat(15) + "Annexe",
+    ]);
     refreshToc(e);
-    const page = e.getJSON().content?.[0];
-    const tocParagraph = page?.content?.[1];
-    expect(tocParagraph?.type).toBe("paragraph");
-    expect(tocParagraph?.content?.map(item => item.text || "").join("")).toBe("Chapitre 1\\u00a0\\u00a0\\u00a0Section 1.1");
-    expect(tocParagraph?.content?.filter(item => item.type === "hardBreak")).toHaveLength(1);
+    const paragraph = e.getJSON().content?.[0]?.content?.[1];
+    expect(paragraph?.type).toBe("paragraph");
+    expect(paragraph?.content?.map(item => item.text || "").join("")).toBe(lines.join(""));
+    expect(paragraph?.content?.filter(item => item.type === "hardBreak")).toHaveLength(2);
   });
 
-  it("met à jour le contenu existant après le renommage d’un titre", () => {
+  it("ignore le titre du sommaire malgré la casse et les espaces", () => {
+    const e = makeEditor();
+    expect(tocLines(e).some(line => line.toLocaleLowerCase("fr-FR").includes("table des matières"))).toBe(false);
+  });
+
+  it("actualise le contenu existant après le renommage d’un titre", () => {
     const e = makeEditor();
     refreshToc(e);
     let headingPosition = -1;
