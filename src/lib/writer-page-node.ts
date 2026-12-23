@@ -30,6 +30,33 @@ export const WriterPageNode = Node.create({
           ? { "data-page-id": attributes["pageId"] }
           : {},
       },
+      // Paramètres propres à cette feuille. Le JSON est conservé dans le
+      // document ProseMirror/HTML afin que chaque page puisse évoluer sans
+      // dépendre uniquement des réglages React globaux.
+      pageSettings: {
+        default: null,
+        parseHTML: element => {
+          const raw = element.getAttribute("data-page-settings");
+          if (!raw) return null;
+          try {
+            const parsed: unknown = JSON.parse(raw);
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+              ? parsed
+              : null;
+          } catch {
+            return null;
+          }
+        },
+        renderHTML: attributes => {
+          const value = attributes["pageSettings"];
+          if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+          try {
+            return { "data-page-settings": JSON.stringify(value) };
+          } catch {
+            return {};
+          }
+        },
+      },
     };
   },
 
