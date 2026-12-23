@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { readDocxLayout, restoreDocxImageDimensions, restoreMammothFootnotes } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -10,6 +10,49 @@ const doc = { type: "doc", content: [
   { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Point A" }] }] }] },
   { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule" }] }] }] }] },
 ] };
+
+describe("fidélité de la pagination Word à l'import", () => {
+  it("restaure les sauts de page explicites et les changements de section", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:r><w:t>Première page</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Deuxième page</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Troisième page</w:t><w:br w:type="page"/></w:r></w:p>
+        <w:p><w:pPr><w:sectPr><w:type w:val="nextPage"/></w:sectPr></w:pPr><w:r><w:t>Quatrième page</w:t></w:r></w:p>
+        <w:sectPr/>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxPageBreaks(
+      "<p>Première page</p><p>Deuxième page</p><p>Troisième page</p><p>Quatrième page</p>",
+      bytes,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const paragraphs = Array.from(parsed.querySelectorAll("p"));
+    expect(parsed.querySelectorAll(".page-break")).toHaveLength(3);
+    expect(paragraphs[1]?.previousElementSibling?.classList.contains("page-break")).toBe(true);
+    expect(paragraphs[2]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
+    expect(paragraphs[3]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
+    expect(paragraphs.map(paragraph => paragraph.textContent)).toEqual([
+      "Première page", "Deuxième page", "Troisième page", "Quatrième page",
+    ]);
+  });
+
+  it("prend le format de la première section au lieu d'écraser tout le document avec la dernière", async () => {
+    const zip = await JSZip.loadAsync(buildDocxBytes(doc, { format: "A4" }));
+    const documentXml = await zip.file("word/document.xml")!.async("string");
+    const firstParagraph = documentXml.indexOf("<w:p>");
+    const firstRun = documentXml.indexOf("<w:r>", firstParagraph);
+    const withFirstSection = documentXml.slice(0, firstRun) +
+      '<w:pPr><w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr></w:pPr>' +
+      documentXml.slice(firstRun);
+    zip.file("word/document.xml", withFirstSection);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const imported = await readDocxLayout(bytes);
+    expect(imported?.format).toBe("Letter");
+    expect(imported?.orientation).toBe("Portrait");
+  });
+});
 
 describe("export Word réel", () => {
   it("produit une archive ZIP .docx (signature PK) et non du HTML", () => {
