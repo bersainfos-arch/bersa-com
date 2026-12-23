@@ -71,58 +71,6 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     };
   }, [editor, refresh]);
 
-  useEffect(() => {
-    if (!editor) return;
-    const move = (event: PointerEvent) => {
-      const active = drag.current;
-      if (!active || editor.isDestroyed) return;
-      const dx = (event.clientX - active.x) / Math.max(1, active.rect.width) * 100;
-      const dy = (event.clientY - active.y) / Math.max(1, active.rect.height) * 100;
-      const crop = updateWriterCropFromDrag(active.initialCrop, active.handle, dx, dy);
-      active.crop = crop;
-      setPreviewCrop(crop);
-    };
-    const finish = (commit: boolean) => {
-      const active = drag.current;
-      drag.current = null;
-      if (commit && active && !editor.isDestroyed &&
-          serializeWriterCrop(active.crop) !== serializeWriterCrop(active.initialCrop)) {
-        // Un seul commit ProseMirror à la fin du geste : le glissement reste fluide
-        // et une opération de rognage correspond à une seule étape d'annulation.
-        editor.chain().focus().updateAttributes("image", {
-          writerCrop: serializeWriterCrop(active.crop),
-        }).run();
-      }
-      setPreviewCrop(null);
-    };
-    const pointerUp = () => finish(true);
-    const pointerCancel = () => finish(false);
-    window.addEventListener("pointermove", move, { passive: true });
-    window.addEventListener("pointerup", pointerUp);
-    window.addEventListener("pointercancel", pointerCancel);
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", pointerUp);
-      window.removeEventListener("pointercancel", pointerCancel);
-    };
-  }, [editor, refresh]);
-
-  const startCrop = (handle: WriterCropHandle, event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!editor || !imageRect) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const selection = editor.state.selection as any;
-    drag.current = {
-      handle,
-      x: event.clientX,
-      y: event.clientY,
-      rect: imageRect,
-      initialCrop: parseWriterCrop(selection.node?.attrs?.writerCrop),
-      crop: parseWriterCrop(selection.node?.attrs?.writerCrop),
-    };
-    setPreviewCrop(parseWriterCrop(selection.node?.attrs?.writerCrop));
-  };
-
   const focusTableCell = (rowIndex: number, columnIndex = 0, findColumnOrigin = false): boolean => {
     if (!editor || editor.isDestroyed) return false;
     const cell = findWriterTableCellOrigin(
