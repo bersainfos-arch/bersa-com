@@ -283,7 +283,20 @@ export const AutoPages = Extension.create({
                 // Une Range mesure seulement ses lignes réellement écrites, pas le blanc flex.
                 const range = document.createRange();
                 range.selectNodeContents(element);
-                contentHeight = range.getBoundingClientRect().height;
+                const lineRects = Array.from(range.getClientRects());
+                const lineTops: number[] = [];
+                for (const rect of lineRects) {
+                  if (rect.height <= 0) continue;
+                  if (!lineTops.some(top => Math.abs(top - rect.top) <= 1.5)) lineTops.push(rect.top);
+                }
+                const actualLineHeight = parseFloat(elementStyle.lineHeight) || lineHeight;
+                // Plusieurs fragments inline peuvent partager une ligne : on les
+                // regroupe par coordonnée verticale, puis on réserve une vraie
+                // hauteur de ligne (interligne compris) pour chaque ligne écrite.
+                contentHeight = Math.max(
+                  range.getBoundingClientRect().height,
+                  lineTops.length * actualLineHeight,
+                );
                 range.detach?.();
               }
               const height = calculateWriterBlockHeight(
