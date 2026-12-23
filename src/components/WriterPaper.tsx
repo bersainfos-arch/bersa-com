@@ -59,12 +59,23 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const sheet = editor?.view.dom, root = host.current;
     if (!sheet || !root) return;
     const measureNotes = () => {
-      const heights = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-notes")).map(el => el.offsetHeight);
-      const reserve = heights.length ? Math.max(...heights) + 10 : 0;
-      if (Math.abs((Number(sheet.dataset["noteReserve"]) || 0) - reserve) > 1) {
-        sheet.dataset["noteReserve"] = String(Math.round(reserve));
-        sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
+      const pageNodes = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page"));
+      const marginPages = Array.from(root.querySelectorAll<HTMLElement>(".writer-page-margins"));
+      let changed = false;
+      pageNodes.forEach((page, index) => {
+        const notes = marginPages[index]?.querySelector<HTMLElement>(".writer-internal-notes");
+        const reserve = notes && notes.offsetHeight > 0 ? Math.ceil(notes.offsetHeight + 10) : 0;
+        const value = String(reserve);
+        if (page.dataset["noteReserve"] !== value) {
+          page.dataset["noteReserve"] = value;
+          changed = true;
+        }
+      });
+      if (sheet.dataset["noteReserve"] !== undefined) {
+        delete sheet.dataset["noteReserve"];
+        changed = true;
       }
+      if (changed) sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     };
     const observer = new ResizeObserver(measureNotes);
     root.querySelectorAll(".writer-internal-notes").forEach(el => observer.observe(el));
