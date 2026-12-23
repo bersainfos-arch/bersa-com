@@ -1512,7 +1512,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </WriterPaper>
           <WriterPaperControls editor={editor} />
 
-          <div className={`no-print writer-bottom-dock ${embedded ? "embedded" : ""}`} style={!embedded ? { bottom: keyboardOffset > 0 ? `${keyboardOffset}px` : "0px" } : undefined}>
+          <div className={`no-print writer-bottom-dock ${embedded ? "embedded" : ""}`}>
             <div className="writer-bottom-dock-bar" role="group" aria-label="Fenêtres principales de Writer">
               <Button type="button" variant="ghost" size="sm" onClick={() => setDockPanel(v => v === "improve" ? null : "improve")} className={"writer-dock-tile writer-dock-ai" + (dockPanel === "improve" ? " active" : "")} aria-expanded={dockPanel === "improve"} aria-label="Améliorer" title="Améliorer">
                 <Sparkles className="writer-dock-tile-icon writer-dock-ai-icon" aria-hidden="true" />
