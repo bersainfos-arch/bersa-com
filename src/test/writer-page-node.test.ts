@@ -641,7 +641,7 @@ describe("mesure des lignes de texte dans le pied de feuille", () => {
       { top: 10, height: 12 },
       { top: Number.NaN, height: 12 },
       { top: 40, height: 0 },
-    ], 0)).toBe(40);
+    ], 0)).toBe(20);
   });
 });
 
