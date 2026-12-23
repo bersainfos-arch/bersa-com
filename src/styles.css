@@ -5692,3 +5692,85 @@ img, video, canvas, iframe, table { max-width: 100%; }
     box-shadow: 0 1px 4px rgba(15, 23, 42, .09), 0 6px 14px rgba(15, 23, 42, .08) !important;
   }
 }
+
+
+/* BERSA Writer — panneau Ajuster à l’écran : disposition validée, fond blanc et commandes tactiles. */
+.home-editor .writer-fit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+  background: #fff;
+  color: #172033;
+}
+.home-editor .writer-fit-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home-editor .writer-fit-group h4 {
+  margin: 0;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .035em;
+}
+.home-editor .writer-fit-tool-grid {
+  display: grid;
+  gap: 8px;
+}
+.home-editor .writer-fit-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-editor .writer-fit-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home-editor .writer-fit-tool-grid button {
+  display: flex;
+  min-width: 0;
+  min-height: 76px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #fff;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  touch-action: manipulation;
+}
+.home-editor .writer-fit-tool-grid button svg {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  stroke-width: 1.8;
+  color: #334e80;
+}
+.home-editor .writer-fit-tool-grid button:active,
+.home-editor .writer-fit-tool-grid button.selected {
+  border-color: #9bb8e8;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.home-editor .writer-fit-tool-grid button span {
+  overflow-wrap: anywhere;
+}
+.home-editor .writer-fit-panel .writer-mobile-zoom-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 2px 0;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+.home-editor .writer-fit-panel .writer-mobile-zoom-slider input {
+  width: 100%;
+  accent-color: #315f9e;
+}
+@media (max-width: 380px) {
+  .home-editor .writer-fit-tool-grid { gap: 5px; }
+  .home-editor .writer-fit-tool-grid button { min-height: 72px; padding-inline: 2px; font-size: 10px; }
+  .home-editor .writer-fit-tool-grid button svg { width: 21px; height: 21px; }
+}
