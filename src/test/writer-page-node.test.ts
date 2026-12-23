@@ -191,6 +191,62 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(html).toContain("<table");
   });
 
+  it("conserve les paramètres propres à une page dans le JSON et le HTML", () => {
+    const settings = {
+      format: "A4",
+      orientation: "Portrait",
+      headerText: "En-tête page 1",
+      footerText: "Pied page 1",
+      pageNumbers: true,
+    };
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageId: "settings-page-1", pageSettings: settings },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Page persistante" }] }],
+        }],
+      },
+    });
+
+    expect(editor.getJSON().content?.[0]?.attrs?.["pageSettings"]).toEqual(settings);
+    const html = editor.getHTML();
+    expect(html).toContain('data-page-settings=');
+    expect(html).toContain("En-tête page 1");
+
+    editor.destroy();
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: html,
+    });
+    expect(editor.getJSON().content?.[0]?.attrs?.["pageSettings"]).toEqual(settings);
+    expect(editor.state.doc.textContent).toBe("Page persistante");
+    expect(() => editor.state.doc.check()).not.toThrow();
+  });
+
+  it("ignore sans bloquer les anciens attributs de page absents ou mal formés", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: '<section data-writer-page="" data-page-id="legacy"><p>Ancien contenu</p></section>',
+    });
+    expect(editor.getJSON().content?.[0]?.attrs?.["pageSettings"]).toBeNull();
+    expect(editor.state.doc.textContent).toBe("Ancien contenu");
+
+    editor.destroy();
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: '<section data-writer-page="" data-page-settings="{&quot;format&quot;:"></section>',
+    });
+    expect(editor.getJSON().content?.[0]?.attrs?.["pageSettings"]).toBeNull();
+    expect(() => editor.state.doc.check()).not.toThrow();
+  });
+
   it("préserve la structure des pages dans le round-trip HTML", () => {
     const element = document.createElement("div");
     editor = new Editor({
