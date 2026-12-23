@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -705,6 +705,29 @@ describe("mesure du texte dans la réserve basse du papier", () => {
   it("conserve la hauteur de boîte des blocs ordinaires et des fins sans mesure", () => {
     expect(calculateWriterBlockHeight(180, 44, 22, false)).toBe(180);
     expect(calculateWriterBlockHeight(180, 0, 22, true)).toBe(180);
+  });
+});
+
+describe("récupération de la dernière ligne disponible", () => {
+  it("remonte dans la zone de texte si la première mesure tombe après le dernier caractère", () => {
+    const probes: number[] = [];
+    const position = findWriterTextSplitPosition(
+      500,
+      20,
+      y => { probes.push(y); return y >= 498 ? 99 : 42; },
+      candidate => candidate > 10 && candidate < 90,
+    );
+    expect(position).toBe(42);
+    expect(probes).toEqual([500, 499, 498, 497]);
+  });
+
+  it("ne fabrique pas de coupure si aucune position intérieure n'est trouvée", () => {
+    expect(findWriterTextSplitPosition(500, 4, () => 99, candidate => candidate > 10 && candidate < 90)).toBeNull();
+  });
+
+  it("rejette les coordonnées et limites invalides", () => {
+    expect(findWriterTextSplitPosition(Number.NaN, 4, () => 20, () => true)).toBeNull();
+    expect(findWriterTextSplitPosition(500, -1, () => 20, () => true)).toBeNull();
   });
 });
 
