@@ -30,7 +30,9 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       if (image && image.tagName !== "IMG") image = image.querySelector("img");
     }
     const tableAnchor = editor.view.dom.ownerDocument.getSelection()?.anchorNode;
-    const tableElement = (tableAnchor?.nodeType === 1 ? tableAnchor as Element : tableAnchor?.parentElement)?.closest("table");
+    let tableElement = (tableAnchor?.nodeType === 1 ? tableAnchor as Element : tableAnchor?.parentElement)?.closest("table") as HTMLTableElement | null;
+    if (!tableElement) tableElement = editor.view.dom.querySelector("td.selectedCell, th.selectedCell")?.closest("table") as HTMLTableElement | null;
+    if (!tableElement && editor.isActive("table")) tableElement = editor.view.dom.querySelector("table");
     const table = tableElement?.closest(".tableWrapper") || tableElement;
     setImageRect(image ? (() => { const r = image!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
     setTableRect(table ? (() => { const r = table.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
@@ -134,12 +136,16 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
         </div>
       )}
       {tableRect && editor?.isActive("table") && (
-        <div className="writer-paper-table-controls" style={{ top: Math.max(4, tableRect.top - 38), left: Math.max(4, Math.min(tableRect.left + tableRect.width - 168, window.innerWidth - 176)) }}>
-          <button type="button" aria-label="Ajouter une ligne" title="Ajouter une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addRowAfter().run()}>Ligne +</button>
-          <button type="button" aria-label="Retirer une ligne" title="Retirer une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteRow().run()}>Ligne −</button>
-          <button type="button" aria-label="Ajouter une colonne" title="Ajouter une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addColumnAfter().run()}>Col. +</button>
-          <button type="button" aria-label="Retirer une colonne" title="Retirer une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteColumn().run()}>Col. −</button>
-        </div>
+        <>
+          <div className="writer-paper-table-controls writer-table-row-controls" style={{ top: Math.max(4, Math.min(tableRect.top + tableRect.height / 2 - 34, window.innerHeight - 76)), left: Math.max(4, tableRect.left - 34) }}>
+            <button type="button" aria-label="Ajouter une ligne" title="Ajouter une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addRowAfter().run()}>+</button>
+            <button type="button" aria-label="Retirer une ligne" title="Retirer une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteRow().run()}>−</button>
+          </div>
+          <div className="writer-paper-table-controls writer-table-column-controls" style={{ top: Math.max(4, tableRect.top - 34), left: Math.max(4, Math.min(tableRect.left + tableRect.width / 2 - 34, window.innerWidth - 76)) }}>
+            <button type="button" aria-label="Ajouter une colonne" title="Ajouter une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addColumnAfter().run()}>+</button>
+            <button type="button" aria-label="Retirer une colonne" title="Retirer une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteColumn().run()}>−</button>
+          </div>
+        </>
       )}
     </>
   );
