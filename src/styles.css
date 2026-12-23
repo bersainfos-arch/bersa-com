@@ -3889,9 +3889,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background-repeat: no-repeat !important;
   background-size: 100% 100% !important;
 }
-.home-editor .bersa-writer-workspace .writer-internal-notes,
-.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+.home-editor .bersa-writer-workspace .writer-internal-notes {
   background-color: var(--writer-paper-surface, #ffffff) !important;
+}
+.home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content {
   background: transparent !important;
