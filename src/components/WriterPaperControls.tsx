@@ -127,17 +127,37 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     };
   };
 
-  const focusTableCell = (rowIndex: number, columnIndex = 0) => {
-    if (!editor || editor.isDestroyed) return;
-    const cell = tableCells.current[rowIndex]?.[columnIndex]
-      ?? tableCells.current.slice(rowIndex + 1).find(row => Boolean(row[columnIndex]))?.[columnIndex]
-      ?? tableCells.current.slice(0, rowIndex).reverse().find(row => Boolean(row[columnIndex]))?.[columnIndex];
-    if (!cell || !editor.view.dom.contains(cell)) return;
+  const focusTableCell = (rowIndex: number, columnIndex = 0, findColumnOrigin = false): boolean => {
+    if (!editor || editor.isDestroyed) return false;
+    const grid = tableCells.current;
+    const startsInRow = (cell: HTMLTableCellElement | undefined, row: number) =>
+      Boolean(cell && cell.parentElement instanceof HTMLTableRowElement && cell.parentElement.rowIndex === row);
+    let cell: HTMLTableCellElement | undefined;
+
+    if (findColumnOrigin) {
+      // Une colonne logique peut être couverte par un rowspan dans la première
+      // ligne. Chercher la première cellule qui commence réellement dans une ligne.
+      for (let row = 0; row < grid.length; row += 1) {
+        const candidate = grid[row]?.[columnIndex];
+        if (startsInRow(candidate, row)) {
+          cell = candidate;
+          break;
+        }
+      }
+    } else {
+      // Pour une commande de ligne, ne jamais retomber sur une cellule dont
+      // l'origine est dans une autre ligne : add/deleteRow agirait au mauvais endroit.
+      cell = (grid[rowIndex] ?? []).find(candidate => startsInRow(candidate, rowIndex));
+    }
+
+    if (!cell || !editor.view.dom.contains(cell)) return false;
     try {
       const position = editor.view.posAtDOM(cell, 0);
       editor.chain().focus().setTextSelection(position + 1).run();
+      return true;
     } catch {
       // A cell can disappear between the pointer event and the selection update.
+      return false;
     }
   };
 
@@ -168,14 +188,14 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       )}
       {tableSelection && tableRows.map(anchor => (
         <div key={`row-${anchor.index}`} className="writer-paper-table-controls writer-table-row-controls" style={{ top: anchor.top, left: anchor.left }}>
-          <button type="button" aria-label={`Ajouter une ligne après la ligne ${anchor.index + 1}`} title="Ajouter une ligne après" onPointerDown={e => e.preventDefault()} onClick={() => { focusTableCell(anchor.index); editor?.chain().focus().addRowAfter().run(); }}>+</button>
-          <button type="button" aria-label={`Supprimer la ligne ${anchor.index + 1}`} title="Supprimer cette ligne" onPointerDown={e => e.preventDefault()} onClick={() => { focusTableCell(anchor.index); editor?.chain().focus().deleteRow().run(); }}>−</button>
+          <button type="button" aria-label={`Ajouter une ligne après la ligne ${anchor.index + 1}`} title="Ajouter une ligne après" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.index)) editor?.chain().focus().addRowAfter().run(); }}>+</button>
+          <button type="button" aria-label={`Supprimer la ligne ${anchor.index + 1}`} title="Supprimer cette ligne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.index)) editor?.chain().focus().deleteRow().run(); }}>−</button>
         </div>
       ))}
       {tableSelection && tableColumns.map(anchor => (
         <div key={`column-${anchor.index}`} className="writer-paper-table-controls writer-table-column-controls" style={{ top: anchor.top, left: anchor.left }}>
-          <button type="button" aria-label={`Ajouter une colonne après la colonne ${anchor.index + 1}`} title="Ajouter une colonne après" onPointerDown={e => e.preventDefault()} onClick={() => { focusTableCell(0, anchor.index); editor?.chain().focus().addColumnAfter().run(); }}>+</button>
-          <button type="button" aria-label={`Supprimer la colonne ${anchor.index + 1}`} title="Supprimer cette colonne" onPointerDown={e => e.preventDefault()} onClick={() => { focusTableCell(0, anchor.index); editor?.chain().focus().deleteColumn().run(); }}>−</button>
+          <button type="button" aria-label={`Ajouter une colonne après la colonne ${anchor.index + 1}`} title="Ajouter une colonne après" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.index, true)) editor?.chain().focus().addColumnAfter().run(); }}>+</button>
+          <button type="button" aria-label={`Supprimer la colonne ${anchor.index + 1}`} title="Supprimer cette colonne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.index, true)) editor?.chain().focus().deleteColumn().run(); }}>−</button>
         </div>
       ))}
     </>
