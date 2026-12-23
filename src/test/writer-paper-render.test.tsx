@@ -24,14 +24,17 @@ describe("rendu des couches de marge BERSA Writer", () => {
       disconnect() {}
       unobserve() {}
     });
-    const sheet = document.createElement("div");
-    sheet.className = "home-ai-sheet";
-    sheet.dataset["pages"] = "45";
-    const editor = { view: { dom: sheet } } as never;
+    const editor = { view: { dom: null as unknown as HTMLElement } };
+    const attachSheet = (sheet: HTMLDivElement | null) => {
+      if (!sheet) return;
+      sheet.className = "home-ai-sheet";
+      sheet.dataset["pages"] = "45";
+      editor.view.dom = sheet;
+    };
     const { container } = render(
       <div className="writer-paper-desk">
-        <WriterPaper editor={editor} settings={settings} setSettings={vi.fn() as never} footnotes={[]}>
-          {sheet}
+        <WriterPaper editor={editor as never} settings={settings} setSettings={vi.fn() as never} footnotes={[]}>
+          <div ref={attachSheet} className="home-ai-sheet" />
         </WriterPaper>
       </div>,
     );
