@@ -93,6 +93,27 @@ export function isWriterTrailingBlankAreaClick(
  * on mesure donc l'ancre par rapport au premier papier, pas seulement son ancêtre DOM.
  * Les coordonnées écran sont ramenées à l'échelle physique du papier pour supporter le zoom.
  */
+/** Détermine la page visuelle à partir des vrais marqueurs de coupure DOM.
+ * Les numéros data-next-page sont produits par le moteur de pagination lui-même ;
+ * ils restent exacts même si les marges, le zoom ou les espaces varient.
+ */
+export function resolveWriterPageIndexFromBreaks(
+  structuralPageIndex: number,
+  precedingBreakPageNumbers: number[],
+  localBreakPageNumbers: number[],
+  pageCount: number,
+): number {
+  if (![structuralPageIndex, pageCount].every(Number.isFinite) || pageCount < 1) return 0;
+  let pageNumber = Math.max(1, Math.floor(structuralPageIndex) + 1);
+  for (const value of precedingBreakPageNumbers) {
+    if (Number.isFinite(value) && value >= 1) pageNumber = Math.max(pageNumber, Math.floor(value) + 1);
+  }
+  for (const value of localBreakPageNumbers) {
+    if (Number.isFinite(value) && value >= 1) pageNumber = Math.max(pageNumber, Math.floor(value));
+  }
+  return Math.min(Math.max(0, pageNumber - 1), Math.ceil(pageCount) - 1);
+}
+
 export function resolveWriterVisualPageIndex(
   anchorTop: number,
   firstPageTop: number,
@@ -470,6 +491,8 @@ export const AutoPages = Extension.create({
               if (node.type.name === "pageBreak") {
                 element.classList.add("writer-explicit-gap");
                 if (hasWriterContentAfterPageBreak(view.state.doc, pos + node.nodeSize)) {
+                  number++;
+                  element.dataset["nextPage"] = String(number);
                   const rest = Math.max(0, usable - used);
                   const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, 16, noteReserve);
                   element.style.height = `${gap.height}px`;
@@ -478,8 +501,8 @@ export const AutoPages = Extension.create({
                   element.style.setProperty("--writer-gap-separator-end", `${gap.separatorEnd}px`);
                   element.style.setProperty("--gap-rest", `${rest}px`);
                   used = 0;
-                  number++;
                 } else {
+                  delete element.dataset["nextPage"];
                   // Un saut final ne doit ni créer une feuille blanche ni gonfler le compteur.
                   element.style.height = "0px";
                   element.style.setProperty("--writer-gap-height", "0px");
