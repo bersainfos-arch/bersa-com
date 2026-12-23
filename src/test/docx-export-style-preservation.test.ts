@@ -23,6 +23,29 @@ describe("export DOCX — styles hérités du paragraphe", () => {
   });
 
 
+
+  it("préserve la couleur de fond personnalisée des cellules dans Word", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "writerPage",
+        content: [{
+          type: "table",
+          content: [{
+            type: "tableRow",
+            content: [{
+              type: "tableCell",
+              attrs: { backgroundColor: "#dbeafe" },
+              content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule bleue" }] }],
+            }],
+          }],
+        }],
+      }],
+    });
+    const archive = new TextDecoder().decode(bytes);
+    expect(archive).toContain('w:fill="DBEAFE"');
+  });
+
   it("exporte rotation, forme et filtre monochrome des images dans Word", () => {
     const bytes = buildDocxBytes({
       type: "doc",
