@@ -642,7 +642,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   width: var(--sheet-w) !important;
   max-width: 100% !important;
   min-height: calc(var(--sheet-w) * 297 / 210) !important;
-  padding: var(--pad-y) var(--pad-x) !important;
+  padding: var(--writer-page-padding-top, var(--pad-y)) var(--pad-x) var(--writer-page-padding-bottom, var(--pad-y)) !important;
   font-family: "Times New Roman", Times, serif;
   font-size: max(7px, calc(var(--sheet-w) * 0.02183)) !important; /* 13 pt réels sur une feuille A4 de 794 px */
   line-height: 1.5 !important;
