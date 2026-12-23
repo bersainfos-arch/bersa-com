@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
 import { WriterPaper } from "@/components/WriterPaper";
+
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 const settings = {
   margin: "Normales",
