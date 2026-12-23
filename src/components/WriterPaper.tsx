@@ -223,8 +223,8 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const headerValue = firstPage ? (settings.firstHeaderText || "") : settings.headerText;
         const footerValue = firstPage ? (settings.firstFooterText || "") : settings.footerText;
         const number = settings.pageNumbers && (settings.pageNumberPosition || "footer") === "footer" ? <span className={`writer-page-number align-${align}`}>{formatPageNumber(index + 1, settings.pageNumberFormat)}</span> : null;
-        const headerNumberSharesLine = settings.headerAlign === "left" && align === "right";
-        const headerNumberTop = headerTop + (headerValue.trim() && !headerNumberSharesLine ? 16 : 0);
+        const headerNumberSharesLine = settings.headerAlign === "left" && align === "right" && !headerValue.includes("\n");
+        const headerNumberTop = headerTop + (headerValue.trim() && !headerNumberSharesLine ? Math.max(16, headerValue.split("\n").length * 16) : 0);
         const headerNumber = settings.pageNumbers && settings.pageNumberPosition === "header" ? <span aria-hidden="true" className={`writer-header-page-number align-${align}`} style={{ top: headerNumberTop, left: horizontalInset, right: horizontalInset }}>{formatPageNumber(index + 1, settings.pageNumberFormat)}</span> : null;
         return <div key={index} className={`writer-page-margins${settings.pageBorder ? " has-page-border" : ""}`} style={{ top: index * (layout.height + pageSpacing), height: layout.height }}>
           {settings.watermark?.trim() && <div className="writer-page-watermark" aria-hidden="true">{settings.watermark}</div>}
