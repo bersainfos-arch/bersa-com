@@ -110,13 +110,23 @@ describe("barre mobile BERSA Writer", () => {
   it("ancre le dock au-dessus du clavier à partir du décalage visualViewport", () => {
     const { container } = renderDock(makeEditor(), { keyboardOffset: 236 });
     const dock = container.querySelector(".writer-bottom-dock");
-    expect(dock).toHaveStyle({ bottom: "242px" });
+    expect(dock).toHaveStyle({
+      bottom: "242px",
+      left: "50%",
+      right: "auto",
+      transform: "translateX(-50%)",
+    });
   });
 
   it("garde une marge de sécurité lorsque le clavier est fermé", () => {
     const { container } = renderDock(makeEditor(), { keyboardOffset: 0 });
     const dock = container.querySelector(".writer-bottom-dock");
-    expect(dock).toHaveStyle({ bottom: "6px" });
+    expect(dock).toHaveStyle({
+      bottom: "6px",
+      left: "50%",
+      right: "auto",
+      transform: "translateX(-50%)",
+    });
   });
 
   it("ouvre le panneau Texte avec le ruban Accueil existant", () => {
