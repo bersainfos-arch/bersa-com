@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import {
-  Maximize, Type, Pilcrow, Image as ImageIcon, Keyboard,
+  Maximize, Type, Image as ImageIcon, Keyboard,
   ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, AlignLeft, AlignCenter,
   AlignRight, AlignJustify, List, ListOrdered, Indent, Outdent, Plus as PlusIcon,
   Search, Replace, Monitor, Smartphone,
@@ -14,6 +14,26 @@ import { countWriterWords } from "@/lib/writer-statistics";
 import { toast } from "sonner";
 
 type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "more" | "keyboard" | null;
+
+function ParagraphToolbarIcon() {
+  return (
+    <svg
+      className="writer-dock-paragraph-icon"
+      data-testid="writer-paragraph-toolbar-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8 5h13M8 9h13M8 13h13M8 17h9" />
+      <path d="M4 4v16M2 7h4M2 17h4" />
+      <path d="m4 5-2 2 2 2M4 15l-2 2 2 2" />
+    </svg>
+  );
+}
 
 export function WriterMobileCommandDock({
   editor, settings, setSettings, fitPaper, attach, correct, translate,
@@ -198,7 +218,7 @@ export function WriterMobileCommandDock({
       <div className="writer-bottom-dock-bar" role="group" aria-label="Barres principales de Writer">
         <button type="button" aria-label="Ajuster à l’écran" title="Ajuster à l’écran" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><Maximize /><span>Ajuster</span></button>
         <button type="button" className={panel === "text" ? "active" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><Type /><span>Texte</span></button>
-        <button type="button" className={panel === "paragraph" ? "active" : ""} aria-expanded={panel === "paragraph"} onClick={() => toggle("paragraph")}><Pilcrow className="writer-dock-paragraph-icon" /><span>Paragraphe</span></button>
+        <button type="button" className={panel === "paragraph" ? "active" : ""} aria-expanded={panel === "paragraph"} onClick={() => toggle("paragraph")}><ParagraphToolbarIcon /><span>Paragraphe</span></button>
         <button type="button" className={panel === "image" ? "active" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><ImageIcon /><span>Image</span></button>
         <button type="button" className={panel === "menu" ? "active" : ""} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
         <button type="button" className={panel === "more" ? "active" : ""} aria-expanded={panel === "more"} onClick={() => toggle("more")}><PlusIcon /><span>Plus</span></button>
