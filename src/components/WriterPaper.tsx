@@ -59,23 +59,17 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const sheet = editor?.view.dom, root = host.current;
     if (!sheet || !root) return;
     const measureNotes = () => {
-      const pageNodes = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page"));
       const marginPages = Array.from(root.querySelectorAll<HTMLElement>(".writer-page-margins"));
-      let changed = false;
-      pageNodes.forEach((page, index) => {
-        const notes = marginPages[index]?.querySelector<HTMLElement>(".writer-internal-notes");
-        const reserve = notes && notes.offsetHeight > 0 ? Math.ceil(notes.offsetHeight + 10) : 0;
-        const value = String(reserve);
-        if (page.dataset["noteReserve"] !== value) {
-          page.dataset["noteReserve"] = value;
-          changed = true;
-        }
+      const reserves = marginPages.map(page => {
+        const notes = page.querySelector<HTMLElement>(".writer-internal-notes");
+        return notes && notes.offsetHeight > 0 ? Math.ceil(notes.offsetHeight + 10) : 0;
       });
-      if (sheet.dataset["noteReserve"] !== undefined) {
-        delete sheet.dataset["noteReserve"];
-        changed = true;
+      const value = JSON.stringify(reserves);
+      if (sheet.dataset["noteReserves"] !== value) {
+        sheet.dataset["noteReserves"] = value;
+        sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
       }
-      if (changed) sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
+      if (sheet.dataset["noteReserve"] !== undefined) delete sheet.dataset["noteReserve"];
     };
     const observer = new ResizeObserver(measureNotes);
     root.querySelectorAll(".writer-internal-notes").forEach(el => observer.observe(el));
