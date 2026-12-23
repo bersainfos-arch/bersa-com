@@ -88,13 +88,13 @@ export const WriterPageNode = Node.create({
   // inter-pages sans laisser un paragraphe orphelin hors d’une feuille.
   isolating: false,
 
-  onCreate() {
-    const transaction = ensureEditablePageEnd(this.editor.state);
-    if (transaction) this.editor.view.dispatch(transaction);
-  },
-
   addProseMirrorPlugins() {
     return [new Plugin({
+      view(view) {
+        const transaction = ensureEditablePageEnd(view.state);
+        if (transaction) view.dispatch(transaction);
+        return {};
+      },
       appendTransaction(transactions, _oldState, newState) {
         if (!transactions.some(transaction => transaction.docChanged)) return null;
         return ensureEditablePageEnd(newState);
