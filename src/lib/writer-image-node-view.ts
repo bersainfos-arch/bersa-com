@@ -113,7 +113,8 @@ export function createWriterImageNodeView(
       dispatchAttrs({ writerCrop: serializeWriterCrop(finished.current) });
     } else render();
   };
-  const onCancel = () => { if (!drag) return; drag = null; render(); };\n  const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs["writerRotation"]) || 0) + delta });
+  const onCancel = () => { if (!drag) return; drag = null; render(); };
+  const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs["writerRotation"]) || 0) + delta });
   const reset = () => dispatchAttrs({ writerCrop: "0,0,0,0" });
   const left = document.createElement("button");
   left.type = "button"; left.textContent = "↶"; left.title = "Tourner à gauche"; left.setAttribute("aria-label", "Tourner l’image à gauche");
