@@ -2,6 +2,7 @@ import { KeepBlockStyle } from "@/lib/keep-block-style";
 import { CommentMark, InsertionMark, TrackChanges } from "@/lib/review-marks";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
@@ -219,6 +220,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   // Affichage aéré et épuré (sans encombrement)
   
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [statusPanel, setStatusPanel] = useState<"stats" | "zoom" | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [showHistory, setShowHistory] = useState(false);
   const [openAssistantTools, setOpenAssistantTools] = useState(false);
@@ -1538,6 +1540,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             openVersions={() => void openVersions()}
             cloudState={cloudState}
             keyboardOffset={keyboardOffset}
+            assistantChatOpen={assistantOpen}
             openAssistantPanel={openAssistantTools}
             assistantPanel={
               <section className="writer-mobile-assistant-section" aria-label="Améliorer le texte">
@@ -1572,20 +1575,31 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         </div>
 
           {!embedded && !assistantOpen && (
-            <button type="button" onClick={() => setAssistantOpen(true)} className="no-print fixed right-2 top-1/2 z-[65] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary/90 text-primary-foreground shadow-md opacity-80 hover:opacity-100" style={{ right: "max(6px, env(safe-area-inset-right))" }} aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Star className="h-4 w-4 fill-current" /></button>
+            <button type="button" onClick={() => {
+              (document.activeElement as HTMLElement | null)?.blur?.();
+              setKeyboardOffset(0);
+              setStatusPanel(null);
+              setAssistantOpen(true);
+            }} className="no-print fixed right-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[76] flex h-8 w-8 items-center justify-center rounded-full border border-primary/30 bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95" aria-label="Ouvrir l'assistant BERSA" title="Assistant BERSA"><Star size={16} strokeWidth={2.2} fill="currentColor" /></button>
           )}
           {/* Boutons flottants persistants (mobile et ordinateur) style capsule, restant au-dessus du clavier */}
                   {/* Espace de commande & Résultats ChatGPT / WPS Word */}
         <div
           hidden={!embedded && !assistantOpen}
-          className={`no-print home-editor-commands border border-border bg-background p-2 shadow-xl backdrop-blur-md transition-all duration-150 ease-out ${
+          className={`no-print home-editor-commands border border-border bg-background p-2 shadow-2xl backdrop-blur-md transition-all duration-150 ease-out ${
             embedded
               ? "mx-auto w-full max-w-[794px] rounded-2xl mb-2"
-              : "fixed left-1/2 -translate-x-1/2 w-[calc(100vw-1rem)] max-w-[768px] z-[70] rounded-3xl"
+              : "fixed left-1/2 w-[calc(100vw-1rem)] max-w-[768px] z-[78] rounded-2xl"
           }`}
           style={{
-            bottom: embedded ? undefined : keyboardOffset > 0 ? `${keyboardOffset + 82}px` : "calc(78px + env(safe-area-inset-bottom))",
-            transform: "translateX(-50%) translateZ(0)",
+            left: embedded ? undefined : "50%",
+            right: embedded ? undefined : "auto",
+            bottom: embedded ? undefined : "calc(8px + env(safe-area-inset-bottom))",
+            top: "auto",
+            transform: embedded ? undefined : "translate3d(-50%, 0, 0)",
+            maxHeight: embedded ? undefined : "min(68dvh, 560px)",
+            overflowY: embedded ? undefined : "auto",
+            boxSizing: "border-box",
           }}
         >
           <button type="button" onClick={() => setAssistantOpen(false)} className="absolute -top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow hover:text-primary" aria-label="Fermer l'assistant" title="Fermer l'assistant"><span className="text-lg font-bold leading-none">×</span></button>
@@ -1886,58 +1900,35 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 {/* ========================================================= */}
         {/* Barre d'état inférieure permanente BERSA WRITER (Word/WPS) */}
         {/* ========================================================= */}
-        <div className="bersa-writer-statusbar no-print">
-          {/* À gauche : Page, Mots, Caractères */}
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3 text-[11px]">
-            <span className="shrink-0 font-semibold text-primary" aria-live="polite">
-              Page {currentPage} sur {totalPages}
-            </span>
-            <span className="text-muted-foreground">•</span>
-            <span className="shrink-0" aria-label="Nombre de mots">
-              {countWriterWords(editor?.getText() ?? "")} mots
-            </span>
-            <span className="hidden sm:inline text-muted-foreground">•</span>
-            <span className="hidden sm:inline">
-              {editor?.getText().length || 0} caractères
-            </span>
+        <div className="bersa-writer-statusbar no-print" aria-label="Informations du document et zoom">
+          <div className={`writer-status-control writer-status-stats ${statusPanel === "stats" ? "is-open" : ""}`}>
+            {statusPanel === "stats" && (
+              <div className="writer-status-popover" role="region" aria-label="Détails de la page et du texte">
+                <strong>Document</strong>
+                <span>Page {currentPage} sur {totalPages}</span>
+                <span>{countWriterWords(editor?.getText() ?? "")} mots</span>
+                <span>{editor?.getText().length || 0} caractères</span>
+              </div>
+            )}
+            <button type="button" className="writer-status-trigger" aria-expanded={statusPanel === "stats"} aria-label="Afficher les informations de page et de mots" onClick={() => setStatusPanel(value => value === "stats" ? null : "stats")}>
+              <span>Page {currentPage}/{totalPages}</span><span className="writer-status-separator">·</span><span>{countWriterWords(editor?.getText() ?? "")} mots</span>
+            </button>
           </div>
-
-          {/* À droite : Langue & Zoom interactif */}
-          <div className="flex items-center gap-2 sm:gap-3 text-[11px]">
-            <span className="shrink-0 text-muted-foreground" aria-live="polite" aria-label={saveState === "saving" ? "Brouillon local en cours de sauvegarde" : saveState === "saved" ? "Brouillon local enregistré" : "État du brouillon local"} title={saveState === "saving" ? "Brouillon local en cours de sauvegarde" : saveState === "saved" ? "Brouillon local enregistré" : "Aucune sauvegarde locale récente"}>{saveState === "saving" ? "…" : saveState === "saved" ? "✓" : ""}</span>
-            <span className="font-medium text-muted-foreground hidden xs:inline">Français</span>
-            <span className="hidden xs:inline text-muted-foreground">•</span>
-            <div className="flex items-center gap-1 bg-muted/60 rounded px-1 py-0.5 border border-border/50">
-              <button
-                type="button"
-                className="px-1.5 py-0.5 font-bold hover:bg-background rounded transition"
-                onClick={() => {
-                  setFitText(false);
-                  const current = parseFloat(settings.zoom) || 100;
-                  const next = Math.max(20, current - 10);
-                  setSettings(s => ({ ...s, zoom: `${next}%` }));
-                }}
-                title="Réduire le zoom (-10%)"
-              >
-                −
-              </button>
-              <span className="w-10 text-center font-bold text-foreground">
-                {Math.round(parseFloat(settings.zoom) || 100)}%
-              </span>
-              <button
-                type="button"
-                className="px-1.5 py-0.5 font-bold hover:bg-background rounded transition"
-                onClick={() => {
-                  setFitText(false);
-                  const current = parseFloat(settings.zoom) || 100;
-                  const next = Math.min(400, current + 10);
-                  setSettings(s => ({ ...s, zoom: `${next}%` }));
-                }}
-                title="Agrandir le zoom (+10%)"
-              >
-                +
-              </button>
-            </div>
+          <div className={`writer-status-control writer-status-zoom ${statusPanel === "zoom" ? "is-open" : ""}`}>
+            {statusPanel === "zoom" && (
+              <div className="writer-status-popover writer-status-zoom-popover" role="region" aria-label="Réglages du zoom">
+                <strong>Zoom du document</strong>
+                <div className="writer-status-zoom-actions">
+                  <button type="button" aria-label="Réduire le zoom" onClick={() => { setFitText(false); setSettings(s => ({ ...s, zoom: `${Math.max(20, (parseFloat(s.zoom) || 100) - 10)}%` })); }}>−</button>
+                  <span>{Math.round(parseFloat(settings.zoom) || 100)}%</span>
+                  <button type="button" aria-label="Augmenter le zoom" onClick={() => { setFitText(false); setSettings(s => ({ ...s, zoom: `${Math.min(400, (parseFloat(s.zoom) || 100) + 10)}%` })); }}>+</button>
+                </div>
+                <input aria-label="Régler le zoom" type="range" min="20" max="400" step="5" value={Math.round(parseFloat(settings.zoom) || 100)} onChange={e => { setFitText(false); setSettings(s => ({ ...s, zoom: `${e.target.value}%` })); }} />
+              </div>
+            )}
+            <button type="button" className="writer-status-trigger" aria-expanded={statusPanel === "zoom"} aria-label="Afficher les réglages du zoom" onClick={() => setStatusPanel(value => value === "zoom" ? null : "zoom")}>
+              <span>Zoom</span><strong>{Math.round(parseFloat(settings.zoom) || 100)}%</strong>
+            </button>
           </div>
         </div>
       </section>
