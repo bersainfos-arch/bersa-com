@@ -130,6 +130,10 @@ describe("export Word réel", () => {
       footerAlign: "right",
       pageNumbers: true,
       pageNumberPosition: "header",
+      pageNumberFormat: "roman",
+      differentFirstPage: true,
+      firstHeaderText: "Couverture",
+      firstFooterText: "Pied de couverture",
       format: "A4",
       landscape: true,
       marginCm: 3.17,
@@ -142,6 +146,10 @@ describe("export Word réel", () => {
     expect(imported?.footerAlign).toBe("right");
     expect(imported?.pageNumbers).toBe(true);
     expect(imported?.pageNumberPosition).toBe("header");
+    expect(imported?.pageNumberFormat).toBe("roman");
+    expect(imported?.differentFirstPage).toBe(true);
+    expect(imported?.firstHeaderText).toBe("Couverture");
+    expect(imported?.firstFooterText).toBe("Pied de couverture");
     expect(imported?.orientation).toBe("Paysage");
     expect(imported?.format).toBe("A4");
     expect(imported?.margin).toBe("Larges");
