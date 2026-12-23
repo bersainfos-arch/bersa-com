@@ -251,7 +251,7 @@ describe("barre mobile BERSA Writer", () => {
 
     vi.useFakeTimers();
     fireEvent.touchStart(keyboardButton);
-    vi.advanceTimersByTime(600);
+    act(() => { vi.advanceTimersByTime(600); });
     expect(screen.getByRole("button", { name: "Afficher le clavier Android" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Masquer le clavier" }));
     expect(screen.queryByRole("button", { name: "Masquer le clavier" })).not.toBeInTheDocument();
