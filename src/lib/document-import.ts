@@ -283,6 +283,43 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   return layout;
 }
 
+/** Restaure les dimensions physiques des images DOCX à partir du DrawingML.
+ * Mammoth conserve le contenu des images mais omet parfois leurs dimensions Word.
+ * On réapplique la largeur enregistrée en EMU, sans forcer la hauteur : le ratio
+ * natif est ainsi conservé et l'image reste limitée à la largeur de la page.
+ */
+export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const documentFile = zip.file("word/document.xml");
+  if (!documentFile) return html;
+  const xml = new DOMParser().parseFromString(await documentFile.async("string"), "application/xml");
+  if (xml.querySelector("parsererror")) return html;
+  const extents = Array.from(xml.getElementsByTagNameNS("*", "extent")).filter(extent => {
+    const parent = extent.parentElement;
+    if (!parent) return false;
+    const drawings = parent.getElementsByTagNameNS("*", "blip");
+    return drawings.length > 0;
+  });
+  if (!extents.length) return html;
+  const dimensions = extents.map(extent => {
+    const cx = Number(extent.getAttribute("cx"));
+    const cy = Number(extent.getAttribute("cy"));
+    return cx > 0 && cy > 0 ? { width: Math.max(1, Math.round(cx / 9525)), height: Math.max(1, Math.round(cy / 9525)) } : null;
+  });
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const images = Array.from(doc.querySelectorAll<HTMLImageElement>("img"));
+  images.forEach((image, index) => {
+    const size = dimensions[index];
+    if (!size) return;
+    // L'attribut width est compris par Tiptap Image ; la hauteur reste automatique.
+    image.setAttribute("width", String(size.width));
+    image.style.maxWidth = "100%";
+    image.style.height = "auto";
+  });
+  return doc.body.innerHTML;
+}
+
 export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
   if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
@@ -311,7 +348,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
       },
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(result.value)), ...(layout ? { layout } : {}) };
+    const withImageDimensions = await restoreDocxImageDimensions(result.value, buffer);\n    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withImageDimensions)), ...(layout ? { layout } : {}) };
   }
 
   // 2. Pages HTML et anciens fichiers .doc exportés en HTML.
