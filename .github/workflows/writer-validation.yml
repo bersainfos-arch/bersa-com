@@ -7,6 +7,7 @@ on:
       - "src/components/WriterPaper.tsx"
       - "src/components/WriterPaperControls.tsx"
       - "src/components/HomeEditor.tsx"
+      - "src/components/WriterMobileCommandDock.tsx"
       - "src/lib/editor-pagination.ts"
       - "src/lib/writer-*.ts"
       - "src/lib/pdf-export.ts"
@@ -49,7 +50,7 @@ jobs:
         run: bun run typecheck
 
       - name: Tests Writer
-        run: bunx vitest run src/test/writer-*.test.ts src/test/pdf-export.test.ts src/test/docx-export.test.ts
+        run: bunx vitest run src/test/writer-*.test.ts src/test/writer-*.test.tsx src/test/pdf-export.test.ts src/test/docx-export.test.ts
 
       - name: Build de production (validation sans déploiement)
         env:
