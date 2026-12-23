@@ -1,4 +1,5 @@
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { NodeSelection } from "@tiptap/pm/state";
 import type { EditorView, NodeView } from "@tiptap/pm/view";
 import {
   parseWriterCrop,
@@ -64,7 +65,11 @@ export function createWriterImageNodeView(
   toolBar.className = "writer-image-node-toolbar";
 
   const dispatchAttrs = (attrs: Record<string, unknown>) => {
-    const pos = getPos();
+    let pos = getPos();
+    if (typeof pos !== "number") {
+      const selection = view.state.selection;
+      if (selection instanceof NodeSelection && selection.node === node) pos = selection.from;
+    }
     if (typeof pos !== "number") return;
     const transaction = view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
     view.dispatch(transaction);
