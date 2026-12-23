@@ -5386,3 +5386,17 @@ img, video, canvas, iframe, table { max-width: 100%; }
     overflow: visible !important;
   }
 }
+
+
+/* Chaque commande principale possède sa propre couleur d’état actif. */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="fit"] { color:#6d28d9 !important; background:#f0eaff !important; box-shadow:inset 0 -3px 0 #8b5cf6, inset 0 0 0 1px #d8c7ff !important; }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="text"] { color:#1d4ed8 !important; background:#e8f0ff !important; box-shadow:inset 0 -3px 0 #3b82f6, inset 0 0 0 1px #c7d9ff !important; }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="paragraph"] { color:#0f766e !important; background:#e1f7f3 !important; box-shadow:inset 0 -3px 0 #14b8a6, inset 0 0 0 1px #b8e9e1 !important; }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="image"] { color:#c2410c !important; background:#fff0e5 !important; box-shadow:inset 0 -3px 0 #f97316, inset 0 0 0 1px #fed7aa !important; }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="scan"] { color:#15803d !important; background:#e8f8ec !important; box-shadow:inset 0 -3px 0 #22c55e, inset 0 0 0 1px #bbebc8 !important; }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="improve"] { color:#a21caf !important; background:#fceafa !important; box-shadow:inset 0 -3px 0 #d946ef, inset 0 0 0 1px #f5c5f4 !important; }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="insert"] { color:#a16207 !important; background:#fff7d6 !important; box-shadow:inset 0 -3px 0 #eab308, inset 0 0 0 1px #f4df91 !important; }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="menu"] { color:#334155 !important; background:#e9eef5 !important; box-shadow:inset 0 -3px 0 #64748b, inset 0 0 0 1px #cbd5e1 !important; }
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button.active[data-dock-panel="keyboard"] { color:#0e7490 !important; background:#e2f7fc !important; box-shadow:inset 0 -3px 0 #06b6d4, inset 0 0 0 1px #b8eaf4 !important; }
+}
