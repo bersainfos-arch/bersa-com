@@ -13,6 +13,7 @@ on:
       - "src/lib/pdf-export.ts"
       - "src/lib/docx-export.ts"
       - "src/test/writer-*.test.ts"
+      - "src/test/writer-*.test.tsx"
       - "src/test/pdf-export.test.ts"
       - "src/test/docx-export.test.ts"
       - "src/styles.css"
