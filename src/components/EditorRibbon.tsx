@@ -252,7 +252,7 @@ export function EditorRibbon({
 
   // Table des matières : un titre « TABLE DES MATIÈRES » suivi d'un paragraphe mis à jour automatiquement
   const handleInsertTOC = () => {
-    if (!tocLines(editor).length) { toast.info("Aucun titre détecté. Utilisez Titre 1, 2 ou 3 dans l'onglet Paragraphe."); return; }
+    if (!tocLines(editor).length) { toast.info("Aucun titre détecté. Utilisez les styles Titre 1 à Titre 6 dans l'onglet Paragraphe."); return; }
     const inserted = editor.chain().focus().insertContent(`<h3 style="text-align:center">${TOC_TITLE}</h3><p>…</p>`).run();
     if (!inserted) { toast.error("Impossible d’insérer la table des matières ici."); return; }
     refreshToc(editor, true);
