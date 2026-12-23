@@ -180,7 +180,10 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     const target = rel.getAttribute("Target");
     if (id && target) rels.set(id, target.startsWith("/") ? target.slice(1) : target.startsWith("word/") ? target : `word/${target.replace(/^\.\//, "")}`);
   });
-  // Word peut placer des sectPr intermédiaires dans les paragraphes. Le sectPr\n  // final du corps décrit la mise en page de la dernière section et doit primer\n  // sur ces marqueurs précédents pour éviter d’importer un en-tête/format obsolète.\n  const sectionNodes = Array.from(documentDoc.getElementsByTagNameNS("*", "sectPr"));\n  const section = sectionNodes[sectionNodes.length - 1];
+  // Word peut placer des sectPr intermédiaires dans les paragraphes. Le sectPr
+  // final du corps décrit la mise en page de la dernière section et doit primer
+  // sur ces marqueurs précédents pour éviter d’importer un en-tête/format obsolète.
+  const sectionNodes = Array.from(documentDoc.getElementsByTagNameNS("*", "sectPr"));\n  const section = sectionNodes[sectionNodes.length - 1];
   const readMarginText = async (kind: "header" | "footer", pageType: "default" | "first" = "default") => {
     const refNode = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || [])
       .find(node => (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === pageType);
