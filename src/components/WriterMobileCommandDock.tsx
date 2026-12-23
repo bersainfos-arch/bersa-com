@@ -271,7 +271,7 @@ export function WriterMobileCommandDock({
             <strong>{({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}</strong>
             <button type="button" aria-label="Fermer le panneau" title="Fermer" onClick={() => setPanel(null)}><X size={20} /></button>
           </header>
-          <div className="writer-dock-open-panel-body">
+          <div className="writer-dock-open-panel-body" data-testid="writer-dock-panel-scroll-region">
       {panel === "fit" && (
         <div className="writer-mobile-panel-content" aria-label="Ajuster à l’écran">
           <div className="writer-mobile-command-row">
