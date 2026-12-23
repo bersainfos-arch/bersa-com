@@ -111,7 +111,8 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
 
   const focusTableCell = (rowIndex: number, columnIndex = 0) => {
     if (!editor || editor.isDestroyed) return;
-    const cell = tableCells.current[rowIndex]?.[columnIndex];
+    const cell = tableCells.current[rowIndex]?.[columnIndex]
+      ?? tableCells.current.find(row => Boolean(row[columnIndex]))?.[columnIndex];
     if (!cell || !editor.view.dom.contains(cell)) return;
     try {
       const position = editor.view.posAtDOM(cell, 0);
