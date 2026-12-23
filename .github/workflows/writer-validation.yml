@@ -13,10 +13,14 @@ on:
       - "src/lib/writer-*.ts"
       - "src/lib/pdf-export.ts"
       - "src/lib/docx-export.ts"
+      - "src/lib/document-import.ts"
+      - "src/lib/document-format.tsx"
       - "src/test/writer-*.test.ts"
       - "src/test/writer-*.test.tsx"
       - "src/test/pdf-export.test.ts"
       - "src/test/docx-export.test.ts"
+      - "src/test/document-import-format-preservation.test.ts"
+      - "src/test/document-format.test.ts"
       - "src/styles.css"
       - "package.json"
       - "bun.lock"
@@ -52,7 +56,7 @@ jobs:
         run: bun run typecheck
 
       - name: Tests Writer
-        run: bunx vitest run src/test/writer-*.test.ts src/test/writer-*.test.tsx src/test/pdf-export.test.ts src/test/docx-export.test.ts
+        run: bunx vitest run src/test/writer-*.test.ts src/test/writer-*.test.tsx src/test/pdf-export.test.ts src/test/docx-export.test.ts src/test/document-import-format-preservation.test.ts src/test/document-format.test.ts
 
       - name: Build de production (validation sans déploiement)
         env:
