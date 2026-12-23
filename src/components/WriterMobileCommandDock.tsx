@@ -315,7 +315,7 @@ export function WriterMobileCommandDock({
         <button
           type="button"
           className={panel === "keyboard" ? "active writer-dock-fixed" : "writer-dock-fixed"}
-          aria-label="Clavier : toucher pour afficher le clavier du téléphone, maintenir appuyé pour les options"
+          aria-label="Clavier"
           aria-expanded={panel === "keyboard"}
           title="Toucher : afficher le clavier · Appui long : options"
           onPointerDown={event => {
