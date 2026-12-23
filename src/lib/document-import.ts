@@ -86,20 +86,22 @@ export function sanitizeDocumentHtml(html: string) {
 /** Convertit les notes Mammoth en véritables appels Writer, reliés à la couche de notes de bas de page. */
 export function restoreMammothFootnotes(html: string): string {
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"]'));
+  // Accepte le balisage Mammoth et les identifiants Word historiques (_ftn1).
+  const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"], li[id^="_ftn"], li[id^="ftn"]'));
   for (const item of items) {
-    const match = item.id.match(/^footnote-(\d+)$/);
+    const match = item.id.match(/^(?:footnote-|_ftn|ftn)(\d+)$/i);
     if (!match) continue;
     const number = match[1]!;
+    const targets = new Set([`#${item.id}`, `#footnote-${number}`, `#_ftn${number}`, `#ftn${number}`]);
     const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
-      .find(anchor => anchor.getAttribute("href") === `#footnote-${number}`);
+      .find(anchor => targets.has(anchor.getAttribute("href") || ""));
     // Mammoth peut placer l'appel dans un <sup> ou conserver un lien seul.
     // Dans les deux cas, le remplacer par le nœud natif Writer est sûr.
     const referenceContainer = reference?.closest("sup") ?? reference;
     if (!reference || !referenceContainer) continue;
 
     const noteContent = item.cloneNode(true) as HTMLElement;
-    noteContent.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#_ftnref"]').forEach(link => link.remove());
+    noteContent.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#_ftnref"], a[href^="#ftnref"]').forEach(link => link.remove());
     const note = (noteContent.textContent || "").replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "").trim();
     const sup = doc.createElement("sup");
     sup.className = "footnote-ref";
