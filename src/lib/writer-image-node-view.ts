@@ -169,8 +169,10 @@ export function createWriterImageNodeView(
   resizeHandle.addEventListener("pointerdown", event => {
     event.preventDefault(); event.stopPropagation();
     const rect = image.getBoundingClientRect();
-    const width = Math.max(1, rect.width);
-    const height = Math.max(1, rect.height);
+    // offsetWidth/Height mesurent l’image avant rotation : la poignée conserve
+    // donc le bon rapport largeur/hauteur même après un pivot de 90 degrés.
+    const width = Math.max(1, image.offsetWidth || Number.parseFloat(image.style.width) || rect.width);
+    const height = Math.max(1, image.offsetHeight || Number.parseFloat(image.style.height) || rect.height);
     drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, nextWidth: width, nextHeight: height };
   });
   controls.append(region, toolBar, resizeHandle);
