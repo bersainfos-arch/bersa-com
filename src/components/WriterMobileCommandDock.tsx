@@ -59,7 +59,7 @@ function ParagraphToolbarIcon() {
 export function WriterMobileCommandDock({
   editor, settings, setSettings, fitPaper, attach, correct, translate,
   exportPdf, exportDocument, saveVersion, openVersions, cloudState,
-  keyboardOffset, assistantPanel, openAssistantPanel,
+  keyboardOffset, assistantPanel, openAssistantPanel, assistantChatOpen,
 }: {
   editor: Editor | null;
   settings: PageSettings;
@@ -76,6 +76,7 @@ export function WriterMobileCommandDock({
   keyboardOffset: number;
   assistantPanel?: ReactNode;
   openAssistantPanel?: boolean;
+  assistantChatOpen?: boolean;
 }) {
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Accueil");
@@ -256,6 +257,7 @@ export function WriterMobileCommandDock({
         marginRight: "auto",
         transform: "none",
         width: "calc(100vw - 12px)",
+        display: assistantChatOpen ? "none" : undefined,
       }}
     >
       {panel === "fit" && (
