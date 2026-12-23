@@ -156,7 +156,7 @@ function xmlText(element: Element | null): string {
     };
     Array.from(paragraph.childNodes).forEach(walk);
     return parts.join("").trim();
-  }).filter(Boolean).join("\\n");
+  }).filter(Boolean).join("\n");
 }
 
 function xmlParagraphAlign(element: Element | null): "left" | "center" | "right" {
