@@ -88,6 +88,21 @@ export function isWriterTrailingBlankAreaClick(
   return previousBlockBottom === null || !Number.isFinite(previousBlockBottom) || clickY >= previousBlockBottom - 1;
 }
 
+/** Réserve uniquement la partie des notes qui empiète sur le corps éditable.
+ * Les notes déjà entièrement dans la marge basse ne doivent pas réduire la zone de texte.
+ * scale convertit les coordonnées visuelles (getBoundingClientRect) en pixels papier.
+ */
+export function calculateWriterNoteOverlapReserve(
+  contentBottom: number,
+  noteTop: number,
+  scale = 1,
+  safetyGap = 10,
+): number {
+  if (![contentBottom, noteTop, scale, safetyGap].every(Number.isFinite) || scale <= 0) return 0;
+  const overlap = Math.max(0, contentBottom - noteTop) * scale;
+  return overlap > 0 ? Math.ceil(overlap + Math.max(0, safetyGap)) : 0;
+}
+
 /** Détermine la hauteur de rédaction à partir de la vraie boîte du papier.
  * Le DOM calculé prévaut sur la soustraction théorique des marges : les règles
  * CSS finales, bordures et arrondis du navigateur sont ainsi réellement pris en compte.
