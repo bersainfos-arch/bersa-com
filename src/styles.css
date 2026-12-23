@@ -3463,7 +3463,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
    L'espace vide sous le dernier paragraphe reste ainsi une vraie zone de saisie :
    toucher cet espace permet de reprendre le texte avant la zone des notes. */
 .home-editor .bersa-writer-workspace .writer-page-node-content {
-  min-height: max(0px, calc(var(--writer-page-height, 1123px) - (192px * var(--writer-margin-scale, 1)) - 2px)) !important;
+  box-sizing: border-box !important;
+  min-height: max(0px, calc(
+    var(--writer-page-height, 1123px)
+    - var(--writer-page-padding-top, 96px)
+    - var(--writer-page-padding-bottom, 96px)
+    - 2px
+  )) !important;
 }
 
 /* Commandes de tableau : petits boutons indépendants, plaqués aux bords
