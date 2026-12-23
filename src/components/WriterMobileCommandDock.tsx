@@ -196,7 +196,7 @@ export function WriterMobileCommandDock({
       {panel === "more" && morePanel}
       {panel === "keyboard" && keyboardPanel}
       <div className="writer-bottom-dock-bar" role="group" aria-label="Barres principales de Writer">
-        <button type="button" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><Maximize /><span>Ajuster</span></button>
+        <button type="button" aria-label="Ajuster à l’écran" title="Ajuster à l’écran" className={panel === "fit" ? "active" : ""} aria-expanded={panel === "fit"} onClick={() => toggle("fit")}><Maximize /><span>Ajuster</span></button>
         <button type="button" className={panel === "text" ? "active" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><Type /><span>Texte</span></button>
         <button type="button" className={panel === "paragraph" ? "active" : ""} aria-expanded={panel === "paragraph"} onClick={() => toggle("paragraph")}><Pilcrow /><span>Paragraphe</span></button>
         <button type="button" className={panel === "image" ? "active" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><ImageIcon /><span>Image</span></button>
