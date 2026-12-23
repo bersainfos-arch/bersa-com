@@ -5,7 +5,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease, AlignVerticalSpaceAround, ArrowDown, ArrowUp,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
-  Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square, Expand
+  Plus, Trash2, Columns, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Pilcrow, Scissors, Sigma, Stamp, RectangleVertical, Square, Expand, Crop, Palette, Maximize
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -445,7 +445,7 @@ export function EditorRibbon({
         )}
         {activeMenu === "Image" && (
           <div className="writer-table-tools flex flex-wrap items-center gap-1" role="toolbar" aria-label="Outils de l’image sélectionnée">
-            {iconOnly(<Scissors />, cropImage, false, "Rogner l’image")}
+            {iconOnly(<Crop />, cropImage, false, "Rogner l’image")}
             <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs">
               <Square className="h-4 w-4" /><span>Forme</span>
               <select aria-label="Forme de l’image" className="max-w-[100px] bg-background" value={String(editor.getAttributes("image")['writerShape'] || "original")} onChange={ev => updateSelectedImage({ writerShape: ev.target.value }, "Forme de l’image modifiée.")}>
@@ -453,12 +453,12 @@ export function EditorRibbon({
               </select>
             </label>
             <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs">
-              <Paintbrush className="h-4 w-4" /><span>Couleur</span>
+              <Palette className="h-4 w-4" /><span>Couleur</span>
               <select aria-label="Filtre de couleur de l’image" className="max-w-[105px] bg-background" value={String(editor.getAttributes("image")['writerFilter'] || "none")} onChange={ev => updateSelectedImage({ writerFilter: ev.target.value }, "Couleur de l’image modifiée.")}>
                 <option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option>
               </select>
             </label>
-            {iconOnly(<Expand />, () => { const current = editor.getAttributes("image"); const width = window.prompt("Largeur de l’image en pixels (100 à 1600) :", String(current['width'] || 480)); if (width === null) return; const n = Math.round(Number(width)); if (!Number.isFinite(n) || n < 100 || n > 1600) { toast.error("Largeur invalide : choisissez 100 à 1600 px."); return; } updateSelectedImage({ width: n }, "Largeur de l’image ajustée."); }, false, "Redimensionner")}
+            {iconOnly(<Maximize />, () => { const current = editor.getAttributes("image"); const width = window.prompt("Largeur de l’image en pixels (100 à 1600) :", String(current['width'] || 480)); if (width === null) return; const n = Math.round(Number(width)); if (!Number.isFinite(n) || n < 100 || n > 1600) { toast.error("Largeur invalide : choisissez 100 à 1600 px."); return; } updateSelectedImage({ width: n }, "Largeur de l’image ajustée."); }, false, "Redimensionner")}
             {iconOnly(<Eraser />, () => updateSelectedImage({ writerRotation: 0, writerShape: "original", writerFilter: "none" }, "Effets de l’image réinitialisés."), false, "Réinitialiser les effets")}
           </div>
         )}
