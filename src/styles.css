@@ -2648,8 +2648,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
     --pad-x: var(--writer-page-margin, 96px);
     --pad-y: var(--writer-page-margin, 96px);
     padding: var(--pad-y) var(--pad-x) !important;
-    padding-top: max(var(--pad-y), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em)) !important;
-    padding-bottom: max(var(--pad-y), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em)) !important;
+    /* Priorité aux réserves réellement mesurées par WriterPaper.
+       Les valeurs max() restent uniquement le repli avant la première mesure. */
+    padding-top: var(--writer-page-padding-top, max(var(--pad-y), calc(var(--writer-header-distance, 1.25cm) + var(--writer-header-height, 1.4em) + 1em))) !important;
+    padding-bottom: var(--writer-page-padding-bottom, max(var(--pad-y), calc(var(--writer-footer-distance, 1.25cm) + var(--writer-footer-height, 1.4em) + 1em))) !important;
   }
 }
 
