@@ -7,7 +7,7 @@ import {
   normalizeWriterCrop,
   type WriterCropHandle,
 } from "../lib/writer-image-model";
-import { buildWriterTableOverlay, type WriterTableAnchor } from "../lib/writer-table-overlay";
+import { buildWriterTableOverlay, expandWriterTableGrid, type WriterTableAnchor } from "../lib/writer-table-overlay";
 
 type Rect = { top: number; left: number; width: number; height: number };
 type Drag = { handle: WriterCropHandle; x: number; y: number; rect: Rect; crop: ReturnType<typeof parseWriterCrop> };
@@ -18,7 +18,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
   const [imageRect, setImageRect] = useState<Rect | null>(null);
   const [tableRows, setTableRows] = useState<readonly WriterTableAnchor[]>([]);
   const [tableColumns, setTableColumns] = useState<readonly WriterTableAnchor[]>([]);
-  const tableCells = useRef<HTMLTableCellElement[][]>([]);
+  const tableCells = useRef<Array<Array<HTMLTableCellElement | undefined>>>([]);
   const drag = useRef<Drag | null>(null);
 
   const refresh = useCallback(() => {
@@ -43,8 +43,10 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     setImageRect(image ? (() => { const r = image!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
     if (tableElement) {
       const rows = Array.from(tableElement.rows).map(row => Array.from(row.cells));
-      tableCells.current = rows;
-      const measured = rows.map(row => row.map(cell => {
+      const grid = expandWriterTableGrid(rows, cell => ({ colSpan: cell.colSpan, rowSpan: cell.rowSpan }));
+      tableCells.current = grid;
+      const measured = grid.map(row => row.map(cell => {
+        if (!cell) return null;
         const r = cell.getBoundingClientRect();
         return { top: r.top, left: r.left, width: r.width, height: r.height };
       }));
@@ -112,7 +114,8 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
   const focusTableCell = (rowIndex: number, columnIndex = 0) => {
     if (!editor || editor.isDestroyed) return;
     const cell = tableCells.current[rowIndex]?.[columnIndex]
-      ?? tableCells.current.find(row => Boolean(row[columnIndex]))?.[columnIndex];
+      ?? tableCells.current.slice(rowIndex + 1).find(row => Boolean(row[columnIndex]))?.[columnIndex]
+      ?? tableCells.current.slice(0, rowIndex).reverse().find(row => Boolean(row[columnIndex]))?.[columnIndex];
     if (!cell || !editor.view.dom.contains(cell)) return;
     try {
       const position = editor.view.posAtDOM(cell, 0);
