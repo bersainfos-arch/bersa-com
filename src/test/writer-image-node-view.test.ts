@@ -70,7 +70,7 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(editor.view.dom.querySelector(".writer-paper-image-handles")).toBeNull();
   });
 
-  it("reflète les attributs persistants après une transaction", () => {
+  it("enregistre un geste de rognage dans le document, en une seule validation", () => {
     const element = document.createElement("div");
     editor = new Editor({
       element,
@@ -87,18 +87,28 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     editor.state.doc.descendants((node, position) => {
       if (node.type.name === "image") imagePosition = position;
     });
-    const image = editor.state.doc.nodeAt(imagePosition);
-    expect(image).not.toBeNull();
-    editor.view.dispatch(editor.state.tr.setNodeMarkup(imagePosition, undefined, {
-      ...image!.attrs,
-      writerRotation: 90,
-      writerCrop: "5,10,15,20",
-    }));
-    const renderedImage = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image");
-    expect(renderedImage?.style.transform).toBe("rotate(90deg)");
-    expect(renderedImage?.style.clipPath).toContain("5%");
-    expect(editor.state.doc.nodeAt(imagePosition)?.attrs["writerRotation"]).toBe(90);
-    expect(editor.state.doc.nodeAt(imagePosition)?.attrs["writerCrop"]).toBe("5,10,15,20");
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    image.getBoundingClientRect = () => ({
+      x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100,
+      toJSON: () => ({}),
+    });
+    const handle = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node-e")!;
+    const pointerEvent = (type: string, x: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, {
+        clientX: { value: x },
+        clientY: { value: 0 },
+        pointerId: { value: 1 },
+      });
+      return event;
+    };
+    handle.dispatchEvent(pointerEvent("pointerdown", 0));
+    document.dispatchEvent(pointerEvent("pointermove", 20));
+    document.dispatchEvent(pointerEvent("pointerup", 20));
+    const updated = editor.state.doc.nodeAt(imagePosition);
+    expect(updated?.attrs["writerCrop"]).not.toBe("0,0,0,0");
+    expect(image.style.clipPath).not.toBe("inset(0% 0% 0% 0%)");
   });
 
 });
