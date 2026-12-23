@@ -134,6 +134,22 @@ export function resolveWriterVisualPageIndex(
  * Les notes déjà entièrement dans la marge basse ne doivent pas réduire la zone de texte.
  * scale convertit les coordonnées visuelles (getBoundingClientRect) en pixels papier.
  */
+/** Calcule la limite basse réelle d'une page visuelle avant son séparateur.
+ * Les marqueurs AutoPages portent la page suivante et le blanc restant en pixels papier.
+ * Cette mesure évite de confondre une feuille structurelle multi-pages avec une page visuelle.
+ */
+export function resolveWriterVisualPageContentBottom(
+  fallbackBottom: number,
+  markers: Array<{ nextPage: number; top: number; remaining: number; scale: number }>,
+  nextPageNumber: number,
+): number {
+  if (!Number.isFinite(fallbackBottom) || !Number.isFinite(nextPageNumber) || nextPageNumber < 2) return 0;
+  const marker = markers.find(item => item.nextPage === nextPageNumber
+    && [item.top, item.remaining, item.scale].every(Number.isFinite)
+    && item.remaining >= 0 && item.scale > 0);
+  return marker ? marker.top + marker.remaining * marker.scale : fallbackBottom;
+}
+
 export function calculateWriterNoteOverlapReserve(
   contentBottom: number,
   noteTop: number,
