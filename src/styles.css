@@ -3953,3 +3953,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-internal-bottom .writer-footer-row {
   pointer-events: none !important;
 }
+
+
+.home-editor .bersa-writer-workspace .writer-internal-footer::placeholder {
+  color: transparent !important;
+  opacity: 0 !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-footer:focus::placeholder {
+  color: #64748b !important;
+  opacity: .72 !important;
+}
