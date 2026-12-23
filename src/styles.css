@@ -5261,3 +5261,89 @@ img, video, canvas, iframe, table { max-width: 100%; }
     color: #45443f !important;
   }
 }
+
+
+/* Panneaux principaux Writer : feuille blanche pleine hauteur, lisible et identifiable. */
+.writer-dock-open-panel {
+  position: fixed;
+  z-index: 74;
+  left: max(6px, env(safe-area-inset-left));
+  right: max(6px, env(safe-area-inset-right));
+  top: max(6px, env(safe-area-inset-top));
+  bottom: calc(62px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff !important;
+  color: #202938 !important;
+  border: 1px solid #dce3ec;
+  border-radius: 14px;
+  box-shadow: 0 12px 34px rgba(15,23,42,.22);
+}
+.writer-dock-open-panel-header {
+  flex: 0 0 auto;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  background: #f4f7fb;
+  border-bottom: 1px solid #dce3ec;
+  color: #183b60;
+  font-size: 14px;
+  font-weight: 750;
+}
+.writer-dock-open-panel-header strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.writer-dock-open-panel-header button {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d6dee8;
+  border-radius: 9px;
+  background: #fff;
+  color: #34445a;
+}
+.writer-dock-open-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  background: #fff;
+  -webkit-overflow-scrolling: touch;
+}
+.writer-dock-open-panel-body > .writer-dock-ribbon,
+.writer-dock-open-panel-body > .writer-mobile-panel-content,
+.writer-dock-open-panel-body > .writer-mobile-menu-panel {
+  width: 100%;
+  max-height: none !important;
+  min-height: 100%;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: #fff !important;
+  box-shadow: none;
+}
+.writer-bottom-dock-bar > button.active {
+  color: #174a82 !important;
+  background: #dcecff !important;
+  box-shadow: inset 0 -3px 0 #2876c7, inset 0 0 0 1px rgba(40,118,199,.16);
+  font-weight: 800;
+}
+.writer-bottom-dock-bar > button.active::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #2876c7;
+}
+@media (max-height: 520px) {
+  .writer-dock-open-panel { bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .writer-dock-open-panel-header { min-height: 42px; }
+}
