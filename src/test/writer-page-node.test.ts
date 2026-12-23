@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -801,5 +801,26 @@ describe("uniformité des feuilles Writer", () => {
     persistWriterPageSettings(uniformEditor, { pageColor: "#ffffff" });
     expect(uniformEditor.state.doc.content.content.map(page => page.attrs["pageSettings"]?.pageColor))
       .toEqual(["#ffffff", "#ffffff"]);
+  });
+});
+
+
+describe("pagination sans réserve fictive", () => {
+  it("ne réintroduit pas 120 px quand les notes ont réellement réduit l'espace", () => {
+    const layout = calculateTableRowBreaksWithPageReserves(
+      [30, 30, 30],
+      84,
+      0,
+      1,
+      () => 60,
+    );
+    expect(layout.breaks).toEqual([{ index: 2, usedBefore: 60, noteReserve: 60 }]);
+    expect(layout.used).toBe(30);
+  });
+
+  it("ne fabrique aucune hauteur utile si le contenu mesuré est nul", () => {
+    const layout = calculateTableRowBreaksWithPageReserves([20], 0, 0, 1, () => 0);
+    expect(layout.breaks).toEqual([]);
+    expect(layout.used).toBe(20);
   });
 });
