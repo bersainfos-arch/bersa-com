@@ -188,14 +188,24 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
         const img = ctx.imgs.find(i => i.name === n.attrs?.src);
         if (!img) return "";
         const maxW = ctx.widthTwips * 635; // twips→EMU
-        let cx = img.w * 9525, cy = img.h * 9525;
+        const rawCrop = String(n.attrs?.writerCrop || "0,0,0,0").split(",").map(Number);
+        const crop = rawCrop.map(value => Number.isFinite(value) ? Math.max(0, Math.min(90, value)) : 0);
+        let [top = 0, right = 0, bottom = 0, left = 0] = crop;
+        if (left + right > 90) { const scale = 90 / (left + right); left *= scale; right *= scale; }
+        if (top + bottom > 90) { const scale = 90 / (top + bottom); top *= scale; bottom *= scale; }
+        const visibleWidth = img.w * (100 - left - right) / 100;
+        const visibleHeight = img.h * (100 - top - bottom) / 100;
+        let cx = visibleWidth * 9525, cy = visibleHeight * 9525;
         if (cx > maxW) { cy = Math.round(cy * maxW / cx); cx = maxW; }
+        const sourceCrop = left || right || top || bottom
+          ? `<a:srcRect l="${Math.round(left * 1000)}" t="${Math.round(top * 1000)}" r="${Math.round(right * 1000)}" b="${Math.round(bottom * 1000)}"/>`
+          : "";
         const rotation = ((Number(n.attrs?.writerRotation) || 0) % 360 + 360) % 360;
         const shape = String(n.attrs?.writerShape || "original");
         const geometry = shape === "circle" || shape === "oval" ? "ellipse" : shape === "rounded" ? "roundRect" : "rect";
         const grayscale = n.attrs?.writerFilter === "grayscale" ? "<a:grayscl/>" : "";
         const transform = rotation ? ` rot="${rotation * 60000}"` : "";
-        return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img.id.replace("rIdImg", "")}" name="Image"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="img"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${img.id}">${grayscale}</a:blip><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm${transform}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+        return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img.id.replace("rIdImg", "")}" name="Image"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="img"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${img.id}">${grayscale}</a:blip>${sourceCrop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm${transform}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       }
       case "table": {
         const rows = n.content ?? [];
