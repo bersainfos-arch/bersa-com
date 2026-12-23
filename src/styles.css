@@ -277,21 +277,7 @@
   font-weight: 700;
 }
 
-/* Séparation visuelle nette entre deux pages A4 successives sans dépassement */
-:is(.writer-page-node, .a4-page) .auto-page-gap {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 24px !important;
-  margin: 24px 0 !important;
-  margin-inline: 0 !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-  background: #e2e8f0 !important;
-  border-top: 1px dashed #cbd5e1 !important;
-  border-bottom: 1px dashed #cbd5e1 !important;
-  user-select: none;
-}
+/* Les séparateurs sont dessinés par la géométrie AutoPages consolidée plus bas. */
 
 :is(.writer-page-node, .a4-page) .auto-page-gap .page-gap-badge {
   font-family: ui-sans-serif, system-ui, sans-serif;
@@ -631,7 +617,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 :is(.writer-page-node, .a4-page) .tableWrapper { max-width: 100%; overflow-x: auto; }
 :is(.writer-page-node, .a4-page) table { table-layout: fixed; }
 :is(.writer-page-node, .a4-page) td, :is(.writer-page-node, .a4-page) th { overflow-wrap: anywhere; min-width: 0; }
-:is(.writer-page-node, .a4-page) .auto-page-gap { margin: 0 -48px; background: var(--paper); position: relative; pointer-events: none; }
+
 :is(.writer-page-node, .a4-page) .auto-page-gap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 18px; background: var(--editor-desk); border-block: 1px solid var(--paper-border); }
 :is(.writer-page-node, .a4-page) .page-break { margin-inline: -48px; background: var(--editor-desk); border: none; }
 .home-writing-layout { padding-bottom: env(safe-area-inset-bottom, 0px); }
