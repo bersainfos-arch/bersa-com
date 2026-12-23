@@ -426,7 +426,7 @@ export const AutoPages = Extension.create({
               // Le texte remplit chaque page jusqu'en bas : un paragraphe trop long continue sur la page suivante
               while (used + height - consumed > usable && guard++ < 60) {
                 const avail = usable - used;
-                if (node.isTextblock && node.content.size > 0 && (avail >= lineHeight * 1.5 || consumed > 0)) {
+                if (node.isTextblock && node.content.size > 0 && (avail >= lineHeight || consumed > 0)) {
                   const hit = view.posAtCoords({ left: rect.left + 2 * scale, top: rect.top + (consumed + avail) * scale - 1 });
                   const inside = hit && hit.pos > pos + 1 && hit.pos < pos + node.nodeSize - 1;
                   if (inside) {
