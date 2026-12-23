@@ -292,7 +292,7 @@ export const AutoPages = Extension.create({
                 }
                 if (used > 0 && consumed === 0) {
                   number++;
-                  decos.push(gapWidget(pos, Math.max(0, usable - used), number, false));
+                  decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve));
                   used = 0;
                   continue;
                 }
