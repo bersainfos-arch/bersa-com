@@ -53,6 +53,7 @@ export function WriterMobileCommandDock({
   const ribbon = (tab: string) => (
     <div className="writer-dock-ribbon" aria-label={`Panneau ${tab}`}>
       <EditorRibbon
+        key={tab}
         editor={editor}
         tab={tab}
         setTab={value => { setMenuTab(value); }}
@@ -177,11 +178,14 @@ export function WriterMobileCommandDock({
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel">
           <div className="writer-mobile-menu-shortcuts">
-            {["Accueil", "Insérer", "Mise en page", "Références", "Révision", "Afficher", "Fichier"].map(name => (
-              <button type="button" key={name} className={menuTab === name ? "active" : ""} onClick={() => setMenuTab(name)}>{name}</button>
+            {([
+              ["Accueil", "Accueil"], ["Insérer", "Insérer"], ["Fichier", "Fichier"],
+              ["Mise en page", "Mise en page"], ["Révision", "Révision"], ["Afficher", "Afficher"],
+              ["Tableau", "Tableau"], ["Dessin", "Insérer"], ["Paramètres", "Afficher"],
+              ["Références", "Références"],
+            ] as const).map(([label, target]) => (
+              <button type="button" key={label} className={menuTab === target ? "active" : ""} onClick={() => setMenuTab(target)}>{label}</button>
             ))}
-            <button type="button" disabled title="Les outils de dessin avancés ne sont pas encore disponibles">Dessin</button>
-            <button type="button" disabled title="Les paramètres avancés seront ajoutés après vérification">Paramètres</button>
           </div>
           {ribbon(menuTab)}
         </div>
