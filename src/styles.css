@@ -2505,6 +2505,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-explicit-gap {
   position: relative !important;
   box-sizing: border-box !important;
+  /* La hauteur du widget inclut déjà les réserves et la bande de séparation.
+     Une marge mobile supplémentaire décale les coupures par rapport au calcul. */
+  margin: 0 !important;
   background-color: transparent !important;
   /* La bande du bureau se place entre les réserves basse et haute,
      pas au bord inférieur du séparateur : chaque zone colorée garde ainsi
