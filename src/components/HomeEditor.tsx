@@ -10,6 +10,7 @@ import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-nod
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
+import { refreshToc } from "@/lib/toc";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
@@ -401,6 +402,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     extensions: [StarterKit.configure({ document: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
     content: emptyWriterDocument,
     onUpdate: ({ editor: e }) => {
+      refreshToc(e);
       renumberFootnotes(e);
       setFootnotes(collectFootnotes(e));
       setDocumentRevision(n => n + 1);
