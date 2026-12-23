@@ -1,0 +1,111 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Editor } from "@tiptap/react";
+
+type Rect = { top: number; left: number; width: number; height: number };
+type Crop = { top: number; right: number; bottom: number; left: number };
+type Drag = { corner: "nw" | "ne" | "se" | "sw"; x: number; y: number; rect: Rect; crop: Crop };
+
+const parseCrop = (value: unknown): Crop => {
+  const parts = String(value || "0,0,0,0").split(",").map(Number);
+  return {
+    top: Math.max(0, Math.min(45, parts[0] || 0)),
+    right: Math.max(0, Math.min(45, parts[1] || 0)),
+    bottom: Math.max(0, Math.min(45, parts[2] || 0)),
+    left: Math.max(0, Math.min(45, parts[3] || 0)),
+  };
+};
+const serializeCrop = (crop: Crop) => [crop.top, crop.right, crop.bottom, crop.left].map(v => Math.round(v * 10) / 10).join(",");
+
+export function WriterPaperControls({ editor }: { editor: Editor | null }) {
+  const [imageRect, setImageRect] = useState<Rect | null>(null);
+  const [tableRect, setTableRect] = useState<Rect | null>(null);
+  const drag = useRef<Drag | null>(null);
+
+  const refresh = useCallback(() => {
+    if (!editor || editor.isDestroyed) return;
+    const selection = editor.state.selection;
+    let image: HTMLElement | null = null;
+    if (selection instanceof editor.state.selection.constructor && (selection as any).node?.type?.name === "image") {
+      image = editor.view.nodeDOM(selection.from) as HTMLElement | null;
+      if (image && image.tagName !== "IMG") image = image.querySelector("img");
+    }
+    const tableAnchor = editor.view.dom.ownerDocument.getSelection()?.anchorNode;
+    const tableElement = (tableAnchor?.nodeType === 1 ? tableAnchor as Element : tableAnchor?.parentElement)?.closest("table");
+    const table = tableElement?.closest(".tableWrapper") || tableElement;
+    setImageRect(image ? (() => { const r = image!.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
+    setTableRect(table ? (() => { const r = table.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; })() : null);
+  }, [editor]);
+
+  useEffect(() => {
+    if (!editor) return;
+    refresh();
+    editor.on("selectionUpdate", refresh);
+    editor.on("transaction", refresh);
+    window.addEventListener("scroll", refresh, true);
+    window.addEventListener("resize", refresh);
+    return () => {
+      editor.off("selectionUpdate", refresh);
+      editor.off("transaction", refresh);
+      window.removeEventListener("scroll", refresh, true);
+      window.removeEventListener("resize", refresh);
+    };
+  }, [editor, refresh]);
+
+  useEffect(() => {
+    if (!editor || !drag.current) return;
+    const move = (event: PointerEvent) => {
+      const active = drag.current;
+      if (!active) return;
+      const dx = (event.clientX - active.x) / Math.max(1, active.rect.width) * 100;
+      const dy = (event.clientY - active.y) / Math.max(1, active.rect.height) * 100;
+      const crop = { ...active.crop };
+      if (active.corner === "nw" || active.corner === "sw") crop.left = Math.max(0, Math.min(45, active.crop.left + dx));
+      if (active.corner === "ne" || active.corner === "se") crop.right = Math.max(0, Math.min(45, active.crop.right - dx));
+      if (active.corner === "nw" || active.corner === "ne") crop.top = Math.max(0, Math.min(45, active.crop.top + dy));
+      if (active.corner === "sw" || active.corner === "se") crop.bottom = Math.max(0, Math.min(45, active.crop.bottom - dy));
+      if (crop.left + crop.right >= 90 || crop.top + crop.bottom >= 90) return;
+      editor.chain().focus().updateAttributes("image", { writerCrop: serializeCrop(crop) }).run();
+      refresh();
+    };
+    const up = () => { drag.current = null; };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up, { once: true });
+    window.addEventListener("pointercancel", up, { once: true });
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, [editor, refresh, imageRect]);
+
+  const startCrop = (corner: Drag["corner"], event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!editor || !imageRect) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const selection = editor.state.selection as any;
+    const crop = parseCrop(selection.node?.attrs?.writerCrop);
+    drag.current = { corner, x: event.clientX, y: event.clientY, rect: imageRect, crop };
+  };
+
+  const imageSelection = Boolean(editor && (editor.state.selection as any).node?.type?.name === "image");
+  return (
+    <>
+      {imageRect && imageSelection && (
+        <div className="writer-paper-image-handles" style={{ top: imageRect.top, left: imageRect.left, width: imageRect.width, height: imageRect.height }}>
+          {(["nw", "ne", "se", "sw"] as const).map(corner => (
+            <button key={corner} type="button" className={`writer-image-crop-handle writer-image-crop-${corner}`} aria-label={`Rogner l’image depuis le coin ${corner}`} title="Faire glisser pour rogner" onPointerDown={event => startCrop(corner, event)} />
+          ))}
+          <button type="button" className="writer-image-crop-reset" onPointerDown={event => event.preventDefault()} onClick={() => editor?.chain().focus().updateAttributes("image", { writerCrop: "0,0,0,0" }).run()}>Réinitialiser le rognage</button>
+        </div>
+      )}
+      {tableRect && editor?.isActive("table") && (
+        <div className="writer-paper-table-controls" style={{ top: Math.max(4, tableRect.top - 38), left: Math.min(tableRect.left + tableRect.width - 168, window.innerWidth - 176) }}>
+          <button type="button" aria-label="Ajouter une ligne" title="Ajouter une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addRowAfter().run()}>Ligne +</button>
+          <button type="button" aria-label="Retirer une ligne" title="Retirer une ligne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteRow().run()}>Ligne −</button>
+          <button type="button" aria-label="Ajouter une colonne" title="Ajouter une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().addColumnAfter().run()}>Col. +</button>
+          <button type="button" aria-label="Retirer une colonne" title="Retirer une colonne" onPointerDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteColumn().run()}>Col. −</button>
+        </div>
+      )}
+    </>
+  );
+}
