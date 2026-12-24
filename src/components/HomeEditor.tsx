@@ -156,6 +156,8 @@ const WriterImage = Image.extend({
       writerHue: { default: 0, parseHTML: element => Number(element.getAttribute("data-writer-hue")) || 0, renderHTML: a => ({ "data-writer-hue": String(a["writerHue"] ?? 0) }) },
       writerTemperature: { default: 0, parseHTML: element => Number(element.getAttribute("data-writer-temperature")) || 0, renderHTML: a => ({ "data-writer-temperature": String(a["writerTemperature"] ?? 0) }) },
       writerBlur: { default: 0, parseHTML: element => Number(element.getAttribute("data-writer-blur")) || 0, renderHTML: a => ({ "data-writer-blur": String(a["writerBlur"] ?? 0) }) },
+      writerOverlayText: { default: "", parseHTML: element => element.getAttribute("data-writer-overlay-text") || "", renderHTML: a => ({ "data-writer-overlay-text": String(a["writerOverlayText"] || "") }) },
+      writerOverlayColor: { default: "#ffffff", parseHTML: element => element.getAttribute("data-writer-overlay-color") || "#ffffff", renderHTML: a => ({ "data-writer-overlay-color": String(a["writerOverlayColor"] || "#ffffff") }) },
     };
   },
 });
