@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
 import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
+import type { WriterFitMode } from "@/lib/writer-viewport";
 import { pageGeometry } from "@/lib/writer-layout";
 import { toast } from "sonner";
 
@@ -64,7 +65,7 @@ export function WriterMobileCommandDock({
   editor: Editor | null;
   settings: PageSettings;
   setSettings: React.Dispatch<React.SetStateAction<PageSettings>>;
-  fitPaper: () => void;
+  fitPaper: (mode?: WriterFitMode) => void;
   attach: () => void;
   correct: () => void;
   translate: (lang: string) => void;
