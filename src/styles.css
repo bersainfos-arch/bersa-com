@@ -7282,3 +7282,46 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-color: #2563eb;
   color: #1d4ed8;
 }
+
+
+/* Rotation libre de l’image directement sur la feuille, utilisable au toucher. */
+.writer-image-node-rotate {
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  font-size: 21px;
+  line-height: 1;
+  box-shadow: 0 1px 5px rgba(15,23,42,.35);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  transform: translateX(-50%);
+}
+.writer-image-node-rotate:active { cursor: grabbing; }
+.writer-image-node-rotate::after {
+  content: "";
+  position: absolute;
+  top: 25px;
+  left: 50%;
+  width: 1px;
+  height: 9px;
+  background: #2563eb;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@media print {
+  .writer-image-node-rotate { display: none !important; visibility: hidden !important; }
+}
