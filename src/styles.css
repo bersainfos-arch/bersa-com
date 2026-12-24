@@ -7051,3 +7051,45 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-tool-panel-image .writer-image-group-title svg {
   width: 16px; height: 16px; flex: 0 0 16px; color: #2875cf;
 }
+
+
+/* BERSA Writer — identité chromatique des huit familles d’outils Image.
+   Les teintes reprennent les codes visuels des pictogrammes : bleu, vert,
+   violet, orange, turquoise, rose, ambre et ardoise. */
+.home-editor .writer-tool-panel-image .writer-image-group {
+  --image-accent: #2875cf;
+  --image-tint: #edf5ff;
+  --image-border: #bfd8f7;
+  background: linear-gradient(145deg, var(--image-tint) 0%, #fff 76%);
+  border: 1px solid var(--image-border);
+  border-top: 3px solid var(--image-accent);
+  box-shadow: 0 2px 7px color-mix(in srgb, var(--image-accent) 10%, transparent);
+}
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="1"] { --image-accent:#2476d2; --image-tint:#edf5ff; --image-border:#c5dcfa; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="2"] { --image-accent:#15966b; --image-tint:#eaf8f1; --image-border:#bde8d3; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="3"] { --image-accent:#7954c7; --image-tint:#f2edfc; --image-border:#d8c9f4; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="4"] { --image-accent:#d97724; --image-tint:#fff3e8; --image-border:#f4d2b4; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="5"] { --image-accent:#0d929b; --image-tint:#e8f7f7; --image-border:#b9e4e5; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="6"] { --image-accent:#c04c91; --image-tint:#fff0f7; --image-border:#f0c7df; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="7"] { --image-accent:#b77916; --image-tint:#fff8e7; --image-border:#efdda9; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="8"] { --image-accent:#536579; --image-tint:#f0f3f7; --image-border:#d1d9e2; }
+.home-editor .writer-tool-panel-image .writer-image-group-title {
+  min-height: 28px; padding: 3px 5px; border-radius: 6px;
+  color: var(--image-accent); background: color-mix(in srgb, var(--image-accent) 10%, white);
+}
+.home-editor .writer-tool-panel-image .writer-image-group-title svg { color: var(--image-accent); }
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row {
+  border: 1px solid color-mix(in srgb, var(--image-accent) 16%, #fff);
+  background: color-mix(in srgb, var(--image-accent) 4%, #fff);
+  border-radius: 7px;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row:active,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row[aria-pressed="true"] {
+  color: var(--image-accent); background: color-mix(in srgb, var(--image-accent) 13%, white);
+  border-color: color-mix(in srgb, var(--image-accent) 42%, white);
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control {
+  border-color: color-mix(in srgb, var(--image-accent) 25%, white);
+  background: color-mix(in srgb, var(--image-accent) 5%, white);
+}
