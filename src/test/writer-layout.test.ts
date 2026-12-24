@@ -12,7 +12,7 @@ const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, 
 
 describe("commandes de nettoyage des paragraphes", () => {
   it("supprime les espaces initiaux répartis entre plusieurs fragments formatés", () => {
-    const e = new Editor({ extensions: [StarterKit, WriterLayout], content: "<p>  <strong>  Bonjour</strong></p>" });
+    const e = new Editor({ extensions: [StarterKit, WriterLayout], content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "  " }, { type: "text", text: "  Bonjour", marks: [{ type: "bold" }] }] }] } });
     try {
       e.commands.setTextSelection(1);
       expect(removeLeadingParagraphWhitespace(e)).toBe(true);
