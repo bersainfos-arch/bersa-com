@@ -568,7 +568,7 @@ export function EditorRibbon({
     const value = Number(editor.getAttributes("image")[attribute] ?? fallback);
     return <label className="writer-range-control">{icon}<span>{label}</span><output>{value}{unit}</output><input type="range" min={min} max={max} step={step} value={Math.max(min, Math.min(max, value))} disabled={!editor.isActive("image")} aria-label={label} onChange={event => { if (editor.isActive("image")) editor.chain().focus().updateAttributes("image", { [attribute]: Number(event.target.value) }).run(); }} /></label>;
   };
-  const processSelectedImage = async (mode: "mosaic" | "background" | "erase" | "sharpen") => {
+  const processSelectedImage = async (mode: "mosaic" | "mosaicRegion" | "background" | "erase" | "sharpen") => {
     if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
     const attrs = editor.getAttributes("image");
     const source = String(attrs["src"] || attrs["writerOriginalSrc"] || "");
@@ -586,19 +586,28 @@ export function EditorRibbon({
       const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context) throw new Error("Canvas indisponible.");
       context.drawImage(image, 0, 0);
-      if (mode === "mosaic") {
-        const raw = window.prompt("Taille des pixels mosaïque (4 à 40 px) :", "12");
-        if (raw === null) return;
-        const block = Number(raw);
+      if (mode === "mosaic" || mode === "mosaicRegion") {
+        const blockRaw = window.prompt("Taille des pixels mosaïque (4 à 40 px) :", "12");
+        if (blockRaw === null) return;
+        const block = Number(blockRaw);
         if (!Number.isFinite(block) || block < 4 || block > 40) { toast.error("Choisissez une taille entre 4 et 40 px."); return; }
+        let x = 0, y = 0, regionWidth = width, regionHeight = height;
+        if (mode === "mosaicRegion") {
+          const raw = window.prompt("Zone à pixeliser en pourcentages : x, y, largeur, hauteur (ex. 25,25,20,20)", "25,25,20,20");
+          if (raw === null) return;
+          const values = raw.split(",").map(Number);
+          if (values.length !== 4 || values.some(v => !Number.isFinite(v) || v < 0 || v > 100) || values[0]! + values[2]! > 100 || values[1]! + values[3]! > 100 || values[2]! <= 0 || values[3]! <= 0) { toast.error("Zone invalide. Saisissez x, y, largeur et hauteur entre 0 et 100 %."); return; }
+          x = Math.round(width * values[0]! / 100); y = Math.round(height * values[1]! / 100);
+          regionWidth = Math.max(1, Math.round(width * values[2]! / 100)); regionHeight = Math.max(1, Math.round(height * values[3]! / 100));
+        }
         const tiny = document.createElement("canvas");
-        tiny.width = Math.max(1, Math.ceil(width / block)); tiny.height = Math.max(1, Math.ceil(height / block));
+        tiny.width = Math.max(1, Math.ceil(regionWidth / block)); tiny.height = Math.max(1, Math.ceil(regionHeight / block));
         const tinyContext = tiny.getContext("2d");
         if (!tinyContext) throw new Error("Préparation de la mosaïque impossible.");
-        tinyContext.drawImage(image, 0, 0, tiny.width, tiny.height);
-        context.clearRect(0, 0, width, height);
+        tinyContext.drawImage(image, x, y, regionWidth, regionHeight, 0, 0, tiny.width, tiny.height);
+        context.clearRect(x, y, regionWidth, regionHeight);
         context.imageSmoothingEnabled = false;
-        context.drawImage(tiny, 0, 0, tiny.width, tiny.height, 0, 0, width, height);
+        context.drawImage(tiny, 0, 0, tiny.width, tiny.height, x, y, regionWidth, regionHeight);
         tiny.width = 1; tiny.height = 1;
       } else if (mode === "sharpen") {
         const raw = window.prompt("Intensité de netteté (0,5 à 2) :", "1");
@@ -642,7 +651,7 @@ export function EditorRibbon({
       }
       const output = canvas.toDataURL("image/png");
       canvas.width = 1; canvas.height = 1;
-      updateSelectedImage({ src: output, writerOriginalSrc: String(attrs["writerOriginalSrc"] || attrs["src"]) }, mode === "mosaic" ? "Mosaïque appliquée localement." : mode === "background" ? "Suppression du fond uni effectuée localement." : mode === "erase" ? "Zone effacée localement." : "Netteté renforcée localement.");
+      updateSelectedImage({ src: output, writerOriginalSrc: String(attrs["writerOriginalSrc"] || attrs["src"]) }, mode === "mosaic" ? "Mosaïque appliquée localement." : mode === "mosaicRegion" ? "Masquage mosaïque appliqué sur la zone choisie." : mode === "background" ? "Suppression du fond uni effectuée localement." : mode === "erase" ? "Zone effacée localement." : "Netteté renforcée localement.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Traitement local impossible.");
     }
@@ -1171,6 +1180,7 @@ export function EditorRibbon({
               <label className="writer-color-control"><Paintbrush /><span>Couleur du texte superposé</span><input aria-label="Couleur du texte superposé" type="color" value={String(editor.getAttributes("image")["writerOverlayColor"] || "#ffffff")} onChange={event => updateSelectedImage({ writerOverlayColor: event.target.value }, "Couleur du texte superposé modifiée.")}/></label>
               <label className="writer-select-row"><Square /><span>Annotation graphique</span><select aria-label="Forme d’annotation" value={String(editor.getAttributes("image")["writerOverlayShape"] || "none")} onChange={event => updateSelectedImage({ writerOverlayShape: event.target.value }, "Annotation graphique modifiée.")}><option value="none">Aucune</option><option value="arrow">Flèche</option><option value="line">Ligne</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option></select></label>
               {row(<ScanText />, "Appliquer une mosaïque", () => void processSelectedImage("mosaic"))}
+              {row(<ScanText />, "Mosaïque sur une zone", () => void processSelectedImage("mosaicRegion"))}
               {row(<Eraser />, "Supprimer un fond uni (local)", () => void processSelectedImage("background"))}
               {row(<Eraser />, "Effacer une zone (manuel)", () => void processSelectedImage("erase"))}
               {row(<Sparkles />, "Renforcer la netteté", () => void processSelectedImage("sharpen"))}
