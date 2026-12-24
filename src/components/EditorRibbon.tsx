@@ -1117,10 +1117,6 @@ export function EditorRibbon({
             </>)}
             {imageGroup("2. Rogner", <Crop />, <>
               {row(<Crop />, "Rogner librement", cropImage)}
-              {row(<Square />, "Rogner selon une forme", () => {
-                const shape = window.prompt("Forme : original, circle, square, rounded ou oval", String(editor.getAttributes("image")["writerShape"] || "original"));
-                if (shape && ["original","circle","square","rounded","oval"].includes(shape)) updateSelectedImage({ writerShape: shape, ...(shape === "rounded" ? { writerCornerRadius: Number(editor.getAttributes("image")["writerCornerRadius"]) || 14 } : shape === "original" ? { writerCornerRadius: 0 } : {}) }, "Forme de rognage appliquée.");
-              })}
               {row(<Maximize />, "Proportions 1:1, 4:3, 16:9, 3:2", () => {
                 const ratio = window.prompt("Choisissez : 1:1, 4:3, 16:9, 3:2 ou libre", "16:9");
                 if (!ratio || !editor.isActive("image")) return;
@@ -1198,6 +1194,7 @@ export function EditorRibbon({
               {row(<AlignJustify />, "Distribuer horizontalement", distributeImages)}
             </>)}
             {imageGroup("6. Style", <Palette />, <>
+              <label className="writer-select-row"><Square /><span>Forme de la photo</span><select aria-label="Forme de la photo" value={String(editor.getAttributes("image")["writerShape"] || "original")} onChange={event => { const shape = event.target.value; updateSelectedImage({ writerShape: shape, ...(shape === "rounded" ? { writerCornerRadius: Number(editor.getAttributes("image")["writerCornerRadius"]) || 14 } : shape === "original" ? { writerCornerRadius: 0 } : {}) }, "Forme de la photo modifiée."); }}><option value="original">Rectangle original</option><option value="rounded">Coins arrondis</option><option value="circle">Cercle</option><option value="oval">Ovale</option><option value="square">Carré</option></select></label>
               <label className="writer-color-control"><Paintbrush /><span>Bordure</span><input aria-label="Couleur de bordure de l’image" type="color" value={String(editor.getAttributes("image")["writerBorderColor"] || "#3976c6")} onChange={e => updateSelectedImage({ writerBorderColor: e.target.value }, "Couleur de bordure appliquée.")}/></label>
               {imageRange(<Square />, "Épaisseur bordure", "writerBorderWidth", 0, 20, 1, " px", 0)}
               {imageRange(<Square />, "Arrondi des coins", "writerCornerRadius", 0, 100, 1, " px", 0)}
