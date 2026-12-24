@@ -93,19 +93,19 @@ describe("barre mobile BERSA Writer", () => {
       .map((node) => node.classList.contains("writer-dock-scroll-lane")
         ? Array.from(node.querySelectorAll("button > span")).map((span) => span.textContent).join(",")
         : node.querySelector("span")?.textContent);
-    expect(labels).toEqual(["Ajuster,Texte,Paragraphe,Image", "Menu", "Plus", "Clavier"]);
+    expect(labels).toEqual(["Ajuster,Texte,Paragraphe,Image,Menu,Insérer,Clavier,Scanner,Améliorer"]);
     const lane = within(bar.querySelector(".writer-dock-scroll-lane") as HTMLElement);
     for (const label of ["Ajuster à l’écran", "Texte", "Paragraphe", "Image"]) {
       expect(lane.getByRole("button", { name: label })).toBeInTheDocument();
     }
-    for (const label of ["Menu", "Plus", "Clavier"]) {
+    for (const label of ["Menu", "Insérer", "Clavier", "Scanner", "Améliorer"]) {
       const fixed = within(bar).getByRole("button", { name: label });
       expect(fixed).toBeInTheDocument();
       expect(fixed).toHaveClass("writer-dock-fixed");
     }
-    expect(bar.querySelectorAll('button[aria-expanded][class*="writer-dock-fixed"]')).toHaveLength(3);
-    expect(bar.querySelectorAll('button[aria-expanded]')).toHaveLength(7);
-    expect(bar.querySelectorAll('button[aria-expanded="false"]')).toHaveLength(7);
+    expect(bar.querySelectorAll('button[aria-expanded][class*="writer-dock-fixed"]')).toHaveLength(0);
+    expect(bar.querySelectorAll('button[aria-expanded]')).toHaveLength(9);
+    expect(bar.querySelectorAll('button[aria-expanded="false"]')).toHaveLength(9);
   });
 
   it("monte la barre directement sous document.body pour échapper aux conteneurs transformés", () => {
@@ -122,7 +122,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(bar).getByRole("button", { name: "Paragraphe" }).querySelector('svg[data-testid="writer-paragraph-toolbar-icon"]')).toBeInTheDocument();
     const menuIcon = within(bar).getByRole("button", { name: "Menu" }).querySelector("img.writer-dock-tools-icon");
     expect(menuIcon).toHaveAttribute("src", "/outils-icon.png");
-    expect(within(bar).getByRole("button", { name: "Plus" }).querySelector("svg")).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Insérer" }).querySelector("svg")).toBeInTheDocument();
   });
 
   it("ancre le dock au-dessus du clavier à partir du décalage visualViewport", () => {
@@ -205,7 +205,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
 
-  it("ouvre Menu sans dupliquer Texte et Plus et donne accès aux catégories documentaires", () => {
+  it("ouvre Menu et donne accès aux catégories documentaires", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Fichier" }));
@@ -213,19 +213,19 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tableau" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
     expect(screen.queryByRole("button", { name: "Accueil" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Insérer" })).toBeInTheDocument();
+    expect(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Insérer" })).toBeInTheDocument();
   });
 
-  it("regroupe Insérer et Références dans Menu et ouvre Insérer depuis Plus", () => {
+  it("garde Insérer et Références dans Menu et ouvre le panneau Insérer depuis la barre", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
     fireEvent.click(screen.getByRole("button", { name: "Références" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
   });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
+    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText("Pages")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Rechercher dans le document" }), { target: { value: "Bonjour" } });
@@ -289,7 +289,7 @@ describe("barre mobile BERSA Writer", () => {
   it("expose le scanner de texte et son entrée de capture d’image", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Scanner" }));
+    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Scanner" }));
     expect(screen.getByRole("button", { name: "Scanner le texte" })).toBeInTheDocument();
     expect(screen.getByLabelText("Choisir ou photographier une page")).toBeInTheDocument();
   });
