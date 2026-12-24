@@ -142,8 +142,21 @@ const WriterImage = Image.extend({
       },
       writerFlipH: { default: false, parseHTML: element => element.getAttribute("data-writer-flip-h") === "true", renderHTML: a => ({ "data-writer-flip-h": String(Boolean(a["writerFlipH"])) }) },
       writerFlipV: { default: false, parseHTML: element => element.getAttribute("data-writer-flip-v") === "true", renderHTML: a => ({ "data-writer-flip-v": String(Boolean(a["writerFlipV"])) }) },
-      writerWrap: { default: "inline", parseHTML: element => element.getAttribute("data-writer-wrap") || "inline", renderHTML: a => ({ "data-writer-wrap": String(a["writerWrap"] || "inline") }) },
-      writerPosition: { default: "inline", parseHTML: element => element.getAttribute("data-writer-position") || "inline", renderHTML: a => ({ "data-writer-position": String(a["writerPosition"] || "inline") }) },
+      writerWrap: {
+        default: "inline",
+        parseHTML: element => element.getAttribute("data-writer-wrap")
+          || ((element as HTMLElement).style.float === "left" || (element as HTMLElement).style.float === "right" ? "square" : "inline"),
+        renderHTML: a => ({ "data-writer-wrap": String(a["writerWrap"] || "inline") }),
+      },
+      writerPosition: {
+        default: "inline",
+        parseHTML: element => element.getAttribute("data-writer-position")
+          || ((element as HTMLElement).style.float === "left" || (element as HTMLElement).style.float === "right"
+            ? (element as HTMLElement).style.float
+            : ((element as HTMLElement).style.marginLeft === "auto" && (element as HTMLElement).style.marginRight === "auto"
+              ? "center" : "inline")),
+        renderHTML: a => ({ "data-writer-position": String(a["writerPosition"] || "inline") }),
+      },
       writerLayer: { default: "front", parseHTML: element => element.getAttribute("data-writer-layer") || "front", renderHTML: a => ({ "data-writer-layer": String(a["writerLayer"] || "front") }) },
       writerBorderColor: { default: "#3976c6", parseHTML: element => element.getAttribute("data-writer-border-color") || "#3976c6", renderHTML: a => ({ "data-writer-border-color": String(a["writerBorderColor"] || "#3976c6") }) },
       writerBorderWidth: { default: 0, parseHTML: element => Number(element.getAttribute("data-writer-border-width")) || 0, renderHTML: a => ({ "data-writer-border-width": String(a["writerBorderWidth"] || 0) }) },
