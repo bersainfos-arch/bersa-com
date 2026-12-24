@@ -747,13 +747,15 @@ export function EditorRibbon({
               {iconOnly(<List />, () => editor.chain().focus().toggleBulletList().run(), editor.isActive("bulletList"), "Liste à puces")}
               {iconOnly(<ListOrdered />, () => editor.chain().focus().toggleOrderedList().run(), editor.isActive("orderedList"), "Liste numérotée")}
               {iconOnly(<IndentIncrease />, () => {
-                const ok = changeIndent(editor, 1);
-                ok ? toast.success("Niveau de liste augmenté.") : toast.info("Impossible d’augmenter davantage ce niveau.");
-              }, false, "Augmenter le niveau")}
+                if (!editor.isActive("listItem")) { toast.info("Placez le curseur dans un élément de liste."); return; }
+                const ok = editor.chain().focus().sinkListItem("listItem").run();
+                ok ? toast.success("Élément de liste imbriqué.") : toast.info("Impossible d’augmenter davantage ce niveau.");
+              }, false, "Augmenter le niveau de liste")}
               {iconOnly(<IndentDecrease />, () => {
-                const ok = changeIndent(editor, -1);
-                ok ? toast.success("Niveau de liste diminué.") : toast.info("Impossible de diminuer ce niveau.");
-              }, false, "Diminuer le niveau")}
+                if (!editor.isActive("listItem")) { toast.info("Placez le curseur dans un élément de liste."); return; }
+                const ok = editor.chain().focus().liftListItem("listItem").run();
+                ok ? toast.success("Élément de liste désimbriqué.") : toast.info("Impossible de diminuer davantage ce niveau.");
+              }, false, "Diminuer le niveau de liste")}
             </div>
             {row(<ListOrdered />, "Recommencer la numérotation", () => {
               if (!editor.isActive("orderedList")) { toast.info("Placez le curseur dans une liste numérotée."); return; }
