@@ -1597,7 +1597,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             translate={(language: string) => {
               if (!editor) return;
               const { from, to } = editor.state.selection;
-              const selected = editor.state.doc.textBetween(from, to, "\\n").trim() || editor.getText().trim();
+              const selected = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim();
               if (!selected) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; }
               setAction("translate");
               void run("translate", false, `Traduis fidèlement en ${language} le texte suivant, sans commentaire, en gardant les paragraphes :\\n\\n${selected}`);
