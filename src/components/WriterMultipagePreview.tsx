@@ -110,6 +110,8 @@ export function WriterMultipagePreview({
     let visibleHandler: (() => void) | null = null;
     const renderPages = () => {
       if (disposed) return;
+      if (visibleHandler) scroller.removeEventListener("scroll", visibleHandler);
+      visibleHandler = null;
       const firstPage = source.querySelector<HTMLElement>(".writer-page-node, .a4-page");
       if (!firstPage) {
         container.replaceChildren();
@@ -170,8 +172,6 @@ export function WriterMultipagePreview({
       const previewScale = Math.min(0.58, availableCardWidth / pageWidth);
       const cardWidth = pageWidth * previewScale;
       const cardHeight = pageHeight * previewScale;
-      if (visibleHandler) scroller.removeEventListener("scroll", visibleHandler);
-      visibleHandler = null;
       const records: Array<{ card: HTMLDivElement; offset: number }> = [];
       const fragment = document.createDocumentFragment();
 
