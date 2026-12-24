@@ -236,7 +236,7 @@ describe("barre mobile BERSA Writer", () => {
   it("garde les actions Annuler et Rétablir dans le sous-panneau Améliorer de Plus", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
+    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Améliorer" }));
     fireEvent.click(screen.getByRole("button", { name: /Annuler/ }));
     fireEvent.click(screen.getByRole("button", { name: /Rétablir/ }));
     expect(editor.chain).toHaveBeenCalled();
@@ -274,7 +274,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
+    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("Mots").parentElement?.querySelector("svg")).toBeInTheDocument();
     const keyboardButton = screen.getByRole("button", { name: "Clavier" });
     vi.useFakeTimers();
