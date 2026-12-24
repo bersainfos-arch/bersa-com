@@ -575,6 +575,16 @@ export function EditorRibbon({
             {iconOnly(<Strikethrough />, () => editor.chain().focus().toggleStrike().run(), editor.isActive("strike"), "Barré")}
             {iconOnly(<Subscript />, () => editor.chain().focus().toggleSubscript().run(), editor.isActive("subscript"), "Indice")}
             {iconOnly(<Superscript />, () => editor.chain().focus().toggleSuperscript().run(), editor.isActive("superscript"), "Exposant")}
+            {iconOnly(<CaseSensitive />, () => {
+              const active = editor.isActive("writerCharacterFormat", { smallCaps: true });
+              const ok = editor.chain().focus().setMark("writerCharacterFormat", { smallCaps: !active }).run();
+              ok ? toast.success(active ? "Petites capitales désactivées." : "Petites capitales appliquées.") : toast.info("Sélectionnez le texte concerné.");
+            }, editor.isActive("writerCharacterFormat", { smallCaps: true }), "Petites capitales")}
+            {iconOnly(<Strikethrough />, () => {
+              const active = editor.isActive("writerCharacterFormat", { doubleStrike: true });
+              const ok = editor.chain().focus().setMark("writerCharacterFormat", { doubleStrike: !active }).run();
+              ok ? toast.success(active ? "Double barré désactivé." : "Double barré appliqué.") : toast.info("Sélectionnez le texte concerné.");
+            }, editor.isActive("writerCharacterFormat", { doubleStrike: true }), "Double barré")}
             {iconOnly(<Eraser />, () => { const ok = editor.chain().focus().unsetMark("textStyle").unsetMark("highlight").unsetMark("bold").unsetMark("italic").unsetMark("underline").unsetMark("strike").unsetMark("subscript").unsetMark("superscript").run(); ok ? toast.success("Mise en forme du texte effacée.") : toast.info("Sélectionnez le texte à nettoyer."); }, false, "Effacer la mise en forme")}
           </div>)}
           {group("Styles rapides", <>
@@ -600,6 +610,11 @@ export function EditorRibbon({
               </div>
             </div>}
           </>)}
+          {group("Espacement des caractères", <label className="writer-select-row writer-text-select"><Type /><span>Espacement</span><select aria-label="Espacement des caractères" value={String(editor.getAttributes("writerCharacterFormat")["letterSpacing"] || "normal")} onChange={event => {
+            const value = event.target.value;
+            const ok = editor.chain().focus().setMark("writerCharacterFormat", { letterSpacing: value === "normal" ? null : value }).run();
+            ok ? toast.success("Espacement des caractères appliqué.") : toast.info("Sélectionnez le texte concerné.");
+          }}><option value="normal">Normal</option><option value="0.5px">Légèrement étendu</option><option value="1px">Étendu</option><option value="2px">Très étendu</option></select></label>)}
           {group("Couleurs", <div className="writer-tool-line writer-text-color-line">
             <label className="writer-color-control writer-text-color-control" title="Couleur du texte"><Type /><span>Texte</span><input aria-label="Couleur du texte" type="color" value={String(editor.getAttributes("textStyle")["color"] || "#202020")} onChange={e => editor.chain().focus().setColor(e.target.value).run()} /></label>
             <label className="writer-color-control writer-text-color-control" title="Surlignage"><Highlighter /><span>Surligner</span><input aria-label="Couleur de surlignage" type="color" value={String(editor.getAttributes("highlight")["color"] || "#fff176")} onChange={e => editor.chain().focus().setHighlight({ color: e.target.value }).run()} /></label>
