@@ -5417,9 +5417,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
     min-height: 170px !important;
   }
   .writer-dock-open-panel-body {
-    flex: 1 1 auto !important;
+    /* A true shrinkable flex scroll region; content scrolls inside the available height. */
+    display: block !important;
+    flex: 1 1 0% !important;
     min-height: 0 !important;
-    height: 100% !important;
+    height: 0 !important;
+    max-height: 100% !important;
+    box-sizing: border-box !important;
+    padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior-y: contain;
@@ -6214,7 +6219,19 @@ img, video, canvas, iframe, table { max-width: 100%; }
    Le titre reste géré par l’en-tête fixe du panneau mobile. */
 @media screen and (max-width: 768px) {
   .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-dock-open-panel-body {
-    padding: 10px !important;
+    /* Same constrained, touch-scrollable body as the other mobile panels. */
+    display: block !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    max-height: 100% !important;
+    box-sizing: border-box !important;
+    padding: 10px 10px max(22px, env(safe-area-inset-bottom)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch !important;
     background: #fff !important;
   }
   .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-dock-ribbon {
