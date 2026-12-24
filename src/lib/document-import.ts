@@ -57,7 +57,7 @@ const SAFE_DOCUMENT_STYLE_PROPERTIES = new Set([
   "font-family", "font-size", "font-weight", "font-style", "font-variant",
   "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-style", "text-transform",
   "line-height", "letter-spacing", "word-spacing", "white-space",
-  "vertical-align",
+  "vertical-align", "float", "clear", "object-position",
   "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
   "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
   "border", "border-top", "border-right", "border-bottom", "border-left",
