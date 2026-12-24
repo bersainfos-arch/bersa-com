@@ -89,7 +89,6 @@ export function createWriterImageNodeView(
   region.className = "writer-image-node-crop-region";
   const frame = document.createElement("span");
   frame.className = "writer-image-node-crop-frame";
-  region.append(frame);
   const annotation = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   annotation.classList.add("writer-image-annotation");
   annotation.setAttribute("viewBox", "0 0 100 100");
