@@ -119,3 +119,31 @@ describe("alignement des zones d'en-tête et de pied selon les marges du papier"
     expect(Number.parseFloat(footer?.style.right || "NaN")).toBeCloseTo(inset, 3);
   });
 });
+
+
+describe("saisie tactile des champs de marge", () => {
+  it("transmet les modifications de l'en-tête et du pied aux réglages du document", () => {
+    const setSettings = vi.fn();
+    const { container } = render(
+      <WriterPaper
+        editor={null}
+        settings={settings}
+        setSettings={setSettings as never}
+        footnotes={[]}
+      >
+        <div className="writer-test-content">Contenu</div>
+      </WriterPaper>,
+    );
+
+    fireEvent.change(container.querySelector(".writer-internal-header")!, {
+      target: { value: "En-tête modifié" },
+    });
+    fireEvent.change(container.querySelector(".writer-footer-row textarea")!, {
+      target: { value: "Pied modifié" },
+    });
+
+    expect(setSettings).toHaveBeenCalledTimes(2);
+    expect(typeof setSettings.mock.calls[0]?.[0]).toBe("function");
+    expect(typeof setSettings.mock.calls[1]?.[0]).toBe("function");
+  });
+});
