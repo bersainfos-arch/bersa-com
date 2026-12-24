@@ -10,7 +10,9 @@
 .writer-selection-primary{display:flex;flex-direction:column;gap:2px;min-width:0}
 .writer-selection-menu[data-layout="two-rows"] .writer-selection-primary-line{min-height:38px}
 .writer-selection-primary-line{display:flex;flex:0 0 auto;gap:1px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
-.writer-selection-primary-line::-webkit-scrollbar{display:none}
+.writer-selection-primary-line::-webkit-scrollbar{height:3px}
+.writer-selection-primary-line::-webkit-scrollbar-track{background:transparent}
+.writer-selection-primary-line::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
 .writer-selection-scroll-line button{flex:0 0 66px}
 .writer-selection-primary-line button{
   appearance:none;min-width:0;min-height:38px;padding:2px 0;border:0;border-radius:7px;
