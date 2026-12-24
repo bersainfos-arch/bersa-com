@@ -92,3 +92,30 @@ describe("rendu des couches de marge BERSA Writer", () => {
     expect(container.textContent).toContain("Contenu du document");
   });
 });
+
+
+describe("alignement des zones d'en-tête et de pied selon les marges du papier", () => {
+  it.each([
+    ["Étroites", 48],
+    ["Normales", 96],
+    ["Larges", 132.288],
+  ] as const)("aligne l'en-tête et le pied avec les marges %s", (margin, inset) => {
+    const { container } = render(
+      <WriterPaper
+        editor={null}
+        settings={{ ...settings, margin }}
+        setSettings={vi.fn() as never}
+        footnotes={[]}
+      >
+        <div className="writer-test-content">Contenu</div>
+      </WriterPaper>,
+    );
+
+    const header = container.querySelector<HTMLTextAreaElement>(".writer-internal-header");
+    const footer = container.querySelector<HTMLElement>(".writer-internal-bottom");
+    expect(header?.style.left).toBe(`${inset}px`);
+    expect(header?.style.width).toBe(`${794 - inset * 2}px`);
+    expect(footer?.style.left).toBe(`${inset}px`);
+    expect(footer?.style.right).toBe(`${inset}px`);
+  });
+});
