@@ -5775,469 +5775,70 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-fit-tool-grid button svg { width: 21px; height: 21px; }
 }
 
-
-/* BERSA Writer — ordre définitif du rail mobile : 7 commandes principales,
-   puis Scanner et Améliorer accessibles par balayage horizontal. */
-@media screen and (max-width: 768px) {
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll {
-    display: flex !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    justify-content: flex-start !important;
-    align-items: stretch !important;
-    overflow: hidden !important;
-    gap: 0 !important;
-  }
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane {
-    display: flex !important;
-    flex: 1 1 100% !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    overscroll-behavior-x: contain !important;
-    scroll-snap-type: x mandatory !important;
-    scrollbar-width: none !important;
-    -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-x !important;
-  }
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane::-webkit-scrollbar {
-    display: none !important;
-  }
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button {
-    display: flex !important;
-    flex: 0 0 25% !important;
-    width: 25% !important;
-    min-width: 25% !important;
-    max-width: 25% !important;
-    min-height: 50px !important;
-    height: 50px !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 2px !important;
-    padding: 3px 1px !important;
-    overflow: hidden !important;
-    scroll-snap-align: start !important;
-    box-sizing: border-box !important;
-  }
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-scroll-lane > button > svg,
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-scroll-lane > button > img {
-    display: block !important;
-    width: 25px !important;
-    height: 25px !important;
-    min-width: 25px !important;
-    min-height: 25px !important;
-    max-width: 25px !important;
-    max-height: 25px !important;
-    flex: 0 0 25px !important;
-    object-fit: contain !important;
-    margin: 0 auto !important;
-  }
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-scroll-lane > button > span {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    overflow: hidden !important;
-    text-overflow: clip !important;
-    white-space: nowrap !important;
-    text-align: center !important;
-    font-size: 8.5px !important;
-    line-height: 1.05 !important;
-    letter-spacing: -.15px !important;
-  }
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar > .writer-dock-fixed {
-    display: none !important;
-  }
-}
-
-
-/* BERSA Writer — disposition mobile restaurée :
-   les quatre premières commandes restent dans le rail tactile; Menu, Insérer
-   et Clavier sont fixes à droite. Scanner et Améliorer suivent Image dans le
-   rail et deviennent visibles au balayage horizontal. */
-@media screen and (max-width: 768px) {
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll {
-    display: flex !important;
-    flex-flow: row nowrap !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    gap: 0 !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane {
-    display: flex !important;
-    flex: 1 1 0% !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    overscroll-behavior-x: contain !important;
-    scroll-snap-type: x proximity !important;
-    scrollbar-width: none !important;
-    -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-x !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane::-webkit-scrollbar {
-    display: none !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="fit"],
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="text"],
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="paragraph"],
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="image"],
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="scan"],
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="improve"] {
-    display: flex !important;
-    flex: 0 0 25% !important;
-    width: 25% !important;
-    min-width: 25% !important;
-    max-width: 25% !important;
-    min-height: 50px !important;
-    height: 50px !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 2px !important;
-    padding: 3px 1px !important;
-    overflow: hidden !important;
-    scroll-snap-align: start !important;
-    box-sizing: border-box !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar > button.writer-dock-fixed {
-    display: flex !important;
-    flex: 0 0 44px !important;
-    width: 44px !important;
-    min-width: 44px !important;
-    max-width: 44px !important;
-    min-height: 50px !important;
-    height: 50px !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 2px !important;
-    padding: 3px 0 !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > svg,
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > img {
-    display: block !important;
-    width: 21px !important;
-    height: 21px !important;
-    min-width: 21px !important;
-    min-height: 21px !important;
-    max-width: 21px !important;
-    max-height: 21px !important;
-    flex: 0 0 21px !important;
-    object-fit: contain !important;
-    margin: 0 auto !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > span {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    overflow: hidden !important;
-    text-overflow: clip !important;
-    white-space: nowrap !important;
-    text-align: center !important;
-    font-size: 8px !important;
-    line-height: 1.05 !important;
-    letter-spacing: -.12px !important;
-  }
-}
-
-
-/* BERSA Writer — les neuf pictogrammes du dock adoptent la même dimension
-   que les trois commandes fixes : 28 × 28 px, sans modifier les panneaux. */
-@media screen and (max-width: 768px) {
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-unified-icon {
-    display: block !important;
-    width: 28px !important;
-    height: 28px !important;
-    min-width: 28px !important;
-    min-height: 28px !important;
-    max-width: 28px !important;
-    max-height: 28px !important;
-    flex: 0 0 28px !important;
-    object-fit: contain !important;
-    margin: 0 auto !important;
-  }
-}
-
-/* L’image Outils contient une grande marge transparente interne :
-   agrandissement optique léger pour aligner sa taille visible aux SVG. */
-@media screen and (max-width: 768px) {
-  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-tools-icon {
-    transform: scale(1.3) !important;
-  }
-}
-
-/* BERSA Writer — agrandissement optique des trois icônes fixes uniquement.
-   Les panneaux et les icônes du rail défilant restent inchangés. */
-@media screen and (max-width: 768px) {
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar > button.writer-dock-fixed > .writer-dock-unified-icon {
-    width: 28px !important;
-    height: 28px !important;
-    min-width: 28px !important;
-    min-height: 28px !important;
-    max-width: 28px !important;
-    max-height: 28px !important;
-    flex: 0 0 28px !important;
-    object-fit: contain !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar > button.writer-dock-fixed > .writer-dock-tools-icon {
-    transform: scale(1.3) !important;
-  }
-}
-
-
-/* BERSA Writer — correction finale du dock mobile :
-   mêmes boîtes d’icônes et même hauteur pour le rail et les commandes fixes.
-   Réduit l’espace inférieur et garantit l’affichage complet de « Paragraphe ». */
-@media screen and (max-width: 768px) {
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll .writer-dock-scroll-lane > button,
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar > button.writer-dock-fixed {
-    height: 50px !important;
-    min-height: 50px !important;
-    max-height: 50px !important;
-    padding: 1px 0 1px !important;
-    gap: 1px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    box-sizing: border-box !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar .writer-dock-scroll-lane > button > svg,
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar .writer-dock-scroll-lane > button > img,
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar > button.writer-dock-fixed > svg,
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar > button.writer-dock-fixed > img {
-    display: block !important;
-    width: 28px !important;
-    height: 28px !important;
-    min-width: 28px !important;
-    min-height: 28px !important;
-    max-width: 28px !important;
-    max-height: 28px !important;
-    flex: 0 0 28px !important;
-    margin: 0 auto !important;
-    object-fit: contain !important;
-    box-sizing: border-box !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar .writer-dock-scroll-lane > button > span,
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar > button.writer-dock-fixed > span {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-    white-space: nowrap !important;
-    text-align: center !important;
-    font-size: 7.5px !important;
-    line-height: 1 !important;
-    letter-spacing: -0.25px !important;
-    box-sizing: border-box !important;
-  }
-
-  /* Le PNG Menu conserve uniquement sa compensation optique transparente. */
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar > button.writer-dock-fixed > .writer-dock-tools-icon {
-    transform: scale(1.3) !important;
-  }
-}
-
-
-/* BERSA Writer — largeur réelle des libellés sur petit écran.
-   Les quatre commandes principales restent visibles ensemble; Paragraphe
-   reçoit davantage d’espace pour ne jamais perdre sa dernière lettre. */
-@media screen and (max-width: 768px) {
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-dock-scroll-lane > button[data-dock-panel="fit"],
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-dock-scroll-lane > button[data-dock-panel="text"],
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-dock-scroll-lane > button[data-dock-panel="image"] {
-    flex: 0 0 23% !important;
-    width: 23% !important;
-    min-width: 23% !important;
-    max-width: 23% !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-dock-scroll-lane > button[data-dock-panel="paragraph"] {
-    flex: 0 0 31% !important;
-    width: 31% !important;
-    min-width: 31% !important;
-    max-width: 31% !important;
-  }
-
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar .writer-dock-scroll-lane > button > span,
-  html body > .home-editor.writer-mobile-dock-portal
-  .writer-bottom-dock-bar > button.writer-dock-fixed > span {
-    font-size: 8px !important;
-    line-height: 1.1 !important;
-    letter-spacing: -0.2px !important;
-  }
-}
-
 /* BERSA Writer — dock mobile consolidé.
-   Une seule source de vérité pour le rail défilant, les trois commandes fixes
-   et leurs icônes. L’ordre et les actions restent définis dans le composant. */
+   Une seule règle terminale pour le rail défilant, les commandes fixes et les icônes.
+   L’ordre et les actions restent définis dans WriterMobileCommandDock. */
 @media screen and (max-width: 768px) {
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll {
-    display: flex !important;
-    flex-flow: row nowrap !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    height: 50px !important;
-    min-height: 50px !important;
-    max-height: 50px !important;
-    gap: 0 !important;
-    padding: 0 1px !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-    pointer-events: auto !important;
+    display: flex !important; flex-flow: row nowrap !important; align-items: stretch !important;
+    justify-content: flex-start !important; width: 100% !important; max-width: 100% !important;
+    min-width: 0 !important; height: 50px !important; min-height: 50px !important; max-height: 50px !important;
+    gap: 0 !important; padding: 0 1px !important; overflow: hidden !important;
+    box-sizing: border-box !important; pointer-events: auto !important;
   }
-
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane {
-    display: flex !important;
-    flex: 1 1 0% !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    height: 50px !important;
-    gap: 0 !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    overscroll-behavior-x: contain !important;
-    scroll-snap-type: x proximity !important;
-    scrollbar-width: none !important;
-    -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-x !important;
-    pointer-events: auto !important;
+    display: flex !important; flex: 1 1 0% !important; width: auto !important; min-width: 0 !important;
+    max-width: none !important; height: 50px !important; gap: 0 !important;
+    overflow-x: auto !important; overflow-y: hidden !important; overscroll-behavior-x: contain !important;
+    scroll-snap-type: x proximity !important; scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important; touch-action: pan-x !important; pointer-events: auto !important;
   }
-
-  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane::-webkit-scrollbar {
-    display: none !important;
-  }
-
+  html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane::-webkit-scrollbar { display: none !important; }
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="fit"],
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="text"],
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="image"],
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="scan"],
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="improve"] {
-    flex: 0 0 23% !important;
-    width: 23% !important;
-    min-width: 23% !important;
-    max-width: 23% !important;
+    flex: 0 0 23% !important; width: 23% !important; min-width: 23% !important; max-width: 23% !important;
   }
-
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button[data-dock-panel="paragraph"] {
-    flex: 0 0 31% !important;
-    width: 31% !important;
-    min-width: 31% !important;
-    max-width: 31% !important;
+    flex: 0 0 31% !important; width: 31% !important; min-width: 31% !important; max-width: 31% !important;
   }
-
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: 50px !important;
-    min-height: 50px !important;
-    max-height: 50px !important;
-    gap: 1px !important;
-    padding: 1px 0 !important;
-    overflow: visible !important;
-    scroll-snap-align: start !important;
-    box-sizing: border-box !important;
+    display: flex !important; flex-direction: column !important; align-items: center !important;
+    justify-content: center !important; height: 50px !important; min-height: 50px !important;
+    max-height: 50px !important; gap: 1px !important; padding: 1px 0 !important;
+    overflow: visible !important; scroll-snap-align: start !important; box-sizing: border-box !important;
     pointer-events: auto !important;
   }
-
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar > button.writer-dock-fixed {
-    display: flex !important;
-    flex: 0 0 44px !important;
-    width: 44px !important;
-    min-width: 44px !important;
-    max-width: 44px !important;
-    height: 50px !important;
-    min-height: 50px !important;
-    max-height: 50px !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 1px !important;
-    padding: 1px 0 !important;
-    overflow: visible !important;
-    box-sizing: border-box !important;
+    display: flex !important; flex: 0 0 44px !important; width: 44px !important;
+    min-width: 44px !important; max-width: 44px !important; height: 50px !important;
+    min-height: 50px !important; max-height: 50px !important; flex-direction: column !important;
+    align-items: center !important; justify-content: center !important; gap: 1px !important;
+    padding: 1px 0 !important; overflow: visible !important; box-sizing: border-box !important;
     pointer-events: auto !important;
   }
-
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-unified-icon {
-    display: block !important;
-    width: 28px !important;
-    height: 28px !important;
-    min-width: 28px !important;
-    min-height: 28px !important;
-    max-width: 28px !important;
-    max-height: 28px !important;
-    flex: 0 0 28px !important;
-    margin: 0 auto !important;
-    object-fit: contain !important;
-    box-sizing: border-box !important;
+    display: block !important; width: 28px !important; height: 28px !important;
+    min-width: 28px !important; min-height: 28px !important; max-width: 28px !important;
+    max-height: 28px !important; flex: 0 0 28px !important; margin: 0 auto !important;
+    object-fit: contain !important; box-sizing: border-box !important;
   }
-
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-tools-icon {
     transform: scale(1.3) !important;
   }
-
   html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar button > span {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-    white-space: nowrap !important;
-    text-align: center !important;
-    font-size: 8px !important;
-    line-height: 1.1 !important;
-    letter-spacing: -0.2px !important;
-    box-sizing: border-box !important;
+    display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+    margin: 0 !important; padding: 0 !important; overflow: visible !important; text-overflow: clip !important;
+    white-space: nowrap !important; text-align: center !important; font-size: 8px !important;
+    line-height: 1.1 !important; letter-spacing: -0.2px !important; box-sizing: border-box !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-scan-panel input[type="file"] {
+    display: block !important; width: 100% !important; max-width: 100% !important;
+    margin: 6px 0 !important; font-size: 12px !important;
+  }
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-scan-result {
+    max-height: 160px !important; overflow: auto !important;
   }
 }
