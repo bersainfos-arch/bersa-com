@@ -767,7 +767,11 @@ export function EditorRibbon({
 
           }
 
-          {group("Direction du texte", <>
+          
+          
+          </div>
+          <div className="writer-paragraph-column writer-paragraph-column-right">
+{group("Direction du texte", <>
             <label className="writer-select-row"><AlignLeft /><span>Sens de lecture</span><select aria-label="Direction du texte du paragraphe" value={String(paragraphAttrs()["paragraphDirection"] || "auto")} onChange={e => {
               const ok = setParagraphLayout(editor, { paragraphDirection: e.target.value });
               ok ? toast.success("Direction du texte appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
@@ -796,9 +800,7 @@ export function EditorRibbon({
               ok ? toast.success(next ? "Le paragraphe commencera sur une nouvelle page." : "Saut de page avant retiré.") : toast.info("Placez le curseur dans un paragraphe.");
             }, Boolean(paragraphAttrs()["pageBreakBefore"]))}
           </>)
-          </div>
-          <div className="writer-paragraph-column writer-paragraph-column-right">
-          {group("Listes et numérotation", <>
+                    {group("Listes et numérotation", <>
             <div className="writer-tool-line">
               {iconOnly(<ListX />, () => {
                 if (!editor.isActive("listItem")) { toast.info("Placez le curseur dans une liste."); return; }
