@@ -36,13 +36,10 @@ describe("commandes de paragraphe BERSA Writer", () => {
       })).toBe(true);
       const html = editor.getHTML();
       expect(html).toMatch(/line-height:\s*1\.5/);
-      expect(html).toMatch(/margin-bottom:\s*8pt/);
-      expect(html).toMatch(/margin-top:\s*4pt/);
-      expect(html).toMatch(/margin-left:\s*1\.25cm/);
+      expect(html).toMatch(/margin:\s*4pt 0\.75cm 8pt 1\.25cm/);
       expect(html).toMatch(/text-indent:\s*0\.5cm/);
-      expect(html).toMatch(/margin-right:\s*0\.75cm/);
       expect(html).toMatch(/border:\s*2pt dashed #2457C5/i);
-      expect(html).toMatch(/background-color:\s*#FFF2CC/i);
+      expect(html).toMatch(/background-color:\s*rgb\(255,\s*242,\s*204\)/i);
       expect(html).toContain('dir="rtl"');
     } finally { editor.destroy(); }
   });
