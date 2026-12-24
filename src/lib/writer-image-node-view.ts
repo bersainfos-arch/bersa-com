@@ -101,7 +101,10 @@ export function createWriterImageNodeView(
 
   const dispatchAttrs = (attrs: Record<string, unknown>) => {
     let pos = getPos();
-    if (typeof pos !== "number") pos = view.state.selection.from;
+    if (typeof pos !== "number") {
+      const selection = view.state.selection;
+      if (selection instanceof NodeSelection && selection.node === node) pos = selection.from;
+    }
     if (typeof pos !== "number") return;
     const selectedNode = view.state.doc.nodeAt(pos);
     const groupId = String(selectedNode?.attrs["writerGroupId"] || "");
