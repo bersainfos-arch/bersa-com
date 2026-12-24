@@ -234,7 +234,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const headerNumber = settings.pageNumbers && settings.pageNumberPosition === "header" ? <span aria-hidden="true" className={`writer-header-page-number align-${align}`} style={{ top: headerNumberTop, left: horizontalInset, right: horizontalInset }}>{formatPageNumber(index + 1, settings.pageNumberFormat)}</span> : null;
         return <div key={index} className={`writer-page-margins${settings.pageBorder ? " has-page-border" : ""}`} style={{ top: index * (layout.height + pageSpacing), height: layout.height }}>
           {settings.watermark?.trim() && <div className="writer-page-watermark" aria-hidden="true">{settings.watermark}</div>}
-          <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: headerTop, left: horizontalInset, width: Math.max(1, layout.width - horizontalInset * 2), textAlign: settings.headerAlign || "center", paddingLeft: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "left" ? 36 : undefined, paddingRight: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "right" ? 36 : undefined }} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />
+          <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: headerTop, left: horizontalInset, width: Math.max(1, layout.width - horizontalInset * 2), textAlign: settings.headerAlign || "center", paddingLeft: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "left" ? 36 : undefined, paddingRight: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />
           {headerNumber}
           <div className="writer-internal-bottom" style={{ bottom: footerBottom, left: horizontalInset, right: horizontalInset }}>
             {notes.length > 0 && <section className="writer-internal-notes" aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
@@ -248,8 +248,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
                 aria-label={`Pied de la page ${index + 1}`}
                 value={footerValue}
                 style={{ textAlign: settings.footerAlign || "center" }}
+                onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }}
+                onFocus={() => editor?.commands.blur()}
                 onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstFooterText: e.target.value }) : ({ ...s, footerText: e.target.value })); }}
-                onClick={e => e.currentTarget.focus()}
               />
               {number}
             </div>
