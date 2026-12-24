@@ -21,6 +21,25 @@ const WRITER_PAGE_LAYOUT_KEYS = [
   "watermark", "lineSpacing", "fontFamily", "fontSize", "lineNumbers",
 ] as const;
 
+
+/** Relit les réglages natifs d'une feuille quand un ancien document ne possède
+ * pas (ou plus) son commentaire BERSA_LAYOUT externe. Le premier bloc valide
+ * fait autorité : Writer synchronise les réglages communs sur toutes les feuilles.
+ */
+export function extractWriterPageSettingsFromHtml(html: string): Record<string, unknown> | null {
+  if (typeof DOMParser === "undefined") return null;
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  for (const page of Array.from(parsed.body.querySelectorAll<HTMLElement>("section[data-writer-page][data-page-settings]"))) {
+    const raw = page.getAttribute("data-page-settings");
+    if (!raw) continue;
+    try {
+      const value: unknown = JSON.parse(raw);
+      if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
+    } catch { /* Une feuille mal formée ne doit pas empêcher de lire la suivante. */ }
+  }
+  return null;
+}
+
 export function persistWriterPageSettings(editor: Editor, settings: object): boolean {
   const source = settings as Record<string, unknown>;
   const pageLayout = Object.fromEntries(
