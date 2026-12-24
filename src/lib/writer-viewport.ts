@@ -81,21 +81,41 @@ export function writerPageGeometry(
   };
 }
 
+export type WriterFitMode = "auto" | "page" | "width";
+
+/** Calcule un ajustement reproductible sans modifier le format ni les marges du papier. */
+export function writerViewportFit(
+  width: number,
+  height: number,
+  orientation: "Portrait" | "Paysage",
+  format: WriterPaperFormat = "A4",
+  mode: WriterFitMode = "auto",
+) {
+  const paper = writerPageSize(format, orientation);
+  const availableWidth = Math.max(240, (Number.isFinite(width) ? width : 240) - 16);
+  const availableHeight = Math.max(240, (Number.isFinite(height) ? height : 240) - 24);
+  const widthScale = availableWidth / paper.width;
+  const heightScale = availableHeight / paper.height;
+  // Auto conserve le comportement historique (page adaptée à la largeur).
+  // Page tient compte des deux dimensions ; Largeur privilégie la largeur,
+  // y compris sur les grands écrans, dans la plage de zoom Writer.
+  const rawScale = mode === "page" ? Math.min(widthScale, heightScale)
+    : mode === "width" ? widthScale
+    : Math.min(1, widthScale);
+  const scale = Math.min(4, Math.max(0.05, rawScale));
+  return { scale, scrollLeft: 0, pageWidth: paper.width, pageHeight: paper.height, availableWidth, availableHeight };
+}
+
 export function writerTextFit(
   width: number,
   orientation: "Portrait" | "Paysage",
   margin: "Normales" | "Étroites" | "Larges",
   format: WriterPaperFormat = "A4"
 ) {
-  const pageWidth = writerPageSize(format, orientation).width;
+  const fit = writerViewportFit(width, Number.POSITIVE_INFINITY, orientation, format, "auto");
   const multiplier = margin === "Étroites" ? 0.5 : margin === "Larges" ? 1.4 : 1;
   const padding = 794 * 0.1189 * multiplier;
-  // Sur téléphone, 100 % signifie « page entière ajustée à la largeur »,
-  // comme l'affichage Page entière de WPS. Les marges restent à l'intérieur
-  // de la feuille et ne sont pas retirées du calcul de largeur.
-  const availableWidth = Math.max(240, width - 16);
-  const scale = Math.min(1, availableWidth / pageWidth);
-  return { scale, scrollLeft: 0, pageWidth, padding };
+  return { scale: fit.scale, scrollLeft: 0, pageWidth: fit.pageWidth, padding };
 }
 
 /** Displayed line spacing is calibrated to the requested reading reference. */
