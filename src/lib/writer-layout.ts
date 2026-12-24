@@ -61,7 +61,9 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence" 
   const { from, to } = editor.state.selection;
   if (from === to) return false;
   const replacements: Array<{ from: number; to: number; text: string }> = [];
-  let context = "";
+  // Le contexte avant la sélection est indispensable pour les sélections partielles :
+  // une sélection au milieu d'un mot ou d'une phrase ne doit pas créer une fausse majuscule.
+  let context = editor.state.doc.textBetween(0, from, "\n", "\n");
   let previousParent: typeof editor.state.doc | null = null;
   editor.state.doc.nodesBetween(from, to, (node, pos, parent) => {
     if (!node.isText || !node.text) return;
