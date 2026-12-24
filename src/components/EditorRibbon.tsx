@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs } from "@/lib/writer-layout";
+import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
 import { changeIndent, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile } from "@/lib/document-import";
@@ -819,18 +819,8 @@ export function EditorRibbon({
               ok ? toast.success("Numérotation recommencée à 1.") : toast.error("Impossible de recommencer cette numérotation.");
             })}
             {row(<ListOrdered />, "Continuer la numérotation", () => {
-              const { $from } = editor.state.selection;
-              let currentPos = -1;
-              for (let depth = $from.depth; depth > 0; depth--) {
-                if ($from.node(depth).type.name === "orderedList") { currentPos = $from.before(depth); break; }
-              }
-              if (currentPos < 0) { toast.info("Placez le curseur dans une liste numérotée."); return; }
-              const previousLists: Array<{ start: number; count: number; pos: number }> = [];
-              editor.state.doc.descendants((node, pos) => {
-                if (node.type.name === "orderedList" && pos < currentPos) previousLists.push({ start: Number(node.attrs["start"]) || 1, count: node.childCount, pos });
-              });
-              const previous = previousLists.at(-1);
-              if (!previous) { toast.info("Aucune liste numérotée précédente à continuer."); return; }
+              const previous = findPreviousSiblingOrderedList(editor);
+              if (!previous) { toast.info("Aucune liste numérotée précédente au même niveau."); return; }
               const next = previous.start + previous.count;
               const ok = editor.chain().focus().updateAttributes("orderedList", { start: next }).run();
               ok ? toast.success(`Numérotation poursuivie à ${next}.`) : toast.error("Impossible de poursuivre cette numérotation.");
