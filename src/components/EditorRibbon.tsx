@@ -724,12 +724,13 @@ export function EditorRibbon({
           </>)}
 
           {group("Tabulations", <>
-            <label className="writer-select-row"><TextCursorInput /><span>Intervalle</span><select aria-label="Intervalle des tabulations" value={String(editor.getAttributes("paragraph")["paragraphTabSize"] || "1.25cm")} onChange={e => {
+            <label className="writer-select-row"><TextCursorInput /><span>Intervalle</span><select aria-label="Intervalle des tabulations" value={String(editor.getAttributes("paragraph")["paragraphTabSize"] || "")} onChange={e => {
               const ok = setParagraphLayout(editor, { paragraphTabSize: e.target.value });
               ok ? toast.success("Intervalle des tabulations défini.") : toast.info("Placez le curseur dans un paragraphe.");
-            }}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm","3cm","4cm","5cm","6cm","8cm","10cm","12cm","15cm"].map(v => <option key={v} value={v}>{v.replace("cm","")} cm</option>)}</select></label>
+            }}><option value="">Standard · 1,25 cm</option>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm","3cm","4cm","5cm","6cm","8cm","10cm","12cm","15cm"].map(v => <option key={v} value={v}>{v.replace("cm","")} cm</option>)}</select></label>
             {row(<MoveHorizontal />, "Insérer une tabulation", () => {
               if (!editor.state.selection.empty) { toast.info("Placez le curseur à l’endroit où insérer la tabulation."); return; }
+              if (!editor.getAttributes("paragraph")["paragraphTabSize"]) setParagraphLayout(editor, { paragraphTabSize: "1.25cm" });
               const ok = editor.chain().focus().insertContent("\t").run();
               ok ? toast.success("Tabulation insérée dans le paragraphe.") : toast.error("Impossible d’insérer la tabulation ici.");
             })}
