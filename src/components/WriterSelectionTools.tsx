@@ -30,7 +30,7 @@ export function WriterSelectionTools({
   const [formatOpen, setFormatOpen] = useState(false);
   const [spellcheckOn, setSpellcheckOn] = useState(true);
   const imageInput = useRef<HTMLInputElement>(null);
-  const dragRef = useRef<{ edge: "from" | "to"; pointerId: number } | null>(null);
+  const dragRef = useRef<{ edge: "from" | "to" | "caret"; pointerId: number } | null>(null);
 
   const updateSelection = useCallback(() => {
     if (!editor || editor.isDestroyed) return;
@@ -138,10 +138,10 @@ export function WriterSelectionTools({
     const { $from } = editor.state.selection;
     const text = $from.parent.textContent;
     const offset = $from.parentOffset;
-    const left = text.slice(0, offset).search(/[^\p{L}\p{N}_]+$/u);
-    const start = left < 0 ? 0 : left + offset;
-    const rightMatch = text.slice(offset).search(/[^\p{L}\p{N}_]/u);
-    const end = rightMatch < 0 ? text.length : offset + rightMatch;
+    let start = offset;
+    let end = offset;
+    while (start > 0 && /[\p{L}\p{N}_]/u.test(text[start - 1] || "")) start -= 1;
+    while (end < text.length && /[\p{L}\p{N}_]/u.test(text[end] || "")) end += 1;
     if (start === end) { toast.info("Placez le curseur dans un mot."); return; }
     const base = editor.state.selection.from - offset;
     editor.chain().focus().setTextSelection({ from: base + start, to: base + end }).run();
