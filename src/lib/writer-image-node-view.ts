@@ -275,10 +275,6 @@ export function createWriterImageNodeView(
   const clear = document.createElement("button");
   clear.type = "button"; clear.textContent = "Annuler rognage"; clear.title = "Annuler le rognage";
   clear.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); reset(); });
-  for (const button of [rotateButton, fillPage, cropButton, clear, rotationHandle]) {
-    button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
-    button.addEventListener("mousedown", event => { event.preventDefault(); event.stopPropagation(); });
-  }
   toolBar.append(rotateButton, cropButton, fillPage, clear);
   const rotationHandle = document.createElement("button");
   rotationHandle.type = "button";
@@ -301,6 +297,10 @@ export function createWriterImageNodeView(
     };
     try { rotationHandle.setPointerCapture(event.pointerId); } catch { /* document listeners remain available */ }
   });
+  for (const button of [rotateButton, fillPage, cropButton, clear, rotationHandle]) {
+    button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
+    button.addEventListener("mousedown", event => { event.preventDefault(); event.stopPropagation(); });
+  }
   const resizeHandle = document.createElement("button");
   resizeHandle.type = "button";
   resizeHandle.className = "writer-image-node-resize";
