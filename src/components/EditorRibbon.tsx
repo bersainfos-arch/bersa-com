@@ -723,6 +723,13 @@ export function EditorRibbon({
             })}
           </>)}
 
+          {group("Direction du texte", <>
+            <label className="writer-select-row"><AlignLeft /><span>Sens de lecture</span><select aria-label="Direction du texte du paragraphe" value={String(editor.getAttributes("paragraph")["paragraphDirection"] || "auto")} onChange={e => {
+              const ok = setParagraphLayout(editor, { paragraphDirection: e.target.value });
+              ok ? toast.success("Direction du texte appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
+            }}><option value="auto">Automatique</option><option value="ltr">Gauche à droite</option><option value="rtl">Droite à gauche</option></select></label>
+          </>)}
+
           {group("Pagination et continuité", <>
             {row(<WrapText />, "Conserver les lignes du paragraphe ensemble", () => {
               const next = !editor.getAttributes("paragraph")["keepTogether"];
