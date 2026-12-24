@@ -327,7 +327,7 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
     const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
     expect(within(panel).getByRole("button", { name: /Ajuster largeur/ })).toHaveClass("selected");
     expect(within(panel).getByRole("button", { name: /Ajuster largeur/ })).toHaveAttribute("aria-pressed", "true");
-    expect(within(panel).getByText("Actif")).toBeInTheDocument();
+    expect(within(within(panel).getByRole("button", { name: /Ajuster largeur/ })).getByText("Actif")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("button", { name: /Ajuster à la page/ }));
     expect(fitPaper).toHaveBeenCalledWith("page");
   });
