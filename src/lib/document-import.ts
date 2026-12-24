@@ -176,11 +176,30 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const [documentXml, relationshipsXml] = await Promise.all([documentFile.async("string"), relationshipsFile.async("string")]);
   const documentDoc = new DOMParser().parseFromString(documentXml, "application/xml");
   const relationshipsDoc = new DOMParser().parseFromString(relationshipsXml, "application/xml");
+  // Les cibles OOXML sont des URI relatives à la partie source (ici
+  // /word/document.xml), pas nécessairement des fichiers directement sous
+  // /word. Résoudre les segments "." et ".." évite de perdre les en-têtes,
+  // pieds et autres parties rangées dans des sous-dossiers du paquet.
+  const resolvePackageTarget = (sourcePart: string, target: string): string => {
+    const cleanTarget = target.split(/[?#]/, 1)[0] || "";
+    const segments = cleanTarget.startsWith("/")
+      ? []
+      : sourcePart.split("/").slice(0, -1);
+    for (const segment of cleanTarget.replace(/^\//, "").split("/")) {
+      if (!segment || segment === ".") continue;
+      if (segment === "..") segments.pop();
+      else segments.push(segment);
+    }
+    return segments.join("/");
+  };
   const rels = new Map<string, string>();
   Array.from(relationshipsDoc.getElementsByTagNameNS("*", "Relationship")).forEach(rel => {
     const id = rel.getAttribute("Id");
     const target = rel.getAttribute("Target");
-    if (id && target) rels.set(id, target.startsWith("/") ? target.slice(1) : target.startsWith("word/") ? target : `word/${target.replace(/^\.\//, "")}`);
+    const targetMode = rel.getAttribute("TargetMode");
+    if (id && target && targetMode !== "External") {
+      rels.set(id, resolvePackageTarget("word/document.xml", target));
+    }
   });
   // Les paramètres globaux de Writer doivent commencer par la première section
   // du document. Prendre le dernier sectPr écrasait le format, l'orientation et
