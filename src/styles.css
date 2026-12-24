@@ -7473,3 +7473,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
   pointer-events: none;
 }
 @media print { .writer-image-node-handle { display: none !important; } }
+
+.writer-image-node-n::after, .writer-image-node-s::after {
+  inset: 12px 4px !important;
+  border: 0 !important;
+  border-top: 2px solid #2563eb !important;
+  border-radius: 2px !important;
+}
+.writer-image-node-e::after, .writer-image-node-w::after {
+  inset: 4px 12px !important;
+  border: 0 !important;
+  border-left: 2px solid #2563eb !important;
+  border-radius: 2px !important;
+}
