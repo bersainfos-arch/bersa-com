@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
 import { WriterPaper } from "@/components/WriterPaper";
 
@@ -47,6 +47,25 @@ describe("rendu des couches de marge BERSA Writer", () => {
     const stride = Number.parseFloat(pages[1]?.style.top || "0") - Number.parseFloat(pages[0]?.style.top || "0");
     expect(pages.every((page, index) => Number.parseFloat(page.style.top || "0") === index * stride)).toBe(true);
     expect(Number.parseFloat(pages[44]?.style.top || "0")).toBeGreaterThan(40 * 1100);
+  });
+
+
+  it("retire le focus de l'ancien curseur du corps quand l'en-tête est activé", () => {
+    const blur = vi.fn();
+    const editor = {
+      view: { dom: document.createElement("div") },
+      commands: { blur },
+    };
+    const { container } = render(
+      <WriterPaper editor={editor as never} settings={settings} setSettings={vi.fn() as never} footnotes={[]}>
+        <div className="writer-test-content">Contenu du document</div>
+      </WriterPaper>,
+    );
+    const header = container.querySelector<HTMLTextAreaElement>(".writer-internal-header");
+    expect(header).toBeInTheDocument();
+    fireEvent.pointerDown(header!);
+    fireEvent.focus(header!);
+    expect(blur).toHaveBeenCalled();
   });
 
   it("n'affiche jamais les séquences d'échappement littérales autour de l'en-tête et du pied de page", () => {
