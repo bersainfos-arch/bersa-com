@@ -5,6 +5,35 @@ import type { PageSettings } from "@/components/EditorRibbon";
 type PreviewMarker = { page: number; offset: number };
 type StructuralPage = { index: number; offset: number; precedingMarkerPage: number };
 
+export function resolveWriterPreviewVisibleRange(
+  pageCount: number,
+  scrollTop: number,
+  viewportHeight: number,
+  cardHeight: number,
+  columns = 2,
+  gap = 16,
+  paddingTop = 16,
+  overscanRows = 1,
+): { firstIndex: number; lastIndex: number } {
+  const total = Math.max(0, Math.floor(Number.isFinite(pageCount) ? pageCount : 0));
+  if (total === 0) return { firstIndex: 0, lastIndex: -1 };
+  const columnCount = Math.max(1, Math.floor(Number.isFinite(columns) ? columns : 2));
+  const maxRow = Math.ceil(total / columnCount) - 1;
+  const stride = cardHeight + gap;
+  if (!Number.isFinite(stride) || stride <= 0) {
+    return { firstIndex: 0, lastIndex: Math.min(total - 1, columnCount * 2 - 1) };
+  }
+  const safeTop = Math.max(0, Number.isFinite(scrollTop) ? scrollTop : 0);
+  const safeHeight = Math.max(0, Number.isFinite(viewportHeight) ? viewportHeight : 0);
+  const extra = Math.max(0, Math.floor(Number.isFinite(overscanRows) ? overscanRows : 1));
+  const firstRow = Math.min(maxRow, Math.max(0, Math.floor(Math.max(0, safeTop - paddingTop) / stride) - extra));
+  const lastRow = Math.min(maxRow, Math.max(firstRow, Math.floor((safeTop + safeHeight - paddingTop) / stride) + extra));
+  return {
+    firstIndex: firstRow * columnCount,
+    lastIndex: Math.min(total - 1, (lastRow + 1) * columnCount - 1),
+  };
+}
+
 export function resolveWriterPreviewStarts(
   pageCount: number,
   markers: PreviewMarker[],
@@ -175,14 +204,16 @@ export function WriterMultipagePreview({
       // zone visible. Cela borne la mémoire sur téléphone, même pour les longs
       // documents, tout en gardant des emplacements stables pour toutes les pages.
       const renderVisiblePages = () => {
-        const rowStride = cardHeight + gap;
-        const firstRow = Math.max(0, Math.floor(Math.max(0, scroller.scrollTop - 16) / rowStride) - 1);
-        const lastRow = Math.min(
-          Math.ceil(records.length / columns) - 1,
-          Math.floor((scroller.scrollTop + scroller.clientHeight - 16) / rowStride) + 1,
+        const { firstIndex, lastIndex } = resolveWriterPreviewVisibleRange(
+          records.length,
+          scroller.scrollTop,
+          scroller.clientHeight,
+          cardHeight,
+          columns,
+          gap,
+          16,
+          1,
         );
-        const firstIndex = firstRow * columns;
-        const lastIndex = Math.min(records.length - 1, (lastRow + 1) * columns - 1);
         records.forEach((record, index) => {
           const existing = record.card.querySelector<HTMLElement>(".writer-paper-host");
           const visible = index >= firstIndex && index <= lastIndex;
