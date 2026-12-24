@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   normalizeWriterCrop,
+  cropWriterImageToAspect,
   normalizeWriterRotation,
   parseWriterCrop,
   resizeWriterImageWidth,
@@ -36,6 +37,19 @@ describe("BERSA Writer image model", () => {
     const next = updateWriterCropFromDrag({ top: 0, right: 0, bottom: 0, left: 0 }, "e", -500, 0);
     expect(next.left + next.right).toBeLessThanOrEqual(90);
     expect(writerCropBounds(400, 200, next).width).toBeGreaterThanOrEqual(40);
+  });
+
+  it("crops to a requested aspect ratio without changing source dimensions", () => {
+    const wide = cropWriterImageToAspect(1600, 900, { top: 0, right: 0, bottom: 0, left: 0 }, 1);
+    expect(wide.left).toBeCloseTo(21.875, 2);
+    expect(wide.right).toBeCloseTo(21.875, 2);
+    expect(wide.top).toBe(0);
+    expect(wide.bottom).toBe(0);
+    const tall = cropWriterImageToAspect(900, 1600, { top: 0, right: 0, bottom: 0, left: 0 }, 1);
+    expect(tall.top).toBeCloseTo(21.875, 2);
+    expect(tall.bottom).toBeCloseTo(21.875, 2);
+    expect(tall.left).toBe(0);
+    expect(tall.right).toBe(0);
   });
 
   it("calculates the visible image bounds from percentages", () => {
