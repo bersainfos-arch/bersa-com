@@ -360,7 +360,7 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
     const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
     fireEvent.click(within(panel).getByRole("button", { name: /Plusieurs pages/ }));
     expect(setSettings).toHaveBeenCalledWith(expect.any(Function));
-    const update = setSettings.mock.calls[0]?.[0] as (current: typeof settings) => typeof settings;
+    const update = setSettings.mock.calls[0]?.[0] as (current: Record<string, unknown>) => Record<string, unknown>;
     expect(update({ ...settings, zoom: "70%" })).toMatchObject({
       viewMode: "multiple",
       zoom: "100%",
