@@ -92,3 +92,22 @@ export function resizeWriterImageWidth(currentWidth: number, delta: number, minW
   const change = Number.isFinite(delta) ? delta : 0;
   return Math.max(minWidth, Math.min(maxWidth, width + change));
 }
+
+/** Lit une dimension d'image provenant d'un attribut HTML ou d'un style CSS sûr.
+ * Les valeurs numériques restent en pixels ; les unités CSS courantes sont conservées.
+ */
+export function parseWriterImageDimension(value: unknown): number | string | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  if (/^\d+(?:\.\d+)?$/.test(raw)) {
+    const numeric = Number(raw);
+    return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+  }
+  const match = raw.match(/^(\d+(?:\.\d+)?)(px|%|cm|mm|in|pt|pc|rem|em)$/i);
+  if (!match) return null;
+  const numeric = Number(match[1]);
+  if (!Number.isFinite(numeric) || numeric <= 0) return null;
+  if (match[2] === "%" && numeric > 100) return null;
+  return raw;
+}
