@@ -6461,3 +6461,22 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .writer-editor-content .writer-native-text-box > :first-child { margin-top: 0; }
 .writer-editor-content .writer-native-text-box > :last-child { margin-bottom: 0; }
+
+
+/* Indicateur de saisie explicite des zones de marge Writer.
+/* Le soulignement natif était parfois neutralisé par les règles mobiles
+   qui remettent les bordures à zéro. Un inset shadow reste visible sans
+   modifier les dimensions du papier ni déplacer le texte. */
+.home-editor .bersa-writer-workspace .writer-internal-header:focus,
+.home-editor .bersa-writer-workspace .writer-internal-footer:focus,
+.home-editor .bersa-writer-workspace .writer-footer-row textarea:focus {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: inset 0 -1px 0 0 var(--primary, #2563eb) !important;
+  caret-color: var(--primary, #2563eb) !important;
+}
+.home-editor .bersa-writer-workspace .writer-internal-header:focus-visible,
+.home-editor .bersa-writer-workspace .writer-internal-footer:focus-visible,
+.home-editor .bersa-writer-workspace .writer-footer-row textarea:focus-visible {
+  box-shadow: inset 0 -1px 0 0 var(--primary, #2563eb), 0 0 0 1px color-mix(in srgb, var(--primary, #2563eb) 22%, transparent) !important;
+}
