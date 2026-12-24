@@ -124,15 +124,21 @@ export function EditorRibbon({
     const update = () => {
       force(x => x + 1);
       setFontSizeDraft(String(parseFloat(String(editor.getAttributes("textStyle")["fontSize"] || settings.fontSize || "11")) || 11));
+      // Le contexte de sélection peut ouvrir automatiquement les outils spécialisés,
+      // mais une sélection de texte ordinaire ne doit jamais remplacer l’onglet
+      // choisi explicitement par l’utilisateur (notamment Image).
       if (editor.isActive("image")) setActiveMenu("Image");
       else if (editor.isActive("writerShape")) setActiveMenu("Forme");
       else if (editor.isActive("writerTextBox")) setActiveMenu("Zone de texte");
       else if (editor.isActive("table")) setActiveMenu("Tableau");
-      else if (activeMenu === "Image" || activeMenu === "Tableau" || activeMenu === "Forme" || activeMenu === "Zone de texte") setActiveMenu("Accueil");
     };
-    editor.on("selectionUpdate", update); editor.on("transaction", update);
-    return () => { editor.off("selectionUpdate", update); editor.off("transaction", update); };
-  }, [editor, activeMenu, settings.fontSize]);
+    editor.on("selectionUpdate", update);
+    editor.on("transaction", update);
+    return () => {
+      editor.off("selectionUpdate", update);
+      editor.off("transaction", update);
+    };
+  }, [editor, settings.fontSize]);
   if (!editor) return null;
   const findMatches = findText ? findTextMatches(editor, findText) : [];
   const scanFile = async (file: File | undefined) => {
