@@ -345,7 +345,7 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
   });
 
   it("marque la présentation choisie et expose la page courante sur le nombre total", () => {
-    renderDock(makeEditor(), { settings: { ...settings, zoom: "70%" } });
+    renderDock(makeEditor(), { settings: { ...settings, viewMode: "multiple" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
     const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
     expect(within(panel).getByRole("button", { name: /Plusieurs pages/ })).toHaveClass("selected");
