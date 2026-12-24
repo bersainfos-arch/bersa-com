@@ -785,6 +785,9 @@ export function EditorRibbon({
                 }
               });
               if (!emptyBlocks.length) { toast.info("Aucune ligne vide supprimable dans le document."); return; }
+              // Garder un bloc vide si le document ne contient que des lignes vides.
+              if (emptyBlocks.length >= editor.state.doc.childCount) emptyBlocks.pop();
+              if (!emptyBlocks.length) { toast.info("Le document conserve sa ligne vide obligatoire."); return; }
               const tr = editor.state.tr;
               for (const block of emptyBlocks.reverse()) tr.delete(block.from, block.to);
               editor.view.dispatch(tr);
