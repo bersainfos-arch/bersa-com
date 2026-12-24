@@ -35,14 +35,14 @@ describe("commandes de paragraphe BERSA Writer", () => {
         paragraphDirection: "rtl",
       })).toBe(true);
       const html = editor.getHTML();
-      expect(html).toMatch(/line-height:\\s*1\\.5/);
-      expect(html).toMatch(/margin-bottom:\\s*8pt/);
-      expect(html).toMatch(/margin-top:\\s*4pt/);
-      expect(html).toMatch(/margin-left:\\s*1\\.25cm/);
-      expect(html).toMatch(/text-indent:\\s*0\\.5cm/);
-      expect(html).toMatch(/margin-right:\\s*0\\.75cm/);
-      expect(html).toMatch(/border:\\s*2pt dashed #2457C5/i);
-      expect(html).toMatch(/background-color:\\s*#FFF2CC/i);
+      expect(html).toMatch(/line-height:\s*1\.5/);
+      expect(html).toMatch(/margin-bottom:\s*8pt/);
+      expect(html).toMatch(/margin-top:\s*4pt/);
+      expect(html).toMatch(/margin-left:\s*1\.25cm/);
+      expect(html).toMatch(/text-indent:\s*0\.5cm/);
+      expect(html).toMatch(/margin-right:\s*0\.75cm/);
+      expect(html).toMatch(/border:\s*2pt dashed #2457C5/i);
+      expect(html).toMatch(/background-color:\s*#FFF2CC/i);
       expect(html).toContain('dir="rtl"');
     } finally { editor.destroy(); }
   });
