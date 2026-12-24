@@ -319,17 +319,17 @@ export function WriterSelectionTools({
         </div>
       )}
       {range && menuPoint && (
-        <div ref={menuRef} className="writer-selection-menu" role="toolbar" aria-label="Commandes du texte sélectionné"
+        <div ref={menuRef} className="writer-selection-menu" data-layout="two-rows" role="toolbar" aria-label="Commandes du texte sélectionné"
           style={{ left: menuLeft, top: menuTop, maxHeight: menuMaxHeight }}>
           <div className="writer-selection-primary">
-            <div className="writer-selection-primary-line writer-selection-scroll-line">
+            <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Sélection et presse-papiers">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void paste()} aria-label="Coller"><ClipboardPaste/><span>Coller</span></button>
               <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={selectWord} aria-label="Sélectionner le mot"><MousePointer2/><span>Sélectionner</span></button>
             </div>
-            <div className="writer-selection-primary-line writer-selection-scroll-line">
+            <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Mise en forme et actions complémentaires">
               <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
               <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { cycleParagraphAlignment(); setFormatOpen(false); }} aria-label={"Paragraphe : " + paragraphAlignment} title={"Alignement : " + paragraphAlignment}><ParagraphIcon/><span>Paragraphe</span></button>

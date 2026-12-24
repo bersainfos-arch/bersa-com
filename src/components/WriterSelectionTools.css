@@ -1,23 +1,17 @@
 .writer-selection-file{display:none!important}
 
-/* Menu flottant compact : sept commandes prioritaires en deux rangées. */
+/* Panneau flottant : exactement deux rangées défilantes indépendamment. */
 .writer-selection-menu{
   position:fixed;z-index:70;left:8px;width:min(calc(100vw - 24px),320px);max-width:320px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
   box-sizing:border-box;padding:5px 6px;background:rgba(255,255,255,.98);
   border:1px solid #dbe2ea;border-radius:12px;
   box-shadow:0 5px 22px rgba(15,23,42,.2);backdrop-filter:blur(12px);color:#263447
 }
-.writer-selection-primary{display:flex;flex-direction:column;gap:1px;min-width:0}
-.writer-selection-primary-line{display:flex;gap:1px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.writer-selection-primary{display:flex;flex-direction:column;gap:2px;min-width:0}
+.writer-selection-menu[data-layout="two-rows"] .writer-selection-primary-line{min-height:38px}
+.writer-selection-primary-line{display:flex;flex:0 0 auto;gap:1px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
 .writer-selection-primary-line::-webkit-scrollbar{display:none}
 .writer-selection-scroll-line button{flex:0 0 66px}
-.writer-selection-primary-line-last{grid-template-columns:repeat(12,minmax(0,1fr))}
-.writer-selection-primary-line-mobile button:nth-child(1){grid-column:span 2}
-.writer-selection-primary-line-mobile button:nth-child(2){grid-column:span 4}
-.writer-selection-primary-line-mobile button:nth-child(3){grid-column:span 4}
-.writer-selection-primary-line-mobile button:nth-child(4){grid-column:span 2}
-.writer-selection-primary-line-mobile .writer-selection-wide-label span{white-space:nowrap;overflow:visible;overflow-wrap:normal;font-size:8px;letter-spacing:-.25px}
-.writer-selection-plus-icon{font:500 23px/17px ui-sans-serif,system-ui,sans-serif!important;display:block;height:17px}
 .writer-selection-primary-line button{
   appearance:none;min-width:0;min-height:38px;padding:2px 0;border:0;border-radius:7px;
   background:transparent;color:#334155;display:flex;flex-direction:column;
@@ -28,23 +22,6 @@
 .writer-selection-primary-line button span{display:block;max-width:100%;overflow-wrap:anywhere}
 .writer-selection-primary-line button.is-active{background:#e8f0ff;color:#1d4ed8}
 
-/* Commandes secondaires accessibles par défilement horizontal. */
-.writer-selection-row{display:flex;align-items:stretch;gap:2px;min-width:0}
-.writer-selection-row button{
-  appearance:none;flex:1 1 0;min-width:0;min-height:39px;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:2px;padding:3px 1px;border:0;border-radius:7px;
-  background:transparent;color:#334155;font:600 8px/1.05 ui-sans-serif,system-ui,sans-serif;
-  white-space:normal;text-align:center;touch-action:manipulation
-}
-.writer-selection-row button svg{width:16px;height:16px;flex:0 0 16px;stroke-width:1.9}
-.writer-selection-row button span{display:block;max-width:100%;overflow-wrap:anywhere}
-.writer-selection-row button.is-active{background:#e8f0ff;color:#1d4ed8}
-.writer-selection-secondary{
-  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
-  border-top:1px solid #e8edf3;margin-top:3px;padding-top:3px
-}
-.writer-selection-secondary::-webkit-scrollbar{display:none}
-.writer-selection-secondary button{flex:0 0 66px}
 .writer-selection-format{display:flex;gap:5px;padding:5px 2px 1px;border-top:1px solid #e8edf3;margin-top:4px}
 .writer-selection-format button{
   display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;

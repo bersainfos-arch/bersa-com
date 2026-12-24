@@ -1,0 +1,91 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Editor } from "@tiptap/react";
+import { WriterSelectionTools } from "@/components/WriterSelectionTools";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() },
+}));
+
+const chain = {
+  focus: vi.fn(),
+  setTextAlign: vi.fn(),
+  run: vi.fn(() => true),
+};
+chain.focus.mockImplementation(() => chain);
+chain.setTextAlign.mockImplementation(() => chain);
+
+function makeEditor() {
+  const dom = document.createElement("div");
+  const editor = {
+    isDestroyed: false,
+    isFocused: true,
+    state: {
+      selection: { empty: false, from: 1, to: 6 },
+      doc: {
+        textBetween: vi.fn(() => "Bonjour"),
+        eq: vi.fn(() => true),
+        content: { size: 8 },
+      },
+    },
+    view: {
+      dom,
+      coordsAtPos: vi.fn((position: number) => ({
+        left: position === 1 ? 20 : 80,
+        right: position === 1 ? 25 : 85,
+        top: 40,
+        bottom: 60,
+      })),
+      posAtCoords: vi.fn(() => ({ pos: 1 })),
+    },
+    getAttributes: vi.fn(() => ({ textAlign: "left" })),
+    isActive: vi.fn(() => false),
+    chain: vi.fn(() => chain),
+    on: vi.fn(),
+    off: vi.fn(),
+    commands: { focus: vi.fn() },
+  };
+  return editor as unknown as Editor;
+}
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("panneau flottant de sélection BERSA Writer", () => {
+  it("affiche uniquement deux rangées indépendantes et supprime l'ancien troisième rang", async () => {
+    const editor = makeEditor();
+    const { container } = render(<WriterSelectionTools editor={editor} />);
+    await waitFor(() => expect(screen.getByRole("toolbar", { name: "Commandes du texte sélectionné" })).toBeInTheDocument());
+
+    const menu = container.querySelector('[data-layout="two-rows"]');
+    expect(menu).toBeInTheDocument();
+    expect(menu?.querySelectorAll(".writer-selection-primary-line")).toHaveLength(2);
+    expect(menu?.querySelectorAll(".writer-selection-submenu")).toHaveLength(0);
+    expect(menu?.querySelectorAll(".writer-selection-secondary")).toHaveLength(0);
+    expect(menu?.querySelectorAll(".writer-selection-row")).toHaveLength(0);
+    expect(menu?.querySelectorAll(".writer-selection-format")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Copier" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tout sélectionner" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gras" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Paragraphe : left" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Format" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Orthographe" })).toBeInTheDocument();
+  });
+
+  it("fait tourner l'alignement du paragraphe depuis le bouton unique", async () => {
+    render(<WriterSelectionTools editor={makeEditor()} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Paragraphe : left" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Paragraphe : left" }));
+    expect(chain.setTextAlign).toHaveBeenCalledWith("center");
+    expect(chain.run).toHaveBeenCalled();
+  });
+
+  it("n'ouvre le sous-panneau Format qu'après une action explicite", async () => {
+    render(<WriterSelectionTools editor={makeEditor()} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Format" })).toBeInTheDocument());
+    expect(document.querySelector(".writer-selection-format")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Format" }));
+    expect(document.querySelector(".writer-selection-format")).toBeInTheDocument();
+  });
+});

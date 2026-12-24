@@ -127,7 +127,19 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
-    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (!("serviceWorker" in navigator)) return;
+    const onWorkerMessage = (event: MessageEvent<{ type?: string; version?: string }>) => {
+      if (event.data?.type !== "BERSA_APP_UPDATED" || !event.data.version) return;
+      const reloadKey = `bersa-app-updated:${event.data.version}`;
+      if (sessionStorage.getItem(reloadKey)) return;
+      sessionStorage.setItem(reloadKey, "1");
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("message", onWorkerMessage);
+    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
+      .then(registration => registration.update())
+      .catch(() => {});
+    return () => navigator.serviceWorker.removeEventListener("message", onWorkerMessage);
   }, []);
 
   return (
