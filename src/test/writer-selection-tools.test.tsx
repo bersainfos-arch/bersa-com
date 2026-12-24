@@ -10,6 +10,9 @@ vi.mock("sonner", () => ({
 const chain = {
   focus: vi.fn(),
   setTextAlign: vi.fn(),
+  undo: vi.fn(),
+  redo: vi.fn(),
+  deleteSelection: vi.fn(),
   run: vi.fn(() => true),
 };
 chain.focus.mockImplementation(() => chain);
@@ -67,10 +70,27 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(menu?.querySelectorAll(".writer-selection-format")).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Copier" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tout sélectionner" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sélectionner le mot" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rétablir" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Effacer la sélection" })).toBeInTheDocument();
+    expect(menu?.querySelectorAll(".writer-selection-scroll-line")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Gras" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Paragraphe : left" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Format" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Orthographe" })).toBeInTheDocument();
+  });
+
+
+  it("propose les commandes supplémentaires dans la première rangée défilante", async () => {
+    render(<WriterSelectionTools editor={makeEditor()} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rétablir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Effacer la sélection" }));
+    expect(chain.undo).toHaveBeenCalled();
+    expect(chain.redo).toHaveBeenCalled();
+    expect(chain.deleteSelection).toHaveBeenCalled();
   });
 
   it("fait tourner l'alignement du paragraphe depuis le bouton unique", async () => {
