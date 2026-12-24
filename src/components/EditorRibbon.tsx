@@ -599,7 +599,7 @@ export function EditorRibbon({
   };
   const imageRange = (icon: React.ReactNode, label: string, attribute: string, min: number, max: number, step: number, unit: string, fallback: number) => {
     const value = Number(editor.getAttributes("image")[attribute] ?? fallback);
-    return <label className="writer-range-control">{icon}<span>{label}</span><output>{value}{unit}</output><input type="range" min={min} max={max} step={step} value={Math.max(min, Math.min(max, value))} disabled={!editor.isActive("image")} aria-label={label} onChange={event => {
+    return <label className="writer-range-control">{icon}<span>{label}</span><output>{value}{unit}</output><input type="range" min={min} max={max} step={step} value={Math.max(min, Math.min(max, value))} disabled={!editor.isActive("image") || (attribute === "writerCornerRadius" && ["circle", "oval"].includes(String(editor.getAttributes("image")["writerShape"] || "original")))} aria-label={label} onChange={event => {
       if (!editor.isActive("image")) return;
       const nextValue = Number(event.target.value);
       const groupId = String(editor.getAttributes("image")["writerGroupId"] || "");
