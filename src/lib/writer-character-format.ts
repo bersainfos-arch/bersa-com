@@ -1,4 +1,11 @@
-import { Mark, mergeAttributes } from "@tiptap/core";
+import { Mark, mergeAttributes, type Editor } from "@tiptap/core";
+
+/** Met à jour un attribut avancé sans effacer les autres formats du même passage. */
+export function updateWriterCharacterFormat(editor: Editor, patch: Record<string, unknown>): boolean {
+  const current = editor.getAttributes("writerCharacterFormat");
+  return editor.chain().focus().setMark("writerCharacterFormat", { ...current, ...patch }).run();
+}
+
 
 /** Marques de caractères avancées conservées dans le document Writer. */
 export const WriterCharacterFormat = Mark.create({
