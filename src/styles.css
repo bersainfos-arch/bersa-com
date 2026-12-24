@@ -229,7 +229,7 @@
 /* Paragraphes Word standard : alignés à gauche/justifiés, aucun alinéa forcé, espacement naturel */
 :is(.writer-page-node, .a4-page) p {
   text-indent: 0;
-  margin-top: 0 !important;
+  margin-top: 0;
   margin-bottom: 0.65em;
   text-align: justify;
 }
