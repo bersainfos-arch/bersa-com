@@ -19,10 +19,10 @@ export function resolveWriterPreviewVisibleRange(
   if (total === 0) return { firstIndex: 0, lastIndex: -1 };
   const columnCount = Math.max(1, Math.floor(Number.isFinite(columns) ? columns : 2));
   const maxRow = Math.ceil(total / columnCount) - 1;
-  const stride = cardHeight + gap;
-  if (!Number.isFinite(stride) || stride <= 0) {
+  if (!Number.isFinite(cardHeight) || cardHeight <= 0 || !Number.isFinite(gap) || gap < 0) {
     return { firstIndex: 0, lastIndex: Math.min(total - 1, columnCount * 2 - 1) };
   }
+  const stride = cardHeight + gap;
   const safeTop = Math.max(0, Number.isFinite(scrollTop) ? scrollTop : 0);
   const safeHeight = Math.max(0, Number.isFinite(viewportHeight) ? viewportHeight : 0);
   const extra = Math.max(0, Math.floor(Number.isFinite(overscanRows) ? overscanRows : 1));
