@@ -1600,7 +1600,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               const selected = editor.state.doc.textBetween(from, to, "\n").trim() || editor.getText().trim();
               if (!selected) { toast.info("Écrivez ou sélectionnez d'abord le texte à traduire."); return; }
               setAction("translate");
-              void run("translate", false, `Traduis fidèlement en ${language} le texte suivant, sans commentaire, en gardant les paragraphes :\\n\\n${selected}`);
+              void run("translate", false, `Traduis fidèlement en ${language} le texte suivant, sans commentaire, en gardant les paragraphes :\n\n${selected}`);
             }}
           />
 
