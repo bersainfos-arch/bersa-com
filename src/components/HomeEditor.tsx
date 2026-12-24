@@ -71,7 +71,7 @@ import { ArrowUp, Share2,
   Undo2,
   Redo2,
 } from "lucide-react";
-import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
+import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { uploadCommunity } from "@/lib/community";
 import { AutoPages } from "@/lib/editor-pagination";
 import { AppShell, AppShellMenuButton } from "@/components/AppShell";
@@ -1512,7 +1512,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         <input
   ref={openFileInput}
   type="file"
-  accept=".docx,.odt,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp"
+  accept={WRITER_IMPORT_ACCEPT}
   className="hidden"
   onChange={handleOpenLocalFile}
 />
