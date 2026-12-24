@@ -5959,3 +5959,22 @@ img, video, canvas, iframe, table { max-width: 100%; }
     letter-spacing: -.12px !important;
   }
 }
+
+
+/* BERSA Writer — taille réellement uniforme des neuf pictogrammes du dock.
+   Cette règle terminale neutralise les anciennes exceptions (Paragraphe,
+   Menu et commandes du rail) qui donnaient des tailles différentes. */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-unified-icon {
+    display: block !important;
+    width: 25px !important;
+    height: 25px !important;
+    min-width: 25px !important;
+    min-height: 25px !important;
+    max-width: 25px !important;
+    max-height: 25px !important;
+    flex: 0 0 25px !important;
+    object-fit: contain !important;
+    margin: 0 auto !important;
+  }
+}
