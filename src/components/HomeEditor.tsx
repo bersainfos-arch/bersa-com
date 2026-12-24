@@ -764,6 +764,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       content = parsed.body.innerHTML;
     }
     editor.commands.setContent(normalizeWriterDocumentHtml(content));
+    // Les documents Word peuvent conserver des identifiants de notes non contigus
+    // (par exemple après suppression de notes dans Word). La pagination et les
+    // ancres Writer utilisent une numérotation continue : normaliser les nœuds
+    // ProseMirror avant de reconstruire la liste affichée.
+    renumberFootnotes(editor);
     // setContent peut être silencieux selon la version de TipTap : synchroniser
     // explicitement la couche des notes pour les documents importés/restaurés.
     setFootnotes(collectFootnotes(editor));
