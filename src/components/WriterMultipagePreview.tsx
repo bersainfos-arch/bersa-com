@@ -193,8 +193,9 @@ export function WriterMultipagePreview({
   }, [editor, settings, onSelectPage]);
 
   return (
-    <div className="writer-multipage-preview" ref={root} aria-label="Aperçu de plusieurs pages">
+    <div className="writer-multipage-preview" aria-label="Aperçu de plusieurs pages">
       {message && <p className="writer-multipage-preview-message" role="status">{message}</p>}
+      <div className="writer-multipage-preview-grid" ref={root} />
     </div>
   );
 }
