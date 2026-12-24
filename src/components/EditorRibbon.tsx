@@ -275,8 +275,10 @@ export function EditorRibbon({
       if (!navigator.clipboard?.writeText) throw new Error("Presse-papiers indisponible");
       await navigator.clipboard.writeText(value);
       // Ne jamais supprimer une autre portion si le document a changé pendant l'accès asynchrone.
-      if (!editor.state.doc.eq(initialDoc)) {
-        toast.error("Le document a changé pendant la copie : aucune suppression effectuée.");
+      const currentSelection = editor.state.selection;
+      if (!editor.state.doc.eq(initialDoc) ||
+          currentSelection.from !== initialSelection.from || currentSelection.to !== initialSelection.to) {
+        toast.error("Le document ou la sélection a changé pendant la copie : aucune suppression effectuée.");
         return;
       }
       const restored = bookmark.resolve(editor.state.doc);
@@ -291,13 +293,16 @@ export function EditorRibbon({
   };
   const pasteSelection = async () => {
     const initialDoc = editor.state.doc;
-    const bookmark = editor.state.selection.getBookmark();
+    const initialSelection = editor.state.selection;
+    const bookmark = initialSelection.getBookmark();
     try {
       const value = await navigator.clipboard.readText();
       if (!value) { toast.info("Le presse-papiers est vide."); return; }
       // Le signet n'est pas mappé sur les transactions reçues pendant l'attente du presse-papiers.
-      if (!editor.state.doc.eq(initialDoc)) {
-        toast.error("Le document a changé pendant la lecture : collage annulé pour éviter une insertion au mauvais endroit.");
+      const currentSelection = editor.state.selection;
+      if (!editor.state.doc.eq(initialDoc) ||
+          currentSelection.from !== initialSelection.from || currentSelection.to !== initialSelection.to) {
+        toast.error("Le document ou la sélection a changé pendant la lecture : collage annulé pour éviter une insertion au mauvais endroit.");
         return;
       }
       const restored = bookmark.resolve(editor.state.doc);
