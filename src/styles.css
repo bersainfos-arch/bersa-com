@@ -6073,3 +6073,38 @@ img, video, canvas, iframe, table { max-width: 100%; }
     transform: scale(1.3) !important;
   }
 }
+
+
+/* BERSA Writer — largeur réelle des libellés sur petit écran.
+   Les quatre commandes principales restent visibles ensemble; Paragraphe
+   reçoit davantage d’espace pour ne jamais perdre sa dernière lettre. */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-dock-scroll-lane > button[data-dock-panel="fit"],
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-dock-scroll-lane > button[data-dock-panel="text"],
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-dock-scroll-lane > button[data-dock-panel="image"] {
+    flex: 0 0 23% !important;
+    width: 23% !important;
+    min-width: 23% !important;
+    max-width: 23% !important;
+  }
+
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-dock-scroll-lane > button[data-dock-panel="paragraph"] {
+    flex: 0 0 31% !important;
+    width: 31% !important;
+    min-width: 31% !important;
+    max-width: 31% !important;
+  }
+
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar .writer-dock-scroll-lane > button > span,
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar > button.writer-dock-fixed > span {
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+    letter-spacing: -0.2px !important;
+  }
+}
