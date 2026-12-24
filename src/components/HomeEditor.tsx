@@ -1,11 +1,12 @@
 import { KeepBlockStyle } from "@/lib/keep-block-style";
+import { WriterCharacterFormat } from "@/lib/writer-character-format";
 import { CommentMark, InsertionMark, TrackChanges } from "@/lib/review-marks";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
-import { Mark, Node, mergeAttributes } from "@tiptap/core";
+import { Node } from "@tiptap/core";
 import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
@@ -164,29 +165,6 @@ function withWriterSourcePath(html: string, sourcePath: string) {
   return layout ? attachLayout(normalized, layout) : normalized;
 }
 
-const WriterCharacterFormat = Mark.create({
-  name: "writerCharacterFormat",
-  inclusive: true,
-  addAttributes() {
-    return {
-      smallCaps: { default: false, parseHTML: element => (element as HTMLElement).style.fontVariant === "small-caps" },
-      doubleStrike: { default: false, parseHTML: element => (element as HTMLElement).style.textDecorationStyle === "double" },
-      letterSpacing: { default: null, parseHTML: element => (element as HTMLElement).style.letterSpacing || null },
-    };
-  },
-  parseHTML() {
-    return [{ tag: 'span[style*="font-variant"]' }, { tag: 'span[style*="letter-spacing"]' }, { tag: 'span[style*="text-decoration-style"]' }];
-  },
-  renderHTML({ HTMLAttributes }) {
-    const styles: string[] = [];
-    if (HTMLAttributes.smallCaps) styles.push("font-variant:small-caps");
-    if (HTMLAttributes.doubleStrike) styles.push("text-decoration-line:line-through", "text-decoration-style:double");
-    const spacing = String(HTMLAttributes.letterSpacing || "");
-    if (/^(?:0|0\.5|1|2)px$/.test(spacing)) styles.push(`letter-spacing:${spacing}`);
-    const { smallCaps: _smallCaps, doubleStrike: _doubleStrike, letterSpacing: _letterSpacing, ...rest } = HTMLAttributes;
-    return ["span", mergeAttributes(rest, styles.length ? { style: styles.join(";") } : {}), 0];
-  },
-});
 const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
 const emptyWriterDocument = { type: "doc", content: [{ type: "writerPage", attrs: { pageId: "writer-page-1" }, content: [{ type: "paragraph" }] }] };
 const DEFAULT_WRITER_PAGE_SETTINGS: PageSettings = {
