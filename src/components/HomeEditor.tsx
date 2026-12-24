@@ -1594,6 +1594,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           <WriterSelectionTools
             editor={editor}
             keyboardOffset={keyboardOffset}
+            spellcheckEnabled={settings.spellcheck !== false}
             translate={(language: string) => {
               if (!editor) return;
               const { from, to } = editor.state.selection;
