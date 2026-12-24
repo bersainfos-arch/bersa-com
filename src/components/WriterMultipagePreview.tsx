@@ -66,13 +66,15 @@ export function WriterMultipagePreview({
   onSelectPage: (page: number) => void;
 }) {
   const root = useRef<HTMLDivElement | null>(null);
+  const scrollRoot = useRef<HTMLDivElement | null>(null);
   const [message, setMessage] = useState("Préparation de l’aperçu…");
 
   useEffect(() => {
     const container = root.current;
+    const scroller = scrollRoot.current;
     const sourceHost = editor?.view.dom.closest<HTMLElement>(".writer-paper-host");
     const source = editor?.view.dom;
-    if (!container || !sourceHost || !source) return;
+    if (!container || !scroller || !sourceHost || !source) return;
 
     let frame = 0;
     let disposed = false;
@@ -138,6 +140,7 @@ export function WriterMultipagePreview({
       const previewScale = Math.min(0.58, availableCardWidth / pageWidth);
       const cardWidth = pageWidth * previewScale;
       const cardHeight = pageHeight * previewScale;
+      const records: Array<{ card: HTMLDivElement; offset: number }> = [];
       const fragment = document.createDocumentFragment();
 
       starts.forEach((offset, index) => {
@@ -151,12 +154,7 @@ export function WriterMultipagePreview({
         const label = document.createElement("span");
         label.className = "writer-multipage-preview-label";
         label.textContent = String(index + 1);
-        const clone = sourceHost.cloneNode(true) as HTMLElement;
-        copyPreviewValues(sourceHost, clone);
-        clone.style.width = `${sourceHost.offsetWidth}px`;
-        clone.style.transform = `scale(${previewScale}) translateY(${-offset}px)`;
-        clone.style.transformOrigin = "top left";
-        card.append(clone, label);
+        card.append(label);
         const select = () => onSelectPage(index + 1);
         card.addEventListener("click", select);
         card.addEventListener("keydown", event => {
@@ -165,9 +163,41 @@ export function WriterMultipagePreview({
             select();
           }
         });
+        records.push({ card, offset });
         fragment.append(card);
       });
       container.replaceChildren(fragment);
+
+      // Ne duplique le document complet que pour les miniatures proches de la
+      // zone visible. Cela borne la mémoire sur téléphone, même pour les longs
+      // documents, tout en gardant des emplacements stables pour toutes les pages.
+      const renderVisiblePages = () => {
+        const rowStride = cardHeight + gap;
+        const firstRow = Math.max(0, Math.floor(Math.max(0, scroller.scrollTop - 16) / rowStride) - 1);
+        const lastRow = Math.min(
+          Math.ceil(records.length / columns) - 1,
+          Math.floor((scroller.scrollTop + scroller.clientHeight - 16) / rowStride) + 1,
+        );
+        const firstIndex = firstRow * columns;
+        const lastIndex = Math.min(records.length - 1, (lastRow + 1) * columns - 1);
+        records.forEach((record, index) => {
+          const existing = record.card.querySelector<HTMLElement>(".writer-paper-host");
+          const visible = index >= firstIndex && index <= lastIndex;
+          if (!visible) {
+            existing?.remove();
+            return;
+          }
+          if (existing) return;
+          const clone = sourceHost.cloneNode(true) as HTMLElement;
+          copyPreviewValues(sourceHost, clone);
+          clone.style.width = `${sourceHost.offsetWidth}px`;
+          clone.style.transform = `scale(${previewScale}) translateY(${-record.offset}px)`;
+          clone.style.transformOrigin = "top left";
+          record.card.insertBefore(clone, record.card.firstChild);
+        });
+      };
+      renderVisiblePages();
+      scroller.addEventListener("scroll", renderVisiblePages, { passive: true });
       setMessage("");
     };
 
@@ -189,11 +219,13 @@ export function WriterMultipagePreview({
       mutation.disconnect();
       resize.disconnect();
       source.removeEventListener("writer-layout-change", schedule);
+      // Le conteneur est démonté avec l’effet ; le listener scroll ne conserve
+      // donc aucune référence après la fermeture du mode multipage.
     };
   }, [editor, settings, onSelectPage]);
 
   return (
-    <div className="writer-multipage-preview" aria-label="Aperçu de plusieurs pages">
+    <div className="writer-multipage-preview" ref={scrollRoot} aria-label="Aperçu de plusieurs pages">
       {message && <p className="writer-multipage-preview-message" role="status">{message}</p>}
       <div className="writer-multipage-preview-grid" ref={root} />
     </div>
