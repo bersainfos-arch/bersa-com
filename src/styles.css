@@ -6006,3 +6006,70 @@ img, video, canvas, iframe, table { max-width: 100%; }
     transform: scale(1.3) !important;
   }
 }
+
+
+/* BERSA Writer — correction finale du dock mobile :
+   mêmes boîtes d’icônes et même hauteur pour le rail et les commandes fixes.
+   Réduit l’espace inférieur et garantit l’affichage complet de « Paragraphe ». */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar.writer-bottom-dock-bar-scroll .writer-dock-scroll-lane > button,
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar > button.writer-dock-fixed {
+    height: 50px !important;
+    min-height: 50px !important;
+    max-height: 50px !important;
+    padding: 1px 0 1px !important;
+    gap: 1px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar .writer-dock-scroll-lane > button > svg,
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar .writer-dock-scroll-lane > button > img,
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar > button.writer-dock-fixed > svg,
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar > button.writer-dock-fixed > img {
+    display: block !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    max-height: 28px !important;
+    flex: 0 0 28px !important;
+    margin: 0 auto !important;
+    object-fit: contain !important;
+    box-sizing: border-box !important;
+  }
+
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar .writer-dock-scroll-lane > button > span,
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar > button.writer-dock-fixed > span {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+    font-size: 7.5px !important;
+    line-height: 1 !important;
+    letter-spacing: -0.25px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Le PNG Menu conserve uniquement sa compensation optique transparente. */
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar > button.writer-dock-fixed > .writer-dock-tools-icon {
+    transform: scale(1.3) !important;
+  }
+}
