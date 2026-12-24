@@ -16,6 +16,7 @@ import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment } from "@/lib/review-marks";
+import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 
 export type PageSettings = {
   margin: "Normales" | "Étroites" | "Larges";
@@ -577,18 +578,18 @@ export function EditorRibbon({
             {iconOnly(<Superscript />, () => editor.chain().focus().toggleSuperscript().run(), editor.isActive("superscript"), "Exposant")}
             {iconOnly(<CaseSensitive />, () => {
               const active = editor.isActive("writerCharacterFormat", { smallCaps: true });
-              const ok = editor.chain().focus().setMark("writerCharacterFormat", { smallCaps: !active }).run();
+              const ok = updateWriterCharacterFormat(editor, { smallCaps: !active });
               ok ? toast.success(active ? "Petites capitales désactivées." : "Petites capitales appliquées.") : toast.info("Sélectionnez le texte concerné.");
             }, editor.isActive("writerCharacterFormat", { smallCaps: true }), "Petites capitales")}
             {iconOnly(<Strikethrough />, () => {
               const active = editor.isActive("writerCharacterFormat", { doubleStrike: true });
-              const ok = editor.chain().focus().setMark("writerCharacterFormat", { doubleStrike: !active }).run();
+              const ok = updateWriterCharacterFormat(editor, { doubleStrike: !active });
               ok ? toast.success(active ? "Double barré désactivé." : "Double barré appliqué.") : toast.info("Sélectionnez le texte concerné.");
             }, editor.isActive("writerCharacterFormat", { doubleStrike: true }), "Double barré")}
             {iconOnly(<Eraser />, () => { const ok = editor.chain().focus().unsetMark("textStyle").unsetMark("highlight").unsetMark("bold").unsetMark("italic").unsetMark("underline").unsetMark("strike").unsetMark("subscript").unsetMark("superscript").unsetMark("writerCharacterFormat").run(); ok ? toast.success("Mise en forme du texte effacée.") : toast.info("Sélectionnez le texte à nettoyer."); }, false, "Effacer la mise en forme")}
             <label className="writer-select-row writer-text-select"><Type /><span>Espacement des caractères</span><select aria-label="Espacement des caractères" value={String(editor.getAttributes("writerCharacterFormat")["letterSpacing"] || "normal")} onChange={event => {
               const value = event.target.value;
-              const ok = editor.chain().focus().setMark("writerCharacterFormat", { letterSpacing: value === "normal" ? null : value }).run();
+              const ok = updateWriterCharacterFormat(editor, { letterSpacing: value === "normal" ? null : value });
               ok ? toast.success("Espacement des caractères appliqué.") : toast.info("Sélectionnez le texte concerné.");
             }}><option value="normal">Normal</option><option value="0.5px">Légèrement étendu</option><option value="1px">Étendu</option><option value="2px">Très étendu</option></select></label>
           </div>)}
