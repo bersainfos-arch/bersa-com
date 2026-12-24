@@ -793,8 +793,8 @@ export function EditorRibbon({
               const ok = setParagraphLayout(editor, { pageBreakBefore: next });
               ok ? toast.success(next ? "Le paragraphe commencera sur une nouvelle page." : "Saut de page avant retiré.") : toast.info("Placez le curseur dans un paragraphe.");
             }, Boolean(paragraphAttrs()["pageBreakBefore"]))}
-          </>)
-                    {group("Listes et numérotation", <>
+          </>)}
+          {group("Listes et numérotation", <>
             <div className="writer-tool-line">
               {iconOnly(<ListX />, () => {
                 if (!editor.isActive("listItem")) { toast.info("Placez le curseur dans une liste."); return; }
