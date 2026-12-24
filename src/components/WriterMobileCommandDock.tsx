@@ -110,6 +110,9 @@ export function WriterMobileCommandDock({
   useEffect(() => {
     if (!editor) return;
     const sheet = editor.view.dom;
+    // Les éditeurs simulés par les tests peuvent exposer un objet view.dom non-DOM.
+    // En production, la navigation exige un vrai élément monté dans le document.
+    if (typeof HTMLElement === "undefined" || !(sheet instanceof HTMLElement)) return;
     const desk = sheet.closest<HTMLElement>(".writer-paper-desk");
     const updateCurrentPage = () => {
       const total = Math.max(1, Number(sheet.dataset["pages"]) || 1);
@@ -148,6 +151,7 @@ export function WriterMobileCommandDock({
     currentPageRef.current = target;
     setFitCurrentPage(target);
     const sheet = editor.view.dom;
+    if (typeof HTMLElement === "undefined" || !(sheet instanceof HTMLElement)) return;
     const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride;
     const markers = Array.from(sheet.querySelectorAll<HTMLElement>(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]"));
     const marker = markers.find(item => Number(item.dataset["nextPage"]) === target);
