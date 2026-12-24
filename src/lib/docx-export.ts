@@ -168,11 +168,16 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const spacingPr = (beforeSpacing !== null || spacing !== null || line !== null) ? '<w:spacing' + (beforeSpacing !== null ? ' w:before="' + beforeSpacing + '"' : '') + (spacing !== null ? ' w:after="' + spacing + '"' : '') + (line !== null ? ' w:line="' + line + '" w:lineRule="' + lineRule + '"' : '') + '/>' : '';
   const keep = (n.attrs?.keepTogether ? '<w:keepLines/>' : "") + (n.attrs?.keepWithNext ? '<w:keepNext/>' : "");
   const frame = n.attrs?.dropCap ? '<w:framePr w:dropCap="drop" w:lines="3"/>' : "";
-  const border = n.attrs?.paragraphBorder || n.attrs?.textBox ? '<w:pBdr><w:top w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:left w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:bottom w:val="single" w:sz="6" w:space="4" w:color="808080"/><w:right w:val="single" w:sz="6" w:space="4" w:color="808080"/></w:pBdr>' : "";
+  const borderColor = hex(String(n.attrs?.paragraphBorderColor || "808080")) || "808080";
+  const borderWidth = Math.max(1, Math.min(24, Math.round((parseFloat(String(n.attrs?.paragraphBorderWidth || "1pt")) || 1) * 8)));
+  const borderStyleRaw = String(n.attrs?.paragraphBorderStyle || "solid");
+  const borderStyle = borderStyleRaw === "double" ? "double" : borderStyleRaw === "dashed" ? "dashed" : borderStyleRaw === "dotted" ? "dotted" : "single";
+  const border = n.attrs?.paragraphBorder || n.attrs?.textBox ? '<w:pBdr><w:top w:val="' + borderStyle + '" w:sz="' + borderWidth + '" w:space="4" w:color="' + borderColor + '"/><w:left w:val="' + borderStyle + '" w:sz="' + borderWidth + '" w:space="4" w:color="' + borderColor + '"/><w:bottom w:val="' + borderStyle + '" w:sz="' + borderWidth + '" w:space="4" w:color="' + borderColor + '"/><w:right w:val="' + borderStyle + '" w:sz="' + borderWidth + '" w:space="4" w:color="' + borderColor + '"/></w:pBdr>' : "";
   const shading = n.attrs?.textBox ? '<w:shd w:fill="F8FAFC"/>' : "";
   const blockCss = parseBlockCss(n.attrs?.blockStyle);
   const blockFill = hex(blockCss["background-color"]);
-  const blockShading = blockFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${blockFill}"/>` : "";
+  const paragraphFill = hex(String(n.attrs?.paragraphBackground || ""));
+  const blockShading = paragraphFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${paragraphFill}"/>` : blockFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${blockFill}"/>` : "";
   const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${frame}${extra}${border}${shading}${blockShading}${spacingPr}${indentPr}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
   return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle)}</w:p>`;
 }
