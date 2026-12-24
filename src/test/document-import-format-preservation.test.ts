@@ -39,6 +39,19 @@ describe("préservation de la mise en forme importée", () => {
     }
   });
 
+  it("préserve l’habillage et l’alignement des images importées sans autoriser les styles actifs", () => {
+    const html = '<p><img src="https://example.test/photo.jpg" style="float:left; clear:both; object-position:center; width:240px; position:fixed; background-image:url(https://bad.test/x)" alt="photo"></p>';
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
+    const image = parsed.querySelector("img");
+    const style = image?.getAttribute("style") || "";
+    expect(style).toContain("float: left");
+    expect(style).toContain("clear: both");
+    expect(style).toContain("object-position: center");
+    expect(style).toContain("width: 240px");
+    expect(style).not.toContain("position");
+    expect(style).not.toContain("background-image");
+  });
+
   it("conserve les styles avancés de caractères sûrs", () => {
     const html = '<span style="font-variant:small-caps; text-decoration-line:line-through; text-decoration-style:double; letter-spacing:1px">Texte avancé</span>';
     const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
