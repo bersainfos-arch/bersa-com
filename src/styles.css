@@ -6747,3 +6747,104 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @media (max-width: 380px) {
   .home-editor .writer-paragraph-panel { max-height: 52vh !important; }
 }
+
+
+/* Paragraphe : même fond blanc et même traitement visuel que le panneau Texte.
+   La classe est désormais réellement portée par le panneau dans EditorRibbon. */
+.home-editor .writer-paragraph-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  height: auto !important;
+  min-height: 48px !important;
+  max-height: min(58vh, 500px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 7px !important;
+  gap: 7px !important;
+  background: #fff !important;
+  color: #172033 !important;
+  overscroll-behavior: contain;
+}
+.home-editor .writer-paragraph-panel > .writer-home-tools.writer-paragraph-tools {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  column-count: 2;
+  column-gap: 8px;
+  column-fill: balance;
+}
+.home-editor .writer-paragraph-panel .writer-tool-group {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  vertical-align: top;
+  width: 100% !important;
+  margin: 0 0 7px !important;
+  padding: 7px !important;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .035) !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-group h4 {
+  color: #475569 !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-row {
+  min-height: 38px !important;
+  height: auto !important;
+  padding: 5px 7px !important;
+  gap: 7px !important;
+  white-space: normal !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  background: #fff !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-row > svg {
+  width: 21px !important;
+  height: 21px !important;
+  min-width: 21px !important;
+  flex-basis: 21px !important;
+  stroke-width: 2 !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-line > button:not(.writer-tool-row) svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+.home-editor .writer-paragraph-panel .writer-select-row {
+  min-height: 36px !important;
+  grid-template-columns: 20px minmax(0, 1fr) minmax(56px, .9fr) !important;
+  font-size: 11px !important;
+}
+.home-editor .writer-paragraph-panel .writer-select-row > svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+.home-editor .writer-paragraph-panel .writer-select-row select,
+.home-editor .writer-paragraph-panel .writer-paragraph-number-input {
+  height: 36px !important;
+  min-height: 36px !important;
+  font-size: 12px !important;
+}
+@media (max-width: 380px) {
+  .home-editor .writer-paragraph-panel {
+    max-height: 56vh !important;
+    padding: 6px !important;
+  }
+  .home-editor .writer-paragraph-panel > .writer-home-tools.writer-paragraph-tools {
+    column-gap: 6px;
+  }
+  .home-editor .writer-paragraph-panel .writer-tool-group {
+    padding: 6px !important;
+  }
+  .home-editor .writer-paragraph-panel .writer-tool-row {
+    font-size: 10.5px !important;
+  }
+  .home-editor .writer-paragraph-panel .writer-select-row {
+    grid-template-columns: 18px minmax(0,1fr) minmax(52px,.85fr) !important;
+    gap: 4px !important;
+  }
+}
