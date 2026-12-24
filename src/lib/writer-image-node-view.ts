@@ -33,7 +33,8 @@ function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   };
   image.style.filter = filters[String(attrs["writerFilter"])] || "";
   const shape = String(attrs["writerShape"] || "original");
-  image.style.borderRadius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : shape === "rounded" ? "14px" : "0";
+  const cornerRadius = Math.max(0, Math.min(100, Number(attrs["writerCornerRadius"] ?? 14) || 0));
+  image.style.borderRadius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : cornerRadius ? `${cornerRadius}px` : "0";
   image.style.objectFit = shape === "original" ? "" : "cover";
   image.style.aspectRatio = shape === "square" || shape === "circle" ? "1 / 1" : "";
   const flipX = attrs["writerFlipH"] ? -1 : 1;
@@ -127,7 +128,7 @@ export function createWriterImageNodeView(
   });
   region.append(frame, ...handleButtons);
   const renderCrop = (crop: ReturnType<typeof parseWriterCrop>) => {
-    image.style.clipPath = `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}%)`;
+    image.style.clipPath = cropMode ? "none" : `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}%)`;
     region.style.top = `${crop.top}%`;
     region.style.right = `${crop.right}%`;
     region.style.bottom = `${crop.bottom}%`;
