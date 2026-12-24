@@ -30,7 +30,7 @@ export function takeDocumentFile() { const file = pendingFile; pendingFile = nul
 const SAFE_DOCUMENT_STYLE_PROPERTIES = new Set([
   "color", "background-color",
   "font-family", "font-size", "font-weight", "font-style", "font-variant",
-  "text-align", "text-indent", "text-decoration", "text-transform",
+  "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-style", "text-transform",
   "line-height", "letter-spacing", "word-spacing", "white-space",
   "vertical-align",
   "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
