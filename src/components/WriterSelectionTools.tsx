@@ -5,6 +5,7 @@ import type { Editor } from "@tiptap/react";
 import {
   Copy, Scissors, ClipboardPaste, Bold, Italic, MousePointer2, ListChecks,
   Type, Highlighter, Search, Languages, SpellCheck, X, Underline, Strikethrough,
+  AlignLeft, AlignCenter, AlignRight, AlignJustify,
 } from "lucide-react";
 import { toast } from "sonner";
 import { findTextMatches } from "@/lib/writer-commands";
@@ -29,7 +30,8 @@ export function WriterSelectionTools({
   const [menuPoint, setMenuPoint] = useState<Point | null>(null);
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number; text: string } | null>(null);
   const [formatOpen, setFormatOpen] = useState(false);
-  const [secondaryOpen, setSecondaryOpen] = useState(false);
+  const [secondaryOpen, setSecondaryOpen] = useState(true);
+  const [paragraphOpen, setParagraphOpen] = useState(false);
   const [measuredMenuHeight, setMeasuredMenuHeight] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const [spellcheckOn, setSpellcheckOn] = useState(spellcheckEnabled);
@@ -52,8 +54,9 @@ export function WriterSelectionTools({
     if (!editor || editor.isDestroyed) return;
     const selection = editor.state.selection;
     if (selection.empty) {
-      setSecondaryOpen(false);
+      setSecondaryOpen(true);
       setFormatOpen(false);
+      setParagraphOpen(false);
       setRange(null);
       setMenuPoint(null);
       if (editor.isFocused) {
@@ -180,6 +183,10 @@ export function WriterSelectionTools({
   const toggleBold = () => editor?.chain().focus().toggleBold().run();
   const toggleItalic = () => editor?.chain().focus().toggleItalic().run();
   const toggleHighlight = () => editor?.chain().focus().toggleHighlight().run();
+  const setParagraphAlignment = (alignment: "left" | "center" | "right" | "justify") => {
+    editor?.chain().focus().setTextAlign(alignment).run();
+    setParagraphOpen(false);
+  };
 
   const search = () => {
     if (!editor) return;
@@ -272,14 +279,10 @@ export function WriterSelectionTools({
   if (!editor) return null;
   const startPoint = range ? editor.view.coordsAtPos(range.from) : null;
   const endPoint = range ? editor.view.coordsAtPos(range.to) : null;
-  const actualMenuHeight = measuredMenuHeight || 110;
-  const menuTop = menuPoint ? (() => {
-    const availableBottom = window.innerHeight - Math.max(0, keyboardOffset);
-    const maxTop = Math.max(8, availableBottom - actualMenuHeight - 8);
-    const above = menuPoint.top - actualMenuHeight - 8;
-    const preferred = above >= 8 ? above : menuPoint.bottom + 8;
-    return Math.max(8, Math.min(maxTop, preferred));
-  })() : 8;
+  const availableBottom = window.innerHeight - Math.max(0, keyboardOffset);
+  // Le panneau s'ouvre toujours sous la sélection ; son contenu défile vers le bas.
+  const menuTop = menuPoint ? Math.max(8, menuPoint.bottom + 8) : 8;
+  const menuMaxHeight = Math.max(72, availableBottom - menuTop - 8);
   const menuWidth = Math.min(320, Math.max(0, window.innerWidth - 24));
   const menuLeft = Math.max(8, (window.innerWidth - menuWidth) / 2);
 
@@ -315,37 +318,44 @@ export function WriterSelectionTools({
       )}
       {range && menuPoint && (
         <div ref={menuRef} className="writer-selection-menu" role="toolbar" aria-label="Commandes du texte sélectionné"
-          style={{ left: menuLeft, top: menuTop }}>
+          style={{ left: menuLeft, top: menuTop, maxHeight: menuMaxHeight }}>
           <div className="writer-selection-primary">
             <div className="writer-selection-primary-line">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void paste()} aria-label="Coller"><ClipboardPaste/><span>Coller</span></button>
-              <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
-            </div>
-            <div className="writer-selection-primary-line writer-selection-primary-line-last writer-selection-primary-line-mobile">
-              <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
-              <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectWord} aria-label="Sélectionner un mot"><MousePointer2/><span>Sélectionner</span></button>
               <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
-              <button type="button" className={secondaryOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => { setSecondaryOpen(value => !value); setFormatOpen(false); }} aria-label="Plus de commandes" aria-expanded={secondaryOpen}><span className="writer-selection-plus-icon">+</span><span>Plus</span></button>
+            </div>
+            <div className="writer-selection-primary-line">
+              <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
+              <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
+              <button type="button" className={paragraphOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => { setParagraphOpen(value => !value); setFormatOpen(false); }} aria-label="Alignement du paragraphe" aria-expanded={paragraphOpen}><AlignLeft/><span>Paragraphe</span></button>
+              <button type="button" className={formatOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => { setFormatOpen(value => !value); setParagraphOpen(false); }} aria-label="Format" aria-expanded={formatOpen}><Type/><span>Format</span></button>
             </div>
           </div>
+          {paragraphOpen && (
+            <div className="writer-selection-row writer-selection-submenu" role="group" aria-label="Alignement du paragraphe">
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setParagraphAlignment("left")}><AlignLeft/><span>Gauche</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setParagraphAlignment("center")}><AlignCenter/><span>Centré</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setParagraphAlignment("right")}><AlignRight/><span>Droite</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setParagraphAlignment("justify")}><AlignJustify/><span>Justifié</span></button>
+            </div>
+          )}
+          {formatOpen && (
+            <div className="writer-selection-format">
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline/> Souligner</button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough/> Barré</button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/> Surligner</button>
+              <button type="button" onClick={() => setFormatOpen(false)} aria-label="Fermer le format"><X/></button>
+            </div>
+          )}
           {secondaryOpen && <div className="writer-selection-row writer-selection-secondary">
-            <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setFormatOpen(value => !value)} aria-expanded={formatOpen}><Type/><span>Format</span></button>
-            <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/><span>Surligner</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={search}><Search/><span>Recherche</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleSearch} aria-label="Rechercher le texte sélectionné avec Google"><Search/><span>Google</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleTranslate} aria-label="Traduire le texte sélectionné avec Google"><Languages/><span>Google Trad.</span></button>
             <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
           </div>}
-          {formatOpen && (
-            <div className="writer-selection-format">
-              <button type="button" onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline/> Souligner</button>
-              <button type="button" onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough/> Barré</button>
-              <button type="button" onClick={() => setFormatOpen(false)} aria-label="Fermer le format"><X/></button>
-            </div>
-          )}
         </div>
       )}
       <input ref={imageInput} className="writer-selection-file" type="file" accept="image/*" onChange={event => { handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} />
