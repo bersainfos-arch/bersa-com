@@ -33,6 +33,16 @@ describe("objets vectoriels et zones de texte natifs ProseMirror", () => {
     const html = editor.getHTML();
     expect(html).toContain("data-bersa-vector-shape");
     expect(html).toContain("m80 4");
+    const reopened = new Editor({
+      element: document.createElement("div"),
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterShape],
+      content: html,
+    });
+    expect(reopened.getJSON().content?.[0]?.content?.[0]).toMatchObject({
+      type: "writerShape",
+      attrs: { shape: "Étoile", width: 320, height: 180, fill: "#ffcc00", stroke: "#123456", strokeWidth: 5 },
+    });
+    reopened.destroy();
   });
 
   it("exporte les formes natives comme objets vectoriels Word éditables", () => {
@@ -82,5 +92,16 @@ describe("objets vectoriels et zones de texte natifs ProseMirror", () => {
       type: "writerTextBox",
       attrs: { width: "80%", borderColor: "#123456", background: "#fff0cc" },
     });
+    const reopened = new Editor({
+      element: document.createElement("div"),
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterTextBox],
+      content: editor.getHTML(),
+    });
+    expect(reopened.getJSON().content?.[0]?.content?.[0]).toMatchObject({
+      type: "writerTextBox",
+      attrs: { width: "80%", borderColor: "#123456", background: "#fff0cc" },
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Texte modifiable" }] }],
+    });
+    reopened.destroy();
   });
 });
