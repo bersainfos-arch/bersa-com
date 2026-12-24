@@ -47,10 +47,10 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
     editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
     const imageNode = editor.view.dom.querySelector<HTMLElement>(".writer-image-node");
-    expect(imageNode?.style.width).toBe("fit-content");
+    expect(imageNode?.style.width).toBe("auto");
     expect(imageNode?.style.maxWidth).toBe("100%");
     expect(imageNode?.style.minWidth).toBe("0px");
-    expect(imageNode?.style.display).toBe("flex");
+    expect(imageNode?.style.display).toBe("inline-flex");
   });
   it("monte le cadre de rognage dans le nœud image du contenu de page", () => {
     const element = document.createElement("div");
