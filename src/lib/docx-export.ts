@@ -167,6 +167,11 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const lineRule = fixedLine ? "exact" : "auto";
   const spacingPr = (beforeSpacing !== null || spacing !== null || line !== null) ? '<w:spacing' + (beforeSpacing !== null ? ' w:before="' + beforeSpacing + '"' : '') + (spacing !== null ? ' w:after="' + spacing + '"' : '') + (line !== null ? ' w:line="' + line + '" w:lineRule="' + lineRule + '"' : '') + '/>' : '';
   const keep = (n.attrs?.keepTogether ? '<w:keepLines/>' : "") + (n.attrs?.keepWithNext ? '<w:keepNext/>' : "");
+  const widow = n.attrs?.widowControl === false ? '<w:widowControl w:val="0"/>' : n.attrs?.widowControl ? "<w:widowControl/>" : "";
+  const pageBreakBefore = n.attrs?.pageBreakBefore ? "<w:pageBreakBefore/>" : "";
+  const tabSizeRaw = String(n.attrs?.paragraphTabSize || "");
+  const tabSizeCm = Number.parseFloat(tabSizeRaw);
+  const tabs = Number.isFinite(tabSizeCm) && tabSizeCm >= 0.5 && tabSizeCm <= 15 ? `<w:tabs><w:tab w:val="left" w:pos="${Math.round(tabSizeCm * 567)}"/></w:tabs>` : "";
   const frame = n.attrs?.dropCap ? '<w:framePr w:dropCap="drop" w:lines="3"/>' : "";
   const borderColor = hex(String(n.attrs?.paragraphBorderColor || "808080")) || "808080";
   const borderWidth = Math.max(1, Math.min(24, Math.round((parseFloat(String(n.attrs?.paragraphBorderWidth || "1pt")) || 1) * 8)));
@@ -179,7 +184,7 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const paragraphFill = hex(String(n.attrs?.paragraphBackground || ""));
   const blockShading = paragraphFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${paragraphFill}"/>` : blockFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${blockFill}"/>` : "";
   const bidi = n.attrs?.paragraphDirection === "rtl" ? "<w:bidi/>" : "";
-  const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${frame}${extra}${border}${shading}${blockShading}${spacingPr}${indentPr}${bidi}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
+  const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${widow}${pageBreakBefore}${tabs}${frame}${extra}${border}${shading}${blockShading}${spacingPr}${indentPr}${bidi}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
   return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle)}</w:p>`;
 }
 
