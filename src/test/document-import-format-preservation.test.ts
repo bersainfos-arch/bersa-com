@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, sanitizeDocumentHtml } from "@/lib/document-import";
+import { decodeDocumentText, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
+
+describe("contrat unique des formats importables dans Writer", () => {
+  it("alimente le sélecteur avec exactement les formats réellement pris en charge", () => {
+    const extensions = WRITER_IMPORT_ACCEPT.split(",");
+    for (const extension of [".docx", ".docm", ".dotx", ".dotm", ".odt", ".pdf", ".txt", ".md", ".csv", ".html", ".htm", ".png", ".jpg", ".jpeg", ".webp"]) {
+      expect(extensions).toContain(extension);
+    }
+    expect(extensions).not.toContain(".doc");
+  });
+});
 
 describe("préservation de la mise en forme importée", () => {
   it("conserve les propriétés typographiques et de page sûres", () => {
