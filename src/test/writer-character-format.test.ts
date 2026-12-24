@@ -53,8 +53,8 @@ describe("mise en forme avancée des caractères", () => {
     const marks = editor.state.doc.nodeAt(1)?.marks || [];
     const format = marks.find(mark => mark.type.name === "writerCharacterFormat");
     expect(format?.attrs).toMatchObject({ smallCaps: true, doubleStrike: false, letterSpacing: "1px" });
-    expect(editor.getHTML()).toMatch(/font-variant:\\s*small-caps/);
-    expect(editor.getHTML()).toMatch(/letter-spacing:\\s*1px/);
+    expect(editor.getHTML()).toMatch(/font-variant:\s*small-caps/);
+    expect(editor.getHTML()).toMatch(/letter-spacing:\s*1px/);
   });
 
 });
