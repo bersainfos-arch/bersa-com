@@ -109,7 +109,7 @@ export function WriterMultipagePreview({
       const structuralData = structuralElements.map((element, index) => {
         const preceding = markerData
           .filter(marker => Boolean(marker.element.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING))
-          .reduce((maximum, marker) => Number.isFinite(marker.page) ? Math.max(maximum, marker.page) : maximum, 1);
+          .reduce((maximum, marker) => Number.isFinite(marker.page) ? Math.max(maximum, marker.page) : maximum, 0);
         return {
           index,
           offset: element.getBoundingClientRect().top - pageRect.top,
