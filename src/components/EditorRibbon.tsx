@@ -631,7 +631,7 @@ export function EditorRibbon({
         if (!Number.isFinite(tolerance) || tolerance < 10 || tolerance > 120) { toast.error("Tolérance invalide (10 à 120)."); return; }
         const pixels = context.getImageData(0, 0, width, height);
         const data = pixels.data;
-        const samples = [[0,0],[width-1,0],[0,height-1],[width-1,height-1]];
+        const samples: Array<[number, number]> = [[0,0],[width-1,0],[0,height-1],[width-1,height-1]];
         const bg = [0,1,2].map(channel => samples.reduce((sum,[x,y]) => sum + data[(y*width+x)*4+channel]!,0) / samples.length);
         for (let i=0;i<data.length;i+=4) {
           const distance = Math.hypot(data[i]!-bg[0]!,data[i+1]!-bg[1]!,data[i+2]!-bg[2]!);
