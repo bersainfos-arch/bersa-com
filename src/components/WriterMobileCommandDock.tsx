@@ -21,25 +21,25 @@ type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "insert" | "i
 
 
 function WriterFitIcon() {
-  return <Maximize className="writer-dock-wps-icon" data-testid="writer-fit-toolbar-icon" aria-hidden="true" />;
+  return <Maximize className="writer-dock-wps-icon writer-dock-unified-icon" data-testid="writer-fit-toolbar-icon" aria-hidden="true" />;
 }
 
 function WriterTextIcon() {
-  return <svg className="writer-dock-wps-icon" data-testid="writer-text-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.8 18 8.1 6h1.8l4.3 12M5.3 14h7.4M15.5 10.2h5M18 7.7v10.6" /></svg>;
+  return <svg className="writer-dock-wps-icon writer-dock-unified-icon" data-testid="writer-text-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.8 18 8.1 6h1.8l4.3 12M5.3 14h7.4M15.5 10.2h5M18 7.7v10.6" /></svg>;
 }
 
 function WriterImageToolbarIcon() {
-  return <svg className="writer-dock-wps-icon" data-testid="writer-image-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.2" /><circle cx="15.7" cy="9" r="1.5" /><path d="m5.2 17 4.4-4.5 2.7 2.5 2.1-2 4.4 4" /></svg>;
+  return <svg className="writer-dock-wps-icon writer-dock-unified-icon" data-testid="writer-image-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.2" /><circle cx="15.7" cy="9" r="1.5" /><path d="m5.2 17 4.4-4.5 2.7 2.5 2.1-2 4.4 4" /></svg>;
 }
 
 function WriterKeyboardToolbarIcon() {
-  return <svg className="writer-dock-wps-icon" data-testid="writer-keyboard-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="13" rx="1.5" /><path d="M5.8 9h.1M9 9h.1M12.2 9h.1M15.4 9h.1M18.2 9h.1M5.8 12h.1M9 12h.1M12.2 12h.1M15.4 12h.1M18.2 12h.1M8 15.5h8" /></svg>;
+  return <svg className="writer-dock-wps-icon writer-dock-unified-icon" data-testid="writer-keyboard-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="13" rx="1.5" /><path d="M5.8 9h.1M9 9h.1M12.2 9h.1M15.4 9h.1M18.2 9h.1M5.8 12h.1M9 12h.1M12.2 12h.1M15.4 12h.1M18.2 12h.1M8 15.5h8" /></svg>;
 }
 
 function ParagraphToolbarIcon() {
   return (
     <svg
-      className="writer-dock-paragraph-icon"
+      className="writer-dock-paragraph-icon writer-dock-unified-icon"
       data-testid="writer-paragraph-toolbar-icon"
       viewBox="0 0 24 24"
       fill="none"
@@ -312,8 +312,8 @@ export function WriterMobileCommandDock({
                 <Icon aria-hidden="true" /><span>{label}</span>
               </button>
             ))}
-            <button type="button" onClick={() => setPanel("scan")}><ScanText aria-hidden="true" /><span>Scanner</span></button>
-            <button type="button" onClick={() => setPanel("improve")}><Sparkles aria-hidden="true" /><span>Améliorer</span></button>
+            <button type="button" onClick={() => setPanel("scan")}><ScanText className="writer-dock-unified-icon" aria-hidden="true" /><span>Scanner</span></button>
+            <button type="button" onClick={() => setPanel("improve")}><Sparkles className="writer-dock-unified-icon" aria-hidden="true" /><span>Améliorer</span></button>
           </div>
           {ribbon(menuTab)}
         </div>
@@ -345,11 +345,11 @@ export function WriterMobileCommandDock({
           <button type="button" data-dock-panel="text" className={panel === "text" ? "active active-text" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><WriterTextIcon /><span>Texte</span></button>
           <button type="button" data-dock-panel="paragraph" className={panel === "paragraph" ? "active active-paragraph" : ""} aria-expanded={panel === "paragraph"} onClick={() => toggle("paragraph")}><ParagraphToolbarIcon /><span>Paragraphe</span></button>
           <button type="button" data-dock-panel="image" className={panel === "image" ? "active active-image" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><WriterImageToolbarIcon /><span>Image</span></button>
-          <button type="button" data-dock-panel="scan" className={panel === "scan" ? "active active-scan" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText aria-hidden="true" /><span>Scanner</span></button>
-          <button type="button" data-dock-panel="improve" className={panel === "improve" ? "active active-improve" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles aria-hidden="true" /><span>Améliorer</span></button>
+          <button type="button" data-dock-panel="scan" className={panel === "scan" ? "active active-scan" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText className="writer-dock-unified-icon" aria-hidden="true" /><span>Scanner</span></button>
+          <button type="button" data-dock-panel="improve" className={panel === "improve" ? "active active-improve" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles className="writer-dock-unified-icon" aria-hidden="true" /><span>Améliorer</span></button>
         </div>
-          <button type="button" className={`writer-dock-fixed ${panel === "menu" ? "active active-menu" : ""}`} data-dock-panel="menu" aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
-          <button type="button" className={`writer-dock-fixed ${panel === "insert" ? "active active-insert" : ""}`} data-dock-panel="insert" aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus /><span>Insérer</span></button>
+          <button type="button" className={`writer-dock-fixed ${panel === "menu" ? "active active-menu" : ""}`} data-dock-panel="menu" aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon writer-dock-unified-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
+          <button type="button" className={`writer-dock-fixed ${panel === "insert" ? "active active-insert" : ""}`} data-dock-panel="insert" aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus className="writer-dock-unified-icon" /><span>Insérer</span></button>
           <button
             type="button"
             className={`writer-dock-fixed ${panel === "keyboard" ? "active active-keyboard" : ""}`}
