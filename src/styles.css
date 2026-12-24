@@ -6585,3 +6585,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-paragraph-panel .writer-paragraph-number-input { min-height: 30px; height: 30px; font-size: 9px; padding-inline: 3px; }
   .home-editor .writer-paragraph-panel .writer-tool-row { gap: 4px; font-size: 9px; padding-inline: 4px; }
 }
+
+.home-editor .writer-paragraph-panel .writer-tool-row[aria-pressed="true"] {
+  border-color: #9bb8e8; background: #eaf2ff; color: #1746a2;
+}
+.home-editor .writer-paragraph-panel .writer-tool-row[aria-pressed="true"] > svg { color: #1746a2; }
