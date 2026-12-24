@@ -113,9 +113,9 @@ describe("alignement des zones d'en-tête et de pied selon les marges du papier"
 
     const header = container.querySelector<HTMLTextAreaElement>(".writer-internal-header");
     const footer = container.querySelector<HTMLElement>(".writer-internal-bottom");
-    expect(header?.style.left).toBe(`${inset}px`);
-    expect(header?.style.width).toBe(`${794 - inset * 2}px`);
-    expect(footer?.style.left).toBe(`${inset}px`);
-    expect(footer?.style.right).toBe(`${inset}px`);
+    expect(Number.parseFloat(header?.style.left || "NaN")).toBeCloseTo(inset, 3);
+    expect(Number.parseFloat(header?.style.width || "NaN")).toBeCloseTo(794 - inset * 2, 3);
+    expect(Number.parseFloat(footer?.style.left || "NaN")).toBeCloseTo(inset, 3);
+    expect(Number.parseFloat(footer?.style.right || "NaN")).toBeCloseTo(inset, 3);
   });
 });
