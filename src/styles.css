@@ -7173,3 +7173,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-tool-panel-image .writer-image-group-title { font-size: 8px; }
   .home-editor .writer-tool-panel-image .writer-tool-row { min-height: 23px; padding: 2px 3px; font-size: 8px; }
 }
+
+/* Grille équilibrée : trois cartes sur les deux premières rangées,
+   puis les deux dernières cartes partagent toute la largeur disponible. */
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-image-group {
+  grid-column: span 2;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-image-group:nth-last-child(2),
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-image-group:last-child {
+  grid-column: span 3;
+}
