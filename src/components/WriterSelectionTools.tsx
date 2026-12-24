@@ -185,7 +185,7 @@ export function WriterSelectionTools({
     if (!editor || (edge !== "caret" && !range)) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { edge, pointerId: event.pointerId, fixed: edge === "from" ? range?.to : edge === "to" ? range?.from : undefined };
+    dragRef.current = { edge, pointerId: event.pointerId, ...(edge === "from" ? { fixed: range!.to } : edge === "to" ? { fixed: range!.from } : {}) };
   };
 
   const moveDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
