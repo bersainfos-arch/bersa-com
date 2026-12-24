@@ -590,7 +590,20 @@ export function EditorRibbon({
   };
   const imageRange = (icon: React.ReactNode, label: string, attribute: string, min: number, max: number, step: number, unit: string, fallback: number) => {
     const value = Number(editor.getAttributes("image")[attribute] ?? fallback);
-    return <label className="writer-range-control">{icon}<span>{label}</span><output>{value}{unit}</output><input type="range" min={min} max={max} step={step} value={Math.max(min, Math.min(max, value))} disabled={!editor.isActive("image")} aria-label={label} onChange={event => { if (editor.isActive("image")) editor.chain().focus().updateAttributes("image", { [attribute]: Number(event.target.value) }).run(); }} /></label>;
+    return <label className="writer-range-control">{icon}<span>{label}</span><output>{value}{unit}</output><input type="range" min={min} max={max} step={step} value={Math.max(min, Math.min(max, value))} disabled={!editor.isActive("image")} aria-label={label} onChange={event => {
+      if (!editor.isActive("image")) return;
+      const nextValue = Number(event.target.value);
+      const groupId = String(editor.getAttributes("image")["writerGroupId"] || "");
+      if (groupId) {
+        let transaction = editor.state.tr;
+        editor.state.doc.descendants((node, pos) => {
+          if (node.type.name === "image" && node.attrs["writerGroupId"] === groupId) {
+            transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, [attribute]: nextValue });
+          }
+        });
+        editor.view.dispatch(transaction);
+      } else editor.chain().focus().updateAttributes("image", { [attribute]: nextValue }).run();
+    }} /></label>;
   };
   const processSelectedImage = async (mode: "mosaic" | "mosaicRegion" | "background" | "erase" | "sharpen") => {
     if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
