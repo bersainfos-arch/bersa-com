@@ -337,7 +337,7 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
     const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
     expect(within(panel).getByText("100%")).toBeInTheDocument();
-    const input = within(panel).getByRole("spinbutton", { name: "Valeur exacte (%)" });
+    const input = panel.querySelector("#writer-fit-zoom-value") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "135" } });
     fireEvent.click(within(panel).getByRole("button", { name: "Appliquer" }));
     expect(setSettings).toHaveBeenCalledWith(expect.any(Function));
@@ -351,7 +351,7 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
     expect(within(panel).getByRole("button", { name: /Plusieurs pages/ })).toHaveClass("selected");
     expect(within(panel).getByRole("button", { name: /Plusieurs pages/ })).toHaveAttribute("aria-pressed", "true");
     expect(within(panel).getByText("Page affichée")).toBeInTheDocument();
-    expect(within(panel).getByText("2", { selector: "small" })).toBeInTheDocument();
+    expect(panel.querySelector(".writer-fit-page-status strong")).toHaveTextContent("/ 2");
   });
 
   it("désactive la navigation hors limites et met à jour le numéro de page demandé", () => {
@@ -363,7 +363,7 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
     expect(previous).toBeDisabled();
     expect(next).toBeEnabled();
     fireEvent.click(next);
-    expect(within(panel).getByText("2", { selector: "strong" })).toBeInTheDocument();
+    expect(panel.querySelector(".writer-fit-page-status strong")).toHaveTextContent("2 / 2");
     expect(next).toBeDisabled();
   });
 });
