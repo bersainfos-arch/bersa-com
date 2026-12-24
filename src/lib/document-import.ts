@@ -1,6 +1,28 @@
 
-/** Extensions effectivement prises en charge par importDocumentFile ; utilisées aussi par le sélecteur Writer. */
-export const WRITER_IMPORT_ACCEPT = ".docx,.docm,.dotx,.dotm,.odt,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp";
+/**
+ * Registre canonique des formats réellement importables par Writer.
+ * Le sélecteur, les contrôles d'extension et les tests dérivent tous de cette liste.
+ * Les formats simplement classés dans la bibliothèque (RTF, EPUB, etc.) ne sont
+ * pas automatiquement déclarés importables dans l'éditeur.
+ */
+export const WRITER_IMPORT_FORMATS = {
+  openXmlWord: [".docx", ".docm", ".dotx", ".dotm"],
+  openDocument: [".odt"],
+  web: [".html", ".htm"],
+  pdf: [".pdf"],
+  spreadsheetText: [".csv"],
+  markdown: [".md"],
+  plainText: [".txt"],
+  image: [".png", ".jpg", ".jpeg", ".webp"],
+} as const;
+
+export const WRITER_IMPORT_EXTENSIONS = Object.values(WRITER_IMPORT_FORMATS).flat();
+export const WRITER_IMPORT_ACCEPT = WRITER_IMPORT_EXTENSIONS.join(",");
+
+function hasWriterImportExtension(fileName: string, extensions: readonly string[]): boolean {
+  const normalizedName = fileName.toLowerCase();
+  return extensions.some(extension => normalizedName.endsWith(extension));
+}
 
 /** Décode les fichiers texte courants sans remplacer silencieusement leurs caractères.
  * UTF-8 est prioritaire ; les BOM UTF-16 sont respectés ; les anciens fichiers
@@ -420,7 +442,7 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
  * Les macros éventuelles des .docm/.dotm ne sont jamais exécutées pendant l'import.
  */
 export function isOpenXmlWordFileName(name: string): boolean {
-  return /\.(?:docx|docm|dotx|dotm)$/i.test(name);
+  return hasWriterImportExtension(name, WRITER_IMPORT_FORMATS.openXmlWord);
 }
 
 
@@ -537,7 +559,7 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
 }
 
 export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
-  if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
+  if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.image)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
@@ -571,12 +593,12 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   }
 
   // 2. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
-  if (/\.odt$/i.test(file.name)) {
+  if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.openDocument)) {
     return { html: await readOdtHtml(await file.arrayBuffer()) };
   }
 
   // 3. Pages HTML et anciens fichiers .doc exportés en HTML.
-  if (/\.(html|htm|doc)$/i.test(file.name)) {
+  if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.web) || /\.doc$/i.test(file.name)) {
     const text = await readDocumentText(file);
     if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
       return { html: sanitizeDocumentHtml(restoreMammothFootnotes(text)) };
@@ -588,7 +610,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   }
 
   // 4. Fichiers PDF (extraction du texte et pagination)
-  if (/\.pdf$/i.test(file.name)) {
+  if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.pdf)) {
     const pdfjs = await import("pdfjs-dist");
     try {
       const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
@@ -610,13 +632,13 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   }
 
   // 5. CSV : tableau lisible avec détection du séparateur et des champs entre guillemets
-  if (/\.csv$/i.test(file.name)) return { html: csvHtml(await readDocumentText(file)) };
+  if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.spreadsheetText)) return { html: csvHtml(await readDocumentText(file)) };
 
   // 6. Markdown : titres, listes, citations, code et liens sûrs
-  if (/\.md$/i.test(file.name)) return { html: markdownHtml(await readDocumentText(file)) };
+  if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.markdown)) return { html: markdownHtml(await readDocumentText(file)) };
 
   // 7. Fichiers texte simples
-  if (/\.txt$/i.test(file.name)) return { html: textHtml(await readDocumentText(file)) };
+  if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.plainText)) return { html: textHtml(await readDocumentText(file)) };
 
   throw new Error("Format non pris en charge. Formats disponibles : " + WRITER_IMPORT_ACCEPT.split(",").join(", ") + ". Les anciens .doc binaires doivent être convertis en .docx.");
 }
