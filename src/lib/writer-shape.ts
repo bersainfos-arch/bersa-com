@@ -64,7 +64,7 @@ export const WriterShape = Node.create({
       "data-bersa-vector-shape": "true",
       "aria-label": shape.name,
       viewBox: "0 0 160 100",
-      preserveAspectRatio: "none",
+      preserveAspectRatio: "xMidYMid meet",
       class: "writer-vector-shape",
       style: `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;`,
     }), ["path", { d: shape.path, fill: shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }]];
