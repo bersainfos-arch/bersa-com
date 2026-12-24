@@ -354,6 +354,19 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
     expect(panel.querySelector(".writer-fit-page-status strong")).toHaveTextContent("/ 2");
   });
 
+  it("active un véritable mode multipage au lieu d’un simple zoom à 70 %", () => {
+    const { setSettings } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
+    const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
+    fireEvent.click(within(panel).getByRole("button", { name: /Plusieurs pages/ }));
+    expect(setSettings).toHaveBeenCalledWith(expect.any(Function));
+    const update = setSettings.mock.calls[0]?.[0] as (current: typeof settings) => typeof settings;
+    expect(update({ ...settings, zoom: "70%" })).toMatchObject({
+      viewMode: "multiple",
+      zoom: "100%",
+    });
+  });
+
   it("désactive la navigation hors limites et met à jour le numéro de page demandé", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
