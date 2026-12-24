@@ -301,6 +301,41 @@ export function insertBlankParagraphAfter(editor: Editor): boolean {
 }
 
 /** Supprime les paragraphes vides de premier niveau en conservant un bloc si le document est vide. */
+/** Retrouve la liste numérotée précédente au même niveau et dans le même parent.
+ * Ignore les listes imbriquées : elles ne doivent jamais modifier la reprise de numérotation
+ * d'une liste sœur.
+ */
+export function findPreviousSiblingOrderedList(editor: Editor): { start: number; count: number } | null {
+  const { $from } = editor.state.selection;
+  let listDepth = -1;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.name === "orderedList") {
+      listDepth = depth;
+      break;
+    }
+  }
+  if (listDepth < 1) return null;
+
+  const currentList = $from.node(listDepth);
+  const currentParent = $from.node(listDepth - 1);
+  const currentPosition = $from.before(listDepth);
+  let previous: { start: number; count: number; pos: number } | null = null;
+
+  editor.state.doc.descendants((node, pos, parent) => {
+    if (node.type.name !== "orderedList" || parent !== currentParent || pos >= currentPosition) return;
+    if (!previous || pos > previous.pos) {
+      previous = {
+        start: Math.max(1, Number(node.attrs["start"]) || 1),
+        count: node.childCount,
+        pos,
+      };
+    }
+  });
+
+  if (!previous || currentList.type.name !== "orderedList") return null;
+  return { start: previous.start, count: previous.count };
+}
+
 export function removeTopLevelBlankParagraphs(editor: Editor): number {
   const doc = editor.state.doc;
   const ranges: Array<{ from: number; to: number }> = [];
