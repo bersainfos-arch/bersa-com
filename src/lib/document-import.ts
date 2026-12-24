@@ -618,7 +618,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   // 7. Fichiers texte simples
   if (/\.txt$/i.test(file.name)) return { html: textHtml(await readDocumentText(file)) };
 
-  throw new Error("Formats acceptés : Word .docx/.docm/.dotx/.dotm, OpenDocument .odt, PDF, HTML, CSV, Markdown, TXT et images PNG/JPEG/WebP. Les anciens .doc binaires doivent être convertis en .docx.");
+  throw new Error("Format non pris en charge. Formats disponibles : " + WRITER_IMPORT_ACCEPT.split(",").join(", ") + ". Les anciens .doc binaires doivent être convertis en .docx.");
 }
 
 function textHtml(text: string) {
