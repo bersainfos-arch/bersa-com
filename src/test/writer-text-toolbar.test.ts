@@ -36,7 +36,7 @@ describe("commandes de la barre Texte — modifier la casse", () => {
       extensions: [StarterKit],
       content: "<p>bonjour le monde. une deuxième phrase ! encore une.</p><p>NE PAS MODIFIER</p>",
     });
-    editor.commands.setTextSelection({ from: 1, to: 45 });
+    editor.commands.setTextSelection({ from: 1, to: 52 });
     expect(changeCase(editor, "sentence")).toBe(true);
     expect(editor.state.doc.textContent).toBe("Bonjour le monde. Une deuxième phrase ! Encore une.NE PAS MODIFIER");
   });
