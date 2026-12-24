@@ -325,7 +325,7 @@ export function EditorRibbon({
     const ok = setParagraphLayout(editor, { paragraphLine: "1", paragraphSpacing: "0pt", paragraphBefore: "0pt" });
     ok ? toast.success("Style sans interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
   };
-  const row = (icon: React.ReactNode, label: string, action: () => void) => <Button type="button" variant="ghost" className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
+  const row = (icon: React.ReactNode, label: string, action: () => void, active?: boolean) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-pressed={active} className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
   const group = (title: string, children: React.ReactNode) => <section className="writer-tool-group"><h4>{title}</h4><div className="writer-tool-surface">{children}</div></section>;
   const paragraphAttrs = () => {
     const blockType = editor.state.selection.$from.parent.type.name;
@@ -667,7 +667,7 @@ export function EditorRibbon({
           {group("Alignement", <div className="writer-tool-line">
             {[[ "left", AlignLeft, "Aligner à gauche" ], [ "center", AlignCenter, "Centrer" ], [ "right", AlignRight, "Aligner à droite" ], [ "justify", AlignJustify, "Justifier" ]].map(([align, Icon, label]) => {
               const I = Icon as typeof AlignLeft;
-              return <Button key={String(align)} size="sm" className="writer-paragraph-align-button" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} title={String(label)} onMouseDown={e => e.preventDefault()} onClick={() => {
+              return <Button key={String(align)} size="sm" className="writer-paragraph-align-button" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} aria-pressed={editor.isActive({ textAlign: align })} title={String(label)} onMouseDown={e => e.preventDefault()} onClick={() => {
   const ok = editor.chain().focus().setTextAlign(String(align)).run();
   ok ? toast.success(String(label) + ".") : toast.info("Sélectionnez un paragraphe.");
 }}><I /><span>{align === "left" ? "Gauche" : align === "center" ? "Centrer" : align === "right" ? "Droite" : "Justifier"}</span></Button>;
