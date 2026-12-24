@@ -2,7 +2,7 @@
 
 /* Menu flottant compact : sept commandes prioritaires en deux rangées. */
 .writer-selection-menu{
-  position:fixed;z-index:70;left:8px;width:min(calc(100vw - 24px),320px);max-width:320px;
+  position:fixed;z-index:70;left:8px;width:min(calc(100vw - 24px),320px);max-width:320px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
   box-sizing:border-box;padding:5px 6px;background:rgba(255,255,255,.98);
   border:1px solid #dbe2ea;border-radius:12px;
   box-shadow:0 5px 22px rgba(15,23,42,.2);backdrop-filter:blur(12px);color:#263447

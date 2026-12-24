@@ -30,8 +30,6 @@ export function WriterSelectionTools({
   const [menuPoint, setMenuPoint] = useState<Point | null>(null);
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number; text: string } | null>(null);
   const [formatOpen, setFormatOpen] = useState(false);
-  const [secondaryOpen, setSecondaryOpen] = useState(true);
-  const [paragraphOpen, setParagraphOpen] = useState(false);
   const [measuredMenuHeight, setMeasuredMenuHeight] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const [spellcheckOn, setSpellcheckOn] = useState(spellcheckEnabled);
@@ -54,9 +52,7 @@ export function WriterSelectionTools({
     if (!editor || editor.isDestroyed) return;
     const selection = editor.state.selection;
     if (selection.empty) {
-      setSecondaryOpen(true);
       setFormatOpen(false);
-      setParagraphOpen(false);
       setRange(null);
       setMenuPoint(null);
       if (editor.isFocused) {
@@ -109,7 +105,7 @@ export function WriterSelectionTools({
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [range, secondaryOpen, formatOpen]);
+  }, [range, formatOpen]);
 
   const selectedText = () => {
     if (!editor || !range) return "";
@@ -185,16 +181,12 @@ export function WriterSelectionTools({
   const toggleHighlight = () => editor?.chain().focus().toggleHighlight().run();
   const cycleParagraphAlignment = () => {
     if (!editor) return;
-    const current = editor.getAttributes("paragraph").textAlign as string | undefined;
+    const current = editor.getAttributes("paragraph")["textAlign"] as string | undefined;
     const order = ["left", "center", "right", "justify"] as const;
     const index = order.indexOf((current || "left") as typeof order[number]);
     editor.chain().focus().setTextAlign(order[(index + 1) % order.length]!).run();
   };
 
-  const setParagraphAlignment = (alignment: "left" | "center" | "right" | "justify") => {
-    editor?.chain().focus().setTextAlign(alignment).run();
-    setParagraphOpen(false);
-  };
 
   const search = () => {
     if (!editor) return;
@@ -292,6 +284,8 @@ export function WriterSelectionTools({
   const menuTop = menuPoint ? Math.max(8, menuPoint.bottom + 8) : 8;
   const menuMaxHeight = Math.max(72, availableBottom - menuTop - 8);
   const menuWidth = Math.min(320, Math.max(0, window.innerWidth - 24));
+  const paragraphAlignment = String(editor.getAttributes("paragraph")["textAlign"] || "left");
+  const ParagraphIcon = paragraphAlignment === "center" ? AlignCenter : paragraphAlignment === "right" ? AlignRight : paragraphAlignment === "justify" ? AlignJustify : AlignLeft;
   const menuLeft = Math.max(8, (window.innerWidth - menuWidth) / 2);
 
   return typeof document === "undefined" ? null : createPortal((
@@ -333,22 +327,21 @@ export function WriterSelectionTools({
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void paste()} aria-label="Coller"><ClipboardPaste/><span>Coller</span></button>
               <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={selectWord} aria-label="Sélectionner le mot"><MousePointer2/><span>Sélectionner</span></button>
             </div>
             <div className="writer-selection-primary-line writer-selection-scroll-line">
               <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
               <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { cycleParagraphAlignment(); setFormatOpen(false); }} aria-label="Changer l’alignement du paragraphe"><AlignLeft/><span>Paragraphe</span></button>
-              <button type="button" className={formatOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => { setFormatOpen(value => !value); setParagraphOpen(false); }} aria-label="Format" aria-expanded={formatOpen}><Type/><span>Format</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { cycleParagraphAlignment(); setFormatOpen(false); }} aria-label={"Paragraphe : " + paragraphAlignment} title={"Alignement : " + paragraphAlignment}><ParagraphIcon/><span>Paragraphe</span></button>
+              <button type="button" className={formatOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => setFormatOpen(value => !value)} aria-label="Format" aria-expanded={formatOpen}><Type/><span>Format</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/><span>Surligner</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={search}><Search/><span>Recherche</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleSearch}><Search/><span>Google</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleTranslate}><Languages/><span>Google Trad.</span></button>
+              <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
             </div>
           </div>
-          {paragraphOpen && (
-            <div className="writer-selection-row writer-selection-submenu" role="group" aria-label="Alignement du paragraphe">
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setParagraphAlignment("left")}><AlignLeft/><span>Gauche</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setParagraphAlignment("center")}><AlignCenter/><span>Centré</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setParagraphAlignment("right")}><AlignRight/><span>Droite</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setParagraphAlignment("justify")}><AlignJustify/><span>Justifié</span></button>
-            </div>
-          )}
           {formatOpen && (
             <div className="writer-selection-format">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline/> Souligner</button>
@@ -357,12 +350,6 @@ export function WriterSelectionTools({
               <button type="button" onClick={() => setFormatOpen(false)} aria-label="Fermer le format"><X/></button>
             </div>
           )}
-          {secondaryOpen && <div className="writer-selection-row writer-selection-secondary">
-            <button type="button" onMouseDown={e => e.preventDefault()} onClick={search}><Search/><span>Recherche</span></button>
-            <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>
-            <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleSearch} aria-label="Rechercher le texte sélectionné avec Google"><Search/><span>Google</span></button>
-            <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleTranslate} aria-label="Traduire le texte sélectionné avec Google"><Languages/><span>Google Trad.</span></button>
-            <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
           </div>}
         </div>
       )}
