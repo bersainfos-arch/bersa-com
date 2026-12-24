@@ -1163,7 +1163,7 @@ export function EditorRibbon({
               {row(<Copy />, "Dupliquer l’image", () => {
                 if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
                 const attrs = editor.getAttributes("image");
-                const ok = editor.chain().focus().insertContent({ type: "image", attrs: { ...attrs } }).run();
+                const ok = editor.chain().focus().insertContent({ type: "image", attrs: { ...attrs, writerGroupId: "" } }).run();
                 ok ? toast.success("Image dupliquée.") : toast.error("Duplication impossible à cet emplacement.");
               })}
               {row(<FileText />, "Ajouter une légende", () => {
@@ -1230,7 +1230,10 @@ export function EditorRibbon({
               {row(<Eraser />, "Effacer une zone (manuel)", () => void processSelectedImage("erase"))}
               {row(<Sparkles />, "Renforcer la netteté", () => void processSelectedImage("sharpen"))}
               {row(<RotateCcw />, "Restaurer l’image originale", () => { const original = String(editor.getAttributes("image")["writerOriginalSrc"] || ""); if (!original) { toast.info("Aucune version originale enregistrée."); return; } updateSelectedImage({ src: original, writerOriginalSrc: "" }, "Image originale restaurée."); })}
-                                                        {imageRange(<Sliders />, "Teinte", "writerHue", -180, 180, 1, "°", 0)}
+              {imageRange(<Sliders />, "Luminosité", "writerBrightness", 50, 200, 1, "%", 100)}
+              {imageRange(<Sliders />, "Contraste", "writerContrast", 50, 200, 1, "%", 100)}
+              {imageRange(<Sliders />, "Saturation", "writerSaturation", 0, 200, 1, "%", 100)}
+              {imageRange(<Sliders />, "Teinte", "writerHue", -180, 180, 1, "°", 0)}
               {imageRange(<Sliders />, "Température", "writerTemperature", -100, 100, 1, "", 0)}
               {imageRange(<Sliders />, "Flou", "writerBlur", 0, 12, 0.5, " px", 0)}
               {row(<Paintbrush />, "Réinitialiser les retouches", () => updateSelectedImage({ writerFilter: "none", writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOpacity: 100 }, "Retouches réinitialisées."))}
@@ -1277,11 +1280,15 @@ export function EditorRibbon({
               <label className="writer-select-row"><Layers /><span>Reflet miroir</span><select aria-label="Reflet miroir de l’image" value={String(Boolean(editor.getAttributes("image")["writerReflection"]))} onChange={event => updateSelectedImage({ writerReflection: event.target.value === "true" }, "Reflet miroir modifié.")}><option value="false">Désactivé</option><option value="true">Activé</option></select></label>
               {imageRange(<Sliders />, "Bords doux", "writerSoftEdges", 0, 45, 1, "%", 0)}
               {imageRange(<Sliders />, "Opacité", "writerOpacity", 0, 100, 1, "%", 100)}
-              {imageRange(<Sliders />, "Luminosité", "writerBrightness", 50, 200, 1, "%", 100)}
-              {imageRange(<Sliders />, "Contraste", "writerContrast", 50, 200, 1, "%", 100)}
-              {imageRange(<Sliders />, "Saturation", "writerSaturation", 0, 200, 1, "%", 100)}
             </>)}
               {imageGroup("8. Outils", <ScanText />, <>
+              {row(<FileText />, "Titre de l’image (infobulle)", () => {
+                if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
+                const current = String(editor.getAttributes("image")["title"] || "");
+                const value = window.prompt("Titre court affiché au survol :", current);
+                if (value === null) return;
+                updateSelectedImage({ title: value.trim() }, value.trim() ? "Titre de l’image enregistré." : "Titre de l’image supprimé.");
+              })}
               {row(<FileText />, "Texte alternatif (accessibilité)", () => {
                 if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
                 const current = String(editor.getAttributes("image")["alt"] || "");
