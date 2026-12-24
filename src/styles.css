@@ -6879,3 +6879,51 @@ img, video, canvas, iframe, table { max-width: 100%; }
     gap: 4px !important;
   }
 }
+
+/* BERSA Writer — les commandes du panneau Paragraphe restent dans leur carte.
+   Le conteneur générique était horizontal : les sélecteurs d'Espacement
+   débordaient de la carte étroite puis étaient coupés par overflow-x:hidden. */
+.home-editor .writer-paragraph-panel .writer-tool-group > .writer-tool-surface {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-group > .writer-tool-surface > .writer-select-row,
+.home-editor .writer-paragraph-panel .writer-tool-group > .writer-tool-surface > .writer-tool-row,
+.home-editor .writer-paragraph-panel .writer-tool-group > .writer-tool-surface > .writer-tool-line {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-group > .writer-tool-surface > .writer-select-row {
+  display: grid !important;
+  grid-template-columns: 21px minmax(0, 1fr) minmax(58px, .85fr) !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-group > .writer-tool-surface > .writer-select-row select,
+.home-editor .writer-paragraph-panel .writer-tool-group > .writer-tool-surface > .writer-select-row input {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-group > .writer-tool-surface > .writer-tool-row {
+  justify-content: flex-start !important;
+  white-space: normal !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-group > .writer-tool-surface > .writer-tool-line {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  height: auto !important;
+  gap: 5px !important;
+}
