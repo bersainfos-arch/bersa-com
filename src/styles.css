@@ -812,6 +812,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-home-tools > .writer-tool-group:first-child .writer-tool-line:nth-child(2) { order: 3; }
 .writer-home-tools > .writer-tool-group:first-child .writer-tool-line:last-child { order: 2; }
 
+/* La barre Texte conserve strictement l’ordre approuvé de ses sept groupes. */
+.writer-tool-panel-text > .writer-home-tools.writer-text-tools > .writer-tool-group { order: 0; }
+
 /* Margin layer is measured against the actual white paper, never the desk. */
 .writer-paper-host { position: relative; width: 100%; max-width: 794px; flex-shrink: 0; }
 .writer-margin-layer { position: absolute; pointer-events: none; }
