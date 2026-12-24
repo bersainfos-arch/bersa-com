@@ -770,6 +770,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-tool-panel-text .writer-text-color-control span { display: inline; font-size: 11px; }
 .writer-tool-panel-text .writer-text-color-control input { width: 28px; height: 28px; }
 .writer-tool-panel-text .writer-text-case-line > button, .writer-tool-panel-text .writer-text-action-line > button { min-height: 34px; }
+.writer-tool-panel-text .writer-text-case-line > button > span, .writer-tool-panel-text .writer-text-action-line > button > span { display: inline !important; }
+
 @media (max-width: 420px) {
   .writer-tool-panel-text > .writer-home-tools.writer-text-tools { grid-template-columns: minmax(0, 1fr); }
   .writer-tool-panel-text .writer-tool-group:nth-child(2) { grid-column: auto; }
