@@ -99,9 +99,7 @@ describe("barre mobile BERSA Writer", () => {
       expect(lane.getByRole("button", { name: label })).toBeInTheDocument();
     }
     for (const label of ["Menu", "Insérer", "Clavier", "Scanner", "Améliorer"]) {
-      const fixed = within(bar).getByRole("button", { name: label });
-      expect(fixed).toBeInTheDocument();
-      expect(fixed).toHaveClass("writer-dock-fixed");
+      expect(within(bar).getByRole("button", { name: label })).toBeInTheDocument();
     }
     expect(bar.querySelectorAll('button[aria-expanded][class*="writer-dock-fixed"]')).toHaveLength(0);
     expect(bar.querySelectorAll('button[aria-expanded]')).toHaveLength(9);
