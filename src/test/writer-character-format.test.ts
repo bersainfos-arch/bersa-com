@@ -22,9 +22,9 @@ describe("mise en forme avancée des caractères", () => {
     editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
     editor.chain().setMark("writerCharacterFormat", { smallCaps: true, doubleStrike: true, letterSpacing: "0.5px" }).run();
     const html = editor.getHTML();
-    expect(html).toContain("font-variant:small-caps");
-    expect(html).toContain("text-decoration-style:double");
-    expect(html).toContain("letter-spacing:0.5px");
+    expect(html).toContain("font-variant: small-caps");
+    expect(html).toContain("text-decoration-style: double");
+    expect(html).toContain("letter-spacing: 0.5px");
     expect(editor.getJSON().content?.[0]?.content?.[0]?.marks).toEqual(expect.arrayContaining([
       expect.objectContaining({ type: "writerCharacterFormat", attrs: expect.objectContaining({ smallCaps: true, doubleStrike: true, letterSpacing: "0.5px" }) }),
     ]));
