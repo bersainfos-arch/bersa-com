@@ -159,7 +159,6 @@ const WriterImage = Image.extend({
       writerOverlayText: { default: "", parseHTML: element => element.getAttribute("data-writer-overlay-text") || "", renderHTML: a => ({ "data-writer-overlay-text": String(a["writerOverlayText"] || "") }) },
       writerOverlayColor: { default: "#ffffff", parseHTML: element => element.getAttribute("data-writer-overlay-color") || "#ffffff", renderHTML: a => ({ "data-writer-overlay-color": String(a["writerOverlayColor"] || "#ffffff") }) },
       writerOverlayShape: { default: "none", parseHTML: element => element.getAttribute("data-writer-overlay-shape") || "none", renderHTML: a => ({ "data-writer-overlay-shape": String(a["writerOverlayShape"] || "none") }) },
-      writerOriginalSrc: { default: "", parseHTML: element => element.getAttribute("data-writer-original-src") || "", renderHTML: a => ({ "data-writer-original-src": String(a["writerOriginalSrc"] || "") }) },
       writerGlow: { default: "none", parseHTML: element => element.getAttribute("data-writer-glow") || "none", renderHTML: a => ({ "data-writer-glow": String(a["writerGlow"] || "none") }) },
       writerSoftEdges: { default: 0, parseHTML: element => Number(element.getAttribute("data-writer-soft-edges")) || 0, renderHTML: a => ({ "data-writer-soft-edges": String(a["writerSoftEdges"] ?? 0) }) },
     };
