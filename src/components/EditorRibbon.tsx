@@ -44,7 +44,7 @@ export type PageSettings = {
   ruler: boolean;
   watermark: string;
   lineNumbers: boolean;
-  viewMode: "page" | "lecture" | "web" | "plan";
+  viewMode: "page" | "multiple" | "lecture" | "web" | "plan";
   headerText: string;
   footerText: string;
   lineSpacing?: string;
