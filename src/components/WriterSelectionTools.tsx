@@ -23,6 +23,7 @@ export function WriterSelectionTools({
   translate?: (language: string) => void;
 }) {
   const [range, setRange] = useState<Range | null>(null);
+  const [caretPoint, setCaretPoint] = useState<Point | null>(null);
   const [menuPoint, setMenuPoint] = useState<Point | null>(null);
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number; text: string } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -37,8 +38,13 @@ export function WriterSelectionTools({
     if (selection.empty) {
       setRange(null);
       setMenuPoint(null);
+      if (editor.isFocused) {
+        try { const caret = editor.view.coordsAtPos(selection.from); setCaretPoint({ left: caret.left, top: caret.top, bottom: caret.bottom }); }
+        catch { setCaretPoint(null); }
+      } else setCaretPoint(null);
       return;
     }
+    setCaretPoint(null);
     const next = { from: selection.from, to: selection.to };
     setRange(next);
     try {
@@ -59,11 +65,15 @@ export function WriterSelectionTools({
     updateSelection();
     editor.on("selectionUpdate", updateSelection);
     editor.on("transaction", updateSelection);
+    editor.on("focus", updateSelection);
+    editor.on("blur", updateSelection);
     window.addEventListener("resize", updateSelection);
     window.addEventListener("scroll", updateSelection, true);
     return () => {
       editor.off("selectionUpdate", updateSelection);
       editor.off("transaction", updateSelection);
+      editor.off("focus", updateSelection);
+      editor.off("blur", updateSelection);
       window.removeEventListener("resize", updateSelection);
       window.removeEventListener("scroll", updateSelection, true);
     };
@@ -168,8 +178,8 @@ export function WriterSelectionTools({
     toast.success(next ? "Vérification orthographique activée." : "Vérification orthographique désactivée.");
   };
 
-  const beginDrag = (edge: "from" | "to", event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!editor || !range) return;
+  const beginDrag = (edge: "from" | "to" | "caret", event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!editor || (edge !== "caret" && !range)) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = { edge, pointerId: event.pointerId };
@@ -180,11 +190,15 @@ export function WriterSelectionTools({
     event.preventDefault();
     const hit = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
     if (!hit) return;
-    const fixed = dragRef.current.edge === "from" ? range?.to : range?.from;
-    if (fixed === undefined) return;
-    const from = dragRef.current.edge === "from" ? Math.min(hit.pos, fixed) : Math.min(fixed, hit.pos);
-    const to = dragRef.current.edge === "from" ? Math.max(hit.pos, fixed) : Math.max(fixed, hit.pos);
-    editor.chain().setTextSelection({ from, to }).run();
+    if (dragRef.current.edge === "caret") {
+      editor.chain().setTextSelection(hit.pos).run();
+    } else {
+      const fixed = dragRef.current.edge === "from" ? range?.to : range?.from;
+      if (fixed === undefined) return;
+      const from = dragRef.current.edge === "from" ? Math.min(hit.pos, fixed) : Math.min(fixed, hit.pos);
+      const to = dragRef.current.edge === "from" ? Math.max(hit.pos, fixed) : Math.max(fixed, hit.pos);
+      editor.chain().setTextSelection({ from, to }).run();
+    }
     const excerpt = editor.state.doc.textBetween(Math.max(0, hit.pos - 9), Math.min(editor.state.doc.content.size, hit.pos + 9), " ");
     setDragPoint({ x: event.clientX, y: event.clientY, text: excerpt || "│" });
   };
@@ -240,6 +254,15 @@ export function WriterSelectionTools({
 
   return (
     <>
+      {!range && caretPoint && editor.isFocused && (
+        <div className="writer-selection-handles" aria-label="Curseur de saisie précis">
+          <button type="button" className="writer-selection-handle writer-selection-caret-handle" aria-label="Déplacer le curseur d’écriture"
+            style={{ left: caretPoint.left, top: caretPoint.bottom }}
+            onPointerDown={event => beginDrag("caret", event)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
+            <span />
+          </button>
+        </div>
+      )}
       {range && startPoint && endPoint && (
         <div className="writer-selection-handles" aria-label="Poignées de sélection du texte">
           <button type="button" className="writer-selection-handle writer-selection-handle-start" aria-label="Déplacer le début de la sélection"
