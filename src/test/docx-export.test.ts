@@ -17,7 +17,7 @@ describe("fidélité de la pagination Word à l'import", () => {
     zip.file("word/document.xml", `<?xml version="1.0"?>
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
         <w:p><w:r><w:t>Première page</w:t></w:r></w:p>
-        <w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Deuxième page</w:t><w:lastRenderedPageBreak/></w:r></w:p>
+        <w:p><w:pPr><w:pageBreakBefore/><w:tabs><w:tab w:val="left" w:pos="1418"/></w:tabs><w:widowControl w:val="0"/></w:pPr><w:r><w:t>Deuxième page</w:t><w:lastRenderedPageBreak/></w:r></w:p>
         <w:p><w:r><w:t>Troisième page</w:t><w:br w:type="page"/></w:r></w:p>
         <w:p><w:pPr><w:sectPr><w:type w:val="nextPage"/></w:sectPr></w:pPr><w:r><w:t>Quatrième page</w:t></w:r></w:p>
         <w:sectPr/>
@@ -33,6 +33,8 @@ describe("fidélité de la pagination Word à l'import", () => {
     // il dépend de l'ancienne pagination Word et doit être recalculé par Writer.
     expect(parsed.querySelectorAll(".page-break")).toHaveLength(3);
     expect(paragraphs[1]?.previousElementSibling?.classList.contains("page-break")).toBe(true);
+    expect(paragraphs[1]?.getAttribute("data-tab-size")).toBe("2.5cm");
+    expect(paragraphs[1]?.getAttribute("data-widow-control")).toBe("false");
     expect(paragraphs[1]?.nextElementSibling?.classList.contains("page-break")).toBe(false);
     expect(paragraphs[2]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
     expect(paragraphs[3]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
