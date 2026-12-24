@@ -29,4 +29,18 @@ describe("mise en forme avancée des caractères", () => {
       expect.objectContaining({ type: "writerCharacterFormat", attrs: expect.objectContaining({ smallCaps: true, doubleStrike: true, letterSpacing: "0.5px" }) }),
     ]));
   });
+  it("permet de reproduire les attributs avancés sur une autre sélection", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterCharacterFormat],
+      content: '<p><span style="font-variant:small-caps; text-decoration-line:line-through; text-decoration-style:double; letter-spacing:1px">Premier</span> Second</p>',
+    });
+    const sourceMarks = editor.state.doc.nodeAt(1)?.marks || [];
+    const source = sourceMarks.find(mark => mark.type.name === "writerCharacterFormat");
+    expect(source).toBeDefined();
+    editor.chain().setTextSelection({ from: 9, to: 15 }).setMark("writerCharacterFormat", source!.attrs).run();
+    const targetMarks = editor.state.doc.nodeAt(9)?.marks || [];
+    const target = targetMarks.find(mark => mark.type.name === "writerCharacterFormat");
+    expect(target?.attrs).toMatchObject({ smallCaps: true, doubleStrike: true, letterSpacing: "1px" });
+  });
+
 });
