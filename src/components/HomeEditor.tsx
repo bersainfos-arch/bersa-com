@@ -420,6 +420,16 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         "aria-multiline": "true",
         class: "writer-document-root",
       },
+      handleDOMEvents: {
+        contextmenu: (_view, event) => {
+          const target = event.target;
+          if (target instanceof Element && target.closest(".writer-page-node, .a4-page")) {
+            event.preventDefault();
+            return true;
+          }
+          return false;
+        },
+      },
     },
   });
 
