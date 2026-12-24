@@ -1955,6 +1955,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               )}
 
               <Button
+                type="button"
                 size="sm"
                 className="h-8 w-8 p-0 rounded-full bg-foreground text-background hover:bg-foreground/85 shrink-0"
                 onClick={() => void run()}
