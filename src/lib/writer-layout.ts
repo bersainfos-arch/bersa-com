@@ -239,3 +239,84 @@ export function formatPageNumber(n: number, format: PageNumberFormat = "arabic")
   for (const [v, r] of table) while (rest >= v) { out += r; rest -= v; }
   return out;
 }
+
+/** Supprime uniquement les espaces blancs réellement présents au début du bloc courant. */
+export function removeLeadingParagraphWhitespace(editor: Editor): boolean {
+  const { $from } = editor.state.selection;
+  let depth = $from.depth;
+  while (depth > 0 && !$from.node(depth).isTextblock) depth -= 1;
+  if (depth === 0) return false;
+
+  const paragraph = $from.node(depth);
+  const leading = paragraph.textContent.match(/^\s+/)?.[0] ?? "";
+  if (!leading) return false;
+
+  let remaining = leading.length;
+  let start = -1;
+  let end = -1;
+  const base = $from.start(depth);
+  let reachedContent = false;
+
+  paragraph.descendants((child, pos) => {
+    if (remaining <= 0 || reachedContent) return false;
+    if (!child.isText) {
+      if (child.isInline) reachedContent = true;
+      return !reachedContent;
+    }
+    const text = child.text ?? "";
+    const whitespace = text.match(/^\s*/)?.[0] ?? "";
+    const take = Math.min(remaining, whitespace.length);
+    if (take > 0) {
+      if (start < 0) start = base + pos;
+      end = base + pos + take;
+      remaining -= take;
+    }
+    if (whitespace.length < text.length) reachedContent = true;
+    return !reachedContent && remaining > 0;
+  });
+
+  if (start < 0 || end <= start || remaining > 0) return false;
+  editor.view.dispatch(editor.state.tr.delete(start, end));
+  return true;
+}
+
+/** Insère un paragraphe vide après le bloc courant si le parent accepte cette structure. */
+export function insertBlankParagraphAfter(editor: Editor): boolean {
+  const { $from } = editor.state.selection;
+  let depth = $from.depth;
+  while (depth > 0 && !$from.node(depth).isTextblock) depth -= 1;
+  if (depth === 0) return false;
+
+  const paragraphType = editor.schema.nodes["paragraph"];
+  if (!paragraphType) return false;
+  const parent = $from.node(depth - 1);
+  const insertionIndex = $from.index(depth - 1) + 1;
+  if (!parent.canReplaceWith(insertionIndex, insertionIndex, paragraphType)) return false;
+
+  const position = $from.after(depth);
+  const transaction = editor.state.tr.insert(position, paragraphType.create());
+  if (!transaction.docChanged) return false;
+  editor.view.dispatch(transaction);
+  return true;
+}
+
+/** Supprime les paragraphes vides de premier niveau en conservant un bloc si le document est vide. */
+export function removeTopLevelBlankParagraphs(editor: Editor): number {
+  const doc = editor.state.doc;
+  const ranges: Array<{ from: number; to: number }> = [];
+  doc.descendants((node, pos, parent) => {
+    if (node.type.name === "paragraph" && node.textContent.trim() === "" && parent === doc) {
+      ranges.push({ from: pos, to: pos + node.nodeSize });
+    }
+  });
+  if (ranges.length === 0) return 0;
+
+  if (ranges.length >= doc.childCount) ranges.pop();
+  if (ranges.length === 0) return 0;
+
+  const transaction = editor.state.tr;
+  for (const range of ranges.reverse()) transaction.delete(range.from, range.to);
+  if (!transaction.docChanged) return 0;
+  editor.view.dispatch(transaction);
+  return ranges.length;
+}
