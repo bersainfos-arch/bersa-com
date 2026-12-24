@@ -1,13 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
+import { decodeDocumentText, isOpenXmlWordFileName, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 
 describe("contrat unique des formats importables dans Writer", () => {
-  it("alimente le sélecteur avec exactement les formats réellement pris en charge", () => {
-    const extensions = WRITER_IMPORT_ACCEPT.split(",");
-    for (const extension of [".docx", ".docm", ".dotx", ".dotm", ".odt", ".pdf", ".txt", ".md", ".csv", ".html", ".htm", ".png", ".jpg", ".jpeg", ".webp"]) {
-      expect(extensions).toContain(extension);
+  it("dérive le sélecteur de fichiers du registre canonique sans liste parallèle", () => {
+    expect(WRITER_IMPORT_ACCEPT).toBe(WRITER_IMPORT_EXTENSIONS.join(","));
+    expect(WRITER_IMPORT_EXTENSIONS).toEqual([
+      ...WRITER_IMPORT_FORMATS.openXmlWord,
+      ...WRITER_IMPORT_FORMATS.openDocument,
+      ...WRITER_IMPORT_FORMATS.web,
+      ...WRITER_IMPORT_FORMATS.pdf,
+      ...WRITER_IMPORT_FORMATS.spreadsheetText,
+      ...WRITER_IMPORT_FORMATS.markdown,
+      ...WRITER_IMPORT_FORMATS.plainText,
+      ...WRITER_IMPORT_FORMATS.image,
+    ]);
+    expect(WRITER_IMPORT_EXTENSIONS).not.toContain(".doc");
+    expect(WRITER_IMPORT_EXTENSIONS).not.toContain(".rtf");
+  });
+
+  it("reconnaît les variantes Word OOXML sans sensibilité à la casse", () => {
+    for (const name of ["rapport.docx", "modele.DOTX", "document.docm", "modele.DOTM"]) {
+      expect(isOpenXmlWordFileName(name)).toBe(true);
     }
-    expect(extensions).not.toContain(".doc");
+    expect(isOpenXmlWordFileName("ancien.doc")).toBe(false);
+    expect(isOpenXmlWordFileName("document.rtf")).toBe(false);
   });
 });
 
