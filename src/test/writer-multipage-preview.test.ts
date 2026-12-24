@@ -50,11 +50,11 @@ describe("fenêtre de miniatures visible", () => {
   it("ne clone que les pages proches de la zone visible", () => {
     expect(resolveWriterPreviewVisibleRange(100, 0, 500, 200)).toEqual({
       firstIndex: 0,
-      lastIndex: 7,
+      lastIndex: 5,
     });
     expect(resolveWriterPreviewVisibleRange(100, 500, 500, 200)).toEqual({
-      firstIndex: 2,
-      lastIndex: 11,
+      firstIndex: 4,
+      lastIndex: 9,
     });
   });
 
