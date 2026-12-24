@@ -48,7 +48,7 @@ describe("préservation de la mise en forme importée", () => {
     expect(style).toContain("clear: both");
     expect(style).toContain("object-position: center");
     expect(style).toContain("width: 240px");
-    expect(style).not.toContain("position");
+    expect(style).not.toContain("position: fixed");
     expect(style).not.toContain("background-image");
   });
 
