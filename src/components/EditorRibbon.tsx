@@ -698,6 +698,61 @@ export function EditorRibbon({
             }} /></label>
           </>)}
 
+          {group("Nettoyage des espaces", <>
+            {row(<Eraser />, "Supprimer les espaces avant le retrait de première ligne", () => {
+              const { $from } = editor.state.selection;
+              let depth = $from.depth;
+              while (depth > 0 && !$from.node(depth).isTextblock) depth--;
+              if (!depth) { toast.info("Placez le curseur dans un paragraphe."); return; }
+              const paragraph = $from.node(depth);
+              const leading = paragraph.textContent.match(/^\\s+/)?.[0] || "";
+              if (!leading) { toast.info("Aucun espace initial à supprimer dans ce paragraphe."); return; }
+              let remaining = leading.length;
+              let start = -1;
+              let end = -1;
+              const base = $from.start(depth);
+              paragraph.descendants((child, pos) => {
+                if (remaining <= 0) return false;
+                if (!child.isText) return;
+                const take = Math.min(remaining, child.text?.match(/^\\s*/)?.[0].length || 0);
+                if (take > 0) {
+                  if (start < 0) start = base + pos;
+                  end = base + pos + take;
+                  remaining -= take;
+                }
+              });
+              if (start < 0 || end <= start) { toast.info("Aucun espace initial à supprimer."); return; }
+              const tr = editor.state.tr.delete(start, end);
+              editor.view.dispatch(tr);
+              toast.success("Espaces initiaux supprimés. Le retrait de première ligne est conservé.");
+            })}
+            {row(<WrapText />, "Ajouter une ligne vide après ce paragraphe", () => {
+              const { $from } = editor.state.selection;
+              let depth = $from.depth;
+              while (depth > 0 && !$from.node(depth).isTextblock) depth--;
+              if (!depth) { toast.info("Placez le curseur dans un paragraphe."); return; }
+              const after = $from.after(depth);
+              const paragraphType = editor.schema.nodes.paragraph;
+              if (!paragraphType) { toast.error("Type de paragraphe indisponible."); return; }
+              const tr = editor.state.tr.insert(after, paragraphType.create());
+              editor.view.dispatch(tr);
+              toast.success("Ligne vide ajoutée après le paragraphe.");
+            })}
+            {row(<ListX />, "Supprimer les lignes vides du document", () => {
+              const emptyBlocks: Array<{ from: number; to: number }> = [];
+              editor.state.doc.descendants((node, pos, parent) => {
+                if (node.type.name === "paragraph" && node.textContent.trim() === "" && parent && parent.childCount > 1) {
+                  emptyBlocks.push({ from: pos, to: pos + node.nodeSize });
+                }
+              });
+              if (!emptyBlocks.length) { toast.info("Aucune ligne vide supprimable dans le document."); return; }
+              const tr = editor.state.tr;
+              for (const block of emptyBlocks.reverse()) tr.delete(block.from, block.to);
+              editor.view.dispatch(tr);
+              toast.success(`${emptyBlocks.length} ligne(s) vide(s) supprimée(s).`);
+            })}
+          </>)}
+
           {group("Retraits", <>
             <div className="writer-tool-line">
               {iconOnly(<IndentIncrease />, () => {
