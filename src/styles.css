@@ -7196,3 +7196,39 @@ img, video, canvas, iframe, table { max-width: 100%; }
   pointer-events: none;
 }
 .home-editor .writer-image-reflection[hidden] { display: none; }
+
+
+/* BERSA Writer — conservation des images sur la feuille et à l'impression. */
+.home-editor .writer-image-node {
+  box-sizing: border-box;
+  max-width: 100%;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+}
+.home-editor .writer-image-node-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-position: center;
+}
+@media print {
+  .home-editor .writer-image-node {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-column-break-inside: avoid !important;
+    overflow: visible !important;
+  }
+  .home-editor .writer-image-node-controls,
+  .home-editor .writer-image-node-toolbar,
+  .home-editor .writer-image-node-handle,
+  .home-editor .writer-image-node-resize {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  .home-editor .writer-image-node-image {
+    max-width: 100% !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
