@@ -183,9 +183,12 @@ export function WriterSelectionTools({
   const toggleBold = () => editor?.chain().focus().toggleBold().run();
   const toggleItalic = () => editor?.chain().focus().toggleItalic().run();
   const toggleHighlight = () => editor?.chain().focus().toggleHighlight().run();
-  const setParagraphAlignment = (alignment: "left" | "center" | "right" | "justify") => {
-    editor?.chain().focus().setTextAlign(alignment).run();
-    setParagraphOpen(false);
+  const cycleParagraphAlignment = () => {
+    if (!editor) return;
+    const current = editor.getAttributes("paragraph").textAlign as string | undefined;
+    const order = ["left", "center", "right", "justify"] as const;
+    const index = order.indexOf((current || "left") as typeof order[number]);
+    editor.chain().focus().setTextAlign(order[(index + 1) % order.length]!).run();
   };
 
   const search = () => {
@@ -320,16 +323,16 @@ export function WriterSelectionTools({
         <div ref={menuRef} className="writer-selection-menu" role="toolbar" aria-label="Commandes du texte sélectionné"
           style={{ left: menuLeft, top: menuTop, maxHeight: menuMaxHeight }}>
           <div className="writer-selection-primary">
-            <div className="writer-selection-primary-line">
+            <div className="writer-selection-primary-line writer-selection-scroll-line">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void paste()} aria-label="Coller"><ClipboardPaste/><span>Coller</span></button>
               <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
             </div>
-            <div className="writer-selection-primary-line">
+            <div className="writer-selection-primary-line writer-selection-scroll-line">
               <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
               <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
-              <button type="button" className={paragraphOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => { setParagraphOpen(value => !value); setFormatOpen(false); }} aria-label="Alignement du paragraphe" aria-expanded={paragraphOpen}><AlignLeft/><span>Paragraphe</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { cycleParagraphAlignment(); setFormatOpen(false); }} aria-label="Changer l’alignement du paragraphe"><AlignLeft/><span>Paragraphe</span></button>
               <button type="button" className={formatOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => { setFormatOpen(value => !value); setParagraphOpen(false); }} aria-label="Format" aria-expanded={formatOpen}><Type/><span>Format</span></button>
             </div>
           </div>

@@ -8,7 +8,9 @@
   box-shadow:0 5px 22px rgba(15,23,42,.2);backdrop-filter:blur(12px);color:#263447
 }
 .writer-selection-primary{display:flex;flex-direction:column;gap:1px;min-width:0}
-.writer-selection-primary-line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;min-width:0}
+.writer-selection-primary-line{display:flex;gap:1px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.writer-selection-primary-line::-webkit-scrollbar{display:none}
+.writer-selection-scroll-line button{flex:0 0 66px}
 .writer-selection-primary-line-last{grid-template-columns:repeat(12,minmax(0,1fr))}
 .writer-selection-primary-line-mobile button:nth-child(1){grid-column:span 2}
 .writer-selection-primary-line-mobile button:nth-child(2){grid-column:span 4}
