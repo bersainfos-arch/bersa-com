@@ -42,7 +42,11 @@ function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   const borderWidth = Math.max(0, Math.min(20, Number(attrs["writerBorderWidth"]) || 0));
   image.style.border = borderWidth ? `${borderWidth}px ${String(attrs["writerBorderStyle"] || "solid")} ${String(attrs["writerBorderColor"] || "#3976c6")}` : "none";
   const shadows: Record<string,string> = { soft: "0 2px 8px rgba(0,0,0,.22)", medium: "0 5px 14px rgba(0,0,0,.3)", strong: "0 8px 22px rgba(0,0,0,.42)" };
-  image.style.boxShadow = shadows[String(attrs["writerShadow"])] || "none";
+  const glows: Record<string, string> = { soft: "0 0 8px rgba(59,130,246,.55)", blue: "0 0 13px rgba(37,99,235,.8)", gold: "0 0 13px rgba(217,119,6,.75)" };
+  image.style.boxShadow = [shadows[String(attrs["writerShadow"])] || "", glows[String(attrs["writerGlow"])] || ""].filter(Boolean).join(", ") || "none";
+  const softEdges = Math.max(0, Math.min(45, Number(attrs["writerSoftEdges"]) || 0));
+  image.style.maskImage = softEdges ? `radial-gradient(ellipse, #000 ${100 - softEdges}%, transparent 100%)` : "";
+  (image.style as CSSStyleDeclaration & { webkitMaskImage?: string }).webkitMaskImage = image.style.maskImage;
   image.style.opacity = String(Math.max(0, Math.min(100, Number(attrs["writerOpacity"] ?? 100))) / 100);
   const brightness = Math.max(50, Math.min(200, Number(attrs["writerBrightness"]) || 100));
   const contrast = Math.max(50, Math.min(200, Number(attrs["writerContrast"]) || 100));
@@ -50,7 +54,7 @@ function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   const hue = Math.max(-180, Math.min(180, Number(attrs["writerHue"]) || 0));
   const temperature = Math.max(-100, Math.min(100, Number(attrs["writerTemperature"]) || 0));
   const blur = Math.max(0, Math.min(12, Number(attrs["writerBlur"]) || 0));
-  image.style.filter = [filters[String(attrs["writerFilter"])] || "", `brightness(${brightness}%)`, `contrast(${contrast}%)`, `saturate(${saturation}%)`, `hue-rotate(${hue + temperature * -.12}deg)`, `sepia(${Math.max(0, temperature) / 220})`, `blur(${blur}px)`].filter(Boolean).join(" ");
+  image.style.filter = [filters[String(attrs["writerFilter"])] || "", `brightness(${brightness}%)`, `contrast(${contrast}%)`, `saturate(${saturation}%)`, `hue-rotate(${hue + temperature * -.12}deg)`, `sepia(${Math.max(0, temperature) / 220})`, `blur(${blur}px)`, glows[String(attrs["writerGlow"])] ? "drop-shadow(0 0 5px rgba(37,99,235,.35))" : ""].filter(Boolean).join(" ");
 }
 
 export function createWriterImageNodeView(
@@ -78,6 +82,10 @@ export function createWriterImageNodeView(
   const frame = document.createElement("span");
   frame.className = "writer-image-node-crop-frame";
   region.append(frame);
+  const annotation = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  annotation.classList.add("writer-image-annotation");
+  annotation.setAttribute("viewBox", "0 0 100 100");
+  annotation.setAttribute("preserveAspectRatio", "none");
   const overlay = document.createElement("span");
   overlay.className = "writer-image-overlay";
   overlay.setAttribute("aria-label", "Texte superposé à l’image");
@@ -136,6 +144,28 @@ export function createWriterImageNodeView(
     dom.style.maxWidth = "100%";
     dom.classList.toggle("is-selected", selected);
     controls.hidden = !selected;
+    const annotationShape = String(node.attrs["writerOverlayShape"] || "none");
+    annotation.replaceChildren();
+    annotation.hidden = annotationShape === "none";
+    if (annotationShape !== "none") {
+      const color = String(node.attrs["writerOverlayColor"] || "#ffffff");
+      const addShape = (tag: string, attrs: Record<string, string>) => {
+        const shape = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        Object.entries(attrs).forEach(([key, value]) => shape.setAttribute(key, value));
+        shape.setAttribute("fill", "none");
+        shape.setAttribute("stroke", color);
+        shape.setAttribute("stroke-width", "2.5");
+        shape.setAttribute("vector-effect", "non-scaling-stroke");
+        annotation.append(shape);
+      };
+      if (annotationShape === "rectangle") addShape("rect", { x: "12", y: "12", width: "76", height: "76", rx: "2" });
+      else if (annotationShape === "ellipse") addShape("ellipse", { cx: "50", cy: "50", rx: "36", ry: "28" });
+      else if (annotationShape === "line") addShape("path", { d: "M 12 82 L 88 18" });
+      else if (annotationShape === "arrow") {
+        addShape("path", { d: "M 12 82 L 84 22" });
+        addShape("path", { d: "M 62 22 L 84 22 L 84 44" });
+      }
+    }
     overlay.textContent = String(node.attrs["writerOverlayText"] || "");
     overlay.style.color = String(node.attrs["writerOverlayColor"] || "#ffffff");
     overlay.hidden = !overlay.textContent;
@@ -215,7 +245,7 @@ export function createWriterImageNodeView(
     drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, screenScale, nextWidth: width, nextHeight: height };
   });
   controls.append(region, toolBar, resizeHandle);
-  dom.append(image, overlay, controls);
+  dom.append(image, annotation, overlay, controls);
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
   document.addEventListener("pointercancel", onCancel);
