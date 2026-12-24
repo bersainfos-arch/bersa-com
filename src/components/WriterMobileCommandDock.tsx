@@ -345,10 +345,14 @@ export function WriterMobileCommandDock({
           <button type="button" data-dock-panel="text" className={panel === "text" ? "active active-text" : ""} aria-expanded={panel === "text"} onClick={() => toggle("text")}><WriterTextIcon /><span>Texte</span></button>
           <button type="button" data-dock-panel="paragraph" className={panel === "paragraph" ? "active active-paragraph" : ""} aria-expanded={panel === "paragraph"} onClick={() => toggle("paragraph")}><ParagraphToolbarIcon /><span>Paragraphe</span></button>
           <button type="button" data-dock-panel="image" className={panel === "image" ? "active active-image" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><WriterImageToolbarIcon /><span>Image</span></button>
-          <button type="button" data-dock-panel="menu" className={panel === "menu" ? "active active-menu" : ""} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
-          <button type="button" data-dock-panel="insert" className={panel === "insert" ? "active active-insert" : ""} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus /><span>Insérer</span></button>
+          <button type="button" data-dock-panel="scan" className={panel === "scan" ? "active active-scan" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText aria-hidden="true" /><span>Scanner</span></button>
+          <button type="button" data-dock-panel="improve" className={panel === "improve" ? "active active-improve" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles aria-hidden="true" /><span>Améliorer</span></button>
+        </div>
+          <button type="button" className="writer-dock-fixed" data-dock-panel="menu" className={panel === "menu" ? "active active-menu" : ""} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
+          <button type="button" className="writer-dock-fixed" data-dock-panel="insert" className={panel === "insert" ? "active active-insert" : ""} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus /><span>Insérer</span></button>
           <button
             type="button"
+            className="writer-dock-fixed"
             data-dock-panel="keyboard" className={panel === "keyboard" ? "active active-keyboard" : ""}
           aria-label="Clavier"
           aria-expanded={panel === "keyboard"}
@@ -399,8 +403,6 @@ export function WriterMobileCommandDock({
           <WriterKeyboardToolbarIcon />
           <span>Clavier</span>
         </button>
-          <button type="button" data-dock-panel="scan" className={panel === "scan" ? "active active-scan" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText aria-hidden="true" /><span>Scanner</span></button>
-          <button type="button" data-dock-panel="improve" className={panel === "improve" ? "active active-improve" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles aria-hidden="true" /><span>Améliorer</span></button>
         </div>
       </div>
     </div>
