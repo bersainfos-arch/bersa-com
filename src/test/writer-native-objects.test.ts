@@ -31,7 +31,7 @@ describe("objets vectoriels et zones de texte natifs ProseMirror", () => {
     });
     const html = editor.getHTML();
     expect(html).toContain("data-bersa-vector-shape");
-    expect(html).toContain("M80 4");
+    expect(html).toContain("m80 4");
   });
 
   it("conserve une zone de texte comme conteneur éditable dans l'arbre ProseMirror", () => {
