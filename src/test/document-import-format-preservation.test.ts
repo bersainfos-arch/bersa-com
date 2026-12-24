@@ -13,6 +13,15 @@ describe("préservation de la mise en forme importée", () => {
     }
   });
 
+  it("conserve les styles avancés de caractères sûrs", () => {
+    const html = '<span style="font-variant:small-caps; text-decoration-line:line-through; text-decoration-style:double; letter-spacing:1px">Texte avancé</span>';
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
+    const style = parsed.querySelector("span")?.getAttribute("style") || "";
+    expect(style).toContain("font-variant");
+    expect(style).toContain("text-decoration-line");
+    expect(style).toContain("text-decoration-style");
+    expect(style).toContain("letter-spacing");
+  });
   it("retire les scripts, gestionnaires et styles CSS actifs sans supprimer le texte", () => {
     const html = '<script>alert(1)</script><style>@import url(https://bad.test/x)</style><p onclick="alert(2)" style="font-weight:bold; background-image:url(https://bad.test/x); position:fixed; color:#222">Conservé</p><a href="javascript:alert(3)">Lien</a>';
     const safe = sanitizeDocumentHtml(html);
