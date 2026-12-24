@@ -29,6 +29,7 @@ export function WriterSelectionTools({
   const [menuPoint, setMenuPoint] = useState<Point | null>(null);
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number; text: string } | null>(null);
   const [formatOpen, setFormatOpen] = useState(false);
+  const [secondaryOpen, setSecondaryOpen] = useState(false);
   const [spellcheckOn, setSpellcheckOn] = useState(spellcheckEnabled);
   useEffect(() => { setSpellcheckOn(spellcheckEnabled); }, [spellcheckEnabled]);
   useEffect(() => {
@@ -282,19 +283,20 @@ export function WriterSelectionTools({
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void paste()} aria-label="Coller"><ClipboardPaste/><span>Coller</span></button>
               <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
             </div>
-            <div className="writer-selection-primary-line writer-selection-primary-line-last">
+            <div className="writer-selection-primary-line writer-selection-primary-line-last writer-selection-primary-line-mobile">
               <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={selectWord} aria-label="Sélectionner un mot"><MousePointer2/><span>Sélectionner</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
+              <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectWord} aria-label="Sélectionner un mot"><MousePointer2/><span>Sélectionner</span></button>
+              <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
+              <button type="button" className={secondaryOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => { setSecondaryOpen(value => !value); setFormatOpen(false); }} aria-label="Plus de commandes" aria-expanded={secondaryOpen}><span className="writer-selection-plus-icon">+</span><span>Plus</span></button>
             </div>
           </div>
-          <div className="writer-selection-row writer-selection-secondary">
+          {secondaryOpen && <div className="writer-selection-row writer-selection-secondary">
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setFormatOpen(value => !value)} aria-expanded={formatOpen}><Type/><span>Format</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/><span>Surligner</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={search}><Search/><span>Recherche</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>
             <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
-          </div>
+          </div>}
           {formatOpen && (
             <div className="writer-selection-format">
               <button type="button" onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline/> Souligner</button>
