@@ -7267,3 +7267,18 @@ img, video, canvas, iframe, table { max-width: 100%; }
     -webkit-print-color-adjust: exact;
   }
 }
+
+
+/* BERSA Writer — sélection d'image distincte du rognage, comme dans un éditeur bureautique. */
+.home-editor .writer-image-node.is-selected {
+  outline: 1px solid #2563eb;
+  outline-offset: 1px;
+}
+.home-editor .writer-image-node-crop-region[hidden] {
+  display: none !important;
+}
+.home-editor .writer-image-node-toolbar button[aria-pressed="true"] {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
