@@ -6968,3 +6968,32 @@ img, video, canvas, iframe, table { max-width: 100%; }
     row-gap: 6px !important;
   }
 }
+
+/* BERSA Writer — colonnes indépendantes du panneau Paragraphe.
+   Chaque colonne empile ses cartes à leur hauteur intrinsèque : aucune
+   rangée commune ne crée de vide sous une carte plus courte. Les dimensions
+   internes des groupes, commandes et panneaux restent inchangées. */
+.home-editor .writer-paragraph-panel .writer-dock-ribbon .writer-home-tools.writer-paragraph-tools {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  gap: 7px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.home-editor .writer-paragraph-panel .writer-paragraph-column {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  align-self: start !important;
+  gap: 7px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.home-editor .writer-paragraph-panel .writer-paragraph-column > .writer-tool-group {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
