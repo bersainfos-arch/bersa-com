@@ -660,26 +660,132 @@ export function EditorRibbon({
           </div>)}
         </div>}
         {activeMenu === "Paragraphe" && <div className="writer-home-tools writer-paragraph-tools">
-          {group("Paragraphes", <>
-            <div className="writer-tool-line">{[["left", AlignLeft, "Aligner à gauche"], ["center", AlignCenter, "Centrer"], ["right", AlignRight, "Aligner à droite"], ["justify", AlignJustify, "Justifier"]].map(([align, Icon, label]) => { const I = Icon as typeof AlignLeft; return <Button key={String(align)} size="icon" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} title={String(label)} onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().setTextAlign(String(align)).run(); ok ? toast.success(String(label) + ".") : toast.info("Sélectionnez un paragraphe."); }}><I /></Button>; })}{!editor.isActive("listItem") && <>{iconOnly(<IndentIncrease />, () => { const ok = changeIndent(editor, 1); ok ? toast.success("Retrait gauche augmenté.") : toast.info("Placez le curseur dans un paragraphe."); }, false, "Augmenter le retrait gauche")}{iconOnly(<IndentDecrease />, () => { const ok = changeIndent(editor, -1); ok ? toast.success("Retrait gauche diminué.") : toast.info("Placez le curseur dans un paragraphe."); }, false, "Diminuer le retrait gauche")}</>}</div>
-            <label className="writer-select-row"><AlignVerticalSpaceAround /><span>Interligne</span><select aria-label="Interligne" value={editor.getAttributes("paragraph")["paragraphLine"] || settings.lineSpacing || "1.5"} onChange={e => { setSettings(s => ({ ...s, lineSpacing: e.target.value })); const ok = setParagraphLayout(editor, { paragraphLine: e.target.value }); ok ? toast.success("Interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["1", "1.15", "1.5", "1.6", "2", "2.5", "3"].map(v => <option key={v} value={String(Number(v))}>{v}</option>)}{String(editor.getAttributes("paragraph")["paragraphLine"] || "").endsWith("pt") && <option value={String(editor.getAttributes("paragraph")["paragraphLine"])}>Personnalisé · {String(editor.getAttributes("paragraph")["paragraphLine"])}</option>}</select></label>
-            <label className="writer-select-row"><ArrowDown /><span>Après</span><select aria-label="Espacement après le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphSpacing"] ?? "8pt")} onChange={e => { const ok = setParagraphLayout(editor, { paragraphSpacing: e.target.value }); ok ? toast.success("Espacement après appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-            <label className="writer-select-row"><ArrowUp /><span>Avant</span><select aria-label="Espacement avant le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphBefore"] ?? "0pt")} onChange={e => { const ok = setParagraphLayout(editor, { paragraphBefore: e.target.value }); ok ? toast.success("Espacement avant appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-            <label className="writer-select-row"><IndentIncrease /><span>Retrait gauche</span><select aria-label="Retrait gauche" value={String(Number(editor.getAttributes("paragraph")["indent"] || 0) * 1.25)} onChange={e => { const ok = setParagraphLayout(editor, { indent: Number(e.target.value) / 1.25 }); ok ? toast.success("Retrait gauche appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{[0,1.25,2.5,3.75,5,6.25,7.5,8.75,10].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
-            <label className="writer-select-row"><IndentIncrease /><span>1re ligne</span><select aria-label="Retrait de première ligne" value={String(editor.getAttributes("paragraph")["firstLineIndent"] ?? 0)} onChange={e => { const ok = setParagraphLayout(editor, { firstLineIndent: Number(e.target.value) }); ok ? toast.success("Retrait de première ligne appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{[-1,-0.5,0,0.5,1,1.25,1.5,2].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
-            <label className="writer-select-row"><IndentDecrease /><span>Retrait droit</span><select aria-label="Retrait droit" value={String(editor.getAttributes("paragraph")["rightIndent"] ?? 0)} onChange={e => { const ok = setParagraphLayout(editor, { rightIndent: Number(e.target.value) }); ok ? toast.success("Retrait droit appliqué.") : toast.info("Placez le curseur dans un paragraphe."); }}>{[0,0.5,1,1.25,1.5,2,2.5,3].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
-            {row(<RotateCcw />, "Réinitialiser les retraits", () => { const ok = setParagraphLayout(editor, { indent: 0, firstLineIndent: 0, rightIndent: 0 }); ok ? toast.success("Tous les retraits ont été réinitialisés.") : toast.info("Placez le curseur dans un paragraphe."); })}
-            {row(<AlignVerticalSpaceAround />, "Interligne fixe personnalisé", () => { const value = window.prompt("Hauteur de ligne exacte en points :", "18"); if (value === null) return; const n = Number(value); if (!Number.isFinite(n) || n < 6 || n > 120) { toast.error("Saisissez une hauteur comprise entre 6 et 120 points."); return; } const ok = setParagraphLayout(editor, { paragraphLine: n + "pt" }); ok ? toast.success("Interligne personnalisé appliqué.") : toast.info("Placez le curseur dans un paragraphe."); })}
-            {row(<WrapText />, "Conserver le paragraphe sur une page", () => { const ok = setParagraphLayout(editor, { keepTogether: !editor.getAttributes("paragraph")["keepTogether"] }); ok ? toast.success(editor.getAttributes("paragraph")["keepTogether"] ? "Paragraphe conservé sur une page." : "Option désactivée.") : toast.info("Placez le curseur dans un paragraphe."); })}
-              {row(<Link2 />, "Conserver avec le paragraphe suivant", () => {
-                const blockType = editor.state.selection.$from.parent.type.name;
-                const nextValue = !editor.getAttributes(blockType)["keepWithNext"];
-                const ok = setParagraphLayout(editor, { keepWithNext: nextValue });
-                ok ? toast.success(nextValue ? "Paragraphe lié au suivant." : "Liaison retirée.") : toast.info("Placez le curseur dans un paragraphe ou un titre.");
-              })}
-            {row(<Square />, "Bordure du paragraphe", () => { const ok = setParagraphLayout(editor, { paragraphBorder: !editor.getAttributes("paragraph")["paragraphBorder"] }); ok ? toast.success(editor.getAttributes("paragraph")["paragraphBorder"] ? "Bordure ajoutée." : "Bordure retirée.") : toast.info("Placez le curseur dans un paragraphe."); })}
+          {group("Alignement", <div className="writer-tool-line">
+            {[[ "left", AlignLeft, "Aligner à gauche" ], [ "center", AlignCenter, "Centrer" ], [ "right", AlignRight, "Aligner à droite" ], [ "justify", AlignJustify, "Justifier" ]].map(([align, Icon, label]) => {
+              const I = Icon as typeof AlignLeft;
+              return <Button key={String(align)} size="icon" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} title={String(label)} onMouseDown={e => e.preventDefault()} onClick={() => {
+                const ok = editor.chain().focus().setTextAlign(String(align)).run();
+                ok ? toast.success(String(label) + ".") : toast.info("Sélectionnez un paragraphe.");
+              }}><I /></Button>;
+            })}
+          </div>)}
+
+          {group("Espacement", <>
+            <label className="writer-select-row"><AlignVerticalSpaceAround /><span>Interligne</span><select aria-label="Interligne" value={editor.getAttributes("paragraph")["paragraphLine"] || settings.lineSpacing || "1.5"} onChange={e => {
+              setSettings(s => ({ ...s, lineSpacing: e.target.value }));
+              const ok = setParagraphLayout(editor, { paragraphLine: e.target.value });
+              ok ? toast.success("Interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }}>{["1", "1.15", "1.5", "1.6", "2", "2.5", "3"].map(v => <option key={v} value={String(Number(v))}>{v}</option>)}{String(editor.getAttributes("paragraph")["paragraphLine"] || "").endsWith("pt") && <option value={String(editor.getAttributes("paragraph")["paragraphLine"])}>Personnalisé · {String(editor.getAttributes("paragraph")["paragraphLine"])}</option>}</select></label>
+            <label className="writer-select-row"><ArrowUp /><span>Avant le paragraphe</span><select aria-label="Espacement avant le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphBefore"] ?? "0pt")} onChange={e => {
+              const ok = setParagraphLayout(editor, { paragraphBefore: e.target.value });
+              ok ? toast.success("Espacement avant appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+            <label className="writer-select-row"><ArrowDown /><span>Après le paragraphe</span><select aria-label="Espacement après le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphSpacing"] ?? "8pt")} onChange={e => {
+              const ok = setParagraphLayout(editor, { paragraphSpacing: e.target.value });
+              ok ? toast.success("Espacement après appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+            {row(<AlignVerticalSpaceAround />, "Interligne fixe personnalisé", () => {
+              const value = window.prompt("Hauteur de ligne exacte en points :", "18");
+              if (value === null) return;
+              const n = Number(value);
+              if (!Number.isFinite(n) || n < 6 || n > 120) { toast.error("Saisissez une hauteur comprise entre 6 et 120 points."); return; }
+              const ok = setParagraphLayout(editor, { paragraphLine: n + "pt" });
+              ok ? toast.success("Interligne personnalisé appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            })}
           </>)}
-          {group("Numérotation", <><div className="writer-tool-line">{iconOnly(<ListX />, () => { if (!editor.isActive("listItem")) { toast.info("Placez le curseur dans une liste."); return; } const ok = editor.chain().focus().liftListItem("listItem").run(); ok ? toast.success("Liste retirée.") : toast.error("Impossible de retirer cette liste."); }, false, "Sans liste")}{iconOnly(<List />, () => editor.chain().focus().toggleBulletList().run(), editor.isActive("bulletList"), "Puces")}{iconOnly(<ListOrdered />, () => editor.chain().focus().toggleOrderedList().run(), editor.isActive("orderedList"), "Numérotation")}{iconOnly(<IndentIncrease />, () => { const ok = changeIndent(editor, 1); ok ? toast.success("Niveau de liste augmenté.") : toast.info("Impossible d’augmenter davantage ce niveau."); }, false, "Augmenter le niveau")}{iconOnly(<IndentDecrease />, () => { const ok = changeIndent(editor, -1); ok ? toast.success("Niveau de liste diminué.") : toast.info("Impossible de diminuer ce niveau."); }, false, "Diminuer le niveau")}</div>{row(<ListOrdered />, "Recommencer la numérotation", () => { if (!editor.isActive("orderedList")) { toast.info("Placez le curseur dans une liste numérotée."); return; } const ok = editor.chain().focus().updateAttributes("orderedList", { start: 1 }).run(); ok ? toast.success("Numérotation recommencée à 1.") : toast.error("Impossible de recommencer cette numérotation."); })}{row(<ListOrdered />, "Continuer la numérotation", () => { const { $from } = editor.state.selection; let currentPos = -1; for (let depth = $from.depth; depth > 0; depth--) { if ($from.node(depth).type.name === "orderedList") { currentPos = $from.before(depth); break; } } if (currentPos < 0) { toast.info("Placez le curseur dans une liste numérotée."); return; } const previousLists: Array<{ start: number; count: number; pos: number }> = []; editor.state.doc.descendants((node, pos) => { if (node.type.name === "orderedList" && pos < currentPos) previousLists.push({ start: Number(node.attrs["start"]) || 1, count: node.childCount, pos }); }); const previous = previousLists.at(-1); if (!previous) { toast.info("Aucune liste numérotée précédente à continuer."); return; } const next = previous.start + previous.count; const ok = editor.chain().focus().updateAttributes("orderedList", { start: next }).run(); ok ? toast.success(`Numérotation poursuivie à ${next}.`) : toast.error("Impossible de poursuivre cette numérotation."); })}</>)}
+
+          {group("Retraits", <>
+            <div className="writer-tool-line">
+              {iconOnly(<IndentIncrease />, () => {
+                const ok = changeIndent(editor, 1);
+                ok ? toast.success("Retrait gauche augmenté.") : toast.info("Placez le curseur dans un paragraphe.");
+              }, false, "Augmenter le retrait gauche")}
+              {iconOnly(<IndentDecrease />, () => {
+                const ok = changeIndent(editor, -1);
+                ok ? toast.success("Retrait gauche diminué.") : toast.info("Placez le curseur dans un paragraphe.");
+              }, false, "Diminuer le retrait gauche")}
+            </div>
+            <label className="writer-select-row"><IndentIncrease /><span>Retrait gauche</span><select aria-label="Retrait gauche" value={String(Number(editor.getAttributes("paragraph")["indent"] || 0) * 1.25)} onChange={e => {
+              const ok = setParagraphLayout(editor, { indent: Number(e.target.value) / 1.25 });
+              ok ? toast.success("Retrait gauche appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }}>{[0,1.25,2.5,3.75,5,6.25,7.5,8.75,10].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
+            <label className="writer-select-row"><IndentIncrease /><span>Première ligne</span><select aria-label="Retrait de première ligne" value={String(editor.getAttributes("paragraph")["firstLineIndent"] ?? 0)} onChange={e => {
+              const ok = setParagraphLayout(editor, { firstLineIndent: Number(e.target.value) });
+              ok ? toast.success("Retrait de première ligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }}>{[-1,-0.5,0,0.5,1,1.25,1.5,2].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
+            <label className="writer-select-row"><IndentDecrease /><span>Retrait droit</span><select aria-label="Retrait droit" value={String(editor.getAttributes("paragraph")["rightIndent"] ?? 0)} onChange={e => {
+              const ok = setParagraphLayout(editor, { rightIndent: Number(e.target.value) });
+              ok ? toast.success("Retrait droit appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }}>{[0,0.5,1,1.25,1.5,2,2.5,3].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
+            {row(<RotateCcw />, "Réinitialiser les retraits", () => {
+              const ok = setParagraphLayout(editor, { indent: 0, firstLineIndent: 0, rightIndent: 0 });
+              ok ? toast.success("Tous les retraits ont été réinitialisés.") : toast.info("Placez le curseur dans un paragraphe.");
+            })}
+          </>)}
+
+          {group("Pagination et continuité", <>
+            {row(<WrapText />, "Conserver les lignes du paragraphe ensemble", () => {
+              const next = !editor.getAttributes("paragraph")["keepTogether"];
+              const ok = setParagraphLayout(editor, { keepTogether: next });
+              ok ? toast.success(next ? "Paragraphe conservé sur une même page." : "Conservation désactivée.") : toast.info("Placez le curseur dans un paragraphe.");
+            })}
+            {row(<Link2 />, "Conserver avec le paragraphe suivant", () => {
+              const blockType = editor.state.selection.$from.parent.type.name;
+              const next = !editor.getAttributes(blockType)["keepWithNext"];
+              const ok = setParagraphLayout(editor, { keepWithNext: next });
+              ok ? toast.success(next ? "Paragraphe lié au suivant." : "Liaison retirée.") : toast.info("Placez le curseur dans un paragraphe ou un titre.");
+            })}
+          </>)}
+
+          {group("Listes et numérotation", <>
+            <div className="writer-tool-line">
+              {iconOnly(<ListX />, () => {
+                if (!editor.isActive("listItem")) { toast.info("Placez le curseur dans une liste."); return; }
+                const ok = editor.chain().focus().liftListItem("listItem").run();
+                ok ? toast.success("Liste retirée.") : toast.error("Impossible de retirer cette liste.");
+              }, false, "Retirer la liste")}
+              {iconOnly(<List />, () => editor.chain().focus().toggleBulletList().run(), editor.isActive("bulletList"), "Liste à puces")}
+              {iconOnly(<ListOrdered />, () => editor.chain().focus().toggleOrderedList().run(), editor.isActive("orderedList"), "Liste numérotée")}
+              {iconOnly(<IndentIncrease />, () => {
+                const ok = changeIndent(editor, 1);
+                ok ? toast.success("Niveau de liste augmenté.") : toast.info("Impossible d’augmenter davantage ce niveau.");
+              }, false, "Augmenter le niveau")}
+              {iconOnly(<IndentDecrease />, () => {
+                const ok = changeIndent(editor, -1);
+                ok ? toast.success("Niveau de liste diminué.") : toast.info("Impossible de diminuer ce niveau.");
+              }, false, "Diminuer le niveau")}
+            </div>
+            {row(<ListOrdered />, "Recommencer la numérotation", () => {
+              if (!editor.isActive("orderedList")) { toast.info("Placez le curseur dans une liste numérotée."); return; }
+              const ok = editor.chain().focus().updateAttributes("orderedList", { start: 1 }).run();
+              ok ? toast.success("Numérotation recommencée à 1.") : toast.error("Impossible de recommencer cette numérotation.");
+            })}
+            {row(<ListOrdered />, "Continuer la numérotation", () => {
+              const { $from } = editor.state.selection;
+              let currentPos = -1;
+              for (let depth = $from.depth; depth > 0; depth--) {
+                if ($from.node(depth).type.name === "orderedList") { currentPos = $from.before(depth); break; }
+              }
+              if (currentPos < 0) { toast.info("Placez le curseur dans une liste numérotée."); return; }
+              const previousLists: Array<{ start: number; count: number; pos: number }> = [];
+              editor.state.doc.descendants((node, pos) => {
+                if (node.type.name === "orderedList" && pos < currentPos) previousLists.push({ start: Number(node.attrs["start"]) || 1, count: node.childCount, pos });
+              });
+              const previous = previousLists.at(-1);
+              if (!previous) { toast.info("Aucune liste numérotée précédente à continuer."); return; }
+              const next = previous.start + previous.count;
+              const ok = editor.chain().focus().updateAttributes("orderedList", { start: next }).run();
+              ok ? toast.success(`Numérotation poursuivie à ${next}.`) : toast.error("Impossible de poursuivre cette numérotation.");
+            })}
+          </>)}
+
+          {group("Bordures du paragraphe", <>
+            {row(<Square />, "Activer ou retirer la bordure du paragraphe", () => {
+              const next = !editor.getAttributes("paragraph")["paragraphBorder"];
+              const ok = setParagraphLayout(editor, { paragraphBorder: next });
+              ok ? toast.success(next ? "Bordure ajoutée." : "Bordure retirée.") : toast.info("Placez le curseur dans un paragraphe.");
+            })}
+          </>)}
         </div>}
 
         {activeMenu === "Forme" && <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Modifier la forme vectorielle sélectionnée">
