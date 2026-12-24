@@ -140,7 +140,7 @@ export function createWriterImageNodeView(
   });
   region.append(frame, ...handleButtons);
   const renderCrop = (crop: ReturnType<typeof parseWriterCrop>) => {
-    image.style.clipPath = cropMode ? "none" : `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}%)`;
+    image.style.clipPath = cropMode ? "none" : `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}% round ${image.style.borderRadius || "0"})`;
     region.style.top = `${crop.top}%`;
     region.style.right = `${crop.right}%`;
     region.style.bottom = `${crop.bottom}%`;
