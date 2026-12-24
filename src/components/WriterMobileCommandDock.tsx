@@ -241,7 +241,11 @@ export function WriterMobileCommandDock({
     </div>
   );
 
-  const paragraphPanel = ribbon("Paragraphe");
+  const paragraphPanel = (
+    <div className="writer-fit-panel writer-paragraph-panel" aria-label="Commandes de paragraphe">
+      {ribbon("Paragraphe")}
+    </div>
+  );
 
   const morePanel = (
     <div className="writer-mobile-panel-content" aria-label="Améliorer">
