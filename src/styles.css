@@ -7740,3 +7740,38 @@ img, video, canvas, iframe, table { max-width: 100%; }
     column-gap: 6px !important;
   }
 }
+
+
+/* BERSA Writer — équilibre stable des huit groupes Image sur téléphone.
+   Les groupes sont répartis explicitement par hauteur fonctionnelle :
+   gauche 1/3/5/7, droite 2/4/6/8. Chaque colonne reste indépendante. */
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  gap: 5px !important;
+  column-count: initial !important;
+  width: 100% !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-column {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-column > .writer-image-group {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  break-inside: auto !important;
+}
+@media (min-width: 900px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
