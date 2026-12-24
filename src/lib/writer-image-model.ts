@@ -70,6 +70,30 @@ export function updateWriterCropFromDrag(
   return normalizeWriterCrop(crop);
 }
 
+export function cropWriterImageToAspect(width: number, height: number, cropValue: WriterCrop, targetRatio: number): WriterCrop {
+  const crop = normalizeWriterCrop(cropValue);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0 || !Number.isFinite(targetRatio) || targetRatio <= 0) return crop;
+  let { top, right, bottom, left } = crop;
+  const sourceRatio = width / height;
+  const visibleWidth = 1 - (left + right) / 100;
+  const visibleHeight = 1 - (top + bottom) / 100;
+  const visibleRatio = sourceRatio * visibleWidth / visibleHeight;
+  if (visibleRatio > targetRatio) {
+    const targetWidth = targetRatio * visibleHeight / sourceRatio;
+    const nextTotal = Math.max(left + right, Math.min(90, (1 - targetWidth) * 100));
+    const extra = nextTotal - left - right;
+    left += extra / 2;
+    right += extra / 2;
+  } else if (visibleRatio < targetRatio) {
+    const targetHeight = sourceRatio * visibleWidth / targetRatio;
+    const nextTotal = Math.max(top + bottom, Math.min(90, (1 - targetHeight) * 100));
+    const extra = nextTotal - top - bottom;
+    top += extra / 2;
+    bottom += extra / 2;
+  }
+  return normalizeWriterCrop({ top, right, bottom, left });
+}
+
 export function writerCropBounds(width: number, height: number, cropValue: WriterCrop): WriterCropBounds {
   const crop = normalizeWriterCrop(cropValue);
   const safeWidth = Math.max(0, Number.isFinite(width) ? width : 0);
