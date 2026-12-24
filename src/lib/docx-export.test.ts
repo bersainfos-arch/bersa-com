@@ -180,4 +180,49 @@ describe("export DOCX BERSA", () => {
   });
 
 
+  it("exporte les réglages complets du panneau Paragraphe vers le papier Word", async () => {
+    const styled = {
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        attrs: {
+          textAlign: "justify",
+          paragraphDirection: "rtl",
+          paragraphTabSize: "2.5cm",
+          widowControl: false,
+          pageBreakBefore: true,
+          paragraphBorder: true,
+          paragraphBorderColor: "#2457C5",
+          paragraphBorderWidth: "2pt",
+          paragraphBorderStyle: "dashed",
+          paragraphBackground: "#FFF2CC",
+          paragraphBefore: "12pt",
+          paragraphSpacing: "8pt",
+          paragraphLine: "1.5",
+          indent: 1,
+          firstLineIndent: 0.5,
+          rightIndent: 0.75,
+        },
+        content: [{ type: "text", text: "Contrôle complet du paragraphe" }],
+      }],
+    };
+    const archive = await JSZip.loadAsync(buildDocxBytes(styled));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:jc w:val="both"/>');
+    expect(xml).toContain("<w:bidi/>");
+    expect(xml).toContain('<w:tab w:val="left" w:pos="1418"/>');
+    expect(xml).toContain('<w:widowControl w:val="0"/>');
+    expect(xml).toContain("<w:pageBreakBefore/>");
+    expect(xml).toContain('<w:pBdr>');
+    expect(xml).toContain('w:val="dashed" w:sz="16" w:space="4" w:color="2457C5"');
+    expect(xml).toContain('w:fill="FFF2CC"');
+    expect(xml).toContain('w:before="240"');
+    expect(xml).toContain('w:after="160"');
+    expect(xml).toContain('w:line="360" w:lineRule="auto"');
+    expect(xml).toContain('w:left="709"');
+    expect(xml).toContain('w:firstLine="284"');
+    expect(xml).toContain('w:right="425"');
+    expect(xml).toContain("Contrôle complet du paragraphe");
+  });
+
 });
