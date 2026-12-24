@@ -530,7 +530,8 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     return "";
   }).join("");
   const body = doc.getElementsByTagNameNS("*", "body")[0];
-  const text = body ? renderBlocks(body) : "";
+  const officeText = body ? Array.from(body.children).find(child => child.localName === "text") : null;
+  const text = officeText ? renderBlocks(officeText) : body ? renderBlocks(body) : "";
   if (!text.replace(/<[^>]*>/g, "").trim()) throw new Error("Document ODT vide ou sans texte exploitable.");
   return sanitizeDocumentHtml(text);
 }
