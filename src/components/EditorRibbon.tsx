@@ -5,7 +5,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease, AlignVerticalSpaceAround, ArrowDown, ArrowUp, ListX,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
-  Plus, Trash2, Columns, Combine, Split, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, PanelBottom, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Pilcrow, Sigma, Stamp, RectangleVertical, Square, Crop, Palette, Maximize, RotateCcw, RotateCw, ArrowLeft, ArrowRight
+  Plus, Trash2, Columns, Combine, Split, ZoomIn, ZoomOut, FilePlus, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, PanelBottom, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Pilcrow, Sigma, Stamp, RectangleVertical, Square, Crop, Palette, Maximize, RotateCcw, RotateCw, ArrowLeft, ArrowRight, TextCursorInput, MoveHorizontal, ArrowDownToLine, Rows3, SquareDashed, PaintBucket
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -663,10 +663,10 @@ export function EditorRibbon({
           {group("Alignement", <div className="writer-tool-line">
             {[[ "left", AlignLeft, "Aligner à gauche" ], [ "center", AlignCenter, "Centrer" ], [ "right", AlignRight, "Aligner à droite" ], [ "justify", AlignJustify, "Justifier" ]].map(([align, Icon, label]) => {
               const I = Icon as typeof AlignLeft;
-              return <Button key={String(align)} size="icon" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} title={String(label)} onMouseDown={e => e.preventDefault()} onClick={() => {
-                const ok = editor.chain().focus().setTextAlign(String(align)).run();
-                ok ? toast.success(String(label) + ".") : toast.info("Sélectionnez un paragraphe.");
-              }}><I /></Button>;
+              return <Button key={String(align)} size="sm" className="writer-paragraph-align-button" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} title={String(label)} onMouseDown={e => e.preventDefault()} onClick={() => {
+  const ok = editor.chain().focus().setTextAlign(String(align)).run();
+  ok ? toast.success(String(label) + ".") : toast.info("Sélectionnez un paragraphe.");
+}}><I /><span>{align === "left" ? "Gauche" : align === "center" ? "Centrer" : align === "right" ? "Droite" : "Justifier"}</span></Button>;
             })}
           </div>)}
 
@@ -676,22 +676,22 @@ export function EditorRibbon({
               const ok = setParagraphLayout(editor, { paragraphLine: e.target.value });
               ok ? toast.success("Interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }}>{["1", "1.15", "1.5", "1.6", "2", "2.5", "3"].map(v => <option key={v} value={String(Number(v))}>{v}</option>)}{String(editor.getAttributes("paragraph")["paragraphLine"] || "").endsWith("pt") && <option value={String(editor.getAttributes("paragraph")["paragraphLine"])}>Personnalisé · {String(editor.getAttributes("paragraph")["paragraphLine"])}</option>}</select></label>
-            <label className="writer-select-row"><ArrowUp /><span>Avant le paragraphe</span><select aria-label="Espacement avant le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphBefore"] ?? "0pt")} onChange={e => {
-              const ok = setParagraphLayout(editor, { paragraphBefore: e.target.value });
+                        <label className="writer-select-row"><ArrowUp /><span>Avant (pt)</span><input className="writer-paragraph-number-input" aria-label="Espacement avant le paragraphe" type="number" min="0" max="144" step="0.5" value={String(Number.parseFloat(String(editor.getAttributes("paragraph")["paragraphBefore"] ?? "0pt")) || 0)} onChange={e => {
+              const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 144) return;
+              const ok = setParagraphLayout(editor, { paragraphBefore: `${value}pt` });
               ok ? toast.success("Espacement avant appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
-            }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-            <label className="writer-select-row"><ArrowDown /><span>Après le paragraphe</span><select aria-label="Espacement après le paragraphe" value={String(editor.getAttributes("paragraph")["paragraphSpacing"] ?? "8pt")} onChange={e => {
-              const ok = setParagraphLayout(editor, { paragraphSpacing: e.target.value });
+            }} /></label>
+                        <label className="writer-select-row"><ArrowDown /><span>Après (pt)</span><input className="writer-paragraph-number-input" aria-label="Espacement après le paragraphe" type="number" min="0" max="144" step="0.5" value={String(Number.parseFloat(String(editor.getAttributes("paragraph")["paragraphSpacing"] ?? "8pt")) || 0)} onChange={e => {
+              const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 144) return;
+              const ok = setParagraphLayout(editor, { paragraphSpacing: `${value}pt` });
               ok ? toast.success("Espacement après appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
-            }}>{["0pt", "4pt", "6pt", "8pt", "10pt", "12pt", "18pt", "24pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-            {row(<AlignVerticalSpaceAround />, "Interligne fixe personnalisé", () => {
-              const value = window.prompt("Hauteur de ligne exacte en points :", "18");
-              if (value === null) return;
-              const n = Number(value);
-              if (!Number.isFinite(n) || n < 6 || n > 120) { toast.error("Saisissez une hauteur comprise entre 6 et 120 points."); return; }
-              const ok = setParagraphLayout(editor, { paragraphLine: n + "pt" });
-              ok ? toast.success("Interligne personnalisé appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
-            })}
+            }} /></label>
+                        <label className="writer-select-row"><AlignVerticalSpaceAround /><span>Fixe (pt)</span><input className="writer-paragraph-number-input" aria-label="Hauteur fixe de l’interligne en points" type="number" min="6" max="120" step="0.5" placeholder="18" value={String(editor.getAttributes("paragraph")["paragraphLine"] || "").endsWith("pt") ? String(Number.parseFloat(String(editor.getAttributes("paragraph")["paragraphLine"]))) : ""} onChange={e => {
+              if (!e.target.value) { setParagraphLayout(editor, { paragraphLine: null }); return; }
+              const value = Number(e.target.value); if (!Number.isFinite(value) || value < 6 || value > 120) return;
+              const ok = setParagraphLayout(editor, { paragraphLine: `${value}pt` });
+              ok ? toast.success("Interligne fixe appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }} /></label>
           </>)}
 
           {group("Retraits", <>
@@ -712,7 +712,7 @@ export function EditorRibbon({
             <label className="writer-select-row"><IndentIncrease /><span>Première ligne</span><select aria-label="Retrait de première ligne" value={String(editor.getAttributes("paragraph")["firstLineIndent"] ?? 0)} onChange={e => {
               const ok = setParagraphLayout(editor, { firstLineIndent: Number(e.target.value) });
               ok ? toast.success("Retrait de première ligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
-            }}>{[-1,-0.5,0,0.5,1,1.25,1.5,2].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
+            }}>{[-2,-1.5,-1,-0.75,-0.5,-0.25,0,0.25,0.5,0.75,1,1.25,1.5,2,2.5,3,4,5].map(v => <option key={v} value={v}>{v.toLocaleString("fr-FR")} cm</option>)}</select></label>
             <label className="writer-select-row"><IndentDecrease /><span>Retrait droit</span><select aria-label="Retrait droit" value={String(editor.getAttributes("paragraph")["rightIndent"] ?? 0)} onChange={e => {
               const ok = setParagraphLayout(editor, { rightIndent: Number(e.target.value) });
               ok ? toast.success("Retrait droit appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
