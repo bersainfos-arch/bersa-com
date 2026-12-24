@@ -1101,11 +1101,31 @@ export function EditorRibbon({
                 const ratio = window.prompt("Choisissez : 1:1, 4:3, 16:9, 3:2 ou libre", "16:9");
                 if (!ratio || !editor.isActive("image")) return;
                 const current = editor.getAttributes("image");
-                const width = Number(current["width"]) || 480;
                 const ratios: Record<string, number> = {"1:1":1,"4:3":4/3,"16:9":16/9,"3:2":1.5};
                 if (ratio === "libre") return cropImage();
-                if (!ratios[ratio]) { toast.error("Proportion non reconnue."); return; }
-                updateSelectedImage({ width, height: Math.round(width / ratios[ratio]) }, "Proportions de l’image ajustées.");
+                const targetRatio = ratios[ratio];
+                if (!targetRatio) { toast.error("Proportion non reconnue."); return; }
+                const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img");
+                const sourceWidth = image?.naturalWidth || Number(current["width"]) || 480;
+                const sourceHeight = image?.naturalHeight || Number(current["height"]) || 320;
+                if (!sourceWidth || !sourceHeight) { toast.error("Dimensions de l’image indisponibles."); return; }
+                const crop = String(current["writerCrop"] || "0,0,0,0").split(",").map(value => Number(value) || 0);
+                let [top = 0, right = 0, bottom = 0, left = 0] = crop;
+                const visibleWidth = 1 - (left + right) / 100;
+                const visibleHeight = 1 - (top + bottom) / 100;
+                const visibleRatio = sourceWidth / sourceHeight * visibleWidth / visibleHeight;
+                if (visibleRatio > targetRatio) {
+                  const targetWidth = targetRatio * visibleHeight / (sourceWidth / sourceHeight);
+                  const nextTotal = Math.max(left + right, Math.min(90, (1 - targetWidth) * 100));
+                  const extra = nextTotal - left - right;
+                  left += extra / 2; right += extra / 2;
+                } else if (visibleRatio < targetRatio) {
+                  const targetHeight = (sourceWidth / sourceHeight) * visibleWidth / targetRatio;
+                  const nextTotal = Math.max(top + bottom, Math.min(90, (1 - targetHeight) * 100));
+                  const extra = nextTotal - top - bottom;
+                  top += extra / 2; bottom += extra / 2;
+                }
+                updateSelectedImage({ writerCrop: [top, right, bottom, left].map(value => Math.round(value * 10) / 10).join(",") }, "Rognage proportionnel appliqué à l’image.");
               })}
               {row(<RotateCcw />, "Réinitialiser le rognage", () => updateSelectedImage({ writerCrop: "0,0,0,0" }, "Rognage réinitialisé."))}
             </>)}
