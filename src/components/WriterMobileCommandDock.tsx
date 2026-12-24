@@ -58,7 +58,7 @@ function ParagraphToolbarIcon() {
 }
 
 export function WriterMobileCommandDock({
-  editor, settings, setSettings, fitPaper, fitMode, fitActive, attach, correct, translate,
+  editor, settings, setSettings, fitPaper, fitMode = "auto", fitActive = false, attach, correct, translate,
   exportPdf, exportDocument, saveVersion, openVersions, cloudState,
   keyboardOffset, assistantPanel, openAssistantPanel, assistantChatOpen, onPanelVisibilityChange,
 }: {
@@ -66,8 +66,8 @@ export function WriterMobileCommandDock({
   settings: PageSettings;
   setSettings: React.Dispatch<React.SetStateAction<PageSettings>>;
   fitPaper: (mode?: WriterFitMode) => void;
-  fitMode: WriterFitMode;
-  fitActive: boolean;
+  fitMode?: WriterFitMode;
+  fitActive?: boolean;
   attach: () => void;
   correct: () => void;
   translate: (lang: string) => void;
