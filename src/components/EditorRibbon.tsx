@@ -18,6 +18,7 @@ import { importDocumentFile } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
+import { cropWriterImageToAspect } from "@/lib/writer-image-model";
 
 export type PageSettings = {
   margin: "Normales" | "Étroites" | "Larges";
@@ -1110,22 +1111,8 @@ export function EditorRibbon({
                 const sourceHeight = image?.naturalHeight || Number(current["height"]) || 320;
                 if (!sourceWidth || !sourceHeight) { toast.error("Dimensions de l’image indisponibles."); return; }
                 const crop = String(current["writerCrop"] || "0,0,0,0").split(",").map(value => Number(value) || 0);
-                let [top = 0, right = 0, bottom = 0, left = 0] = crop;
-                const visibleWidth = 1 - (left + right) / 100;
-                const visibleHeight = 1 - (top + bottom) / 100;
-                const visibleRatio = sourceWidth / sourceHeight * visibleWidth / visibleHeight;
-                if (visibleRatio > targetRatio) {
-                  const targetWidth = targetRatio * visibleHeight / (sourceWidth / sourceHeight);
-                  const nextTotal = Math.max(left + right, Math.min(90, (1 - targetWidth) * 100));
-                  const extra = nextTotal - left - right;
-                  left += extra / 2; right += extra / 2;
-                } else if (visibleRatio < targetRatio) {
-                  const targetHeight = (sourceWidth / sourceHeight) * visibleWidth / targetRatio;
-                  const nextTotal = Math.max(top + bottom, Math.min(90, (1 - targetHeight) * 100));
-                  const extra = nextTotal - top - bottom;
-                  top += extra / 2; bottom += extra / 2;
-                }
-                updateSelectedImage({ writerCrop: [top, right, bottom, left].map(value => Math.round(value * 10) / 10).join(",") }, "Rognage proportionnel appliqué à l’image.");
+                const nextCrop = cropWriterImageToAspect(sourceWidth, sourceHeight, { top: crop[0] || 0, right: crop[1] || 0, bottom: crop[2] || 0, left: crop[3] || 0 }, targetRatio);
+                updateSelectedImage({ writerCrop: [nextCrop.top, nextCrop.right, nextCrop.bottom, nextCrop.left].map(value => Math.round(value * 10) / 10).join(",") }, "Rognage proportionnel appliqué à l’image.");
               })}
               {row(<RotateCcw />, "Réinitialiser le rognage", () => updateSelectedImage({ writerCrop: "0,0,0,0" }, "Rognage réinitialisé."))}
             </>)}
