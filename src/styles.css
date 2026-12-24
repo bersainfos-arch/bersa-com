@@ -7519,8 +7519,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   -webkit-column-break-inside: avoid;
   border: 1px solid var(--image-border) !important;
   border-top: 3px solid var(--image-accent) !important;
-  border-radius: 3px !important;
-  background: #fff !important;
+  border-radius: 7px !important;
+  background: linear-gradient(145deg, var(--image-tint) 0%, #fff 76%) !important;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--image-accent) 12%, transparent) !important;
 }
 .home-editor .writer-tool-panel-image .writer-image-group-title {
@@ -7531,8 +7531,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   padding: 3px 5px !important;
   gap: 5px !important;
   border: 1px solid color-mix(in srgb, var(--image-accent) 28%, white);
-  border-radius: 2px !important;
-  background: var(--image-tint) !important;
+  border-radius: 6px !important;
+  background: color-mix(in srgb, var(--image-accent) 10%, white) !important;
   color: var(--image-accent) !important;
   font-size: 10px !important;
   font-weight: 750 !important;
@@ -7561,7 +7561,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-tool-panel-image .writer-image-group .writer-range-control {
   min-width: 0 !important;
   max-width: 100% !important;
-  border-radius: 2px !important;
+  border-radius: 6px !important;
 }
 .home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row {
   min-height: 27px !important;
