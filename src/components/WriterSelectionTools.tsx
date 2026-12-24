@@ -5,7 +5,7 @@ import type { Editor } from "@tiptap/react";
 import {
   Copy, Scissors, ClipboardPaste, Bold, Italic, MousePointer2, ListChecks,
   Type, Highlighter, Search, Languages, SpellCheck, X, Underline, Strikethrough,
-  AlignLeft, AlignCenter, AlignRight, AlignJustify,
+  AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { findTextMatches } from "@/lib/writer-commands";
@@ -176,6 +176,9 @@ export function WriterSelectionTools({
   };
 
   const selectAll = () => editor?.chain().focus().selectAll().run();
+  const undo = () => editor?.chain().focus().undo().run();
+  const redo = () => editor?.chain().focus().redo().run();
+  const deleteSelection = () => editor?.chain().focus().deleteSelection().run();
   const toggleBold = () => editor?.chain().focus().toggleBold().run();
   const toggleItalic = () => editor?.chain().focus().toggleItalic().run();
   const toggleHighlight = () => editor?.chain().focus().toggleHighlight().run();
@@ -327,7 +330,9 @@ export function WriterSelectionTools({
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void paste()} aria-label="Coller"><ClipboardPaste/><span>Coller</span></button>
               <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={selectWord} aria-label="Sélectionner le mot"><MousePointer2/><span>Sélectionner</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={undo} aria-label="Annuler"><Undo2/><span>Annuler</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={redo} aria-label="Rétablir"><Redo2/><span>Rétablir</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={deleteSelection} aria-label="Effacer la sélection"><Trash2/><span>Effacer</span></button>
             </div>
             <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Mise en forme et actions complémentaires">
               <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
