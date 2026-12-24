@@ -4,8 +4,7 @@ import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
   Copy, Scissors, ClipboardPaste, Bold, Italic, MousePointer2, ListChecks,
-  Type, Highlighter, Search, Languages, SpellCheck, TextCursorInput, List,
-  Image as ImageIcon, Plus, Table2, Heading2, FilePlus2, X, Underline, Strikethrough,
+  Type, Highlighter, Search, Languages, SpellCheck, X, Underline, Strikethrough,
 } from "lucide-react";
 import { toast } from "sonner";
 import { findTextMatches } from "@/lib/writer-commands";
@@ -29,10 +28,20 @@ export function WriterSelectionTools({
   const [caretPoint, setCaretPoint] = useState<Point | null>(null);
   const [menuPoint, setMenuPoint] = useState<Point | null>(null);
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number; text: string } | null>(null);
-  const [addOpen, setAddOpen] = useState(false);
   const [formatOpen, setFormatOpen] = useState(false);
   const [spellcheckOn, setSpellcheckOn] = useState(spellcheckEnabled);
   useEffect(() => { setSpellcheckOn(spellcheckEnabled); }, [spellcheckEnabled]);
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const dom = editor.view.dom;
+    const previousCaretColor = dom.style.caretColor;
+    dom.style.caretColor = "transparent";
+    dom.classList.add("writer-custom-caret-active");
+    return () => {
+      dom.style.caretColor = previousCaretColor;
+      dom.classList.remove("writer-custom-caret-active");
+    };
+  }, [editor]);
   const imageInput = useRef<HTMLInputElement>(null);
   const dragRef = useRef<{ edge: "from" | "to" | "caret"; pointerId: number; fixed?: number } | null>(null);
 
@@ -229,25 +238,6 @@ export function WriterSelectionTools({
     reader.readAsDataURL(file);
   };
 
-  const insertTextBox = () => {
-    if (!editor) return;
-    const ok = editor.chain().focus().updateAttributes("paragraph", { textBox: true }).run();
-    if (!ok) toast.info("Placez le curseur dans un paragraphe pour créer une zone de texte.");
-    else toast.success("Zone de texte activée pour ce paragraphe.");
-  };
-
-  const addTable = () => {
-    if (!editor) return;
-    editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
-    setAddOpen(false);
-  };
-
-  const addHeading = () => {
-    if (!editor) return;
-    editor.chain().focus().toggleHeading({ level: 2 }).run();
-    setAddOpen(false);
-  };
-
   if (!editor) return null;
   const startPoint = range ? editor.view.coordsAtPos(range.from) : null;
   const endPoint = range ? editor.view.coordsAtPos(range.to) : null;
@@ -257,7 +247,7 @@ export function WriterSelectionTools({
       {!range && caretPoint && editor.isFocused && (
         <div className="writer-selection-handles" aria-label="Curseur de saisie précis">
           <button type="button" className="writer-selection-handle writer-selection-caret-handle" aria-label="Déplacer le curseur d’écriture"
-            style={{ left: caretPoint.left, top: caretPoint.bottom }}
+            style={{ left: caretPoint.left, top: caretPoint.top }}
             onPointerDown={event => beginDrag("caret", event)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
             <span />
           </button>
@@ -315,20 +305,6 @@ export function WriterSelectionTools({
         </div>
       )}
       <input ref={imageInput} className="writer-selection-file" type="file" accept="image/*" onChange={event => { handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} />
-      <div className="writer-context-insert-bar" style={{ bottom: Math.max(64, keyboardOffset + 64) }} role="toolbar" aria-label="Insertion rapide">
-        <button type="button" onMouseDown={e => e.preventDefault()} onClick={insertTextBox}><TextCursorInput/><span>Zone de texte</span></button>
-        <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleBulletList().run()}><List/><span>Puces</span></button>
-        <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => imageInput.current?.click()}><ImageIcon/><span>Image</span></button>
-        <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setAddOpen(value => !value)} aria-expanded={addOpen}><Plus/><span>Ajouter</span></button>
-      </div>
-      {addOpen && (
-        <div className="writer-context-add-panel" style={{ bottom: Math.max(116, keyboardOffset + 116) }}>
-          <button type="button" onClick={addTable}><Table2/> Tableau</button>
-          <button type="button" onClick={addHeading}><Heading2/> Titre</button>
-          <button type="button" onClick={() => { editor.chain().focus().insertContent({ type: "pageBreak" }).run(); setAddOpen(false); }}><FilePlus2/> Saut de page</button>
-          <button type="button" onClick={() => setAddOpen(false)}><X/> Fermer</button>
-        </div>
-      )}
     </>
   ), document.body);
 }
