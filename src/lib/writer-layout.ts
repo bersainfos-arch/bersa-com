@@ -10,7 +10,11 @@ export const WriterLayout = Extension.create({
       keepTogether: { default: false, parseHTML: (el: HTMLElement) => el.dataset["keep"] === "true", renderHTML: (a: Record<string, any>) => a["keepTogether"] ? { "data-keep": "true", style: "break-inside:avoid" } : {} },
       dropCap: { default: false, parseHTML: (el: HTMLElement) => el.dataset["dropCap"] === "true", renderHTML: (a: Record<string, any>) => a["dropCap"] ? { "data-drop-cap": "true" } : {} },
       textBox: { default: false, parseHTML: (el: HTMLElement) => el.dataset["textBox"] === "true", renderHTML: (a: Record<string, any>) => a["textBox"] ? { "data-text-box": "true" } : {} },
-      paragraphBorder: { default: false, parseHTML: (el: HTMLElement) => el.dataset["border"] === "true", renderHTML: (a: Record<string, any>) => a["paragraphBorder"] ? { "data-border": "true" } : {} },
+      paragraphBorder: { default: false, parseHTML: (el: HTMLElement) => el.dataset["border"] === "true", renderHTML: (a: Record<string, any>) => a["paragraphBorder"] ? { "data-border": "true", style: `border: ${a["paragraphBorderWidth"] || "1pt"} ${a["paragraphBorderStyle"] || "solid"} ${a["paragraphBorderColor"] || "#808080"}; padding: 3pt 5pt` } : {} },
+      paragraphBorderColor: { default: "#808080", parseHTML: (el: HTMLElement) => el.style.borderColor || "#808080", renderHTML: () => ({}) },
+      paragraphBorderWidth: { default: "1pt", parseHTML: (el: HTMLElement) => el.style.borderWidth || "1pt", renderHTML: () => ({}) },
+      paragraphBorderStyle: { default: "solid", parseHTML: (el: HTMLElement) => el.style.borderStyle || "solid", renderHTML: () => ({}) },
+      paragraphBackground: { default: null, parseHTML: (el: HTMLElement) => el.style.backgroundColor || null, renderHTML: (a: Record<string, any>) => a["paragraphBackground"] ? { style: `background-color: ${a["paragraphBackground"]}` } : {} },
     };
     const keepWithNext = (defaultValue: boolean) => ({
       default: defaultValue,
