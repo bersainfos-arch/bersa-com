@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
   Copy, Scissors, ClipboardPaste, Bold, Italic, MousePointer2, ListChecks,
@@ -251,7 +252,7 @@ export function WriterSelectionTools({
   const startPoint = range ? editor.view.coordsAtPos(range.from) : null;
   const endPoint = range ? editor.view.coordsAtPos(range.to) : null;
 
-  return (
+  return typeof document === "undefined" ? null : createPortal((
     <>
       {!range && caretPoint && editor.isFocused && (
         <div className="writer-selection-handles" aria-label="Curseur de saisie précis">
@@ -325,5 +326,5 @@ export function WriterSelectionTools({
         </div>
       )}
     </>
-  );
+  ), document.body);
 }
