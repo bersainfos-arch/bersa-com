@@ -1596,7 +1596,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             {files.map((f, i) => (
               <span key={`${f.name}-${i}`} className="flex shrink-0 items-center gap-1 border bg-card pl-2 text-xs">
                 {f.name}{f.type === "other" && " · non analysable"}
-                <Button size="icon" variant="ghost" aria-label={`Retirer ${f.name}`} onClick={() => setFiles(files.filter((_, n) => n !== i))}>
+                <Button type="button" size="icon" variant="ghost" aria-label={`Retirer ${f.name}`} onClick={() => setFiles(files.filter((_, n) => n !== i))}>
                   <X className="h-3 w-3" />
                 </Button>
               </span>
@@ -1745,7 +1745,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           {versions && (
             <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-3 sm:items-center" onClick={() => setVersions(null)}>
               <div className="w-full max-w-md rounded-xl bg-card p-4 shadow-xl" onClick={e => e.stopPropagation()}>
-                <div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Historique des versions</h3><Button size="sm" variant="ghost" onClick={() => setVersions(null)}>Fermer</Button></div>
+                <div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Historique des versions</h3><Button type="button" size="sm" variant="ghost" onClick={() => setVersions(null)}>Fermer</Button></div>
                 {versions.length === 0 ? <p className="text-sm text-muted-foreground">Aucune version enregistrée.</p> : (
                   <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
                     {versions.map(v => <li key={v.id}><button type="button" className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted" onClick={() => void restoreVersion(v.id)}>{v.title}</button></li>)}
@@ -1981,10 +1981,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         {audioUrl && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <audio controls src={audioUrl} className="h-9 min-w-0 max-w-full flex-1" />
-            <Button size="sm" variant="outline" onClick={() => void transcribeAudio()} disabled={transcribing}>
+            <Button type="button" size="sm" variant="outline" onClick={() => void transcribeAudio()} disabled={transcribing}>
               <FileAudio className="h-4 w-4" />{transcribing ? "Transcription…" : "Transcrire"}
             </Button>
-            <Button size="icon" variant="ghost" aria-label="Supprimer l’audio" onClick={() => setAudio(null)}>
+            <Button type="button" size="icon" variant="ghost" aria-label="Supprimer l’audio" onClick={() => setAudio(null)}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
@@ -2132,12 +2132,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             </p>
             <div className="pt-2 flex flex-col sm:flex-row gap-2">
               <button
+                type="button"
                 onClick={() => setShowSubscriptionModal(false)}
                 className="flex-1 px-3 py-2 rounded-lg border border-input text-xs font-semibold hover:bg-muted transition-colors"
               >
                 Continuer la lecture
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setShowSubscriptionModal(false);
                   window.location.href = "/abonnements";
