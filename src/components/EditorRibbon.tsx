@@ -553,17 +553,40 @@ export function EditorRibbon({
   const distributeImages = () => {
     const selected = selectImageIndices("Distribuer horizontalement");
     if (!selected) return;
-    const widths = selected.map(({ pos }) => {
+    const measured = selected.map(({ node, pos }) => {
       const dom = editor.view.nodeDOM(pos);
-      return dom instanceof HTMLElement ? dom.getBoundingClientRect().width : 0;
+      const page = dom instanceof HTMLElement ? dom.closest<HTMLElement>(".writer-page-node-content") : null;
+      return { node, pos, dom: dom instanceof HTMLElement ? dom : null, page, rect: dom instanceof HTMLElement ? dom.getBoundingClientRect() : null };
     });
-    const page = editor.view.dom.querySelector<HTMLElement>(".writer-page-node-content");
-    const available = Math.max(0, (page?.clientWidth || editor.view.dom.clientWidth) - widths.reduce((sum, width) => sum + width, 0));
-    const gap = Math.min(160, Math.max(0, available / (selected.length + 1)));
+    if (measured.some(item => !item.dom || !item.page || !item.rect)) {
+      toast.error("Certaines images ne sont pas mesurables sur la feuille.");
+      return;
+    }
+    const page = measured[0]!.page!;
+    if (measured.some(item => item.page !== page)) {
+      toast.info("Pour une distribution exacte, sélectionnez des images situées sur la même page.");
+      return;
+    }
+    const items = measured.sort((a, b) => a.rect!.left - b.rect!.left);
+    const pageRect = page.getBoundingClientRect();
+    const totalWidth = items.reduce((sum, item) => sum + item.rect!.width, 0);
+    const available = pageRect.width - totalWidth;
+    if (available < 0) {
+      toast.error("Les images sont trop larges pour être distribuées sur cette page.");
+      return;
+    }
+    const gap = available / (items.length + 1);
+    const screenScale = page.clientWidth > 0 ? pageRect.width / page.clientWidth : 1;
+    let cursor = pageRect.left + gap;
     let transaction = editor.state.tr;
-    selected.forEach(({ node, pos }, index) => { transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, writerOffsetX: Math.round(gap * (index + 1)) }); });
+    items.forEach(item => {
+      const currentOffset = Number(item.node.attrs["writerOffsetX"]) || 0;
+      const delta = (cursor - item.rect!.left) / (screenScale || 1);
+      transaction = transaction.setNodeMarkup(item.pos, undefined, { ...item.node.attrs, writerOffsetX: Math.round(currentOffset + delta) });
+      cursor += item.rect!.width + gap;
+    });
     editor.view.dispatch(transaction);
-    toast.success(`${selected.length} images distribuées avec un espacement d’environ ${Math.round(gap)} px.`);
+    toast.success(`${items.length} images réparties régulièrement sur la page.`);
   };
   const imageRange = (icon: React.ReactNode, label: string, attribute: string, min: number, max: number, step: number, unit: string, fallback: number) => {
     const value = Number(editor.getAttributes("image")[attribute] ?? fallback);
