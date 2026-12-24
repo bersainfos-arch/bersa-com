@@ -7637,3 +7637,78 @@ img, video, canvas, iframe, table { max-width: 100%; }
     font-size: 8.8px !important;
   }
 }
+
+
+/* BERSA Writer — panneaux Image plus courts et colonnes mieux équilibrées sur mobile. */
+.home-editor .writer-tool-panel-image {
+  padding: 3px !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  column-count: 2 !important;
+  column-gap: 5px !important;
+  column-fill: balance !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-image-group {
+  margin-bottom: 4px !important;
+  padding: 3px !important;
+  border-radius: 6px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group-title {
+  min-height: 21px !important;
+  margin-bottom: 2px !important;
+  padding: 2px 4px !important;
+  gap: 3px !important;
+  font-size: 9px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group-title svg {
+  width: 13px !important;
+  height: 13px !important;
+  min-width: 13px !important;
+  flex-basis: 13px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-surface {
+  gap: 2px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row {
+  min-height: 23px !important;
+  padding: 2px 3px !important;
+  gap: 3px !important;
+  border-radius: 5px !important;
+  font-size: 8.8px !important;
+  line-height: 1.1 !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row > svg,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row > svg,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control > svg {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  flex-basis: 12px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control {
+  min-height: 23px !important;
+  padding: 2px 3px !important;
+  gap: 3px !important;
+  font-size: 8.8px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row select {
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 1px 3px !important;
+  font-size: 8.8px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-range-control {
+  padding: 2px 3px !important;
+  font-size: 8.8px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-range-control input[type="range"] {
+  height: 11px !important;
+  min-height: 11px !important;
+}
+@media (min-width: 900px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools {
+    column-count: 4 !important;
+    column-gap: 6px !important;
+  }
+}
