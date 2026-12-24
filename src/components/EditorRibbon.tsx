@@ -1146,14 +1146,13 @@ export function EditorRibbon({
               {row(<RotateCcw />, "Redresser / orientation initiale", () => updateSelectedImage({ writerRotation: 0, writerFlipH: false, writerFlipV: false }, "Orientation initiale restaurée."))}
             </>)}
             {imageGroup("5. Disposition", <Layers />, <>
-              <label className="writer-select-row"><WrapText /><span>Habillage du texte</span><select aria-label="Habillage du texte autour de l’image" value={String(editor.getAttributes("image")["writerWrap"] || "inline")} onChange={e => updateSelectedImage({ writerWrap: e.target.value }, "Habillage du texte modifié.")}><option value="inline">Aligné sur le texte</option><option value="square">Carré</option><option value="tight">Rapproché</option><option value="through">Au travers</option><option value="top-bottom">Haut et bas</option><option value="behind">Derrière le texte</option><option value="front">Devant le texte</option></select></label>
+              <label className="writer-select-row"><WrapText /><span>Habillage du texte</span><select aria-label="Habillage du texte autour de l’image" value={String(editor.getAttributes("image")["writerWrap"] || "inline")} onChange={e => updateSelectedImage({ writerWrap: e.target.value }, "Habillage du texte modifié.")}><option value="inline">Aligné sur le texte</option><option value="square">Carré</option><option value="tight">Rapproché</option><option value="through">Au travers</option><option value="top-bottom">Haut et bas</option></select></label>
               <label className="writer-select-row"><MoveHorizontal /><span>Position</span><select aria-label="Position de l’image" value={String(editor.getAttributes("image")["writerPosition"] || "inline")} onChange={e => updateSelectedImage({ writerPosition: e.target.value }, "Position de l’image modifiée.")}><option value="inline">Dans le texte</option><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option><option value="custom">Personnalisée</option></select></label>
               {row(<ArrowUp />, "Mettre au premier plan", () => updateSelectedImage({ writerLayer: "front" }, "Image placée au premier plan."))}
               {row(<ArrowDown />, "Mettre à l’arrière-plan", () => updateSelectedImage({ writerLayer: "back" }, "Image placée à l’arrière-plan."))}
               {row(<AlignLeft />, "Aligner à gauche", () => updateSelectedImage({ writerPosition: "left" }, "Image alignée à gauche."))}
               {row(<AlignCenter />, "Centrer", () => updateSelectedImage({ writerPosition: "center" }, "Image centrée."))}
               {row(<AlignRight />, "Aligner à droite", () => updateSelectedImage({ writerPosition: "right" }, "Image alignée à droite."))}
-              {row(<Link2 />, "Ancrage au paragraphe", () => toast.info("L’ancrage au paragraphe est conservé par le bloc image du document."))}
               {row(<Layers />, "Grouper plusieurs images", groupImages)}
               {row(<Combine />, "Dégrouper les images", ungroupImages)}
               {row(<AlignJustify />, "Distribuer horizontalement", distributeImages)}
@@ -1185,6 +1184,13 @@ export function EditorRibbon({
               {row(<Paintbrush />, "Réinitialiser les retouches", () => updateSelectedImage({ writerFilter: "none", writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOpacity: 100 }, "Retouches réinitialisées."))}
             </>)}
             {imageGroup("8. Outils", <ScanText />, <>
+              {row(<FileText />, "Texte alternatif (accessibilité)", () => {
+                if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
+                const current = String(editor.getAttributes("image")["alt"] || "");
+                const value = window.prompt("Décrivez brièvement cette image :", current);
+                if (value === null) return;
+                updateSelectedImage({ alt: value.trim() }, value.trim() ? "Texte alternatif enregistré." : "Texte alternatif supprimé.");
+              })}
               {row(<Type />, "Ajouter / modifier un texte sur l’image", () => { if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; } const current = String(editor.getAttributes("image")["writerOverlayText"] || ""); const value = window.prompt("Texte à afficher sur l’image (laisser vide pour retirer) :", current); if (value === null) return; updateSelectedImage({ writerOverlayText: value.trim() }, value.trim() ? "Texte superposé ajouté." : "Texte superposé retiré."); })}
               <label className="writer-color-control"><Paintbrush /><span>Couleur du texte superposé</span><input aria-label="Couleur du texte superposé" type="color" value={String(editor.getAttributes("image")["writerOverlayColor"] || "#ffffff")} onChange={event => updateSelectedImage({ writerOverlayColor: event.target.value }, "Couleur du texte superposé modifiée.")}/></label>
               <label className="writer-select-row"><Square /><span>Annotation graphique</span><select aria-label="Forme d’annotation" value={String(editor.getAttributes("image")["writerOverlayShape"] || "none")} onChange={event => updateSelectedImage({ writerOverlayShape: event.target.value }, "Annotation graphique modifiée.")}><option value="none">Aucune</option><option value="arrow">Flèche</option><option value="line">Ligne</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option></select></label>
