@@ -5986,3 +5986,24 @@ img, video, canvas, iframe, table { max-width: 100%; }
     transform: scale(1.3) !important;
   }
 }
+
+/* BERSA Writer — agrandissement optique des trois icônes fixes uniquement.
+   Les panneaux et les icônes du rail défilant restent inchangés. */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar > button.writer-dock-fixed > .writer-dock-unified-icon {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    max-height: 28px !important;
+    flex: 0 0 28px !important;
+    object-fit: contain !important;
+  }
+
+  html body > .home-editor.writer-mobile-dock-portal
+  .writer-bottom-dock-bar > button.writer-dock-fixed > .writer-dock-tools-icon {
+    transform: scale(1.15) !important;
+  }
+}
