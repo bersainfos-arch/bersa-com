@@ -88,7 +88,7 @@ export function EditorRibbon({
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "Tableau", "Image", "Forme", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "Tableau", "Image", "Forme", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -122,8 +122,9 @@ export function EditorRibbon({
       setFontSizeDraft(String(parseFloat(String(editor.getAttributes("textStyle")["fontSize"] || settings.fontSize || "11")) || 11));
       if (editor.isActive("image")) setActiveMenu("Image");
       else if (editor.isActive("writerShape")) setActiveMenu("Forme");
+      else if (editor.isActive("writerTextBox")) setActiveMenu("Zone de texte");
       else if (editor.isActive("table")) setActiveMenu("Tableau");
-      else if (activeMenu === "Image" || activeMenu === "Tableau" || activeMenu === "Forme") setActiveMenu("Accueil");
+      else if (activeMenu === "Image" || activeMenu === "Tableau" || activeMenu === "Forme" || activeMenu === "Zone de texte") setActiveMenu("Accueil");
     };
     editor.on("selectionUpdate", update); editor.on("transaction", update);
     return () => { editor.off("selectionUpdate", update); editor.off("transaction", update); };
@@ -689,6 +690,13 @@ export function EditorRibbon({
           <label className="flex items-center gap-1 text-xs">Largeur <input aria-label="Largeur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["width"] || 240)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { width: Math.max(24, Math.min(1200, Number(e.target.value) || 24)) }).run()} /></label>
           <label className="flex items-center gap-1 text-xs">Hauteur <input aria-label="Hauteur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["height"] || 150)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { height: Math.max(24, Math.min(1200, Number(e.target.value) || 24)) }).run()} /></label>
           <Button size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteSelection().run(); if (ok) toast.success("Forme supprimée."); }}>Supprimer</Button>
+        </div>}
+        {activeMenu === "Zone de texte" && <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Modifier la zone de texte sélectionnée">
+          <strong className="text-xs">Zone de texte</strong>
+          <label className="flex items-center gap-1 text-xs">Largeur <select aria-label="Largeur de la zone de texte" className="h-8 rounded border bg-background px-2" value={String(editor.getAttributes("writerTextBox")["width"] || "100%")} onChange={e => editor.chain().focus().updateAttributes("writerTextBox", { width: e.target.value }).run()}><option value="50%">50 %</option><option value="70%">70 %</option><option value="80%">80 %</option><option value="100%">100 %</option></select></label>
+          <label className="flex items-center gap-1 text-xs">Bordure <input aria-label="Couleur de bordure de la zone de texte" type="color" value={String(editor.getAttributes("writerTextBox")["borderColor"] || "#64748b")} onChange={e => editor.chain().focus().updateAttributes("writerTextBox", { borderColor: e.target.value }).run()} /></label>
+          <label className="flex items-center gap-1 text-xs">Fond <input aria-label="Couleur de fond de la zone de texte" type="color" value={String(editor.getAttributes("writerTextBox")["background"] || "#ffffff")} onChange={e => editor.chain().focus().updateAttributes("writerTextBox", { background: e.target.value }).run()} /></label>
+          <Button size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteNode("writerTextBox").run(); if (ok) toast.success("Zone de texte supprimée."); }}>Supprimer</Button>
         </div>}
         {activeMenu === "Insérer" && <div className="writer-insert-tools">
           <div className="writer-insert-shortcuts">{row(<ImageIcon />, "Image ou signature", () => fileInputRef.current?.click())}{row(<TableIcon />, "Tableau", askTable)}{row(<FileText />, "Note de bas de page", note)}{row(<BookOpen />, "Table des matières", handleInsertTOC)}</div>
