@@ -24,7 +24,7 @@ import { ParagraphIndent } from "@/lib/writer-commands";
 import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale, writerPageReserves, writerInkForColor } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
-import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale } from "@/lib/writer-viewport";
+import { writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, type WriterFitMode } from "@/lib/writer-viewport";
 import { toast } from "sonner";
 import { saveDeviceFile } from "@/lib/device-save";
 import { ArrowUp, Share2,
@@ -203,16 +203,19 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const deskRef = useRef<HTMLDivElement | null>(null);
   const [deskEl, setDeskEl] = useState<HTMLDivElement | null>(null);
   const [fitText, setFitText] = useState(true);
+  const [fitMode, setFitMode] = useState<WriterFitMode>("auto");
   const [baseScale, setBaseScale] = useState(0.435);
   const baseScaleRef = useRef(baseScale);
   baseScaleRef.current = baseScale;
-  const fitPaper = () => {
+  const fitPaper = (mode: WriterFitMode = "auto") => {
     const desk = deskRef.current;
     if (!desk) return;
-    const fit = writerTextFit(desk.clientWidth, settings.orientation, settings.margin, settings.format);
+    setFitMode(mode);
     setFitText(true);
-    setSettings(s => ({ ...s, zoom: "100%" }));
-    requestAnimationFrame(() => { desk.scrollLeft = fit.scrollLeft; });
+    setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" }));
+    const fit = writerViewportFit(desk.clientWidth, desk.clientHeight, settings.orientation, settings.format, mode);
+    setBaseScale(fit.scale);
+    requestAnimationFrame(() => { desk.scrollLeft = fit.scrollLeft; desk.scrollTop = 0; });
   };
   const [recording, setRecording] = useState(false);
   const [audio, setAudio] = useState<File | null>(null);
@@ -448,7 +451,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const desk = deskRef.current;
     if (!desk || !editor || !fitText) return;
       const applyFit = () => {
-      const fit = writerTextFit(desk.clientWidth, settings.orientation, settings.margin, settings.format);
+      const fit = writerViewportFit(desk.clientWidth, desk.clientHeight, settings.orientation, settings.format, fitMode);
       setBaseScale(fit.scale);
       const nextZoom = "100%";
       setSettings(s => s.zoom === nextZoom ? s : { ...s, zoom: nextZoom });
@@ -459,7 +462,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const resize = new ResizeObserver(applyFit);
     resize.observe(desk);
     return () => { resize.disconnect(); window.clearTimeout(late); };
-  }, [editor, deskEl, fitText, settings.orientation, settings.margin, settings.format]);
+  }, [editor, deskEl, fitText, fitMode, settings.orientation, settings.margin, settings.format]);
 
   useEffect(() => {
     const sheet = editor?.view.dom;
