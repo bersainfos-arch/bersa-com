@@ -100,10 +100,14 @@ export function WriterMultipagePreview({
       const markerElements = Array.from(source.querySelectorAll<HTMLElement>(
         ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]",
       ));
+      const topPaddingCss = Number.parseFloat(style.getPropertyValue("--writer-page-padding-top")) || 0;
       const markerData = markerElements.map(element => ({
         element,
         page: Number(element.dataset["nextPage"]),
-        offset: element.getBoundingClientRect().bottom - pageRect.top,
+        // AutoPages étend le séparateur jusqu’au début de la zone de texte
+        // suivante ; retirer la réserve haute replace la miniature au bord
+        // physique supérieur de la feuille, en gardant l’en-tête visible.
+        offset: element.getBoundingClientRect().bottom - pageRect.top - topPaddingCss * zoomScale,
       }));
       const structuralElements = Array.from(source.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page"));
       const structuralData = structuralElements.map((element, index) => {
