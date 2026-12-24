@@ -22,6 +22,7 @@ on:
       - "src/test/toc.test.ts"
       - "src/test/pdf-export.test.ts"
       - "src/test/docx-export.test.ts"
+      - "src/test/docx-export-style-preservation.test.ts"
       - "src/test/document-import-format-preservation.test.ts"
       - "src/test/document-format.test.ts"
       - "src/styles.css"
@@ -59,7 +60,7 @@ jobs:
         run: bun run typecheck
 
       - name: Tests Writer
-        run: bunx vitest run src/test/writer-*.test.ts src/test/writer-*.test.tsx src/test/toc.test.ts src/test/pdf-export.test.ts src/test/docx-export.test.ts src/test/document-import-format-preservation.test.ts src/test/document-format.test.ts
+        run: bunx vitest run src/test/writer-*.test.ts src/test/writer-*.test.tsx src/test/toc.test.ts src/test/pdf-export.test.ts src/test/docx-export.test.ts src/test/docx-export-style-preservation.test.ts src/test/document-import-format-preservation.test.ts src/test/document-format.test.ts
 
       - name: Build de production (validation sans déploiement)
         env:
