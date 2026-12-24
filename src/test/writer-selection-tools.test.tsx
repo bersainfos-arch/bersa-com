@@ -17,6 +17,9 @@ const chain = {
 };
 chain.focus.mockImplementation(() => chain);
 chain.setTextAlign.mockImplementation(() => chain);
+chain.undo.mockImplementation(() => chain);
+chain.redo.mockImplementation(() => chain);
+chain.deleteSelection.mockImplementation(() => chain);
 
 function makeEditor() {
   const dom = document.createElement("div");
