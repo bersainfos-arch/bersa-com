@@ -129,7 +129,8 @@ const WriterImage = Image.extend({
         parseHTML: element => element.getAttribute("data-writer-shape") || "original",
         renderHTML: attributes => {
           const shape = String(attributes["writerShape"] || "original");
-          const radius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : shape === "rounded" ? "14px" : "0";
+          const cornerRadius = Math.max(0, Math.min(100, Number(attributes["writerCornerRadius"] ?? 14) || 0));
+          const radius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : cornerRadius ? String(cornerRadius) + "px" : "0";
           const square = shape === "circle" || shape === "square";
           return { "data-writer-shape": shape, style: `border-radius:${radius};object-fit:cover;${square ? "aspect-ratio:1 / 1;" : ""}` };
         },
@@ -179,7 +180,7 @@ const WriterImage = Image.extend({
       writerLayer: { default: "front", parseHTML: element => element.getAttribute("data-writer-layer") || "front", renderHTML: a => ({ "data-writer-layer": String(a["writerLayer"] || "front") }) },
       writerBorderColor: { default: "#3976c6", parseHTML: element => element.getAttribute("data-writer-border-color") || "#3976c6", renderHTML: a => ({ "data-writer-border-color": String(a["writerBorderColor"] || "#3976c6") }) },
       writerBorderWidth: { default: 0, parseHTML: element => Number(element.getAttribute("data-writer-border-width")) || 0, renderHTML: a => ({ "data-writer-border-width": String(a["writerBorderWidth"] || 0) }) },
-      writerCornerRadius: { default: 14, parseHTML: element => Math.max(0, Math.min(100, Number(element.getAttribute("data-writer-corner-radius")) || 0)), renderHTML: a => ({ "data-writer-corner-radius": String(a["writerCornerRadius"] ?? 14) }) },
+      writerCornerRadius: { default: 14, parseHTML: element => { const raw = element.getAttribute("data-writer-corner-radius"); return raw == null ? 14 : Math.max(0, Math.min(100, Number(raw) || 0)); }, renderHTML: a => ({ "data-writer-corner-radius": String(a["writerCornerRadius"] ?? 14) }) },
       writerBorderStyle: { default: "solid", parseHTML: element => element.getAttribute("data-writer-border-style") || "solid", renderHTML: a => ({ "data-writer-border-style": String(a["writerBorderStyle"] || "solid") }) },
       writerShadow: { default: "none", parseHTML: element => element.getAttribute("data-writer-shadow") || "none", renderHTML: a => ({ "data-writer-shadow": String(a["writerShadow"] || "none") }) },
       writerOpacity: { default: 100, parseHTML: element => Number(element.getAttribute("data-writer-opacity")) || 100, renderHTML: a => ({ "data-writer-opacity": String(a["writerOpacity"] ?? 100) }) },
