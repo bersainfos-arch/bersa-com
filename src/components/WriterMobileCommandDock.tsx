@@ -215,14 +215,7 @@ export function WriterMobileCommandDock({
       else await document.documentElement.requestFullscreen();
     } catch { toast.error("Le plein écran n’est pas disponible sur cet appareil."); }
   };
-  const askPage = () => {
-    const total = Math.max(1, Number(editor.view.dom.dataset["pages"]) || 1);
-    const value = window.prompt(`Atteindre quelle page ? (1 à ${total})`, "1");
-    if (value === null) return;
-    const page = Number(value);
-    if (!Number.isInteger(page) || page < 1 || page > total) { toast.error(`Saisissez un numéro entre 1 et ${total}.`); return; }
-    goToPage(page);
-  };
+
   const selectionText = () => editor.state.selection.empty
     ? editor.getText()
     : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, "\n");
