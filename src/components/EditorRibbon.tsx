@@ -705,7 +705,7 @@ export function EditorRibbon({
               while (depth > 0 && !$from.node(depth).isTextblock) depth--;
               if (!depth) { toast.info("Placez le curseur dans un paragraphe."); return; }
               const paragraph = $from.node(depth);
-              const leading = paragraph.textContent.match(/^\\s+/)?.[0] || "";
+              const leading = paragraph.textContent.match(/^\s+/)?.[0] || "";
               if (!leading) { toast.info("Aucun espace initial à supprimer dans ce paragraphe."); return; }
               let remaining = leading.length;
               let start = -1;
@@ -714,7 +714,7 @@ export function EditorRibbon({
               paragraph.descendants((child, pos) => {
                 if (remaining <= 0) return false;
                 if (!child.isText) return;
-                const take = Math.min(remaining, child.text?.match(/^\\s*/)?.[0].length || 0);
+                const take = Math.min(remaining, child.text?.match(/^\s*/)?.[0].length || 0);
                 if (take > 0) {
                   if (start < 0) start = base + pos;
                   end = base + pos + take;
