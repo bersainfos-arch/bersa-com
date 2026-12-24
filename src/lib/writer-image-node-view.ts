@@ -178,11 +178,12 @@ export function createWriterImageNodeView(
     // Le conteneur épouse la taille réelle de la photo, même en habillage flottant.
     // Sans largeur intrinsèque, un flex de niveau bloc s’étire sur toute la ligne :
     // les poignées encadrent alors une grande zone blanche à côté de l’image.
-    dom.style.display = wrap === "inline" ? "inline-flex" : "flex";
-    dom.style.width = "fit-content";
+    // inline-flex (ou table pour haut/bas) conserve une largeur intrinsèque :
+    // le cadre et les poignées restent calés sur la photo, pas sur toute la ligne.
+    dom.style.display = wrap === "top-bottom" ? "table" : "inline-flex";
+    dom.style.width = "auto";
     dom.style.minWidth = "0";
     dom.style.maxWidth = "100%";
-    dom.style.flex = "0 0 auto";
     dom.style.boxSizing = "border-box";
     dom.style.position = "relative";
     dom.style.float = position === "left" || position === "right" ? position : ["square", "tight", "through"].includes(wrap) ? "left" : "none";
