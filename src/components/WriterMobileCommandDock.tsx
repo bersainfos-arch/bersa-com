@@ -8,7 +8,7 @@ import {
   Columns2, File, History, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
   Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
-  PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan,
+  PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
@@ -58,7 +58,7 @@ function ParagraphToolbarIcon() {
 }
 
 export function WriterMobileCommandDock({
-  editor, settings, setSettings, fitPaper, attach, correct, translate,
+  editor, settings, setSettings, fitPaper, fitMode, fitActive, attach, correct, translate,
   exportPdf, exportDocument, saveVersion, openVersions, cloudState,
   keyboardOffset, assistantPanel, openAssistantPanel, assistantChatOpen, onPanelVisibilityChange,
 }: {
@@ -66,6 +66,8 @@ export function WriterMobileCommandDock({
   settings: PageSettings;
   setSettings: React.Dispatch<React.SetStateAction<PageSettings>>;
   fitPaper: (mode?: WriterFitMode) => void;
+  fitMode: WriterFitMode;
+  fitActive: boolean;
   attach: () => void;
   correct: () => void;
   translate: (lang: string) => void;
@@ -87,6 +89,9 @@ export function WriterMobileCommandDock({
   const [scanBusy, setScanBusy] = useState(false);
   const [scanText, setScanText] = useState("");
   const [fitCurrentPage, setFitCurrentPage] = useState(1);
+  const [pageInput, setPageInput] = useState("1");
+  const [zoomInput, setZoomInput] = useState(String(Math.round(parseFloat(settings.zoom) || 100)));
+  const [isFullscreen, setIsFullscreen] = useState(() => typeof document !== "undefined" && Boolean(document.fullscreenElement));
   const currentPageRef = useRef(1);
   const scanInputRef = useRef<HTMLInputElement>(null);
   const keyboardLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -100,6 +105,19 @@ export function WriterMobileCommandDock({
   useEffect(() => {
     if (openAssistantPanel) setPanel("improve");
   }, [openAssistantPanel]);
+  useEffect(() => {
+    const syncZoom = () => setZoomInput(String(Math.round(parseFloat(settings.zoom) || 100)));
+    syncZoom();
+  }, [settings.zoom]);
+  useEffect(() => {
+    setPageInput(String(fitCurrentPage));
+  }, [fitCurrentPage]);
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    syncFullscreen();
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
   useEffect(() => {
     onPanelVisibilityChange?.(panel !== null);
     return () => onPanelVisibilityChange?.(false);
@@ -145,6 +163,25 @@ export function WriterMobileCommandDock({
   const toggle = (next: Exclude<DockPanel, null>) => setPanel(current => current === next ? null : next);
   const updateZoom = (delta: number) => setSettings(s => ({ ...s, zoom: `${Math.max(20, Math.min(400, (parseFloat(s.zoom) || 100) + delta))}%` }));
   const setZoom = (value: number) => setSettings(s => ({ ...s, zoom: `${Math.max(20, Math.min(400, value))}%` }));
+  const totalPages = Math.max(1, Number(editor.view.dom.dataset["pages"]) || 1);
+  const commitZoomInput = () => {
+    const value = Number(zoomInput);
+    if (!Number.isInteger(value) || value < 20 || value > 400) {
+      toast.error("Le zoom doit être un nombre entier entre 20 et 400.");
+      setZoomInput(String(Math.round(parseFloat(settings.zoom) || 100)));
+      return;
+    }
+    setZoom(value);
+  };
+  const commitPageInput = () => {
+    const value = Number(pageInput);
+    if (!Number.isInteger(value) || value < 1 || value > totalPages) {
+      toast.error(`Saisissez un numéro entre 1 et ${totalPages}.`);
+      setPageInput(String(fitCurrentPage));
+      return;
+    }
+    goToPage(value);
+  };
   const goToPage = (page: number) => {
     const total = Math.max(1, Number(editor.view.dom.dataset["pages"]) || 1);
     const target = Math.max(1, Math.min(total, Math.floor(page)));
@@ -299,44 +336,55 @@ export function WriterMobileCommandDock({
           <section className="writer-fit-group" aria-label="Ajustement">
             <h4>Ajustement</h4>
             <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" onClick={() => fitPaper("page")}><Scan /><span>Ajuster à la page</span></button>
-              <button type="button" onClick={() => fitPaper("auto")}><Scaling /><span>Ajustement auto</span></button>
-              <button type="button" onClick={() => fitPaper("width")}><ArrowLeftRight /><span>Ajuster largeur</span></button>
+              <button type="button" className={fitActive && fitMode === "page" ? "selected" : ""} aria-pressed={fitActive && fitMode === "page"} onClick={() => fitPaper("page")}><Scan /><span>Ajuster à la page</span>{fitActive && fitMode === "page" && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" className={fitActive && fitMode === "auto" ? "selected" : ""} aria-pressed={fitActive && fitMode === "auto"} onClick={() => fitPaper("auto")}><Scaling /><span>Ajustement auto</span>{fitActive && fitMode === "auto" && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" className={fitActive && fitMode === "width" ? "selected" : ""} aria-pressed={fitActive && fitMode === "width"} onClick={() => fitPaper("width")}><ArrowLeftRight /><span>Ajuster largeur</span>{fitActive && fitMode === "width" && <small><Check size={12} /> Actif</small>}</button>
             </div>
           </section>
           <section className="writer-fit-group" aria-label="Zoom">
             <h4>Zoom</h4>
-            <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" onClick={() => updateZoom(-10)}><ZoomOut /><span>Réduire</span></button>
-              <button type="button" onClick={() => updateZoom(10)}><ZoomIn /><span>Agrandir</span></button>
-              <button type="button" onClick={() => { const value = window.prompt("Choisissez le zoom en pourcentage (20 à 400) :", String(Math.round(parseFloat(settings.zoom) || 100))); if (value === null) return; const n = Number(value); if (!Number.isInteger(n) || n < 20 || n > 400) { toast.error("Le zoom doit être un nombre entier entre 20 et 400."); return; } setZoom(n); }}><SlidersHorizontal /><span>Zoom précis</span></button>
+            <div className="writer-fit-value-card" aria-live="polite">
+              <span>Grossissement actuel</span><strong>{Math.round(parseFloat(settings.zoom) || 100)}%</strong>
+              <small>Limites : 20% à 400%</small>
             </div>
-            <label className="writer-mobile-zoom-slider">Zoom · {Math.round(parseFloat(settings.zoom) || 100)}%
+            <div className="writer-fit-tool-grid writer-fit-three">
+              <button type="button" disabled={(parseFloat(settings.zoom) || 100) <= 20} onClick={() => updateZoom(-10)}><ZoomOut /><span>Réduire</span></button>
+              <button type="button" disabled={(parseFloat(settings.zoom) || 100) >= 400} onClick={() => updateZoom(10)}><ZoomIn /><span>Agrandir</span></button>
+              <button type="button" className="writer-fit-precision" onClick={() => { const input = document.getElementById("writer-fit-zoom-value"); input?.focus(); }}><SlidersHorizontal /><span>Zoom précis</span></button>
+            </div>
+            <label className="writer-fit-number-field" htmlFor="writer-fit-zoom-value">Valeur exacte (%)
+              <div><input id="writer-fit-zoom-value" type="number" inputMode="numeric" min="20" max="400" step="1" value={zoomInput} onChange={e => setZoomInput(e.target.value)} onBlur={commitZoomInput} onKeyDown={e => { if (e.key === "Enter") { commitZoomInput(); e.currentTarget.blur(); } }} /><button type="button" onClick={commitZoomInput}>Appliquer</button></div>
+            </label>
+            <label className="writer-mobile-zoom-slider">Réglage rapide · {Math.round(parseFloat(settings.zoom) || 100)}%
               <input type="range" min="20" max="400" step="5" value={Math.round(parseFloat(settings.zoom) || 100)} onChange={e => setZoom(Number(e.target.value))} />
             </label>
           </section>
           <section className="writer-fit-group" aria-label="Présentation">
             <h4>Présentation</h4>
             <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" className={settings.viewMode === "page" && (parseFloat(settings.zoom) || 100) >= 95 ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" }))}><File /><span>Une page</span></button>
-              <button type="button" className={(parseFloat(settings.zoom) || 100) <= 75 && settings.viewMode === "page" ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "70%" }))}><PanelsTopLeft /><span>Plusieurs pages</span></button>
-              <button type="button" className={settings.viewMode === "lecture" ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "lecture" }))}><BookOpen /><span>Mode lecture</span></button>
+              <button type="button" className={settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 100 ? "selected" : ""} aria-pressed={settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 100} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" }))}><File /><span>Une page</span>{settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 100 && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" className={settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 70 ? "selected" : ""} aria-pressed={settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 70} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "70%" }))}><PanelsTopLeft /><span>Plusieurs pages</span>{settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 70 && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" className={settings.viewMode === "lecture" ? "selected" : ""} aria-pressed={settings.viewMode === "lecture"} onClick={() => setSettings(s => ({ ...s, viewMode: "lecture" }))}><BookOpen /><span>Mode lecture</span>{settings.viewMode === "lecture" && <small><Check size={12} /> Actif</small>}</button>
             </div>
           </section>
           <section className="writer-fit-group" aria-label="Écran">
             <h4>Écran</h4>
             <div className="writer-fit-tool-grid writer-fit-two">
-              <button type="button" onClick={() => { if (!document.fullscreenElement) void toggleDocumentFullscreen(); }}><Maximize /><span>Plein écran</span></button>
-              <button type="button" onClick={() => { if (document.fullscreenElement) void toggleDocumentFullscreen(); }}><Minimize /><span>Quitter plein écran</span></button>
+              <button type="button" disabled={!document.fullscreenEnabled} className={isFullscreen ? "selected" : ""} aria-pressed={isFullscreen} onClick={() => { if (!document.fullscreenElement) void toggleDocumentFullscreen(); }}><Maximize /><span>Plein écran</span>{isFullscreen && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" disabled={!document.fullscreenElement} onClick={() => { if (document.fullscreenElement) void toggleDocumentFullscreen(); }}><Minimize /><span>Quitter plein écran</span></button>
             </div>
           </section>
           <section className="writer-fit-group" aria-label="Navigation">
             <h4>Navigation</h4>
+            <div className="writer-fit-page-status" aria-live="polite"><span>Page affichée</span><strong>{fitCurrentPage} <small>/ {totalPages}</small></strong></div>
             <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" onClick={() => goToPage(Math.max(1, currentPageRef.current - 1))}><CircleChevronLeft /><span>Page précédente</span></button>
-              <button type="button" onClick={askPage}><FileSearch /><span>Atteindre une page</span></button>
-              <button type="button" onClick={() => goToPage(Math.min(Number(editor.view.dom.dataset["pages"]) || 1, currentPageRef.current + 1))}><CircleChevronRight /><span>Page suivante</span></button>
+              <button type="button" disabled={fitCurrentPage <= 1} onClick={() => goToPage(Math.max(1, currentPageRef.current - 1))}><CircleChevronLeft /><span>Page précédente</span></button>
+              <button type="button" onClick={() => { setPageInput(String(fitCurrentPage)); document.getElementById("writer-fit-page-value")?.focus(); }}><FileSearch /><span>Atteindre une page</span></button>
+              <button type="button" disabled={fitCurrentPage >= totalPages} onClick={() => goToPage(Math.min(totalPages, currentPageRef.current + 1))}><CircleChevronRight /><span>Page suivante</span></button>
             </div>
+            <label className="writer-fit-number-field" htmlFor="writer-fit-page-value">Numéro de page
+              <div><input id="writer-fit-page-value" type="number" inputMode="numeric" min="1" max={totalPages} step="1" value={pageInput} onChange={e => setPageInput(e.target.value)} onBlur={() => { if (pageInput === "") setPageInput(String(fitCurrentPage)); }} onKeyDown={e => { if (e.key === "Enter") { commitPageInput(); e.currentTarget.blur(); } }} /><button type="button" onClick={commitPageInput}>Aller</button></div>
+            </label>
           </section>
         </div>
       )}
