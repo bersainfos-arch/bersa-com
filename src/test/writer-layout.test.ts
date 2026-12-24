@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks, shouldStartNewPageBeforeBlock } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -56,6 +56,39 @@ describe("commandes de nettoyage des paragraphes", () => {
       expect(removeTopLevelBlankParagraphs(e)).toBe(1);
       expect(e.state.doc.childCount).toBe(1);
       expect(e.state.doc.firstChild?.type.name).toBe("paragraph");
+    } finally { e.destroy(); }
+  });
+});
+
+describe("reprise de numérotation au même niveau", () => {
+  it("ignore une liste imbriquée plus proche et reprend la liste sœur précédente", () => {
+    const e = new Editor({
+      extensions: [StarterKit, WriterLayout],
+      content: '<ol><li><p>Un</p></li></ol><ol><li><p>Deux</p><ol start="7"><li><p>Sous-liste</p></li></ol></li></ol><ol><li><p>Trois</p></li></ol>',
+    });
+    try {
+      let textPosition = -1;
+      e.state.doc.descendants((node, pos) => {
+        if (node.isText && node.text === "Trois") textPosition = pos;
+      });
+      expect(textPosition).toBeGreaterThan(0);
+      e.commands.setTextSelection(textPosition);
+      expect(findPreviousSiblingOrderedList(e)).toEqual({ start: 1, count: 1 });
+    } finally { e.destroy(); }
+  });
+
+  it("ne reprend pas une liste située dans un autre parent", () => {
+    const e = new Editor({
+      extensions: [StarterKit, WriterLayout],
+      content: '<blockquote><ol><li><p>Interne</p></li></ol></blockquote><ol><li><p>Externe</p></li></ol>',
+    });
+    try {
+      let textPosition = -1;
+      e.state.doc.descendants((node, pos) => {
+        if (node.isText && node.text === "Externe") textPosition = pos;
+      });
+      e.commands.setTextSelection(textPosition);
+      expect(findPreviousSiblingOrderedList(e)).toBeNull();
     } finally { e.destroy(); }
   });
 });
