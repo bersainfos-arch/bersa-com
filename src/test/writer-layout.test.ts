@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks, shouldStartNewPageBeforeBlock } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -9,6 +9,56 @@ import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
 const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, Bookmark, Footnote], content: "<p>Bonjour Bersa</p>" });
+
+describe("commandes de nettoyage des paragraphes", () => {
+  it("supprime les espaces initiaux répartis entre plusieurs fragments formatés", () => {
+    const e = new Editor({ extensions: [StarterKit, WriterLayout], content: "<p>  <strong>  Bonjour</strong></p>" });
+    try {
+      e.commands.setTextSelection(1);
+      expect(removeLeadingParagraphWhitespace(e)).toBe(true);
+      expect(e.state.doc.textContent).toBe("Bonjour");
+      expect(e.state.doc.firstChild?.firstChild?.marks.map(mark => mark.type.name)).toContain("bold");
+    } finally { e.destroy(); }
+  });
+
+  it("ne modifie pas un paragraphe sans espace initial", () => {
+    const e = new Editor({ extensions: [StarterKit, WriterLayout], content: "<p>Bonjour</p>" });
+    try {
+      e.commands.setTextSelection(1);
+      expect(removeLeadingParagraphWhitespace(e)).toBe(false);
+      expect(e.state.doc.textContent).toBe("Bonjour");
+    } finally { e.destroy(); }
+  });
+
+  it("ajoute un vrai paragraphe vide après le bloc courant", () => {
+    const e = new Editor({ extensions: [StarterKit, WriterLayout], content: "<p>Premier</p>" });
+    try {
+      e.commands.setTextSelection(2);
+      expect(insertBlankParagraphAfter(e)).toBe(true);
+      expect(e.state.doc.childCount).toBe(2);
+      expect(e.state.doc.child(1).type.name).toBe("paragraph");
+      expect(e.state.doc.child(1).content.size).toBe(0);
+    } finally { e.destroy(); }
+  });
+
+  it("supprime les paragraphes vides du document sans toucher aux textes", () => {
+    const e = new Editor({ extensions: [StarterKit, WriterLayout], content: "<p>Un</p><p></p><p>Deux</p><p> </p>" });
+    try {
+      expect(removeTopLevelBlankParagraphs(e)).toBe(2);
+      expect(e.state.doc.childCount).toBe(2);
+      expect(e.state.doc.textContent).toBe("UnDeux");
+    } finally { e.destroy(); }
+  });
+
+  it("conserve un paragraphe si le document ne contient que des lignes vides", () => {
+    const e = new Editor({ extensions: [StarterKit, WriterLayout], content: "<p></p><p> </p>" });
+    try {
+      expect(removeTopLevelBlankParagraphs(e)).toBe(1);
+      expect(e.state.doc.childCount).toBe(1);
+      expect(e.state.doc.firstChild?.type.name).toBe("paragraph");
+    } finally { e.destroy(); }
+  });
+});
 
 describe("casse du texte inspirée de Word", () => {
   it("applique la casse de titre en respectant les accents", () => {
