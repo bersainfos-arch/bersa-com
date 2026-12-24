@@ -74,6 +74,11 @@ export function createWriterImageNodeView(
   const image = document.createElement("img");
   image.className = "writer-image-node-image";
   image.draggable = false;
+  const reflection = document.createElement("img");
+  reflection.className = "writer-image-reflection";
+  reflection.alt = "";
+  reflection.setAttribute("aria-hidden", "true");
+  reflection.draggable = false;
   const controls = document.createElement("span");
   controls.className = "writer-image-node-controls";
   controls.setAttribute("aria-label", "Commandes de l’image sur la feuille");
@@ -128,6 +133,10 @@ export function createWriterImageNodeView(
   };
   const render = () => {
     setImageAttributes(image, node);
+    const reflectionEnabled = Boolean(node.attrs["writerReflection"]);
+    reflection.hidden = !reflectionEnabled;
+    if (reflectionEnabled && image.src) reflection.src = image.src;
+    else reflection.removeAttribute("src");
     const wrap = String(node.attrs["writerWrap"] || "inline");
     const position = String(node.attrs["writerPosition"] || "inline");
     dom.dataset["writerWrap"] = wrap;
@@ -246,7 +255,7 @@ export function createWriterImageNodeView(
     drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, screenScale, nextWidth: width, nextHeight: height };
   });
   controls.append(region, toolBar, resizeHandle);
-  dom.append(image, annotation, overlay, controls);
+  dom.append(image, reflection, annotation, overlay, controls);
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
   document.addEventListener("pointercancel", onCancel);
