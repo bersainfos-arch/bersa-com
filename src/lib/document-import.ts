@@ -1,4 +1,7 @@
 
+/** Extensions effectivement prises en charge par importDocumentFile ; utilisées aussi par le sélecteur Writer. */
+export const WRITER_IMPORT_ACCEPT = ".docx,.docm,.dotx,.dotm,.odt,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp";
+
 /** Décode les fichiers texte courants sans remplacer silencieusement leurs caractères.
  * UTF-8 est prioritaire ; les BOM UTF-16 sont respectés ; les anciens fichiers
  * Windows sans BOM utilisent Windows-1252 lorsque l'UTF-8 strict est invalide.
