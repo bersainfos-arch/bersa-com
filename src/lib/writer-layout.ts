@@ -62,13 +62,13 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence" 
   if (from === to) return false;
   const replacements: Array<{ from: number; to: number; text: string }> = [];
   let context = "";
-  let previousEnd = from;
-  editor.state.doc.nodesBetween(from, to, (node, pos) => {
+  let previousParent: typeof editor.state.doc | null = null;
+  editor.state.doc.nodesBetween(from, to, (node, pos, parent) => {
     if (!node.isText || !node.text) return;
     const start = Math.max(from, pos), end = Math.min(to, pos + node.nodeSize);
     const original = node.text.slice(start - pos, end - pos);
-    if (pos > previousEnd) context += "\n";
-    previousEnd = pos + node.nodeSize;
+    if (previousParent && parent !== previousParent) context += "\n";
+    previousParent = parent;
     const lower = original.toLocaleLowerCase("fr");
     let transformed = original;
     if (mode === "upper") transformed = original.toLocaleUpperCase("fr");
