@@ -57,7 +57,7 @@ export function setParagraphLayout(editor: Editor, attrs: Record<string, unknown
   return changed;
 }
 
-export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence") {
+export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence" | "title" | "toggle") {
   const { from, to } = editor.state.selection;
   if (from === to) return false;
   const replacements: Array<{ from: number; to: number; text: string }> = [];
@@ -65,7 +65,12 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence")
     if (!node.isText || !node.text) return;
     const start = Math.max(from, pos), end = Math.min(to, pos + node.nodeSize);
     const text = node.text.slice(start - pos, end - pos);
-    const transformed = mode === "upper" ? text.toLocaleUpperCase("fr") : mode === "lower" ? text.toLocaleLowerCase("fr") : text.toLocaleLowerCase("fr").replace(/(^|[.!?]\s+)(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("fr"));
+    const lower = text.toLocaleLowerCase("fr");
+    const transformed = mode === "upper" ? text.toLocaleUpperCase("fr")
+      : mode === "lower" ? lower
+      : mode === "sentence" ? lower.replace(/(^|[.!?]\s+)(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("fr"))
+      : mode === "title" ? lower.replace(/(^|[\s-])(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("fr"))
+      : Array.from(text).map(char => char !== char.toLocaleLowerCase("fr") && char !== char.toLocaleUpperCase("fr") ? char.toLocaleLowerCase("fr") : char.toLocaleUpperCase("fr")).join("");
     replacements.push({ from: start, to: end, text: transformed });
   });
   const tr = editor.state.tr;
