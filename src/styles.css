@@ -6209,3 +6209,221 @@ img, video, canvas, iframe, table { max-width: 100%; }
     padding: 9px !important;
   }
 }
+
+/* Panneau Texte — même langage visuel que le panneau Ajuster à l’écran.
+   Le titre reste géré par l’en-tête fixe du panneau mobile. */
+@media screen and (max-width: 768px) {
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-dock-open-panel-body {
+    padding: 10px !important;
+    background: #fff !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-dock-ribbon {
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #172033 !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-ribbon-tabs {
+    display: none !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-tool-panel-text {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-tools {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-tools > .writer-tool-group {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    order: 0 !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    background: #fff !important;
+    box-shadow: 0 1px 3px rgb(15 23 42 / .045) !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-tools > .writer-tool-group > h4 {
+    display: block !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    color: #475569 !important;
+    font-size: 12px !important;
+    font-weight: 750 !important;
+    line-height: 1.3 !important;
+    letter-spacing: .035em !important;
+    text-transform: none !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-tool-group > .writer-tool-surface {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-tool-line {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-tool-line > button {
+    min-width: 42px !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    touch-action: manipulation !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-format-line > button {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-select {
+    display: flex !important;
+    flex: 1 1 100% !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    padding: 2px 0 !important;
+    color: #334155 !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-select > span {
+    display: inline !important;
+    flex: 0 1 112px !important;
+    min-width: 0 !important;
+    color: #475569 !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-select select {
+    flex: 1 1 120px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 40px !important;
+    padding: 5px 8px !important;
+    border: 1px solid #dbe3ed !important;
+    border-radius: 9px !important;
+    background: #fff !important;
+    color: #1e293b !important;
+    font-size: 12px !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-select input[type="number"] {
+    flex: 0 0 62px !important;
+    width: 62px !important;
+    height: 40px !important;
+    border: 1px solid #dbe3ed !important;
+    border-radius: 9px !important;
+    background: #fff !important;
+    color: #1e293b !important;
+    font-size: 14px !important;
+    text-align: center !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-color-control {
+    display: inline-flex !important;
+    flex: 1 1 130px !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 5px 9px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 9px !important;
+    background: #fff !important;
+    color: #334155 !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-color-control span {
+    display: inline !important;
+    font-size: 12px !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-color-control input {
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-style-editor {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 11px !important;
+    width: 100% !important;
+    margin-top: 8px !important;
+    padding: 12px !important;
+    border: 1px solid #dbe5f3 !important;
+    border-radius: 11px !important;
+    background: #f8fbff !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-style-editor-heading,
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-style-editor-toggles,
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-style-editor-actions {
+    grid-column: 1 / -1 !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-style-editor label {
+    min-width: 0 !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-style-editor select,
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-style-editor input:not([type="checkbox"]) {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-style-editor-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+}
+@media screen and (max-width: 380px) {
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-dock-open-panel-body {
+    padding: 8px !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-tools {
+    gap: 10px !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-tools > .writer-tool-group {
+    padding: 10px !important;
+  }
+  .home-editor .writer-dock-open-panel[data-open-panel="text"] .writer-text-select > span {
+    flex-basis: 92px !important;
+  }
+}
