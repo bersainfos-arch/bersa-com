@@ -5,8 +5,35 @@ import { WriterPageNode } from "@/lib/writer-page-node";
 import { WriterShape } from "@/lib/writer-shape";
 import { WriterTextBox } from "@/lib/writer-text-box";
 import { buildDocxBytes } from "@/lib/docx-export";
+import { Footnote, collectFootnotes, renumberFootnotes } from "@/lib/footnotes";
 
 const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
+
+describe("notes de bas de page importées", () => {
+  let editor: Editor | null = null;
+  afterEach(() => { editor?.destroy(); editor = null; });
+
+  it("renumérote les identifiants Word non contigus avant le placement des notes", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, Footnote],
+      content: { type: "doc", content: [{ type: "writerPage", content: [{ type: "paragraph", content: [
+        { type: "text", text: "Texte " },
+        { type: "footnote", attrs: { number: 4, note: "Première note conservée" } },
+        { type: "text", text: " puis " },
+        { type: "footnote", attrs: { number: 9, note: "Deuxième note conservée" } },
+      ] }] }] },
+    });
+
+    renumberFootnotes(editor);
+    expect(collectFootnotes(editor)).toEqual([
+      expect.objectContaining({ number: 1, note: "Première note conservée" }),
+      expect.objectContaining({ number: 2, note: "Deuxième note conservée" }),
+    ]);
+    expect(Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-fn-num]"))
+      .map(node => node.getAttribute("data-fn-num"))).toEqual(["1", "2"]);
+  });
+});
 
 describe("objets vectoriels et zones de texte natifs ProseMirror", () => {
   let editor: Editor | null = null;
