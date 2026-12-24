@@ -1512,14 +1512,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         <input
   ref={openFileInput}
   type="file"
-  accept=".docx,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp"
+  accept=".docx,.odt,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp"
   className="hidden"
   onChange={handleOpenLocalFile}
 />
 
         {tab === "Insérer" && (
           <p className="no-print px-2 py-1 text-[11px] text-muted-foreground">
-            3 fichiers, 5 Mo chacun · Analyse : texte, PDF, Word (.docx), images PNG/JPEG/WebP.
+            3 fichiers, 5 Mo chacun · Analyse : texte, PDF, Word (.docx), OpenDocument (.odt), images PNG/JPEG/WebP.
           </p>
         )}
         {files.length > 0 && (
