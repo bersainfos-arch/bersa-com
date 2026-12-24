@@ -212,7 +212,7 @@ export function EditorRibbon({
     const adjacentMarks = $from.nodeAfter?.marks;
     const marks = adjacentMarks?.length ? adjacentMarks : $from.marks();
     const effectiveMarks = marks.length ? marks : editor.state.storedMarks || [];
-    const allowed = new Set(["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight"]);
+    const allowed = new Set(["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight", "writerCharacterFormat"]);
     const paragraphAttrs = Object.fromEntries(["paragraphLine", "paragraphSpacing", "paragraphBefore"].filter(key => key in $from.parent.attrs).map(key => [key, $from.parent.attrs[key]]));
     setCopiedFormat({ marks: effectiveMarks.filter(mark => allowed.has(mark.type.name)).map(m => ({ type: m.type.name, attrs: m.attrs })), attrs: paragraphAttrs });
     toast.success("Mise en forme copiée. Sélectionnez un autre passage puis appliquez-la.");
@@ -220,7 +220,7 @@ export function EditorRibbon({
   const pasteFormat = () => {
     if (!copiedFormat) { toast.info("Copiez d’abord une mise en forme."); return; }
     const chain = editor.chain().focus();
-    ["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight"].forEach(mark => chain.unsetMark(mark));
+    ["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight", "writerCharacterFormat"].forEach(mark => chain.unsetMark(mark));
     copiedFormat.marks.forEach(m => chain.setMark(m.type, m.attrs));
     const applied = chain.run();
     if (Object.keys(copiedFormat.attrs).length) setParagraphLayout(editor, copiedFormat.attrs);
