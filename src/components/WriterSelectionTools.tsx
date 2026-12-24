@@ -265,10 +265,12 @@ export function WriterSelectionTools({
   const menuTop = menuPoint ? (() => {
     const availableBottom = window.innerHeight - Math.max(0, keyboardOffset);
     const maxTop = Math.max(8, availableBottom - actualMenuHeight - 8);
-    const above = menuPoint.top - actualMenuHeight - 10;
-    const preferred = above >= 8 ? above : menuPoint.bottom + 10;
+    const above = menuPoint.top - actualMenuHeight - 8;
+    const preferred = above >= 8 ? above : menuPoint.bottom + 8;
     return Math.max(8, Math.min(maxTop, preferred));
   })() : 8;
+  const menuWidth = Math.min(320, Math.max(0, window.innerWidth - 24));
+  const menuLeft = Math.max(8, (window.innerWidth - menuWidth) / 2);
 
   return typeof document === "undefined" ? null : createPortal((
     <>
@@ -302,7 +304,7 @@ export function WriterSelectionTools({
       )}
       {range && menuPoint && (
         <div ref={menuRef} className="writer-selection-menu" role="toolbar" aria-label="Commandes du texte sélectionné"
-          style={{ left: 8, top: menuTop }}>
+          style={{ left: menuLeft, top: menuTop }}>
           <div className="writer-selection-primary">
             <div className="writer-selection-primary-line">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
