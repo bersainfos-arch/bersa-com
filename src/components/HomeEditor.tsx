@@ -122,7 +122,7 @@ const WriterImage = Image.extend({
       writerRotation: {
         default: 0,
         parseHTML: element => Number(element.getAttribute("data-writer-rotation")) || 0,
-        renderHTML: attributes => ({ "data-writer-rotation": String(attributes["writerRotation"] ?? 0), style: `transform:rotate(${Number(attributes["writerRotation"]) || 0}deg);` }),
+        renderHTML: attributes => ({ "data-writer-rotation": String(attributes["writerRotation"] ?? 0), style: `transform:rotate(${Number(attributes["writerRotation"]) || 0}deg) scale(${attributes["writerFlipH"] ? -1 : 1},${attributes["writerFlipV"] ? -1 : 1});` }),
       },
       writerShape: {
         default: "original",
@@ -149,9 +149,12 @@ const WriterImage = Image.extend({
         renderHTML: attributes => {
           const values = String(attributes["writerCrop"] || "0,0,0,0").split(",").map(Number);
           const [top = 0, right = 0, bottom = 0, left = 0] = values;
+          const shape = String(attributes["writerShape"] || "original");
+          const cornerRadius = Math.max(0, Math.min(100, Number(attributes["writerCornerRadius"] ?? 0) || 0));
+          const radius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : cornerRadius ? String(cornerRadius) + "px" : "0";
           return {
             "data-writer-crop": String(attributes["writerCrop"] || "0,0,0,0"),
-            style: `clip-path:inset(${top}% ${right}% ${bottom}% ${left}%);`,
+            style: `clip-path:inset(${top}% ${right}% ${bottom}% ${left}% round ${radius});`,
           };
         },
       },
