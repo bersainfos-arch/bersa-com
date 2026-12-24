@@ -24,6 +24,27 @@ describe("export DOCX — styles hérités du paragraphe", () => {
 
 
 
+
+  it("préserve les petites capitales, le double barré et l'espacement hérités du bloc", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "writerPage",
+        content: [{
+          type: "paragraph",
+          attrs: { blockStyle: "font-variant: small-caps; text-decoration-line: line-through; text-decoration-style: double; letter-spacing: 1px" },
+          content: [{ type: "text", text: "Caractères avancés" }],
+        }],
+      }],
+    });
+    const archive = new TextDecoder().decode(bytes);
+    expect(archive).toContain("<w:smallCaps/>");
+    expect(archive).toContain("<w:dstrike/>");
+    expect(archive).toContain('<w:spacing w:val="15"/>');
+    expect(archive).not.toContain("<w:strike/>");
+  });
+
+
   it("préserve la couleur de fond personnalisée des cellules dans Word", () => {
     const bytes = buildDocxBytes({
       type: "doc",
