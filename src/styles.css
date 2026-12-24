@@ -6702,3 +6702,48 @@ img, video, canvas, iframe, table { max-width: 100%; }
     font-size: 10.5px !important;
   }
 }
+
+
+/* Ajustement mobile final : panneau Paragraphe moins haut, contenu plus dense. */
+.home-editor .writer-paragraph-panel {
+  max-height: min(54vh, 500px) !important;
+  padding: 6px !important;
+  gap: 5px !important;
+}
+.home-editor .writer-paragraph-panel .writer-paragraph-tools > .writer-tool-group {
+  margin-bottom: 6px !important;
+  padding: 6px !important;
+  gap: 4px !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-group h4 {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-row {
+  min-height: 34px !important;
+  padding: 4px 5px !important;
+  gap: 5px !important;
+  font-size: 10.5px !important;
+  line-height: 1.18 !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-row > svg {
+  width: 20px !important;
+  height: 20px !important;
+  flex-basis: 20px !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-line > button:not(.writer-tool-row) {
+  min-height: 38px !important;
+  height: 38px !important;
+}
+.home-editor .writer-paragraph-panel .writer-select-row {
+  min-height: 34px !important;
+  font-size: 10.5px !important;
+}
+.home-editor .writer-paragraph-panel .writer-select-row select,
+.home-editor .writer-paragraph-panel .writer-paragraph-number-input {
+  min-height: 34px !important;
+  height: 34px !important;
+}
+@media (max-width: 380px) {
+  .home-editor .writer-paragraph-panel { max-height: 52vh !important; }
+}
