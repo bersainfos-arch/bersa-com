@@ -231,6 +231,12 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
         const transform = rotation ? ` rot="${rotation * 60000}"` : "";
         return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img.id.replace("rIdImg", "")}" name="Image"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="img"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${img.id}">${grayscale}</a:blip>${sourceCrop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm${transform}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       }
+      case "writerTextBox": {
+        const border = /^#[0-9a-f]{6}$/i.test(String(n.attrs?.borderColor || "")) ? String(n.attrs.borderColor).slice(1) : "64748B";
+        const fill = /^#[0-9a-f]{6}$/i.test(String(n.attrs?.background || "")) ? String(n.attrs.background).slice(1) : "FFFFFF";
+        const inner = blocks(n.content ?? [], ctx);
+        return `<w:tbl><w:tblPr><w:tblW w:w="${ctx.widthTwips}" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="8" w:color="${border}"/><w:left w:val="single" w:sz="8" w:color="${border}"/><w:bottom w:val="single" w:sz="8" w:color="${border}"/><w:right w:val="single" w:sz="8" w:color="${border}"/></w:tblBorders><w:shd w:val="clear" w:color="auto" w:fill="${fill}"/><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${ctx.widthTwips}"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="${ctx.widthTwips}" w:type="dxa"/></w:tcPr>${inner || "<w:p/>"}</w:tc></w:tr></w:tbl><w:p/>`;
+      }
       case "table": {
         const rows = n.content ?? [];
         const cols = Math.max(1, ...rows.map(r => (r.content ?? []).reduce((sum, cell) => sum + Math.max(1, Number(cell.attrs?.colspan) || 1), 0)));
