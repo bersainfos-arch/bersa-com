@@ -6446,3 +6446,18 @@ img, video, canvas, iframe, table { max-width: 100%; }
   outline: 2px solid hsl(var(--primary));
   outline-offset: 3px;
 }
+
+
+/* Zone de texte ProseMirror native : contenu éditable, sélectionnable et persistant. */
+.writer-editor-content .writer-native-text-box {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid #64748b;
+  border-radius: 4px;
+  background: #ffffff;
+}
+.writer-editor-content .writer-native-text-box > :first-child { margin-top: 0; }
+.writer-editor-content .writer-native-text-box > :last-child { margin-bottom: 0; }
