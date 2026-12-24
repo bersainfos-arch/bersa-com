@@ -101,13 +101,22 @@ export function createWriterImageNodeView(
 
   const dispatchAttrs = (attrs: Record<string, unknown>) => {
     let pos = getPos();
-    if (typeof pos !== "number") {
-      const selection = view.state.selection;
-      if (selection instanceof NodeSelection && selection.node === node) pos = selection.from;
-    }
+    if (typeof pos !== "number") pos = view.state.selection.from;
     if (typeof pos !== "number") return;
-    const transaction = view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
-    view.dispatch(transaction);
+    const selectedNode = view.state.doc.nodeAt(pos);
+    const groupId = String(selectedNode?.attrs["writerGroupId"] || "");
+    if (selectedNode?.type.name === "image" && groupId) {
+      let transaction = view.state.tr;
+      let count = 0;
+      view.state.doc.descendants((candidate, candidatePos) => {
+        if (candidate.type.name === "image" && candidate.attrs["writerGroupId"] === groupId) {
+          transaction = transaction.setNodeMarkup(candidatePos, undefined, { ...candidate.attrs, ...attrs });
+          count += 1;
+        }
+      });
+      if (count) { view.dispatch(transaction); return; }
+    }
+    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs }));
   };
   const handleButtons = HANDLES.map(handle => {
     const button = document.createElement("button");
