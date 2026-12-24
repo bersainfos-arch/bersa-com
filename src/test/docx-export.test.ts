@@ -41,6 +41,24 @@ describe("fidélité de la pagination Word à l'import", () => {
     ]);
   });
 
+  it("résout les relations OOXML relatives qui remontent d'un dossier", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>
+        <w:p><w:r><w:t>Corps</w:t></w:r></w:p>
+        <w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/></w:sectPr>
+      </w:body></w:document>`);
+    zip.file("word/_rels/document.xml.rels", `<?xml version="1.0"?>
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="../customXml/header.xml"/>
+      </Relationships>`);
+    zip.file("customXml/header.xml", `<?xml version="1.0"?>
+      <w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>En-tête conservé</w:t></w:r></w:p></w:hdr>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const imported = await readDocxLayout(bytes);
+    expect(imported?.headerText).toBe("En-tête conservé");
+  });
+
   it("prend le format de la première section au lieu d'écraser tout le document avec la dernière", async () => {
     const zip = await JSZip.loadAsync(buildDocxBytes(doc, { format: "A4" }));
     const documentXml = await zip.file("word/document.xml")!.async("string");
