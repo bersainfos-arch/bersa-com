@@ -191,7 +191,17 @@ export function createWriterImageNodeView(
       return;
     }
     const availableWidth = dom.parentElement instanceof HTMLElement ? (dom.parentElement.clientWidth || window.innerWidth) : window.innerWidth;
-    const nextWidth = Math.max(40, Math.min(Math.max(40, availableWidth), drag.width + (event.clientX - drag.x) / drag.screenScale));
+    const deltaX = (event.clientX - drag.x) / drag.screenScale;
+    const deltaY = (event.clientY - drag.y) / drag.screenScale;
+    const quarterTurn = Math.abs(Math.round((Number(node.attrs["writerRotation"]) || 0) / 90)) % 2 === 1;
+    // La poignée d'angle suit les deux axes : après rotation, les axes écran
+    // sont inversés par rapport aux dimensions intrinsèques de l'image.
+    const widthFromX = quarterTurn ? drag.width + deltaY : drag.width + deltaX;
+    const widthFromY = quarterTurn ? drag.width + deltaX * drag.aspect : drag.width + deltaY * drag.aspect;
+    const widthDeltaX = widthFromX - drag.width;
+    const widthDeltaY = widthFromY - drag.width;
+    const preferredWidth = Math.abs(widthDeltaX) >= Math.abs(widthDeltaY) ? widthFromX : widthFromY;
+    const nextWidth = Math.max(40, Math.min(Math.max(40, availableWidth), preferredWidth));
     drag.nextWidth = nextWidth;
     drag.nextHeight = Math.max(30, nextWidth / drag.aspect);
     image.style.width = `${drag.nextWidth}px`;
