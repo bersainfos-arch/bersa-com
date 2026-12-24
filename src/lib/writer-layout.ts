@@ -319,20 +319,19 @@ export function findPreviousSiblingOrderedList(editor: Editor): { start: number;
   const currentList = $from.node(listDepth);
   const currentParent = $from.node(listDepth - 1);
   const currentPosition = $from.before(listDepth);
-  let previous: { start: number; count: number; pos: number } | null = null;
+  const previousCandidates: Array<{ start: number; count: number; pos: number }> = [];
 
   editor.state.doc.descendants((node, pos, parent) => {
     if (node.type.name !== "orderedList" || parent !== currentParent || pos >= currentPosition) return;
-    if (!previous || pos > previous.pos) {
-      previous = {
-        start: Math.max(1, Number(node.attrs["start"]) || 1),
-        count: node.childCount,
-        pos,
-      };
-    }
+    previousCandidates.push({
+      start: Math.max(1, Number(node.attrs["start"]) || 1),
+      count: node.childCount,
+      pos,
+    });
   });
 
-  if (!previous || currentList.type.name !== "orderedList") return null;
+  if (previousCandidates.length === 0 || currentList.type.name !== "orderedList") return null;
+  const previous = previousCandidates.reduce((nearest, candidate) => candidate.pos > nearest.pos ? candidate : nearest);
   return { start: previous.start, count: previous.count };
 }
 
