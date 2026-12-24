@@ -64,6 +64,7 @@ export function createWriterImageNodeView(
 ): NodeView {
   let node = initialNode;
   let selected = false;
+  let cropMode = false;
   type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
   type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; screenScale: number; nextWidth: number; nextHeight: number };
   let drag: CropDrag | ResizeDrag | null = null;
@@ -153,7 +154,9 @@ export function createWriterImageNodeView(
     dom.style.marginLeft = `${Math.max(0, Math.min(1000, Number(node.attrs["writerOffsetX"]) || 0))}px`;
     dom.style.maxWidth = "100%";
     dom.classList.toggle("is-selected", selected);
+    dom.classList.toggle("is-crop-mode", cropMode);
     controls.hidden = !selected;
+    region.hidden = !selected || !cropMode;
     const annotationShape = String(node.attrs["writerOverlayShape"] || "none");
     annotation.replaceChildren();
     annotation.style.display = annotationShape === "none" ? "none" : "block";
@@ -239,14 +242,27 @@ export function createWriterImageNodeView(
     const scale = Math.min(availableWidth / naturalWidth, availableHeight / naturalHeight);
     dispatchAttrs({ width: Math.round(naturalWidth * scale), height: Math.round(naturalHeight * scale) });
   });
+  const cropButton = document.createElement("button");
+  cropButton.type = "button";
+  cropButton.textContent = "Rogner";
+  cropButton.title = "Activer ou quitter le mode de rognage";
+  cropButton.setAttribute("aria-label", "Activer le rognage");
+  cropButton.setAttribute("aria-pressed", "false");
+  cropButton.addEventListener("click", event => {
+    event.preventDefault(); event.stopPropagation();
+    cropMode = !cropMode;
+    cropButton.setAttribute("aria-pressed", String(cropMode));
+    cropButton.textContent = cropMode ? "Terminer" : "Rogner";
+    render();
+  });
   const clear = document.createElement("button");
   clear.type = "button"; clear.textContent = "Annuler rognage"; clear.title = "Annuler le rognage";
   clear.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); reset(); });
-  for (const button of [rotateButton, fillPage, clear]) {
+  for (const button of [rotateButton, fillPage, cropButton, clear]) {
     button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
     button.addEventListener("mousedown", event => { event.preventDefault(); event.stopPropagation(); });
   }
-  toolBar.append(rotateButton, fillPage, clear);
+  toolBar.append(rotateButton, cropButton, fillPage, clear);
   const resizeHandle = document.createElement("button");
   resizeHandle.type = "button";
   resizeHandle.className = "writer-image-node-resize";
@@ -274,7 +290,7 @@ export function createWriterImageNodeView(
   return {
     dom,
     selectNode() { selected = true; render(); },
-    deselectNode() { selected = false; drag = null; render(); },
+    deselectNode() { selected = false; cropMode = false; drag = null; render(); },
     update(nextNode) {
       if (nextNode.type !== node.type) return false;
       node = nextNode;
