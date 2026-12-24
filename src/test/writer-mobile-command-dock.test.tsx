@@ -185,6 +185,8 @@ describe("barre mobile BERSA Writer", () => {
     const panel = screen.getByRole("region", { name: "Panneau Texte" });
     expect(panel).toHaveClass("writer-dock-open-panel");
     const scrollRegion = within(panel).getByTestId("writer-dock-panel-scroll-region");
+    expect(scrollRegion).toHaveAttribute("tabindex", "0");
+    expect(scrollRegion).toHaveAttribute("aria-label", "Commandes du panneau Texte");
     expect(scrollRegion.parentElement).toBe(panel);
     const dock = screen.getByRole("group", { name: "Barres principales de Writer" }).closest(".writer-bottom-dock");
     expect(dock?.contains(panel)).toBe(false);
