@@ -9,6 +9,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
 import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
+import { WriterShape } from "@/lib/writer-shape";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import { refreshToc } from "@/lib/toc";
@@ -405,7 +406,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit.configure({ document: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, WriterCharacterFormat, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), Table.configure({ resizable: true }), TableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
+    extensions: [StarterKit.configure({ document: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, WriterCharacterFormat, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), WriterShape, Table.configure({ resizable: true }), TableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, TrackChanges],
     content: emptyWriterDocument,
     onUpdate: ({ editor: e }) => {
       refreshToc(e);
