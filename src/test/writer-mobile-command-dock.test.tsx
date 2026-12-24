@@ -86,22 +86,16 @@ describe("barre mobile BERSA Writer", () => {
     vi.clearAllMocks();
   });
 
-  it("conserve les sept commandes principales dans l’ordre convenu", () => {
+  it("garde sept commandes visibles et fixes/scrollables selon l’organisation convenue", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
-    const labels = Array.from(bar.querySelectorAll(":scope > button, :scope > .writer-dock-scroll-lane"))
-      .map((node) => node.classList.contains("writer-dock-scroll-lane")
-        ? Array.from(node.querySelectorAll("button > span")).map((span) => span.textContent).join(",")
-        : node.querySelector("span")?.textContent);
-    expect(labels).toEqual(["Ajuster,Texte,Paragraphe,Image,Menu,Insérer,Clavier,Scanner,Améliorer"]);
     const lane = within(bar.querySelector(".writer-dock-scroll-lane") as HTMLElement);
-    for (const label of ["Ajuster à l’écran", "Texte", "Paragraphe", "Image"]) {
+    for (const label of ["Ajuster à l’écran", "Texte", "Paragraphe", "Image", "Scanner", "Améliorer"]) {
       expect(lane.getByRole("button", { name: label })).toBeInTheDocument();
     }
-    for (const label of ["Menu", "Insérer", "Clavier", "Scanner", "Améliorer"]) {
-      expect(within(bar).getByRole("button", { name: label })).toBeInTheDocument();
-    }
-    expect(bar.querySelectorAll('button[aria-expanded][class*="writer-dock-fixed"]')).toHaveLength(0);
+    const fixed = Array.from(bar.querySelectorAll(":scope > button.writer-dock-fixed"))
+      .map((button) => button.querySelector("span")?.textContent);
+    expect(fixed).toEqual(["Menu", "Insérer", "Clavier"]);
     expect(bar.querySelectorAll('button[aria-expanded]')).toHaveLength(9);
     expect(bar.querySelectorAll('button[aria-expanded="false"]')).toHaveLength(9);
   });
