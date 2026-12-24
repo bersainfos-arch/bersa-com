@@ -162,9 +162,11 @@ export function WriterMobileCommandDock({
       return;
     }
     if (marker) {
-      const markerTop = marker.getBoundingClientRect().top;
-      if (desk) desk.scrollTo({ top: desk.scrollTop + markerTop - desk.getBoundingClientRect().top, behavior: "smooth" });
-      else window.scrollTo({ top: markerTop + window.scrollY, behavior: "smooth" });
+      // Le marqueur occupe l’espace restant de la page précédente :
+      // le haut de la page cible se trouve après le marqueur, pas avant.
+      const nextPageTop = marker.getBoundingClientRect().bottom;
+      if (desk) desk.scrollTo({ top: desk.scrollTop + nextPageTop - desk.getBoundingClientRect().top, behavior: "smooth" });
+      else window.scrollTo({ top: nextPageTop + window.scrollY, behavior: "smooth" });
       return;
     }
     if (desk) desk.scrollTo({ top: Math.max(0, sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (target - 1) * stride), behavior: "smooth" });
