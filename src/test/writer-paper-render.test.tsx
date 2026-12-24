@@ -51,6 +51,7 @@ describe("rendu des couches de marge BERSA Writer", () => {
 
 
   it("retire le focus de l'ancien curseur du corps quand l'en-tête est activé", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
     const blur = vi.fn();
     const editor = {
       view: { dom: document.createElement("div") },
