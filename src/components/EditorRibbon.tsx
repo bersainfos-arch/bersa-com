@@ -89,6 +89,8 @@ export function EditorRibbon({
   const [isFull, setIsFull] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "Tableau", "Image", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
+  const [styleEditorOpen, setStyleEditorOpen] = useState(false);
+  const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
   const [scanning, setScanning] = useState(false);
   const scanInput = useRef<HTMLInputElement>(null);
   const objectInput = useRef<HTMLInputElement>(null);
@@ -208,16 +210,47 @@ export function EditorRibbon({
     const adjacentMarks = $from.nodeAfter?.marks;
     const marks = adjacentMarks?.length ? adjacentMarks : $from.marks();
     const effectiveMarks = marks.length ? marks : editor.state.storedMarks || [];
-    setCopiedFormat({ marks: effectiveMarks.map(m => ({ type: m.type.name, attrs: m.attrs })), attrs: { ...$from.parent.attrs } });
-    toast.success("Mise en forme copiée. Sélectionnez un autre passage puis collez-la.");
+    const allowed = new Set(["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight"]);
+    const paragraphAttrs = Object.fromEntries(["paragraphLine", "paragraphSpacing", "paragraphBefore"].filter(key => key in $from.parent.attrs).map(key => [key, $from.parent.attrs[key]]));
+    setCopiedFormat({ marks: effectiveMarks.filter(mark => allowed.has(mark.type.name)).map(m => ({ type: m.type.name, attrs: m.attrs })), attrs: paragraphAttrs });
+    toast.success("Mise en forme copiée. Sélectionnez un autre passage puis appliquez-la.");
   };
   const pasteFormat = () => {
-    if (!copiedFormat) return;
-    const chain = editor.chain().focus().unsetAllMarks();
+    if (!copiedFormat) { toast.info("Copiez d’abord une mise en forme."); return; }
+    const chain = editor.chain().focus();
+    ["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight"].forEach(mark => chain.unsetMark(mark));
     copiedFormat.marks.forEach(m => chain.setMark(m.type, m.attrs));
     const applied = chain.run();
-    setParagraphLayout(editor, copiedFormat.attrs);
+    if (Object.keys(copiedFormat.attrs).length) setParagraphLayout(editor, copiedFormat.attrs);
     if (applied) toast.success("Mise en forme appliquée."); else toast.info("Sélectionnez le texte à mettre en forme.");
+  };
+  const openStyleEditor = () => {
+    const attrs = editor.getAttributes("textStyle");
+    setStyleDraft({
+      fontFamily: String(attrs["fontFamily"] || settings.fontFamily || "Aptos"),
+      fontSize: String(parseFloat(String(attrs["fontSize"] || settings.fontSize || "11")) || 11),
+      color: String(attrs["color"] || "#202020"),
+      bold: editor.isActive("bold"),
+      italic: editor.isActive("italic"),
+      underline: editor.isActive("underline"),
+    });
+    setStyleEditorOpen(true);
+  };
+  const applyStyleDraft = () => {
+    const size = Number(styleDraft.fontSize);
+    if (!Number.isFinite(size) || size < 6 || size > 96) { toast.error("La taille doit être comprise entre 6 et 96 points."); return; }
+    const applied = editor.chain().focus()
+      .setFontFamily(styleDraft.fontFamily)
+      .setFontSize(size + "pt")
+      .setColor(styleDraft.color)
+      .setBold(styleDraft.bold)
+      .setItalic(styleDraft.italic)
+      .setUnderline(styleDraft.underline)
+      .run();
+    if (!applied) { toast.error("Le style n’a pas pu être appliqué."); return; }
+    setSettings(current => ({ ...current, fontFamily: styleDraft.fontFamily, fontSize: size + "pt" }));
+    setStyleEditorOpen(false);
+    toast.success("Style personnalisé appliqué au texte sélectionné.");
   };
   const copySelection = async () => {
     const { from, to, empty } = editor.state.selection;
@@ -527,7 +560,7 @@ export function EditorRibbon({
             {iconOnly(<Strikethrough />, () => editor.chain().focus().toggleStrike().run(), editor.isActive("strike"), "Barré")}
             {iconOnly(<Subscript />, () => editor.chain().focus().toggleSubscript().run(), editor.isActive("subscript"), "Indice")}
             {iconOnly(<Superscript />, () => editor.chain().focus().toggleSuperscript().run(), editor.isActive("superscript"), "Exposant")}
-            {iconOnly(<Eraser />, () => { const ok = editor.chain().focus().unsetAllMarks().run(); ok ? toast.success("Mise en forme du texte effacée.") : toast.info("Sélectionnez le texte à nettoyer."); }, false, "Effacer la mise en forme")}
+            {iconOnly(<Eraser />, () => { const ok = editor.chain().focus().unsetMark("textStyle").unsetMark("highlight").unsetMark("bold").unsetMark("italic").unsetMark("underline").unsetMark("strike").unsetMark("subscript").unsetMark("superscript").run(); ok ? toast.success("Mise en forme du texte effacée.") : toast.info("Sélectionnez le texte à nettoyer."); }, false, "Effacer la mise en forme")}
           </div>)}
           {group("Couleurs", <div className="writer-tool-line writer-text-color-line">
             <label className="writer-color-control writer-text-color-control" title="Couleur du texte"><Type /><span>Texte</span><input aria-label="Couleur du texte" type="color" value={String(editor.getAttributes("textStyle")["color"] || "#202020")} onChange={e => editor.chain().focus().setColor(e.target.value).run()} /></label>
@@ -543,8 +576,24 @@ export function EditorRibbon({
             <div className="writer-tool-line writer-text-style-line">
               <Button type="button" variant={editor.isActive("paragraph") ? "secondary" : "ghost"} size="sm" aria-label="Style Normal" title="Style Normal" className="h-8 gap-1 px-2 text-xs" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().setParagraph().run()}><Pilcrow className="h-4 w-4" /><span>Normal</span></Button>
               {btn(<AlignVerticalSpaceAround className="h-4 w-4" />, "Sans interligne", applySingleSpacing)}
+              {btn(<Sliders className="h-4 w-4" />, "Modifier le style", openStyleEditor)}
             </div>
             <div className="writer-tool-line writer-text-style-line">{([1,2,3,4,5,6] as const).map(level => { const HeadingIcons = [Heading1, Heading2, Heading3, Heading4, Heading5, Heading6] as const; const HeadingIcon = HeadingIcons[level - 1]!; return <Button key={level} type="button" variant={editor.isActive("heading", { level }) ? "secondary" : "ghost"} size="sm" aria-label={`Titre ${level}`} title={`Titre ${level}`} className="h-8 gap-1 px-2 text-xs" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleHeading({ level }).run()}><HeadingIcon className="h-4 w-4" /><span>Titre {level}</span></Button>; })}</div>
+            {styleEditorOpen && <div className="writer-style-editor" role="group" aria-label="Modifier le style du texte sélectionné">
+              <div className="writer-style-editor-heading"><Sliders className="h-4 w-4" /><strong>Personnaliser le style</strong></div>
+              <label>Police<select value={styleDraft.fontFamily} onChange={event => setStyleDraft(current => ({ ...current, fontFamily: event.target.value }))}>{["Aptos", "Arial", "Calibri", "Times New Roman", "Cambria", "Georgia", "Garamond", "Verdana", "Courier New", "Tahoma", "Trebuchet MS"].map(font => <option key={font} value={font}>{font}</option>)}</select></label>
+              <label>Taille (pt)<input type="number" min="6" max="96" value={styleDraft.fontSize} onChange={event => setStyleDraft(current => ({ ...current, fontSize: event.target.value }))} /></label>
+              <label>Couleur<input type="color" value={styleDraft.color} onChange={event => setStyleDraft(current => ({ ...current, color: event.target.value }))} /></label>
+              <div className="writer-style-editor-toggles">
+                <label><input type="checkbox" checked={styleDraft.bold} onChange={event => setStyleDraft(current => ({ ...current, bold: event.target.checked }))} /> Gras</label>
+                <label><input type="checkbox" checked={styleDraft.italic} onChange={event => setStyleDraft(current => ({ ...current, italic: event.target.checked }))} /> Italique</label>
+                <label><input type="checkbox" checked={styleDraft.underline} onChange={event => setStyleDraft(current => ({ ...current, underline: event.target.checked }))} /> Souligné</label>
+              </div>
+              <div className="writer-style-editor-actions">
+                <Button type="button" size="sm" variant="ghost" onMouseDown={event => event.preventDefault()} onClick={() => setStyleEditorOpen(false)}>Annuler</Button>
+                <Button type="button" size="sm" onMouseDown={event => event.preventDefault()} onClick={applyStyleDraft}>Appliquer le style</Button>
+              </div>
+            </div>}
           </>)}
           {group("Reproduire la mise en forme", <div className="writer-tool-line writer-text-action-line">
             {btn(<Paintbrush className="h-4 w-4" />, "Copier le format", copyFormat)}
