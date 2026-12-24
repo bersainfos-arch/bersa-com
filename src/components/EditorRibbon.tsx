@@ -143,7 +143,7 @@ export function EditorRibbon({
       const { recognizeWriterImage } = await import("../lib/writer-image-ocr");
       const text = await recognizeWriterImage(file, 1400);
       if (!text) { toast.info("Aucun texte lisible détecté"); return; }
-      editor.chain().focus().insertContent(text.split("\\n").map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] }))).run();
+      editor.chain().focus().insertContent(text.split(/\r?\n/).map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] }))).run();
       toast.success("Texte extrait et inséré");
     } catch { toast.error("Lecture impossible. Vérifiez la connexion et la lisibilité de l’image."); }
     finally { setScanning(false); }
@@ -1147,10 +1147,10 @@ export function EditorRibbon({
               {row(<Crop />, "Rogner librement", activateCropMode)}
               {row(<Crop />, "Rognage manuel en %", cropImage)}
               {row(<Maximize />, "Proportions 1:1, 4:3, 16:9, 3:2", () => {
-                const ratio = window.prompt("Choisissez : 1:1, 4:3, 16:9, 3:2 ou libre", "16:9");
+                const ratio = window.prompt("Choisissez : 1:1, 4:3, 5:4, 3:2, 16:9, 21:9, 2:3, 9:16 ou libre", "16:9");
                 if (!ratio || !editor.isActive("image")) return;
                 const current = editor.getAttributes("image");
-                const ratios: Record<string, number> = {"1:1":1,"4:3":4/3,"16:9":16/9,"3:2":1.5};
+                const ratios: Record<string, number> = {"1:1":1,"4:3":4/3,"5:4":1.25,"3:2":1.5,"16:9":16/9,"21:9":21/9,"2:3":2/3,"9:16":9/16};
                 if (ratio === "libre") return cropImage();
                 const targetRatio = ratios[ratio];
                 if (!targetRatio) { toast.error("Proportion non reconnue."); return; }
