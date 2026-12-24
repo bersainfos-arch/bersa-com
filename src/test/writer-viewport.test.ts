@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry } from "@/lib/writer-viewport";
+import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, writerViewportFit } from "@/lib/writer-viewport";
 
 it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx", width => {
   const fit = writerTextFit(width, "Portrait", "Normales");
@@ -111,5 +111,41 @@ describe("modes d'ajustement de la feuille", () => {
     const { writerViewportFit } = await import("@/lib/writer-viewport");
     const fit = writerViewportFit(390, 500, "Portrait", "A4", "auto");
     expect(fit.scale).toBeCloseTo(374 / fit.pageWidth);
+  });
+});
+
+
+describe("navigation réelle entre les pages", () => {
+  it("place le haut de la page suivante après le marqueur de pagination dans le bureau", () => {
+    expect(writerPageMarkerScrollTop(420, 610, 80)).toBe(950);
+  });
+  it("calcule le défilement de la fenêtre sans conteneur interne", () => {
+    expect(writerPageMarkerScrollTop(300, 740)).toBe(1040);
+  });
+  it("neutralise les mesures non numériques sans produire de défilement négatif", () => {
+    expect(writerPageMarkerScrollTop(Number.NaN, Number.NaN, Number.NaN)).toBe(0);
+    expect(writerPageMarkerScrollTop(10, 20, 100)).toBe(0);
+  });
+});
+
+describe("ajustement du papier sur les formats et orientations", () => {
+  it.each(["A4", "A5", "B5", "Letter", "A3", "Legal"] as const)(
+    "Ajuster à la page respecte largeur et hauteur en portrait pour %s", format => {
+      const fit = writerViewportFit(360, 640, "Portrait", format, "page");
+      expect(fit.pageWidth * fit.scale).toBeLessThanOrEqual(fit.availableWidth + 0.001);
+      expect(fit.pageHeight * fit.scale).toBeLessThanOrEqual(fit.availableHeight + 0.001);
+    },
+  );
+  it.each(["A4", "A5", "B5", "Letter", "A3", "Legal"] as const)(
+    "Ajuster à la page respecte largeur et hauteur en paysage pour %s", format => {
+      const fit = writerViewportFit(360, 640, "Paysage", format, "page");
+      expect(fit.pageWidth * fit.scale).toBeLessThanOrEqual(fit.availableWidth + 0.001);
+      expect(fit.pageHeight * fit.scale).toBeLessThanOrEqual(fit.availableHeight + 0.001);
+    },
+  );
+  it("Ajuster largeur privilégie la largeur sur une zone large", () => {
+    const fit = writerViewportFit(1440, 900, "Portrait", "A4", "width");
+    expect(fit.pageWidth * fit.scale).toBeCloseTo(fit.availableWidth);
+    expect(fit.scale).toBeGreaterThan(1);
   });
 });
