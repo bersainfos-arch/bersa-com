@@ -100,7 +100,7 @@ describe("interopérabilité OpenDocument", () => {
         <office:styles><style:style style:name="Strong" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style></office:styles>
       </office:document-styles>`);
     const bytes = await zip.generateAsync({ type: "uint8array" });
-    const file = new File([new Uint8Array(bytes).buffer as ArrayBuffer], "compatibilite.odt", { type: "application/vnd.oasis.opendocument.text" });
+    const file = { name: "compatibilite.odt", size: bytes.byteLength, arrayBuffer: async () => new Uint8Array(bytes).buffer as ArrayBuffer } as File;
     const imported = await importDocumentFile(file);
     expect(imported.html).toContain("<h1>Titre universel</h1>");
     expect(imported.html).toContain("<strong>le monde</strong>");
