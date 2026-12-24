@@ -131,8 +131,12 @@ function RootComponent() {
     const onWorkerMessage = (event: MessageEvent<{ type?: string; version?: string }>) => {
       if (event.data?.type !== "BERSA_APP_UPDATED" || !event.data.version) return;
       const reloadKey = `bersa-app-updated:${event.data.version}`;
-      if (sessionStorage.getItem(reloadKey)) return;
-      sessionStorage.setItem(reloadKey, "1");
+      try {
+        if (sessionStorage.getItem(reloadKey)) return;
+        sessionStorage.setItem(reloadKey, "1");
+      } catch {
+        // Le rechargement reste préférable si le stockage de session est bloqué.
+      }
       window.location.reload();
     };
     navigator.serviceWorker.addEventListener("message", onWorkerMessage);

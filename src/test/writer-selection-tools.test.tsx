@@ -55,10 +55,10 @@ afterEach(() => {
 describe("panneau flottant de sélection BERSA Writer", () => {
   it("affiche uniquement deux rangées indépendantes et supprime l'ancien troisième rang", async () => {
     const editor = makeEditor();
-    const { container } = render(<WriterSelectionTools editor={editor} />);
+    render(<WriterSelectionTools editor={editor} />);
     await waitFor(() => expect(screen.getByRole("toolbar", { name: "Commandes du texte sélectionné" })).toBeInTheDocument());
 
-    const menu = container.querySelector('[data-layout="two-rows"]');
+    const menu = document.body.querySelector('[data-layout="two-rows"]');
     expect(menu).toBeInTheDocument();
     expect(menu?.querySelectorAll(".writer-selection-primary-line")).toHaveLength(2);
     expect(menu?.querySelectorAll(".writer-selection-submenu")).toHaveLength(0);
