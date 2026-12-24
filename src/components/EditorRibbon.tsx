@@ -741,7 +741,7 @@ export function EditorRibbon({
             {row(<ListX />, "Supprimer les lignes vides du document", () => {
               const emptyBlocks: Array<{ from: number; to: number }> = [];
               editor.state.doc.descendants((node, pos, parent) => {
-                if (node.type.name === "paragraph" && node.textContent.trim() === "" && parent && parent.childCount > 1) {
+                if (node.type.name === "paragraph" && node.textContent.trim() === "" && parent?.type.name === "doc" && parent.childCount > 1) {
                   emptyBlocks.push({ from: pos, to: pos + node.nodeSize });
                 }
               });
