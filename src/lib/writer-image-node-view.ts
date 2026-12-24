@@ -151,7 +151,10 @@ export function createWriterImageNodeView(
     dom.style.verticalAlign = "middle";
     dom.style.margin = position === "center" ? "8px auto" : position === "left" || ["square", "tight", "through"].includes(wrap) && position === "inline" ? "4px 12px 8px 0" : position === "right" ? "4px 0 8px 12px" : "4px 0";
     dom.style.zIndex = String(node.attrs["writerLayer"] === "back" ? 0 : 2);
-    dom.style.marginLeft = `${Math.max(0, Math.min(1000, Number(node.attrs["writerOffsetX"]) || 0))}px`;
+    // Décaler visuellement l’image sans écraser les marges d’alignement (notamment « centré »)
+    // ni modifier la marge utilisée par l’habillage du texte.
+    const offsetX = Math.max(0, Math.min(1000, Number(node.attrs["writerOffsetX"]) || 0));
+    dom.style.transform = offsetX ? `translateX(${offsetX}px)` : "none";
     dom.style.maxWidth = "100%";
     dom.classList.toggle("is-selected", selected);
     dom.classList.toggle("is-crop-mode", cropMode);
