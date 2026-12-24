@@ -36,6 +36,18 @@ function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   image.style.borderRadius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : shape === "rounded" ? "14px" : "0";
   image.style.objectFit = shape === "original" ? "" : "cover";
   image.style.aspectRatio = shape === "square" || shape === "circle" ? "1 / 1" : "";
+  const flipX = attrs["writerFlipH"] ? -1 : 1;
+  const flipY = attrs["writerFlipV"] ? -1 : 1;
+  image.style.transform = `rotate(${rotation}deg) scale(${flipX}, ${flipY})`;
+  const borderWidth = Math.max(0, Math.min(20, Number(attrs["writerBorderWidth"]) || 0));
+  image.style.border = borderWidth ? `${borderWidth}px ${String(attrs["writerBorderStyle"] || "solid")} ${String(attrs["writerBorderColor"] || "#3976c6")}` : "none";
+  const shadows: Record<string,string> = { soft: "0 2px 8px rgba(0,0,0,.22)", medium: "0 5px 14px rgba(0,0,0,.3)", strong: "0 8px 22px rgba(0,0,0,.42)" };
+  image.style.boxShadow = shadows[String(attrs["writerShadow"])] || "none";
+  image.style.opacity = String(Math.max(0, Math.min(100, Number(attrs["writerOpacity"] ?? 100))) / 100);
+  const brightness = Math.max(50, Math.min(200, Number(attrs["writerBrightness"]) || 100));
+  const contrast = Math.max(50, Math.min(200, Number(attrs["writerContrast"]) || 100));
+  const saturation = Math.max(0, Math.min(200, Number(attrs["writerSaturation"]) || 100));
+  image.style.filter = [filters[String(attrs["writerFilter"])] || "", `brightness(${brightness}%)`, `contrast(${contrast}%)`, `saturate(${saturation}%)`].filter(Boolean).join(" ");
 }
 
 export function createWriterImageNodeView(
@@ -102,6 +114,15 @@ export function createWriterImageNodeView(
   };
   const render = () => {
     setImageAttributes(image, node);
+    const wrap = String(node.attrs["writerWrap"] || "inline");
+    const position = String(node.attrs["writerPosition"] || "inline");
+    dom.dataset["writerWrap"] = wrap;
+    dom.dataset["writerPosition"] = position;
+    dom.dataset["writerLayer"] = String(node.attrs["writerLayer"] || "front");
+    dom.style.display = wrap === "inline" ? "inline-flex" : "flex";
+    dom.style.float = position === "left" ? "left" : position === "right" ? "right" : "none";
+    dom.style.justifyContent = position === "center" ? "center" : "flex-start";
+    dom.style.clear = wrap === "top-bottom" ? "both" : "none";
     dom.classList.toggle("is-selected", selected);
     controls.hidden = !selected;
     renderCrop(parseWriterCrop(node.attrs["writerCrop"]));
