@@ -345,13 +345,26 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
   });
 
   it("marque la présentation choisie et expose la page courante sur le nombre total", () => {
-    renderDock(makeEditor(), { settings: { ...settings, zoom: "70%" } });
+    renderDock(makeEditor(), { settings: { ...settings, viewMode: "multiple" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
     const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
     expect(within(panel).getByRole("button", { name: /Plusieurs pages/ })).toHaveClass("selected");
     expect(within(panel).getByRole("button", { name: /Plusieurs pages/ })).toHaveAttribute("aria-pressed", "true");
     expect(within(panel).getByText("Page affichée")).toBeInTheDocument();
     expect(panel.querySelector(".writer-fit-page-status strong")).toHaveTextContent("/ 2");
+  });
+
+  it("active un véritable mode multipage au lieu d’un simple zoom à 70 %", () => {
+    const { setSettings } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
+    const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
+    fireEvent.click(within(panel).getByRole("button", { name: /Plusieurs pages/ }));
+    expect(setSettings).toHaveBeenCalledWith(expect.any(Function));
+    const update = setSettings.mock.calls[0]?.[0] as (current: any) => any;
+    expect(update({ ...settings, zoom: "70%" })).toMatchObject({
+      viewMode: "multiple",
+      zoom: "100%",
+    });
   });
 
   it("désactive la navigation hors limites et met à jour le numéro de page demandé", () => {
