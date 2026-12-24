@@ -62,9 +62,6 @@
 }
 @media(max-width:380px){
   .writer-selection-primary-line button{font-size:8px;min-height:36px}
-  .writer-selection-primary-line-mobile .writer-selection-wide-label span{font-size:7.5px;letter-spacing:-.35px}
   .writer-selection-primary-line button svg{width:16px;height:16px;flex-basis:16px}
-  .writer-selection-row button{font-size:8px}
-  .writer-selection-row button svg{width:15px;height:15px;flex-basis:15px}
 }
 @media print{.writer-selection-menu,.writer-selection-handles,.writer-selection-loupe{display:none!important}}
