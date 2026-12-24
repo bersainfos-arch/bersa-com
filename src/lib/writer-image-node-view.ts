@@ -47,7 +47,10 @@ function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   const brightness = Math.max(50, Math.min(200, Number(attrs["writerBrightness"]) || 100));
   const contrast = Math.max(50, Math.min(200, Number(attrs["writerContrast"]) || 100));
   const saturation = Math.max(0, Math.min(200, Number(attrs["writerSaturation"]) || 100));
-  image.style.filter = [filters[String(attrs["writerFilter"])] || "", `brightness(${brightness}%)`, `contrast(${contrast}%)`, `saturate(${saturation}%)`].filter(Boolean).join(" ");
+  const hue = Math.max(-180, Math.min(180, Number(attrs["writerHue"]) || 0));
+  const temperature = Math.max(-100, Math.min(100, Number(attrs["writerTemperature"]) || 0));
+  const blur = Math.max(0, Math.min(12, Number(attrs["writerBlur"]) || 0));
+  image.style.filter = [filters[String(attrs["writerFilter"])] || "", `brightness(${brightness}%)`, `contrast(${contrast}%)`, `saturate(${saturation}%)`, `hue-rotate(${hue + temperature * -.12}deg)`, `sepia(${Math.max(0, temperature) / 220})`, `blur(${blur}px)`].filter(Boolean).join(" ");
 }
 
 export function createWriterImageNodeView(
