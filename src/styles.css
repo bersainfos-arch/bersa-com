@@ -6997,3 +6997,50 @@ img, video, canvas, iframe, table { max-width: 100%; }
   max-width: 100% !important;
   margin: 0 !important;
 }
+
+/* BERSA Writer — panneau Image : huit groupes conservés, deux colonnes tactiles. */
+.home-editor .writer-tool-panel-image {
+  display: block; height: auto; min-height: 48px; max-height: min(68vh, 620px);
+  overflow-x: hidden; overflow-y: auto; padding: 8px; background: #fff; color: #172033;
+  overscroll-behavior: contain;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
+  gap: 7px; width: 100%; min-width: 0;
+}
+.home-editor .writer-tool-panel-image .writer-tool-group {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  width: 100%; min-width: 0; max-width: 100%; padding: 7px;
+  border: 1px solid #e2e8f0; border-radius: 10px; background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .035);
+}
+.home-editor .writer-tool-panel-image .writer-tool-group h4 {
+  display: block; margin: 0; color: #475569; font-size: 11px;
+  font-weight: 750; line-height: 1.25; letter-spacing: .02em; text-transform: none;
+}
+.home-editor .writer-tool-panel-image .writer-tool-surface {
+  display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+  width: 100%; min-width: 0;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row {
+  display: flex; align-items: center; gap: 7px; width: 100%; max-width: 100%;
+  min-height: 34px; height: auto; padding: 5px 6px; white-space: normal;
+  text-align: left; font-size: 11px; line-height: 1.25;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row > span:first-of-type { min-width: 0; white-space: normal; }
+.home-editor .writer-tool-panel-image .writer-select-row,
+.home-editor .writer-tool-panel-image .writer-color-control {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%;
+  min-width: 0; min-height: 34px; padding: 4px 6px; border: 1px solid #e2e8f0;
+  border-radius: 8px; color: #334155; font-size: 11px;
+}
+.home-editor .writer-tool-panel-image .writer-select-row select {
+  flex: 1 1 100%; min-width: 0; max-width: 100%; height: 32px;
+  border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; padding: 3px 5px;
+}
+.home-editor .writer-tool-panel-image .writer-color-control input[type="color"] { margin-left: auto; width: 36px; height: 30px; }
+@media (max-width: 360px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools { gap: 5px; }
+  .home-editor .writer-tool-panel-image .writer-tool-group { padding: 5px; }
+  .home-editor .writer-tool-panel-image .writer-tool-row { padding: 4px; font-size: 10px; }
+}
