@@ -7486,3 +7486,153 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-left: 2px solid #2563eb !important;
   border-radius: 2px !important;
 }
+
+/* BERSA Writer — cadres d'origine et grille compacte sans grandes cases vides.
+   Les huit groupes gardent leurs pictogrammes Lucide d'origine et leurs teintes.
+   Les colonnes équilibrent les hauteurs au lieu d'étirer les cartes sur une rangée. */
+.home-editor .writer-tool-panel-image {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: min(58vh, 620px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 5px !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  column-count: 2;
+  column-gap: 6px;
+  column-fill: balance;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-image-group {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  vertical-align: top;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 0 6px !important;
+  padding: 4px !important;
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  border: 1px solid var(--image-border) !important;
+  border-top: 3px solid var(--image-accent) !important;
+  border-radius: 3px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--image-accent) 12%, transparent) !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group-title {
+  display: flex !important;
+  align-items: center;
+  min-height: 25px !important;
+  margin: 0 0 3px !important;
+  padding: 3px 5px !important;
+  gap: 5px !important;
+  border: 1px solid color-mix(in srgb, var(--image-accent) 28%, white);
+  border-radius: 2px !important;
+  background: var(--image-tint) !important;
+  color: var(--image-accent) !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  line-height: 1.15 !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group-title svg {
+  display: block;
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  flex: 0 0 15px !important;
+  stroke-width: 2.2;
+  color: var(--image-accent) !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-surface {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-range-control {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  border-radius: 2px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row {
+  min-height: 27px !important;
+  padding: 3px 4px !important;
+  gap: 4px !important;
+  font-size: 9.5px !important;
+  line-height: 1.15 !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row > span:first-of-type {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row > svg,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row > svg,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control > svg {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  flex: 0 0 14px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control {
+  min-height: 27px !important;
+  padding: 3px 4px !important;
+  gap: 4px !important;
+  flex-wrap: wrap;
+  font-size: 9.5px !important;
+  line-height: 1.15 !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row > span,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row select {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  height: 25px !important;
+  font-size: 9px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control input[type="color"] {
+  width: 26px !important;
+  height: 23px !important;
+  margin-left: auto;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-range-control {
+  padding: 3px 4px !important;
+  font-size: 9px !important;
+}
+@media (min-width: 900px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools {
+    column-count: 4;
+    column-gap: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .home-editor .writer-tool-panel-image { padding: 3px !important; }
+  .home-editor .writer-tool-panel-image > .writer-image-tools { column-gap: 4px; }
+  .home-editor .writer-tool-panel-image > .writer-image-tools > .writer-image-group {
+    margin-bottom: 4px !important;
+    padding: 3px !important;
+  }
+  .home-editor .writer-tool-panel-image .writer-image-group-title {
+    min-height: 23px !important;
+    padding: 2px 3px !important;
+    font-size: 9px !important;
+  }
+  .home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row {
+    min-height: 25px !important;
+    padding: 2px 3px !important;
+    font-size: 8.8px !important;
+  }
+}
