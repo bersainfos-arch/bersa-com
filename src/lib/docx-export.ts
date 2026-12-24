@@ -114,6 +114,13 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
       else if (m.type === "strike") pr += "<w:strike/>";
       else if (m.type === "subscript") pr += '<w:vertAlign w:val="subscript"/>';
       else if (m.type === "superscript") pr += '<w:vertAlign w:val="superscript"/>';
+      else if (m.type === "writerCharacterFormat") {
+        if (m.attrs?.smallCaps) pr += "<w:smallCaps/>";
+        if (m.attrs?.doubleStrike) pr += "<w:dstrike/>";
+        const spacing = String(m.attrs?.letterSpacing || "");
+        const match = spacing.match(/^(0\.5|1|2)px$/);
+        if (match) pr += `<w:spacing w:val="${Math.round(Number(match[1]) * 15)}"/>`;
+      }
       else if (m.type === "highlight") pr += `<w:shd w:val="clear" w:color="auto" w:fill="${hex(m.attrs?.color) || "FFFF00"}"/>`;
       else if (m.type === "link") link = m.attrs?.href ?? "";
     }
