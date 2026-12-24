@@ -69,8 +69,8 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence" 
     const transformed = mode === "upper" ? text.toLocaleUpperCase("fr")
       : mode === "lower" ? lower
       : mode === "sentence" ? lower.replace(/(^|[.!?]\s+)(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("fr"))
-      : mode === "title" ? lower.replace(/(^|[\s-])(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("fr"))
-      : Array.from(text).map(char => char !== char.toLocaleLowerCase("fr") && char !== char.toLocaleUpperCase("fr") ? char.toLocaleLowerCase("fr") : char.toLocaleUpperCase("fr")).join("");
+      : mode === "title" ? lower.replace(/(^|[\s\-\u0027\u2019])(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("fr"))
+      : Array.from(text).map(char => char === char.toLocaleUpperCase("fr") && char !== char.toLocaleLowerCase("fr") ? char.toLocaleLowerCase("fr") : char.toLocaleUpperCase("fr")).join("");
     replacements.push({ from: start, to: end, text: transformed });
   });
   const tr = editor.state.tr;
