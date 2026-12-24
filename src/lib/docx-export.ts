@@ -1,5 +1,5 @@
 import { distanceToTwips, writerPageReserves, writerInkForColor } from "./writer-layout";
-import { writerShapeSvg } from "./writer-shape";
+
 // Real Office Open XML (.docx) writer: builds WordprocessingML from Tiptap JSON, including horizontal and vertical table merges
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
@@ -177,7 +177,7 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle)}</w:p>`;
 }
 
-function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?: { num: number; lvl: number } | undefined; widthTwips: number }): string {
+function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?: { num: number; lvl: number } | undefined; widthTwips: number; shapeCounter?: { value: number } }): string {
   return nodes.map((n, index) => {
     switch (n.type) {
       case "writerPage": {
@@ -199,14 +199,31 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
       case "horizontalRule": return '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr></w:pPr></w:p>';
       case "pageBreak": return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
       case "writerShape": {
-        const shape = writerShapeSvg(n.attrs ?? {});
-        const source = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${shape.width}" height="${shape.height}" viewBox="0 0 160 100">${shape.markup}</svg>`)}`;
-        const img = ctx.imgs.find(item => item.name === source);
-        if (!img) return "";
+        const names: Record<string, string> = {
+          "Rectangle": "rect", "Rectangle arrondi": "roundRect", "Carré": "rect",
+          "Cercle": "ellipse", "Ovale": "ellipse", "Triangle": "triangle",
+          "Losange": "diamond", "Pentagone": "pentagon", "Hexagone": "hexagon",
+          "Étoile": "star5", "Cœur": "heart", "Bulle": "wedgeRectCallout",
+          "Flèche": "rightArrow", "Double flèche": "leftRightArrow",
+          "Flèche vers le haut": "upArrow", "Ligne": "line",
+        };
+        const name = String(n.attrs?.shape || "Rectangle");
+        const geometry = names[name] || "rect";
+        const rawWidth = Math.max(24, Math.min(1200, Number(n.attrs?.width) || 240));
+        const rawHeight = Math.max(24, Math.min(1200, Number(n.attrs?.height) || 150));
         const maxW = ctx.widthTwips * 635;
-        const cx = Math.min(img.w * 9525, maxW);
-        const cy = Math.max(1, Math.round(img.h * 9525 * cx / Math.max(1, img.w * 9525)));
-        return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img.id.replace("rIdImg", "")}" name="Forme vectorielle"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Forme vectorielle"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${img.id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+        const cx = Math.min(rawWidth * 9525, maxW);
+        const cy = Math.max(1, Math.round(rawHeight * 9525 * cx / (rawWidth * 9525)));
+        const fillValue = String(n.attrs?.fill || "none");
+        const fill = /^#[0-9a-f]{6}$/i.test(fillValue)
+          ? `<a:solidFill><a:srgbClr val="${fillValue.slice(1).toUpperCase()}"/></a:solidFill>`
+          : "<a:noFill/>";
+        const strokeValue = String(n.attrs?.stroke || "#1e3a8a");
+        const stroke = /^#[0-9a-f]{6}$/i.test(strokeValue) ? strokeValue.slice(1).toUpperCase() : "1E3A8A";
+        const strokeWidth = Math.round(Math.max(1, Math.min(24, Number(n.attrs?.strokeWidth) || 4)) * 9525);
+        const shapeId = ctx.shapeCounter ? ctx.shapeCounter.value++ : index + 1;
+        const description = esc(name);
+        return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${shapeId}" name="${description}" descr="Forme vectorielle BERSA Writer"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom>${fill}<a:ln w="${strokeWidth}"><a:solidFill><a:srgbClr val="${stroke}"/></a:solidFill></a:ln></wps:spPr></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       }
       case "image": {
         const img = ctx.imgs.find(i => i.name === n.attrs?.src);
@@ -284,7 +301,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
   }).join("");
 }
 
-function collectImages(n: JNode, out: string[]) { if (n.type === "image" && n.attrs?.src) out.push(n.attrs.src); if (n.type === "writerShape") { const shape = writerShapeSvg(n.attrs ?? {}); out.push(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${shape.width}" height="${shape.height}" viewBox="0 0 160 100">${shape.markup}</svg>`)}`); } n.content?.forEach(c => collectImages(c, out)); }
+function collectImages(n: JNode, out: string[]) { if (n.type === "image" && n.attrs?.src) out.push(n.attrs.src); n.content?.forEach(c => collectImages(c, out)); }
 
 async function loadImage(src: string, idx: number): Promise<Img | null> {
   try {
@@ -371,7 +388,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
     node.content?.forEach(collectLinks);
   };
   collectLinks(doc);
-  const body = blocks(doc.content, { imgs, links, widthTwips: pw - 2 * m }) || "<w:p/>";
+  const body = blocks(doc.content, { imgs, links, widthTwips: pw - 2 * m, shapeCounter: { value: 1 } }) || "<w:p/>";
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
   const hasHeader = !!opts.headerText || !!opts.firstHeaderText || !!opts.watermark?.trim() || (!!opts.pageNumbers && pageNumberInHeader);
   const hasFooter = !!opts.footerText || !!opts.firstFooterText || (!!opts.pageNumbers && !pageNumberInHeader);
