@@ -1154,6 +1154,9 @@ export function EditorRibbon({
               {row(<AlignCenter />, "Centrer", () => updateSelectedImage({ writerPosition: "center" }, "Image centrée."))}
               {row(<AlignRight />, "Aligner à droite", () => updateSelectedImage({ writerPosition: "right" }, "Image alignée à droite."))}
               {row(<Link2 />, "Ancrage au paragraphe", () => toast.info("L’ancrage au paragraphe est conservé par le bloc image du document."))}
+              {row(<Layers />, "Grouper plusieurs images", groupImages)}
+              {row(<Combine />, "Dégrouper les images", ungroupImages)}
+              {row(<AlignJustify />, "Distribuer horizontalement", distributeImages)}
             </>)}
             {imageGroup("6. Style", <Palette />, <>
               <label className="writer-color-control"><Paintbrush /><span>Bordure</span><input aria-label="Couleur de bordure de l’image" type="color" value={String(editor.getAttributes("image")["writerBorderColor"] || "#3976c6")} onChange={e => updateSelectedImage({ writerBorderColor: e.target.value }, "Couleur de bordure appliquée.")}/></label>
@@ -1164,13 +1167,19 @@ export function EditorRibbon({
               <label className="writer-select-row"><Layers /><span>Reflet miroir</span><select aria-label="Reflet miroir de l’image" value={String(Boolean(editor.getAttributes("image")["writerReflection"]))} onChange={event => updateSelectedImage({ writerReflection: event.target.value === "true" }, "Reflet miroir modifié.")}><option value="false">Désactivé</option><option value="true">Activé</option></select></label>
               {imageRange(<Sliders />, "Bords doux", "writerSoftEdges", 0, 45, 1, "%", 0)}
               {imageRange(<Sliders />, "Opacité", "writerOpacity", 0, 100, 1, "%", 100)}
-            </>)}
-            {imageGroup("7. Retouche", <Sliders />, <>
-              <label className="writer-select-row"><Palette /><span>Filtres photo</span><select aria-label="Filtre photographique" value={String(editor.getAttributes("image")["writerFilter"] || "none")} onChange={e => updateSelectedImage({ writerFilter: e.target.value }, "Filtre appliqué.")}><option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option></select></label>
               {imageRange(<Sliders />, "Luminosité", "writerBrightness", 50, 200, 1, "%", 100)}
               {imageRange(<Sliders />, "Contraste", "writerContrast", 50, 200, 1, "%", 100)}
               {imageRange(<Sliders />, "Saturation", "writerSaturation", 0, 200, 1, "%", 100)}
-              {imageRange(<Sliders />, "Teinte", "writerHue", -180, 180, 1, "°", 0)}
+            </>)}
+            {imageGroup("7. Retouche", <Sliders />, <>
+              <label className="writer-select-row"><Palette /><span>Filtres photo</span><select aria-label="Filtre photographique" value={String(editor.getAttributes("image")["writerFilter"] || "none")} onChange={e => updateSelectedImage({ writerFilter: e.target.value }, "Filtre appliqué.")}><option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option></select></label>
+              {row(<ScanText />, "Appliquer une mosaïque", () => void processSelectedImage("mosaic"))}
+              {row(<ScanText />, "Mosaïque sur une zone", () => void processSelectedImage("mosaicRegion"))}
+              {row(<Eraser />, "Supprimer un fond uni (local)", () => void processSelectedImage("background"))}
+              {row(<Eraser />, "Effacer une zone (manuel)", () => void processSelectedImage("erase"))}
+              {row(<Sparkles />, "Renforcer la netteté", () => void processSelectedImage("sharpen"))}
+              {row(<RotateCcw />, "Restaurer l’image originale", () => { const original = String(editor.getAttributes("image")["writerOriginalSrc"] || ""); if (!original) { toast.info("Aucune version originale enregistrée."); return; } updateSelectedImage({ src: original, writerOriginalSrc: "" }, "Image originale restaurée."); })}
+                                                        {imageRange(<Sliders />, "Teinte", "writerHue", -180, 180, 1, "°", 0)}
               {imageRange(<Sliders />, "Température", "writerTemperature", -100, 100, 1, "", 0)}
               {imageRange(<Sliders />, "Flou", "writerBlur", 0, 12, 0.5, " px", 0)}
               {row(<Paintbrush />, "Réinitialiser les retouches", () => updateSelectedImage({ writerFilter: "none", writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOpacity: 100 }, "Retouches réinitialisées."))}
@@ -1179,16 +1188,7 @@ export function EditorRibbon({
               {row(<Type />, "Ajouter / modifier un texte sur l’image", () => { if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; } const current = String(editor.getAttributes("image")["writerOverlayText"] || ""); const value = window.prompt("Texte à afficher sur l’image (laisser vide pour retirer) :", current); if (value === null) return; updateSelectedImage({ writerOverlayText: value.trim() }, value.trim() ? "Texte superposé ajouté." : "Texte superposé retiré."); })}
               <label className="writer-color-control"><Paintbrush /><span>Couleur du texte superposé</span><input aria-label="Couleur du texte superposé" type="color" value={String(editor.getAttributes("image")["writerOverlayColor"] || "#ffffff")} onChange={event => updateSelectedImage({ writerOverlayColor: event.target.value }, "Couleur du texte superposé modifiée.")}/></label>
               <label className="writer-select-row"><Square /><span>Annotation graphique</span><select aria-label="Forme d’annotation" value={String(editor.getAttributes("image")["writerOverlayShape"] || "none")} onChange={event => updateSelectedImage({ writerOverlayShape: event.target.value }, "Annotation graphique modifiée.")}><option value="none">Aucune</option><option value="arrow">Flèche</option><option value="line">Ligne</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option></select></label>
-              {row(<ScanText />, "Appliquer une mosaïque", () => void processSelectedImage("mosaic"))}
-              {row(<ScanText />, "Mosaïque sur une zone", () => void processSelectedImage("mosaicRegion"))}
-              {row(<Eraser />, "Supprimer un fond uni (local)", () => void processSelectedImage("background"))}
-              {row(<Eraser />, "Effacer une zone (manuel)", () => void processSelectedImage("erase"))}
-              {row(<Sparkles />, "Renforcer la netteté", () => void processSelectedImage("sharpen"))}
-              {row(<RotateCcw />, "Restaurer l’image originale", () => { const original = String(editor.getAttributes("image")["writerOriginalSrc"] || ""); if (!original) { toast.info("Aucune version originale enregistrée."); return; } updateSelectedImage({ src: original, writerOriginalSrc: "" }, "Image originale restaurée."); })}
-              {row(<Layers />, "Grouper plusieurs images", groupImages)}
-              {row(<Combine />, "Dégrouper les images", ungroupImages)}
-              {row(<AlignJustify />, "Distribuer horizontalement", distributeImages)}
-              {row(<ScanText />, "Extraire le texte (OCR)", () => { const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); if (!image || !image.complete || !image.naturalWidth) { toast.error("Image sélectionnée non disponible."); return; } try { const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas indisponible."); context.drawImage(image, 0, 0); canvas.toBlob(blob => { canvas.width = 1; canvas.height = 1; if (blob) void scanFile(new File([blob], "image-document.png", { type: "image/png" })); else toast.error("Cette image ne peut pas être lue localement."); }, "image/png"); } catch { toast.error("OCR local impossible sur cette image distante. Importez le fichier dans le document."); } })}
+                                                                                                                                            {row(<ScanText />, "Extraire le texte (OCR)", () => { const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); if (!image || !image.complete || !image.naturalWidth) { toast.error("Image sélectionnée non disponible."); return; } try { const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas indisponible."); context.drawImage(image, 0, 0); canvas.toBlob(blob => { canvas.width = 1; canvas.height = 1; if (blob) void scanFile(new File([blob], "image-document.png", { type: "image/png" })); else toast.error("Cette image ne peut pas être lue localement."); }, "image/png"); } catch { toast.error("OCR local impossible sur cette image distante. Importez le fichier dans le document."); } })}
               {row(<Download />, "Enregistrer l’image", () => { const src = String(editor.getAttributes("image")["src"] || ""); if (!src) return; const a = document.createElement("a"); a.href = src; a.download = "image-bersa"; a.click(); })}
               {row(<FileText />, "Informations de l’image", () => { const attrs = editor.getAttributes("image"); const img = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); window.alert("Format : " + (String(attrs["src"] || "").split(";")[0] || "inconnu") + "\nDimensions : " + (img?.naturalWidth || "—") + " × " + (img?.naturalHeight || "—") + " px"); })}
               {row(<Trash2 />, "Supprimer l’image", () => { if (editor.isActive("image") && window.confirm("Supprimer cette image du document ?")) { const ok = editor.chain().focus().deleteSelection().run(); ok ? toast.success("Image supprimée.") : toast.error("Suppression impossible."); } else toast.info("Sélectionnez d’abord une image."); })}
