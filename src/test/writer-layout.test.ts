@@ -10,6 +10,24 @@ let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
 const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, Bookmark, Footnote], content: "<p>Bonjour Bersa</p>" });
 
+describe("casse du texte inspirée de Word", () => {
+  it("applique la casse de titre en respectant les accents", () => {
+    const e = new Editor({ extensions: [StarterKit], content: "<p>ÉCOLE DE L’ART</p>" });
+    try {
+      e.commands.setTextSelection({ from: 1, to: e.state.doc.content.size - 1 });
+      expect(changeCase(e, "title")).toBe(true);
+      expect(e.state.doc.textContent).toBe("École De L’Art");
+    } finally { e.destroy(); }
+  });
+  it("inverse la casse caractère par caractère sans perdre les caractères Unicode", () => {
+    const e = new Editor({ extensions: [StarterKit], content: "<p>École Lingála</p>" });
+    try {
+      e.commands.setTextSelection({ from: 1, to: e.state.doc.content.size - 1 });
+      expect(changeCase(e, "toggle")).toBe(true);
+      expect(e.state.doc.textContent).toBe("éCOLE lINGÁLA");
+    } finally { e.destroy(); }
+  });
+});
 describe("zoom mobile du papier Writer", () => {
   it("ajuste toute la feuille à la largeur disponible à 100 %, marges comprises", async () => {
     const { writerTextFit, writerPageSize, displayZoomToScale } = await import("@/lib/writer-viewport");
