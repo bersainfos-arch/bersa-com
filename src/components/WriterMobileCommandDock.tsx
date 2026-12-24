@@ -239,7 +239,7 @@ export function WriterMobileCommandDock({
   return createPortal(
     <div className="home-editor writer-mobile-dock-portal" style={{ display: "contents" }}>
     {!assistantChatOpen && panel && panel !== "keyboard" && (
-        <section className="writer-dock-open-panel" data-open-panel={panel} role="region" aria-label={`Panneau ${({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Plus", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}`}>
+        <section className="writer-dock-open-panel" data-open-panel={panel} role="region" aria-label={`Panneau ${({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}`}>
           <header className="writer-dock-open-panel-header">
             <strong>{({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Plus", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}</strong>
             <button type="button" aria-label="Fermer le panneau" title="Fermer" onClick={() => setPanel(null)}><X size={20} /></button>
@@ -295,10 +295,7 @@ export function WriterMobileCommandDock({
       {panel === "paragraph" && paragraphPanel}
       {panel === "image" && ribbon("Image")}
       {panel === "insert" && (
-        <div className="writer-mobile-panel-content" aria-label="Plus">
-          <p>Les outils de création, d’insertion et de références sont regroupés dans Menu.</p>
-          <Button type="button" variant="outline" onClick={() => { setMenuTab("Insérer"); setPanel("menu"); }}>Ouvrir Menu · Insérer</Button>
-        </div>
+        {ribbon("Insérer")}
       )}
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel">
@@ -351,7 +348,7 @@ export function WriterMobileCommandDock({
           <button type="button" data-dock-panel="image" className={panel === "image" ? "active active-image" : ""} aria-expanded={panel === "image"} onClick={() => toggle("image")}><WriterImageToolbarIcon /><span>Image</span></button>
         </div>
         <button type="button" data-dock-panel="menu" className={panel === "menu" ? "active active-menu writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
-        <button type="button" data-dock-panel="insert" className={panel === "menu" && menuTab === "Insérer" ? "active active-insert writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "menu" && menuTab === "Insérer"} onClick={() => { setMenuTab("Insérer"); toggle("menu"); }}><Plus /><span>Plus</span></button>
+        <button type="button" data-dock-panel="insert" className={panel === "insert" ? "active active-insert writer-dock-fixed" : "writer-dock-fixed"} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus /><span>Insérer</span></button>
         <button
           type="button"
           data-dock-panel="keyboard" className={panel === "keyboard" ? "active active-keyboard writer-dock-fixed" : "writer-dock-fixed"}
