@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
 import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
-import type { WriterFitMode } from "@/lib/writer-viewport";
+import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
 import { pageGeometry } from "@/lib/writer-layout";
 import { toast } from "sonner";
 
@@ -165,8 +165,8 @@ export function WriterMobileCommandDock({
       // Le marqueur occupe l’espace restant de la page précédente :
       // le haut de la page cible se trouve après le marqueur, pas avant.
       const nextPageTop = marker.getBoundingClientRect().bottom;
-      if (desk) desk.scrollTo({ top: desk.scrollTop + nextPageTop - desk.getBoundingClientRect().top, behavior: "smooth" });
-      else window.scrollTo({ top: nextPageTop + window.scrollY, behavior: "smooth" });
+      if (desk) desk.scrollTo({ top: writerPageMarkerScrollTop(desk.scrollTop, nextPageTop, desk.getBoundingClientRect().top), behavior: "smooth" });
+      else window.scrollTo({ top: writerPageMarkerScrollTop(window.scrollY, nextPageTop), behavior: "smooth" });
       return;
     }
     if (desk) desk.scrollTo({ top: Math.max(0, sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (target - 1) * stride), behavior: "smooth" });
