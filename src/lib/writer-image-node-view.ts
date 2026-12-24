@@ -146,7 +146,7 @@ export function createWriterImageNodeView(
     controls.hidden = !selected;
     const annotationShape = String(node.attrs["writerOverlayShape"] || "none");
     annotation.replaceChildren();
-    annotation.hidden = annotationShape === "none";
+    annotation.style.display = annotationShape === "none" ? "none" : "block";
     if (annotationShape !== "none") {
       const color = String(node.attrs["writerOverlayColor"] || "#ffffff");
       const addShape = (tag: string, attrs: Record<string, string>) => {
