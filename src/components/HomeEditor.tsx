@@ -23,6 +23,7 @@ import Superscript from "@tiptap/extension-superscript";
 import { ParagraphIndent } from "@/lib/writer-commands";
 import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale, writerPageReserves, writerInkForColor } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
+import { WriterMultipagePreview } from "@/components/WriterMultipagePreview";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
 import { writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, type WriterFitMode } from "@/lib/writer-viewport";
 import { toast } from "sonner";
@@ -1553,6 +1554,25 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           <WriterPaper editor={editor} settings={settings} setSettings={setSettings} footnotes={footnotes}>
             <EditorContent editor={editor} className="writer-editor-content" />
           </WriterPaper>
+          {settings.viewMode === "multiple" && (
+            <WriterMultipagePreview
+              editor={editor}
+              settings={settings}
+              onSelectPage={page => {
+                setSettings(current => ({ ...current, viewMode: "page" }));
+                requestAnimationFrame(() => {
+                  const markers = Array.from(editor?.view.dom.querySelectorAll<HTMLElement>(
+                    ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]",
+                  ) || []);
+                  const target = page === 1
+                    ? editor?.view.dom.querySelector<HTMLElement>(".writer-page-node, .a4-page")
+                    : markers.find(marker => Number(marker.dataset["nextPage"]) === page)
+                      || editor?.view.dom.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page")[page - 1];
+                  target?.scrollIntoView({ block: "start", behavior: "smooth" });
+                });
+              }}
+            />
+          )}
           <WriterPaperControls editor={editor} />
 
           <WriterMobileCommandDock
