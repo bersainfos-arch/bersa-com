@@ -61,24 +61,45 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence" 
   const { from, to } = editor.state.selection;
   if (from === to) return false;
   const replacements: Array<{ from: number; to: number; text: string }> = [];
+  let context = "";
+  let previousEnd = from;
   editor.state.doc.nodesBetween(from, to, (node, pos) => {
     if (!node.isText || !node.text) return;
     const start = Math.max(from, pos), end = Math.min(to, pos + node.nodeSize);
-    const text = node.text.slice(start - pos, end - pos);
-    const lower = text.toLocaleLowerCase("fr");
-    const transformed = mode === "upper" ? text.toLocaleUpperCase("fr")
-      : mode === "lower" ? lower
-      : mode === "sentence" ? lower.replace(/(^|[.!?]\s+)(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("fr"))
-      : mode === "title" ? lower.replace(/(^|[\s\-\u0027\u2019])(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase("fr"))
-      : Array.from(text).map(char => char === char.toLocaleUpperCase("fr") && char !== char.toLocaleLowerCase("fr") ? char.toLocaleLowerCase("fr") : char.toLocaleUpperCase("fr")).join("");
+    const original = node.text.slice(start - pos, end - pos);
+    if (pos > previousEnd) context += "\n";
+    previousEnd = pos + node.nodeSize;
+    const lower = original.toLocaleLowerCase("fr");
+    let transformed = original;
+    if (mode === "upper") transformed = original.toLocaleUpperCase("fr");
+    else if (mode === "lower") transformed = lower;
+    else if (mode === "toggle") {
+      transformed = Array.from(original).map(char =>
+        char === char.toLocaleUpperCase("fr") && char !== char.toLocaleLowerCase("fr")
+          ? char.toLocaleLowerCase("fr") : char.toLocaleUpperCase("fr")
+      ).join("");
+    } else {
+      let prefix = context;
+      transformed = Array.from(lower).map(char => {
+        let result = char;
+        if (/\p{L}/u.test(char)) {
+          const boundary = mode === "title"
+            ? /[\s\-'\u2019]$/u.test(prefix) || prefix.length === 0
+            : /(?:^|[.!?]\s+)$/u.test(prefix);
+          if (boundary) result = char.toLocaleUpperCase("fr");
+        }
+        prefix += char;
+        return result;
+      }).join("");
+    }
     replacements.push({ from: start, to: end, text: transformed });
+    context += original;
   });
   const tr = editor.state.tr;
   replacements.reverse().forEach(r => tr.insertText(r.text, r.from, r.to));
   editor.view.dispatch(tr);
   return true;
 }
-
 export function pageGeometry(width: number, landscape = false, format: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal" = "A4") {
   const dimensions: Record<string, [number, number]> = {
     A4: [210, 297], A5: [148, 210], B5: [176, 250], Letter: [215.9, 279.4], A3: [297, 420], Legal: [215.9, 355.6],
