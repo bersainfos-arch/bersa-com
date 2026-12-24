@@ -7186,3 +7186,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-tool-panel-image > .writer-image-tools > .writer-image-group:last-child {
   grid-column: span 3;
 }
+
+.home-editor .writer-image-reflection {
+  position: absolute; z-index: 1; left: 0; top: calc(100% - 1px);
+  width: 100%; height: 34%; object-fit: fill; transform: scaleY(-1);
+  opacity: .28; filter: blur(1px);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / .55), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / .55), transparent);
+  pointer-events: none;
+}
+.home-editor .writer-image-reflection[hidden] { display: none; }
