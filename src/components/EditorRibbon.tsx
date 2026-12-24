@@ -265,24 +265,33 @@ export function EditorRibbon({
     } catch { toast.error("Copie impossible. Vérifiez l’autorisation du presse-papiers du navigateur."); }
   };
   const cutSelection = async () => {
-    const { from, to, empty } = editor.state.selection;
-    if (empty) { toast.info("Sélectionnez d’abord le texte à couper."); return; }
-    const value = editor.state.doc.textBetween(from, to, "\n");
+    const initialSelection = editor.state.selection;
+    if (initialSelection.empty) { toast.info("Sélectionnez d’abord le texte à couper."); return; }
+    const value = editor.state.doc.textBetween(initialSelection.from, initialSelection.to, "\n");
+    const bookmark = initialSelection.getBookmark();
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Presse-papiers indisponible");
       await navigator.clipboard.writeText(value);
-      if (to > editor.state.doc.content.size) { toast.error("Le document a changé : le texte n’a pas été supprimé."); return; }
-      editor.chain().focus().setTextSelection({ from, to }).deleteSelection().run();
-      toast.success("Texte coupé et placé dans le presse-papiers.");
+      const restored = bookmark.resolve(editor.state.doc);
+      if (restored.empty || restored.from < 0 || restored.to > editor.state.doc.content.size) {
+        toast.error("La sélection a changé : le texte n’a pas été supprimé.");
+        return;
+      }
+      const removed = editor.chain().focus().setTextSelection({ from: restored.from, to: restored.to }).deleteSelection().run();
+      removed ? toast.success("Texte coupé et placé dans le presse-papiers.") : toast.error("Le texte n’a pas pu être supprimé.");
     } catch { toast.error("Coupe impossible. Le texte n’a pas été supprimé."); }
   };
   const pasteSelection = async () => {
+    const bookmark = editor.state.selection.getBookmark();
     try {
-      const target = { from: editor.state.selection.from, to: editor.state.selection.to };
       const value = await navigator.clipboard.readText();
       if (!value) { toast.info("Le presse-papiers est vide."); return; }
-      if (target.to > editor.state.doc.content.size) { toast.error("Le document a changé : collage annulé."); return; }
-      const inserted = editor.chain().focus().setTextSelection(target).insertContent(value).run();
+      const restored = bookmark.resolve(editor.state.doc);
+      if (restored.from < 0 || restored.to > editor.state.doc.content.size) {
+        toast.error("La position d’insertion a changé : collage annulé.");
+        return;
+      }
+      const inserted = editor.chain().focus().setTextSelection({ from: restored.from, to: restored.to }).insertContent(value).run();
       inserted ? toast.success("Texte collé.") : toast.error("Insertion impossible à cet emplacement.");
     } catch { toast.error("Collage impossible. Utilisez aussi la commande Coller du clavier Android."); }
   };
