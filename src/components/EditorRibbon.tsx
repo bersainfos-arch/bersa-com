@@ -730,7 +730,7 @@ export function EditorRibbon({
             }}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm","3cm","4cm","5cm","6cm","8cm","10cm","12cm","15cm"].map(v => <option key={v} value={v}>{v.replace("cm","")} cm</option>)}</select></label>
             {row(<MoveHorizontal />, "Insérer une tabulation", () => {
               if (!editor.state.selection.empty) { toast.info("Placez le curseur à l’endroit où insérer la tabulation."); return; }
-              const ok = editor.chain().focus().insertContent("\\t").run();
+              const ok = editor.chain().focus().insertContent("\t").run();
               ok ? toast.success("Tabulation insérée dans le paragraphe.") : toast.error("Impossible d’insérer la tabulation ici.");
             })}
             {row(<RotateCcw />, "Réinitialiser les tabulations", () => {
