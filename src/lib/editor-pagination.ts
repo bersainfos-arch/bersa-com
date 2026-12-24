@@ -556,7 +556,7 @@ export const AutoPages = Extension.create({
                 keepWithNext,
                 hasNext: hasNextBlock,
                 nextBlockHeight,
-                keepTogether: Boolean(node.attrs["keepTogether"]),
+                keepTogether: Boolean(node.attrs["keepTogether"]) || node.type.name === "image",
               });
               if (keptPlacement.moveToNextPage) {
                 number++;
