@@ -67,7 +67,7 @@ export function createWriterImageNodeView(
   let cropMode = false;
   type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
   type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; screenScale: number; nextWidth: number; nextHeight: number };
-  type RotateDrag = { mode: "rotate"; centerX: number; centerY: number; startAngle: number; initialRotation: number; nextRotation: number };
+  type RotateDrag = { mode: "rotate"; centerX: number; centerY: number; lastAngle: number; accumulatedDelta: number; initialRotation: number; nextRotation: number };
   let drag: CropDrag | ResizeDrag | RotateDrag | null = null;
 
   const dom = document.createElement("span");
@@ -192,10 +192,12 @@ export function createWriterImageNodeView(
     if (!drag) return;
     if (drag.mode === "rotate") {
       const angle = Math.atan2(event.clientY - drag.centerY, event.clientX - drag.centerX) * 180 / Math.PI;
-      let delta = angle - drag.startAngle;
+      let delta = angle - drag.lastAngle;
       if (delta > 180) delta -= 360;
       if (delta < -180) delta += 360;
-      drag.nextRotation = drag.initialRotation + delta;
+      drag.lastAngle = angle;
+      drag.accumulatedDelta += delta;
+      drag.nextRotation = drag.initialRotation + drag.accumulatedDelta;
       image.style.transform = `rotate(${drag.nextRotation}deg) scale(${node.attrs["writerFlipH"] ? -1 : 1}, ${node.attrs["writerFlipV"] ? -1 : 1})`;
       return;
     }
@@ -291,7 +293,8 @@ export function createWriterImageNodeView(
       mode: "rotate",
       centerX,
       centerY,
-      startAngle: Math.atan2(event.clientY - centerY, event.clientX - centerX) * 180 / Math.PI,
+      lastAngle: Math.atan2(event.clientY - centerY, event.clientX - centerX) * 180 / Math.PI,
+      accumulatedDelta: 0,
       initialRotation: Number(node.attrs["writerRotation"]) || 0,
       nextRotation: Number(node.attrs["writerRotation"]) || 0,
     };
