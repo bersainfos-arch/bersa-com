@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
-import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
@@ -748,6 +748,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const sourcePath = raw.match(/data-bersa-source-path="([^"]+)"/)?.[1];
     const preparedRaw = sourcePath ? withWriterSourcePath(raw, sourcePath) : raw;
     const { html: body, layout } = extractLayout(preparedRaw);
+    // Les versions récentes stockent aussi la mise en page dans les attributs
+    // natifs writerPage. Cette source reste récupérable même si le commentaire
+    // BERSA_LAYOUT a été supprimé par un éditeur tiers ou un ancien export.
+    const nativePageSettings = extractWriterPageSettingsFromHtml(body);
     let content = sanitizeDocumentHtml(body);
     if (layout && layout.version !== 2) {
       const parsed = new DOMParser().parseFromString(content, "text/html");
@@ -758,10 +762,18 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       content = parsed.body.innerHTML;
     }
     editor.commands.setContent(normalizeWriterDocumentHtml(content));
-    if (layout) {
-      const { version, ...savedSettings } = layout;
-      const language = savedSettings.spellcheckLanguage || "fr-FR";
-      const nextSettings = { ...LEGACY_WRITER_PAGE_SETTINGS, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings.lineSpacing : normalizeLegacyLineSpacing(savedSettings.lineSpacing)) || LEGACY_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings;
+    if (layout || nativePageSettings) {
+      const version = layout?.version ?? 2;
+      const savedSettings = layout
+        ? Object.fromEntries(Object.entries(layout).filter(([key]) => key !== "version"))
+        : {};
+      // Les attributs de page sont la copie native la plus proche du document ;
+      // ils complètent l'ancien commentaire et priment sur ses valeurs obsolètes.
+      const restoredSettings = { ...savedSettings, ...(nativePageSettings ?? {}) };
+      const language = typeof restoredSettings["spellcheckLanguage"] === "string"
+        ? restoredSettings["spellcheckLanguage"] as string
+        : "fr-FR";
+      const nextSettings = { ...LEGACY_WRITER_PAGE_SETTINGS, ...restoredSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? restoredSettings["lineSpacing"] : normalizeLegacyLineSpacing(restoredSettings["lineSpacing"] as string | undefined)) || LEGACY_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings;
       editor.view.dom.setAttribute("lang", language);
       setSettings(nextSettings);
       persistWriterPageSettings(editor, nextSettings);
