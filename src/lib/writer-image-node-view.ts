@@ -153,7 +153,7 @@ export function createWriterImageNodeView(
     dom.style.zIndex = String(node.attrs["writerLayer"] === "back" ? 0 : 2);
     // Décaler visuellement l’image sans écraser les marges d’alignement (notamment « centré »)
     // ni modifier la marge utilisée par l’habillage du texte.
-    const offsetX = Math.max(0, Math.min(1000, Number(node.attrs["writerOffsetX"]) || 0));
+    const offsetX = Math.max(-1000, Math.min(1000, Number(node.attrs["writerOffsetX"]) || 0));
     dom.style.transform = offsetX ? `translateX(${offsetX}px)` : "none";
     dom.style.maxWidth = "100%";
     dom.classList.toggle("is-selected", selected);
