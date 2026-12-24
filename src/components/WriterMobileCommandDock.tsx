@@ -294,9 +294,7 @@ export function WriterMobileCommandDock({
       {panel === "text" && ribbon("Accueil")}
       {panel === "paragraph" && paragraphPanel}
       {panel === "image" && ribbon("Image")}
-      {panel === "insert" && (
-        {ribbon("Insérer")}
-      )}
+      {panel === "insert" && ribbon("Insérer")}
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel">
           <div className="writer-mobile-menu-shortcuts">
