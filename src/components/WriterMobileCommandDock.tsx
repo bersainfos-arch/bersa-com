@@ -86,6 +86,7 @@ export function WriterMobileCommandDock({
   const [scanBusy, setScanBusy] = useState(false);
   const [scanText, setScanText] = useState("");
   const [fitCurrentPage, setFitCurrentPage] = useState(1);
+  const currentPageRef = useRef(1);
   const scanInputRef = useRef<HTMLInputElement>(null);
   const keyboardLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keyboardLongPressTriggered = useRef(false);
@@ -113,16 +114,26 @@ export function WriterMobileCommandDock({
   const goToPage = (page: number) => {
     const total = Math.max(1, Number(editor.view.dom.dataset["pages"]) || 1);
     const target = Math.max(1, Math.min(total, Math.floor(page)));
+    currentPageRef.current = target;
     setFitCurrentPage(target);
     const sheet = editor.view.dom;
     const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride;
-    const desk = sheet.closest(".writer-paper-desk");
-    if (desk && desk.scrollHeight > desk.clientHeight) {
-      desk.scrollTo({ top: desk.scrollTop + sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (target - 1) * stride, behavior: "smooth" });
-    } else {
-      const top = sheet.getBoundingClientRect().top + window.scrollY + (target - 1) * stride;
-      window.scrollTo({ top, behavior: "smooth" });
+    const markers = Array.from(sheet.querySelectorAll<HTMLElement>(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]"));
+    const marker = markers.find(item => Number(item.dataset["nextPage"]) === target);
+    const desk = sheet.closest<HTMLElement>(".writer-paper-desk");
+    if (target === 1) {
+      if (desk) desk.scrollTo({ top: 0, behavior: "smooth" });
+      else window.scrollTo({ top: sheet.getBoundingClientRect().top + window.scrollY, behavior: "smooth" });
+      return;
     }
+    if (marker) {
+      const markerTop = marker.getBoundingClientRect().top;
+      if (desk) desk.scrollTo({ top: desk.scrollTop + markerTop - desk.getBoundingClientRect().top, behavior: "smooth" });
+      else window.scrollTo({ top: markerTop + window.scrollY, behavior: "smooth" });
+      return;
+    }
+    if (desk) desk.scrollTo({ top: Math.max(0, sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (target - 1) * stride), behavior: "smooth" });
+    else window.scrollTo({ top: sheet.getBoundingClientRect().top + window.scrollY + (target - 1) * stride, behavior: "smooth" });
   };
   const toggleDocumentFullscreen = async () => {
     try {
@@ -251,9 +262,9 @@ export function WriterMobileCommandDock({
           <section className="writer-fit-group" aria-label="Ajustement">
             <h4>Ajustement</h4>
             <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" onClick={() => { setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" })); fitPaper(); }}><Scan /><span>Ajuster à la page</span></button>
-              <button type="button" onClick={fitPaper}><Scaling /><span>Ajustement auto</span></button>
-              <button type="button" onClick={() => { fitPaper(); }}><ArrowLeftRight /><span>Ajuster largeur</span></button>
+              <button type="button" onClick={() => fitPaper("page")}><Scan /><span>Ajuster à la page</span></button>
+              <button type="button" onClick={() => fitPaper("auto")}><Scaling /><span>Ajustement auto</span></button>
+              <button type="button" onClick={() => fitPaper("width")}><ArrowLeftRight /><span>Ajuster largeur</span></button>
             </div>
           </section>
           <section className="writer-fit-group" aria-label="Zoom">
@@ -270,9 +281,9 @@ export function WriterMobileCommandDock({
           <section className="writer-fit-group" aria-label="Présentation">
             <h4>Présentation</h4>
             <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" className={settings.viewMode === "page" && (parseFloat(settings.zoom) || 100) >= 95 ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" }))}><File /><span>Une page</span></button>
-              <button type="button" className={(parseFloat(settings.zoom) || 100) <= 75 && settings.viewMode === "page" ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "70%" }))}><PanelsTopLeft /><span>Plusieurs pages</span></button>
-              <button type="button" className={settings.viewMode === "lecture" ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "lecture" }))}><BookOpen /><span>Mode lecture</span></button>
+              <button type="button" className={settings.viewMode === "page" && (parseFloat(settings.zoom) || 100) >= 95 ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "page", columns: 1, zoom: "100%" }))}><File /><span>Une page</span></button>
+              <button type="button" className={(parseFloat(settings.zoom) || 100) <= 75 && settings.viewMode === "page" ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "page", columns: 2, zoom: "70%" }))}><PanelsTopLeft /><span>Plusieurs pages</span></button>
+              <button type="button" className={settings.viewMode === "lecture" ? "selected" : ""} onClick={() => setSettings(s => ({ ...s, viewMode: "lecture", columns: 1 }))}><BookOpen /><span>Mode lecture</span></button>
             </div>
           </section>
           <section className="writer-fit-group" aria-label="Écran">
@@ -287,7 +298,7 @@ export function WriterMobileCommandDock({
             <div className="writer-fit-tool-grid writer-fit-three">
               <button type="button" onClick={() => goToPage((Number(editor.view.dom.dataset["pages"]) || 1) > 1 ? Math.max(1, Number(editor.view.dom.dataset["currentPage"]) || 1) - 1 : 1)}><CircleChevronLeft /><span>Page précédente</span></button>
               <button type="button" onClick={askPage}><FileSearch /><span>Atteindre une page</span></button>
-              <button type="button" onClick={() => goToPage(Math.min(Number(editor.view.dom.dataset["pages"]) || 1, fitCurrentPage + 1))}><CircleChevronRight /><span>Page suivante</span></button>
+              <button type="button" onClick={() => goToPage(Math.min(Number(editor.view.dom.dataset["pages"]) || 1, currentPageRef.current + 1))}><CircleChevronRight /><span>Page suivante</span></button>
             </div>
           </section>
         </div>
