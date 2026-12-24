@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeDocumentText, isOpenXmlWordFileName, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
 describe("contrat unique des formats importables dans Writer", () => {
   it("dérive le sélecteur de fichiers du registre canonique sans liste parallèle", () => {
@@ -118,4 +119,22 @@ describe("préservation de la mise en forme importée", () => {
     expect(decodeDocumentText(windows1252)).toBe("École – Lingalá");
   });
 
+});
+
+
+describe("dimensions des images importées", () => {
+  it("lit les dimensions HTML et CSS sans perdre les unités", () => {
+    expect(parseWriterImageDimension("320")).toBe(320);
+    expect(parseWriterImageDimension("320px")).toBe("320px");
+    expect(parseWriterImageDimension("75%")).toBe("75%");
+    expect(parseWriterImageDimension("12.5cm")).toBe("12.5cm");
+    expect(parseWriterImageDimension("2rem")).toBe("2rem");
+  });
+
+  it("refuse les dimensions invalides ou dangereuses", () => {
+    for (const value of ["0", "-10px", "120%", "auto", "calc(100% - 2px)", "url(https://bad.test/x)", ""]) {
+      expect(parseWriterImageDimension(value)).toBeNull();
+    }
+    expect(parseWriterImageDimension(null)).toBeNull();
+  });
 });
