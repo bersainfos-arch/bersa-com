@@ -506,17 +506,25 @@ export function EditorRibbon({
   };
   const updateSelectedImage = (attrs: Record<string, unknown>, message: string) => {
     if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image dans la page."); return; }
+    const selectedPos = editor.state.selection.from;
+    const selectedNode = editor.state.doc.nodeAt(selectedPos);
     const groupId = String(editor.getAttributes("image")["writerGroupId"] || "");
-    if (groupId) {
+    if (groupId && selectedNode?.type.name === "image" && selectedNode.attrs["writerGroupId"] === groupId) {
+      // Le groupe partage les réglages visuels, jamais la source ni l’identité de chaque photo.
+      const sharedAttrs = { ...attrs };
+      delete sharedAttrs["src"];
+      delete sharedAttrs["writerOriginalSrc"];
+      delete sharedAttrs["alt"];
+      delete sharedAttrs["title"];
       let transaction = editor.state.tr;
       let count = 0;
       editor.state.doc.descendants((node, pos) => {
         if (node.type.name === "image" && node.attrs["writerGroupId"] === groupId) {
-          transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+          transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, ...(pos === selectedPos ? attrs : sharedAttrs) });
           count += 1;
         }
       });
-      if (count) { editor.view.dispatch(transaction); toast.success(`${message} Groupe synchronisé (${count} images).`); return; }
+      if (count) { editor.view.dispatch(transaction); toast.success(message + " Groupe synchronisé (" + count + " images), sources conservées séparément."); return; }
     }
     const ok = editor.chain().focus().updateAttributes("image", attrs).run();
     ok ? toast.success(message) : toast.error("Modification de l’image impossible.");
