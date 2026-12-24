@@ -6430,3 +6430,19 @@ img, video, canvas, iframe, table { max-width: 100%; }
     flex-basis: 92px !important;
   }
 }
+
+
+/* Les formes sont des nœuds SVG natifs dans le document ProseMirror,
+   pas des images de galerie ni des éléments positionnés en superposition. */
+.writer-editor-content .writer-vector-shape {
+  display: block;
+  max-width: 100%;
+  margin: 0.5rem auto;
+  overflow: visible;
+  user-select: none;
+  touch-action: manipulation;
+}
+.ProseMirror-selectednode.writer-vector-shape {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 3px;
+}
