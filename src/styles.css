@@ -7424,3 +7424,52 @@ img, video, canvas, iframe, table { max-width: 100%; }
     font-size: 9px;
   }
 }
+
+
+/* BERSA Writer — poignées de rognage tactiles : zone de saisie large,
+   repère visuel fin. Le zoom du papier ne doit pas réduire la cible tactile. */
+.writer-image-node-crop-region { overflow: visible; }
+.writer-image-node-handle {
+  box-sizing: border-box !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: rgb(37 99 235 / 10%) !important;
+  box-shadow: none !important;
+  pointer-events: auto !important;
+  touch-action: none !important;
+  z-index: 12 !important;
+}
+.writer-image-node-nw { top: -14px !important; left: -14px !important; border-top: 3px solid #2563eb !important; border-left: 3px solid #2563eb !important; }
+.writer-image-node-ne { top: -14px !important; right: -14px !important; border-top: 3px solid #2563eb !important; border-right: 3px solid #2563eb !important; }
+.writer-image-node-se { right: -14px !important; bottom: -14px !important; border-bottom: 3px solid #2563eb !important; border-right: 3px solid #2563eb !important; }
+.writer-image-node-sw { left: -14px !important; bottom: -14px !important; border-bottom: 3px solid #2563eb !important; border-left: 3px solid #2563eb !important; }
+.writer-image-node-n, .writer-image-node-s {
+  left: calc(50% - 14px) !important;
+  width: 28px !important; height: 28px !important;
+  min-width: 28px !important; min-height: 28px !important;
+  border: 0 !important; background: rgb(37 99 235 / 10%) !important;
+}
+.writer-image-node-n { top: -14px !important; }
+.writer-image-node-s { bottom: -14px !important; }
+.writer-image-node-e, .writer-image-node-w {
+  top: calc(50% - 14px) !important;
+  width: 28px !important; height: 28px !important;
+  min-width: 28px !important; min-height: 28px !important;
+  border: 0 !important; background: rgb(37 99 235 / 10%) !important;
+}
+.writer-image-node-e { right: -14px !important; }
+.writer-image-node-w { left: -14px !important; }
+.writer-image-node-handle::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px solid #2563eb;
+  border-radius: 2px;
+  pointer-events: none;
+}
+@media print { .writer-image-node-handle { display: none !important; } }
