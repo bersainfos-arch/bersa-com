@@ -508,6 +508,65 @@ export function EditorRibbon({
     const ok = editor.chain().focus().updateAttributes("image", attrs).run();
     ok ? toast.success(message) : toast.error("Modification de l’image impossible.");
   };
+  const imageRange = (icon: React.ReactNode, label: string, attribute: string, min: number, max: number, step: number, unit: string, fallback: number) => {
+    const value = Number(editor.getAttributes("image")[attribute] ?? fallback);
+    return <label className="writer-range-control">{icon}<span>{label}</span><output>{value}{unit}</output><input type="range" min={min} max={max} step={step} value={Math.max(min, Math.min(max, value))} disabled={!editor.isActive("image")} aria-label={label} onChange={event => { if (editor.isActive("image")) editor.chain().focus().updateAttributes("image", { [attribute]: Number(event.target.value) }).run(); }} /></label>;
+  };
+  const processSelectedImage = async (mode: "mosaic" | "background") => {
+    if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
+    const attrs = editor.getAttributes("image");
+    const source = String(attrs["writerOriginalSrc"] || attrs["src"] || "");
+    if (!source) { toast.error("Source de l’image introuvable."); return; }
+    const image = new window.Image();
+    image.crossOrigin = "anonymous";
+    const loaded = new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("Image inaccessible au traitement local. Importez-la dans le document.")); });
+    image.src = source;
+    try {
+      await loaded;
+      const width = image.naturalWidth, height = image.naturalHeight;
+      if (!width || !height || width * height > 12000000) throw new Error("Image trop grande pour le traitement mobile (maximum 12 mégapixels).");
+      const canvas = document.createElement("canvas");
+      canvas.width = width; canvas.height = height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("Canvas indisponible.");
+      context.drawImage(image, 0, 0);
+      if (mode === "mosaic") {
+        const raw = window.prompt("Taille des pixels mosaïque (4 à 40 px) :", "12");
+        if (raw === null) return;
+        const block = Number(raw);
+        if (!Number.isFinite(block) || block < 4 || block > 40) { toast.error("Choisissez une taille entre 4 et 40 px."); return; }
+        const tiny = document.createElement("canvas");
+        tiny.width = Math.max(1, Math.ceil(width / block)); tiny.height = Math.max(1, Math.ceil(height / block));
+        const tinyContext = tiny.getContext("2d");
+        if (!tinyContext) throw new Error("Préparation de la mosaïque impossible.");
+        tinyContext.drawImage(image, 0, 0, tiny.width, tiny.height);
+        context.clearRect(0, 0, width, height);
+        context.imageSmoothingEnabled = false;
+        context.drawImage(tiny, 0, 0, tiny.width, tiny.height, 0, 0, width, height);
+        tiny.width = 1; tiny.height = 1;
+      } else {
+        const raw = window.prompt("Tolérance de suppression du fond uni (10 à 120) :", "42");
+        if (raw === null) return;
+        const tolerance = Number(raw);
+        if (!Number.isFinite(tolerance) || tolerance < 10 || tolerance > 120) { toast.error("Tolérance invalide (10 à 120)."); return; }
+        const pixels = context.getImageData(0, 0, width, height);
+        const data = pixels.data;
+        const samples = [[0,0],[width-1,0],[0,height-1],[width-1,height-1]];
+        const bg = [0,1,2].map(channel => samples.reduce((sum,[x,y]) => sum + data[(y*width+x)*4+channel]!,0) / samples.length);
+        for (let i=0;i<data.length;i+=4) {
+          const distance = Math.hypot(data[i]!-bg[0]!,data[i+1]!-bg[1]!,data[i+2]!-bg[2]!);
+          if (distance <= tolerance) data[i+3] = 0;
+          else if (distance < tolerance + 35) data[i+3] = Math.round(data[i+3]! * (distance - tolerance) / 35);
+        }
+        context.putImageData(pixels,0,0);
+      }
+      const output = canvas.toDataURL("image/png");
+      canvas.width = 1; canvas.height = 1;
+      updateSelectedImage({ src: output, writerOriginalSrc: String(attrs["writerOriginalSrc"] || attrs["src"]) }, mode === "mosaic" ? "Mosaïque appliquée localement." : "Suppression du fond uni effectuée localement.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Traitement local impossible.");
+    }
+  };
   const runTableAction = (label: string, action: () => boolean, needsTable = true) => {
     if (needsTable && !editor.isActive("table")) { toast.info("Placez d’abord le curseur dans un tableau."); return; }
     if (action()) toast.success(label);
