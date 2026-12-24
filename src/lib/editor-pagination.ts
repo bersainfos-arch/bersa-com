@@ -278,6 +278,9 @@ export function calculateTableRowBreaksWithPageReserves(
  * une position de saisie valide ; ce paragraphe technique ne doit pas compter
  * comme du contenu entre deux feuilles physiques.
  */
+export function shouldStartNewPageBeforeBlock(pageUsed: number, pageBreakBefore: boolean): boolean {
+  return pageBreakBefore && Number.isFinite(pageUsed) && pageUsed > 0;
+}
 export function writerPageEndsWithExplicitBreak(page: {
   childCount: number;
   child(index: number): { type: { name: string }; content: { size: number } };
@@ -529,6 +532,14 @@ export const AutoPages = Extension.create({
                 parseFloat(elementStyle.lineHeight) || lineHeight,
                 isFlexibleEndParagraph,
               ) + marginBottom;
+
+              if (shouldStartNewPageBeforeBlock(used, Boolean(node.attrs["pageBreakBefore"]))) {
+                number++;
+                decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve));
+                used = 0;
+                noteReserve = noteReserveForPage(number);
+                usable = Math.max(0, baseUsable - noteReserve);
+              }
 
               const keepWithNext = Boolean(node.attrs["keepWithNext"]);
               let nextBlockHeight: number | undefined;
