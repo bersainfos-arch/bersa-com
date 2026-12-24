@@ -78,6 +78,9 @@ export function createWriterImageNodeView(
   const frame = document.createElement("span");
   frame.className = "writer-image-node-crop-frame";
   region.append(frame);
+  const overlay = document.createElement("span");
+  overlay.className = "writer-image-overlay";
+  overlay.setAttribute("aria-label", "Texte superposé à l’image");
   const toolBar = document.createElement("span");
   toolBar.className = "writer-image-node-toolbar";
 
@@ -133,6 +136,9 @@ export function createWriterImageNodeView(
     dom.style.maxWidth = "100%";
     dom.classList.toggle("is-selected", selected);
     controls.hidden = !selected;
+    overlay.textContent = String(node.attrs["writerOverlayText"] || "");
+    overlay.style.color = String(node.attrs["writerOverlayColor"] || "#ffffff");
+    overlay.hidden = !overlay.textContent;
     renderCrop(parseWriterCrop(node.attrs["writerCrop"]));
   };
   const onMove = (event: PointerEvent) => {
@@ -209,7 +215,7 @@ export function createWriterImageNodeView(
     drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, screenScale, nextWidth: width, nextHeight: height };
   });
   controls.append(region, toolBar, resizeHandle);
-  dom.append(image, controls);
+  dom.append(image, overlay, controls);
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
   document.addEventListener("pointercancel", onCancel);
