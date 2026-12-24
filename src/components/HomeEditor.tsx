@@ -1561,13 +1561,28 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               onSelectPage={page => {
                 setSettings(current => ({ ...current, viewMode: "page" }));
                 requestAnimationFrame(() => {
-                  const markers = Array.from(editor?.view.dom.querySelectorAll<HTMLElement>(
+                  const source = editor?.view.dom;
+                  const desk = source?.closest<HTMLElement>(".writer-paper-desk, .a4-desk");
+                  const markers = Array.from(source?.querySelectorAll<HTMLElement>(
                     ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]",
                   ) || []);
+                  const marker = markers.find(item => Number(item.dataset["nextPage"]) === page);
+                  const firstPage = source?.querySelector<HTMLElement>(".writer-page-node, .a4-page");
+                  if (page > 1 && marker && desk && firstPage && source) {
+                    const sourceStyle = getComputedStyle(source);
+                    const pageWidthCss = Number.parseFloat(sourceStyle.getPropertyValue("--writer-page-width")) || firstPage.offsetWidth;
+                    const zoomScale = pageWidthCss > 0 ? firstPage.getBoundingClientRect().width / pageWidthCss : 1;
+                    const topPadding = Number.parseFloat(sourceStyle.getPropertyValue("--writer-page-padding-top")) || 0;
+                    const pageTop = marker.getBoundingClientRect().bottom - topPadding * zoomScale;
+                    desk.scrollTo({
+                      top: desk.scrollTop + pageTop - desk.getBoundingClientRect().top - 12,
+                      behavior: "smooth",
+                    });
+                    return;
+                  }
                   const target = page === 1
-                    ? editor?.view.dom.querySelector<HTMLElement>(".writer-page-node, .a4-page")
-                    : markers.find(marker => Number(marker.dataset["nextPage"]) === page)
-                      || editor?.view.dom.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page")[page - 1];
+                    ? firstPage
+                    : source?.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page")[page - 1];
                   target?.scrollIntoView({ block: "start", behavior: "smooth" });
                 });
               }}
