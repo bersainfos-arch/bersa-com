@@ -39,6 +39,36 @@ describe("restauration native des réglages de page Writer", () => {
   it("retourne null pour un ancien document sans réglages natifs", () => {
     expect(extractWriterPageSettingsFromHtml('<section data-writer-page=""><p>Ancien texte</p></section>')).toBeNull();
   });
+
+  it("relit les réglages depuis le HTML réellement sérialisé par ProseMirror", () => {
+    const settings = {
+      format: "A4",
+      orientation: "Portrait",
+      headerText: "En-tête natif",
+      footerText: "Pied natif",
+      firstHeaderText: "Couverture",
+      firstFooterText: "Pied de couverture",
+      pageNumbers: true,
+      pageNumberPosition: "header",
+    };
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageId: "native-layout", pageSettings: settings },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Papier réel" }] }],
+        }],
+      },
+    });
+    try {
+      expect(extractWriterPageSettingsFromHtml(instance.getHTML())).toEqual(settings);
+    } finally {
+      instance.destroy();
+    }
+  });
 });
 
 describe("feuilles structurelles intégrées de BERSA Writer", () => {
