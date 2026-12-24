@@ -348,7 +348,7 @@ export function WriterMobileCommandDock({
           <button type="button" data-dock-panel="scan" className={panel === "scan" ? "active active-scan" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText className="writer-dock-unified-icon" aria-hidden="true" /><span>Scanner</span></button>
           <button type="button" data-dock-panel="improve" className={panel === "improve" ? "active active-improve" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles className="writer-dock-unified-icon" aria-hidden="true" /><span>Améliorer</span></button>
         </div>
-          <button type="button" className={`writer-dock-fixed ${panel === "menu" ? "active active-menu" : ""}`} data-dock-panel="menu" aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon writer-dock-unified-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
+          <button type="button" className={`writer-dock-fixed ${panel === "menu" ? "active active-menu" : ""}`} data-dock-panel="menu" aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon writer-dock-unified-icon" src="/outils-icon.png" alt="" aria-hidden="true" loading="eager" fetchPriority="high" decoding="async" /><span>Menu</span></button>
           <button type="button" className={`writer-dock-fixed ${panel === "insert" ? "active active-insert" : ""}`} data-dock-panel="insert" aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus className="writer-dock-unified-icon" /><span>Insérer</span></button>
           <button
             type="button"
