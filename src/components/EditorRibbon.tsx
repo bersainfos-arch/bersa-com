@@ -763,12 +763,6 @@ export function EditorRibbon({
               ok ? toast.success("Intervalle des tabulations réinitialisé.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
           </>)}
-          }
-
-          }
-
-          
-          
           </div>
           <div className="writer-paragraph-column writer-paragraph-column-right">
 {group("Direction du texte", <>
@@ -776,7 +770,7 @@ export function EditorRibbon({
               const ok = setParagraphLayout(editor, { paragraphDirection: e.target.value });
               ok ? toast.success("Direction du texte appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
             }}><option value="auto">Automatique</option><option value="ltr">Gauche à droite</option><option value="rtl">Droite à gauche</option></select></label>
-          </>)
+          </>)}
           {group("Pagination et continuité", <>
             {row(<WrapText />, "Lignes solidaires : " + (paragraphAttrs()["keepTogether"] ? "activé" : "désactivé"), () => {
               const next = !paragraphAttrs()["keepTogether"];
