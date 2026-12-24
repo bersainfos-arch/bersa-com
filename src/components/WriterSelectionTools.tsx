@@ -16,10 +16,12 @@ type Point = { left: number; top: number; bottom: number };
 export function WriterSelectionTools({
   editor,
   keyboardOffset = 0,
+  spellcheckEnabled = true,
   translate,
 }: {
   editor: Editor | null;
   keyboardOffset?: number;
+  spellcheckEnabled?: boolean;
   translate?: (language: string) => void;
 }) {
   const [range, setRange] = useState<Range | null>(null);
@@ -28,7 +30,8 @@ export function WriterSelectionTools({
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number; text: string } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [formatOpen, setFormatOpen] = useState(false);
-  const [spellcheckOn, setSpellcheckOn] = useState(true);
+  const [spellcheckOn, setSpellcheckOn] = useState(spellcheckEnabled);
+  useEffect(() => { setSpellcheckOn(spellcheckEnabled); }, [spellcheckEnabled]);
   const imageInput = useRef<HTMLInputElement>(null);
   const dragRef = useRef<{ edge: "from" | "to" | "caret"; pointerId: number; fixed?: number } | null>(null);
 
@@ -173,7 +176,6 @@ export function WriterSelectionTools({
     const next = !spellcheckOn;
     setSpellcheckOn(next);
     editor.view.dom.setAttribute("spellcheck", String(next));
-    editor.view.dom.setAttribute("lang", "fr-FR");
     editor.commands.focus();
     toast.success(next ? "Vérification orthographique activée." : "Vérification orthographique désactivée.");
   };
@@ -281,7 +283,7 @@ export function WriterSelectionTools({
       )}
       {range && menuPoint && (
         <div className="writer-selection-menu" role="toolbar" aria-label="Commandes du texte sélectionné"
-          style={{ left: 8, top: menuPoint.top > 132 ? menuPoint.top - 116 : Math.min(window.innerHeight - 116, menuPoint.bottom + 10) }}>
+          style={{ left: 8, top: Math.max(8, Math.min(window.innerHeight - Math.max(0, keyboardOffset) - 116, menuPoint.top > 132 ? menuPoint.top - 116 : menuPoint.bottom + 10)) }}>
           <div className="writer-selection-row writer-selection-primary">
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
