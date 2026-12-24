@@ -1565,6 +1565,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               setSettings(next);
             }}
             fitPaper={fitPaper}
+            fitMode={fitMode}
+            fitActive={fitText}
             attach={() => openFileInput.current?.click()}
             correct={() => { setAction("correct"); void run("correct"); }}
             translate={(lang: string) => {
