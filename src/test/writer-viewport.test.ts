@@ -92,3 +92,24 @@ describe("zoom papier protégé", () => {
     }
   });
 });
+
+describe("modes d'ajustement de la feuille", () => {
+  it("ajuste la page sur les deux axes sans dépasser la zone visible", async () => {
+    const { writerViewportFit } = await import("@/lib/writer-viewport");
+    const fit = writerViewportFit(390, 500, "Portrait", "A4", "page");
+    expect(fit.scale).toBeCloseTo(Math.min(374 / fit.pageWidth, 476 / fit.pageHeight));
+    expect(fit.pageWidth * fit.scale).toBeLessThanOrEqual(374);
+    expect(fit.pageHeight * fit.scale).toBeLessThanOrEqual(476);
+  });
+  it("ajuste la largeur sans être limité par la hauteur visible", async () => {
+    const { writerViewportFit } = await import("@/lib/writer-viewport");
+    const fit = writerViewportFit(390, 500, "Portrait", "A4", "width");
+    expect(fit.scale).toBeCloseTo(374 / fit.pageWidth);
+    expect(fit.scale).toBeGreaterThan(writerViewportFit(390, 500, "Portrait", "A4", "page").scale);
+  });
+  it("conserve le mode auto historique sur téléphone", async () => {
+    const { writerViewportFit } = await import("@/lib/writer-viewport");
+    const fit = writerViewportFit(390, 500, "Portrait", "A4", "auto");
+    expect(fit.scale).toBeCloseTo(374 / fit.pageWidth);
+  });
+});
