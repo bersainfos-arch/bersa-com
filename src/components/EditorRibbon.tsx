@@ -563,12 +563,6 @@ export function EditorRibbon({
         )}
 
         {activeMenu === "Accueil" && <div className="writer-home-tools writer-text-tools">
-          {group("Presse-papiers", <div className="writer-tool-line writer-text-action-line">
-            {btn(<Scissors className="h-4 w-4" />, "Couper", () => { void cutSelection(); })}
-            {btn(<ClipboardCopy className="h-4 w-4" />, "Copier", () => { void copySelection(); })}
-            {btn(<ClipboardPaste className="h-4 w-4" />, "Coller", () => { void pasteSelection(); })}
-            {btn(<Trash2 className="h-4 w-4" />, "Effacer", clearSelection)}
-          </div>)}
           {group("Police", <>
             <label className="writer-select-row writer-text-select"><Type /><span>Famille de caractères</span><select aria-label="Famille de caractères" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e => { setSettings(s => ({ ...s, fontFamily: e.target.value })); editor.chain().focus().setFontFamily(e.target.value).run(); }}>{["Aptos", "Arial", "Calibri", "Times New Roman", "Cambria", "Georgia", "Garamond", "Verdana", "Courier New", "Tahoma", "Trebuchet MS", "Courier"].map(f => <option key={f}>{f}</option>)}</select></label>
             <div className="writer-select-row writer-text-select"><Type /><span>Taille de police</span>{iconOnly(<Minus />, () => stepSize(-1), false, "Réduire la police")}<input type="number" aria-label="Taille de la police en points" min="6" max="96" step="1" value={fontSizeDraft} onChange={e => setFontSizeDraft(e.target.value)} onBlur={applyFontSizeDraft} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyFontSizeDraft(); } }} />{iconOnly(<Plus />, () => stepSize(1), false, "Agrandir la police")}</div>
@@ -581,16 +575,6 @@ export function EditorRibbon({
             {iconOnly(<Subscript />, () => editor.chain().focus().toggleSubscript().run(), editor.isActive("subscript"), "Indice")}
             {iconOnly(<Superscript />, () => editor.chain().focus().toggleSuperscript().run(), editor.isActive("superscript"), "Exposant")}
             {iconOnly(<Eraser />, () => { const ok = editor.chain().focus().unsetMark("textStyle").unsetMark("highlight").unsetMark("bold").unsetMark("italic").unsetMark("underline").unsetMark("strike").unsetMark("subscript").unsetMark("superscript").run(); ok ? toast.success("Mise en forme du texte effacée.") : toast.info("Sélectionnez le texte à nettoyer."); }, false, "Effacer la mise en forme")}
-          </div>)}
-          {group("Couleurs", <div className="writer-tool-line writer-text-color-line">
-            <label className="writer-color-control writer-text-color-control" title="Couleur du texte"><Type /><span>Texte</span><input aria-label="Couleur du texte" type="color" value={String(editor.getAttributes("textStyle")["color"] || "#202020")} onChange={e => editor.chain().focus().setColor(e.target.value).run()} /></label>
-            <label className="writer-color-control writer-text-color-control" title="Surlignage"><Highlighter /><span>Surligner</span><input aria-label="Couleur de surlignage" type="color" value={String(editor.getAttributes("highlight")["color"] || "#fff176")} onChange={e => editor.chain().focus().setHighlight({ color: e.target.value }).run()} /></label>
-            {btn(<Eraser className="h-4 w-4" />, "Sans surlignage", () => { const ok = editor.chain().focus().unsetHighlight().run(); ok ? toast.success("Surlignage retiré.") : toast.info("Sélectionnez le texte concerné."); })}
-          </div>)}
-          {group("Modifier la casse", <div className="writer-tool-line writer-text-case-line">
-            {btn(<CaseSensitive className="h-4 w-4" />, "MAJUSCULES", () => { if (!changeCase(editor, "upper")) toast.info("Sélectionnez le texte à transformer."); })}
-            {btn(<CaseSensitive className="h-4 w-4" />, "minuscules", () => { if (!changeCase(editor, "lower")) toast.info("Sélectionnez le texte à transformer."); })}
-            {btn(<CaseSensitive className="h-4 w-4" />, "Phrase", () => { if (!changeCase(editor, "sentence")) toast.info("Sélectionnez le texte à transformer."); })}
           </div>)}
           {group("Styles rapides", <>
             <div className="writer-tool-line writer-text-style-line">
@@ -615,6 +599,22 @@ export function EditorRibbon({
               </div>
             </div>}
           </>)}
+          {group("Couleurs", <div className="writer-tool-line writer-text-color-line">
+            <label className="writer-color-control writer-text-color-control" title="Couleur du texte"><Type /><span>Texte</span><input aria-label="Couleur du texte" type="color" value={String(editor.getAttributes("textStyle")["color"] || "#202020")} onChange={e => editor.chain().focus().setColor(e.target.value).run()} /></label>
+            <label className="writer-color-control writer-text-color-control" title="Surlignage"><Highlighter /><span>Surligner</span><input aria-label="Couleur de surlignage" type="color" value={String(editor.getAttributes("highlight")["color"] || "#fff176")} onChange={e => editor.chain().focus().setHighlight({ color: e.target.value }).run()} /></label>
+            {btn(<Eraser className="h-4 w-4" />, "Sans surlignage", () => { const ok = editor.chain().focus().unsetHighlight().run(); ok ? toast.success("Surlignage retiré.") : toast.info("Sélectionnez le texte concerné."); })}
+          </div>)}
+          {group("Presse-papiers", <div className="writer-tool-line writer-text-action-line">
+            {btn(<Scissors className="h-4 w-4" />, "Couper", () => { void cutSelection(); })}
+            {btn(<ClipboardCopy className="h-4 w-4" />, "Copier", () => { void copySelection(); })}
+            {btn(<ClipboardPaste className="h-4 w-4" />, "Coller", () => { void pasteSelection(); })}
+            {btn(<Trash2 className="h-4 w-4" />, "Effacer", clearSelection)}
+          </div>)}
+          {group("Modifier la casse", <div className="writer-tool-line writer-text-case-line">
+            {btn(<CaseSensitive className="h-4 w-4" />, "MAJUSCULES", () => { if (!changeCase(editor, "upper")) toast.info("Sélectionnez le texte à transformer."); })}
+            {btn(<CaseSensitive className="h-4 w-4" />, "minuscules", () => { if (!changeCase(editor, "lower")) toast.info("Sélectionnez le texte à transformer."); })}
+            {btn(<CaseSensitive className="h-4 w-4" />, "Phrase", () => { if (!changeCase(editor, "sentence")) toast.info("Sélectionnez le texte à transformer."); })}
+          </div>)}
           {group("Reproduire la mise en forme", <div className="writer-tool-line writer-text-action-line">
             {btn(<Paintbrush className="h-4 w-4" />, "Copier le format", copyFormat)}
             {btn(<ClipboardPaste className="h-4 w-4" />, "Appliquer le format", pasteFormat)}
