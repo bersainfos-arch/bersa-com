@@ -495,3 +495,28 @@ describe("hiérarchie complète des titres DOCX", () => {
     }
   });
 });
+
+
+describe("mise en forme avancée des paragraphes", () => {
+  it("exporte la couleur, l'épaisseur et le style de bordure ainsi que le fond", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        attrs: {
+          paragraphBorder: true,
+          paragraphBorderColor: "#2457C5",
+          paragraphBorderWidth: "2pt",
+          paragraphBorderStyle: "dashed",
+          paragraphBackground: "#FFF2CC",
+        },
+        content: [{ type: "text", text: "Paragraphe encadré" }],
+      }],
+    });
+    const xml = new TextDecoder().decode(bytes);
+    expect(xml).toContain('w:val="dashed" w:sz="16"');
+    expect(xml).toContain('w:color="2457C5"');
+    expect(xml).toContain('w:fill="FFF2CC"');
+    expect(xml).toContain("Paragraphe encadré");
+  });
+});
