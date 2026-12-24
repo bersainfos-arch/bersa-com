@@ -567,7 +567,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   }
 
   // 2. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
-  if (/\\.odt$/i.test(file.name)) {
+  if (/\.odt$/i.test(file.name)) {
     return { html: await readOdtHtml(await file.arrayBuffer()) };
   }
 
