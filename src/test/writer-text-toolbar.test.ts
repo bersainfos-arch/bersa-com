@@ -41,6 +41,19 @@ describe("commandes de la barre Texte — modifier la casse", () => {
     expect(editor.state.doc.textContent).toBe("Bonjour le monde. Une deuxième phrase ! Encore une.NE PAS MODIFIER");
   });
 
+  it("reconnaît les débuts de mots et de phrases entre deux formats typographiques", () => {
+    editor = new Editor({
+      extensions: [StarterKit],
+      content: "<p>bonjour. <strong>deuxième</strong> mot</p><p><em>troisième</em> mot</p>",
+    });
+    editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
+    expect(changeCase(editor, "sentence")).toBe(true);
+    expect(editor.state.doc.textContent).toBe("Bonjour. Deuxième motTroisième mot");
+    editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
+    expect(changeCase(editor, "title")).toBe(true);
+    expect(editor.state.doc.textContent).toBe("Bonjour. Deuxième MotTroisième Mot");
+  });
+
   it("ne modifie rien lorsqu’aucun texte n’est sélectionné", () => {
     editor = new Editor({ extensions: [StarterKit], content: "<p>Texte intact</p>" });
     editor.commands.setTextSelection(3);
