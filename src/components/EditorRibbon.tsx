@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { changeCase, pageGeometry, setParagraphLayout } from "@/lib/writer-layout";
+import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs } from "@/lib/writer-layout";
 import { changeIndent, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile } from "@/lib/document-import";
@@ -731,67 +731,16 @@ export function EditorRibbon({
 
             <div className="writer-paragraph-subheading">Nettoyage des espaces</div>
 {row(<Eraser />, "Supprimer les espaces avant le retrait de première ligne", () => {
-              const { $from } = editor.state.selection;
-              let depth = $from.depth;
-              while (depth > 0 && !$from.node(depth).isTextblock) depth--;
-              if (!depth) { toast.info("Placez le curseur dans un paragraphe."); return; }
-              const paragraph = $from.node(depth);
-              const leading = paragraph.textContent.match(/^\s+/)?.[0] || "";
-              if (!leading) { toast.info("Aucun espace initial à supprimer dans ce paragraphe."); return; }
-              let remaining = leading.length;
-              let start = -1;
-              let end = -1;
-              const base = $from.start(depth);
-              let reachedContent = false;
-              paragraph.descendants((child, pos) => {
-                if (remaining <= 0 || reachedContent) return false;
-                if (!child.isText) {
-                  if (child.isInline) reachedContent = true;
-                  return !reachedContent;
-                }
-                const text = child.text || "";
-                const whitespace = text.match(/^\s*/)?.[0] || "";
-                const take = Math.min(remaining, whitespace.length);
-                if (take > 0) {
-                  if (start < 0) start = base + pos;
-                  end = base + pos + take;
-                  remaining -= take;
-                }
-                if (whitespace.length < text.length) reachedContent = true;
-                return !reachedContent && remaining > 0;
-              });
-              if (start < 0 || end <= start) { toast.info("Aucun espace initial à supprimer."); return; }
-              const tr = editor.state.tr.delete(start, end);
-              editor.view.dispatch(tr);
-              toast.success("Espaces initiaux supprimés. Le retrait de première ligne est conservé.");
+              const ok = removeLeadingParagraphWhitespace(editor);
+              ok ? toast.success("Espaces initiaux supprimés. Le retrait de première ligne est conservé.") : toast.info("Aucun espace initial à supprimer dans ce paragraphe.");
             })}
             {row(<WrapText />, "Ajouter une ligne vide après ce paragraphe", () => {
-              const { $from } = editor.state.selection;
-              let depth = $from.depth;
-              while (depth > 0 && !$from.node(depth).isTextblock) depth--;
-              if (!depth) { toast.info("Placez le curseur dans un paragraphe."); return; }
-              const after = $from.after(depth);
-              const paragraphType = editor.schema.nodes["paragraph"];
-              if (!paragraphType) { toast.error("Type de paragraphe indisponible."); return; }
-              const tr = editor.state.tr.insert(after, paragraphType.create());
-              editor.view.dispatch(tr);
-              toast.success("Ligne vide ajoutée après le paragraphe.");
+              const ok = insertBlankParagraphAfter(editor);
+              ok ? toast.success("Ligne vide ajoutée après le paragraphe.") : toast.info("Impossible d’ajouter une ligne vide à cet emplacement.");
             })}
             {row(<ListX />, "Supprimer les lignes vides du document", () => {
-              const emptyBlocks: Array<{ from: number; to: number }> = [];
-              editor.state.doc.descendants((node, pos, parent) => {
-                if (node.type.name === "paragraph" && node.textContent.trim() === "" && parent?.type.name === "doc" && parent.childCount > 1) {
-                  emptyBlocks.push({ from: pos, to: pos + node.nodeSize });
-                }
-              });
-              if (!emptyBlocks.length) { toast.info("Aucune ligne vide supprimable dans le document."); return; }
-              // Garder un bloc vide si le document ne contient que des lignes vides.
-              if (emptyBlocks.length >= editor.state.doc.childCount) emptyBlocks.pop();
-              if (!emptyBlocks.length) { toast.info("Le document conserve sa ligne vide obligatoire."); return; }
-              const tr = editor.state.tr;
-              for (const block of emptyBlocks.reverse()) tr.delete(block.from, block.to);
-              editor.view.dispatch(tr);
-              toast.success(`${emptyBlocks.length} ligne(s) vide(s) supprimée(s).`);
+              const count = removeTopLevelBlankParagraphs(editor);
+              count > 0 ? toast.success(`${count} ligne(s) vide(s) supprimée(s).`) : toast.info("Aucune ligne vide supprimable dans le document.");
             })}
                     </>)}
 
