@@ -498,6 +498,16 @@ describe("hiérarchie complète des titres DOCX", () => {
 
 
 describe("mise en forme avancée des paragraphes", () => {
+  it("exporte les tabulations et les options de pagination du paragraphe", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", attrs: { paragraphTabSize: "2.5cm", widowControl: false, pageBreakBefore: true }, content: [{ type: "text", text: "Début de page avec tabulation" }] }],
+    });
+    const xml = new TextDecoder().decode(bytes);
+    expect(xml).toContain("<w:pageBreakBefore/>");
+    expect(xml).toContain("<w:widowControl w:val=\"0\"/>");
+    expect(xml).toContain("<w:tabs><w:tab w:val=\"left\" w:pos=\"1418\"/></w:tabs>");
+  });
   it("exporte la couleur, l'épaisseur et le style de bordure ainsi que le fond", () => {
     const bytes = buildDocxBytes({
       type: "doc",
