@@ -7325,3 +7325,102 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @media print {
   .writer-image-node-rotate { display: none !important; visibility: hidden !important; }
 }
+
+
+/* BERSA Writer — finition compacte et homogène des huit panneaux Image. */
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  gap: 5px;
+}
+.home-editor .writer-tool-panel-image .writer-image-group {
+  padding: 4px;
+  gap: 3px;
+  border-radius: 8px;
+}
+.home-editor .writer-tool-panel-image .writer-image-group-title {
+  min-height: 24px;
+  padding: 3px 4px;
+  gap: 4px;
+  font-size: 9.5px;
+  line-height: 1.15;
+}
+.home-editor .writer-tool-panel-image .writer-image-group-title svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  stroke-width: 2.2;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row {
+  box-sizing: border-box;
+  min-height: 27px;
+  padding: 3px 5px;
+  gap: 4px;
+  font-size: 9.5px;
+  line-height: 1.15;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row > svg,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row > svg,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control > svg,
+.home-editor .writer-tool-panel-image .writer-range-control > svg {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  flex: 0 0 14px;
+  stroke-width: 2;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control {
+  min-height: 27px;
+  padding: 3px 5px;
+  gap: 4px;
+  font-size: 9.5px;
+  line-height: 1.15;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-select-row select {
+  height: 25px;
+  min-height: 25px;
+  padding: 2px 4px;
+  font-size: 9.5px;
+}
+.home-editor .writer-tool-panel-image .writer-image-group .writer-color-control input[type="color"] {
+  width: 27px;
+  height: 24px;
+}
+.home-editor .writer-tool-panel-image .writer-range-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 3px;
+  row-gap: 1px;
+  padding: 3px 5px;
+  font-size: 9.5px;
+  line-height: 1.15;
+}
+.home-editor .writer-tool-panel-image .writer-range-control > svg {
+  grid-column: 1;
+  grid-row: 1;
+}
+.home-editor .writer-tool-panel-image .writer-range-control > span {
+  grid-column: 1;
+  grid-row: 1;
+  padding-left: 17px;
+  min-height: 14px;
+}
+.home-editor .writer-tool-panel-image .writer-range-control output {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 9px;
+}
+.home-editor .writer-tool-panel-image .writer-range-control input[type="range"] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 13px;
+  min-height: 13px;
+  margin: 0;
+}
+@media (max-width: 360px) {
+  .home-editor .writer-tool-panel-image .writer-image-group-title { font-size: 9px; }
+  .home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row {
+    min-height: 26px;
+    font-size: 9px;
+  }
+}
