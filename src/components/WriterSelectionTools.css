@@ -23,3 +23,5 @@
 .writer-context-add-panel button{justify-content:flex-start;min-width:150px}
 @media(max-width:380px){.writer-selection-row button{font-size:7px}.writer-selection-row button svg{width:15px;height:15px;flex-basis:15px}.writer-context-insert-bar button{font-size:9px;gap:3px}.writer-context-insert-bar button svg{width:15px;height:15px;flex-basis:15px}}
 @media print{.writer-selection-menu,.writer-selection-handles,.writer-selection-loupe,.writer-context-insert-bar,.writer-context-add-panel{display:none!important}}
+
+.writer-selection-caret-handle span{height:27px;width:10px;border-radius:8px 8px 3px 3px}
