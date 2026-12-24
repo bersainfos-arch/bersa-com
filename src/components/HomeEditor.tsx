@@ -1558,7 +1558,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           <WriterMobileCommandDock
             editor={editor}
             settings={settings}
-            setSettings={update => { setFitText(false); setSettings(update); }}
+            setSettings={update => {
+              const next = typeof update === "function" ? update(settings) : update;
+              const paperGeometryChanged = next.orientation !== settings.orientation || next.format !== settings.format;
+              setFitText(paperGeometryChanged);
+              setSettings(next);
+            }}
             fitPaper={fitPaper}
             attach={() => openFileInput.current?.click()}
             correct={() => { setAction("correct"); void run("correct"); }}
