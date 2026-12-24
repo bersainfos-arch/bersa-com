@@ -382,6 +382,12 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
 
     const properties = Array.from(source.children).find(node => node.localName === "pPr");
     const pageBreakBefore = Boolean(properties?.getElementsByTagNameNS("*", "pageBreakBefore").length);
+    const widowNode = properties?.getElementsByTagNameNS("*", "widowControl")[0];
+    const widowValue = widowNode?.getAttributeNS("*", "val") || widowNode?.getAttribute("w:val");
+    if (widowNode && (widowValue === "0" || widowValue === "false")) target.setAttribute("data-widow-control", "false");
+    const tabNode = properties?.getElementsByTagNameNS("*", "tabs")[0]?.getElementsByTagNameNS("*", "tab")[0];
+    const tabPosition = Number(tabNode?.getAttributeNS("*", "pos") || tabNode?.getAttribute("w:pos"));
+    if (Number.isFinite(tabPosition) && tabPosition > 0) target.setAttribute("data-tab-size", `${Math.round((tabPosition / 567) * 100) / 100}cm`);
     const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br")).some(node =>
       (node.getAttributeNS("*", "type") || node.getAttribute("w:type")) === "page",
     );
