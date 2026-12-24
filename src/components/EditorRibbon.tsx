@@ -698,8 +698,39 @@ export function EditorRibbon({
             }} /></label>
           </>)}
 
-          {group("Nettoyage des espaces", <>
-            {row(<Eraser />, "Supprimer les espaces avant le retrait de première ligne", () => {
+          {group("Retraits", <>
+            <div className="writer-tool-line">
+              {iconOnly(<IndentIncrease />, () => {
+                const ok = changeIndent(editor, 1);
+                ok ? toast.success("Retrait gauche augmenté.") : toast.info("Placez le curseur dans un paragraphe.");
+              }, false, "Augmenter le retrait gauche")}
+              {iconOnly(<IndentDecrease />, () => {
+                const ok = changeIndent(editor, -1);
+                ok ? toast.success("Retrait gauche diminué.") : toast.info("Placez le curseur dans un paragraphe.");
+              }, false, "Diminuer le retrait gauche")}
+            </div>
+                        <label className="writer-select-row"><IndentIncrease /><span>Gauche (cm)</span><input className="writer-paragraph-number-input" aria-label="Retrait gauche en centimètres" type="number" min="0" max="10" step="0.1" value={String(Math.round(Number(paragraphAttrs()["indent"] || 0) * 125) / 100)} onChange={e => {
+              const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 10) return;
+              const ok = setParagraphLayout(editor, { indent: value / 1.25 });
+              ok ? toast.success("Retrait gauche appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }} /></label>
+                        <label className="writer-select-row"><IndentIncrease /><span>1re ligne (cm)</span><input className="writer-paragraph-number-input" aria-label="Retrait de première ligne en centimètres" type="number" min="-5" max="10" step="0.1" value={String(Number(paragraphAttrs()["firstLineIndent"] || 0))} onChange={e => {
+              const value = Number(e.target.value); if (!Number.isFinite(value) || value < -5 || value > 10) return;
+              const ok = setParagraphLayout(editor, { firstLineIndent: value });
+              ok ? toast.success("Retrait de première ligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }} /></label>
+                        <label className="writer-select-row"><IndentDecrease /><span>Droit (cm)</span><input className="writer-paragraph-number-input" aria-label="Retrait droit en centimètres" type="number" min="0" max="10" step="0.1" value={String(Number(paragraphAttrs()["rightIndent"] || 0))} onChange={e => {
+              const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 10) return;
+              const ok = setParagraphLayout(editor, { rightIndent: value });
+              ok ? toast.success("Retrait droit appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
+            }} /></label>
+            {row(<RotateCcw />, "Réinitialiser les retraits", () => {
+              const ok = setParagraphLayout(editor, { indent: 0, firstLineIndent: 0, rightIndent: 0 });
+              ok ? toast.success("Tous les retraits ont été réinitialisés.") : toast.info("Placez le curseur dans un paragraphe.");
+            })}
+
+            <div className="writer-paragraph-subheading">Nettoyage des espaces</div>
+{row(<Eraser />, "Supprimer les espaces avant le retrait de première ligne", () => {
               const { $from } = editor.state.selection;
               let depth = $from.depth;
               while (depth > 0 && !$from.node(depth).isTextblock) depth--;
@@ -759,39 +790,7 @@ export function EditorRibbon({
               editor.view.dispatch(tr);
               toast.success(`${emptyBlocks.length} ligne(s) vide(s) supprimée(s).`);
             })}
-          </>)}
-
-          {group("Retraits", <>
-            <div className="writer-tool-line">
-              {iconOnly(<IndentIncrease />, () => {
-                const ok = changeIndent(editor, 1);
-                ok ? toast.success("Retrait gauche augmenté.") : toast.info("Placez le curseur dans un paragraphe.");
-              }, false, "Augmenter le retrait gauche")}
-              {iconOnly(<IndentDecrease />, () => {
-                const ok = changeIndent(editor, -1);
-                ok ? toast.success("Retrait gauche diminué.") : toast.info("Placez le curseur dans un paragraphe.");
-              }, false, "Diminuer le retrait gauche")}
-            </div>
-                        <label className="writer-select-row"><IndentIncrease /><span>Gauche (cm)</span><input className="writer-paragraph-number-input" aria-label="Retrait gauche en centimètres" type="number" min="0" max="10" step="0.1" value={String(Math.round(Number(paragraphAttrs()["indent"] || 0) * 125) / 100)} onChange={e => {
-              const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 10) return;
-              const ok = setParagraphLayout(editor, { indent: value / 1.25 });
-              ok ? toast.success("Retrait gauche appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
-            }} /></label>
-                        <label className="writer-select-row"><IndentIncrease /><span>1re ligne (cm)</span><input className="writer-paragraph-number-input" aria-label="Retrait de première ligne en centimètres" type="number" min="-5" max="10" step="0.1" value={String(Number(paragraphAttrs()["firstLineIndent"] || 0))} onChange={e => {
-              const value = Number(e.target.value); if (!Number.isFinite(value) || value < -5 || value > 10) return;
-              const ok = setParagraphLayout(editor, { firstLineIndent: value });
-              ok ? toast.success("Retrait de première ligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
-            }} /></label>
-                        <label className="writer-select-row"><IndentDecrease /><span>Droit (cm)</span><input className="writer-paragraph-number-input" aria-label="Retrait droit en centimètres" type="number" min="0" max="10" step="0.1" value={String(Number(paragraphAttrs()["rightIndent"] || 0))} onChange={e => {
-              const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 10) return;
-              const ok = setParagraphLayout(editor, { rightIndent: value });
-              ok ? toast.success("Retrait droit appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
-            }} /></label>
-            {row(<RotateCcw />, "Réinitialiser les retraits", () => {
-              const ok = setParagraphLayout(editor, { indent: 0, firstLineIndent: 0, rightIndent: 0 });
-              ok ? toast.success("Tous les retraits ont été réinitialisés.") : toast.info("Placez le curseur dans un paragraphe.");
-            })}
-          </>)}
+                    </>)}
 
           {group("Tabulations", <>
             <label className="writer-select-row"><TextCursorInput /><span>Position (cm)</span><input className="writer-paragraph-number-input" aria-label="Position du taquet de tabulation en centimètres" type="number" min="0.5" max="15" step="0.1" placeholder="1.25" value={String(Number.parseFloat(String(paragraphAttrs()["paragraphTabSize"] || "")) || "")} onChange={e => {
