@@ -9,6 +9,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
 import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
+import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { WriterShape } from "@/lib/writer-shape";
 import { WriterTextBox } from "@/lib/writer-text-box";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
@@ -100,6 +101,24 @@ const WriterImage = Image.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
+      width: {
+        default: null,
+        parseHTML: element => parseWriterImageDimension(element.getAttribute("width") || (element as HTMLElement).style.width),
+        renderHTML: attributes => {
+          const value = attributes["width"];
+          if (value == null) return {};
+          return typeof value === "number" ? { width: String(value) } : { style: `width:${String(value)};` };
+        },
+      },
+      height: {
+        default: null,
+        parseHTML: element => parseWriterImageDimension(element.getAttribute("height") || (element as HTMLElement).style.height),
+        renderHTML: attributes => {
+          const value = attributes["height"];
+          if (value == null) return {};
+          return typeof value === "number" ? { height: String(value) } : { style: `height:${String(value)};` };
+        },
+      },
       writerRotation: {
         default: 0,
         parseHTML: element => Number(element.getAttribute("data-writer-rotation")) || 0,
