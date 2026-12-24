@@ -126,6 +126,9 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(bar).getByRole("button", { name: "Paragraphe" }).querySelector('svg[data-testid="writer-paragraph-toolbar-icon"]')).toBeInTheDocument();
     const menuIcon = within(bar).getByRole("button", { name: "Menu" }).querySelector("img.writer-dock-tools-icon");
     expect(menuIcon).toHaveAttribute("src", "/outils-icon.png");
+    expect(menuIcon).toHaveAttribute("loading", "eager");
+    expect(menuIcon).toHaveAttribute("fetchPriority", "high");
+    expect(menuIcon).toHaveAttribute("decoding", "async");
     expect(within(bar).getByRole("button", { name: "Insérer" }).querySelector("svg")).toBeInTheDocument();
   });
 
