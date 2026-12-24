@@ -758,23 +758,23 @@ export function EditorRibbon({
               const next = !paragraphAttrs()["keepTogether"];
               const ok = setParagraphLayout(editor, { keepTogether: next });
               ok ? toast.success(next ? "Paragraphe conservé sur une même page." : "Conservation désactivée.") : toast.info("Placez le curseur dans un paragraphe.");
-            })}
+            }, Boolean(paragraphAttrs()["keepTogether"]))}
             {row(<Link2 />, "Lier au suivant : " + (paragraphAttrs()["keepWithNext"] ? "activé" : "désactivé"), () => {
               const blockType = editor.state.selection.$from.parent.type.name;
               const next = !editor.getAttributes(blockType)["keepWithNext"];
               const ok = setParagraphLayout(editor, { keepWithNext: next });
               ok ? toast.success(next ? "Paragraphe lié au suivant." : "Liaison retirée.") : toast.info("Placez le curseur dans un paragraphe ou un titre.");
-            })}
+            }, Boolean(paragraphAttrs()["keepWithNext"]))}
             {row(<Rows3 />, "Veuves/orphelines : " + (paragraphAttrs()["widowControl"] === false ? "désactivé" : "activé"), () => {
               const next = paragraphAttrs()["widowControl"] === false;
               const ok = setParagraphLayout(editor, { widowControl: next });
               ok ? toast.success(next ? "Contrôle veuves et orphelines activé." : "Contrôle veuves et orphelines désactivé.") : toast.info("Placez le curseur dans un paragraphe.");
-            })}
+            }, paragraphAttrs()["widowControl"] !== false)}
             {row(<ArrowDownToLine />, "Saut avant : " + (paragraphAttrs()["pageBreakBefore"] ? "activé" : "désactivé"), () => {
               const next = !paragraphAttrs()["pageBreakBefore"];
               const ok = setParagraphLayout(editor, { pageBreakBefore: next });
               ok ? toast.success(next ? "Le paragraphe commencera sur une nouvelle page." : "Saut de page avant retiré.") : toast.info("Placez le curseur dans un paragraphe.");
-            })}
+            }, Boolean(paragraphAttrs()["pageBreakBefore"]))}
           </>)}
 
           {group("Listes et numérotation", <>
@@ -826,7 +826,7 @@ export function EditorRibbon({
               const next = !paragraphAttrs()["paragraphBorder"];
               const ok = setParagraphLayout(editor, { paragraphBorder: next });
               ok ? toast.success(next ? "Bordure ajoutée." : "Bordure retirée.") : toast.info("Placez le curseur dans un paragraphe.");
-            })}
+            }, Boolean(paragraphAttrs()["paragraphBorder"]))}
             <label className="writer-select-row"><SquareDashed /><span>Couleur de bordure</span><input aria-label="Couleur de bordure du paragraphe" type="color" value={String(paragraphAttrs()["paragraphBorderColor"] || "#808080")} onChange={e => {
               const ok = setParagraphLayout(editor, { paragraphBorderColor: e.target.value, paragraphBorder: true });
               ok ? toast.success("Couleur de bordure appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
