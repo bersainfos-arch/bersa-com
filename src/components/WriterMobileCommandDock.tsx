@@ -402,6 +402,7 @@ export function WriterMobileCommandDock({
           <button type="button" data-dock-panel="scan" className={panel === "scan" ? "active active-scan" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText aria-hidden="true" /><span>Scanner</span></button>
           <button type="button" data-dock-panel="improve" className={panel === "improve" ? "active active-improve" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles aria-hidden="true" /><span>Améliorer</span></button>
         </div>
+      </div>
     </div>
     </div>,
     document.body,
