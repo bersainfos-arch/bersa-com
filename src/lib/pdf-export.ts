@@ -307,6 +307,8 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   host.appendChild(exportStyle);
   const source = document.createElement("div"); source.innerHTML = html;
   document.body.appendChild(host);
+  // Attendre les fontes web avant la capture des feuilles pour éviter les substitutions visuelles.
+  if (document.fonts?.ready) await document.fonts.ready;
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement; footnotes: { number: string; note: string }[] }[] = [];
   const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: opts.landscape ? "landscape" : "portrait" });
   pdf.setFontSize(9);
