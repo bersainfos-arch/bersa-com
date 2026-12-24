@@ -120,9 +120,14 @@ export function createWriterImageNodeView(
     dom.dataset["writerPosition"] = position;
     dom.dataset["writerLayer"] = String(node.attrs["writerLayer"] || "front");
     dom.style.display = wrap === "inline" ? "inline-flex" : "flex";
-    dom.style.float = position === "left" ? "left" : position === "right" ? "right" : "none";
+    dom.style.position = "relative";
+    dom.style.float = position === "left" || position === "right" ? position : "none";
     dom.style.justifyContent = position === "center" ? "center" : "flex-start";
     dom.style.clear = wrap === "top-bottom" ? "both" : "none";
+    dom.style.verticalAlign = "middle";
+    dom.style.margin = position === "center" ? "8px auto" : position === "left" ? "4px 12px 8px 0" : position === "right" ? "4px 0 8px 12px" : "4px 0";
+    dom.style.zIndex = String(node.attrs["writerLayer"] === "back" ? 0 : 2);
+    dom.style.maxWidth = "100%";
     dom.classList.toggle("is-selected", selected);
     controls.hidden = !selected;
     renderCrop(parseWriterCrop(node.attrs["writerCrop"]));
