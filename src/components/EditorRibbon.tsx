@@ -512,10 +512,10 @@ export function EditorRibbon({
     const value = Number(editor.getAttributes("image")[attribute] ?? fallback);
     return <label className="writer-range-control">{icon}<span>{label}</span><output>{value}{unit}</output><input type="range" min={min} max={max} step={step} value={Math.max(min, Math.min(max, value))} disabled={!editor.isActive("image")} aria-label={label} onChange={event => { if (editor.isActive("image")) editor.chain().focus().updateAttributes("image", { [attribute]: Number(event.target.value) }).run(); }} /></label>;
   };
-  const processSelectedImage = async (mode: "mosaic" | "background") => {
+  const processSelectedImage = async (mode: "mosaic" | "background" | "erase" | "sharpen") => {
     if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
     const attrs = editor.getAttributes("image");
-    const source = String(attrs["writerOriginalSrc"] || attrs["src"] || "");
+    const source = String(attrs["src"] || attrs["writerOriginalSrc"] || "");
     if (!source) { toast.error("Source de l’image introuvable."); return; }
     const image = new window.Image();
     image.crossOrigin = "anonymous";
@@ -544,6 +544,30 @@ export function EditorRibbon({
         context.imageSmoothingEnabled = false;
         context.drawImage(tiny, 0, 0, tiny.width, tiny.height, 0, 0, width, height);
         tiny.width = 1; tiny.height = 1;
+      } else if (mode === "sharpen") {
+        const raw = window.prompt("Intensité de netteté (0,5 à 2) :", "1");
+        if (raw === null) return;
+        const strength = Number(raw);
+        if (!Number.isFinite(strength) || strength < 0.5 || strength > 2) { toast.error("Intensité invalide (0,5 à 2)."); return; }
+        const pixels = context.getImageData(0, 0, width, height);
+        const sourcePixels = new Uint8ClampedArray(pixels.data);
+        const data = pixels.data;
+        const center = 1 + 4 * strength;
+        for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+          const i = (y * width + x) * 4;
+          for (let channel = 0; channel < 3; channel++) {
+            const value = sourcePixels[i + channel]! * center
+              - strength * (sourcePixels[i - 4 + channel]! + sourcePixels[i + 4 + channel]! + sourcePixels[i - width * 4 + channel]! + sourcePixels[i + width * 4 + channel]!);
+            data[i + channel] = Math.max(0, Math.min(255, value));
+          }
+        }
+        context.putImageData(pixels, 0, 0);
+      } else if (mode === "erase") {
+        const raw = window.prompt("Zone à effacer en pourcentages : x, y, largeur, hauteur (ex. 25,25,20,20)", "25,25,20,20");
+        if (raw === null) return;
+        const values = raw.split(",").map(Number);
+        if (values.length !== 4 || values.some(v => !Number.isFinite(v) || v < 0 || v > 100) || values[0]! + values[2]! > 100 || values[1]! + values[3]! > 100 || values[2]! <= 0 || values[3]! <= 0) { toast.error("Zone invalide. Saisissez x, y, largeur et hauteur entre 0 et 100 %."); return; }
+        context.clearRect(width * values[0]! / 100, height * values[1]! / 100, width * values[2]! / 100, height * values[3]! / 100);
       } else {
         const raw = window.prompt("Tolérance de suppression du fond uni (10 à 120) :", "42");
         if (raw === null) return;
@@ -562,7 +586,7 @@ export function EditorRibbon({
       }
       const output = canvas.toDataURL("image/png");
       canvas.width = 1; canvas.height = 1;
-      updateSelectedImage({ src: output, writerOriginalSrc: String(attrs["writerOriginalSrc"] || attrs["src"]) }, mode === "mosaic" ? "Mosaïque appliquée localement." : "Suppression du fond uni effectuée localement.");
+      updateSelectedImage({ src: output, writerOriginalSrc: String(attrs["writerOriginalSrc"] || attrs["src"]) }, mode === "mosaic" ? "Mosaïque appliquée localement." : mode === "background" ? "Suppression du fond uni effectuée localement." : mode === "erase" ? "Zone effacée localement." : "Netteté renforcée localement.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Traitement local impossible.");
     }
@@ -1091,6 +1115,8 @@ export function EditorRibbon({
               <label className="writer-select-row"><Square /><span>Annotation graphique</span><select aria-label="Forme d’annotation" value={String(editor.getAttributes("image")["writerOverlayShape"] || "none")} onChange={event => updateSelectedImage({ writerOverlayShape: event.target.value }, "Annotation graphique modifiée.")}><option value="none">Aucune</option><option value="arrow">Flèche</option><option value="line">Ligne</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option></select></label>
               {row(<ScanText />, "Appliquer une mosaïque", () => void processSelectedImage("mosaic"))}
               {row(<Eraser />, "Supprimer un fond uni (local)", () => void processSelectedImage("background"))}
+              {row(<Eraser />, "Effacer une zone (manuel)", () => void processSelectedImage("erase"))}
+              {row(<Sparkles />, "Renforcer la netteté", () => void processSelectedImage("sharpen"))}
               {row(<RotateCcw />, "Restaurer l’image originale", () => { const original = String(editor.getAttributes("image")["writerOriginalSrc"] || ""); if (!original) { toast.info("Aucune version originale enregistrée."); return; } updateSelectedImage({ src: original, writerOriginalSrc: "" }, "Image originale restaurée."); })}
               {row(<ScanText />, "Extraire le texte (OCR)", () => { const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); if (!image || !image.complete || !image.naturalWidth) { toast.error("Image sélectionnée non disponible."); return; } try { const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas indisponible."); context.drawImage(image, 0, 0); canvas.toBlob(blob => { canvas.width = 1; canvas.height = 1; if (blob) void scanFile(new File([blob], "image-document.png", { type: "image/png" })); else toast.error("Cette image ne peut pas être lue localement."); }, "image/png"); } catch { toast.error("OCR local impossible sur cette image distante. Importez le fichier dans le document."); } })}
               {row(<Download />, "Enregistrer l’image", () => { const src = String(editor.getAttributes("image")["src"] || ""); if (!src) return; const a = document.createElement("a"); a.href = src; a.download = "image-bersa"; a.click(); })}
