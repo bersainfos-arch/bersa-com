@@ -266,15 +266,22 @@ export function EditorRibbon({
     } catch { toast.error("Copie impossible. Vérifiez l’autorisation du presse-papiers du navigateur."); }
   };
   const cutSelection = async () => {
+    const initialDoc = editor.state.doc;
     const initialSelection = editor.state.selection;
     if (initialSelection.empty) { toast.info("Sélectionnez d’abord le texte à couper."); return; }
-    const value = editor.state.doc.textBetween(initialSelection.from, initialSelection.to, "\n");
+    const value = initialDoc.textBetween(initialSelection.from, initialSelection.to, "\n");
     const bookmark = initialSelection.getBookmark();
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Presse-papiers indisponible");
       await navigator.clipboard.writeText(value);
+      // Ne jamais supprimer une autre portion si le document a changé pendant l'accès asynchrone.
+      if (!editor.state.doc.eq(initialDoc)) {
+        toast.error("Le document a changé pendant la copie : aucune suppression effectuée.");
+        return;
+      }
       const restored = bookmark.resolve(editor.state.doc);
-      if (restored.empty || restored.from < 0 || restored.to > editor.state.doc.content.size) {
+      if (restored.empty || restored.from < 0 || restored.to > editor.state.doc.content.size ||
+          editor.state.doc.textBetween(restored.from, restored.to, "\n") !== value) {
         toast.error("La sélection a changé : le texte n’a pas été supprimé.");
         return;
       }
@@ -283,10 +290,16 @@ export function EditorRibbon({
     } catch { toast.error("Coupe impossible. Le texte n’a pas été supprimé."); }
   };
   const pasteSelection = async () => {
+    const initialDoc = editor.state.doc;
     const bookmark = editor.state.selection.getBookmark();
     try {
       const value = await navigator.clipboard.readText();
       if (!value) { toast.info("Le presse-papiers est vide."); return; }
+      // Le signet n'est pas mappé sur les transactions reçues pendant l'attente du presse-papiers.
+      if (!editor.state.doc.eq(initialDoc)) {
+        toast.error("Le document a changé pendant la lecture : collage annulé pour éviter une insertion au mauvais endroit.");
+        return;
+      }
       const restored = bookmark.resolve(editor.state.doc);
       if (restored.from < 0 || restored.to > editor.state.doc.content.size) {
         toast.error("La position d’insertion a changé : collage annulé.");
