@@ -403,7 +403,6 @@ export function WriterMobileCommandDock({
           <WriterKeyboardToolbarIcon />
           <span>Clavier</span>
         </button>
-        </div>
       </div>
     </div>
     </div>,
