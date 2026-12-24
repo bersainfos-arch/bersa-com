@@ -3123,7 +3123,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   line-height: 1.25 !important;
   white-space: nowrap;
 }
-.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content > :first-child {
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content > :first-child:not([style*="margin-top"]) {
   margin-top: 0 !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content > :last-child {
