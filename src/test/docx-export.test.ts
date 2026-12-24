@@ -317,6 +317,27 @@ describe("export Word réel", () => {
     expect(parsed.querySelector('li[id^="footnote-"]')).toBeNull();
   });
 
+  it("récupère plusieurs notes Word même lorsque leurs identifiants d'origine ne sont pas contigus", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", content: [
+        { type: "text", text: "Texte " },
+        { type: "footnote", attrs: { number: 4, note: "Note numéro quatre" } },
+        { type: "text", text: " puis " },
+        { type: "footnote", attrs: { number: 9, note: "Note numéro neuf" } },
+      ] }],
+    });
+    const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const parsed = new DOMParser().parseFromString(restoreMammothFootnotes(value), "text/html");
+    const references = Array.from(parsed.querySelectorAll<HTMLElement>("sup.footnote-ref"));
+    expect(references).toHaveLength(2);
+    expect(references.map(node => node.getAttribute("data-fn-num"))).toEqual(["4", "9"]);
+    expect(references.map(node => node.getAttribute("data-note"))).toEqual([
+      "Note numéro quatre", "Note numéro neuf",
+    ]);
+    expect(parsed.querySelectorAll('li[id^="footnote-"]')).toHaveLength(0);
+  });
+
   it("importe aussi les ancres de notes Word historiques (_ftn1)", () => {
     const html = '<p>Texte <a id="_ftnref1" href="#_ftn1"><sup>1</sup></a></p><ol><li id="_ftn1">1. Référence historique <a href="#_ftnref1">retour</a></li></ol>';
     const restored = restoreMammothFootnotes(html);
