@@ -381,6 +381,28 @@ export function EditorRibbon({
     </Button>
   );
 
+  // Ouvre le sélecteur natif depuis un geste utilisateur direct.
+  // showPicker est préféré sur les navigateurs mobiles récents ; click reste
+  // le repli pour les WebView qui ne l'implémentent pas.
+  const openCameraPicker = () => {
+    const input = cameraInputRef.current;
+    if (!input) { toast.error("Appareil photo indisponible dans cette vue."); return; }
+    input.value = "";
+    try {
+      if (typeof input.showPicker === "function") {
+        input.showPicker();
+        return;
+      }
+    } catch {
+      // Certains WebView refusent showPicker : tenter le déclenchement natif.
+    }
+    try {
+      input.click();
+    } catch {
+      toast.error("Impossible d’ouvrir l’appareil photo. Vérifiez les autorisations du navigateur.");
+    }
+  };
+
   // Insertion d'image locale
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -754,7 +776,7 @@ export function EditorRibbon({
       }} />
       <input type="file" ref={scanInput} accept="image/*" className="hidden" onChange={e => { void scanFile(e.target.files?.[0]); e.target.value = ""; }} />
       <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
-      <input type="file" ref={cameraInputRef} accept="image/*" capture="environment" className="hidden" onChange={handleImageUpload} />
+      <input type="file" ref={cameraInputRef} accept="image/*" capture="environment" tabIndex={-1} aria-hidden="true" className="absolute h-px w-px opacity-0 pointer-events-none" onChange={handleImageUpload} />
       <input type="file" ref={replaceImageInputRef} accept="image/*" className="hidden" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (!file || !editor.isActive("image")) { toast.info("Sélectionnez une image à remplacer."); return; } if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) { toast.error("Fichier image invalide ou supérieur à 12 Mo."); return; } const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") updateSelectedImage({ src: reader.result, writerOriginalSrc: "" }, "Image remplacée en conservant sa position."); else toast.error("Lecture de l’image impossible."); }; reader.onerror = () => toast.error("Lecture de l’image impossible."); reader.readAsDataURL(file); }} />
 
       {/* Onglets principaux du Ruban WPS / Word */}
@@ -1129,7 +1151,7 @@ export function EditorRibbon({
           <div className="writer-image-tools" role="toolbar" aria-label="Panneau Image BERSA Writer">
             {imageGroup("1. Insérer", <ImagePlus />, <>
               {row(<ImageIcon />, "Image depuis la galerie", () => fileInputRef.current?.click())}
-              {row(<Camera />, "Prendre une photo", () => cameraInputRef.current?.click())}
+              {row(<Camera />, "Prendre une photo", openCameraPicker)}
               {row(<Replace />, "Remplacer l’image sélectionnée", () => replaceImageInputRef.current?.click())}
               {row(<Copy />, "Dupliquer l’image", () => {
                 if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
