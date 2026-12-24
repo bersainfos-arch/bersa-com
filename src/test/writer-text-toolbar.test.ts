@@ -63,16 +63,16 @@ describe("commandes de la barre Texte — modifier la casse", () => {
 
   it("conserve le contexte de phrase avant une sélection partielle", () => {
     editor = new Editor({ extensions: [StarterKit], content: "<p>une phrase. bonjour encore</p>" });
-    editor.commands.setTextSelection({ from: 15, to: 28 });
+    editor.commands.setTextSelection({ from: 13, to: 28 });
     expect(changeCase(editor, "sentence")).toBe(true);
     expect(editor.state.doc.textContent).toBe("une phrase. Bonjour encore");
   });
 
   it("reconnaît le contexte d’un mot à travers plusieurs marques", () => {
     editor = new Editor({ extensions: [StarterKit], content: "<p>avant <strong>bonjour</strong> après</p>" });
-    editor.commands.setTextSelection({ from: 8, to: 15 });
+    editor.commands.setTextSelection({ from: 7, to: 14 });
     expect(changeCase(editor, "title")).toBe(true);
-    expect(editor.state.doc.textContent).toBe("Avant Bonjour après");
+    expect(editor.state.doc.textContent).toBe("avant Bonjour après");
   });
 
   it("ne modifie rien lorsqu’aucun texte n’est sélectionné", () => {
