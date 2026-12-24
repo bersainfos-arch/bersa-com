@@ -430,8 +430,8 @@ export function EditorRibbon({
     const raw = window.prompt("Rognage en pourcentage : haut, droite, bas, gauche (ex. 5,5,5,5). Laissez 0 pour conserver un bord.", [top,right,bottom,left].join(","));
     if (raw === null) return;
     const values = raw.split(",").map(v => Number(v.trim()));
-    if (values.length !== 4 || values.some(v => !Number.isFinite(v) || v < 0 || v > 45) || values[0]! + values[2]! >= 90 || values[1]! + values[3]! >= 90) {
-      toast.error("Saisissez quatre valeurs entre 0 et 45 ; la somme haut/bas et gauche/droite doit rester inférieure à 90.");
+    if (values.length !== 4 || values.some(v => !Number.isFinite(v) || v < 0 || v > 90) || values[0]! + values[2]! >= 90 || values[1]! + values[3]! >= 90) {
+      toast.error("Saisissez quatre valeurs entre 0 et 90 ; la somme haut/bas et gauche/droite doit rester inférieure à 90.");
       return;
     }
     updateSelectedImage({ writerCrop: values.join(",") }, "Rognage de l’image appliqué.");
