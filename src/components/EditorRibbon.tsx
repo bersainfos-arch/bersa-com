@@ -505,8 +505,64 @@ export function EditorRibbon({
   };
   const updateSelectedImage = (attrs: Record<string, unknown>, message: string) => {
     if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image dans la page."); return; }
+    const groupId = String(editor.getAttributes("image")["writerGroupId"] || "");
+    if (groupId) {
+      let transaction = editor.state.tr;
+      let count = 0;
+      editor.state.doc.descendants((node, pos) => {
+        if (node.type.name === "image" && node.attrs["writerGroupId"] === groupId) {
+          transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+          count += 1;
+        }
+      });
+      if (count) { editor.view.dispatch(transaction); toast.success(`${message} Groupe synchronisé (${count} images).`); return; }
+    }
     const ok = editor.chain().focus().updateAttributes("image", attrs).run();
     ok ? toast.success(message) : toast.error("Modification de l’image impossible.");
+  };
+  const selectImageIndices = (title: string): Array<{ node: import("@tiptap/pm/model").Node; pos: number }> | null => {
+    const images: Array<{ node: import("@tiptap/pm/model").Node; pos: number }> = [];
+    editor.state.doc.descendants((node, pos) => { if (node.type.name === "image") images.push({ node, pos }); });
+    if (images.length < 2) { toast.info("Le document doit contenir au moins deux images."); return null; }
+    const raw = window.prompt(`${title} — numéros des images dans le document (ex. 1,2,3). Images disponibles : ${images.length}`, images.map((_, i) => String(i + 1)).join(","));
+    if (raw === null) return null;
+    const indexes = Array.from(new Set(raw.split(",").map(value => Number(value.trim()) - 1)));
+    if (indexes.length < 2 || indexes.some(index => !Number.isInteger(index) || index < 0 || index >= images.length)) { toast.error("Sélection invalide : choisissez au moins deux numéros d’image existants."); return null; }
+    return indexes.map(index => images[index]!);
+  };
+  const groupImages = () => {
+    const selected = selectImageIndices("Grouper les images");
+    if (!selected) return;
+    const groupId = `writer-group-${Date.now()}`;
+    let transaction = editor.state.tr;
+    selected.forEach(({ node, pos }) => { transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, writerGroupId: groupId }); });
+    editor.view.dispatch(transaction);
+    toast.success(`${selected.length} images regroupées. Les retouches appliquées à l’une seront synchronisées.`);
+  };
+  const ungroupImages = () => {
+    if (!editor.isActive("image")) { toast.info("Sélectionnez une image du groupe."); return; }
+    const groupId = String(editor.getAttributes("image")["writerGroupId"] || "");
+    if (!groupId) { toast.info("Cette image n’appartient à aucun groupe."); return; }
+    let transaction = editor.state.tr;
+    let count = 0;
+    editor.state.doc.descendants((node, pos) => { if (node.type.name === "image" && node.attrs["writerGroupId"] === groupId) { transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, writerGroupId: "" }); count += 1; } });
+    editor.view.dispatch(transaction);
+    toast.success(`${count} images séparées du groupe.`);
+  };
+  const distributeImages = () => {
+    const selected = selectImageIndices("Distribuer horizontalement");
+    if (!selected) return;
+    const widths = selected.map(({ pos }) => {
+      const dom = editor.view.nodeDOM(pos);
+      return dom instanceof HTMLElement ? dom.getBoundingClientRect().width : 0;
+    });
+    const page = editor.view.dom.querySelector<HTMLElement>(".writer-page-node-content");
+    const available = Math.max(0, (page?.clientWidth || editor.view.dom.clientWidth) - widths.reduce((sum, width) => sum + width, 0));
+    const gap = Math.min(160, Math.max(0, available / (selected.length + 1)));
+    let transaction = editor.state.tr;
+    selected.forEach(({ node, pos }, index) => { transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, writerOffsetX: Math.round(gap * (index + 1)) }); });
+    editor.view.dispatch(transaction);
+    toast.success(`${selected.length} images distribuées avec un espacement d’environ ${Math.round(gap)} px.`);
   };
   const imageRange = (icon: React.ReactNode, label: string, attribute: string, min: number, max: number, step: number, unit: string, fallback: number) => {
     const value = Number(editor.getAttributes("image")[attribute] ?? fallback);
@@ -1118,6 +1174,9 @@ export function EditorRibbon({
               {row(<Eraser />, "Effacer une zone (manuel)", () => void processSelectedImage("erase"))}
               {row(<Sparkles />, "Renforcer la netteté", () => void processSelectedImage("sharpen"))}
               {row(<RotateCcw />, "Restaurer l’image originale", () => { const original = String(editor.getAttributes("image")["writerOriginalSrc"] || ""); if (!original) { toast.info("Aucune version originale enregistrée."); return; } updateSelectedImage({ src: original, writerOriginalSrc: "" }, "Image originale restaurée."); })}
+              {row(<Layers />, "Grouper plusieurs images", groupImages)}
+              {row(<Combine />, "Dégrouper les images", ungroupImages)}
+              {row(<AlignJustify />, "Distribuer horizontalement", distributeImages)}
               {row(<ScanText />, "Extraire le texte (OCR)", () => { const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); if (!image || !image.complete || !image.naturalWidth) { toast.error("Image sélectionnée non disponible."); return; } try { const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas indisponible."); context.drawImage(image, 0, 0); canvas.toBlob(blob => { canvas.width = 1; canvas.height = 1; if (blob) void scanFile(new File([blob], "image-document.png", { type: "image/png" })); else toast.error("Cette image ne peut pas être lue localement."); }, "image/png"); } catch { toast.error("OCR local impossible sur cette image distante. Importez le fichier dans le document."); } })}
               {row(<Download />, "Enregistrer l’image", () => { const src = String(editor.getAttributes("image")["src"] || ""); if (!src) return; const a = document.createElement("a"); a.href = src; a.download = "image-bersa"; a.click(); })}
               {row(<FileText />, "Informations de l’image", () => { const attrs = editor.getAttributes("image"); const img = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); window.alert("Format : " + (String(attrs["src"] || "").split(";")[0] || "inconnu") + "\nDimensions : " + (img?.naturalWidth || "—") + " × " + (img?.naturalHeight || "—") + " px"); })}
