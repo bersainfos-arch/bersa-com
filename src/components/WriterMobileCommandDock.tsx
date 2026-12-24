@@ -348,12 +348,12 @@ export function WriterMobileCommandDock({
           <button type="button" data-dock-panel="scan" className={panel === "scan" ? "active active-scan" : ""} aria-expanded={panel === "scan"} onClick={() => toggle("scan")}><ScanText aria-hidden="true" /><span>Scanner</span></button>
           <button type="button" data-dock-panel="improve" className={panel === "improve" ? "active active-improve" : ""} aria-expanded={panel === "improve"} onClick={() => toggle("improve")}><Sparkles aria-hidden="true" /><span>Améliorer</span></button>
         </div>
-          <button type="button" className="writer-dock-fixed" data-dock-panel="menu" className={panel === "menu" ? "active active-menu" : ""} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
-          <button type="button" className="writer-dock-fixed" data-dock-panel="insert" className={panel === "insert" ? "active active-insert" : ""} aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus /><span>Insérer</span></button>
+          <button type="button" className={`writer-dock-fixed ${panel === "menu" ? "active active-menu" : ""}`} data-dock-panel="menu" aria-expanded={panel === "menu"} onClick={() => toggle("menu")}><img className="writer-dock-tools-icon" src="/outils-icon.png" alt="" aria-hidden="true" /><span>Menu</span></button>
+          <button type="button" className={`writer-dock-fixed ${panel === "insert" ? "active active-insert" : ""}`} data-dock-panel="insert" aria-expanded={panel === "insert"} onClick={() => toggle("insert")}><Plus /><span>Insérer</span></button>
           <button
             type="button"
-            className="writer-dock-fixed"
-            data-dock-panel="keyboard" className={panel === "keyboard" ? "active active-keyboard" : ""}
+            className={`writer-dock-fixed ${panel === "keyboard" ? "active active-keyboard" : ""}`}
+            data-dock-panel="keyboard"
           aria-label="Clavier"
           aria-expanded={panel === "keyboard"}
           title="Toucher : afficher le clavier · Appui long : options"
