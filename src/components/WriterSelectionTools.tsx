@@ -334,7 +334,8 @@ export function WriterSelectionTools({
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setFormatOpen(value => !value)} aria-expanded={formatOpen}><Type/><span>Format</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/><span>Surligner</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={search}><Search/><span>Recherche</span></button>
-            <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>            <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleSearch} aria-label="Rechercher le texte sélectionné avec Google"><Search/><span>Google</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleSearch} aria-label="Rechercher le texte sélectionné avec Google"><Search/><span>Google</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleTranslate} aria-label="Traduire le texte sélectionné avec Google"><Languages/><span>Google Trad.</span></button>
             <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
           </div>}
