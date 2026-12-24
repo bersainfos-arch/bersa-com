@@ -1147,7 +1147,17 @@ export function EditorRibbon({
             </>)}
             {imageGroup("5. Disposition", <Layers />, <>
               <label className="writer-select-row"><WrapText /><span>Habillage du texte</span><select aria-label="Habillage du texte autour de l’image" value={String(editor.getAttributes("image")["writerWrap"] || "inline")} onChange={e => updateSelectedImage({ writerWrap: e.target.value }, "Habillage du texte modifié.")}><option value="inline">Aligné sur le texte</option><option value="square">Carré</option><option value="tight">Rapproché</option><option value="through">Au travers</option><option value="top-bottom">Haut et bas</option></select></label>
-              <label className="writer-select-row"><MoveHorizontal /><span>Position</span><select aria-label="Position de l’image" value={String(editor.getAttributes("image")["writerPosition"] || "inline")} onChange={e => updateSelectedImage({ writerPosition: e.target.value }, "Position de l’image modifiée.")}><option value="inline">Dans le texte</option><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option><option value="custom">Personnalisée</option></select></label>
+              <label className="writer-select-row"><MoveHorizontal /><span>Position</span><select aria-label="Position de l’image" value={String(editor.getAttributes("image")["writerPosition"] || "inline")} onChange={e => {
+                const value = e.target.value;
+                if (value === "custom") {
+                  const current = Number(editor.getAttributes("image")["writerOffsetX"]) || 0;
+                  const raw = window.prompt("Décalage horizontal en pixels (-1000 à 1000) :", String(current));
+                  if (raw === null) return;
+                  const offset = Number(raw);
+                  if (!Number.isFinite(offset) || offset < -1000 || offset > 1000) { toast.error("Décalage invalide."); return; }
+                  updateSelectedImage({ writerPosition: "custom", writerOffsetX: Math.round(offset) }, "Position personnalisée appliquée.");
+                } else updateSelectedImage({ writerPosition: value, writerOffsetX: 0 }, "Position de l’image modifiée.");
+              }}><option value="inline">Dans le texte</option><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option><option value="custom">Personnalisée</option></select></label>
               {row(<ArrowUp />, "Mettre au premier plan", () => updateSelectedImage({ writerLayer: "front" }, "Image placée au premier plan."))}
               {row(<ArrowDown />, "Mettre à l’arrière-plan", () => updateSelectedImage({ writerLayer: "back" }, "Image placée à l’arrière-plan."))}
               {row(<AlignLeft />, "Aligner à gauche", () => updateSelectedImage({ writerPosition: "left" }, "Image alignée à gauche."))}
