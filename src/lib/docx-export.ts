@@ -129,15 +129,21 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     const size = ptSize(String(textMark.fontSize || inherited["font-size"] || ""));
     const bold = String(inherited["font-weight"] || "").toLowerCase();
     const italic = String(inherited["font-style"] || "").toLowerCase();
-    const decoration = String(inherited["text-decoration"] || "").toLowerCase();
+    const decoration = `${String(inherited["text-decoration"] || "").toLowerCase()} ${String(inherited["text-decoration-line"] || "").toLowerCase()}`.trim();
+    const decorationStyle = String(inherited["text-decoration-style"] || "").toLowerCase();
+    const inheritedSpacing = String(inherited["letter-spacing"] || "").trim();
     if (color) pr += `<w:color w:val="${color}"/>`;
     if (family) pr += `<w:rFonts w:ascii="${esc(family)}" w:hAnsi="${esc(family)}" w:cs="${esc(family)}"/>`;
     if (size) pr += `<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>`;
     if (!n.marks?.some(mark => mark.type === "bold") && (bold === "bold" || Number.parseInt(bold, 10) >= 600)) pr += "<w:b/>";
     if (!n.marks?.some(mark => mark.type === "italic") && italic === "italic") pr += "<w:i/>";
     if (!n.marks?.some(mark => mark.type === "underline") && decoration.includes("underline")) pr += '<w:u w:val="single"/>';
-    if (!n.marks?.some(mark => mark.type === "strike") && decoration.includes("line-through")) pr += "<w:strike/>";
+    if (!n.marks?.some(mark => mark.type === "strike") && decoration.includes("line-through")) pr += decorationStyle === "double" ? "<w:dstrike/>" : "<w:strike/>";
     if (String(inherited["font-variant"] || "").toLowerCase() === "small-caps") pr += "<w:smallCaps/>";
+    const inheritedSpacingMatch = inheritedSpacing.match(/^(0\.5|1|2)px$/);
+    if (inheritedSpacingMatch && !n.marks?.some(mark => mark.type === "writerCharacterFormat" && mark.attrs?.letterSpacing)) {
+      pr += `<w:spacing w:val="${Math.round(Number(inheritedSpacingMatch[1]) * 15)}"/>`;
+    }
     const href = safeHyperlink(link);
     if (href) pr += '<w:color w:val="1D4ED8"/><w:u w:val="single"/>';
     const run = `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(n.text)}</w:t></w:r>`;
