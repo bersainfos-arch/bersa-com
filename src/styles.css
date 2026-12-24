@@ -6056,3 +6056,156 @@ img, video, canvas, iframe, table { max-width: 100%; }
   font-size: 13px;
   text-align: center;
 }
+
+
+/* BERSA Writer — panneau Texte : hiérarchie aérée et défilement maîtrisé.
+   Ces règles terminales neutralisent les règles génériques du ruban mobile
+   sans toucher au titre, à l'ordre des sept barres ni à la géométrie du papier. */
+@media screen and (max-width: 768px) {
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: min(58vh, 460px) !important;
+    padding: 11px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    background: var(--card, #fff) !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text > .writer-home-tools.writer-text-tools {
+    display: grid !important;
+    flex: none !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 11px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text > .writer-home-tools.writer-text-tools > .writer-tool-group {
+    display: flex !important;
+    flex: none !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    order: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 10px 11px !important;
+    border: 1px solid var(--border, #e2e8f0) !important;
+    border-radius: 11px !important;
+    background: var(--background, #fff) !important;
+    box-shadow: 0 1px 2px rgb(15 23 42 / .035) !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-tool-group h4 {
+    display: block !important;
+    flex: none !important;
+    margin: 0 0 9px !important;
+    color: var(--muted-foreground, #64748b) !important;
+    font-size: 11px !important;
+    font-weight: 750 !important;
+    line-height: 1.25 !important;
+    letter-spacing: .055em !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-tool-surface,
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-tool-line {
+    display: flex !important;
+    flex: none !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 7px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 38px !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-text-select {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 7px !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    padding: 3px 0 !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-text-select > span {
+    display: inline-flex !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-text-select select {
+    flex: 1 1 120px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 38px !important;
+    font-size: 12px !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-text-select input[type="number"] {
+    flex: 0 0 58px !important;
+    width: 58px !important;
+    height: 38px !important;
+    font-size: 14px !important;
+    text-align: center !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-tool-line > button {
+    min-height: 38px !important;
+    touch-action: manipulation !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-text-format-line > button {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-text-color-control {
+    min-height: 40px !important;
+    padding: 4px 7px !important;
+    gap: 7px !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-text-color-control input {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text .writer-style-editor {
+    gap: 10px !important;
+    margin-top: 10px !important;
+    padding: 11px !important;
+    border-radius: 10px !important;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text {
+    padding: 9px !important;
+  }
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text > .writer-home-tools.writer-text-tools {
+    gap: 9px !important;
+  }
+  .home-editor .writer-dock-ribbon .writer-tool-panel-text > .writer-home-tools.writer-text-tools > .writer-tool-group {
+    padding: 9px !important;
+  }
+}
