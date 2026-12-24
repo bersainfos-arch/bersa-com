@@ -76,6 +76,19 @@ describe("export Word réel", () => {
     expect(value).toContain("<li>Point A</li>");
     expect(value).toContain("<td><p>Cellule</p></td>");
   });
+  it("exporte les petites capitales, le double barré et l’espacement des caractères", () => {
+    const archive = new TextDecoder().decode(buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{
+        type: "text",
+        text: "Caractères avancés",
+        marks: [{ type: "writerCharacterFormat", attrs: { smallCaps: true, doubleStrike: true, letterSpacing: "1px" } }],
+      }] }],
+    }));
+    expect(archive).toContain("<w:smallCaps/>");
+    expect(archive).toContain("<w:dstrike/>");
+    expect(archive).toContain('<w:spacing w:val="15"/>');
+  });
   it("calcule le CRC32 standard", () => {
     expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
   });
