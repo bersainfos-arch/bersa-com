@@ -1149,7 +1149,8 @@ export function EditorRibbon({
         )}
         {activeMenu === "Image" && (
           <div className="writer-image-tools" role="toolbar" aria-label="Panneau Image BERSA Writer">
-            {imageGroup("1. Insérer", <ImagePlus />, <>
+            <div className="writer-image-column" data-image-column="left">
+              {imageGroup("1. Insérer", <ImagePlus />, <>
               {row(<ImageIcon />, "Image depuis la galerie", () => fileInputRef.current?.click())}
               {row(<Camera />, "Prendre une photo", openCameraPicker)}
               {row(<Replace />, "Remplacer l’image sélectionnée", () => replaceImageInputRef.current?.click())}
@@ -1165,28 +1166,7 @@ export function EditorRibbon({
                 if (caption?.trim()) { const ok = editor.chain().focus().insertContent({ type: "paragraph", content: [{ type: "text", text: caption.trim(), marks: [{ type: "italic" }] }] }).run(); ok ? toast.success("Légende ajoutée.") : toast.error("Insertion de la légende impossible."); }
               })}
             </>)}
-            {imageGroup("2. Rogner", <Crop />, <>
-              {row(<Crop />, "Rogner librement", activateCropMode)}
-              {row(<Crop />, "Rognage manuel en %", cropImage)}
-              {row(<Maximize />, "Proportions 1:1, 4:3, 16:9, 3:2", () => {
-                const ratio = window.prompt("Choisissez : 1:1, 4:3, 5:4, 3:2, 16:9, 21:9, 2:3, 9:16 ou libre", "16:9");
-                if (!ratio || !editor.isActive("image")) return;
-                const current = editor.getAttributes("image");
-                const ratios: Record<string, number> = {"1:1":1,"4:3":4/3,"5:4":1.25,"3:2":1.5,"16:9":16/9,"21:9":21/9,"2:3":2/3,"9:16":9/16};
-                if (ratio === "libre") return cropImage();
-                const targetRatio = ratios[ratio];
-                if (!targetRatio) { toast.error("Proportion non reconnue."); return; }
-                const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img");
-                const sourceWidth = image?.naturalWidth || Number(current["width"]) || 480;
-                const sourceHeight = image?.naturalHeight || Number(current["height"]) || 320;
-                if (!sourceWidth || !sourceHeight) { toast.error("Dimensions de l’image indisponibles."); return; }
-                const crop = String(current["writerCrop"] || "0,0,0,0").split(",").map(value => Number(value) || 0);
-                const nextCrop = cropWriterImageToAspect(sourceWidth, sourceHeight, { top: crop[0] || 0, right: crop[1] || 0, bottom: crop[2] || 0, left: crop[3] || 0 }, targetRatio);
-                updateSelectedImage({ writerCrop: [nextCrop.top, nextCrop.right, nextCrop.bottom, nextCrop.left].map(value => Math.round(value * 10) / 10).join(",") }, "Rognage proportionnel appliqué à l’image.");
-              })}
-              {row(<RotateCcw />, "Réinitialiser le rognage", () => updateSelectedImage({ writerCrop: "0,0,0,0" }, "Rognage réinitialisé."))}
-            </>)}
-            {imageGroup("3. Taille", <Maximize />, <>
+              {imageGroup("3. Taille", <Maximize />, <>
               {row(<Maximize />, "Largeur et hauteur exactes", () => {
                 const current = editor.getAttributes("image");
                 const width = window.prompt("Largeur en pixels :", String(current["width"] || 480));
@@ -1214,15 +1194,7 @@ export function EditorRibbon({
               })}
               {row(<RotateCcw />, "Taille originale", () => updateSelectedImage({ width: null, height: null }, "Taille originale restaurée."))}
             </>)}
-            {imageGroup("4. Rotation", <RotateCw />, <>
-              {row(<RotateCcw />, "Pivoter à gauche de 90°", () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")["writerRotation"]) || 0) - 90 }, "Image tournée à gauche."))}
-              {row(<RotateCw />, "Pivoter à droite de 90°", () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")["writerRotation"]) || 0) + 90 }, "Image tournée à droite."))}
-              {row(<RotateCw />, "Angle précis", () => { const value = window.prompt("Angle en degrés :", String(editor.getAttributes("image")["writerRotation"] || 0)); if (value === null) return; const n = Number(value); if (!Number.isFinite(n) || Math.abs(n) > 3600) { toast.error("Angle invalide."); return; } updateSelectedImage({ writerRotation: n }, "Angle de rotation appliqué."); })}
-              {row(<FlipHorizontal />, "Miroir horizontal", () => updateSelectedImage({ writerFlipH: !editor.getAttributes("image")["writerFlipH"] }, "Miroir horizontal modifié."))}
-              {row(<FlipVertical />, "Miroir vertical", () => updateSelectedImage({ writerFlipV: !editor.getAttributes("image")["writerFlipV"] }, "Miroir vertical modifié."))}
-              {row(<RotateCcw />, "Redresser / orientation initiale", () => updateSelectedImage({ writerRotation: 0, writerFlipH: false, writerFlipV: false }, "Orientation initiale restaurée."))}
-            </>)}
-            {imageGroup("5. Disposition", <Layers />, <>
+              {imageGroup("5. Disposition", <Layers />, <>
               <label className="writer-select-row"><WrapText /><span>Habillage du texte</span><select aria-label="Habillage du texte autour de l’image" value={String(editor.getAttributes("image")["writerWrap"] || "inline")} onChange={e => updateSelectedImage({ writerWrap: e.target.value }, "Habillage du texte modifié.")}><option value="inline">Aligné sur le texte</option><option value="square">Carré</option><option value="top-bottom">Haut et bas</option></select></label>
               <label className="writer-select-row"><MoveHorizontal /><span>Position</span><select aria-label="Position de l’image" value={String(editor.getAttributes("image")["writerPosition"] || "inline")} onChange={e => {
                 const value = e.target.value;
@@ -1244,7 +1216,51 @@ export function EditorRibbon({
               {row(<Combine />, "Délier les retouches", ungroupImages)}
               {row(<AlignJustify />, "Distribuer horizontalement", distributeImages)}
             </>)}
-            {imageGroup("6. Style", <Palette />, <>
+              {imageGroup("7. Retouche", <Sliders />, <>
+              <label className="writer-select-row"><Palette /><span>Filtres photo</span><select aria-label="Filtre photographique" value={String(editor.getAttributes("image")["writerFilter"] || "none")} onChange={e => updateSelectedImage({ writerFilter: e.target.value }, "Filtre appliqué.")}><option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option></select></label>
+              {row(<ScanText />, "Appliquer une mosaïque", () => void processSelectedImage("mosaic"))}
+              {row(<ScanText />, "Mosaïque sur une zone", () => void processSelectedImage("mosaicRegion"))}
+              {row(<Eraser />, "Supprimer un fond uni (local)", () => void processSelectedImage("background"))}
+              {row(<Eraser />, "Effacer une zone (manuel)", () => void processSelectedImage("erase"))}
+              {row(<Sparkles />, "Renforcer la netteté", () => void processSelectedImage("sharpen"))}
+              {row(<RotateCcw />, "Restaurer l’image originale", () => { const original = String(editor.getAttributes("image")["writerOriginalSrc"] || ""); if (!original) { toast.info("Aucune version originale enregistrée."); return; } updateSelectedImage({ src: original, writerOriginalSrc: "" }, "Image originale restaurée."); })}
+                                                        {imageRange(<Sliders />, "Teinte", "writerHue", -180, 180, 1, "°", 0)}
+              {imageRange(<Sliders />, "Température", "writerTemperature", -100, 100, 1, "", 0)}
+              {imageRange(<Sliders />, "Flou", "writerBlur", 0, 12, 0.5, " px", 0)}
+              {row(<Paintbrush />, "Réinitialiser les retouches", () => updateSelectedImage({ writerFilter: "none", writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOpacity: 100 }, "Retouches réinitialisées."))}
+            </>)}
+            </div>
+            <div className="writer-image-column" data-image-column="right">
+              {imageGroup("2. Rogner", <Crop />, <>
+              {row(<Crop />, "Rogner librement", activateCropMode)}
+              {row(<Crop />, "Rognage manuel en %", cropImage)}
+              {row(<Maximize />, "Proportions 1:1, 4:3, 16:9, 3:2", () => {
+                const ratio = window.prompt("Choisissez : 1:1, 4:3, 5:4, 3:2, 16:9, 21:9, 2:3, 9:16 ou libre", "16:9");
+                if (!ratio || !editor.isActive("image")) return;
+                const current = editor.getAttributes("image");
+                const ratios: Record<string, number> = {"1:1":1,"4:3":4/3,"5:4":1.25,"3:2":1.5,"16:9":16/9,"21:9":21/9,"2:3":2/3,"9:16":9/16};
+                if (ratio === "libre") return cropImage();
+                const targetRatio = ratios[ratio];
+                if (!targetRatio) { toast.error("Proportion non reconnue."); return; }
+                const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img");
+                const sourceWidth = image?.naturalWidth || Number(current["width"]) || 480;
+                const sourceHeight = image?.naturalHeight || Number(current["height"]) || 320;
+                if (!sourceWidth || !sourceHeight) { toast.error("Dimensions de l’image indisponibles."); return; }
+                const crop = String(current["writerCrop"] || "0,0,0,0").split(",").map(value => Number(value) || 0);
+                const nextCrop = cropWriterImageToAspect(sourceWidth, sourceHeight, { top: crop[0] || 0, right: crop[1] || 0, bottom: crop[2] || 0, left: crop[3] || 0 }, targetRatio);
+                updateSelectedImage({ writerCrop: [nextCrop.top, nextCrop.right, nextCrop.bottom, nextCrop.left].map(value => Math.round(value * 10) / 10).join(",") }, "Rognage proportionnel appliqué à l’image.");
+              })}
+              {row(<RotateCcw />, "Réinitialiser le rognage", () => updateSelectedImage({ writerCrop: "0,0,0,0" }, "Rognage réinitialisé."))}
+            </>)}
+              {imageGroup("4. Rotation", <RotateCw />, <>
+              {row(<RotateCcw />, "Pivoter à gauche de 90°", () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")["writerRotation"]) || 0) - 90 }, "Image tournée à gauche."))}
+              {row(<RotateCw />, "Pivoter à droite de 90°", () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")["writerRotation"]) || 0) + 90 }, "Image tournée à droite."))}
+              {row(<RotateCw />, "Angle précis", () => { const value = window.prompt("Angle en degrés :", String(editor.getAttributes("image")["writerRotation"] || 0)); if (value === null) return; const n = Number(value); if (!Number.isFinite(n) || Math.abs(n) > 3600) { toast.error("Angle invalide."); return; } updateSelectedImage({ writerRotation: n }, "Angle de rotation appliqué."); })}
+              {row(<FlipHorizontal />, "Miroir horizontal", () => updateSelectedImage({ writerFlipH: !editor.getAttributes("image")["writerFlipH"] }, "Miroir horizontal modifié."))}
+              {row(<FlipVertical />, "Miroir vertical", () => updateSelectedImage({ writerFlipV: !editor.getAttributes("image")["writerFlipV"] }, "Miroir vertical modifié."))}
+              {row(<RotateCcw />, "Redresser / orientation initiale", () => updateSelectedImage({ writerRotation: 0, writerFlipH: false, writerFlipV: false }, "Orientation initiale restaurée."))}
+            </>)}
+              {imageGroup("6. Style", <Palette />, <>
               <label className="writer-select-row"><Square /><span>Forme de la photo</span><select aria-label="Forme de la photo" value={String(editor.getAttributes("image")["writerShape"] || "original")} onChange={event => { const shape = event.target.value; updateSelectedImage({ writerShape: shape, ...(shape === "rounded" ? { writerCornerRadius: Number(editor.getAttributes("image")["writerCornerRadius"]) || 14 } : shape === "original" ? { writerCornerRadius: 0 } : {}) }, "Forme de la photo modifiée."); }}><option value="original">Rectangle original</option><option value="rounded">Coins arrondis</option><option value="circle">Cercle</option><option value="oval">Ovale</option><option value="square">Carré</option></select></label>
               <label className="writer-color-control"><Paintbrush /><span>Bordure</span><input aria-label="Couleur de bordure de l’image" type="color" value={String(editor.getAttributes("image")["writerBorderColor"] || "#3976c6")} onChange={e => updateSelectedImage({ writerBorderColor: e.target.value }, "Couleur de bordure appliquée.")}/></label>
               {imageRange(<Square />, "Épaisseur bordure", "writerBorderWidth", 0, 20, 1, " px", 0)}
@@ -1259,20 +1275,7 @@ export function EditorRibbon({
               {imageRange(<Sliders />, "Contraste", "writerContrast", 50, 200, 1, "%", 100)}
               {imageRange(<Sliders />, "Saturation", "writerSaturation", 0, 200, 1, "%", 100)}
             </>)}
-            {imageGroup("7. Retouche", <Sliders />, <>
-              <label className="writer-select-row"><Palette /><span>Filtres photo</span><select aria-label="Filtre photographique" value={String(editor.getAttributes("image")["writerFilter"] || "none")} onChange={e => updateSelectedImage({ writerFilter: e.target.value }, "Filtre appliqué.")}><option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option></select></label>
-              {row(<ScanText />, "Appliquer une mosaïque", () => void processSelectedImage("mosaic"))}
-              {row(<ScanText />, "Mosaïque sur une zone", () => void processSelectedImage("mosaicRegion"))}
-              {row(<Eraser />, "Supprimer un fond uni (local)", () => void processSelectedImage("background"))}
-              {row(<Eraser />, "Effacer une zone (manuel)", () => void processSelectedImage("erase"))}
-              {row(<Sparkles />, "Renforcer la netteté", () => void processSelectedImage("sharpen"))}
-              {row(<RotateCcw />, "Restaurer l’image originale", () => { const original = String(editor.getAttributes("image")["writerOriginalSrc"] || ""); if (!original) { toast.info("Aucune version originale enregistrée."); return; } updateSelectedImage({ src: original, writerOriginalSrc: "" }, "Image originale restaurée."); })}
-                                                        {imageRange(<Sliders />, "Teinte", "writerHue", -180, 180, 1, "°", 0)}
-              {imageRange(<Sliders />, "Température", "writerTemperature", -100, 100, 1, "", 0)}
-              {imageRange(<Sliders />, "Flou", "writerBlur", 0, 12, 0.5, " px", 0)}
-              {row(<Paintbrush />, "Réinitialiser les retouches", () => updateSelectedImage({ writerFilter: "none", writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOpacity: 100 }, "Retouches réinitialisées."))}
-            </>)}
-            {imageGroup("8. Outils", <ScanText />, <>
+              {imageGroup("8. Outils", <ScanText />, <>
               {row(<FileText />, "Texte alternatif (accessibilité)", () => {
                 if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
                 const current = String(editor.getAttributes("image")["alt"] || "");
@@ -1289,6 +1292,7 @@ export function EditorRibbon({
               {row(<Trash2 />, "Supprimer l’image", () => { if (editor.isActive("image") && window.confirm("Supprimer cette image du document ?")) { const ok = editor.chain().focus().deleteSelection().run(); ok ? toast.success("Image supprimée.") : toast.error("Suppression impossible."); } else toast.info("Sélectionnez d’abord une image."); })}
               {row(<RotateCcw />, "Réinitialiser toutes les modifications", () => updateSelectedImage({ ...(String(editor.getAttributes("image")["writerOriginalSrc"] || "") ? { src: String(editor.getAttributes("image")["writerOriginalSrc"]), writerOriginalSrc: "" } : {}), width: null, height: null, writerRotation: 0, writerFlipH: false, writerFlipV: false, writerShape: "original", writerCornerRadius: 0, writerFilter: "none", writerCrop: "0,0,0,0", writerWrap: "inline", writerPosition: "inline", writerLayer: "front", writerOffsetX: 0, writerBorderColor: "#3976c6", writerBorderWidth: 0, writerBorderStyle: "solid", writerShadow: "none", writerGlow: "none", writerSoftEdges: 0, writerReflection: false, writerOpacity: 100, writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOverlayText: "", writerOverlayColor: "#ffffff", writerOverlayShape: "none" }, "Modifications de l’image réinitialisées."))}
             </>)}
+            </div>
           </div>
         )}
         {/* 4. MISE EN PAGE */}
