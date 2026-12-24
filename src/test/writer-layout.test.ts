@@ -3,7 +3,7 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
-import { calculateTableRowBreaks } from "@/lib/editor-pagination";
+import { calculateTableRowBreaks, shouldStartNewPageBeforeBlock } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
 
 let editor: Editor | undefined;
@@ -101,6 +101,14 @@ describe("pagination des tableaux Writer", () => {
     const result = calculateTableRowBreaks([Number.NaN, 40, 40], 100);
     expect(result.breaks).toEqual([]);
     expect(result.used).toBe(80);
+  });
+});
+
+describe("saut de page avant un paragraphe", () => {
+  it("crée une nouvelle page uniquement si le paragraphe n’est pas déjà en haut", () => {
+    expect(shouldStartNewPageBeforeBlock(180, true)).toBe(true);
+    expect(shouldStartNewPageBeforeBlock(0, true)).toBe(false);
+    expect(shouldStartNewPageBeforeBlock(180, false)).toBe(false);
   });
 });
 
