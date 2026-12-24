@@ -85,7 +85,7 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence" 
         if (/\p{L}/u.test(char)) {
           const boundary = mode === "title"
             ? /[\s\-'\u2019]$/u.test(prefix) || prefix.length === 0
-            : /(?:^|[.!?]\s+)$/u.test(prefix);
+            : /(?:^|[.!?]\s+|\n+)$/u.test(prefix);
           if (boundary) result = char.toLocaleUpperCase("fr");
         }
         prefix += char;
