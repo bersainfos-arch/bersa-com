@@ -6590,3 +6590,115 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-color: #9bb8e8; background: #eaf2ff; color: #1746a2;
 }
 .home-editor .writer-paragraph-panel .writer-tool-row[aria-pressed="true"] > svg { color: #1746a2; }
+
+
+/* BERSA Writer — correction du panneau Paragraphe après contrôle sur téléphone.
+   Les colonnes indépendantes suppriment les grandes cases vides créées par
+   les rangées de grille de hauteurs identiques. L'ordre DOM des rubriques est conservé. */
+.home-editor .writer-paragraph-panel .writer-home-tools.writer-paragraph-tools {
+  display: block !important;
+  column-count: 2;
+  column-gap: 8px;
+  column-fill: balance;
+  width: 100%;
+  min-width: 0;
+}
+.home-editor .writer-paragraph-panel .writer-paragraph-tools > .writer-tool-group {
+  display: inline-flex !important;
+  flex-direction: column;
+  vertical-align: top;
+  width: 100% !important;
+  margin: 0 0 8px !important;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.home-editor .writer-paragraph-panel .writer-tool-group h4 {
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-line {
+  gap: 5px !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-line > button:not(.writer-tool-row) {
+  min-height: 42px !important;
+  height: 42px !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-line > button:not(.writer-tool-row) svg {
+  width: 22px !important;
+  height: 22px !important;
+  stroke-width: 2 !important;
+}
+.home-editor .writer-paragraph-panel .writer-paragraph-align-button {
+  min-height: 58px !important;
+  gap: 5px !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+}
+.home-editor .writer-paragraph-panel .writer-paragraph-align-button svg {
+  width: 23px !important;
+  height: 23px !important;
+}
+.home-editor .writer-paragraph-panel .writer-select-row {
+  grid-template-columns: 20px minmax(0, 1fr) minmax(58px, .9fr) !important;
+  gap: 5px !important;
+  min-height: 38px !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+}
+.home-editor .writer-paragraph-panel .writer-select-row > svg {
+  width: 20px !important;
+  height: 20px !important;
+  flex-basis: 20px !important;
+}
+.home-editor .writer-paragraph-panel .writer-select-row select,
+.home-editor .writer-paragraph-panel .writer-paragraph-number-input {
+  min-height: 38px !important;
+  height: 38px !important;
+  font-size: 12px !important;
+}
+.home-editor .writer-paragraph-panel .writer-select-row input[type="color"] {
+  width: 40px !important;
+  height: 34px !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-row {
+  min-height: 40px !important;
+  gap: 7px !important;
+  padding: 6px 7px !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+}
+.home-editor .writer-paragraph-panel .writer-tool-row > svg {
+  width: 21px !important;
+  height: 21px !important;
+  flex-basis: 21px !important;
+  stroke-width: 2 !important;
+}
+@media (max-width: 380px) {
+  .home-editor .writer-paragraph-panel .writer-home-tools.writer-paragraph-tools {
+    column-gap: 6px;
+  }
+  .home-editor .writer-paragraph-panel .writer-tool-group {
+    padding: 7px !important;
+  }
+  .home-editor .writer-paragraph-panel .writer-tool-group h4 {
+    font-size: 11px !important;
+  }
+  .home-editor .writer-paragraph-panel .writer-select-row {
+    grid-template-columns: 18px minmax(0,1fr) minmax(54px,.85fr) !important;
+    gap: 4px !important;
+    font-size: 10px !important;
+  }
+  .home-editor .writer-paragraph-panel .writer-select-row > svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+  .home-editor .writer-paragraph-panel .writer-select-row select,
+  .home-editor .writer-paragraph-panel .writer-paragraph-number-input {
+    min-height: 36px !important;
+    height: 36px !important;
+    font-size: 11px !important;
+  }
+  .home-editor .writer-paragraph-panel .writer-tool-row {
+    font-size: 10.5px !important;
+  }
+}
