@@ -175,7 +175,15 @@ export function createWriterImageNodeView(
     dom.dataset["writerWrap"] = wrap;
     dom.dataset["writerPosition"] = position;
     dom.dataset["writerLayer"] = String(node.attrs["writerLayer"] || "front");
+    // Le conteneur épouse la taille réelle de la photo, même en habillage flottant.
+    // Sans largeur intrinsèque, un flex de niveau bloc s’étire sur toute la ligne :
+    // les poignées encadrent alors une grande zone blanche à côté de l’image.
     dom.style.display = wrap === "inline" ? "inline-flex" : "flex";
+    dom.style.width = "fit-content";
+    dom.style.minWidth = "0";
+    dom.style.maxWidth = "100%";
+    dom.style.flex = "0 0 auto";
+    dom.style.boxSizing = "border-box";
     dom.style.position = "relative";
     dom.style.float = position === "left" || position === "right" ? position : ["square", "tight", "through"].includes(wrap) ? "left" : "none";
     dom.style.justifyContent = position === "center" ? "center" : "flex-start";
