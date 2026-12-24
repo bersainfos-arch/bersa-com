@@ -13,7 +13,7 @@ export function resolveWriterPreviewVisibleRange(
   columns = 2,
   gap = 16,
   paddingTop = 16,
-  overscanRows = 1,
+  overscanRows = 0,
 ): { firstIndex: number; lastIndex: number } {
   const total = Math.max(0, Math.floor(Number.isFinite(pageCount) ? pageCount : 0));
   if (total === 0) return { firstIndex: 0, lastIndex: -1 };
@@ -212,7 +212,7 @@ export function WriterMultipagePreview({
           columns,
           gap,
           16,
-          1,
+          0,
         );
         records.forEach((record, index) => {
           const existing = record.card.querySelector<HTMLElement>(".writer-paper-host");
