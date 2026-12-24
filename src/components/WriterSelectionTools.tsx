@@ -190,6 +190,17 @@ export function WriterSelectionTools({
     editor.chain().focus().setTextSelection({ from: matches[0]!.from, to: matches[0]!.to }).scrollIntoView().run();
     toast.success(`${matches.length} occurrence(s) trouvée(s).`);
   };
+  const openGoogleSearch = () => {
+    const query = selectedText().trim();
+    if (!query) { toast.info("Sélectionnez d’abord un texte."); return; }
+    window.open("https://www.google.com/search?q=" + encodeURIComponent(query), "_blank", "noopener,noreferrer");
+  };
+
+  const openGoogleTranslate = () => {
+    const query = selectedText().trim();
+    if (!query) { toast.info("Sélectionnez d’abord un texte."); return; }
+    window.open("https://translate.google.com/?sl=auto&tl=fr&text=" + encodeURIComponent(query) + "&op=translate", "_blank", "noopener,noreferrer");
+  };
 
   const doTranslate = () => {
     if (!translate) { toast.info("La traduction n’est pas disponible pour le moment."); return; }
@@ -323,7 +334,8 @@ export function WriterSelectionTools({
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setFormatOpen(value => !value)} aria-expanded={formatOpen}><Type/><span>Format</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/><span>Surligner</span></button>
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={search}><Search/><span>Recherche</span></button>
-            <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>            <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleSearch} aria-label="Rechercher le texte sélectionné avec Google"><Search/><span>Google</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleTranslate} aria-label="Traduire le texte sélectionné avec Google"><Languages/><span>Google Trad.</span></button>
             <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
           </div>}
           {formatOpen && (
