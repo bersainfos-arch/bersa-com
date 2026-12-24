@@ -83,6 +83,14 @@ export function writerPageGeometry(
 
 export type WriterFitMode = "auto" | "page" | "width";
 
+/** Calcule le scroll pour placer le haut de la page cible après son espace de pagination. */
+export function writerPageMarkerScrollTop(currentScrollTop: number, markerBottom: number, containerTop = 0): number {
+  const current = Number.isFinite(currentScrollTop) ? currentScrollTop : 0;
+  const bottom = Number.isFinite(markerBottom) ? markerBottom : 0;
+  const top = Number.isFinite(containerTop) ? containerTop : 0;
+  return Math.max(0, current + bottom - top);
+}
+
 /** Calcule un ajustement reproductible sans modifier le format ni les marges du papier. */
 export function writerViewportFit(
   width: number,
