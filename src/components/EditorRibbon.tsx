@@ -630,6 +630,8 @@ export function EditorRibbon({
             {btn(<CaseSensitive className="h-4 w-4" />, "MAJUSCULES", () => { if (!changeCase(editor, "upper")) toast.info("Sélectionnez le texte à transformer."); })}
             {btn(<CaseSensitive className="h-4 w-4" />, "minuscules", () => { if (!changeCase(editor, "lower")) toast.info("Sélectionnez le texte à transformer."); })}
             {btn(<CaseSensitive className="h-4 w-4" />, "Phrase", () => { if (!changeCase(editor, "sentence")) toast.info("Sélectionnez le texte à transformer."); })}
+            {btn(<CaseSensitive className="h-4 w-4" />, "Chaque mot", () => { if (!changeCase(editor, "title")) toast.info("Sélectionnez le texte à transformer."); })}
+            {btn(<CaseSensitive className="h-4 w-4" />, "iNVERSEr", () => { if (!changeCase(editor, "toggle")) toast.info("Sélectionnez le texte à transformer."); })}
           </div>)}
           {group("Reproduire la mise en forme", <div className="writer-tool-line writer-text-action-line">
             {btn(<Paintbrush className="h-4 w-4" />, "Copier le format", copyFormat)}
