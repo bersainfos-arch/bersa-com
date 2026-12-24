@@ -7800,3 +7800,35 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-tool-panel-image .writer-image-group { padding: 2px !important; }
   .home-editor .writer-tool-panel-image .writer-image-group .writer-tool-row, .home-editor .writer-tool-panel-image .writer-image-group .writer-select-row, .home-editor .writer-tool-panel-image .writer-image-group .writer-color-control { font-size: 8.4px !important; }
 }
+
+/* Répartition équilibrée des huit groupes : chaque paire occupe une même rangée.
+   Les colonnes HTML sont aplaties pour permettre une vraie grille à deux colonnes ;
+   les cartes les plus courtes s'étirent dans leur rangée au lieu de laisser un vide blanc en bas. */
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-flow: row !important;
+  align-items: stretch !important;
+  align-content: start !important;
+  gap: 4px !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-column { display: contents !important; }
+.home-editor .writer-tool-panel-image .writer-image-group {
+  align-self: stretch !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  break-inside: avoid !important;
+  margin: 0 !important;
+  justify-content: flex-start !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="1"] { grid-column: 1; grid-row: 1; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="2"] { grid-column: 2; grid-row: 1; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="3"] { grid-column: 1; grid-row: 2; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="4"] { grid-column: 2; grid-row: 2; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="5"] { grid-column: 1; grid-row: 3; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="6"] { grid-column: 2; grid-row: 3; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="7"] { grid-column: 1; grid-row: 4; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="8"] { grid-column: 2; grid-row: 4; }
+@media (max-width: 360px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools { gap: 3px !important; }
+}
