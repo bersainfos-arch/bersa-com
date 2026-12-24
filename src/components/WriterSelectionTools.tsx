@@ -350,7 +350,6 @@ export function WriterSelectionTools({
               <button type="button" onClick={() => setFormatOpen(false)} aria-label="Fermer le format"><X/></button>
             </div>
           )}
-          </div>}
         </div>
       )}
       <input ref={imageInput} className="writer-selection-file" type="file" accept="image/*" onChange={event => { handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} />
