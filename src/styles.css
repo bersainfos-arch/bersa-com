@@ -6848,3 +6848,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
     gap: 4px !important;
   }
 }
+
+.home-editor .writer-paragraph-panel .writer-paragraph-subheading {
+  margin: 3px 0 0 !important;
+  padding-top: 6px;
+  border-top: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
