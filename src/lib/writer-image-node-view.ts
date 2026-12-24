@@ -66,7 +66,7 @@ export function createWriterImageNodeView(
   let node = initialNode;
   let selected = false;
   let cropMode = false;
-  type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
+  type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; screenScale: number; rotation: number; flipX: number; flipY: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
   type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; screenScale: number; nextWidth: number; nextHeight: number };
   type RotateDrag = { mode: "rotate"; centerX: number; centerY: number; lastAngle: number; accumulatedDelta: number; initialRotation: number; nextRotation: number };
   let drag: CropDrag | ResizeDrag | RotateDrag | null = null;
@@ -119,8 +119,21 @@ export function createWriterImageNodeView(
       event.preventDefault();
       event.stopPropagation();
       const rect = image.getBoundingClientRect();
+      const width = Math.max(1, image.offsetWidth || rect.width);
+      const height = Math.max(1, image.offsetHeight || rect.height);
+      const rotation = Number(node.attrs["writerRotation"]) || 0;
+      const radians = rotation * Math.PI / 180;
+      const cosine = Math.abs(Math.cos(radians));
+      const sine = Math.abs(Math.sin(radians));
+      const expectedWidth = cosine * width + sine * height;
+      const expectedHeight = sine * width + cosine * height;
+      const screenScale = ((rect.width / expectedWidth) + (rect.height / expectedHeight)) / 2 || 1;
       const current = parseWriterCrop(node.attrs["writerCrop"]);
-      drag = { mode: "crop", handle, x: event.clientX, y: event.clientY, width: Math.max(1, rect.width), height: Math.max(1, rect.height), initial: current, current };
+      drag = {
+        mode: "crop", handle, x: event.clientX, y: event.clientY, width, height, screenScale, rotation,
+        flipX: node.attrs["writerFlipH"] ? -1 : 1, flipY: node.attrs["writerFlipV"] ? -1 : 1,
+        initial: current, current,
+      };
       try { button.setPointerCapture(event.pointerId); } catch { /* document listeners remain available */ }
     });
     return button;
@@ -132,6 +145,12 @@ export function createWriterImageNodeView(
     region.style.right = `${crop.right}%`;
     region.style.bottom = `${crop.bottom}%`;
     region.style.left = `${crop.left}%`;
+    const visibleWidth = Math.max(1, 100 - crop.left - crop.right);
+    const visibleHeight = Math.max(1, 100 - crop.top - crop.bottom);
+    const originX = Math.max(0, Math.min(100, (50 - crop.left) / visibleWidth * 100));
+    const originY = Math.max(0, Math.min(100, (50 - crop.top) / visibleHeight * 100));
+    region.style.transformOrigin = String(originX) + "% " + String(originY) + "%";
+    region.style.transform = image.style.transform;
   };
   const render = () => {
     setImageAttributes(image, node);
@@ -201,9 +220,14 @@ export function createWriterImageNodeView(
       image.style.transform = `rotate(${drag.nextRotation}deg) scale(${node.attrs["writerFlipH"] ? -1 : 1}, ${node.attrs["writerFlipV"] ? -1 : 1})`;
       return;
     }
-    const dx = (event.clientX - drag.x) / drag.width * 100;
-    const dy = (event.clientY - drag.y) / drag.height * 100;
     if (drag.mode === "crop") {
+      const screenX = event.clientX - drag.x;
+      const screenY = event.clientY - drag.y;
+      const radians = drag.rotation * Math.PI / 180;
+      const localX = (screenX * Math.cos(radians) + screenY * Math.sin(radians)) / drag.screenScale * drag.flipX;
+      const localY = (-screenX * Math.sin(radians) + screenY * Math.cos(radians)) / drag.screenScale * drag.flipY;
+      const dx = localX / drag.width * 100;
+      const dy = localY / drag.height * 100;
       drag.current = updateWriterCropFromDrag(drag.initial, drag.handle, dx, dy);
       renderCrop(drag.current);
       return;
