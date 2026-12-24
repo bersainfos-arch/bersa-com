@@ -5,7 +5,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
-import { WriterPageNode, persistWriterPageSettings } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks } from "@/lib/editor-pagination";
 
@@ -17,6 +17,29 @@ const WriterDocument = Node.create({
   content: "writerPage+",
 });
 const writerExtensions = [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode];
+
+describe("restauration native des réglages de page Writer", () => {
+  it("récupère en-tête, pied et numérotation sans commentaire BERSA_LAYOUT", () => {
+    const html = '<section data-writer-page="" data-page-settings="{&quot;format&quot;:&quot;A4&quot;,&quot;headerText&quot;:&quot;En-tête conservé&quot;,&quot;footerText&quot;:&quot;Pied conservé&quot;,&quot;pageNumbers&quot;:true,&quot;pageNumberPosition&quot;:&quot;header&quot;}"><p>Contenu</p></section>';
+    expect(extractWriterPageSettingsFromHtml(html)).toEqual({
+      format: "A4",
+      headerText: "En-tête conservé",
+      footerText: "Pied conservé",
+      pageNumbers: true,
+      pageNumberPosition: "header",
+    });
+  });
+
+  it("ignore une première feuille mal formée et récupère la suivante", () => {
+    const html = '<section data-writer-page="" data-page-settings="{&quot;broken&quot;:"></section>'
+      + '<section data-writer-page="" data-page-settings="{&quot;headerText&quot;:&quot;Récupéré&quot;}"></section>';
+    expect(extractWriterPageSettingsFromHtml(html)).toEqual({ headerText: "Récupéré" });
+  });
+
+  it("retourne null pour un ancien document sans réglages natifs", () => {
+    expect(extractWriterPageSettingsFromHtml('<section data-writer-page=""><p>Ancien texte</p></section>')).toBeNull();
+  });
+});
 
 describe("feuilles structurelles intégrées de BERSA Writer", () => {
   let editor: Editor | null = null;
