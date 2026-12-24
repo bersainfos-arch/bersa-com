@@ -191,6 +191,11 @@ export function WriterSelectionTools({
     editor.chain().focus().setTextAlign(order[(index + 1) % order.length]!).run();
   };
 
+  const setParagraphAlignment = (alignment: "left" | "center" | "right" | "justify") => {
+    editor?.chain().focus().setTextAlign(alignment).run();
+    setParagraphOpen(false);
+  };
+
   const search = () => {
     if (!editor) return;
     const query = window.prompt("Rechercher dans le document :", selectedText());
