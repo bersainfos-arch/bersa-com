@@ -241,14 +241,14 @@ export function EditorRibbon({
   const applyStyleDraft = () => {
     const size = Number(styleDraft.fontSize);
     if (!Number.isFinite(size) || size < 6 || size > 96) { toast.error("La taille doit être comprise entre 6 et 96 points."); return; }
-    const applied = editor.chain().focus()
+    const chain = editor.chain().focus()
       .setFontFamily(styleDraft.fontFamily)
       .setFontSize(size + "pt")
-      .setColor(styleDraft.color)
-      .setBold(styleDraft.bold)
-      .setItalic(styleDraft.italic)
-      .setUnderline(styleDraft.underline)
-      .run();
+      .setColor(styleDraft.color);
+    if (styleDraft.bold) chain.setBold(); else chain.unsetBold();
+    if (styleDraft.italic) chain.setItalic(); else chain.unsetItalic();
+    if (styleDraft.underline) chain.setUnderline(); else chain.unsetUnderline();
+    const applied = chain.run();
     if (!applied) { toast.error("Le style n’a pas pu être appliqué."); return; }
     setSettings(current => ({ ...current, fontFamily: styleDraft.fontFamily, fontSize: size + "pt" }));
     setStyleEditorOpen(false);
