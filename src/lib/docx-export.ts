@@ -1,4 +1,5 @@
 import { distanceToTwips, writerPageReserves, writerInkForColor } from "./writer-layout";
+import { writerShapeSvg } from "./writer-shape";
 // Real Office Open XML (.docx) writer: builds WordprocessingML from Tiptap JSON, including horizontal and vertical table merges
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
@@ -197,6 +198,16 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
       }
       case "horizontalRule": return '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr></w:pPr></w:p>';
       case "pageBreak": return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+      case "writerShape": {
+        const shape = writerShapeSvg(n.attrs ?? {});
+        const source = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${shape.width}" height="${shape.height}" viewBox="0 0 160 100">${shape.markup}</svg>`)}`;
+        const img = ctx.imgs.find(item => item.name === source);
+        if (!img) return "";
+        const maxW = ctx.widthTwips * 635;
+        const cx = Math.min(img.w * 9525, maxW);
+        const cy = Math.max(1, Math.round(img.h * 9525 * cx / Math.max(1, img.w * 9525)));
+        return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img.id.replace("rIdImg", "")}" name="Forme vectorielle"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Forme vectorielle"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${img.id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+      }
       case "image": {
         const img = ctx.imgs.find(i => i.name === n.attrs?.src);
         if (!img) return "";
@@ -267,7 +278,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
   }).join("");
 }
 
-function collectImages(n: JNode, out: string[]) { if (n.type === "image" && n.attrs?.src) out.push(n.attrs.src); n.content?.forEach(c => collectImages(c, out)); }
+function collectImages(n: JNode, out: string[]) { if (n.type === "image" && n.attrs?.src) out.push(n.attrs.src); if (n.type === "writerShape") { const shape = writerShapeSvg(n.attrs ?? {}); out.push(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${shape.width}" height="${shape.height}" viewBox="0 0 160 100">${shape.markup}</svg>`)}`); } n.content?.forEach(c => collectImages(c, out)); }
 
 async function loadImage(src: string, idx: number): Promise<Img | null> {
   try {
