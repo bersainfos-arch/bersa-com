@@ -7232,3 +7232,38 @@ img, video, canvas, iframe, table { max-width: 100%; }
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* BERSA Writer — garde-fous d’impression des images, sans dépendre du nom du conteneur éditeur. */
+@media print {
+  .writer-image-node {
+    display: inline-block !important;
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-column-break-inside: avoid !important;
+    vertical-align: middle;
+    overflow: visible !important;
+  }
+  .writer-image-node-image {
+    display: block !important;
+    max-width: 100% !important;
+    height: auto;
+    object-fit: contain;
+  }
+  .writer-image-node-controls,
+  .writer-image-node-toolbar,
+  .writer-image-node-handle,
+  .writer-image-node-resize,
+  .writer-image-node-crop-region,
+  .writer-image-node-crop-frame {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  .writer-image-annotation,
+  .writer-image-overlay,
+  .writer-image-reflection {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
