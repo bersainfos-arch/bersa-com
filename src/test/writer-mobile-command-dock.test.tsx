@@ -218,6 +218,7 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Références" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
   });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
