@@ -570,7 +570,7 @@ export function EditorRibbon({
       </div>
       
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
-      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""}`}>
+      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""}`}>
     
         {/* 1. FICHIER */}
         {activeMenu === "Fichier" && (
@@ -711,16 +711,23 @@ export function EditorRibbon({
               let start = -1;
               let end = -1;
               const base = $from.start(depth);
+              let reachedContent = false;
               paragraph.descendants((child, pos) => {
-                if (remaining <= 0) return false;
-                if (!child.isText) return false;
-                const take = Math.min(remaining, child.text?.match(/^\s*/)?.[0].length || 0);
+                if (remaining <= 0 || reachedContent) return false;
+                if (!child.isText) {
+                  if (child.isInline) reachedContent = true;
+                  return !reachedContent;
+                }
+                const text = child.text || "";
+                const whitespace = text.match(/^\s*/)?.[0] || "";
+                const take = Math.min(remaining, whitespace.length);
                 if (take > 0) {
                   if (start < 0) start = base + pos;
                   end = base + pos + take;
                   remaining -= take;
                 }
-                return false;
+                if (whitespace.length < text.length) reachedContent = true;
+                return !reachedContent && remaining > 0;
               });
               if (start < 0 || end <= start) { toast.info("Aucun espace initial à supprimer."); return; }
               const tr = editor.state.tr.delete(start, end);
