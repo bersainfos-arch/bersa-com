@@ -754,23 +754,23 @@ export function EditorRibbon({
           </>)}
 
           {group("Pagination et continuité", <>
-            {row(<WrapText />, "Conserver les lignes du paragraphe ensemble", () => {
+            {row(<WrapText />, "Lignes solidaires : " + (paragraphAttrs()["keepTogether"] ? "activé" : "désactivé"), () => {
               const next = !paragraphAttrs()["keepTogether"];
               const ok = setParagraphLayout(editor, { keepTogether: next });
               ok ? toast.success(next ? "Paragraphe conservé sur une même page." : "Conservation désactivée.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
-            {row(<Link2 />, "Conserver avec le paragraphe suivant", () => {
+            {row(<Link2 />, "Lier au suivant : " + (paragraphAttrs()["keepWithNext"] ? "activé" : "désactivé"), () => {
               const blockType = editor.state.selection.$from.parent.type.name;
               const next = !editor.getAttributes(blockType)["keepWithNext"];
               const ok = setParagraphLayout(editor, { keepWithNext: next });
               ok ? toast.success(next ? "Paragraphe lié au suivant." : "Liaison retirée.") : toast.info("Placez le curseur dans un paragraphe ou un titre.");
             })}
-            {row(<Rows3 />, "Contrôle veuves et orphelines", () => {
+            {row(<Rows3 />, "Veuves/orphelines : " + (paragraphAttrs()["widowControl"] === false ? "désactivé" : "activé"), () => {
               const next = paragraphAttrs()["widowControl"] === false;
               const ok = setParagraphLayout(editor, { widowControl: next });
               ok ? toast.success(next ? "Contrôle veuves et orphelines activé." : "Contrôle veuves et orphelines désactivé.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
-            {row(<ArrowDownToLine />, "Saut de page avant ce paragraphe", () => {
+            {row(<ArrowDownToLine />, "Saut avant : " + (paragraphAttrs()["pageBreakBefore"] ? "activé" : "désactivé"), () => {
               const next = !paragraphAttrs()["pageBreakBefore"];
               const ok = setParagraphLayout(editor, { pageBreakBefore: next });
               ok ? toast.success(next ? "Le paragraphe commencera sur une nouvelle page." : "Saut de page avant retiré.") : toast.info("Placez le curseur dans un paragraphe.");
@@ -822,7 +822,7 @@ export function EditorRibbon({
           </>)}
 
           {group("Bordures et fond", <>
-            {row(<SquareDashed />, "Activer ou retirer la bordure du paragraphe", () => {
+            {row(<SquareDashed />, "Bordure : " + (paragraphAttrs()["paragraphBorder"] ? "activée" : "désactivée"), () => {
               const next = !paragraphAttrs()["paragraphBorder"];
               const ok = setParagraphLayout(editor, { paragraphBorder: next });
               ok ? toast.success(next ? "Bordure ajoutée." : "Bordure retirée.") : toast.info("Placez le curseur dans un paragraphe.");
