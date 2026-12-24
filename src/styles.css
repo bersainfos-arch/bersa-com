@@ -769,6 +769,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-tool-panel-text .writer-text-color-control { gap: 4px; min-height: 34px; padding: 2px 5px; border: 1px solid var(--border); border-radius: 7px; }
 .writer-tool-panel-text .writer-text-color-control span { display: inline; font-size: 11px; }
 .writer-tool-panel-text .writer-text-color-control input { width: 28px; height: 28px; }
+.writer-style-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; min-width: 0; margin-top: 8px; padding: 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); }
+.writer-style-editor-heading { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.writer-style-editor > label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 11px; color: var(--muted-foreground); }
+.writer-style-editor > label select, .writer-style-editor > label input[type=number] { width: 100%; min-width: 0; height: 34px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; color: var(--foreground); background: var(--card); font-size: 12px; }
+.writer-style-editor > label input[type=color] { width: 100%; height: 34px; padding: 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+.writer-style-editor-toggles { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; }
+.writer-style-editor-toggles label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.writer-style-editor-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; }
+
 .writer-tool-panel-text .writer-text-case-line > button, .writer-tool-panel-text .writer-text-action-line > button { min-height: 34px; }
 .writer-tool-panel-text .writer-text-case-line > button > span, .writer-tool-panel-text .writer-text-action-line > button > span { display: inline !important; }
 
