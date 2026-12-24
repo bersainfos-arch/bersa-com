@@ -3,7 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
-  Copy, Scissors, ClipboardPaste, Bold, Italic, MousePointer2, ListChecks,
+  Copy, Scissors, ClipboardPaste, Bold, Italic, ListChecks,
   Type, Highlighter, Search, Languages, SpellCheck, X, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Trash2,
 } from "lucide-react";
@@ -159,20 +159,6 @@ export function WriterSelectionTools({
     } catch {
       toast.error("Collage indisponible. Utilisez le clavier Android.");
     }
-  };
-
-  const selectWord = () => {
-    if (!editor) return;
-    const { $from } = editor.state.selection;
-    const text = $from.parent.textContent;
-    const offset = $from.parentOffset;
-    let start = offset;
-    let end = offset;
-    while (start > 0 && /[\p{L}\p{N}_]/u.test(text[start - 1] || "")) start -= 1;
-    while (end < text.length && /[\p{L}\p{N}_]/u.test(text[end] || "")) end += 1;
-    if (start === end) { toast.info("Placez le curseur dans un mot."); return; }
-    const base = editor.state.selection.from - offset;
-    editor.chain().focus().setTextSelection({ from: base + start, to: base + end }).run();
   };
 
   const selectAll = () => editor?.chain().focus().selectAll().run();
