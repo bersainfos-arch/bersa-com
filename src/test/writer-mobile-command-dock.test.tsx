@@ -108,6 +108,18 @@ describe("barre mobile BERSA Writer", () => {
     expect(portal?.querySelector(".writer-bottom-dock-bar")).toBeInTheDocument();
   });
 
+  it("applique la même classe de dimension aux neuf icônes de la barre mobile", () => {
+    renderDock();
+    const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
+    const labels = ["Ajuster à l’écran", "Texte", "Paragraphe", "Image", "Scanner", "Améliorer", "Menu", "Insérer", "Clavier"];
+    for (const label of labels) {
+      const button = within(bar).getByRole("button", { name: label });
+      const icon = button.querySelector("svg, img");
+      expect(icon, `icône manquante pour ${label}`).toBeInTheDocument();
+      expect(icon).toHaveClass("writer-dock-unified-icon");
+    }
+  });
+
   it("conserve les trois icônes exigées", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
