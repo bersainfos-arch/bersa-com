@@ -153,6 +153,9 @@ const WriterImage = Image.extend({
       writerBrightness: { default: 100, parseHTML: element => Number(element.getAttribute("data-writer-brightness")) || 100, renderHTML: a => ({ "data-writer-brightness": String(a["writerBrightness"] ?? 100) }) },
       writerContrast: { default: 100, parseHTML: element => Number(element.getAttribute("data-writer-contrast")) || 100, renderHTML: a => ({ "data-writer-contrast": String(a["writerContrast"] ?? 100) }) },
       writerSaturation: { default: 100, parseHTML: element => Number(element.getAttribute("data-writer-saturation")) || 100, renderHTML: a => ({ "data-writer-saturation": String(a["writerSaturation"] ?? 100) }) },
+      writerHue: { default: 0, parseHTML: element => Number(element.getAttribute("data-writer-hue")) || 0, renderHTML: a => ({ "data-writer-hue": String(a["writerHue"] ?? 0) }) },
+      writerTemperature: { default: 0, parseHTML: element => Number(element.getAttribute("data-writer-temperature")) || 0, renderHTML: a => ({ "data-writer-temperature": String(a["writerTemperature"] ?? 0) }) },
+      writerBlur: { default: 0, parseHTML: element => Number(element.getAttribute("data-writer-blur")) || 0, renderHTML: a => ({ "data-writer-blur": String(a["writerBlur"] ?? 0) }) },
     };
   },
 });
