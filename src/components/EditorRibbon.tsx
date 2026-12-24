@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import type { Editor } from "@tiptap/react";
 import {
-  Bold, Italic, BarChart3, Underline, Strikethrough, Subscript, Superscript, ChevronLeft, ChevronRight,
+  Bold, Italic, BarChart3, Underline, Strikethrough, Subscript, Superscript, Scissors, ClipboardCopy, ChevronLeft, ChevronRight,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease, AlignVerticalSpaceAround, ArrowDown, ArrowUp, ListX,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
@@ -218,6 +218,40 @@ export function EditorRibbon({
     const applied = chain.run();
     setParagraphLayout(editor, copiedFormat.attrs);
     if (applied) toast.success("Mise en forme appliquée."); else toast.info("Sélectionnez le texte à mettre en forme.");
+  };
+  const copySelection = async () => {
+    const { from, to, empty } = editor.state.selection;
+    if (empty) { toast.info("Sélectionnez d’abord le texte à copier."); return; }
+    const value = editor.state.doc.textBetween(from, to, "\n");
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Presse-papiers indisponible");
+      await navigator.clipboard.writeText(value);
+      toast.success("Texte copié.");
+    } catch { toast.error("Copie impossible. Vérifiez l’autorisation du presse-papiers du navigateur."); }
+  };
+  const cutSelection = async () => {
+    const { from, to, empty } = editor.state.selection;
+    if (empty) { toast.info("Sélectionnez d’abord le texte à couper."); return; }
+    const value = editor.state.doc.textBetween(from, to, "\n");
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Presse-papiers indisponible");
+      await navigator.clipboard.writeText(value);
+      editor.chain().focus().deleteSelection().run();
+      toast.success("Texte coupé et placé dans le presse-papiers.");
+    } catch { toast.error("Coupe impossible. Le texte n’a pas été supprimé."); }
+  };
+  const pasteSelection = async () => {
+    try {
+      if (!navigator.clipboard?.readText) throw new Error("Presse-papiers indisponible");
+      const value = await navigator.clipboard.readText();
+      if (!value) { toast.info("Le presse-papiers est vide."); return; }
+      const inserted = editor.chain().focus().insertContent(value).run();
+      inserted ? toast.success("Texte collé.") : toast.error("Insertion impossible à cet emplacement.");
+    } catch { toast.error("Collage impossible. Utilisez aussi la commande Coller du clavier Android."); }
+  };
+  const applySingleSpacing = () => {
+    const ok = setParagraphLayout(editor, { paragraphLine: "1", paragraphSpacing: "0pt", paragraphBefore: "0pt" });
+    ok ? toast.success("Style sans interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
   };
   const row = (icon: React.ReactNode, label: string, action: () => void) => <Button type="button" variant="ghost" className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
   const group = (title: string, children: React.ReactNode) => <section className="writer-tool-group"><h4>{title}</h4><div className="writer-tool-surface">{children}</div></section>;
@@ -453,7 +487,7 @@ export function EditorRibbon({
       </div>
       
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
-      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""}`}>
+      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""}`}>
     
         {/* 1. FICHIER */}
         {activeMenu === "Fichier" && (
@@ -470,24 +504,46 @@ export function EditorRibbon({
           </div>
         )}
 
-        {activeMenu === "Accueil" && <div className="writer-home-tools">
-          {group("Format de police", <>
-            <div className="writer-tool-line">
-              {iconOnly(<Bold />, () => editor.chain().focus().toggleBold().run(), editor.isActive("bold"), "Gras")}
-              {iconOnly(<Italic />, () => editor.chain().focus().toggleItalic().run(), editor.isActive("italic"), "Italique")}
-              {iconOnly(<Underline />, () => editor.chain().focus().toggleUnderline().run(), editor.isActive("underline"), "Souligné")}
-              {iconOnly(<Strikethrough />, () => editor.chain().focus().toggleStrike().run(), editor.isActive("strike"), "Barré")}
-              {iconOnly(<Superscript />, () => editor.chain().focus().toggleSuperscript().run(), editor.isActive("superscript"), "Exposant")}
-              {iconOnly(<Subscript />, () => editor.chain().focus().toggleSubscript().run(), editor.isActive("subscript"), "Indice")}
-              {iconOnly(<Eraser />, () => editor.chain().focus().unsetAllMarks().run(), false, "Effacer la mise en forme")}
-            </div>
-            <div className="writer-tool-line">{([1,2,3,4,5,6] as const).map(level => { const HeadingIcons = [Heading1, Heading2, Heading3, Heading4, Heading5, Heading6] as const; const HeadingIcon = HeadingIcons[level - 1]!; return <Button key={level} type="button" variant={editor.isActive("heading", { level }) ? "secondary" : "ghost"} size="sm" aria-label={`Titre ${level}`} title={`Titre ${level}`} className="h-8 gap-1 px-2 text-xs" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleHeading({ level }).run()}><HeadingIcon className="h-4 w-4" /><span className="hidden min-[420px]:inline">Titre {level}</span></Button>; })}<Button type="button" variant="ghost" size="sm" aria-label="Paragraphe normal" title="Paragraphe normal" className="h-8 gap-1 px-2 text-xs" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().setParagraph().run()}><Pilcrow className="h-4 w-4" /><span className="hidden min-[420px]:inline">Normal</span></Button></div>
-            <label className="writer-select-row"><Type /><span>Police</span><select aria-label="Police" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e => { setSettings(s => ({ ...s, fontFamily: e.target.value })); editor.chain().focus().setFontFamily(e.target.value).run(); }}>{["Aptos", "Arial", "Calibri", "Times New Roman", "Cambria", "Georgia", "Garamond", "Verdana", "Courier New"].map(f => <option key={f}>{f}</option>)}</select></label>
-            <div className="writer-select-row"><Type /><span>Taille de police</span>{iconOnly(<Minus />, () => stepSize(-1), false, "Diminuer la taille")}<input type="number" aria-label="Taille du texte" min="6" max="96" value={curSize()} onChange={e => { const v = Number(e.target.value); if (v < 6 || v > 96) return; setSettings(s => ({ ...s, fontSize: v + "pt" })); editor.chain().focus().setFontSize(v + "pt").run(); }} />{iconOnly(<Plus />, () => stepSize(1), false, "Augmenter la taille")}</div>
-            <div className="writer-tool-line"><label className="writer-color-control" title="Couleur du texte"><Type /><input aria-label="Couleur du texte" type="color" onChange={e => editor.chain().focus().setColor(e.target.value).run()} /></label><select aria-label="Modifier la casse" value="" onChange={e => { if (!changeCase(editor, e.target.value as "upper"|"lower"|"sentence")) toast.info("Sélectionnez le texte à transformer"); }}><option value="">Aa</option><option value="upper">MAJUSCULES</option><option value="lower">minuscules</option><option value="sentence">Phrase</option></select></div>
+        {activeMenu === "Accueil" && <div className="writer-home-tools writer-text-tools">
+          {group("Presse-papiers", <div className="writer-tool-line writer-text-action-line">
+            {btn(<Scissors className="h-4 w-4" />, "Couper", () => { void cutSelection(); })}
+            {btn(<ClipboardCopy className="h-4 w-4" />, "Copier", () => { void copySelection(); })}
+            {btn(<ClipboardPaste className="h-4 w-4" />, "Coller", () => { void pasteSelection(); })}
+          </div>)}
+          {group("Police", <>
+            <label className="writer-select-row writer-text-select"><Type /><span>Famille de caractères</span><select aria-label="Famille de caractères" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e => { setSettings(s => ({ ...s, fontFamily: e.target.value })); editor.chain().focus().setFontFamily(e.target.value).run(); }}>{["Aptos", "Arial", "Calibri", "Times New Roman", "Cambria", "Georgia", "Garamond", "Verdana", "Courier New", "Tahoma", "Trebuchet MS", "Courier"].map(f => <option key={f}>{f}</option>)}</select></label>
+            <div className="writer-select-row writer-text-select"><Type /><span>Taille de police</span>{iconOnly(<Minus />, () => stepSize(-1), false, "Réduire la police")}<input type="number" aria-label="Taille de la police en points" min="6" max="96" step="1" value={curSize()} onChange={e => { const v = Number(e.target.value); if (!Number.isFinite(v) || v < 6 || v > 96) return; setSettings(s => ({ ...s, fontSize: v + "pt" })); editor.chain().focus().setFontSize(v + "pt").run(); }} />{iconOnly(<Plus />, () => stepSize(1), false, "Agrandir la police")}</div>
           </>)}
-          {group("Reproduire la mise en forme", <div className="writer-tool-line"><Button variant="ghost" size="sm" onMouseDown={e => e.preventDefault()} onClick={copyFormat}><Paintbrush />Copier le format</Button><Button variant="ghost" size="sm" disabled={!copiedFormat} onMouseDown={e => e.preventDefault()} onClick={pasteFormat}><ClipboardPaste />Coller le format</Button></div>)}
-          {group("Surlignage", <div className="writer-tool-line">{iconOnly(<Eraser />, () => editor.chain().focus().unsetHighlight().run(), false, "Sans surlignage")}<label className="writer-color-control"><Highlighter /><input type="color" aria-label="Surlignage" onChange={e => editor.chain().focus().setHighlight({ color: e.target.value }).run()} /></label></div>)}
+          {group("Mise en forme", <div className="writer-tool-line writer-text-format-line">
+            {iconOnly(<Bold />, () => editor.chain().focus().toggleBold().run(), editor.isActive("bold"), "Gras")}
+            {iconOnly(<Italic />, () => editor.chain().focus().toggleItalic().run(), editor.isActive("italic"), "Italique")}
+            {iconOnly(<Underline />, () => editor.chain().focus().toggleUnderline().run(), editor.isActive("underline"), "Souligné")}
+            {iconOnly(<Strikethrough />, () => editor.chain().focus().toggleStrike().run(), editor.isActive("strike"), "Barré")}
+            {iconOnly(<Subscript />, () => editor.chain().focus().toggleSubscript().run(), editor.isActive("subscript"), "Indice")}
+            {iconOnly(<Superscript />, () => editor.chain().focus().toggleSuperscript().run(), editor.isActive("superscript"), "Exposant")}
+            {iconOnly(<Eraser />, () => { const ok = editor.chain().focus().unsetAllMarks().run(); ok ? toast.success("Mise en forme du texte effacée.") : toast.info("Sélectionnez le texte à nettoyer."); }, false, "Effacer la mise en forme")}
+          </div>)}
+          {group("Couleurs", <div className="writer-tool-line writer-text-color-line">
+            <label className="writer-color-control writer-text-color-control" title="Couleur du texte"><Type /><span>Texte</span><input aria-label="Couleur du texte" type="color" value={String(editor.getAttributes("textStyle")["color"] || "#202020")} onChange={e => editor.chain().focus().setColor(e.target.value).run()} /></label>
+            <label className="writer-color-control writer-text-color-control" title="Surlignage"><Highlighter /><span>Surligner</span><input aria-label="Couleur de surlignage" type="color" value={String(editor.getAttributes("highlight")["color"] || "#fff176")} onChange={e => editor.chain().focus().setHighlight({ color: e.target.value }).run()} /></label>
+            {btn(<Eraser className="h-4 w-4" />, "Sans surlignage", () => { const ok = editor.chain().focus().unsetHighlight().run(); ok ? toast.success("Surlignage retiré.") : toast.info("Sélectionnez le texte concerné."); })}
+          </div>)}
+          {group("Modifier la casse", <div className="writer-tool-line writer-text-case-line">
+            {btn(<CaseSensitive className="h-4 w-4" />, "MAJUSCULES", () => { if (!changeCase(editor, "upper")) toast.info("Sélectionnez le texte à transformer."); })}
+            {btn(<CaseSensitive className="h-4 w-4" />, "minuscules", () => { if (!changeCase(editor, "lower")) toast.info("Sélectionnez le texte à transformer."); })}
+            {btn(<CaseSensitive className="h-4 w-4" />, "Phrase", () => { if (!changeCase(editor, "sentence")) toast.info("Sélectionnez le texte à transformer."); })}
+          </div>)}
+          {group("Styles rapides", <>
+            <div className="writer-tool-line writer-text-style-line">
+              <Button type="button" variant={editor.isActive("paragraph") ? "secondary" : "ghost"} size="sm" aria-label="Style Normal" title="Style Normal" className="h-8 gap-1 px-2 text-xs" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().setParagraph().run()}><Pilcrow className="h-4 w-4" /><span>Normal</span></Button>
+              {btn(<AlignVerticalSpaceAround className="h-4 w-4" />, "Sans interligne", applySingleSpacing)}
+            </div>
+            <div className="writer-tool-line writer-text-style-line">{([1,2,3,4,5,6] as const).map(level => { const HeadingIcons = [Heading1, Heading2, Heading3, Heading4, Heading5, Heading6] as const; const HeadingIcon = HeadingIcons[level - 1]!; return <Button key={level} type="button" variant={editor.isActive("heading", { level }) ? "secondary" : "ghost"} size="sm" aria-label={`Titre ${level}`} title={`Titre ${level}`} className="h-8 gap-1 px-2 text-xs" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleHeading({ level }).run()}><HeadingIcon className="h-4 w-4" /><span>Titre {level}</span></Button>; })}</div>
+          </>)}
+          {group("Reproduire la mise en forme", <div className="writer-tool-line writer-text-action-line">
+            {btn(<Paintbrush className="h-4 w-4" />, "Copier le format", copyFormat)}
+            {btn(<ClipboardPaste className="h-4 w-4" />, "Appliquer le format", pasteFormat)}
+          </div>)}
         </div>}
         {activeMenu === "Paragraphe" && <div className="writer-home-tools writer-paragraph-tools">
           {group("Paragraphes", <>
