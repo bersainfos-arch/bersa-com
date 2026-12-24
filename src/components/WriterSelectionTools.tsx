@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
+import { NodeSelection } from "@tiptap/pm/state";
 import {
   Copy, Scissors, ClipboardPaste, Bold, Italic, ListChecks,
   Type, Highlighter, Search, Languages, SpellCheck, X, Underline, Strikethrough,
@@ -51,6 +52,16 @@ export function WriterSelectionTools({
   const updateSelection = useCallback(() => {
     if (!editor || editor.isDestroyed) return;
     const selection = editor.state.selection;
+    // Une image sélectionnée est un objet, pas une plage de texte : ne jamais
+    // ouvrir le menu Copier/Couper du texte sur une NodeSelection.
+    if (selection instanceof NodeSelection) {
+      setFormatOpen(false);
+      setRange(null);
+      setMenuPoint(null);
+      setCaretPoint(null);
+      setDragPoint(null);
+      return;
+    }
     if (selection.empty) {
       setFormatOpen(false);
       setRange(null);
