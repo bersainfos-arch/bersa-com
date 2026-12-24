@@ -1,0 +1,307 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
+import type { Editor } from "@tiptap/react";
+import {
+  Copy, Scissors, ClipboardPaste, Bold, Italic, MousePointer2, ListChecks,
+  Type, Highlighter, Search, Languages, SpellCheck, TextCursorInput, List,
+  Image as ImageIcon, Plus, Table2, Link2, FilePlus2, X, Underline, Strikethrough,
+} from "lucide-react";
+import { toast } from "sonner";
+import { findTextMatches } from "@/lib/writer-commands";
+import "./WriterSelectionTools.css";
+
+type Range = { from: number; to: number };
+type Point = { left: number; top: number; bottom: number };
+
+export function WriterSelectionTools({
+  editor,
+  keyboardOffset = 0,
+  translate,
+}: {
+  editor: Editor | null;
+  keyboardOffset?: number;
+  translate?: (language: string) => void;
+}) {
+  const [range, setRange] = useState<Range | null>(null);
+  const [menuPoint, setMenuPoint] = useState<Point | null>(null);
+  const [dragPoint, setDragPoint] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [formatOpen, setFormatOpen] = useState(false);
+  const [spellcheckOn, setSpellcheckOn] = useState(true);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const dragRef = useRef<{ edge: "from" | "to"; pointerId: number } | null>(null);
+
+  const updateSelection = useCallback(() => {
+    if (!editor || editor.isDestroyed) return;
+    const selection = editor.state.selection;
+    if (selection.empty) {
+      setRange(null);
+      setMenuPoint(null);
+      return;
+    }
+    const next = { from: selection.from, to: selection.to };
+    setRange(next);
+    try {
+      const start = editor.view.coordsAtPos(next.from);
+      const end = editor.view.coordsAtPos(next.to);
+      setMenuPoint({
+        left: Math.max(8, Math.min(window.innerWidth - 8, (start.left + end.right) / 2)),
+        top: Math.min(start.top, end.top),
+        bottom: Math.max(start.bottom, end.bottom),
+      });
+    } catch {
+      setMenuPoint(null);
+    }
+  }, [editor]);
+
+  useEffect(() => {
+    if (!editor) return;
+    updateSelection();
+    editor.on("selectionUpdate", updateSelection);
+    editor.on("transaction", updateSelection);
+    window.addEventListener("resize", updateSelection);
+    window.addEventListener("scroll", updateSelection, true);
+    return () => {
+      editor.off("selectionUpdate", updateSelection);
+      editor.off("transaction", updateSelection);
+      window.removeEventListener("resize", updateSelection);
+      window.removeEventListener("scroll", updateSelection, true);
+    };
+  }, [editor, updateSelection]);
+
+  const selectedText = () => {
+    if (!editor || !range) return "";
+    return editor.state.doc.textBetween(range.from, range.to, "\n");
+  };
+
+  const copy = async () => {
+    if (!editor || !range) return;
+    const doc = editor.state.doc;
+    const value = doc.textBetween(range.from, range.to, "\n");
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success("Texte copié.");
+    } catch {
+      toast.error("Copie impossible : autorisez l’accès au presse-papiers.");
+    }
+  };
+
+  const cut = async () => {
+    if (!editor || !range) return;
+    const doc = editor.state.doc;
+    const value = doc.textBetween(range.from, range.to, "\n");
+    try {
+      await navigator.clipboard.writeText(value);
+      const current = editor.state.selection;
+      if (!editor.state.doc.eq(doc) || current.from !== range.from || current.to !== range.to) {
+        toast.error("La sélection a changé : aucune suppression effectuée.");
+        return;
+      }
+      editor.chain().focus().setTextSelection(range).deleteSelection().run();
+      toast.success("Texte coupé.");
+    } catch {
+      toast.error("Coupe impossible. Le texte n’a pas été supprimé.");
+    }
+  };
+
+  const paste = async () => {
+    if (!editor) return;
+    const initialDoc = editor.state.doc;
+    const initial = editor.state.selection;
+    try {
+      const value = await navigator.clipboard.readText();
+      if (!value) { toast.info("Le presse-papiers est vide."); return; }
+      const current = editor.state.selection;
+      if (!editor.state.doc.eq(initialDoc) || current.from !== initial.from || current.to !== initial.to) {
+        toast.error("La position a changé : collage annulé.");
+        return;
+      }
+      editor.chain().focus().insertContent(value).run();
+      toast.success("Texte collé.");
+    } catch {
+      toast.error("Collage indisponible. Utilisez le clavier Android.");
+    }
+  };
+
+  const selectWord = () => {
+    if (!editor) return;
+    const { $from } = editor.state.selection;
+    const text = $from.parent.textContent;
+    const offset = $from.parentOffset;
+    const left = text.slice(0, offset).search(/[^\p{L}\p{N}_]+$/u);
+    const start = left < 0 ? 0 : left + offset;
+    const rightMatch = text.slice(offset).search(/[^\p{L}\p{N}_]/u);
+    const end = rightMatch < 0 ? text.length : offset + rightMatch;
+    if (start === end) { toast.info("Placez le curseur dans un mot."); return; }
+    const base = editor.state.selection.from - offset;
+    editor.chain().focus().setTextSelection({ from: base + start, to: base + end }).run();
+  };
+
+  const selectAll = () => editor?.chain().focus().selectAll().run();
+  const toggleBold = () => editor?.chain().focus().toggleBold().run();
+  const toggleItalic = () => editor?.chain().focus().toggleItalic().run();
+  const toggleHighlight = () => editor?.chain().focus().toggleHighlight().run();
+
+  const search = () => {
+    if (!editor) return;
+    const query = window.prompt("Rechercher dans le document :", selectedText());
+    if (!query?.trim()) return;
+    const matches = findTextMatches(editor, query.trim());
+    if (!matches.length) { toast.info("Aucune occurrence trouvée."); return; }
+    editor.chain().focus().setTextSelection({ from: matches[0]!.from, to: matches[0]!.to }).scrollIntoView().run();
+    toast.success(`${matches.length} occurrence(s) trouvée(s).`);
+  };
+
+  const doTranslate = () => {
+    if (!translate) { toast.info("La traduction n’est pas disponible pour le moment."); return; }
+    const language = window.prompt("Langue de traduction (ex. anglais, français, lingala) :", "anglais");
+    if (language?.trim()) translate(language.trim());
+  };
+
+  const toggleSpellcheck = () => {
+    if (!editor) return;
+    const next = !spellcheckOn;
+    setSpellcheckOn(next);
+    editor.view.dom.setAttribute("spellcheck", String(next));
+    editor.view.dom.setAttribute("lang", "fr-FR");
+    editor.commands.focus();
+    toast.success(next ? "Vérification orthographique activée." : "Vérification orthographique désactivée.");
+  };
+
+  const beginDrag = (edge: "from" | "to", event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!editor || !range) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { edge, pointerId: event.pointerId };
+  };
+
+  const moveDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!editor || !dragRef.current || dragRef.current.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const hit = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
+    if (!hit) return;
+    const fixed = dragRef.current.edge === "from" ? range?.to : range?.from;
+    if (fixed === undefined) return;
+    const from = dragRef.current.edge === "from" ? Math.min(hit.pos, fixed) : Math.min(fixed, hit.pos);
+    const to = dragRef.current.edge === "from" ? Math.max(hit.pos, fixed) : Math.max(fixed, hit.pos);
+    editor.chain().setTextSelection({ from, to }).run();
+    const excerpt = editor.state.doc.textBetween(Math.max(0, hit.pos - 9), Math.min(editor.state.doc.content.size, hit.pos + 9), " ");
+    setDragPoint({ x: event.clientX, y: event.clientY, text: excerpt || "│" });
+  };
+
+  const endDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragPoint(null);
+    updateSelection();
+  };
+
+  const handleImage = (file?: File) => {
+    if (!editor || !file) return;
+    if (!file.type.startsWith("image/")) { toast.error("Choisissez une image."); return; }
+    if (file.size > 8 * 1024 * 1024) { toast.error("Image trop volumineuse (8 Mo maximum)."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const src = String(reader.result || "");
+      if (src.startsWith("data:image/")) {
+        editor.chain().focus().setImage({ src, alt: file.name }).run();
+        toast.success("Image insérée.");
+      }
+    };
+    reader.onerror = () => toast.error("Lecture de l’image impossible.");
+    reader.readAsDataURL(file);
+  };
+
+  const insertTextBox = () => {
+    if (!editor) return;
+    const ok = editor.chain().focus().updateAttributes("paragraph", { textBox: true }).run();
+    if (!ok) toast.info("Placez le curseur dans un paragraphe pour créer une zone de texte.");
+    else toast.success("Zone de texte activée pour ce paragraphe.");
+  };
+
+  const addTable = () => {
+    if (!editor) return;
+    editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+    setAddOpen(false);
+  };
+
+  const addLink = () => {
+    if (!editor) return;
+    const url = window.prompt("Adresse du lien (https://…) :");
+    if (!url?.trim()) return;
+    const safe = /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
+    editor.chain().focus().setLink({ href: safe }).run();
+    setAddOpen(false);
+  };
+
+  if (!editor) return null;
+  const startPoint = range ? editor.view.coordsAtPos(range.from) : null;
+  const endPoint = range ? editor.view.coordsAtPos(range.to) : null;
+
+  return (
+    <>
+      {range && startPoint && endPoint && (
+        <div className="writer-selection-handles" aria-label="Poignées de sélection du texte">
+          <button type="button" className="writer-selection-handle writer-selection-handle-start" aria-label="Déplacer le début de la sélection"
+            style={{ left: startPoint.left, top: startPoint.bottom }}
+            onPointerDown={event => beginDrag("from", event)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
+            <span />
+          </button>
+          <button type="button" className="writer-selection-handle writer-selection-handle-end" aria-label="Déplacer la fin de la sélection"
+            style={{ left: endPoint.right, top: endPoint.bottom }}
+            onPointerDown={event => beginDrag("to", event)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
+            <span />
+          </button>
+        </div>
+      )}
+      {dragPoint && (
+        <div className="writer-selection-loupe" style={{ left: Math.max(8, Math.min(window.innerWidth - 128, dragPoint.x - 60)), top: Math.max(8, dragPoint.y - 88) }}>
+          {dragPoint.text}
+        </div>
+      )}
+      {range && menuPoint && (
+        <div className="writer-selection-menu" role="toolbar" aria-label="Commandes du texte sélectionné"
+          style={{ left: 8, top: menuPoint.top > 132 ? menuPoint.top - 116 : Math.min(window.innerHeight - 116, menuPoint.bottom + 10) }}>
+          <div className="writer-selection-row writer-selection-primary">
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void paste()} aria-label="Coller"><ClipboardPaste/><span>Coller</span></button>
+            <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
+            <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={selectWord} aria-label="Sélectionner un mot"><MousePointer2/><span>Sélectionner</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
+          </div>
+          <div className="writer-selection-row writer-selection-secondary">
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setFormatOpen(value => !value)} aria-expanded={formatOpen}><Type/><span>Format</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/><span>Surligner</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={search}><Search/><span>Recherche</span></button>
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>
+            <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
+          </div>
+          {formatOpen && (
+            <div className="writer-selection-format">
+              <button type="button" onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline/> Souligner</button>
+              <button type="button" onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough/> Barré</button>
+              <button type="button" onClick={() => setFormatOpen(false)} aria-label="Fermer le format"><X/></button>
+            </div>
+          )}
+        </div>
+      )}
+      <input ref={imageInput} className="writer-selection-file" type="file" accept="image/*" onChange={event => { handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+      <div className="writer-context-insert-bar" style={{ bottom: Math.max(64, keyboardOffset + 64) }} role="toolbar" aria-label="Insertion rapide">
+        <button type="button" onMouseDown={e => e.preventDefault()} onClick={insertTextBox}><TextCursorInput/><span>Zone de texte</span></button>
+        <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleBulletList().run()}><List/><span>Puces</span></button>
+        <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => imageInput.current?.click()}><ImageIcon/><span>Image</span></button>
+        <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setAddOpen(value => !value)} aria-expanded={addOpen}><Plus/><span>Ajouter</span></button>
+      </div>
+      {addOpen && (
+        <div className="writer-context-add-panel" style={{ bottom: Math.max(116, keyboardOffset + 116) }}>
+          <button type="button" onClick={addTable}><Table2/> Tableau</button>
+          <button type="button" onClick={addLink}><Link2/> Lien</button>
+          <button type="button" onClick={() => { editor.chain().focus().insertContent({ type: "pageBreak" }).run(); setAddOpen(false); }}><FilePlus2/> Saut de page</button>
+          <button type="button" onClick={() => setAddOpen(false)}><X/> Fermer</button>
+        </div>
+      )}
+    </>
+  );
+}
