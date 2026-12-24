@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes, isOpenXmlWordFileName } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -72,6 +72,41 @@ describe("fidélité de la pagination Word à l'import", () => {
     const imported = await readDocxLayout(bytes);
     expect(imported?.format).toBe("Letter");
     expect(imported?.orientation).toBe("Portrait");
+  });
+});
+
+describe("interopérabilité OpenDocument", () => {
+  it("importe un ODT en conservant titres, texte accentué, liens, listes et tableaux", async () => {
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("content.xml", `<?xml version="1.0"?>
+      <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+        xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+        xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+        xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+        xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+        xmlns:xlink="http://www.w3.org/1999/xlink">
+        <office:body><office:text>
+          <text:h text:outline-level="1">Titre universel</text:h>
+          <text:p>Bonjour <text:span text:style-name="Strong">le monde</text:span> et <text:a xlink:href="https://example.org">le lien</text:a>.</text:p>
+          <text:list><text:list-item><text:p>Élément un</text:p></text:list-item></text:list>
+          <table:table><table:table-row><table:table-cell><text:p>Cellule</text:p></table:table-cell></table:table-row></table:table>
+        </office:text></office:body>
+      </office:document-content>`);
+    zip.file("styles.xml", `<?xml version="1.0"?>
+      <office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+        xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+        xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0">
+        <office:styles><style:style style:name="Strong" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style></office:styles>
+      </office:document-styles>`);
+    const bytes = await zip.generateAsync({ type: "uint8array" });
+    const file = new File([bytes], "compatibilite.odt", { type: "application/vnd.oasis.opendocument.text" });
+    const imported = await importDocumentFile(file);
+    expect(imported.html).toContain("<h1>Titre universel</h1>");
+    expect(imported.html).toContain("<strong>le monde</strong>");
+    expect(imported.html).toContain('href="https://example.org"');
+    expect(imported.html).toContain("<ul><li><p>Élément un</p></li></ul>");
+    expect(imported.html).toContain("<td><p>Cellule</p></td>");
   });
 });
 
