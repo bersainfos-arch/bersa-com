@@ -249,6 +249,11 @@ export function EditorRibbon({
       inserted ? toast.success("Texte collé.") : toast.error("Insertion impossible à cet emplacement.");
     } catch { toast.error("Collage impossible. Utilisez aussi la commande Coller du clavier Android."); }
   };
+  const clearSelection = () => {
+    if (editor.state.selection.empty) { toast.info("Sélectionnez d’abord le texte à effacer."); return; }
+    const removed = editor.chain().focus().deleteSelection().run();
+    removed ? toast.success("Texte sélectionné effacé.") : toast.error("Impossible d’effacer cette sélection.");
+  };
   const applySingleSpacing = () => {
     const ok = setParagraphLayout(editor, { paragraphLine: "1", paragraphSpacing: "0pt", paragraphBefore: "0pt" });
     ok ? toast.success("Style sans interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
@@ -509,6 +514,7 @@ export function EditorRibbon({
             {btn(<Scissors className="h-4 w-4" />, "Couper", () => { void cutSelection(); })}
             {btn(<ClipboardCopy className="h-4 w-4" />, "Copier", () => { void copySelection(); })}
             {btn(<ClipboardPaste className="h-4 w-4" />, "Coller", () => { void pasteSelection(); })}
+            {btn(<Trash2 className="h-4 w-4" />, "Effacer", clearSelection)}
           </div>)}
           {group("Police", <>
             <label className="writer-select-row writer-text-select"><Type /><span>Famille de caractères</span><select aria-label="Famille de caractères" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e => { setSettings(s => ({ ...s, fontFamily: e.target.value })); editor.chain().focus().setFontFamily(e.target.value).run(); }}>{["Aptos", "Arial", "Calibri", "Times New Roman", "Cambria", "Georgia", "Garamond", "Verdana", "Courier New", "Tahoma", "Trebuchet MS", "Courier"].map(f => <option key={f}>{f}</option>)}</select></label>
