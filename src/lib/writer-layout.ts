@@ -15,7 +15,10 @@ export const WriterLayout = Extension.create({
       paragraphBorderWidth: { default: "1pt", parseHTML: (el: HTMLElement) => el.style.borderWidth || "1pt", renderHTML: () => ({}) },
       paragraphBorderStyle: { default: "solid", parseHTML: (el: HTMLElement) => el.style.borderStyle || "solid", renderHTML: () => ({}) },
       paragraphBackground: { default: null, parseHTML: (el: HTMLElement) => el.style.backgroundColor || null, renderHTML: (a: Record<string, any>) => a["paragraphBackground"] ? { style: `background-color: ${a["paragraphBackground"]}` } : {} },
-      paragraphDirection: { default: "auto", parseHTML: (el: HTMLElement) => el.getAttribute("dir") || "auto", renderHTML: (a: Record<string, any>) => a["paragraphDirection"] && a["paragraphDirection"] !== "auto" ? { dir: a["paragraphDirection"], style: `direction: ${a["paragraphDirection"]}` } : { dir: "auto" } },
+      paragraphDirection: { default: "auto", parseHTML: (el: HTMLElement) => el.getAttribute("dir") || "auto", renderHTML: (a: Record<string, any>) => a["paragraphDirection"] && a["paragraphDirection"] !== "auto" ? { dir: a["paragraphDirection"], style: `direction: ${a["paragraphDirection"]}` } : { dir: "auto" },
+      paragraphTabSize: { default: null, parseHTML: (el: HTMLElement) => el.dataset["tabSize"] || null, renderHTML: (a: Record<string, any>) => a["paragraphTabSize"] ? { "data-tab-size": a["paragraphTabSize"], style: `tab-size: ${a["paragraphTabSize"]}; white-space: pre-wrap` } : {} },
+      widowControl: { default: true, parseHTML: (el: HTMLElement) => el.dataset["widowControl"] !== "false", renderHTML: (a: Record<string, any>) => a["widowControl"] === false ? { "data-widow-control": "false", style: "widows:1;orphans:1" } : { "data-widow-control": "true", style: "widows:2;orphans:2" } },
+      pageBreakBefore: { default: false, parseHTML: (el: HTMLElement) => el.dataset["pageBreakBefore"] === "true", renderHTML: (a: Record<string, any>) => a["pageBreakBefore"] ? { "data-page-break-before": "true", style: "break-before:page;page-break-before:always" } : {} },
     };
     const keepWithNext = (defaultValue: boolean) => ({
       default: defaultValue,
