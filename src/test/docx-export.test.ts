@@ -509,6 +509,7 @@ describe("mise en forme avancée des paragraphes", () => {
           paragraphBorderWidth: "2pt",
           paragraphBorderStyle: "dashed",
           paragraphBackground: "#FFF2CC",
+          paragraphDirection: "rtl",
         },
         content: [{ type: "text", text: "Paragraphe encadré" }],
       }],
@@ -517,6 +518,7 @@ describe("mise en forme avancée des paragraphes", () => {
     expect(xml).toContain('w:val="dashed" w:sz="16"');
     expect(xml).toContain('w:color="2457C5"');
     expect(xml).toContain('w:fill="FFF2CC"');
+    expect(xml).toContain("<w:bidi/>");
     expect(xml).toContain("Paragraphe encadré");
   });
 });
