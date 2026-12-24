@@ -33,7 +33,7 @@ function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   };
   image.style.filter = filters[String(attrs["writerFilter"])] || "";
   const shape = String(attrs["writerShape"] || "original");
-  const cornerRadius = Math.max(0, Math.min(100, Number(attrs["writerCornerRadius"] ?? 14) || 0));
+  const cornerRadius = Math.max(0, Math.min(100, Number(attrs["writerCornerRadius"] ?? 0) || 0));
   image.style.borderRadius = shape === "circle" ? "50%" : shape === "oval" ? "50% / 35%" : cornerRadius ? `${cornerRadius}px` : "0";
   image.style.objectFit = shape === "original" ? "" : "cover";
   image.style.aspectRatio = shape === "square" || shape === "circle" ? "1 / 1" : "";
