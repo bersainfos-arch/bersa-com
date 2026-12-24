@@ -119,6 +119,24 @@ describe("commandes Writer persistantes", () => {
     e.commands.setContent(e.getHTML());
     expect(e.getJSON().content?.[0]?.attrs?.["keepWithNext"]).toBe(true);
   });
+  it("conserve les tabulations, le contrôle veuves/orphelines et le saut avant", () => {
+    const e = make(); e.commands.setTextSelection(3);
+    expect(setParagraphLayout(e, { paragraphTabSize: "2.5cm", widowControl: false, pageBreakBefore: true })).toBe(true);
+    const attrs = e.getJSON().content?.[0]?.attrs;
+    expect(attrs?.["paragraphTabSize"]).toBe("2.5cm");
+    expect(attrs?.["widowControl"]).toBe(false);
+    expect(attrs?.["pageBreakBefore"]).toBe(true);
+    const html = e.getHTML();
+    expect(html).toContain("data-tab-size=\"2.5cm\"");
+    expect(html).toContain("data-widow-control=\"false\"");
+    expect(html).toContain("data-page-break-before=\"true\"");
+    e.commands.setContent(html);
+    const restored = e.getJSON().content?.[0]?.attrs;
+    expect(restored?.["paragraphTabSize"]).toBe("2.5cm");
+    expect(restored?.["widowControl"]).toBe(false);
+    expect(restored?.["pageBreakBefore"]).toBe(true);
+  });
+
   it("ne signale pas un espacement déjà identique comme une nouvelle modification", () => {
     const e = make(); e.commands.setTextSelection(3);
     expect(setParagraphLayout(e, { paragraphSpacing: "8pt" })).toBe(true);
