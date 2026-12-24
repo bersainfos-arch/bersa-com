@@ -547,13 +547,13 @@ export function EditorRibbon({
     return indexes.map(index => images[index]!);
   };
   const groupImages = () => {
-    const selected = selectImageIndices("Grouper les images");
+    const selected = selectImageIndices("Lier les retouches de plusieurs images");
     if (!selected) return;
     const groupId = `writer-group-${Date.now()}`;
     let transaction = editor.state.tr;
     selected.forEach(({ node, pos }) => { transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, writerGroupId: groupId }); });
     editor.view.dispatch(transaction);
-    toast.success(`${selected.length} images regroupées. Les retouches appliquées à l’une seront synchronisées.`);
+    toast.success(`${selected.length} images liées : les réglages visuels seront synchronisés, sans fusionner les photos.`);
   };
   const ungroupImages = () => {
     if (!editor.isActive("image")) { toast.info("Sélectionnez une image du groupe."); return; }
@@ -1201,7 +1201,7 @@ export function EditorRibbon({
               {row(<RotateCcw />, "Redresser / orientation initiale", () => updateSelectedImage({ writerRotation: 0, writerFlipH: false, writerFlipV: false }, "Orientation initiale restaurée."))}
             </>)}
             {imageGroup("5. Disposition", <Layers />, <>
-              <label className="writer-select-row"><WrapText /><span>Habillage du texte</span><select aria-label="Habillage du texte autour de l’image" value={String(editor.getAttributes("image")["writerWrap"] || "inline")} onChange={e => updateSelectedImage({ writerWrap: e.target.value }, "Habillage du texte modifié.")}><option value="inline">Aligné sur le texte</option><option value="square">Carré</option><option value="tight">Rapproché</option><option value="through">Au travers</option><option value="top-bottom">Haut et bas</option></select></label>
+              <label className="writer-select-row"><WrapText /><span>Habillage du texte</span><select aria-label="Habillage du texte autour de l’image" value={String(editor.getAttributes("image")["writerWrap"] || "inline")} onChange={e => updateSelectedImage({ writerWrap: e.target.value }, "Habillage du texte modifié.")}><option value="inline">Aligné sur le texte</option><option value="square">Carré</option><option value="top-bottom">Haut et bas</option></select></label>
               <label className="writer-select-row"><MoveHorizontal /><span>Position</span><select aria-label="Position de l’image" value={String(editor.getAttributes("image")["writerPosition"] || "inline")} onChange={e => {
                 const value = e.target.value;
                 if (value === "custom") {
@@ -1213,13 +1213,13 @@ export function EditorRibbon({
                   updateSelectedImage({ writerPosition: "custom", writerOffsetX: Math.round(offset) }, "Position personnalisée appliquée.");
                 } else updateSelectedImage({ writerPosition: value, writerOffsetX: 0 }, "Position de l’image modifiée.");
               }}><option value="inline">Dans le texte</option><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option><option value="custom">Personnalisée</option></select></label>
-              {row(<ArrowUp />, "Mettre au premier plan", () => updateSelectedImage({ writerLayer: "front" }, "Image placée au premier plan."))}
-              {row(<ArrowDown />, "Mettre à l’arrière-plan", () => updateSelectedImage({ writerLayer: "back" }, "Image placée à l’arrière-plan."))}
+              {row(<ArrowUp />, "Devant les autres images", () => updateSelectedImage({ writerLayer: "front" }, "Image placée au premier plan."))}
+              {row(<ArrowDown />, "Derrière les autres images", () => updateSelectedImage({ writerLayer: "back" }, "Image placée à l’arrière-plan."))}
               {row(<AlignLeft />, "Aligner à gauche", () => updateSelectedImage({ writerPosition: "left" }, "Image alignée à gauche."))}
               {row(<AlignCenter />, "Centrer", () => updateSelectedImage({ writerPosition: "center" }, "Image centrée."))}
               {row(<AlignRight />, "Aligner à droite", () => updateSelectedImage({ writerPosition: "right" }, "Image alignée à droite."))}
               {row(<Layers />, "Grouper plusieurs images", groupImages)}
-              {row(<Combine />, "Dégrouper les images", ungroupImages)}
+              {row(<Combine />, "Délier les retouches", ungroupImages)}
               {row(<AlignJustify />, "Distribuer horizontalement", distributeImages)}
             </>)}
             {imageGroup("6. Style", <Palette />, <>
