@@ -30,6 +30,8 @@ export function WriterSelectionTools({
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number; text: string } | null>(null);
   const [formatOpen, setFormatOpen] = useState(false);
   const [secondaryOpen, setSecondaryOpen] = useState(false);
+  const [measuredMenuHeight, setMeasuredMenuHeight] = useState(0);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [spellcheckOn, setSpellcheckOn] = useState(spellcheckEnabled);
   useEffect(() => { setSpellcheckOn(spellcheckEnabled); }, [spellcheckEnabled]);
   useEffect(() => {
@@ -50,6 +52,8 @@ export function WriterSelectionTools({
     if (!editor || editor.isDestroyed) return;
     const selection = editor.state.selection;
     if (selection.empty) {
+      setSecondaryOpen(false);
+      setFormatOpen(false);
       setRange(null);
       setMenuPoint(null);
       if (editor.isFocused) {
@@ -92,6 +96,17 @@ export function WriterSelectionTools({
       window.removeEventListener("scroll", updateSelection, true);
     };
   }, [editor, updateSelection]);
+
+  useEffect(() => {
+    if (!range || !menuRef.current) return;
+    const measure = () => {
+      const height = menuRef.current?.getBoundingClientRect().height ?? 0;
+      if (height > 0) setMeasuredMenuHeight(height);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [range, secondaryOpen, formatOpen]);
 
   const selectedText = () => {
     if (!editor || !range) return "";
@@ -195,6 +210,10 @@ export function WriterSelectionTools({
     if (!editor || (edge !== "caret" && !range)) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (edge === "caret") {
+      const hit = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
+      if (hit) editor.chain().setTextSelection(hit.pos).run();
+    }
     dragRef.current = { edge, pointerId: event.pointerId, ...(edge === "from" ? { fixed: range!.to } : edge === "to" ? { fixed: range!.from } : {}) };
   };
 
@@ -242,6 +261,14 @@ export function WriterSelectionTools({
   if (!editor) return null;
   const startPoint = range ? editor.view.coordsAtPos(range.from) : null;
   const endPoint = range ? editor.view.coordsAtPos(range.to) : null;
+  const actualMenuHeight = measuredMenuHeight || 110;
+  const menuTop = menuPoint ? (() => {
+    const availableBottom = window.innerHeight - Math.max(0, keyboardOffset);
+    const maxTop = Math.max(8, availableBottom - actualMenuHeight - 8);
+    const above = menuPoint.top - actualMenuHeight - 10;
+    const preferred = above >= 8 ? above : menuPoint.bottom + 10;
+    return Math.max(8, Math.min(maxTop, preferred));
+  })() : 8;
 
   return typeof document === "undefined" ? null : createPortal((
     <>
@@ -250,7 +277,7 @@ export function WriterSelectionTools({
           <button type="button" className="writer-selection-handle writer-selection-caret-handle" aria-label="Déplacer le curseur d’écriture"
             style={{ left: caretPoint.left, top: caretPoint.top }}
             onPointerDown={event => beginDrag("caret", event)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
-            <span />
+            <span style={{ height: Math.max(18, caretPoint.bottom - caretPoint.top) }} />
           </button>
         </div>
       )}
@@ -274,8 +301,8 @@ export function WriterSelectionTools({
         </div>
       )}
       {range && menuPoint && (
-        <div className="writer-selection-menu" role="toolbar" aria-label="Commandes du texte sélectionné"
-          style={{ left: 8, top: Math.max(8, Math.min(window.innerHeight - Math.max(0, keyboardOffset) - 154, menuPoint.top > 132 ? menuPoint.top - 154 : menuPoint.bottom + 10)) }}>
+        <div ref={menuRef} className="writer-selection-menu" role="toolbar" aria-label="Commandes du texte sélectionné"
+          style={{ left: 8, top: menuTop }}>
           <div className="writer-selection-primary">
             <div className="writer-selection-primary-line">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
