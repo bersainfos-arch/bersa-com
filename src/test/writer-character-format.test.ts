@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterCharacterFormat } from "@/lib/writer-character-format";
+import { WriterCharacterFormat, updateWriterCharacterFormat } from "@/lib/writer-character-format";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -41,6 +41,20 @@ describe("mise en forme avancée des caractères", () => {
     const targetMarks = editor.state.doc.nodeAt(9)?.marks || [];
     const target = targetMarks.find(mark => mark.type.name === "writerCharacterFormat");
     expect(target?.attrs).toMatchObject({ smallCaps: true, doubleStrike: true, letterSpacing: "1px" });
+  });
+
+  it("préserve les autres attributs lorsqu’un seul format avancé est modifié", () => {
+    editor = new Editor({ extensions: [StarterKit, WriterCharacterFormat], content: "<p>Texte BERSA</p>" });
+    editor.commands.setTextSelection({ from: 1, to: 12 });
+    expect(updateWriterCharacterFormat(editor, { smallCaps: true })).toBe(true);
+    expect(updateWriterCharacterFormat(editor, { doubleStrike: true })).toBe(true);
+    expect(updateWriterCharacterFormat(editor, { letterSpacing: "1px" })).toBe(true);
+    expect(updateWriterCharacterFormat(editor, { doubleStrike: false })).toBe(true);
+    const marks = editor.state.doc.nodeAt(1)?.marks || [];
+    const format = marks.find(mark => mark.type.name === "writerCharacterFormat");
+    expect(format?.attrs).toMatchObject({ smallCaps: true, doubleStrike: false, letterSpacing: "1px" });
+    expect(editor.getHTML()).toContain("font-variant:small-caps");
+    expect(editor.getHTML()).toContain("letter-spacing:1px");
   });
 
 });
