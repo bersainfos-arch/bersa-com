@@ -7712,3 +7712,31 @@ img, video, canvas, iframe, table { max-width: 100%; }
     column-gap: 6px !important;
   }
 }
+
+
+/* BERSA Writer — correction du conflit Grid / colonnes du panneau Image.
+   Le mode multi-colonnes doit réellement remplacer l'ancien affichage Grid,
+   sinon column-count est ignoré et le vide inférieur droit réapparaît. */
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  display: block !important;
+  column-count: 2 !important;
+  column-gap: 5px !important;
+  column-fill: balance !important;
+  width: 100% !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-image-group {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  vertical-align: top !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 0 5px !important;
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+@media (min-width: 900px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools {
+    column-count: 4 !important;
+    column-gap: 6px !important;
+  }
+}
