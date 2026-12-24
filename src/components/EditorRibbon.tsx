@@ -723,6 +723,21 @@ export function EditorRibbon({
             })}
           </>)}
 
+          {group("Tabulations", <>
+            <label className="writer-select-row"><TextCursorInput /><span>Intervalle</span><select aria-label="Intervalle des tabulations" value={String(editor.getAttributes("paragraph")["paragraphTabSize"] || "1.25cm")} onChange={e => {
+              const ok = setParagraphLayout(editor, { paragraphTabSize: e.target.value });
+              ok ? toast.success("Intervalle des tabulations défini.") : toast.info("Placez le curseur dans un paragraphe.");
+            }}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm","3cm","4cm","5cm","6cm","8cm","10cm","12cm","15cm"].map(v => <option key={v} value={v}>{v.replace("cm","")} cm</option>)}</select></label>
+            {row(<MoveHorizontal />, "Insérer une tabulation", () => {
+              if (!editor.state.selection.empty) { toast.info("Placez le curseur à l’endroit où insérer la tabulation."); return; }
+              const ok = editor.chain().focus().insertContent("\\t").run();
+              ok ? toast.success("Tabulation insérée dans le paragraphe.") : toast.error("Impossible d’insérer la tabulation ici.");
+            })}
+            {row(<RotateCcw />, "Réinitialiser les tabulations", () => {
+              const ok = setParagraphLayout(editor, { paragraphTabSize: null });
+              ok ? toast.success("Intervalle des tabulations réinitialisé.") : toast.info("Placez le curseur dans un paragraphe.");
+            })}
+          </>)}
           {group("Direction du texte", <>
             <label className="writer-select-row"><AlignLeft /><span>Sens de lecture</span><select aria-label="Direction du texte du paragraphe" value={String(editor.getAttributes("paragraph")["paragraphDirection"] || "auto")} onChange={e => {
               const ok = setParagraphLayout(editor, { paragraphDirection: e.target.value });
@@ -741,6 +756,16 @@ export function EditorRibbon({
               const next = !editor.getAttributes(blockType)["keepWithNext"];
               const ok = setParagraphLayout(editor, { keepWithNext: next });
               ok ? toast.success(next ? "Paragraphe lié au suivant." : "Liaison retirée.") : toast.info("Placez le curseur dans un paragraphe ou un titre.");
+            })}
+            {row(<Rows3 />, "Contrôle veuves et orphelines", () => {
+              const next = editor.getAttributes("paragraph")["widowControl"] === false;
+              const ok = setParagraphLayout(editor, { widowControl: next });
+              ok ? toast.success(next ? "Contrôle veuves et orphelines activé." : "Contrôle veuves et orphelines désactivé.") : toast.info("Placez le curseur dans un paragraphe.");
+            })}
+            {row(<ArrowDownToLine />, "Saut de page avant ce paragraphe", () => {
+              const next = !editor.getAttributes("paragraph")["pageBreakBefore"];
+              const ok = setParagraphLayout(editor, { pageBreakBefore: next });
+              ok ? toast.success(next ? "Le paragraphe commencera sur une nouvelle page." : "Saut de page avant retiré.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
           </>)}
 
@@ -789,24 +814,24 @@ export function EditorRibbon({
           </>)}
 
           {group("Bordures et fond", <>
-            {row(<Square />, "Activer ou retirer la bordure du paragraphe", () => {
+            {row(<SquareDashed />, "Activer ou retirer la bordure du paragraphe", () => {
               const next = !editor.getAttributes("paragraph")["paragraphBorder"];
               const ok = setParagraphLayout(editor, { paragraphBorder: next });
               ok ? toast.success(next ? "Bordure ajoutée." : "Bordure retirée.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
-            <label className="writer-select-row"><Square /><span>Couleur de bordure</span><input aria-label="Couleur de bordure du paragraphe" type="color" value={String(editor.getAttributes("paragraph")["paragraphBorderColor"] || "#808080")} onChange={e => {
+            <label className="writer-select-row"><SquareDashed /><span>Couleur de bordure</span><input aria-label="Couleur de bordure du paragraphe" type="color" value={String(editor.getAttributes("paragraph")["paragraphBorderColor"] || "#808080")} onChange={e => {
               const ok = setParagraphLayout(editor, { paragraphBorderColor: e.target.value, paragraphBorder: true });
               ok ? toast.success("Couleur de bordure appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
             }} /></label>
-            <label className="writer-select-row"><Square /><span>Épaisseur</span><select aria-label="Épaisseur de bordure" value={String(editor.getAttributes("paragraph")["paragraphBorderWidth"] || "1pt")} onChange={e => {
+            <label className="writer-select-row"><SquareDashed /><span>Épaisseur</span><select aria-label="Épaisseur de bordure" value={String(editor.getAttributes("paragraph")["paragraphBorderWidth"] || "1pt")} onChange={e => {
               const ok = setParagraphLayout(editor, { paragraphBorderWidth: e.target.value, paragraphBorder: true });
               ok ? toast.success("Épaisseur appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
             }}>{["0.5pt","1pt","1.5pt","2pt","3pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-            <label className="writer-select-row"><Square /><span>Style</span><select aria-label="Style de bordure" value={String(editor.getAttributes("paragraph")["paragraphBorderStyle"] || "solid")} onChange={e => {
+            <label className="writer-select-row"><SquareDashed /><span>Style</span><select aria-label="Style de bordure" value={String(editor.getAttributes("paragraph")["paragraphBorderStyle"] || "solid")} onChange={e => {
               const ok = setParagraphLayout(editor, { paragraphBorderStyle: e.target.value, paragraphBorder: true });
               ok ? toast.success("Style de bordure appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }}><option value="solid">Continue</option><option value="dashed">Tirets</option><option value="dotted">Pointillés</option><option value="double">Double</option></select></label>
-            <label className="writer-select-row"><Paintbrush /><span>Couleur de fond</span><input aria-label="Couleur de fond du paragraphe" type="color" value={String(editor.getAttributes("paragraph")["paragraphBackground"] || "#ffffff")} onChange={e => {
+            <label className="writer-select-row"><PaintBucket /><span>Couleur de fond</span><input aria-label="Couleur de fond du paragraphe" type="color" value={String(editor.getAttributes("paragraph")["paragraphBackground"] || "#ffffff")} onChange={e => {
               const ok = setParagraphLayout(editor, { paragraphBackground: e.target.value });
               ok ? toast.success("Fond du paragraphe appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }} /></label>
