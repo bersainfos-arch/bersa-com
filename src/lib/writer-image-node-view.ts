@@ -67,7 +67,8 @@ export function createWriterImageNodeView(
   let cropMode = false;
   type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
   type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; screenScale: number; nextWidth: number; nextHeight: number };
-  let drag: CropDrag | ResizeDrag | null = null;
+  type RotateDrag = { mode: "rotate"; centerX: number; centerY: number; startAngle: number; initialRotation: number; nextRotation: number };
+  let drag: CropDrag | ResizeDrag | RotateDrag | null = null;
 
   const dom = document.createElement("span");
   dom.className = "writer-image-node";
@@ -189,6 +190,15 @@ export function createWriterImageNodeView(
   };
   const onMove = (event: PointerEvent) => {
     if (!drag) return;
+    if (drag.mode === "rotate") {
+      const angle = Math.atan2(event.clientY - drag.centerY, event.clientX - drag.centerX) * 180 / Math.PI;
+      let delta = angle - drag.startAngle;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      drag.nextRotation = drag.initialRotation + delta;
+      image.style.transform = `rotate(${drag.nextRotation}deg) scale(${node.attrs["writerFlipH"] ? -1 : 1}, ${node.attrs["writerFlipV"] ? -1 : 1})`;
+      return;
+    }
     const dx = (event.clientX - drag.x) / drag.width * 100;
     const dy = (event.clientY - drag.y) / drag.height * 100;
     if (drag.mode === "crop") {
@@ -217,6 +227,10 @@ export function createWriterImageNodeView(
     if (!drag) return;
     const finished = drag;
     drag = null;
+    if (finished.mode === "rotate") {
+      dispatchAttrs({ writerRotation: Math.round(finished.nextRotation * 10) / 10 });
+      return;
+    }
     if (finished.mode === "resize") {
       if (Math.abs(finished.nextWidth - finished.width) > 1) dispatchAttrs({ width: Math.round(finished.nextWidth), height: Math.round(finished.nextHeight) });
       else render();
@@ -261,11 +275,32 @@ export function createWriterImageNodeView(
   const clear = document.createElement("button");
   clear.type = "button"; clear.textContent = "Annuler rognage"; clear.title = "Annuler le rognage";
   clear.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); reset(); });
-  for (const button of [rotateButton, fillPage, cropButton, clear]) {
+  for (const button of [rotateButton, fillPage, cropButton, clear, rotationHandle]) {
     button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
     button.addEventListener("mousedown", event => { event.preventDefault(); event.stopPropagation(); });
   }
   toolBar.append(rotateButton, cropButton, fillPage, clear);
+  const rotationHandle = document.createElement("button");
+  rotationHandle.type = "button";
+  rotationHandle.className = "writer-image-node-rotate";
+  rotationHandle.setAttribute("aria-label", "Rotation libre de l’image");
+  rotationHandle.title = "Faire glisser pour tourner librement";
+  rotationHandle.textContent = "↻";
+  rotationHandle.addEventListener("pointerdown", event => {
+    event.preventDefault(); event.stopPropagation();
+    const rect = image.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    drag = {
+      mode: "rotate",
+      centerX,
+      centerY,
+      startAngle: Math.atan2(event.clientY - centerY, event.clientX - centerX) * 180 / Math.PI,
+      initialRotation: Number(node.attrs["writerRotation"]) || 0,
+      nextRotation: Number(node.attrs["writerRotation"]) || 0,
+    };
+    try { rotationHandle.setPointerCapture(event.pointerId); } catch { /* document listeners remain available */ }
+  });
   const resizeHandle = document.createElement("button");
   resizeHandle.type = "button";
   resizeHandle.className = "writer-image-node-resize";
@@ -283,7 +318,7 @@ export function createWriterImageNodeView(
     const screenScale = rect.width / displayedWidthBeforeScale || 1;
     drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, screenScale, nextWidth: width, nextHeight: height };
   });
-  controls.append(region, toolBar, resizeHandle);
+  controls.append(region, toolBar, rotationHandle, resizeHandle);
   dom.append(image, reflection, annotation, overlay, controls);
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
