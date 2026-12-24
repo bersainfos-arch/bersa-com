@@ -78,6 +78,7 @@ export function WriterMultipagePreview({
 
     let frame = 0;
     let disposed = false;
+    let visibleHandler: (() => void) | null = null;
     const renderPages = () => {
       if (disposed) return;
       const firstPage = source.querySelector<HTMLElement>(".writer-page-node, .a4-page");
@@ -140,6 +141,8 @@ export function WriterMultipagePreview({
       const previewScale = Math.min(0.58, availableCardWidth / pageWidth);
       const cardWidth = pageWidth * previewScale;
       const cardHeight = pageHeight * previewScale;
+      if (visibleHandler) scroller.removeEventListener("scroll", visibleHandler);
+      visibleHandler = null;
       const records: Array<{ card: HTMLDivElement; offset: number }> = [];
       const fragment = document.createDocumentFragment();
 
@@ -197,7 +200,8 @@ export function WriterMultipagePreview({
         });
       };
       renderVisiblePages();
-      scroller.addEventListener("scroll", renderVisiblePages, { passive: true });
+      visibleHandler = renderVisiblePages;
+      scroller.addEventListener("scroll", visibleHandler, { passive: true });
       setMessage("");
     };
 
@@ -210,6 +214,7 @@ export function WriterMultipagePreview({
     const resize = new ResizeObserver(schedule);
     resize.observe(sourceHost);
     resize.observe(container);
+    resize.observe(scroller);
     source.addEventListener("writer-layout-change", schedule);
     schedule();
 
@@ -218,9 +223,8 @@ export function WriterMultipagePreview({
       cancelAnimationFrame(frame);
       mutation.disconnect();
       resize.disconnect();
+      if (visibleHandler) scroller.removeEventListener("scroll", visibleHandler);
       source.removeEventListener("writer-layout-change", schedule);
-      // Le conteneur est démonté avec l’effet ; le listener scroll ne conserve
-      // donc aucune référence après la fermeture du mode multipage.
     };
   }, [editor, settings, onSelectPage]);
 
