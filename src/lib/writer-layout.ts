@@ -15,7 +15,7 @@ export const WriterLayout = Extension.create({
       paragraphBorderWidth: { default: "1pt", parseHTML: (el: HTMLElement) => el.style.borderWidth || "1pt", renderHTML: () => ({}) },
       paragraphBorderStyle: { default: "solid", parseHTML: (el: HTMLElement) => el.style.borderStyle || "solid", renderHTML: () => ({}) },
       paragraphBackground: { default: null, parseHTML: (el: HTMLElement) => el.style.backgroundColor || null, renderHTML: (a: Record<string, any>) => a["paragraphBackground"] ? { style: `background-color: ${a["paragraphBackground"]}` } : {} },
-      paragraphDirection: { default: "auto", parseHTML: (el: HTMLElement) => el.getAttribute("dir") || "auto", renderHTML: (a: Record<string, any>) => a["paragraphDirection"] && a["paragraphDirection"] !== "auto" ? { dir: a["paragraphDirection"], style: `direction: ${a["paragraphDirection"]}` } : { dir: "auto" },
+      paragraphDirection: { default: "auto", parseHTML: (el: HTMLElement) => el.getAttribute("dir") || "auto", renderHTML: (a: Record<string, any>) => a["paragraphDirection"] && a["paragraphDirection"] !== "auto" ? { dir: a["paragraphDirection"], style: `direction: ${a["paragraphDirection"]}` } : { dir: "auto" } },
     };
     const keepWithNext = (defaultValue: boolean) => ({
       default: defaultValue,
