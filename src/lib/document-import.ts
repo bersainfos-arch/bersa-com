@@ -435,24 +435,29 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
   const stylesDoc = stylesFile
     ? new DOMParser().parseFromString(await stylesFile.async("string"), "application/xml")
     : null;
+  const attr = (element: Element, name: string) => Array.from(element.attributes).find(attribute => attribute.localName === name)?.value || "";
   const styleMap = new Map<string, { bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; color?: string; background?: string; fontSize?: string; fontFamily?: string }>();
-  for (const style of Array.from(stylesDoc?.getElementsByTagNameNS("*", "style") || [])) {
-    const name = style.getAttributeNS("*", "name");
+  const styleElements = [
+    ...Array.from(doc.getElementsByTagNameNS("*", "style")),
+    ...Array.from(stylesDoc?.getElementsByTagNameNS("*", "style") || []),
+  ];
+  for (const style of styleElements) {
+    const name = attr(style, "name");
     const props = style.getElementsByTagNameNS("*", "text-properties")[0];
     if (!name || !props) continue;
-    const weight = props.getAttributeNS("*", "font-weight");
-    const fontStyle = props.getAttributeNS("*", "font-style");
-    const decoration = props.getAttributeNS("*", "text-underline-style");
-    const lineThrough = props.getAttributeNS("*", "text-line-through-style");
+    const weight = attr(props, "font-weight");
+    const fontStyle = attr(props, "font-style");
+    const decoration = attr(props, "text-underline-style");
+    const lineThrough = attr(props, "text-line-through-style");
     styleMap.set(name, {
       bold: weight === "bold" || weight === "700",
       italic: fontStyle === "italic" || fontStyle === "oblique",
       underline: !!decoration && decoration !== "none",
       strike: !!lineThrough && lineThrough !== "none",
-      color: props.getAttributeNS("*", "color") || undefined,
-      background: props.getAttributeNS("*", "background-color") || undefined,
-      fontSize: props.getAttributeNS("*", "font-size") || undefined,
-      fontFamily: props.getAttributeNS("*", "font-name") || undefined,
+      color: attr(props, "color") || undefined,
+      background: attr(props, "background-color") || undefined,
+      fontSize: attr(props, "font-size") || undefined,
+      fontFamily: attr(props, "font-name") || undefined,
     });
   }
   const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -462,20 +467,20 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     const el = node as Element;
     const tag = el.localName;
     if (tag === "s") {
-      const count = Math.min(1000, Math.max(1, Number(el.getAttributeNS("*", "c") || 1)));
+      const count = Math.min(1000, Math.max(1, Number(attr(el, "c") || 1)));
       return "&nbsp;".repeat(count);
     }
     if (tag === "tab") return "&#9;";
     if (tag === "line-break") return "<br>";
     if (tag === "a") {
-      const href = el.getAttributeNS("*", "href") || "";
+      const href = attr(el, "href") || "";
       const safeHref = /^(https?:|mailto:|tel:)/i.test(href) ? href : "";
       const content = Array.from(el.childNodes).map(inline).join("");
       return safeHref ? '<a href="' + esc(safeHref) + '">' + content + "</a>" : content;
     }
     const content = Array.from(el.childNodes).map(inline).join("");
     if (tag === "span") {
-      const style = styleMap.get(el.getAttributeNS("*", "style-name") || "");
+      const style = styleMap.get(attr(el, "style-name") || "");
       if (!style) return content;
       let result = content;
       if (style.bold) result = "<strong>" + result + "</strong>";
@@ -498,7 +503,7 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
       const content = Array.from(el.childNodes).map(inline).join("");
       if (!content.trim()) return "<p></p>";
       if (tag === "h") {
-        const level = Math.min(6, Math.max(1, Number(el.getAttributeNS("*", "outline-level") || 1)));
+        const level = Math.min(6, Math.max(1, Number(attr(el, "outline-level") || 1)));
         return "<h" + level + ">" + content + "</h" + level + ">";
       }
       return "<p>" + content + "</p>";
