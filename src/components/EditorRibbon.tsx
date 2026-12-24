@@ -421,6 +421,12 @@ export function EditorRibbon({
     refreshToc(editor, true);
     toast.success("Table des matières insérée — elle se met à jour automatiquement.");
   };
+  const activateCropMode = () => {
+    if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image dans le document."); return; }
+    const control = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node.is-selected .writer-image-node-toolbar button[title='Activer ou quitter le mode de rognage']");
+    if (!control) { toast.error("Les poignées de rognage ne sont pas disponibles pour cette image."); return; }
+    control.click();
+  };
   const cropImage = () => {
     if (!editor.isActive("image")) {
       toast.info("Sélectionnez d’abord une image dans le document.");
@@ -1138,7 +1144,8 @@ export function EditorRibbon({
               })}
             </>)}
             {imageGroup("2. Rogner", <Crop />, <>
-              {row(<Crop />, "Rogner librement", cropImage)}
+              {row(<Crop />, "Rogner librement", activateCropMode)}
+              {row(<Crop />, "Rognage manuel en %", cropImage)}
               {row(<Maximize />, "Proportions 1:1, 4:3, 16:9, 3:2", () => {
                 const ratio = window.prompt("Choisissez : 1:1, 4:3, 16:9, 3:2 ou libre", "16:9");
                 if (!ratio || !editor.isActive("image")) return;
