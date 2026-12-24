@@ -29,9 +29,11 @@ describe("fidélité de la pagination Word à l'import", () => {
     );
     const parsed = new DOMParser().parseFromString(html, "text/html");
     const paragraphs = Array.from(parsed.querySelectorAll("p"));
-    expect(parsed.querySelectorAll(".page-break")).toHaveLength(4);
+    // lastRenderedPageBreak ne doit pas être transformé en saut manuel :
+    // il dépend de l'ancienne pagination Word et doit être recalculé par Writer.
+    expect(parsed.querySelectorAll(".page-break")).toHaveLength(3);
     expect(paragraphs[1]?.previousElementSibling?.classList.contains("page-break")).toBe(true);
-    expect(paragraphs[1]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
+    expect(paragraphs[1]?.nextElementSibling?.classList.contains("page-break")).toBe(false);
     expect(paragraphs[2]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
     expect(paragraphs[3]?.nextElementSibling?.classList.contains("page-break")).toBe(true);
     expect(paragraphs.map(paragraph => paragraph.textContent)).toEqual([
