@@ -4817,10 +4817,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-dock-scroll-lane > button {
     display: flex !important;
-    flex: 0 0 25% !important;
-    width: 25% !important;
-    min-width: 25% !important;
-    max-width: 25% !important;
+    flex: 0 0 14.2857% !important;
+    width: 14.2857% !important;
+    min-width: 14.2857% !important;
+    max-width: 14.2857% !important;
     min-height: 48px !important;
     flex-direction: column !important;
     align-items: center !important;
