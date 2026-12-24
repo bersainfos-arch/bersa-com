@@ -7044,3 +7044,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-tool-panel-image .writer-tool-group { padding: 5px; }
   .home-editor .writer-tool-panel-image .writer-tool-row { padding: 4px; font-size: 10px; }
 }
+
+.home-editor .writer-tool-panel-image .writer-image-group-title {
+  display: flex; align-items: center; gap: 6px;
+}
+.home-editor .writer-tool-panel-image .writer-image-group-title svg {
+  width: 16px; height: 16px; flex: 0 0 16px; color: #2875cf;
+}
