@@ -764,6 +764,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       content = parsed.body.innerHTML;
     }
     editor.commands.setContent(normalizeWriterDocumentHtml(content));
+    // setContent peut être silencieux selon la version de TipTap : synchroniser
+    // explicitement la couche des notes pour les documents importés/restaurés.
+    setFootnotes(collectFootnotes(editor));
     if (layout || nativePageSettings) {
       const version = layout?.version ?? 2;
       const savedSettings = layout
