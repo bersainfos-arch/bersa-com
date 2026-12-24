@@ -420,6 +420,109 @@ export function isOpenXmlWordFileName(name: string): boolean {
   return /\.(?:docx|docm|dotx|dotm)$/i.test(name);
 }
 
+
+/** Importation ODT native : conserve la structure textuelle et les styles
+ * typographiques courants sans exécuter de contenu embarqué. */
+async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const contentFile = zip.file("content.xml");
+  if (!contentFile) throw new Error("Fichier ODT invalide : content.xml est absent.");
+  const contentXml = await contentFile.async("string");
+  const doc = new DOMParser().parseFromString(contentXml, "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error("Le contenu XML du fichier ODT est illisible.");
+  const stylesFile = zip.file("styles.xml");
+  const stylesDoc = stylesFile
+    ? new DOMParser().parseFromString(await stylesFile.async("string"), "application/xml")
+    : null;
+  const styleMap = new Map<string, { bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; color?: string; background?: string; fontSize?: string; fontFamily?: string }>();
+  for (const style of Array.from(stylesDoc?.getElementsByTagNameNS("*", "style") || [])) {
+    const name = style.getAttributeNS("*", "name");
+    const props = style.getElementsByTagNameNS("*", "text-properties")[0];
+    if (!name || !props) continue;
+    const weight = props.getAttributeNS("*", "font-weight");
+    const fontStyle = props.getAttributeNS("*", "font-style");
+    const decoration = props.getAttributeNS("*", "text-underline-style");
+    const lineThrough = props.getAttributeNS("*", "text-line-through-style");
+    styleMap.set(name, {
+      bold: weight === "bold" || weight === "700",
+      italic: fontStyle === "italic" || fontStyle === "oblique",
+      underline: !!decoration && decoration !== "none",
+      strike: !!lineThrough && lineThrough !== "none",
+      color: props.getAttributeNS("*", "color") || undefined,
+      background: props.getAttributeNS("*", "background-color") || undefined,
+      fontSize: props.getAttributeNS("*", "font-size") || undefined,
+      fontFamily: props.getAttributeNS("*", "font-name") || undefined,
+    });
+  }
+  const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const inline = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) return esc(node.nodeValue || "");
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+    const el = node as Element;
+    const tag = el.localName;
+    if (tag === "s") {
+      const count = Math.min(1000, Math.max(1, Number(el.getAttributeNS("*", "c") || 1)));
+      return "&nbsp;".repeat(count);
+    }
+    if (tag === "tab") return "&#9;";
+    if (tag === "line-break") return "<br>";
+    if (tag === "a") {
+      const href = el.getAttributeNS("*", "href") || "";
+      const safeHref = /^(https?:|mailto:|tel:)/i.test(href) ? href : "";
+      const content = Array.from(el.childNodes).map(inline).join("");
+      return safeHref ? '<a href="' + esc(safeHref) + '">' + content + "</a>" : content;
+    }
+    const content = Array.from(el.childNodes).map(inline).join("");
+    if (tag === "span") {
+      const style = styleMap.get(el.getAttributeNS("*", "style-name") || "");
+      if (!style) return content;
+      let result = content;
+      if (style.bold) result = "<strong>" + result + "</strong>";
+      if (style.italic) result = "<em>" + result + "</em>";
+      if (style.underline) result = "<u>" + result + "</u>";
+      if (style.strike) result = "<s>" + result + "</s>";
+      const css = [
+        style.color ? "color:" + style.color : "",
+        style.background && style.background !== "transparent" ? "background-color:" + style.background : "",
+        style.fontSize ? "font-size:" + style.fontSize : "",
+        style.fontFamily ? "font-family:" + style.fontFamily : "",
+      ].filter(Boolean).join(";");
+      return css ? '<span style="' + esc(css) + '">' + result + "</span>" : result;
+    }
+    return content;
+  };
+  const renderBlocks = (parent: Element): string => Array.from(parent.children).map(el => {
+    const tag = el.localName;
+    if (tag === "p" || tag === "h") {
+      const content = Array.from(el.childNodes).map(inline).join("");
+      if (!content.trim()) return "<p></p>";
+      if (tag === "h") {
+        const level = Math.min(6, Math.max(1, Number(el.getAttributeNS("*", "outline-level") || 1)));
+        return "<h" + level + ">" + content + "</h" + level + ">";
+      }
+      return "<p>" + content + "</p>";
+    }
+    if (tag === "list") {
+      const items = Array.from(el.children).filter(child => child.localName === "list-item")
+        .map(item => "<li>" + renderBlocks(item) + "</li>").join("");
+      return "<ul>" + items + "</ul>";
+    }
+    if (tag === "table") {
+      const rows = Array.from(el.getElementsByTagNameNS("*", "table-row")).map(row =>
+        "<tr>" + Array.from(row.children).filter(cell => cell.localName === "table-cell" || cell.localName === "covered-table-cell")
+          .map(cell => "<td>" + renderBlocks(cell) + "</td>").join("") + "</tr>").join("");
+      return rows ? '<table><tbody>' + rows + "</tbody></table>" : "";
+    }
+    if (tag === "section") return renderBlocks(el);
+    return "";
+  }).join("");
+  const body = doc.getElementsByTagNameNS("*", "body")[0];
+  const text = body ? renderBlocks(body) : "";
+  if (!text.replace(/<[^>]*>/g, "").trim()) throw new Error("Document ODT vide ou sans texte exploitable.");
+  return sanitizeDocumentHtml(text);
+}
+
 export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
   if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
@@ -454,7 +557,12 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withImageDimensions)), ...(layout ? { layout } : {}) };
   }
 
-  // 2. Pages HTML et anciens fichiers .doc exportés en HTML.
+  // 2. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
+  if (/\\.odt$/i.test(file.name)) {
+    return { html: await readOdtHtml(await file.arrayBuffer()) };
+  }
+
+  // 3. Pages HTML et anciens fichiers .doc exportés en HTML.
   if (/\.(html|htm|doc)$/i.test(file.name)) {
     const text = await readDocumentText(file);
     if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
@@ -466,7 +574,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     return { html: textHtml(text) };
   }
 
-  // 3. Fichiers PDF (extraction du texte et pagination)
+  // 4. Fichiers PDF (extraction du texte et pagination)
   if (/\.pdf$/i.test(file.name)) {
     const pdfjs = await import("pdfjs-dist");
     try {
@@ -488,16 +596,16 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     return { html: pages.map((t) => textHtml(t)).join('<div class="page-break"></div>') };
   }
 
-  // 4. CSV : tableau lisible avec détection du séparateur et des champs entre guillemets
+  // 5. CSV : tableau lisible avec détection du séparateur et des champs entre guillemets
   if (/\.csv$/i.test(file.name)) return { html: csvHtml(await readDocumentText(file)) };
 
-  // 5. Markdown : titres, listes, citations, code et liens sûrs
+  // 6. Markdown : titres, listes, citations, code et liens sûrs
   if (/\.md$/i.test(file.name)) return { html: markdownHtml(await readDocumentText(file)) };
 
-  // 6. Fichiers texte simples
+  // 7. Fichiers texte simples
   if (/\.txt$/i.test(file.name)) return { html: textHtml(await readDocumentText(file)) };
 
-  throw new Error("Formats acceptés : Word .docx/.docm/.dotx/.dotm, PDF, HTML, CSV, Markdown, TXT et images PNG/JPEG/WebP. Les anciens .doc binaires doivent être convertis en .docx.");
+  throw new Error("Formats acceptés : Word .docx/.docm/.dotx/.dotm, OpenDocument .odt, PDF, HTML, CSV, Markdown, TXT et images PNG/JPEG/WebP. Les anciens .doc binaires doivent être convertis en .docx.");
 }
 
 function textHtml(text: string) {
