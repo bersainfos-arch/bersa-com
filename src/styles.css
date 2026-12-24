@@ -5756,6 +5756,90 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-fit-tool-grid button span {
   overflow-wrap: anywhere;
 }
+
+.home-editor .writer-fit-tool-grid button.selected {
+  border-color: #2563eb;
+  background: #eaf2ff;
+  color: #1746a2;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, .12);
+}
+.home-editor .writer-fit-tool-grid button.selected svg { color: #1d4ed8; }
+.home-editor .writer-fit-tool-grid button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+.home-editor .writer-fit-tool-grid button small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #1d4ed8;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+.home-editor .writer-fit-value-card,
+.home-editor .writer-fit-page-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid #dbe5f3;
+  border-radius: 10px;
+  background: #f8fbff;
+  color: #475569;
+  font-size: 11px;
+}
+.home-editor .writer-fit-value-card strong {
+  color: #1746a2;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.home-editor .writer-fit-value-card small { color: #64748b; font-size: 10px; }
+.home-editor .writer-fit-page-status strong {
+  color: #1746a2;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.home-editor .writer-fit-page-status strong small { color: #64748b; font-size: 11px; font-weight: 600; }
+.home-editor .writer-fit-number-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+.home-editor .writer-fit-number-field > div { display: flex; align-items: stretch; gap: 7px; }
+.home-editor .writer-fit-number-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.home-editor .writer-fit-number-field button {
+  flex: 0 0 auto;
+  min-width: 76px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid #1d4ed8;
+  border-radius: 8px;
+  background: #1d4ed8;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.home-editor .writer-fit-number-field button:active { background: #1746a2; }
 .home-editor .writer-fit-panel .writer-mobile-zoom-slider {
   display: flex;
   flex-direction: column;
