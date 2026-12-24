@@ -318,3 +318,52 @@ describe("barre mobile BERSA Writer", () => {
     vi.useRealTimers();
   });
 });
+
+
+describe("panneau Ajuster — états réels et valeurs visibles", () => {
+  it("met en évidence le mode d’ajustement réellement actif", () => {
+    const { fitPaper } = renderDock(makeEditor(), { fitMode: "width", fitActive: true });
+    fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
+    const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
+    expect(within(panel).getByRole("button", { name: /Ajuster largeur/ })).toHaveClass("selected");
+    expect(within(panel).getByRole("button", { name: /Ajuster largeur/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).getByText("Actif")).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: /Ajuster à la page/ }));
+    expect(fitPaper).toHaveBeenCalledWith("page");
+  });
+
+  it("affiche la valeur du zoom et applique une valeur précise sans prompt", () => {
+    const { setSettings } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
+    const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
+    expect(within(panel).getByText("100%")).toBeInTheDocument();
+    const input = within(panel).getByRole("spinbutton", { name: "Valeur exacte (%)" });
+    fireEvent.change(input, { target: { value: "135" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Appliquer" }));
+    expect(setSettings).toHaveBeenCalledWith(expect.any(Function));
+    expect(within(panel).getByText("100%")).toBeInTheDocument();
+  });
+
+  it("marque la présentation choisie et expose la page courante sur le nombre total", () => {
+    renderDock(makeEditor(), { settings: { ...settings, zoom: "70%" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
+    const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
+    expect(within(panel).getByRole("button", { name: /Plusieurs pages/ })).toHaveClass("selected");
+    expect(within(panel).getByRole("button", { name: /Plusieurs pages/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).getByText("Page affichée")).toBeInTheDocument();
+    expect(within(panel).getByText("2", { selector: "small" })).toBeInTheDocument();
+  });
+
+  it("désactive la navigation hors limites et met à jour le numéro de page demandé", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Ajuster à l’écran" }));
+    const panel = screen.getByRole("region", { name: "Panneau Ajuster à l’écran" });
+    const previous = within(panel).getByRole("button", { name: /Page précédente/ });
+    const next = within(panel).getByRole("button", { name: /Page suivante/ });
+    expect(previous).toBeDisabled();
+    expect(next).toBeEnabled();
+    fireEvent.click(next);
+    expect(within(panel).getByText("2", { selector: "strong" })).toBeInTheDocument();
+    expect(next).toBeDisabled();
+  });
+});
