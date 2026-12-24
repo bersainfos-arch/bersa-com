@@ -763,13 +763,16 @@ export function EditorRibbon({
               ok ? toast.success("Intervalle des tabulations réinitialisé.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
           </>)}
+          }
+
+          }
+
           {group("Direction du texte", <>
             <label className="writer-select-row"><AlignLeft /><span>Sens de lecture</span><select aria-label="Direction du texte du paragraphe" value={String(paragraphAttrs()["paragraphDirection"] || "auto")} onChange={e => {
               const ok = setParagraphLayout(editor, { paragraphDirection: e.target.value });
               ok ? toast.success("Direction du texte appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
             }}><option value="auto">Automatique</option><option value="ltr">Gauche à droite</option><option value="rtl">Droite à gauche</option></select></label>
-          </>)}
-
+          </>)
           {group("Pagination et continuité", <>
             {row(<WrapText />, "Lignes solidaires : " + (paragraphAttrs()["keepTogether"] ? "activé" : "désactivé"), () => {
               const next = !paragraphAttrs()["keepTogether"];
@@ -792,8 +795,7 @@ export function EditorRibbon({
               const ok = setParagraphLayout(editor, { pageBreakBefore: next });
               ok ? toast.success(next ? "Le paragraphe commencera sur une nouvelle page." : "Saut de page avant retiré.") : toast.info("Placez le curseur dans un paragraphe.");
             }, Boolean(paragraphAttrs()["pageBreakBefore"]))}
-          </>)}
-
+          </>)
           </div>
           <div className="writer-paragraph-column writer-paragraph-column-right">
           {group("Listes et numérotation", <>
