@@ -5978,3 +5978,11 @@ img, video, canvas, iframe, table { max-width: 100%; }
     margin: 0 auto !important;
   }
 }
+
+/* L’image Outils contient une grande marge transparente interne :
+   agrandissement optique léger pour aligner sa taille visible aux SVG. */
+@media screen and (max-width: 768px) {
+  html body > .home-editor.writer-mobile-dock-portal .writer-bottom-dock-bar .writer-dock-tools-icon {
+    transform: scale(1.3) !important;
+  }
+}
