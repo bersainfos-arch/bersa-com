@@ -4,7 +4,7 @@ import type { Editor } from "@tiptap/react";
 import {
   Copy, Scissors, ClipboardPaste, Bold, Italic, MousePointer2, ListChecks,
   Type, Highlighter, Search, Languages, SpellCheck, TextCursorInput, List,
-  Image as ImageIcon, Plus, Table2, Link2, FilePlus2, X, Underline, Strikethrough,
+  Image as ImageIcon, Plus, Table2, Heading2, FilePlus2, X, Underline, Strikethrough,
 } from "lucide-react";
 import { toast } from "sonner";
 import { findTextMatches } from "@/lib/writer-commands";
@@ -30,7 +30,7 @@ export function WriterSelectionTools({
   const [formatOpen, setFormatOpen] = useState(false);
   const [spellcheckOn, setSpellcheckOn] = useState(true);
   const imageInput = useRef<HTMLInputElement>(null);
-  const dragRef = useRef<{ edge: "from" | "to" | "caret"; pointerId: number } | null>(null);
+  const dragRef = useRef<{ edge: "from" | "to" | "caret"; pointerId: number; fixed?: number } | null>(null);
 
   const updateSelection = useCallback(() => {
     if (!editor || editor.isDestroyed) return;
@@ -182,7 +182,7 @@ export function WriterSelectionTools({
     if (!editor || (edge !== "caret" && !range)) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { edge, pointerId: event.pointerId };
+    dragRef.current = { edge, pointerId: event.pointerId, fixed: edge === "from" ? range?.to : edge === "to" ? range?.from : undefined };
   };
 
   const moveDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -193,7 +193,7 @@ export function WriterSelectionTools({
     if (dragRef.current.edge === "caret") {
       editor.chain().setTextSelection(hit.pos).run();
     } else {
-      const fixed = dragRef.current.edge === "from" ? range?.to : range?.from;
+      const fixed = dragRef.current.fixed;
       if (fixed === undefined) return;
       const from = dragRef.current.edge === "from" ? Math.min(hit.pos, fixed) : Math.min(fixed, hit.pos);
       const to = dragRef.current.edge === "from" ? Math.max(hit.pos, fixed) : Math.max(fixed, hit.pos);
@@ -239,12 +239,9 @@ export function WriterSelectionTools({
     setAddOpen(false);
   };
 
-  const addLink = () => {
+  const addHeading = () => {
     if (!editor) return;
-    const url = window.prompt("Adresse du lien (https://…) :");
-    if (!url?.trim()) return;
-    const safe = /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
-    editor.chain().focus().setLink({ href: safe }).run();
+    editor.chain().focus().toggleHeading({ level: 2 }).run();
     setAddOpen(false);
   };
 
@@ -320,7 +317,7 @@ export function WriterSelectionTools({
       {addOpen && (
         <div className="writer-context-add-panel" style={{ bottom: Math.max(116, keyboardOffset + 116) }}>
           <button type="button" onClick={addTable}><Table2/> Tableau</button>
-          <button type="button" onClick={addLink}><Link2/> Lien</button>
+          <button type="button" onClick={addHeading}><Heading2/> Titre</button>
           <button type="button" onClick={() => { editor.chain().focus().insertContent({ type: "pageBreak" }).run(); setAddOpen(false); }}><FilePlus2/> Saut de page</button>
           <button type="button" onClick={() => setAddOpen(false)}><X/> Fermer</button>
         </div>
