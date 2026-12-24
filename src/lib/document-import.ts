@@ -449,15 +449,19 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     const fontStyle = attr(props, "font-style");
     const decoration = attr(props, "text-underline-style");
     const lineThrough = attr(props, "text-line-through-style");
+    const color = attr(props, "color");
+    const background = attr(props, "background-color");
+    const fontSize = attr(props, "font-size");
+    const fontFamily = attr(props, "font-name");
     styleMap.set(name, {
       bold: weight === "bold" || weight === "700",
       italic: fontStyle === "italic" || fontStyle === "oblique",
       underline: !!decoration && decoration !== "none",
       strike: !!lineThrough && lineThrough !== "none",
-      color: attr(props, "color") || undefined,
-      background: attr(props, "background-color") || undefined,
-      fontSize: attr(props, "font-size") || undefined,
-      fontFamily: attr(props, "font-name") || undefined,
+      ...(color ? { color } : {}),
+      ...(background ? { background } : {}),
+      ...(fontSize ? { fontSize } : {}),
+      ...(fontFamily ? { fontFamily } : {}),
     });
   }
   const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
