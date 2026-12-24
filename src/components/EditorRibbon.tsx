@@ -664,6 +664,7 @@ export function EditorRibbon({
           </div>)}
         </div>}
         {activeMenu === "Paragraphe" && <div className="writer-home-tools writer-paragraph-tools">
+          <div className="writer-paragraph-column writer-paragraph-column-left">
           {group("Alignement", <div className="writer-tool-line">
             {[[ "left", AlignLeft, "Aligner à gauche" ], [ "center", AlignCenter, "Centrer" ], [ "right", AlignRight, "Aligner à droite" ], [ "justify", AlignJustify, "Justifier" ]].map(([align, Icon, label]) => {
               const I = Icon as typeof AlignLeft;
@@ -793,6 +794,8 @@ export function EditorRibbon({
             }, Boolean(paragraphAttrs()["pageBreakBefore"]))}
           </>)}
 
+          </div>
+          <div className="writer-paragraph-column writer-paragraph-column-right">
           {group("Listes et numérotation", <>
             <div className="writer-tool-line">
               {iconOnly(<ListX />, () => {
@@ -854,6 +857,7 @@ export function EditorRibbon({
               ok ? toast.success("Fond du paragraphe retiré.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
           </>)}
+          </div>
         </div>}
 
         {activeMenu === "Forme" && <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Modifier la forme vectorielle sélectionnée">
