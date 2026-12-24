@@ -6482,187 +6482,106 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* BERSA Writer — panneau Paragraphe harmonisé avec Ajuster à l’écran.
-   Les commandes restent celles d’EditorRibbon : ce bloc ne remplace aucune action. */
+/* BERSA Writer — panneau Paragraphe compact, calqué sur les cartes d’Ajuster à l’écran et de Texte. */
 .home-editor .writer-paragraph-panel {
-  gap: 9px;
-  padding: 10px;
-  background: #fff;
-  color: #172033;
+  display: flex; flex-direction: column; gap: 7px; padding: 8px;
+  max-height: min(68vh, 620px); overflow-y: auto; overscroll-behavior: contain;
+  background: #fff; color: #172033;
 }
 .home-editor .writer-paragraph-panel > .writer-dock-ribbon {
-  width: 100%;
-  max-height: none !important;
-  overflow: visible !important;
-  border: 0;
-  border-radius: 0;
-  background: #fff !important;
-  box-shadow: none;
+  width: 100%; max-height: none !important; overflow: visible !important;
+  border: 0; border-radius: 0; background: #fff !important; box-shadow: none;
 }
 .home-editor .writer-paragraph-panel .writer-home-tools.writer-paragraph-tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
+  gap: 7px; width: 100%; min-width: 0;
 }
 .home-editor .writer-paragraph-panel .writer-tool-group {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  flex-shrink: 1;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  order: 0 !important;
-  padding: 8px;
-  border: 1px solid #e2e8f0;
-  border-radius: 11px;
-  background: #fff;
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  width: 100%; min-width: 0; max-width: 100%; padding: 7px;
+  border: 1px solid #e2e8f0; border-radius: 10px; background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .035);
 }
 .home-editor .writer-paragraph-panel .writer-tool-group h4 {
-  display: block;
-  margin: 0 0 7px;
-  color: #475569;
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: .035em;
-  text-transform: uppercase;
+  display: block; margin: 0; color: #475569; font-size: 11px;
+  font-weight: 750; line-height: 1.25; letter-spacing: .02em; text-transform: none;
 }
 .home-editor .writer-paragraph-panel .writer-tool-surface {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
+  display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+  width: 100%; min-width: 0;
 }
 .home-editor .writer-paragraph-panel .writer-tool-line {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  min-height: 38px;
-  gap: 6px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center; gap: 4px; width: 100%; min-width: 0; height: auto;
 }
 .home-editor .writer-paragraph-panel .writer-tool-line > button:not(.writer-tool-row) {
-  display: inline-flex;
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  background: #fff;
-  color: #334e80;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; min-width: 0; min-height: 34px; height: 36px; padding: 3px;
+  border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #334e80;
+  touch-action: manipulation;
 }
 .home-editor .writer-paragraph-panel .writer-tool-line > button:not(.writer-tool-row) svg {
-  width: 20px;
-  height: 20px;
-  stroke-width: 1.8;
+  width: 18px; height: 18px; stroke-width: 1.8; flex: 0 0 auto;
 }
 .home-editor .writer-paragraph-panel .writer-tool-line > button[aria-pressed="true"],
 .home-editor .writer-paragraph-panel .writer-tool-line > button[data-state="on"] {
-  border-color: #9bb8e8;
-  background: #eaf2ff;
-  color: #1746a2;
+  border-color: #9bb8e8; background: #eaf2ff; color: #1746a2;
 }
+.home-editor .writer-paragraph-panel .writer-tool-group:first-child .writer-tool-line {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.home-editor .writer-paragraph-panel .writer-paragraph-align-button {
+  display: flex; flex-direction: column; gap: 3px; min-height: 48px !important;
+  height: auto !important; padding: 5px 2px !important; font-size: 9px; line-height: 1.1;
+}
+.home-editor .writer-paragraph-panel .writer-paragraph-align-button svg { width: 18px; height: 18px; }
 .home-editor .writer-paragraph-panel .writer-select-row {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) minmax(112px, .9fr);
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  min-width: 0;
-  min-height: 38px;
-  height: auto;
-  padding: 3px 2px;
-  color: #475569;
-  font-size: 11px;
-  font-weight: 600;
+  display: grid; grid-template-columns: 16px minmax(0, 1fr) minmax(62px, .95fr);
+  align-items: center; gap: 4px; width: 100%; min-width: 0; min-height: 32px; height: auto;
+  padding: 2px 0; color: #475569; font-size: 10px; font-weight: 650;
 }
 .home-editor .writer-paragraph-panel .writer-select-row > svg {
-  width: 18px;
-  height: 18px;
-  color: #334e80;
+  width: 16px; height: 16px; color: #334e80; flex: 0 0 16px;
 }
 .home-editor .writer-paragraph-panel .writer-select-row > span {
-  display: block;
-  min-width: 0;
-  white-space: normal;
-  line-height: 1.25;
+  display: block; min-width: 0; white-space: normal; line-height: 1.15; overflow-wrap: anywhere;
 }
-.home-editor .writer-paragraph-panel .writer-select-row select {
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-  min-height: 36px;
-  padding: 5px 7px;
-  border: 1px solid #dbe3ed;
-  border-radius: 8px;
-  background: #fff;
-  color: #1e293b;
-  font-size: 11px;
+.home-editor .writer-paragraph-panel .writer-select-row select,
+.home-editor .writer-paragraph-panel .writer-paragraph-number-input {
+  width: 100%; min-width: 0; max-width: 100%; min-height: 32px; height: 32px;
+  padding: 4px 5px; border: 1px solid #dbe3ed; border-radius: 7px;
+  background: #fff; color: #1e293b; font-size: 10px; font-variant-numeric: tabular-nums;
 }
 .home-editor .writer-paragraph-panel .writer-select-row input[type="color"] {
-  justify-self: end;
-  width: 42px;
-  height: 34px;
-  padding: 2px;
-  border: 1px solid #dbe3ed;
-  border-radius: 8px;
-  background: #fff;
+  justify-self: end; width: 36px; height: 30px; padding: 2px;
+  border: 1px solid #dbe3ed; border-radius: 7px; background: #fff;
 }
 .home-editor .writer-paragraph-panel .writer-tool-row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-  min-height: 38px;
-  height: auto;
-  padding: 7px 9px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-  color: #334155;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: normal;
-  text-align: left;
+  display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0;
+  min-height: 32px; height: auto; padding: 5px 6px; border: 1px solid #e2e8f0;
+  border-radius: 7px; background: #fff; color: #334155; font-size: 10px;
+  font-weight: 600; line-height: 1.2; white-space: normal; text-align: left;
+  touch-action: manipulation;
 }
 .home-editor .writer-paragraph-panel .writer-tool-row > svg {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-  color: #334e80;
+  width: 16px; height: 16px; flex: 0 0 16px; color: #334e80;
 }
 .home-editor .writer-paragraph-panel .writer-tool-row > span:first-of-type {
-  white-space: normal;
-  line-height: 1.25;
+  min-width: 0; white-space: normal; line-height: 1.2; overflow-wrap: anywhere;
 }
-.home-editor .writer-paragraph-panel .writer-tool-row > span:last-child:nth-child(3) {
-  display: none;
-}
-.home-editor .writer-paragraph-panel .writer-tool-group:nth-child(1) .writer-tool-surface {
-  flex-direction: row;
-}
-.home-editor .writer-paragraph-panel .writer-tool-group:nth-child(2) .writer-tool-surface,
-.home-editor .writer-paragraph-panel .writer-tool-group:nth-child(3) .writer-tool-surface {
-  gap: 5px;
+.home-editor .writer-paragraph-panel .writer-tool-row > span:last-child:nth-child(3) { display: none; }
+.home-editor .writer-paragraph-panel .writer-tool-group:nth-child(6) .writer-tool-row,
+.home-editor .writer-paragraph-panel .writer-tool-group:nth-child(8) .writer-tool-row {
+  min-height: 30px; padding-block: 4px;
 }
 @media (max-width: 380px) {
-  .home-editor .writer-paragraph-panel { padding: 8px; gap: 7px; }
-  .home-editor .writer-paragraph-panel .writer-tool-group { padding: 7px; }
-  .home-editor .writer-paragraph-panel .writer-select-row {
-    grid-template-columns: 18px minmax(0, 1fr) minmax(100px, .85fr);
-    gap: 5px;
-    font-size: 10px;
-  }
-  .home-editor .writer-paragraph-panel .writer-select-row select { font-size: 10px; }
-  .home-editor .writer-paragraph-panel .writer-tool-row { font-size: 10px; }
+  .home-editor .writer-paragraph-panel { padding: 6px; gap: 6px; max-height: 66vh; }
+  .home-editor .writer-paragraph-panel .writer-home-tools.writer-paragraph-tools { gap: 5px; }
+  .home-editor .writer-paragraph-panel .writer-tool-group { padding: 6px; gap: 5px; border-radius: 9px; }
+  .home-editor .writer-paragraph-panel .writer-tool-group h4 { font-size: 10px; }
+  .home-editor .writer-paragraph-panel .writer-select-row { grid-template-columns: 14px minmax(0,1fr) minmax(56px,.9fr); gap: 3px; font-size: 9px; }
+  .home-editor .writer-paragraph-panel .writer-select-row > svg { width: 14px; height: 14px; }
+  .home-editor .writer-paragraph-panel .writer-select-row select,
+  .home-editor .writer-paragraph-panel .writer-paragraph-number-input { min-height: 30px; height: 30px; font-size: 9px; padding-inline: 3px; }
+  .home-editor .writer-paragraph-panel .writer-tool-row { gap: 4px; font-size: 9px; padding-inline: 4px; }
 }
