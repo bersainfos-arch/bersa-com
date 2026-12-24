@@ -91,6 +91,7 @@ export function EditorRibbon({
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
+  const [fontSizeDraft, setFontSizeDraft] = useState("11");
   const [scanning, setScanning] = useState(false);
   const scanInput = useRef<HTMLInputElement>(null);
   const objectInput = useRef<HTMLInputElement>(null);
@@ -117,13 +118,14 @@ export function EditorRibbon({
     if (!editor) return;
     const update = () => {
       force(x => x + 1);
+      setFontSizeDraft(String(parseFloat(String(editor.getAttributes("textStyle")["fontSize"] || settings.fontSize || "11")) || 11));
       if (editor.isActive("image")) setActiveMenu("Image");
       else if (editor.isActive("table")) setActiveMenu("Tableau");
       else if (activeMenu === "Image" || activeMenu === "Tableau") setActiveMenu("Accueil");
     };
     editor.on("selectionUpdate", update); editor.on("transaction", update);
     return () => { editor.off("selectionUpdate", update); editor.off("transaction", update); };
-  }, [editor, activeMenu]);
+  }, [editor, activeMenu, settings.fontSize]);
   if (!editor) return null;
   const findMatches = findText ? findTextMatches(editor, findText) : [];
   const scanFile = async (file: File | undefined) => {
@@ -269,16 +271,18 @@ export function EditorRibbon({
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Presse-papiers indisponible");
       await navigator.clipboard.writeText(value);
-      editor.chain().focus().deleteSelection().run();
+      if (to > editor.state.doc.content.size) { toast.error("Le document a changé : le texte n’a pas été supprimé."); return; }
+      editor.chain().focus().setTextSelection({ from, to }).deleteSelection().run();
       toast.success("Texte coupé et placé dans le presse-papiers.");
     } catch { toast.error("Coupe impossible. Le texte n’a pas été supprimé."); }
   };
   const pasteSelection = async () => {
     try {
-      if (!navigator.clipboard?.readText) throw new Error("Presse-papiers indisponible");
+      const target = { from: editor.state.selection.from, to: editor.state.selection.to };
       const value = await navigator.clipboard.readText();
       if (!value) { toast.info("Le presse-papiers est vide."); return; }
-      const inserted = editor.chain().focus().insertContent(value).run();
+      if (target.to > editor.state.doc.content.size) { toast.error("Le document a changé : collage annulé."); return; }
+      const inserted = editor.chain().focus().setTextSelection(target).insertContent(value).run();
       inserted ? toast.success("Texte collé.") : toast.error("Insertion impossible à cet emplacement.");
     } catch { toast.error("Collage impossible. Utilisez aussi la commande Coller du clavier Android."); }
   };
@@ -435,6 +439,13 @@ export function EditorRibbon({
   const moreMenus: Array<[string, any]> = [];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 11;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
+  const applyFontSizeDraft = () => {
+    const size = Number(fontSizeDraft);
+    if (!Number.isFinite(size) || size < 6 || size > 96) { toast.error("La taille doit être comprise entre 6 et 96 points."); setFontSizeDraft(String(curSize())); return; }
+    const value = size + "pt";
+    setSettings(current => ({ ...current, fontSize: value }));
+    editor.chain().focus().setFontSize(value).run();
+  };
   const askTable = () => setTableDialogOpen(true);
   const insertConfiguredTable = () => {
     const r = Number(tableRows), c = Number(tableCols);
@@ -551,7 +562,7 @@ export function EditorRibbon({
           </div>)}
           {group("Police", <>
             <label className="writer-select-row writer-text-select"><Type /><span>Famille de caractères</span><select aria-label="Famille de caractères" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e => { setSettings(s => ({ ...s, fontFamily: e.target.value })); editor.chain().focus().setFontFamily(e.target.value).run(); }}>{["Aptos", "Arial", "Calibri", "Times New Roman", "Cambria", "Georgia", "Garamond", "Verdana", "Courier New", "Tahoma", "Trebuchet MS", "Courier"].map(f => <option key={f}>{f}</option>)}</select></label>
-            <div className="writer-select-row writer-text-select"><Type /><span>Taille de police</span>{iconOnly(<Minus />, () => stepSize(-1), false, "Réduire la police")}<input type="number" aria-label="Taille de la police en points" min="6" max="96" step="1" value={curSize()} onChange={e => { const v = Number(e.target.value); if (!Number.isFinite(v) || v < 6 || v > 96) return; setSettings(s => ({ ...s, fontSize: v + "pt" })); editor.chain().focus().setFontSize(v + "pt").run(); }} />{iconOnly(<Plus />, () => stepSize(1), false, "Agrandir la police")}</div>
+            <div className="writer-select-row writer-text-select"><Type /><span>Taille de police</span>{iconOnly(<Minus />, () => stepSize(-1), false, "Réduire la police")}<input type="number" aria-label="Taille de la police en points" min="6" max="96" step="1" value={fontSizeDraft} onChange={e => setFontSizeDraft(e.target.value)} onBlur={applyFontSizeDraft} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyFontSizeDraft(); } }} />{iconOnly(<Plus />, () => stepSize(1), false, "Agrandir la police")}</div>
           </>)}
           {group("Mise en forme", <div className="writer-tool-line writer-text-format-line">
             {iconOnly(<Bold />, () => editor.chain().focus().toggleBold().run(), editor.isActive("bold"), "Gras")}
