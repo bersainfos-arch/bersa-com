@@ -510,7 +510,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     };
     updateSelectionContext();
     editor.on("selectionUpdate", updateSelectionContext);
-    return () => editor.off("selectionUpdate", updateSelectionContext);
+    return () => { editor.off("selectionUpdate", updateSelectionContext); };
   }, [editor]);
   // Toute modification des réglages de feuille est répercutée dans le modèle ProseMirror,
   // afin que les attributs pageSettings restent synchronisés avec l'interface et l'enregistrement.
