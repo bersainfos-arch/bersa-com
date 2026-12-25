@@ -422,6 +422,12 @@ export function createWriterImageNodeView(
         if (candidate === node) pos = candidatePos;
       });
     }
+    if (typeof pos !== "number") {
+      const domIndex = Array.from(view.dom.querySelectorAll<HTMLElement>(".writer-image-node")).indexOf(dom);
+      const imagePositions: number[] = [];
+      view.state.doc.descendants((candidate, candidatePos) => { if (candidate.type.name === "image") imagePositions.push(candidatePos); });
+      if (domIndex >= 0) pos = imagePositions[domIndex];
+    }
     if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") return;
     event.preventDefault();
     event.stopPropagation();
