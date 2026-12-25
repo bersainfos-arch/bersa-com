@@ -261,7 +261,7 @@ describe("barre mobile BERSA Writer", () => {
   it("garde Insérer et Références dans Menu et ouvre le panneau Insérer depuis la barre", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
+    expect(screen.getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Références" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
@@ -455,7 +455,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     ]) {
       expect(within(categories).getByRole("button", { name: label })).toBeInTheDocument();
     }
-    expect(categories.querySelector(".grid-cols-2")).toBeInTheDocument();
+    expect(categories).toHaveClass("grid-cols-2");
   });
 
   it("ouvre un panneau autonome pour les notes de bas de page", () => {
