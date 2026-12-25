@@ -327,8 +327,8 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(panel).getByLabelText("Photographier un document")).toHaveAttribute("capture", "environment");
     expect(within(panel).getByLabelText("Choisir des images dans la galerie")).toBeInTheDocument();
     expect(within(panel).getByLabelText("Sélectionner plusieurs pages à scanner")).toHaveAttribute("multiple");
-    expect(within(panel).getByRole("button", { name: "Détecter les bords" })).toBeEnabled();
-    expect(within(panel).getByRole("button", { name: "Recadrer" })).toBeEnabled();
+    expect(within(panel).getByRole("button", { name: "Détecter les bords" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: "Recadrer" })).toBeDisabled();
     expect(within(panel).getByRole("button", { name: "Rotation" })).toBeDisabled();
     expect(within(panel).getByLabelText("Langue")).toBeInTheDocument();
     expect(within(panel).getByRole("textbox")).toBeInTheDocument();
