@@ -1001,7 +1001,7 @@ export function EditorRibbon({
       </div>
       
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
-      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""} ${activeMenu === "Image" ? "writer-tool-panel-image" : ""}`}>
+      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""} ${activeMenu === "Image" ? "writer-tool-panel-image" : ""} ${activeMenu === "Formes" ? "writer-tool-panel-shapes" : ""}`}>
     
         {/* 1. FICHIER */}
         {activeMenu === "Fichier" && (
