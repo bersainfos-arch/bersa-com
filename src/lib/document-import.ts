@@ -111,7 +111,7 @@ export function sanitizeDocumentHtml(html: string) {
   return doc.body.innerHTML;
 }
 /** Convertit les notes Mammoth en véritables appels Writer, reliés à la couche de notes de bas de page. */
-export function restoreMammothFootnotes(html: string, options: { footnoteNumberFormat?: FootnoteNumberFormat; footnoteStartAt?: number; footnoteSeparator?: "solid" | "dotted" | "double" | "none" } = {}): string {
+export function restoreMammothFootnotes(html: string, options: Partial<Pick<ImportedDocxLayout, "footnoteNumberFormat" | "footnoteStartAt" | "footnoteSeparator">> = {}): string {
   const doc = new DOMParser().parseFromString(html, "text/html");
   // Accepte le balisage Mammoth et les identifiants Word historiques (_ftn1).
   const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"], li[id^="_ftn"], li[id^="ftn"]'));
