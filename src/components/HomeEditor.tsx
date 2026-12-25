@@ -295,6 +295,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [lastPrompt, setLastPrompt] = useState("");
   // Historique des demandes posées à l'Assistant
   const [history, setHistory] = useState<Array<{ id: string; prompt: string; action: string; time: string }>>([]);
+  const conversationRef = useRef<Array<{ role: "user" | "assistant"; content: string }>>([]);
   // Décalage pour remonter la capsule au-dessus du clavier virtuel mobile
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   // Affichage aéré et épuré (sans encombrement)
@@ -1226,6 +1227,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setShowResultCard(true);
     setLastPrompt(text);
     setPromptInput("");
+    const previousConversation = conversationRef.current.slice(-10);
+    const documentContext = editor.getText().trim().slice(0, 12000);
+    const requestBody = JSON.stringify({
+      action: chosen,
+      text,
+      phase: chosen === "outline" ? "plan" : "generation",
+      surface: "writer",
+      attachments: files.filter(f => f.type !== "other"),
+      messages: previousConversation,
+      documentContext,
+    });
       try {
       let token = "";
       try {
@@ -1260,7 +1272,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       let response = await fetch("/api/writer", {
         method: "POST",
         headers: reqHeaders,
-        body: JSON.stringify({ action: chosen, text, phase: chosen === "outline" ? "plan" : "generation", surface: "writer", attachments: files.filter(f => f.type !== "other") }),
+        body: requestBody,
       });
 
       // Si le jeton avait expiré pendant l'attente, renouvellement immédiat et nouvel essai automatique
@@ -1272,7 +1284,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           response = await fetch("/api/writer", {
             method: "POST",
             headers: reqHeaders,
-            body: JSON.stringify({ action: chosen, text, phase: chosen === "outline" ? "plan" : "generation", surface: "writer", attachments: files.filter(f => f.type !== "other") }),
+            body: requestBody,
           });
         }
       }
@@ -1305,6 +1317,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       }
       if (failure) throw new Error(failure);
       if (!reply.trim()) throw new Error("L’Assistant n’a pas produit de texte.");
+      conversationRef.current = [
+        ...previousConversation,
+        { role: "user", content: text },
+        { role: "assistant", content: reply.trim() },
+      ].slice(-12);
       if (isRegenerate) {
         const t = (reply.trim().split("\n")[0] || "").replace(/^[#*\s]+/, "").slice(0, 90) || "Texte régénéré";
         void supabase.from("user_docs").insert({ title: `${t} (version régénérée)`, category: "general", content: paragraphs(reply).map((n: any) => `<p>${String(n.content?.[0]?.text ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;")}</p>`).join(""), word_count: countWriterWords(reply) });
