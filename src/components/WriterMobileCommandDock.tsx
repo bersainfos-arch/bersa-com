@@ -334,6 +334,7 @@ export function WriterMobileCommandDock({
           transaction = transaction.setNodeMarkup(tablePos + 1 + offset, undefined, {...cell.attrs, backgroundColor:fill});
           offset += cell.nodeSize;
         });
+        offset += 2;
       });
       if (transaction.docChanged) editor.view.dispatch(transaction);
       break;
