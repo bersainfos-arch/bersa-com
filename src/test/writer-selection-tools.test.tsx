@@ -96,6 +96,20 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(chain.deleteSelection).toHaveBeenCalled();
   });
 
+  it("affiche les commandes intelligentes en deux colonnes et les relie au traitement Writer", async () => {
+    const improve = vi.fn();
+    const openHistory = vi.fn();
+    render(<WriterSelectionTools editor={makeEditor()} improve={improve} openHistory={openHistory} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Corriger" })).toBeInTheDocument());
+    expect(screen.getByLabelText("Traduire vers")).toHaveValue("Anglais");
+    expect(screen.getByLabelText("Ton")).toHaveValue("professionnel");
+    expect(document.querySelector(".writer-selection-ai-grid")).toBeInTheDocument();
+    expect(document.querySelectorAll(".writer-selection-ai-grid button")).toHaveLength(14);
+    fireEvent.click(screen.getByRole("button", { name: "Corriger" }));
+    expect(improve).toHaveBeenCalledWith("correct", "Bonjour");
+    fireEvent.click(screen.getByRole("button", { name: "Historique" }));
+    expect(openHistory).toHaveBeenCalled();
+  });
   it("fait tourner l'alignement du paragraphe depuis le bouton unique", async () => {
     render(<WriterSelectionTools editor={makeEditor()} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Paragraphe : left" })).toBeInTheDocument());
