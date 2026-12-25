@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   normalizeWriterCrop,
   cropWriterImageToAspect,
+  estimateWriterBackgroundColor,
   normalizeWriterRotation,
   parseWriterCrop,
   resolveWriterImageDimension,
@@ -12,6 +13,28 @@ import {
 } from "./writer-image-model";
 
 describe("BERSA Writer image model", () => {
+  it("estimates a solid background from all four edges while ignoring corner outliers", () => {
+    const width = 7, height = 7;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < width * height; i++) {
+      pixels[i * 4] = 245;
+      pixels[i * 4 + 1] = 246;
+      pixels[i * 4 + 2] = 247;
+      pixels[i * 4 + 3] = 255;
+    }
+    const corners: Array<[number, number, number, number]> = [
+      [0, 0, 255, 0], [6, 0, 0, 255], [0, 6, 0, 0], [6, 6, 0, 0],
+    ];
+    for (const [x, y, red, green] of corners) {
+      const offset = (y * width + x) * 4;
+      pixels[offset] = red;
+      pixels[offset + 1] = green;
+      pixels[offset + 2] = 0;
+    }
+    expect(estimateWriterBackgroundColor(pixels, width, height)).toEqual([245, 246, 247]);
+    expect(estimateWriterBackgroundColor(new Uint8ClampedArray(4), 0, 1)).toBeNull();
+  });
+
   it("normalizes invalid crop values and keeps at least ten percent visible", () => {
     expect(normalizeWriterCrop({ top: -5, right: 80, bottom: 30, left: 80 })).toEqual({
       top: 0, right: 45, bottom: 30, left: 45,
