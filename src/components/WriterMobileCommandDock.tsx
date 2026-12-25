@@ -577,10 +577,6 @@ export function WriterMobileCommandDock({
                       </button>;
                     })}
                   </div>
-                  {insertCategory !== "Notes de bas de page" && <div className="rounded-lg border border-border p-2">
-                    <div className="mb-2 flex items-center justify-between gap-2"><strong className="text-xs">{insertSubcategory ? `Outils : ${insertSubcategory}` : "Commandes de la rubrique"}</strong><span className="text-[10px] text-muted-foreground">Outils Writer</span></div>
-                    {ribbon(subcategoryTab[insertCategory] || "Insérer")}
-                  </div>}
                 </section>
               )}
             </>
