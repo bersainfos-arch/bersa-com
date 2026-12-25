@@ -102,6 +102,8 @@ export function EditorRibbon({
   const objectInput = useRef<HTMLInputElement>(null);
   const [findText, setFindText] = useState("");
   const [tableDialogOpen, setTableDialogOpen] = useState(false);
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [cropDraft, setCropDraft] = useState({ top: "0", right: "0", bottom: "0", left: "0" });
   const [tableRows, setTableRows] = useState("3");
   const [tableCols, setTableCols] = useState("3");
   const [findOpen, setFindOpen] = useState(false);
@@ -459,14 +461,17 @@ export function EditorRibbon({
     }
     const current = String(editor.getAttributes("image")["writerCrop"] || "0,0,0,0").split(",").map(Number);
     const [top = 0, right = 0, bottom = 0, left = 0] = current;
-    const raw = window.prompt("Rognage en pourcentage : haut, droite, bas, gauche (ex. 5,5,5,5). Laissez 0 pour conserver un bord.", [top,right,bottom,left].join(","));
-    if (raw === null) return;
-    const values = raw.split(",").map(v => Number(v.trim()));
-    if (values.length !== 4 || values.some(v => !Number.isFinite(v) || v < 0 || v > 90) || values[0]! + values[2]! > 90 || values[1]! + values[3]! > 90) {
+    setCropDraft({ top: String(top), right: String(right), bottom: String(bottom), left: String(left) });
+    setCropDialogOpen(true);
+  };
+  const applyManualCrop = () => {
+    const values = [cropDraft.top, cropDraft.right, cropDraft.bottom, cropDraft.left].map(value => value.trim() === "" ? Number.NaN : Number(value));
+    if (values.some(value => !Number.isFinite(value) || value < 0 || value > 90) || values[0]! + values[2]! > 90 || values[1]! + values[3]! > 90) {
       toast.error("Saisissez quatre valeurs entre 0 et 90 ; la somme haut/bas et gauche/droite ne doit pas dépasser 90.");
       return;
     }
     updateSelectedImage({ writerCrop: values.join(",") }, "Rognage de l’image appliqué.");
+    setCropDialogOpen(false);
   };
 
   const applyPageTemplate = (template: string) => {
@@ -1536,6 +1541,28 @@ export function EditorRibbon({
         )}
 
       </div>
+      {cropDialogOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setCropDialogOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="writer-crop-dialog-title" className="w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-xl">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 id="writer-crop-dialog-title" className="text-base font-semibold">Rognage manuel de l’image</h3>
+              <Button type="button" size="icon" variant="ghost" aria-label="Fermer" onClick={() => setCropDialogOpen(false)}><X className="h-4 w-4" /></Button>
+            </div>
+            <p className="mb-3 text-xs text-muted-foreground">Indiquez le pourcentage à retirer sur chaque bord. Laissez 0 pour conserver le bord. Au moins 10 % de l’image doit rester visible.</p>
+            <div className="grid grid-cols-2 gap-3">
+              {([["top", "Haut"], ["right", "Droite"], ["bottom", "Bas"], ["left", "Gauche"]] as const).map(([key, label]) => (
+                <label key={key} className="text-sm font-medium">{label} (%)
+                  <Input type="number" inputMode="decimal" min="0" max="90" step="0.1" aria-label={`Rognage ${label.toLowerCase()} en pourcentage`} value={cropDraft[key]} onChange={e => setCropDraft(current => ({ ...current, [key]: e.target.value }))} className="mt-1 h-10" />
+                </label>
+              ))}
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setCropDialogOpen(false)}>Annuler</Button>
+              <Button type="button" onClick={applyManualCrop}>Appliquer</Button>
+            </div>
+          </section>
+        </div>
+      )}
       {tableDialogOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setTableDialogOpen(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="writer-table-dialog-title" className="w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-xl">
