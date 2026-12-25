@@ -18,6 +18,7 @@ const WriterImage = Image.extend({
       ...this.parent?.(),
       writerRotation: { default: 0 },
       writerCrop: { default: "0,0,0,0" },
+      writerPosition: { default: "inline" },
     };
   },
   addNodeView() {
@@ -52,6 +53,25 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(imageNode?.style.minWidth).toBe("0");
     expect(imageNode?.style.display).toBe("inline-flex");
   });
+  it("centre réellement le conteneur de l’image sur la feuille", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo.png", writerPosition: "center" } }] }] }],
+      },
+    });
+    let imagePosition = -1;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    const imageNode = editor.view.dom.querySelector<HTMLElement>(".writer-image-node");
+    expect(imageNode?.style.display).toBe("table");
+    expect(imageNode?.style.margin).toBe("8px auto");
+    expect(imageNode?.style.float).toBe("none");
+  });
+
   it("monte le cadre de rognage dans le nœud image du contenu de page", () => {
     const element = document.createElement("div");
     editor = new Editor({
