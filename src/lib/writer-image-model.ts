@@ -142,7 +142,7 @@ export function resolveWriterImageDimension(value: unknown, referencePx: number,
   const parsed = parseWriterImageDimension(value);
   if (parsed == null) return null;
   if (typeof parsed === "number") return parsed;
-  const match = parsed.match(/^(\\d+(?:\\.\\d+)?)(px|%|cm|mm|in|pt|pc|rem|em)$/i);
+  const match = parsed.match(/^(\d+(?:\.\d+)?)(px|%|cm|mm|in|pt|pc|rem|em)$/i);
   if (!match) return null;
   const amount = Number(match[1]);
   const unit = match[2]!.toLowerCase();
