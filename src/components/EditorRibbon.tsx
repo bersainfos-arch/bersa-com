@@ -627,10 +627,12 @@ export function EditorRibbon({
     toast.success(`${items.length} images réparties régulièrement sur la page.`);
   };
   const imageRange = (icon: React.ReactNode, label: string, attribute: string, min: number, max: number, step: number, unit: string, fallback: number) => {
-    const value = Number(editor.getAttributes("image")[attribute] ?? fallback);
-    return <label className="writer-range-control">{icon}<span>{label}</span><output>{value}{unit}</output><input type="range" min={min} max={max} step={step} value={Math.max(min, Math.min(max, value))} disabled={!editor.isActive("image") || (attribute === "writerCornerRadius" && ["circle", "oval"].includes(String(editor.getAttributes("image")["writerShape"] || "original")))} aria-label={label} onChange={event => {
-      if (!editor.isActive("image")) return;
-      const nextValue = Number(event.target.value);
+    const attrs = editor.getAttributes("image");
+    const rawValue = Number(attrs[attribute] ?? fallback);
+    const value = Number.isFinite(rawValue) ? Math.max(min, Math.min(max, rawValue)) : fallback;
+    const disabled = !editor.isActive("image") || (attribute === "writerCornerRadius" && ["circle", "oval"].includes(String(attrs["writerShape"] || "original")));
+    const applyValue = (nextValue: number) => {
+      if (!editor.isActive("image") || !Number.isFinite(nextValue) || nextValue < min || nextValue > max) return;
       const groupId = String(editor.getAttributes("image")["writerGroupId"] || "");
       if (groupId) {
         let transaction = editor.state.tr;
@@ -641,7 +643,12 @@ export function EditorRibbon({
         });
         editor.view.dispatch(transaction);
       } else editor.chain().focus().updateAttributes("image", { [attribute]: nextValue }).run();
-    }} /></label>;
+    };
+    return <label className="writer-range-control" title={`${label} : ${min} à ${max}${unit}`}>
+      {icon}<span>{label}</span><output>{value}{unit}</output>
+      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled} aria-label={label} onChange={event => applyValue(Number(event.target.value))} />
+      <input className="writer-image-value-input" type="number" min={min} max={max} step={step} value={value} disabled={disabled} aria-label={`Valeur précise : ${label}`} onChange={event => { const next = event.target.valueAsNumber; if (Number.isFinite(next)) applyValue(next); }} />
+    </label>;
   };
   const processSelectedImage = async (mode: "mosaic" | "mosaicRegion" | "background" | "erase" | "sharpen") => {
     if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
