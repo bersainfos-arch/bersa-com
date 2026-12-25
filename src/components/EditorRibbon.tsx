@@ -503,6 +503,15 @@ export function EditorRibbon({
     toast.success(`${n} remplacement(s) effectué(s)`);
   };
 
+  const documentImages: Array<{ node: import("@tiptap/pm/model").Node; pos: number; label: string }> = [];
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === "image") {
+      const index = documentImages.length + 1;
+      const description = String(node.attrs["alt"] || node.attrs["title"] || "").replace(/[\r\n]+/g, " ").trim();
+      documentImages.push({ node, pos, label: description ? `Image ${index} — ${description.slice(0, 48)}` : `Image ${index}` });
+    }
+  });
+  const selectedImagePosition = editor.state.selection instanceof NodeSelection ? String(editor.state.selection.from) : "";
   const tableActive = editor.isActive("table");
   const imageActive = editor.isActive("image");
   const menus: Array<[string, any]> = [["Accueil", Type], ["Paragraphe", Pilcrow], ["Insérer", Plus], ["Mise en page", Layout], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ...(imageActive ? [["Image", ImageIcon] as [string, any]] : []), ["Références", BookOpen], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
@@ -570,24 +579,6 @@ export function EditorRibbon({
     return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
       ? { width, height }
       : null;
-  };
-  const selectImageFromDocument = () => {
-    const images: Array<{ node: import("@tiptap/pm/model").Node; pos: number }> = [];
-    editor.state.doc.descendants((node, pos) => { if (node.type.name === "image") images.push({ node, pos }); });
-    if (!images.length) { toast.info("Aucune image dans ce document. Insérez d’abord une photo."); return; }
-    const list = images.map((item, index) => {
-      const label = String(item.node.attrs["alt"] || item.node.attrs["title"] || "Image sans description").replace(/[\r\n]+/g, " ").slice(0, 64);
-      return `${index + 1}. ${label}`;
-    }).join("\n");
-    const raw = window.prompt(`Sélection d’image indépendante du texte — saisissez son numéro :\n${list}`, "1");
-    if (raw === null) return;
-    const index = Number(raw.trim()) - 1;
-    if (!Number.isInteger(index) || index < 0 || index >= images.length) { toast.error("Numéro d’image invalide."); return; }
-    const target = images[index]!;
-    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, target.pos)).scrollIntoView());
-    editor.view.focus();
-    setActiveMenu("Image");
-    toast.success(`Image ${index + 1} sélectionnée indépendamment du texte.`);
   };
   const selectImageIndices = (title: string): Array<{ node: import("@tiptap/pm/model").Node; pos: number }> | null => {
     const images: Array<{ node: import("@tiptap/pm/model").Node; pos: number }> = [];
@@ -1196,7 +1187,15 @@ export function EditorRibbon({
         {activeMenu === "Image" && (
           <div className="writer-image-tools" role="toolbar" aria-label="Panneau Image BERSA Writer">
 
-              {row(<ImageIcon />, "Sélectionner une image", selectImageFromDocument)}
+              <label className="writer-select-row"><ImageIcon /><span>Sélectionner une image</span><select aria-label="Sélection indépendante d’une image" value={selectedImagePosition} onChange={event => {
+                const position = Number(event.target.value);
+                const target = editor.state.doc.nodeAt(position);
+                if (!Number.isSafeInteger(position) || target?.type.name !== "image") return;
+                editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, position)).scrollIntoView());
+                editor.view.focus();
+                setActiveMenu("Image");
+                toast.success("Image sélectionnée indépendamment du texte.");
+              }}><option value="">Choisir une image…</option>{documentImages.map(image => <option key={image.pos} value={image.pos}>{image.label}</option>)}</select></label>
               {row(<ImageIcon />, "Image depuis la galerie", () => fileInputRef.current?.click())}
               {row(<Camera />, "Prendre une photo", openCameraPicker)}
               {row(<Replace />, "Remplacer l’image sélectionnée", () => replaceImageInputRef.current?.click())}
