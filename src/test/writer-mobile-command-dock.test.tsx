@@ -186,7 +186,10 @@ describe("barre mobile BERSA Writer", () => {
     });
     const panel = screen.getByRole("region", { name: "Panneau Améliorer" });
     const content = panel.textContent ?? "";
-    expect(content.indexOf("Actions rapides")).toBeLessThan(content.indexOf("Amélioration intelligente"));
+    expect(content).not.toContain("Actions rapides");
+    expect(content).not.toContain("Annuler");
+    expect(content).not.toContain("Rétablir");
+    expect(content).not.toContain("Historique");
     expect(content.indexOf("Amélioration intelligente")).toBeLessThan(content.indexOf("Recherche et remplacement"));
     expect(content.indexOf("Recherche et remplacement")).toBeLessThan(content.indexOf("Statistiques du document"));
     expect(within(panel).getByRole("button", { name: "Fermer le panneau" })).toBeInTheDocument();
@@ -270,13 +273,18 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: /Remplacer/ }));
   });
 
-  it("garde les actions Annuler et Rétablir dans le sous-panneau Améliorer de Plus", () => {
-    const { editor } = renderDock();
+  it("retire uniquement les actions rapides du panneau Améliorer et conserve ses autres sections", () => {
+    renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Améliorer" }));
-    fireEvent.click(screen.getByRole("button", { name: /Annuler/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Rétablir/ }));
-    expect(editor.chain).toHaveBeenCalled();
+    const panel = screen.getByRole("region", { name: "Panneau Améliorer" });
+    expect(panel).toHaveTextContent("Amélioration intelligente");
+    expect(panel).toHaveTextContent("Recherche et remplacement");
+    expect(panel).toHaveTextContent("Statistiques du document");
+    expect(panel).not.toHaveTextContent("Actions rapides");
+    expect(panel).not.toHaveTextContent("Annuler");
+    expect(panel).not.toHaveTextContent("Rétablir");
+    expect(panel).not.toHaveTextContent("Historique");
   });
 
 
