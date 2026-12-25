@@ -312,6 +312,35 @@ async function renderPageOnPaper(page: ScanPage, paperFormat: ScannerPaperFormat
   return canvas.toDataURL("image/jpeg", 0.92);
 }
 
+async function renderScannerPreviewForExport(
+  dataUrl: string,
+  margins: ScannerCropMargins,
+  applyCrop: boolean,
+  brightness: number,
+  contrast: number,
+): Promise<string> {
+  const image = await loadImage(dataUrl);
+  const left = applyCrop ? Math.max(0, Math.min(90, margins.left)) : 0;
+  const right = applyCrop ? Math.max(0, Math.min(90, margins.right)) : 0;
+  const top = applyCrop ? Math.max(0, Math.min(90, margins.top)) : 0;
+  const bottom = applyCrop ? Math.max(0, Math.min(90, margins.bottom)) : 0;
+  if (left + right >= 90 || top + bottom >= 90) {
+    throw new Error("Recadrage invalide : conservez au moins 10 % de l’image.");
+  }
+  const sx = Math.round(image.width * left / 100);
+  const sy = Math.round(image.height * top / 100);
+  const sw = Math.max(1, Math.round(image.width * (100 - left - right) / 100));
+  const sh = Math.max(1, Math.round(image.height * (100 - top - bottom) / 100));
+  const canvas = document.createElement("canvas");
+  canvas.width = sw;
+  canvas.height = sh;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas indisponible pour préparer le scan.");
+  context.filter = "brightness(" + brightness + "%) contrast(" + contrast + "%)";
+  context.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
+  return canvas.toDataURL("image/jpeg", 0.94);
+}
+
 async function buildScanPdf(pages: ScanPage[], recognizedText = "", paperFormat: ScannerPaperFormat = "a4", imageMode: ScannerImageMode = "fit", freeZoom = 100, freeX = 0, freeY = 0): Promise<Blob> {
   const firstData = await renderPageOnPaper(pages[0]!, paperFormat, imageMode, freeZoom, freeX, freeY);
   const first = await loadImage(firstData);
@@ -662,9 +691,18 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       for (let index = 0; index < pages.length; index += 1) {
         const page = pages[index];
         if (!page) continue;
-        const source = page.id === current?.id && filterMode !== "original"
-          ? { ...page, dataUrl: await renderScannerFilter(page.dataUrl, filterMode, filterStrength) }
-          : page;
+        let source = page;
+        if (page.id === current?.id) {
+          let sourceDataUrl = filterMode === "original"
+            ? page.dataUrl
+            : await renderScannerFilter(page.dataUrl, filterMode, filterStrength);
+          if (showCrop || brightness !== 100 || contrast !== 100) {
+            sourceDataUrl = await renderScannerPreviewForExport(
+              sourceDataUrl, crop, showCrop, brightness, contrast,
+            );
+          }
+          source = { ...page, dataUrl: sourceDataUrl };
+        }
         const renderedPage = await renderPageOnPaper(source, paperFormat, imageMode, freeZoom, freeX, freeY);
         if (index > 0) writerContent.push({ type: "pageBreak" });
         writerContent.push({
