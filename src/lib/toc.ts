@@ -131,11 +131,12 @@ export function navigateToTocTarget(view: EditorView, href: string): boolean {
 export function refreshToc(editor: Editor, history = false, maxLevel = 6) {
   const { state } = editor;
   const entries = tocEntries(editor, maxLevel);
-  const lines = entries.map(entry => {
+  const displaySuffix = (entry: TocEntry) => {
     const page = String(entry.pageNumber);
     const leaderLength = Math.max(3, 68 - Array.from(entry.label).length - page.length - 2);
-    return `${entry.label} ${".".repeat(leaderLength)} ${page}`;
-  });
+    return ` ${".".repeat(leaderLength)} ${page}`;
+  };
+  const lines = entries.map(entry => `${entry.label}${displaySuffix(entry)}`);
   const targets: Array<{ pos: number; size: number; text: string; linkHrefs: string[] }> = [];
 
   state.doc.descendants((node, pos, parent, index) => {
@@ -161,19 +162,29 @@ export function refreshToc(editor: Editor, history = false, maxLevel = 6) {
   const linkMark = state.schema.marks["link"];
   if (!paragraph) return;
 
+  const newContentSize = entries.reduce((size, entry, index) => {
+    const breakSize = index && hardBreak ? hardBreak.create().nodeSize : 0;
+    return size + breakSize + entry.label.length + displaySuffix(entry).length;
+  }, 0);
+  const newParagraphSize = newContentSize + 2;
+  const adjustedPosition = (entry: TocEntry) => entry.position + targets.reduce((shift, target) => {
+    const delta = newParagraphSize - target.size;
+    return target.pos + target.size <= entry.position ? shift + delta : shift;
+  }, 0);
+
   let tr = state.tr;
   for (const target of targets.reverse()) {
-    const wantedHrefs = linkMark ? entries.map(entry => `#writer-pos-${entry.position}`) : [];
+    const wantedHrefs = linkMark ? entries.map(entry => `#writer-pos-${adjustedPosition(entry)}`) : [];
     const linksMatch = target.linkHrefs.join("|") === wantedHrefs.join("|");
     if (target.text === wanted && linksMatch) continue;
     const content = entries.flatMap((entry, index) => {
-      const page = String(entry.pageNumber);
-      const leaderLength = Math.max(3, 68 - Array.from(entry.label).length - page.length - 2);
       const title = state.schema.text(
         entry.label,
-        linkMark ? [linkMark.create({ href: `#writer-pos-${entry.position}` })] : undefined,
+        linkMark ? [linkMark.create({ href: `#writer-pos-${adjustedPosition(entry)}` })] : undefined,
       );
-      const parts = index && hardBreak ? [hardBreak.create(), title, state.schema.text(` ${".".repeat(leaderLength)} ${page}`)] : [title, state.schema.text(` ${".".repeat(leaderLength)} ${page}`)];
+      const parts = index && hardBreak
+        ? [hardBreak.create(), title, state.schema.text(displaySuffix(entry))]
+        : [title, state.schema.text(displaySuffix(entry))];
       return parts;
     });
     tr = tr.replaceWith(
