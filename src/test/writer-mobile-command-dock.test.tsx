@@ -524,7 +524,8 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Pages" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Page de garde" }));
-    expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Panneau Menu" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Contenu de la sous-rubrique Page de garde" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Pages");
   });
 
@@ -536,7 +537,8 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
      expect(screen.getByRole("region", { name: "Fonctionnalités Formes" })).toBeInTheDocument();
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Formes géométriques" }));
-    expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Panneau Menu" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Contenu de la sous-rubrique Formes géométriques" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Formes");
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
@@ -582,7 +584,8 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Illustration" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités Illustration" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Images" }));
-    expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Panneau Menu" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Contenu de la sous-rubrique Images" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
   it("ouvre le panneau Textes depuis la sous-rubrique WordArt", () => {
