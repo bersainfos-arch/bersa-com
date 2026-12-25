@@ -1295,6 +1295,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Assistant indisponible.";
+      setImprovePreview(false);
+      setResultSelection(null);
       setError(message);
       const match = message.match(/QUOTA_EXHAUSTED.*\((\d+)\/(\d+)\)/);
       if (match) setQuota({ used: Number(match[1]), limit: Number(match[2]) });
