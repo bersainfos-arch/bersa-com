@@ -8503,3 +8503,11 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .home-editor .writer-image-node-e { right: 0 !important; }
 .home-editor .writer-image-node-w { left: 0 !important; }
+
+
+/* Redimensionnement tactile depuis chacun des quatre coins : les poignées
+   restent ancrées au cadre réel, même pour une photo portrait ou pivotée. */
+.writer-image-node-resize-nw { top: -8px !important; left: -8px !important; right: auto !important; bottom: auto !important; cursor: nwse-resize; }
+.writer-image-node-resize-ne { top: -8px !important; right: -8px !important; left: auto !important; bottom: auto !important; cursor: nesw-resize; }
+.writer-image-node-resize-se { right: -8px !important; bottom: -8px !important; left: auto !important; top: auto !important; cursor: nwse-resize; }
+.writer-image-node-resize-sw { left: -8px !important; bottom: -8px !important; right: auto !important; top: auto !important; cursor: nesw-resize; }
