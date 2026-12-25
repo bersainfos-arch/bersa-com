@@ -569,12 +569,16 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
-  it("ouvre les panneaux Textes et Équation avec leurs sous-rubriques", () => {
+  it("ouvre le panneau Textes depuis la sous-rubrique WordArt", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Textes" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique WordArt" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
+  });
+
+  it("ouvre le panneau Équation et symboles depuis la sous-rubrique Fractions", () => {
+    renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Équation et symboles" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Fractions" }));
