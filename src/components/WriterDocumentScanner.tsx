@@ -7,7 +7,7 @@ import {
   Share2, ChevronLeft, ChevronRight, ArrowUp, ArrowDown,
 } from "lucide-react";
 import { jsPDF } from "jspdf";
-import { Document, ImageRun, Packer, Paragraph } from "docx";
+import { Document, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import { toast } from "sonner";
 
 type ScanPage = { id: string; name: string; dataUrl: string; originalDataUrl: string };
@@ -420,10 +420,18 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     setBusy(true);
     try {
       const children: Paragraph[] = [];
-      for (const page of pages) {
+      for (let index = 0; index < pages.length; index += 1) {
+        const page = pages[index];
+        if (!page) continue;
+        const image = await loadImage(page.dataUrl);
+        const ratio = Math.min(540 / image.width, 760 / image.height);
         const response = await fetch(page.dataUrl);
         const bytes = new Uint8Array(await response.arrayBuffer());
-        children.push(new Paragraph({ children: [new ImageRun({ data: bytes, type: "jpg", transformation: { width: 540, height: 760 } })] }));
+        children.push(new Paragraph({ pageBreakBefore: index > 0, children: [new ImageRun({ data: bytes, type: "jpg", transformation: { width: Math.max(1, Math.round(image.width * ratio)), height: Math.max(1, Math.round(image.height * ratio)) } })] }));
+      }
+      if (scanText.trim()) {
+        children.push(new Paragraph({ pageBreakBefore: true, children: [new TextRun({ text: "Texte reconnu et modifiable", bold: true, size: 28 })] }));
+        for (const line of scanText.split(/\\r?\\n/)) children.push(new Paragraph({ children: [new TextRun({ text: line || " " })] }));
       }
       const blob = await Packer.toBlob(new Document({ sections: [{ children }] }));
       downloadBlob(blob, title + ".docx");
@@ -465,7 +473,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   return (
     <div className="writer-mobile-panel-content writer-mobile-scan-panel" aria-label="Scanner">
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" aria-label="Photographier un document" className="sr-only" onChange={event => { if (event.target.files?.length) void addFiles(event.target.files); event.target.value = ""; }} />
-      <input ref={galleryRef} type="file" accept="image/*" aria-label="Choisir des images dans la galerie" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
+      <input ref={galleryRef} type="file" accept="image/*" aria-label="Choisir des images dans la galerie" className="sr-only" onChange={event => { if (event.target.files?.length) void addFiles(event.target.files); event.target.value = ""; }} />
       <input ref={multiRef} type="file" accept="image/*" multiple aria-label="Sélectionner plusieurs pages à scanner" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
 
       <section className="writer-fit-group" aria-label="Capture et numérisation">
@@ -482,7 +490,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       <section className="writer-fit-group" aria-label="Détection et correction">
         <h4>2. Détection et correction</h4>
         <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled={disabled} onClick={async () => { if (!current) return; setBusy(true); try { const bounds = await detectDocumentBounds(current); if (!bounds) { toast.info("Bords non détectés avec certitude. Utilisez le recadrage manuel."); return; } setCrop(bounds); setShowCrop(true); toast.success("Zone du document détectée. Vérifiez avant de recadrer."); } catch { toast.error("Détection des bords impossible."); } finally { setBusy(false); } }}><Scan /><span>Détecter les bords</span></button>
+          <button type="button" disabled={disabled} onClick={async () => { if (!current) return; setBusy(true); try { const bounds = await detectDocumentBounds(current); if (!bounds) { toast.info("Bords non détectés avec certitude. Utilisez le recadrage manuel."); return; } setCrop(bounds); setPerspectiveCorners({ topLeft: { x: bounds.left, y: bounds.top }, topRight: { x: 100 - bounds.right, y: bounds.top }, bottomRight: { x: 100 - bounds.right, y: 100 - bounds.bottom }, bottomLeft: { x: bounds.left, y: 100 - bounds.bottom } }); setShowCrop(true); toast.success("Contours estimés. Vérifiez les coins avant toute correction."); } catch { toast.error("Détection des bords impossible."); } finally { setBusy(false); } }}><Scan /><span>Détecter les bords</span></button>
           <button type="button" disabled={disabled} onClick={() => setShowCrop(value => !value)}><Crop /><span>Recadrer</span></button>
           <button type="button" disabled={disabled} onClick={() => setShowPerspective(value => !value)}><Maximize /><span>Perspective</span></button>
           <button type="button" disabled={disabled} onClick={() => void apply("rotate")}><RotateCw /><span>Rotation</span></button>
