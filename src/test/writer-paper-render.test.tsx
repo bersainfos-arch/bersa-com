@@ -147,3 +147,58 @@ describe("saisie tactile des champs de marge", () => {
     expect(typeof setSettings.mock.calls[1]?.[0]).toBe("function");
   });
 });
+
+
+describe("éléments du document destinés à la feuille imprimée", () => {
+  it("rend les en-têtes distincts, les pieds, les numéros et les notes sur chaque page", async () => {
+    vi.stubGlobal("ResizeObserver", class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    });
+    const sheet = document.createElement("div");
+    sheet.className = "home-ai-sheet";
+    sheet.dataset["pages"] = "2";
+    const firstPage = document.createElement("section");
+    firstPage.className = "writer-page-node";
+    firstPage.innerHTML = '<sup data-fn-num="1"></sup>';
+    const secondPage = document.createElement("section");
+    secondPage.className = "writer-page-node";
+    sheet.append(firstPage, secondPage);
+    const editor = { view: { dom: sheet }, commands: { blur: vi.fn() } };
+
+    const { container } = render(
+      <div className="writer-paper-desk">
+        <WriterPaper
+          editor={editor as never}
+          settings={{
+            ...settings,
+            pageNumbers: true,
+            pageNumberPosition: "footer",
+            pageNumberFormat: "arabic",
+            pageNumberAlign: "right",
+            differentFirstPage: true,
+            firstHeaderText: "Couverture",
+            headerText: "Rapport BERSA",
+            firstFooterText: "Document de présentation",
+            footerText: "BERSA Writer",
+            watermark: "CONFIDENTIEL",
+          }}
+          setSettings={vi.fn() as never}
+          footnotes={[{ number: 1, note: "Référence de la note", pos: 1 }]}
+        >
+          <div ref={node => { if (node && !node.contains(sheet)) node.append(sheet); }} />
+        </WriterPaper>
+      </div>,
+    );
+
+    await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(2));
+    const headers = Array.from(container.querySelectorAll<HTMLTextAreaElement>(".writer-internal-header"));
+    const footers = Array.from(container.querySelectorAll<HTMLTextAreaElement>(".writer-footer-row textarea"));
+    expect(headers.map(field => field.value)).toEqual(["Couverture", "Rapport BERSA"]);
+    expect(footers.map(field => field.value)).toEqual(["Document de présentation", "BERSA Writer"]);
+    expect(Array.from(container.querySelectorAll(".writer-page-number")).map(node => node.textContent)).toEqual(["1", "2"]);
+    expect(container.querySelector('[aria-label="Notes de bas de page de la page 1"]')).toHaveTextContent("Référence de la note");
+    expect(container.querySelector(".writer-page-watermark")).toHaveTextContent("CONFIDENTIEL");
+  });
+});
