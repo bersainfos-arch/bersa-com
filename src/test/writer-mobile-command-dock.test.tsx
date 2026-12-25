@@ -179,6 +179,21 @@ describe("barre mobile BERSA Writer", () => {
     expect(editor.view.dom.blur).toHaveBeenCalledTimes(1);
   });
 
+  it("présente Améliorer dans l’ordre convenu sans déplacer la barre", () => {
+    renderDock(makeEditor(), {
+      openAssistantPanel: true,
+      assistantPanel: <section aria-label="Amélioration intelligente">Amélioration intelligente</section>,
+    });
+    const panel = screen.getByRole("region", { name: "Panneau Améliorer" });
+    const content = panel.textContent ?? "";
+    expect(content.indexOf("Actions rapides")).toBeLessThan(content.indexOf("Amélioration intelligente"));
+    expect(content.indexOf("Amélioration intelligente")).toBeLessThan(content.indexOf("Recherche et remplacement"));
+    expect(content.indexOf("Recherche et remplacement")).toBeLessThan(content.indexOf("Statistiques du document"));
+    expect(within(panel).getByRole("button", { name: "Fermer le panneau" })).toBeInTheDocument();
+    const mainBar = screen.getByRole("group", { name: "Barres principales de Writer" });
+    expect(within(mainBar).getByRole("button", { name: "Améliorer" })).toBeInTheDocument();
+  });
+
   it("présente le panneau Paragraphe dans la même feuille compacte que le panneau Ajuster", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
