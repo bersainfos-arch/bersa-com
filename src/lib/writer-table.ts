@@ -7,6 +7,33 @@ function readCellColor(element: HTMLElement): string | null {
   return /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]{3,20})$/i.test(color) ? color : null;
 }
 
+const cellBorderAttributes = {
+  borderColor: {
+    default: null as string | null,
+    parseHTML: (element: HTMLElement) => element.getAttribute("data-writer-cell-border-color") || element.style.borderColor || null,
+    renderHTML: (attributes: Record<string, unknown>) => {
+      const value = typeof attributes["borderColor"] === "string" ? attributes["borderColor"] : "";
+      return value ? { "data-writer-cell-border-color": value, style: `border-color:${value} !important;` } : {};
+    },
+  },
+  borderWidth: {
+    default: null as number | null,
+    parseHTML: (element: HTMLElement) => Number.parseFloat(element.getAttribute("data-writer-cell-border-width") || element.style.borderWidth) || null,
+    renderHTML: (attributes: Record<string, unknown>) => {
+      const value = Number(attributes["borderWidth"]);
+      return Number.isFinite(value) && value > 0 ? { "data-writer-cell-border-width": String(value), style: `border-width:${value}px !important;` } : {};
+    },
+  },
+  borderStyle: {
+    default: null as string | null,
+    parseHTML: (element: HTMLElement) => element.getAttribute("data-writer-cell-border-style") || element.style.borderStyle || null,
+    renderHTML: (attributes: Record<string, unknown>) => {
+      const value = String(attributes["borderStyle"] || "");
+      return ["solid", "dashed", "dotted", "double"].includes(value) ? { "data-writer-cell-border-style": value, style: `border-style:${value} !important;` } : {};
+    },
+  },
+};
+
 const cellColorAttribute = {
   backgroundColor: {
     default: null as string | null,
@@ -20,7 +47,7 @@ const cellColorAttribute = {
 
 export const WriterTableCell = TableCell.extend({
   addAttributes() {
-    return { ...this.parent?.(), ...cellColorAttribute };
+    return { ...this.parent?.(), ...cellColorAttribute, ...cellBorderAttributes };
   },
 });
 
@@ -69,4 +96,34 @@ export function insertWriterStyledTable(editor: import("@tiptap/react").Editor, 
   const inserted = editor.chain().focus().insertTable({ rows: 4, cols: 3, withHeaderRow: true }).run();
   if (!inserted) return false;
   return applyWriterTableStyle(editor, style);
+}
+
+/** Applique une bordure cohérente à toutes les cellules du tableau actif. */
+export function applyWriterTableBorders(
+  editor: import("@tiptap/react").Editor,
+  border: { color: string; width: number; style: "solid" | "dashed" | "dotted" | "double" },
+): boolean {
+  const color = /^#[0-9a-f]{6}$/i.test(border.color) ? border.color : "#1e293b";
+  const width = Math.max(0.5, Math.min(8, Number(border.width) || 1));
+  const style = ["solid", "dashed", "dotted", "double"].includes(border.style) ? border.style : "solid";
+  const selection = editor.state.selection;
+  for (let depth = selection.$from.depth; depth > 0; depth -= 1) {
+    if (selection.$from.node(depth).type.name !== "table") continue;
+    const tablePos = selection.$from.before(depth);
+    const table = selection.$from.node(depth);
+    let transaction = editor.state.tr;
+    let offset = 0;
+    table.forEach(row => {
+      row.forEach(cell => {
+        transaction = transaction.setNodeMarkup(tablePos + 2 + offset, undefined, {
+          ...cell.attrs, borderColor: color, borderWidth: width, borderStyle: style,
+        });
+        offset += cell.nodeSize;
+      });
+      offset += 2;
+    });
+    if (transaction.docChanged) editor.view.dispatch(transaction);
+    return true;
+  }
+  return false;
 }
