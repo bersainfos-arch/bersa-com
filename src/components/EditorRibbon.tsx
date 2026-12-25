@@ -19,7 +19,7 @@ import { importDocumentFile } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
-import { applyWriterTableStyle } from "@/lib/writer-table";
+import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
 import { cropWriterImageToAspect, estimateWriterBackgroundColor } from "@/lib/writer-image-model";
 import { duplicateSelectedWriterImage, insertWriterImageCaption } from "@/lib/writer-image-commands";
 
@@ -132,6 +132,9 @@ export function EditorRibbon({
   const [tocTitleLevel, setTocTitleLevel] = useState("3");
   const [tocSettingsOpen, setTocSettingsOpen] = useState(false);
   const [shapeFamily, setShapeFamily] = useState("Toutes");
+  const [tableBorderColor, setTableBorderColor] = useState("#1e293b");
+  const [tableBorderWidth, setTableBorderWidth] = useState("1");
+  const [tableBorderStyle, setTableBorderStyle] = useState<"solid" | "dashed" | "dotted" | "double">("solid");
   useEffect(() => () => { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
   const [replaceText, setReplaceText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1272,9 +1275,20 @@ export function EditorRibbon({
               {row(<Trash2 />, "Colonne −", () => runTableAction("Colonne supprimée.", () => editor.chain().focus().deleteColumn().run()))}
               {row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}
             </>)}
-            {group("Couleur des cellules", <div className="writer-tool-line">
+            {group("Bordures et couleurs", <div className="writer-tool-line flex flex-wrap items-center gap-2">
               <label className="writer-color-control" title="Couleur de fond de la cellule"><Paintbrush /><input aria-label="Couleur de fond de la cellule" type="color" defaultValue="#fff2cc" onChange={event => runTableAction("Fond de cellule appliqué.", () => (editor.chain().focus() as any).setCellAttribute("backgroundColor", event.target.value).run())} /></label>
               {btn(<Eraser className="w-4 h-4" />, "Retirer le fond de la cellule", () => runTableAction("Fond de cellule retiré.", () => (editor.chain().focus() as any).setCellAttribute("backgroundColor", null).run()))}
+              <label className="writer-color-control" title="Couleur des bordures du tableau"><SquareDashed /><input aria-label="Couleur des bordures du tableau" type="color" value={tableBorderColor} onChange={event => { setTableBorderColor(event.target.value); runTableAction("Couleur des bordures appliquée.", () => applyWriterTableBorders(editor, { color: event.target.value, width: Number(tableBorderWidth), style: tableBorderStyle })); }} /></label>
+              <label className="flex items-center gap-1 text-xs">Épaisseur
+                <select aria-label="Épaisseur des bordures du tableau" className="h-8 rounded border bg-background px-1" value={tableBorderWidth} onChange={event => { setTableBorderWidth(event.target.value); runTableAction("Épaisseur des bordures appliquée.", () => applyWriterTableBorders(editor, { color: tableBorderColor, width: Number(event.target.value), style: tableBorderStyle })); }}>
+                  {["0.5","1","1.5","2","3","4","6","8"].map(value => <option key={value} value={value}>{value} px</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-1 text-xs">Trait
+                <select aria-label="Style des bordures du tableau" className="h-8 rounded border bg-background px-1" value={tableBorderStyle} onChange={event => { const value = event.target.value as typeof tableBorderStyle; setTableBorderStyle(value); runTableAction("Style des bordures appliqué.", () => applyWriterTableBorders(editor, { color: tableBorderColor, width: Number(tableBorderWidth), style: value })); }}>
+                  <option value="solid">Continu</option><option value="dashed">Tirets</option><option value="dotted">Pointillés</option><option value="double">Double</option>
+                </select>
+              </label>
             </div>)}
             {group("Alignement des cellules", <div className="writer-tool-line">
               {iconOnly(<AlignLeft />, () => runTableAction("Contenu aligné à gauche.", () => editor.chain().focus().setTextAlign("left").run()), editor.isActive({ textAlign: "left" }), "Aligner à gauche")}
