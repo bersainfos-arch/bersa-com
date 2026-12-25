@@ -21,6 +21,7 @@ import { collectFootnotes, insertFootnote, updateFootnote, deleteFootnote } from
 import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
 import { pageGeometry } from "@/lib/writer-layout";
 import { toast } from "sonner";
+import * as LucideIcons from "lucide-react";
 
 type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "insert" | "improve" | "scan" | "keyboard" | null;
 
@@ -89,6 +90,7 @@ export function WriterMobileCommandDock({
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Fichier");
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
+  const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
   const [scanBusy, setScanBusy] = useState(false);
@@ -301,6 +303,43 @@ export function WriterMobileCommandDock({
   );
 
   const scanPanel = <WriterDocumentScanner editor={editor} />;
+  const insertSubcategories: Record<string, Array<[string, string]>> = {
+    "Pages": [["Page de garde","FilePlus"],["Page vierge","File"],["Saut de page","FilePlus2"],["Saut de section","Columns2"],["Disposition des pages","Files"],["Dupliquer une page","Copy"]],
+    "Table des matières": [["Automatique","List"],["Personnalisée","ListOrdered"],["Actualiser","RefreshCw"],["Paramètres","Settings2"],["Niveaux de titres","ListTree"],["Supprimer","Trash2"]],
+    "Tableaux": [["Insérer","Table"],["Dessiner","PencilRuler"],["Lignes","Rows3"],["Colonnes","Columns3"],["Fusionner","Combine"],["Fractionner","Split"],["Styles","Palette"],["Bordures et couleurs","Paintbrush"],["Convertir","ArrowLeftRight"],["Alignement","AlignLeft"],["Supprimer","Trash2"]],
+    "Formes": [["Formes géométriques","Shapes"],["Flèches","ArrowUpRight"],["Bulles","MessageSquare"],["Organigrammes","Workflow"],["Dessin libre","Pencil"],["Remplissage","Palette"],["Contour","Square"],["Taille et position","Move"],["Organiser","Layers"]],
+    "Illustration": [["Images","ImagePlus"],["Appareil photo","Camera"],["Images en ligne","Globe"],["Icônes","Shapes"],["SmartArt","LayoutTemplate"],["Graphiques","ChartColumn"],["Capture d’écran","Monitor"],["Rogner","Crop"],["Ajuster l’image","SlidersHorizontal"]],
+    "Notes de bas de page": [["Insérer une note","Footprints"],["Numérotation","ListOrdered"],["Note précédente","ArrowLeft"],["Note suivante","ArrowRight"],["Options des notes","Settings"],["Convertir en note de fin","Repeat"],["Séparateur","SeparatorHorizontal"],["Supprimer une note","Trash2"]],
+    "En-tête": [["Insérer","PanelTop"],["Modèles","GalleryHorizontal"],["Alignement","AlignLeft"],["Position","Ruler"],["Première page différente","FileCheck"],["Pages paires et impaires","Files"],["Lier aux sections","Link"],["Délier","Unlink"],["Supprimer","Trash2"]],
+    "Pied de page": [["Insérer","PanelBottom"],["Modèles","GalleryHorizontal"],["Alignement","AlignLeft"],["Position","Ruler"],["Numéro de page","Hash"],["Format des numéros","ListOrdered"],["Première page différente","FileCheck"],["Pages paires et impaires","Files"],["Lier aux sections","Link"],["Supprimer","Trash2"]],
+    "Textes": [["Zone de texte","TextCursor"],["WordArt","Type"],["Lettrine","BetweenHorizontalStart"],["Quick Parts","Bookmark"],["Ligne de signature","PenLine"],["Date et heure","CalendarClock"],["Propriétés du document","FileText"],["Objet","Package"]],
+    "Équation et symboles": [["Équation","Sigma"],["Fractions","Divide"],["Racines","Radical"],["Exposants et indices","Superscript"],["Intégrales","Sigma"],["Sommes","Sigma"],["Limites","ChartNoAxesCombined"],["Matrices","Grid3x3"],["Lettres grecques","Omega"],["Symboles spéciaux","Code"]],
+    "Commentaires": [["Nouveau commentaire","MessageSquarePlus"],["Précédent","ArrowLeft"],["Suivant","ArrowRight"],["Afficher les commentaires","MessagesSquare"],["Résoudre","CheckCheck"],["Supprimer","Trash2"]],
+  };
+  const subcategoryTab: Record<string, string> = {"Pages":"Mise en page","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Insérer","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Accueil","Équation et symboles":"Insérer","Commentaires":"Révision"};
+  const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
+    const inserted = editor.chain().focus().insertTable({ rows: 4, cols: 3, withHeaderRow: true }).run();
+    if (!inserted) { toast.error("Insertion impossible à cet emplacement."); return; }
+    const colors = {blue:["#dbeafe","#f8fbff","#eff6ff"],green:["#d1fae5","#f7fdf9","#ecfdf5"],violet:["#ede9fe","#fcfaff","#f5f3ff"],minimal:["#e5e7eb","#ffffff","#f8fafc"]}[style];
+    const selection = editor.state.selection;
+    for (let depth = selection.$from.depth; depth > 0; depth -= 1) {
+      if (selection.$from.node(depth).type.name !== "table") continue;
+      const tablePos = selection.$from.before(depth);
+      const table = selection.$from.node(depth);
+      let transaction = editor.state.tr;
+      let offset = 0;
+      table.forEach((row, rowIndex) => {
+        row.forEach(cell => {
+          const fill = rowIndex === 0 ? colors[0] : rowIndex % 2 === 0 ? colors[2] : colors[1];
+          transaction = transaction.setNodeMarkup(tablePos + 1 + offset, undefined, {...cell.attrs, backgroundColor:fill});
+          offset += cell.nodeSize;
+        });
+      });
+      if (transaction.docChanged) editor.view.dispatch(transaction);
+      break;
+    }
+    toast.success("Modèle de tableau inséré. Remplacez les intitulés et les données.");
+  };
 
   const keyboardPanel = (
     <div className="writer-mobile-panel-content writer-mobile-keyboard-panel">
@@ -475,12 +514,34 @@ export function WriterMobileCommandDock({
                 ))}
               </div>}
               {insertCategory && (
-                <section className="mt-3 flex flex-col gap-2" aria-label={`Fonctionnalités ${insertCategory}`}>
+                <section className="mt-3 flex flex-col gap-3" aria-label={`Fonctionnalités ${insertCategory}`}>
                   <div className="flex items-center justify-between gap-2">
                     <strong>{insertCategory}</strong>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Retour</Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => { setInsertCategory(null); setInsertSubcategory(null); }}>Retour</Button>
                   </div>
-                  {ribbon(({ Pages: "Mise en page", "Table des matières": "Table des matières", Tableaux: "Tableau", Formes: "Formes", Illustration: "Insérer", "En-tête": "En-tête", "Pied de page": "Pied de page", Textes: "Accueil", "Équation et symboles": "Insérer", Commentaires: "Révision" } as Record<string, string>)[insertCategory] || "Insérer") }
+                  {insertCategory === "Tableaux" && <div className="rounded-xl border border-border p-3">
+                    <strong className="text-sm">Choisir un modèle de tableau</strong>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {([["blue","Professionnel bleu","#dbeafe","#f8fbff"],["green","Élégant vert","#d1fae5","#f7fdf9"],["violet","Moderne violet","#ede9fe","#fcfaff"],["minimal","Épuré gris","#e5e7eb","#ffffff"]] as const).map(([style,label,head,body]) =>
+                        <button key={style} type="button" onClick={() => insertStyledTableTemplate(style)} className="rounded-lg border border-border p-2 text-left hover:bg-accent">
+                          <span className="mb-2 grid grid-cols-3 overflow-hidden rounded border border-border">{Array.from({length:12},(_,index) => <span key={index} className="h-4 border-b border-r border-white/70" style={{backgroundColor:index<3?head:index%2===0?body:"#f1f5f9"}} />)}</span>
+                          <span className="block text-xs font-semibold">{label}</span><span className="block text-[10px] text-muted-foreground">4 lignes · 3 colonnes</span>
+                        </button>)
+                      )}
+                    </div>
+                  </div>}
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Sous-rubriques ${insertCategory}`}>
+                    {(insertSubcategories[insertCategory] || []).map(([label,iconName]) => {
+                      const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Sparkles;
+                      return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" onClick={() => { setInsertSubcategory(label); setMenuTab(subcategoryTab[insertCategory] || "Insérer"); }}>
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span>
+                      </button>;
+                    })}
+                  </div>
+                  {insertCategory !== "Notes de bas de page" && <div className="rounded-lg border border-border p-2">
+                    <div className="mb-2 flex items-center justify-between gap-2"><strong className="text-xs">{insertSubcategory ? `Outils : ${insertSubcategory}` : "Commandes de la rubrique"}</strong><span className="text-[10px] text-muted-foreground">Outils Writer</span></div>
+                    {ribbon(subcategoryTab[insertCategory] || "Insérer")}
+                  </div>}
                 </section>
               )}
             </>
