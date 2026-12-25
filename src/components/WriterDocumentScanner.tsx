@@ -351,7 +351,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       for (const page of pages) {
         const response = await fetch(page.dataUrl);
         const bytes = new Uint8Array(await response.arrayBuffer());
-        children.push(new Paragraph({ children: [new ImageRun({ data: bytes, transformation: { width: 540, height: 760 } })] }));
+        children.push(new Paragraph({ children: [new ImageRun({ data: bytes, type: "jpg", transformation: { width: 540, height: 760 } })] }));
       }
       const blob = await Packer.toBlob(new Document({ sections: [{ children }] }));
       downloadBlob(blob, title + ".docx");
@@ -461,7 +461,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         <div className="writer-fit-tool-grid writer-fit-three">
           <button type="button" disabled={!current || active === 0} onClick={() => movePage(-1)}><ArrowUp /><span>Réorganiser</span></button>
           <button type="button" disabled={!current || active === pages.length - 1} onClick={() => movePage(1)}><ArrowDown /><span>Descendre</span></button>
-          <button type="button" disabled={!current} onClick={() => { const copy = { ...current, id: crypto.randomUUID(), name: current.name.replace(/(\.[^.]+)$/, " — copie$1") }; setPages(previous => [...previous.slice(0, active + 1), copy, ...previous.slice(active + 1)]); setActive(active + 1); toast.success("Page dupliquée."); }}><CopyPlus /><span>Dupliquer</span></button>
+          <button type="button" disabled={!current} onClick={() => { if (!current) return; const selectedPage = current; const copy: ScanPage = { ...selectedPage, id: crypto.randomUUID(), name: selectedPage.name.replace(/(\.[^.]+)$/, " — copie$1") }; setPages(previous => [...previous.slice(0, active + 1), copy, ...previous.slice(active + 1)]); setActive(active + 1); toast.success("Page dupliquée."); }}><CopyPlus /><span>Dupliquer</span></button>
           <button type="button" disabled={!current} onClick={() => { setPages(previous => previous.filter((_, index) => index !== active)); setActive(Math.max(0, active - 1)); setScanText(""); toast.success("Page supprimée."); }}><Trash2 /><span>Supprimer</span></button>
         </div>
         {pages.length > 0 && <div className="writer-scan-page-list">{pages.map((page, index) => <button type="button" key={page.id} className={index === active ? "selected" : ""} onClick={() => setActive(index)}><img src={page.dataUrl} alt="" /><span>Page {index + 1}</span></button>)}</div>}
