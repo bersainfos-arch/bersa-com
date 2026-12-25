@@ -93,7 +93,22 @@ import { stripMarkdown } from "@/lib/strip-markdown";
 import { countWriterWords } from "@/lib/writer-statistics";
 import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
 
-const PageBreak = Node.create({ name: "pageBreak", group: "block", atom: true, parseHTML: () => [{ tag: "div.page-break" }], renderHTML: () => ["div", { class: "page-break" }] });
+const PageBreak = Node.create({
+  name: "pageBreak",
+  group: "block",
+  atom: true,
+  addAttributes() {
+    return {
+      sectionBreak: {
+        default: false,
+        parseHTML: element => element.getAttribute("data-section-break") === "true",
+        renderHTML: attributes => attributes["sectionBreak"] ? { "data-section-break": "true" } : {},
+      },
+    };
+  },
+  parseHTML: () => [{ tag: "div.page-break" }],
+  renderHTML: ({ node }) => ["div", { class: node.attrs["sectionBreak"] ? "page-break section-break" : "page-break", ...(node.attrs["sectionBreak"] ? { "data-section-break": "true" } : {}) }],
+});
 const WriterImage = Image.extend({
   addNodeView() {
     return ({ node, editor, getPos }) => createWriterImageNodeView(node, editor.view, getPos);
