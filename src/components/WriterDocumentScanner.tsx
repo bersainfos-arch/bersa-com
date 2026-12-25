@@ -320,7 +320,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const replaceCurrent = (next: ScanPage) => setPages(previous => previous.map((page, index) => index === active ? next : page));
   const apply = async (action: "rotate" | "gray" | "clean" | "enhance" | "sepia" | "crop") => {
     if (!current) { toast.info("Ajoutez d’abord une page."); return; }
-    if (action === "crop" && crop.top + crop.bottom >= 90 || action === "crop" && crop.left + crop.right >= 90) {
+    if (action === "crop" && (crop.top + crop.bottom >= 90 || crop.left + crop.right >= 90)) {
       toast.error("Conservez au moins 10 % de l’image visible."); return;
     }
     setBusy(true);
@@ -513,7 +513,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         </div>
         <div className="writer-mobile-scan-status" role="status">{pages.length} page(s) · {current ? "Page " + (active + 1) + " sélectionnée" : "Aucune page importée"}</div>
         {current && <div className="writer-scan-preview-wrap">
-          <img src={current.dataUrl} alt={"Aperçu " + current.name} className="writer-scan-preview" style={{ filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)" }} />
+          <img src={current.dataUrl} alt={"Aperçu " + current.name} className="writer-scan-preview" style={{ filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)", clipPath: showCrop ? "inset(" + crop.top + "% " + crop.right + "% " + crop.bottom + "% " + crop.left + "%)" : undefined }} />
           {showPerspective && <svg className="writer-scan-perspective-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="Déplacer les quatre coins du document"
             onPointerMove={event => {
               const corner = draggingPerspectiveCorner.current;
@@ -552,7 +552,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           <button type="button" disabled={busy} onClick={() => void applyPerspective()}>Appliquer la perspective</button>
         </div>}
         {showCrop && current && <div className="writer-scan-crop-controls">
-          <p>Recadrage manuel · marges en %</p>
+          <p>Recadrage manuel · aperçu immédiat. Ajustez les marges puis appliquez.</p>
           {(["top", "right", "bottom", "left"] as const).map(side => <label key={side}>{({ top: "Haut", right: "Droite", bottom: "Bas", left: "Gauche" })[side]}<input type="number" min="0" max="90" inputMode="numeric" value={crop[side]} onChange={event => setCrop(previous => ({ ...previous, [side]: Math.max(0, Math.min(90, Number(event.target.value) || 0)) }))} /></label>)}
           <button type="button" disabled={busy} onClick={() => void apply("crop")}>Appliquer le recadrage</button>
         </div>}
