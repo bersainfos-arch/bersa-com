@@ -487,7 +487,7 @@ export function WriterMobileCommandDock({
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Sous-rubriques Notes de bas de page">
                 {(insertSubcategories["Notes de bas de page"] || []).map(([label,iconName]) => {
                   const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Footprints;
-                  return <button key={label} type="button" className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); runFootnoteSubcategory(label); }}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span></button>;
+                  return <button key={label} type="button" className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); if (insertCategory === "Notes de bas de page") runFootnoteSubcategory(label); else { setMenuTab(subcategoryTab[insertCategory] || "Insérer"); setPanel("menu"); } }}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span></button>;
                 })}
               </div>
               <div className="grid grid-cols-2 gap-2">
