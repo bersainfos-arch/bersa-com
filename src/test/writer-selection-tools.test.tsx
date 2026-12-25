@@ -96,23 +96,19 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(chain.deleteSelection).toHaveBeenCalled();
   });
 
-  it("affiche les commandes intelligentes en deux colonnes et les relie au traitement Writer", async () => {
+  it("intègre les commandes intelligentes dans les deux rangées défilantes existantes", async () => {
     const improve = vi.fn();
     const openHistory = vi.fn();
     render(<WriterSelectionTools editor={makeEditor()} improve={improve} openHistory={openHistory} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Corriger" })).toBeInTheDocument());
-    expect(screen.getByLabelText("Traduire vers")).toHaveValue("Anglais");
-    expect(screen.getByLabelText("Ton")).toHaveValue("professionnel");
-    expect(document.querySelector(".writer-selection-ai-grid")).toBeInTheDocument();
-    expect(document.querySelectorAll(".writer-selection-ai-grid button")).toHaveLength(14);
+    const menu = document.querySelector('[data-layout="two-rows"]');
+    expect(menu?.querySelectorAll(".writer-selection-primary-line")).toHaveLength(2);
+    expect(menu?.querySelectorAll(".writer-selection-scroll-line")).toHaveLength(2);
+    expect(menu?.querySelector(".writer-selection-ai")).not.toBeInTheDocument();
+    expect(menu?.querySelector(".writer-selection-ai-grid")).not.toBeInTheDocument();
+    expect(menu?.querySelectorAll('button[aria-label="Corriger"], button[aria-label="Reformuler"], button[aria-label="Résumer"], button[aria-label="Créer un plan"]')).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "Corriger" }));
     expect(improve).toHaveBeenLastCalledWith("correct", "Bonjour");
-    fireEvent.change(screen.getByLabelText("Traduire vers"), { target: { value: "Lingala" } });
-    fireEvent.click(document.querySelector(".writer-selection-ai-grid button[aria-label=\"Traduire\"]")!);
-    expect(improve).toHaveBeenLastCalledWith("translate", expect.stringContaining("Lingala"));
-    fireEvent.change(screen.getByLabelText("Ton"), { target: { value: "académique" } });
-    fireEvent.click(screen.getByRole("button", { name: "Changer le ton" }));
-    expect(improve).toHaveBeenLastCalledWith("tone", expect.stringContaining("académique"));
     fireEvent.click(screen.getByRole("button", { name: "Historique" }));
     expect(openHistory).toHaveBeenCalled();
   });
