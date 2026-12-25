@@ -224,25 +224,27 @@ function openScanDatabase(): Promise<IDBDatabase> {
 
 async function persistScanPages(pages: ScanPage[], text: string) {
   const db = await openScanDatabase();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("documents", "readwrite");
-    tx.objectStore("documents").put({ pages, text, savedAt: new Date().toISOString() }, "last-scan");
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("Échec de sauvegarde"));
-    tx.onabort = () => reject(tx.error ?? new Error("Sauvegarde annulée"));
-  });
-  db.close();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("documents", "readwrite");
+      tx.objectStore("documents").put({ pages, text, savedAt: new Date().toISOString() }, "last-scan");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Échec de sauvegarde"));
+      tx.onabort = () => reject(tx.error ?? new Error("Sauvegarde annulée"));
+    });
+  } finally { db.close(); }
 }
 
 async function restoreScanPages(): Promise<{ pages: ScanPage[]; text: string } | null> {
   const db = await openScanDatabase();
-  const value = await new Promise<{ pages: ScanPage[]; text: string } | undefined>((resolve, reject) => {
-    const request = db.transaction("documents", "readonly").objectStore("documents").get("last-scan");
-    request.onsuccess = () => resolve(request.result as { pages: ScanPage[]; text: string } | undefined);
-    request.onerror = () => reject(request.error ?? new Error("Lecture impossible"));
-  });
-  db.close();
-  return value?.pages?.length ? value : null;
+  try {
+    const value = await new Promise<{ pages: ScanPage[]; text: string } | undefined>((resolve, reject) => {
+      const request = db.transaction("documents", "readonly").objectStore("documents").get("last-scan");
+      request.onsuccess = () => resolve(request.result as { pages: ScanPage[]; text: string } | undefined);
+      request.onerror = () => reject(request.error ?? new Error("Lecture impossible"));
+    });
+    return value?.pages?.length ? value : null;
+  } finally { db.close(); }
 }
 
 export function WriterDocumentScanner({ editor }: { editor: Editor }) {
@@ -261,6 +263,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const multiRef = useRef<HTMLInputElement>(null);
+  const draggingPerspectiveCorner = useRef<keyof ScannerPerspectiveCorners | null>(null);
   const current = pages[active];
   useEffect(() => {
     let cancelled = false;
@@ -305,6 +308,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     try {
       const dataUrl = await transformPage(current, action, action === "crop" ? crop : undefined);
       replaceCurrent({ ...current, dataUrl });
+      setScanText("");
       setBrightness(100); setContrast(100);
       if (action === "crop") { setCrop({ top: 0, right: 0, bottom: 0, left: 0 }); setShowCrop(false); }
       toast.success("Modification appliquée à la page.");
@@ -349,6 +353,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       context.filter = "brightness(" + brightness + "%) contrast(" + contrast + "%)";
       context.drawImage(image, 0, 0);
       replaceCurrent({ ...current, dataUrl: canvas.toDataURL("image/jpeg", 0.92) });
+      setScanText("");
       setBrightness(100); setContrast(100);
       toast.success("Luminosité et contraste appliqués.");
     } catch { toast.error("Réglage de l’image impossible."); }
@@ -362,6 +367,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     try {
       const dataUrl = await applyPerspectiveTransform(current, perspectiveCorners);
       replaceCurrent({ ...current, dataUrl });
+      setScanText("");
       setShowPerspective(false);
       setScannerPerspectiveCorners({ topLeft: { x: 3, y: 3 }, topRight: { x: 97, y: 3 }, bottomRight: { x: 97, y: 97 }, bottomLeft: { x: 3, y: 97 } });
       toast.success("Correction de perspective appliquée.");
@@ -385,6 +391,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       context.rotate(radians);
       context.drawImage(image, -image.width / 2, -image.height / 2);
       replaceCurrent({ ...current, dataUrl: canvas.toDataURL("image/jpeg", 0.92) });
+      setScanText("");
       setStraightenAngle(0);
       toast.success("Redressement appliqué.");
     } catch { toast.error("Redressement impossible."); }
@@ -394,6 +401,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const restoreOriginal = () => {
     if (!current) return;
     replaceCurrent({ ...current, dataUrl: current.originalDataUrl });
+    setScanText("");
     setBrightness(100); setContrast(100);
     toast.success("Image originale restaurée.");
   };
@@ -466,6 +474,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     const target = active + direction;
     if (target < 0 || target >= pages.length) return;
     setPages(previous => { const next = [...previous]; [next[active], next[target]] = [next[target]!, next[active]!]; return next; });
+    setScanText("");
     setActive(target);
   };
 
@@ -484,7 +493,25 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           <button type="button" disabled={busy} onClick={() => multiRef.current?.click()}><Files /><span>Pages multiples</span></button>
         </div>
         <div className="writer-mobile-scan-status" role="status">{pages.length} page(s) · {current ? "Page " + (active + 1) + " sélectionnée" : "Aucune page importée"}</div>
-        {current && <img src={current.dataUrl} alt={"Aperçu " + current.name} className="writer-scan-preview" style={{ filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)" }} />}
+        {current && <div className="writer-scan-preview-wrap">
+          <img src={current.dataUrl} alt={"Aperçu " + current.name} className="writer-scan-preview" style={{ filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)" }} />
+          {showPerspective && <svg className="writer-scan-perspective-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="Déplacer les quatre coins du document"
+            onPointerMove={event => {
+              const corner = draggingPerspectiveCorner.current;
+              if (!corner) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              const x = Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100));
+              const y = Math.max(0, Math.min(100, (event.clientY - rect.top) / rect.height * 100));
+              setScannerPerspectiveCorners(previous => ({ ...previous, [corner]: { x, y } }));
+            }}
+            onPointerUp={event => { draggingPerspectiveCorner.current = null; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
+            onPointerCancel={() => { draggingPerspectiveCorner.current = null; }}>
+            <polygon points={[perspectiveCorners.topLeft, perspectiveCorners.topRight, perspectiveCorners.bottomRight, perspectiveCorners.bottomLeft].map(point => point.x + "," + point.y).join(" ")} />
+            {([{ key: "topLeft", label: "Haut gauche" }, { key: "topRight", label: "Haut droite" }, { key: "bottomRight", label: "Bas droite" }, { key: "bottomLeft", label: "Bas gauche" }] as const).map(({ key, label }) =>
+              <circle key={key} data-corner={key} cx={perspectiveCorners[key].x} cy={perspectiveCorners[key].y} r="2.8" aria-label={label}
+                onPointerDown={event => { event.preventDefault(); draggingPerspectiveCorner.current = key; event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId); }} />)}
+          </svg>}
+        </div>}
       </section>
 
       <section className="writer-fit-group" aria-label="Détection et correction">
@@ -546,7 +573,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         <div className="writer-fit-tool-grid writer-fit-three">
           <button type="button" disabled={!current || active === 0} onClick={() => movePage(-1)}><ArrowUp /><span>Réorganiser</span></button>
           <button type="button" disabled={!current || active === pages.length - 1} onClick={() => movePage(1)}><ArrowDown /><span>Descendre</span></button>
-          <button type="button" disabled={!current} onClick={() => { if (!current) return; const selectedPage = current; const copy: ScanPage = { ...selectedPage, id: crypto.randomUUID(), name: selectedPage.name.replace(/(\.[^.]+)$/, " — copie$1") }; setPages(previous => [...previous.slice(0, active + 1), copy, ...previous.slice(active + 1)]); setActive(active + 1); toast.success("Page dupliquée."); }}><CopyPlus /><span>Dupliquer</span></button>
+          <button type="button" disabled={!current} onClick={() => { if (!current) return; const selectedPage = current; const copy: ScanPage = { ...selectedPage, id: crypto.randomUUID(), name: selectedPage.name.replace(/(\.[^.]+)$/, " — copie$1") }; setPages(previous => [...previous.slice(0, active + 1), copy, ...previous.slice(active + 1)]); setScanText(""); setActive(active + 1); toast.success("Page dupliquée."); }}><CopyPlus /><span>Dupliquer</span></button>
           <button type="button" disabled={!current} onClick={() => { setPages(previous => previous.filter((_, index) => index !== active)); setActive(Math.max(0, active - 1)); setScanText(""); toast.success("Page supprimée."); }}><Trash2 /><span>Supprimer</span></button>
         </div>
         {pages.length > 0 && <div className="writer-scan-page-list">{pages.map((page, index) => <button type="button" key={page.id} className={index === active ? "selected" : ""} onClick={() => setActive(index)}><img src={page.dataUrl} alt="" /><span>Page {index + 1}</span></button>)}</div>}
