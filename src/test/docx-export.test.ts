@@ -624,3 +624,26 @@ describe("fidélité papier des tableaux et formes", () => {
     expect(xml).toContain(`descr="${shape}"`);
   });
 });
+
+
+describe("sauts de section Writer", () => {
+  it("exporte et réimporte un saut de section comme marqueur distinct d'un saut de page", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Fin de section un" }] },
+        { type: "pageBreak", attrs: { sectionBreak: true } },
+        { type: "paragraph", content: [{ type: "text", text: "Début de section deux" }] },
+      ],
+    });
+    const xml = new TextDecoder().decode(bytes);
+    expect(xml).toContain('<w:sectPr><w:type w:val="nextPage"/></w:sectPr>');
+    const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const restored = await restoreDocxPageBreaks(value, buffer);
+    expect(restored).toContain('class="page-break section-break"');
+    expect(restored).toContain('data-section-break="true"');
+    expect(restored).toContain("Fin de section un");
+    expect(restored).toContain("Début de section deux");
+  });
+});
