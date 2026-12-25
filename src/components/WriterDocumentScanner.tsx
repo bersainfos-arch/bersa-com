@@ -14,6 +14,12 @@ type ScanPage = { id: string; name: string; dataUrl: string; originalDataUrl: st
 type ScanLanguage = "fra" | "eng" | "fra+eng" | "spa" | "deu" | "por";
 export type ScannerPaperFormat = "a4" | "a3" | "letter" | "legal";
 type ScannerImageMode = "fit" | "fill" | "free";
+export type ScannerFilterMode = "original" | "color" | "magic" | "grayscale" | "blackWhite" | "whiteboard";
+const SCANNER_FILTERS: { value: ScannerFilterMode; label: string }[] = [
+  { value: "original", label: "Original" }, { value: "color", label: "Couleur" },
+  { value: "magic", label: "Auto" }, { value: "grayscale", label: "Gris" },
+  { value: "blackWhite", label: "Noir & blanc" }, { value: "whiteboard", label: "Tableau blanc" },
+];
 const PAPER_FORMATS: Record<ScannerPaperFormat, { label: string; width: number; height: number; docxWidth: number; docxHeight: number }> = {
   a4: { label: "A4", width: 210, height: 297, docxWidth: 11906, docxHeight: 16838 },
   a3: { label: "A3", width: 297, height: 420, docxWidth: 16838, docxHeight: 23811 },
@@ -37,6 +43,74 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     image.onerror = () => reject(new Error("Image illisible"));
     image.src = src;
   });
+}
+
+export function applyScannerFilterPixels(pixels: Uint8ClampedArray, mode: ScannerFilterMode, strength = 55): Uint8ClampedArray {
+  if (mode === "original") return pixels;
+  const amount = Math.max(0, Math.min(100, Number.isFinite(strength) ? strength : 55)) / 100;
+  const luminance = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+  let threshold = 128;
+  if (mode === "blackWhite") {
+    const histogram = new Array<number>(256).fill(0);
+    let total = 0, sum = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const y = Math.max(0, Math.min(255, Math.round(luminance(pixels[i] ?? 0, pixels[i + 1] ?? 0, pixels[i + 2] ?? 0))));
+      histogram[y] = (histogram[y] ?? 0) + 1; total += 1; sum += y;
+    }
+    let backgroundWeight = 0, backgroundSum = 0, maxVariance = -1;
+    for (let value = 0; value < 256; value += 1) {
+      backgroundWeight += histogram[value] ?? 0;
+      if (!backgroundWeight) continue;
+      const foregroundWeight = total - backgroundWeight;
+      if (!foregroundWeight) break;
+      backgroundSum += value * (histogram[value] ?? 0);
+      const meanBackground = backgroundSum / backgroundWeight;
+      const meanForeground = (sum - backgroundSum) / foregroundWeight;
+      const variance = backgroundWeight * foregroundWeight * (meanBackground - meanForeground) ** 2;
+      if (variance > maxVariance) { maxVariance = variance; threshold = value; }
+    }
+    threshold = Math.max(40, Math.min(220, threshold + Math.round((amount - 0.5) * 80)));
+  }
+  for (let i = 0; i < pixels.length; i += 4) {
+    const r = pixels[i] ?? 0, g = pixels[i + 1] ?? 0, b = pixels[i + 2] ?? 0;
+    const y = luminance(r, g, b);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), saturation = max - min;
+    if (mode === "grayscale") {
+      pixels[i] = pixels[i + 1] = pixels[i + 2] = y;
+    } else if (mode === "blackWhite") {
+      const value = y >= threshold ? 255 : 0;
+      pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+    } else if (mode === "color" || (mode === "whiteboard" && saturation >= 38)) {
+      const factor = 1 + amount * (mode === "color" ? 0.18 : 0.2);
+      pixels[i] = Math.max(0, Math.min(255, y + (r - y) * factor));
+      pixels[i + 1] = Math.max(0, Math.min(255, y + (g - y) * factor));
+      pixels[i + 2] = Math.max(0, Math.min(255, y + (b - y) * factor));
+    } else if (mode === "magic") {
+      const factor = 1.04 + amount * 0.28;
+      const lift = y > 155 && saturation < 42 ? (y - 155) / 100 * (4 + amount * 14) : 0;
+      pixels[i] = Math.max(0, Math.min(255, (r - 128) * factor + 128 + lift));
+      pixels[i + 1] = Math.max(0, Math.min(255, (g - 128) * factor + 128 + lift));
+      pixels[i + 2] = Math.max(0, Math.min(255, (b - 128) * factor + 128 + lift));
+    } else if (mode === "whiteboard") {
+      const white = y > 205 ? 255 : Math.min(255, y + (255 - y) * amount * 0.72);
+      pixels[i] = pixels[i + 1] = pixels[i + 2] = white;
+    }
+  }
+  return pixels;
+}
+
+async function renderScannerFilter(src: string, mode: ScannerFilterMode, strength: number): Promise<string> {
+  if (mode === "original") return src;
+  const image = await loadImage(src);
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width; canvas.height = image.height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Canvas indisponible");
+  context.drawImage(image, 0, 0);
+  const frame = context.getImageData(0, 0, canvas.width, canvas.height);
+  applyScannerFilterPixels(frame.data, mode, strength);
+  context.putImageData(frame, 0, 0);
+  return canvas.toDataURL("image/jpeg", 0.94);
 }
 
 async function readCompressedScanFile(file: File): Promise<ScanPage> {
@@ -330,6 +404,10 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const [showCrop, setShowCrop] = useState(false);
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
+  const [filterMode, setFilterMode] = useState<ScannerFilterMode>("original");
+  const [filterStrength, setFilterStrength] = useState(55);
+  const [filterPreview, setFilterPreview] = useState<string | null>(null);
+  const [cropFocus, setCropFocus] = useState({ x: 50, y: 50 });
   const [straightenAngle, setStraightenAngle] = useState(0);
   const [showPerspective, setShowPerspective] = useState(false);
   const [perspectiveCorners, setScannerPerspectiveCorners] = useState<ScannerPerspectiveCorners>({ topLeft: { x: 3, y: 3 }, topRight: { x: 97, y: 3 }, bottomRight: { x: 97, y: 97 }, bottomLeft: { x: 3, y: 97 } });
@@ -351,6 +429,14 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     return () => { cancelled = true; };
   }, []);
   const title = useMemo(() => current?.name.replace(/\.[^.]+$/, "") || "Scan_BERSA", [current]);
+  useEffect(() => {
+    let cancelled = false;
+    if (!current || filterMode === "original") { setFilterPreview(null); return; }
+    void renderScannerFilter(current.dataUrl, filterMode, filterStrength)
+      .then(preview => { if (!cancelled) setFilterPreview(preview); })
+      .catch(() => { if (!cancelled) setFilterPreview(null); });
+    return () => { cancelled = true; };
+  }, [current?.dataUrl, filterMode, filterStrength]);
 
   const addFiles = async (files: FileList | File[]) => {
     const incoming = Array.from(files).filter(isSupportedScannerImage);
@@ -367,6 +453,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       setScanText("");
       setCrop({ top: 0, right: 0, bottom: 0, left: 0 });
       setImageMode("fit"); setFreeZoom(100); setFreeX(0); setFreeY(0);
+      setFilterMode("original"); setFilterPreview(null); setFilterStrength(55);
       toast.success(loaded.length > 1 ? loaded.length + " pages ajoutées." : "Image ajoutée au Scanner.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Import impossible.");
@@ -385,9 +472,22 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       replaceCurrent({ ...current, dataUrl });
       setScanText("");
       setBrightness(100); setContrast(100);
+      setFilterMode("original"); setFilterPreview(null);
       if (action === "crop") { setCrop({ top: 0, right: 0, bottom: 0, left: 0 }); setShowCrop(false); }
       toast.success("Modification appliquée à la page.");
     } catch { toast.error("Le traitement de l’image a échoué."); }
+    finally { setBusy(false); }
+  };
+
+  const applySelectedFilter = async () => {
+    if (!current || filterMode === "original") return;
+    setBusy(true);
+    try {
+      const dataUrl = await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
+      replaceCurrent({ ...current, dataUrl });
+      setFilterMode("original"); setFilterPreview(null); setScanText("");
+      toast.success("Filtre appliqué au document. L’original reste restaurable.");
+    } catch { toast.error("Impossible d’appliquer ce filtre."); }
     finally { setBusy(false); }
   };
 
@@ -428,6 +528,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       context.filter = "brightness(" + brightness + "%) contrast(" + contrast + "%)";
       context.drawImage(image, 0, 0);
       replaceCurrent({ ...current, dataUrl: canvas.toDataURL("image/jpeg", 0.92) });
+      setFilterMode("original"); setFilterPreview(null);
       setScanText("");
       setBrightness(100); setContrast(100);
       toast.success("Luminosité et contraste appliqués.");
@@ -442,6 +543,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     try {
       const dataUrl = await applyPerspectiveTransform(current, perspectiveCorners);
       replaceCurrent({ ...current, dataUrl });
+      setFilterMode("original"); setFilterPreview(null);
       setScanText("");
       setShowPerspective(false);
       setScannerPerspectiveCorners({ topLeft: { x: 3, y: 3 }, topRight: { x: 97, y: 3 }, bottomRight: { x: 97, y: 97 }, bottomLeft: { x: 3, y: 97 } });
@@ -476,6 +578,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const restoreOriginal = () => {
     if (!current) return;
     replaceCurrent({ ...current, dataUrl: current.originalDataUrl });
+    setFilterMode("original"); setFilterPreview(null);
     setScanText("");
     setBrightness(100); setContrast(100);
     toast.success("Image originale restaurée.");
@@ -586,7 +689,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           <div className="writer-scan-preview-wrap">
           <div className="writer-scan-paper-stage">
             <div className={"writer-scan-paper writer-scan-paper-" + paperFormat} style={{ aspectRatio: PAPER_FORMATS[paperFormat].width + " / " + PAPER_FORMATS[paperFormat].height }}>
-              <img src={current.dataUrl} alt={"Document sur papier " + PAPER_FORMATS[paperFormat].label + " · " + current.name} className={"writer-scan-preview writer-scan-preview-" + imageMode} style={{ objectFit: imageMode === "fill" ? "cover" : "contain", filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)", clipPath: showCrop ? "inset(" + crop.top + "% " + crop.right + "% " + crop.bottom + "% " + crop.left + "%)" : undefined, transform: imageMode === "free" ? "translate(" + freeX + "%, " + freeY + "%) scale(" + freeZoom / 100 + ")" : undefined }} />
+              <img src={filterPreview || current.dataUrl} alt={"Document sur papier " + PAPER_FORMATS[paperFormat].label + " · " + current.name} className={"writer-scan-preview writer-scan-preview-" + imageMode} style={{ objectFit: imageMode === "fill" ? "cover" : "contain", filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)", clipPath: showCrop ? "inset(" + crop.top + "% " + crop.right + "% " + crop.bottom + "% " + crop.left + "%)" : undefined, transform: imageMode === "free" ? "translate(" + freeX + "%, " + freeY + "%) scale(" + freeZoom / 100 + ")" : undefined }} />
             </div>
           </div>
           {imageMode === "free" && <div className="writer-scan-free-controls" aria-label="Position et taille de l’image">
@@ -603,6 +706,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
               const x = Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100));
               const y = Math.max(0, Math.min(100, (event.clientY - rect.top) / rect.height * 100));
               setCrop(previous => updateScannerCropFromCorner(previous, corner, x, y));
+              setCropFocus({ x, y });
             }}
             onPointerUp={event => { draggingCropCorner.current = null; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
             onPointerCancel={() => { draggingCropCorner.current = null; }}>
@@ -611,6 +715,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
               <circle key={key} data-corner={key} cx={x} cy={y} r="3.2" aria-label={label}
                 onPointerDown={event => { event.preventDefault(); draggingCropCorner.current = key; event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId); }} />)}
           </svg>}
+          {showCrop && <div className="writer-scan-crop-magnifier" style={{ backgroundImage: "url(" + JSON.stringify(current.dataUrl) + ")", backgroundPosition: cropFocus.x + "% " + cropFocus.y + "%" }} aria-label="Loupe de précision du recadrage"><span>Loupe</span></div>}
           {showPerspective && <svg className="writer-scan-perspective-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="Déplacer les quatre coins du document"
             onPointerMove={event => {
               const corner = draggingPerspectiveCorner.current;
@@ -662,14 +767,21 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           <label>Luminosité · {brightness}%<input type="range" min="50" max="160" value={brightness} disabled={disabled} onChange={event => setBrightness(Number(event.target.value))} /></label>
           <label>Contraste · {contrast}%<input type="range" min="50" max="200" value={contrast} disabled={disabled} onChange={event => setContrast(Number(event.target.value))} /></label>
         </div>
-        <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled={disabled} onClick={() => void apply("enhance")}><WandSparkles /><span>Améliorer</span></button>
-          <button type="button" disabled={disabled || (brightness === 100 && contrast === 100)} onClick={() => void applyAdjustments()}><Sun /><span>Appliquer réglages</span></button>
-          <button type="button" disabled={disabled} onClick={() => void apply("sepia")}><Palette /><span>Filtres</span></button>
-          <button type="button" disabled={disabled} onClick={() => void apply("gray")}><FileImage /><span>Noir et blanc</span></button>
-          <button type="button" disabled={disabled} onClick={() => { setBrightness(100); setContrast(100); toast.success("Réglages d’affichage restaurés."); }}><Sun /><span>Réinitialiser lumière</span></button>
-          <button type="button" disabled={disabled} onClick={() => void apply("clean")}><Contrast /><span>Contraste texte</span></button>
-          <button type="button" disabled={!current} onClick={restoreOriginal}><RefreshCw /><span>Restaurer</span></button>
+        <div className="writer-scan-filter-panel" aria-label="Filtres de document">
+          <div className="writer-scan-filter-options" role="group" aria-label="Mode de couleur du document">
+            {SCANNER_FILTERS.map(filter => <button key={filter.value} type="button" disabled={disabled} aria-pressed={filterMode === filter.value} className={filterMode === filter.value ? "active" : ""} onClick={() => setFilterMode(filter.value)}>{filter.label}</button>)}
+          </div>
+          {filterMode !== "original" && <label className="writer-scan-filter-strength">Intensité · {filterStrength}%
+            <input type="range" min="0" max="100" step="5" value={filterStrength} disabled={disabled} onChange={event => setFilterStrength(Number(event.target.value))} />
+          </label>}
+          <div className="writer-fit-tool-grid writer-fit-three">
+            <button type="button" disabled={disabled || filterMode === "original"} onClick={() => void applySelectedFilter()}><Palette /><span>Appliquer le filtre</span></button>
+            <button type="button" disabled={disabled || (brightness === 100 && contrast === 100)} onClick={() => void applyAdjustments()}><Sun /><span>Appliquer lumière</span></button>
+            <button type="button" disabled={disabled} onClick={() => { setFilterMode("original"); setFilterPreview(null); setBrightness(100); setContrast(100); toast.success("Aperçu original restauré."); }}><RefreshCw /><span>Annuler aperçu</span></button>
+            <button type="button" disabled={disabled} onClick={() => void apply("enhance")}><WandSparkles /><span>Améliorer</span></button>
+            <button type="button" disabled={disabled} onClick={() => void apply("clean")}><Contrast /><span>Contraste texte</span></button>
+            <button type="button" disabled={!current} onClick={restoreOriginal}><FileImage /><span>Restaurer original</span></button>
+          </div>
         </div>
       </section>
 
