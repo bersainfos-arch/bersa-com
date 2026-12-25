@@ -598,4 +598,17 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Flèches");
   });
 
+  it("applique les options de numérotation et de séparateur des notes", () => {
+    renderDock();
+    const prompt = vi.spyOn(window, "prompt")
+      .mockReturnValueOnce("roman")
+      .mockReturnValueOnce("5")
+      .mockReturnValueOnce("dotted");
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Options des notes" }));
+    expect(applyFootnoteOptions).toHaveBeenCalledWith(expect.anything(), { numberFormat: "roman", startAt: 5, separatorStyle: "dotted" });
+    prompt.mockRestore();
+  });
+
 });
