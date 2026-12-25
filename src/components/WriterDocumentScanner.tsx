@@ -715,7 +715,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
               <circle key={key} data-corner={key} cx={x} cy={y} r="3.2" aria-label={label}
                 onPointerDown={event => { event.preventDefault(); draggingCropCorner.current = key; event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId); }} />)}
           </svg>}
-          {showCrop && <div className="writer-scan-crop-magnifier" style={{ backgroundImage: "url(" + JSON.stringify(current.dataUrl) + ")", backgroundPosition: cropFocus.x + "% " + cropFocus.y + "%" }} aria-label="Loupe de précision du recadrage"><span>Loupe</span></div>}
+          {showCrop && <div className="writer-scan-crop-magnifier" style={{ backgroundImage: "url(" + JSON.stringify(current.dataUrl) + ")", backgroundPosition: cropFocus.x + "% " + cropFocus.y + "%", left: "clamp(0px, calc(" + cropFocus.x + "% - 44px), calc(100% - 88px))", top: "clamp(0px, calc(" + cropFocus.y + "% - 116px), calc(100% - 88px))" }} aria-label="Loupe de précision du recadrage"><span>Loupe</span></div>}
           {showPerspective && <svg className="writer-scan-perspective-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="Déplacer les quatre coins du document"
             onPointerMove={event => {
               const corner = draggingPerspectiveCorner.current;
