@@ -8418,3 +8418,26 @@ img, video, canvas, iframe, table { max-width: 100%; }
     padding: 5px 3px !important;
   }
 }
+
+
+/* BERSA Writer — saisie numérique précise des réglages de l’image. */
+.writer-tool-panel-image .writer-image-value-input {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: min(64px, 75%) !important;
+  min-width: 0 !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  margin: 0 auto !important;
+  padding: 1px 3px !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 5px !important;
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  text-align: center !important;
+  font-size: 10px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.writer-tool-panel-image .writer-image-value-input:disabled {
+  opacity: .45 !important;
+}
