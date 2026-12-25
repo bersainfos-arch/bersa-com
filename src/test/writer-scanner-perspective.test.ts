@@ -6,7 +6,6 @@ import {
   updateScannerCropFromCorner,
   applyScannerFilterPixels,
   type ScannerPerspectiveCorners,
-  type ScannerFilterMode,
 } from "@/components/WriterDocumentScanner";
 
 const rectangle: ScannerPerspectiveCorners = {
