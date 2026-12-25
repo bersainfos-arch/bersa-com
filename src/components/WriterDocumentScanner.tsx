@@ -453,7 +453,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           <button type="button" disabled={!scanText.trim()} onClick={() => document.getElementById("writer-scan-text")?.focus()}><FilePenLine /><span>Modifier texte</span></button>
           <button type="button" disabled={!scanText.trim()} onClick={() => { const blocks = scanText.split(/\r?\n/).map(line => ({ type: "paragraph", content: line ? [{ type: "text", text: line }] : [] })); editor.chain().focus().insertContent(blocks).run(); toast.success("Texte inséré dans Writer."); }}><FilePlus /><span>Insérer dans Writer</span></button>
         </div>
-        <textarea id="writer-scan-text" className="writer-scan-textarea" rows={5} value={scanText} onChange={event => setScanText(event.target.value)} placeholder="Le texte reconnu apparaîtra ici. Vous pourrez le corriger avant de l’insérer." />
+        <textarea id="writer-scan-text" aria-label="Texte reconnu" className="writer-scan-textarea" rows={5} value={scanText} onChange={event => setScanText(event.target.value)} placeholder="Le texte reconnu apparaîtra ici. Vous pourrez le corriger avant de l’insérer." />
       </section>
 
       <section className="writer-fit-group" aria-label="Gestion des pages">
