@@ -123,24 +123,9 @@ export function createWriterImageNodeView(
           count += 1;
         }
       });
-      if (count) {
-        view.dispatch(transaction);
-        const currentPos = getPos();
-        const nextPos = typeof currentPos === "number" ? currentPos : pos;
-        if (typeof nextPos === "number" && view.state.doc.nodeAt(nextPos)?.type.name === "image"
-          && (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== nextPos)) {
-          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nextPos)));
-        }
-        return;
-      }
+      if (count) { view.dispatch(transaction); return; }
     }
     view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs }));
-    const currentPos = getPos();
-    const nextPos = typeof currentPos === "number" ? currentPos : pos;
-    if (typeof nextPos === "number" && view.state.doc.nodeAt(nextPos)?.type.name === "image"
-      && (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== nextPos)) {
-      view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nextPos)));
-    }
   };
   const handleButtons = HANDLES.map(handle => {
     const button = document.createElement("button");
