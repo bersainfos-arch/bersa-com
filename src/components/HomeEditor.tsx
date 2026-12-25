@@ -1393,6 +1393,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }
 
   const remaining = quota ? Math.max(0, quota.limit - quota.used) : null;
+  const resultActionLabel = assistantActions.find(([id]) => id === action)?.[1] ?? "Assistant";
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -1869,12 +1870,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           <button type="button" onClick={() => setAssistantOpen(false)} className="absolute -top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow hover:text-primary" aria-label="Fermer l'assistant" title="Fermer l'assistant"><span className="text-lg font-bold leading-none">×</span></button>
           {/* FENÊTRE DE RÉSULTAT STYLE CHATGPT / WPS WORD AI */}
           {showResultCard && (generatedResponse || busy) && (
-            <div className="mb-2 rounded-xl border border-border bg-muted p-2.5 shadow-md">
+            <div className="mb-2 rounded-xl border border-border bg-muted p-2.5 shadow-md" aria-live="polite">
               {/* En-tête du résultat */}
               <div className="mb-2 flex items-center justify-between border-b border-border/40 pb-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-primary">
                   <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                  {busy ? "Amélioration en cours…" : "Aperçu de l’amélioration"}
+                  {busy ? (action === "generate" ? "Assistant en cours…" : `${resultActionLabel} en cours…`) : (action === "generate" ? "Réponse de l’Assistant" : `Résultat : ${resultActionLabel}`)}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
