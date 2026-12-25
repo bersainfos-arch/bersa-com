@@ -73,7 +73,7 @@ describe("recadrage tactile du Scanner", () => {
     expect(updateScannerCropFromCorner(full, "topLeft", 12, 18)).toEqual({ top: 18, right: 0, bottom: 0, left: 12 });
   });
   it("limite le déplacement pour conserver au moins 10 % de l’image", () => {
-    expect(updateScannerCropFromCorner(full, "bottomRight", 2, 1)).toEqual({ top: 0, right: 10, bottom: 10, left: 0 });
+    expect(updateScannerCropFromCorner(full, "bottomRight", 2, 1)).toEqual({ top: 0, right: 90, bottom: 90, left: 0 });
   });
   it("empêche les marges opposées de se chevaucher", () => {
     expect(updateScannerCropFromCorner({ top: 0, right: 35, bottom: 0, left: 20 }, "topLeft", 95, 0)).toEqual({ top: 0, right: 35, bottom: 0, left: 55 });
