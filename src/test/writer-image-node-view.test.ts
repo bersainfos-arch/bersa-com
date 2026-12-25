@@ -254,6 +254,31 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(saved?.["height"]).toBe(400);
   });
 
+  it("adapte automatiquement une photo portrait importée aux dimensions utiles de la page", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/portrait-importee.png" } }] }] }],
+      },
+    });
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const frame = image.closest<HTMLElement>(".writer-image-node")!;
+    const pageContent = image.closest(".writer-page-node-content") as HTMLElement;
+    Object.defineProperty(pageContent, "clientWidth", { configurable: true, value: 600 });
+    Object.defineProperty(pageContent, "clientHeight", { configurable: true, value: 500 });
+    Object.defineProperty(image, "naturalWidth", { configurable: true, value: 1200 });
+    Object.defineProperty(image, "naturalHeight", { configurable: true, value: 2400 });
+    image.dispatchEvent(new Event("load"));
+    expect(image.style.width).toBe("250px");
+    expect(image.style.height).toBe("500px");
+    expect(frame.style.width).toBe("250px");
+    expect(frame.style.height).toBe("500px");
+    expect(Number.parseFloat(image.style.width) / Number.parseFloat(image.style.height)).toBeCloseTo(0.5);
+  });
+
   it("redimensionne l’image sur la feuille et conserve ses proportions", () => {
     const element = document.createElement("div");
     editor = new Editor({
