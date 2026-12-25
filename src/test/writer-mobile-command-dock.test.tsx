@@ -27,9 +27,11 @@ const chain = {
   setTextAlign: vi.fn(),
   toggleBulletList: vi.fn(),
   toggleOrderedList: vi.fn(),
+  insertContent: vi.fn(),
+  setNodeSelection: vi.fn(),
   run: vi.fn(() => true),
 };
-for (const key of ["focus", "undo", "redo", "setTextSelection", "scrollIntoView", "setTextAlign", "toggleBulletList", "toggleOrderedList"] as const) {
+for (const key of ["focus", "undo", "redo", "setTextSelection", "scrollIntoView", "setTextAlign", "toggleBulletList", "toggleOrderedList", "insertContent", "setNodeSelection"] as const) {
   chain[key].mockImplementation(() => chain);
 }
 
@@ -41,7 +43,7 @@ function makeEditor() {
     getAttributes: vi.fn(() => ({})),
     state: {
       selection: { empty: true, from: 1, to: 1 },
-      doc: { textBetween: vi.fn(() => "Bonjour monde") },
+      doc: { textBetween: vi.fn(() => "Bonjour monde"), descendants: vi.fn() },
     },
     view: { dom: { dataset: { pages: "2" }, blur: vi.fn() } },
     isFocused: false,
@@ -436,5 +438,45 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
     fireEvent.click(next);
     expect(panel.querySelector(".writer-fit-page-status strong")).toHaveTextContent("2 / 2");
     expect(next).toBeDisabled();
+  });
+});
+
+
+describe("panneau Insérer — rubriques et notes autonomes", () => {
+  it("présente les neuf rubriques validées en deux colonnes", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    const panel = screen.getByRole("region", { name: "Panneau Insérer" });
+    const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
+    for (const label of [
+      "Pages", "Tableaux", "Illustrations", "Liens",
+      "En-tête et pied de page", "Texte", "Équations et symboles",
+      "Notes de bas de page", "Commentaires",
+    ]) {
+      expect(within(categories).getByRole("button", { name: label })).toBeInTheDocument();
+    }
+    expect(categories.querySelector(".grid-cols-2")).toBeInTheDocument();
+  });
+
+  it("ouvre un panneau autonome pour les notes de bas de page", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
+    const panel = screen.getByRole("region", { name: "Panneau Insérer" });
+    expect(within(panel).getByRole("region", { name: "Panneau autonome Notes de bas de page" })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Insérer une note" })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Insérer une note de fin" })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Note précédente" })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Note suivante" })).toBeInTheDocument();
+    expect(within(panel).getByText("Afficher et modifier les notes")).toBeInTheDocument();
+    expect(within(panel).getByText(/Numérotation automatique/)).toBeInTheDocument();
+  });
+
+  it("conserve l’accès aux commandes Insérer existantes depuis une rubrique", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Illustrations" }));
+    expect(screen.getByRole("region", { name: "Fonctionnalités Illustrations" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
   });
 });
