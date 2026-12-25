@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { Table, TableRow } from "@tiptap/extension-table";
-import { WriterTableCell, WriterTableHeader, insertWriterStyledTable } from "@/lib/writer-table";
+import { WriterTableCell, WriterTableHeader, insertWriterStyledTable, applyWriterTableBorders } from "@/lib/writer-table";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -45,4 +45,16 @@ describe("modèles de tableaux réellement insérés dans le document", () => {
     expect(e.getText()).toContain("Avant le tableau");
     expect(e.getJSON().content?.some(node => node.type === "table")).toBe(true);
   });
+  it("applique des bordures éditables à toutes les cellules du tableau", () => {
+    const e = makeEditor();
+    expect(insertWriterStyledTable(e, "blue")).toBe(true);
+    expect(applyWriterTableBorders(e, { color: "#ff0000", width: 2, style: "double" })).toBe(true);
+    const table = e.getJSON().content?.find(node => node.type === "table") as any;
+    expect(table.content.every((row: any) => row.content.every((cell: any) =>
+      cell.attrs.borderColor === "#ff0000" && cell.attrs.borderWidth === 2 && cell.attrs.borderStyle === "double",
+    ))).toBe(true);
+    expect(e.getHTML()).toContain("data-writer-cell-border-color");
+    expect(e.getHTML()).toContain("data-writer-cell-border-style");
+  });
+
 });
