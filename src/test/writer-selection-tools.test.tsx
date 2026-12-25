@@ -108,8 +108,8 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(menu?.querySelector(".writer-selection-ai-grid")).not.toBeInTheDocument();
     const rows = menu?.querySelectorAll(".writer-selection-scroll-line");
     expect(rows).toHaveLength(2);
-    expect(rows?.item(0)?.querySelectorAll('button[aria-label="Corriger"], button[aria-label="Reformuler"], button[aria-label="Résumer"], button[aria-label="Développer"]')).toHaveLength(4);
-    expect(rows?.item(1)?.querySelectorAll('button[aria-label="Améliorer le style"], button[aria-label="Raccourcir"], button[aria-label="Changer le ton"], button[aria-label="Corriger la ponctuation"], button[aria-label="Améliorer la structure"], button[aria-label="Créer un plan"], button[aria-label="Humaniser"], button[aria-label="Clarifier"], button[aria-label="Développer les idées"]')).toHaveLength(0);
+    expect(rows?.item(0)?.querySelectorAll('button[aria-label="Corriger"], button[aria-label="Reformuler"], button[aria-label="Résumer"], button[aria-label="Développer"], button[aria-label="Humaniser"]')).toHaveLength(5);
+    expect(rows?.item(1)?.querySelectorAll('button[aria-label="Améliorer le style"], button[aria-label="Raccourcir"], button[aria-label="Changer le ton"], button[aria-label="Corriger la ponctuation"], button[aria-label="Améliorer la structure"], button[aria-label="Créer un plan"], button[aria-label="Clarifier"], button[aria-label="Développer les idées"]')).toHaveLength(0);
     expect(screen.getAllByRole("button", { name: "Traduire" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Changer le ton" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Corriger" }));
