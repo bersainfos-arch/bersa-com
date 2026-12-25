@@ -498,7 +498,11 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pages" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Page de garde" }));
     expect(insertFootnote).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Toutes les rubriques" }));
+  });
+
+  it("insère une note uniquement depuis sa sous-rubrique dédiée", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer une note" }));
     expect(insertFootnote).toHaveBeenCalledWith(expect.anything(), "");
