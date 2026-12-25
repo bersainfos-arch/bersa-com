@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { writerActionDirective } from "@/lib/writer-action-directives";
-import { assistantActions, contextualAssistantActions } from "@/lib/assistant-actions";
+import { contextualAssistantActions } from "@/lib/assistant-actions";
 
 describe("actions de rédaction BERSA Writer", () => {
   it("donne une consigne distincte aux actions de correction, de résumé et de développement", () => {
