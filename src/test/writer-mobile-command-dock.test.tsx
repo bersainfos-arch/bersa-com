@@ -5,7 +5,7 @@ import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
 import { insertFootnote } from "@/lib/footnotes";
 
 vi.mock("@/components/EditorRibbon", () => ({
-  EditorRibbon: ({ tab }: { tab: string }) => <div data-testid="mock-ribbon">{tab}</div>,
+  EditorRibbon: ({ tab, initialSubcategory }: { tab: string; initialSubcategory?: string | null }) => <div data-testid="mock-ribbon" data-subcategory={initialSubcategory || ""}>{tab}</div>,
 }));
 vi.mock("@/lib/writer-commands", () => ({
   changeIndent: vi.fn(() => true),
@@ -569,4 +569,25 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
+  it("ouvre les panneaux Textes et Équation avec leurs sous-rubriques", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Textes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique WordArt" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Équation et symboles" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Fractions" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Équation et symboles");
+  });
+
+  it("transmet la famille choisie au panneau Formes", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Formes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Flèches" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Formes");
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Flèches");
+  });
+
 });
