@@ -12,6 +12,14 @@ import { toast } from "sonner";
 
 type ScanPage = { id: string; name: string; dataUrl: string; originalDataUrl: string };
 type ScanLanguage = "fra" | "eng" | "fra+eng" | "spa" | "deu" | "por";
+export type ScannerPaperFormat = "a4" | "a3" | "letter" | "legal";
+type ScannerImageMode = "fit" | "fill" | "free";
+const PAPER_FORMATS: Record<ScannerPaperFormat, { label: string; width: number; height: number; docxWidth: number; docxHeight: number }> = {
+  a4: { label: "A4", width: 210, height: 297, docxWidth: 11906, docxHeight: 16838 },
+  a3: { label: "A3", width: 297, height: 420, docxWidth: 16838, docxHeight: 23811 },
+  letter: { label: "Letter", width: 215.9, height: 279.4, docxWidth: 12240, docxHeight: 15840 },
+  legal: { label: "Legal", width: 215.9, height: 355.6, docxWidth: 12240, docxHeight: 20160 },
+};
 
 const LANGUAGES: { value: ScanLanguage; label: string }[] = [
   { value: "fra+eng", label: "Français + anglais" },
@@ -204,28 +212,29 @@ export function isValidScannerPerspectiveCorners(c: ScannerPerspectiveCorners): 
   return cross.every(v=>v>0)||cross.every(v=>v<0);
 }
 
-async function buildScanPdf(pages: ScanPage[], recognizedText = ""): Promise<Blob> {
+async function buildScanPdf(pages: ScanPage[], recognizedText = "", paperFormat: ScannerPaperFormat = "a4"): Promise<Blob> {
   const first = await loadImage(pages[0]!.dataUrl);
-  const pdf = new jsPDF({ orientation: first.width > first.height ? "landscape" : "portrait", unit: "mm", format: "a4", compress: true });
+  const paper = PAPER_FORMATS[paperFormat];
+  const pdf = new jsPDF({ orientation: first.width > first.height ? "landscape" : "portrait", unit: "mm", format: paperFormat, compress: true });
   for (let index = 0; index < pages.length; index += 1) {
     const page = pages[index];
     if (!page) continue;
     const image = index === 0 ? first : await loadImage(page.dataUrl);
     const landscape = image.width > image.height;
-    if (index) pdf.addPage("a4", landscape ? "landscape" : "portrait");
-    const width = landscape ? 297 : 210, height = landscape ? 210 : 297;
+    if (index) pdf.addPage(paperFormat, landscape ? "landscape" : "portrait");
+    const width = landscape ? paper.height : paper.width, height = landscape ? paper.width : paper.height;
     const ratio = Math.min(width / image.width, height / image.height);
     const drawW = image.width * ratio, drawH = image.height * ratio;
     pdf.addImage(page.dataUrl, "JPEG", (width - drawW) / 2, (height - drawH) / 2, drawW, drawH, undefined, "FAST");
   }
   if (recognizedText.trim()) {
-    pdf.addPage("a4", "portrait");
+    pdf.addPage(paperFormat, "portrait");
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(10);
     const lines = pdf.splitTextToSize(recognizedText, 180);
     let y = 18;
     for (const line of lines) {
-      if (y > 280) { pdf.addPage("a4", "portrait"); y = 18; }
+      if (y > paper.height - 17) { pdf.addPage(paperFormat, "portrait"); y = 18; }
       pdf.text(line, 15, y);
       y += 5;
     }
@@ -280,6 +289,11 @@ async function restoreScanPages(): Promise<{ pages: ScanPage[]; text: string } |
 
 export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const [pages, setPages] = useState<ScanPage[]>([]);
+  const [paperFormat, setPaperFormat] = useState<ScannerPaperFormat>("a4");
+  const [imageMode, setImageMode] = useState<ScannerImageMode>("fit");
+  const [freeZoom, setFreeZoom] = useState(100);
+  const [freeX, setFreeX] = useState(0);
+  const [freeY, setFreeY] = useState(0);
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
   const [scanText, setScanText] = useState("");
@@ -324,6 +338,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       setActive(pages.length);
       setScanText("");
       setCrop({ top: 0, right: 0, bottom: 0, left: 0 });
+      setImageMode("fit"); setFreeZoom(100); setFreeX(0); setFreeY(0);
       toast.success(loaded.length > 1 ? loaded.length + " pages ajoutées." : "Image ajoutée au Scanner.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Import impossible.");
@@ -448,7 +463,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     setBusy(true);
     try {
-      const blob = await buildScanPdf(pages, scanText);
+      const blob = await buildScanPdf(pages, scanText, paperFormat);
       downloadBlob(blob, title + ".pdf");
       toast.success("PDF téléchargé.");
     } catch { toast.error("Création du PDF impossible."); }
@@ -473,7 +488,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         children.push(new Paragraph({ pageBreakBefore: true, children: [new TextRun({ text: "Texte reconnu et modifiable", bold: true, size: 28 })] }));
         for (const line of scanText.split(/\r?\n/)) children.push(new Paragraph({ children: [new TextRun({ text: line || " " })] }));
       }
-      const blob = await Packer.toBlob(new Document({ sections: [{ children }] }));
+      const paper = PAPER_FORMATS[paperFormat];
+      const blob = await Packer.toBlob(new Document({ sections: [{ properties: { page: { size: { width: paper.docxWidth, height: paper.docxHeight } } }, children }] }));
       downloadBlob(blob, title + ".docx");
       toast.success("Document Word téléchargé.");
     } catch { toast.error("Création du document Word impossible."); }
@@ -489,7 +505,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const share = async () => {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     try {
-      const blob = await buildScanPdf(pages, scanText);
+      const blob = await buildScanPdf(pages, scanText, paperFormat);
       const file = new File([blob], title + ".pdf", { type: "application/pdf" });
       if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
         await navigator.share({ title, text: scanText || "Document numérisé avec BERSA Writer", files: [file] });
@@ -525,8 +541,30 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           <button type="button" disabled={busy} onClick={() => multiRef.current?.click()}><Files /><span>Pages multiples</span></button>
         </div>
         <div className="writer-mobile-scan-status" role="status">{pages.length} page(s) · {current ? "Page " + (active + 1) + " sélectionnée" : "Aucune page importée"}</div>
-        {current && <div className="writer-scan-preview-wrap">
-          <img src={current.dataUrl} alt={"Aperçu " + current.name} className="writer-scan-preview" style={{ filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)", clipPath: showCrop ? "inset(" + crop.top + "% " + crop.right + "% " + crop.bottom + "% " + crop.left + "%)" : undefined }} />
+        {current && <>
+          <div className="writer-scan-paper-toolbar" aria-label="Format et disposition du papier">
+            <label>Format du papier
+              <select value={paperFormat} onChange={event => setPaperFormat(event.target.value as ScannerPaperFormat)}>
+                {Object.entries(PAPER_FORMATS).map(([value, item]) => <option key={value} value={value}>{item.label}</option>)}
+              </select>
+            </label>
+            <div className="writer-scan-image-modes" role="group" aria-label="Disposition de l’image">
+              <button type="button" className={imageMode === "fit" ? "active" : ""} onClick={() => setImageMode("fit")}>Ajuster</button>
+              <button type="button" className={imageMode === "fill" ? "active" : ""} onClick={() => setImageMode("fill")}>Remplir</button>
+              <button type="button" className={imageMode === "free" ? "active" : ""} onClick={() => setImageMode("free")}>Libre</button>
+            </div>
+          </div>
+          <div className="writer-scan-paper-stage">
+            <div className={"writer-scan-paper writer-scan-paper-" + paperFormat} style={{ aspectRatio: PAPER_FORMATS[paperFormat].width + " / " + PAPER_FORMATS[paperFormat].height }}>
+              <img src={current.dataUrl} alt={"Document sur papier " + PAPER_FORMATS[paperFormat].label + " · " + current.name} className={"writer-scan-preview writer-scan-preview-" + imageMode} style={{ objectFit: imageMode === "fill" ? "cover" : "contain", filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)", clipPath: showCrop ? "inset(" + crop.top + "% " + crop.right + "% " + crop.bottom + "% " + crop.left + "%)" : undefined, transform: imageMode === "free" ? "translate(" + freeX + "%, " + freeY + "%) scale(" + freeZoom / 100 + ")" : undefined }} />
+            </div>
+          </div>
+          {imageMode === "free" && <div className="writer-scan-free-controls" aria-label="Position et taille de l’image">
+            <label>Zoom · {freeZoom}%<input type="range" min="50" max="200" step="5" value={freeZoom} onChange={event => setFreeZoom(Number(event.target.value))} /></label>
+            <label>Horizontal · {freeX}%<input type="range" min="-50" max="50" step="1" value={freeX} onChange={event => setFreeX(Number(event.target.value))} /></label>
+            <label>Vertical · {freeY}%<input type="range" min="-50" max="50" step="1" value={freeY} onChange={event => setFreeY(Number(event.target.value))} /></label>
+            <button type="button" onClick={() => { setFreeZoom(100); setFreeX(0); setFreeY(0); }}>Réinitialiser la position</button>
+          </div>}
           {showCrop && <svg className="writer-scan-perspective-overlay writer-scan-crop-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="Déplacer les coins du recadrage"
             onPointerMove={event => {
               const corner = draggingCropCorner.current;
@@ -559,7 +597,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
               <circle key={key} data-corner={key} cx={perspectiveCorners[key].x} cy={perspectiveCorners[key].y} r="2.8" aria-label={label}
                 onPointerDown={event => { event.preventDefault(); draggingPerspectiveCorner.current = key; event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId); }} />)}
           </svg>}
-        </div>}
+        </>}
       </section>
 
       <section className="writer-fit-group" aria-label="Détection et correction">
