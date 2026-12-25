@@ -4,7 +4,9 @@ import {
   isSupportedScannerImage,
   mapScannerPerspectivePoint,
   updateScannerCropFromCorner,
+  applyScannerFilterPixels,
   type ScannerPerspectiveCorners,
+  type ScannerFilterMode,
 } from "@/components/WriterDocumentScanner";
 
 const rectangle: ScannerPerspectiveCorners = {
@@ -77,5 +79,31 @@ describe("recadrage tactile du Scanner", () => {
   });
   it("empêche les marges opposées de se chevaucher", () => {
     expect(updateScannerCropFromCorner({ top: 0, right: 35, bottom: 0, left: 20 }, "topLeft", 95, 0)).toEqual({ top: 0, right: 35, bottom: 0, left: 55 });
+  });
+});
+
+describe("filtres couleur du Scanner", () => {
+  const pixel = (r: number, g: number, b: number) => new Uint8ClampedArray([r, g, b, 255]);
+  it("conserve exactement les pixels en mode original", () => {
+    const input = pixel(45, 120, 210);
+    expect(Array.from(applyScannerFilterPixels(input, "original"))).toEqual([45, 120, 210, 255]);
+  });
+  it("convertit une image en niveaux de gris", () => {
+    const output = applyScannerFilterPixels(pixel(255, 0, 0), "grayscale");
+    expect(output[0]).toBe(output[1]);
+    expect(output[1]).toBe(output[2]);
+  });
+  it("sépare le texte sombre du fond clair en noir et blanc", () => {
+    const input = new Uint8ClampedArray([20, 20, 20, 255, 245, 245, 245, 255]);
+    expect(Array.from(applyScannerFilterPixels(input, "blackWhite"))).toEqual([0, 0, 0, 255, 255, 255, 255, 255]);
+  });
+  it("préserve les composantes colorées en mode couleur", () => {
+    const output = applyScannerFilterPixels(pixel(180, 90, 70), "color");
+    expect(output[0]).toBeGreaterThan(output[1] ?? 0);
+    expect(output[1]).toBeGreaterThan(output[2] ?? 0);
+  });
+  it("borne l’intensité et conserve les pixels dans une plage valide", () => {
+    const output = applyScannerFilterPixels(pixel(250, 120, 10), "magic", 500);
+    expect(Array.from(output).every(value => value >= 0 && value <= 255)).toBe(true);
   });
 });
