@@ -1,6 +1,6 @@
 import { resolveWriterPageIndexFromBreaks } from "@/lib/editor-pagination";
 import type { Editor } from "@tiptap/react";
-import { TextSelection } from "@tiptap/pm/state";
+import { NodeSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
 export const TOC_TITLE = "TABLE DES MATIÈRES";
@@ -120,9 +120,8 @@ export function navigateToTocTarget(view: EditorView, href: string): boolean {
     if (nodePosition === position && node.type.name === "heading") isHeadingTarget = true;
   });
   if (!isHeadingTarget) return false;
-  const selectionPosition = Math.min(position + 1, view.state.doc.content.size);
-  const selection = TextSelection.near(view.state.doc.resolve(selectionPosition));
-  if (selection.$from.parent.type.name !== "heading") return false;
+  const selection = NodeSelection.create(view.state.doc, position);
+  if (selection.node.type.name !== "heading") return false;
   view.dispatch(view.state.tr.setSelection(selection).scrollIntoView());
   view.focus();
   return true;
