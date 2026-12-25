@@ -6,7 +6,13 @@ import Image from "@tiptap/extension-image";
 import { duplicateSelectedWriterImage, insertWriterImageCaption } from "./writer-image-commands";
 
 const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
-const WriterPage = Node.create({ name: "writerPage", group: "block", content: "block+" });
+const WriterPage = Node.create({
+  name: "writerPage",
+  group: "block",
+  content: "block+",
+  parseHTML: () => [{ tag: "section[data-writer-page]" }],
+  renderHTML: () => ["section", { "data-writer-page": "" }, 0],
+});
 const WriterImage = Image.extend({
   inline: true,
   group: "inline",
