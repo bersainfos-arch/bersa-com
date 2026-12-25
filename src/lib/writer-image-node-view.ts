@@ -416,7 +416,7 @@ export function createWriterImageNodeView(
         if (candidate === node) pos = candidatePos;
       });
     }
-    if (typeof pos !== "number" || view.state.doc.nodeAt(pos) !== node) return;
+    if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") return;
     event.preventDefault();
     event.stopPropagation();
     if (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== pos) {
