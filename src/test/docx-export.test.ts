@@ -586,7 +586,7 @@ describe("aller-retour des réglages de page DOCX", () => {
 
 
 describe("fidélité papier des tableaux et formes", () => {
-  it("exporte les couleurs des cellules de modèles dans les propriétés Word", () => {
+  it("exporte les couleurs des cellules de modèles dans les propriétés Word", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
       content: [{
@@ -600,7 +600,8 @@ describe("fidélité papier des tableaux et formes", () => {
         }],
       }],
     });
-    const xml = new TextDecoder().decode(bytes);
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('w:fill="DBEAFE"');
     expect(xml).toContain('w:fill="F8FBFF"');
     expect(xml).toContain("En-tête");
@@ -614,12 +615,13 @@ describe("fidélité papier des tableaux et formes", () => {
     ["Décision", "flowChartDecision"],
     ["Bannière ondulée", "wave"],
     ["Accolade gauche", "leftBrace"],
-  ])("exporte la forme %s comme géométrie Word %s", (shape, preset) => {
+  ])("exporte la forme %s comme géométrie Word %s", async (shape, preset) => {
     const bytes = buildDocxBytes({
       type: "doc",
       content: [{ type: "writerShape", attrs: { shape, width: 240, height: 150, fill: "#fff2cc", stroke: "#1e3a8a", strokeWidth: 4 } }],
     });
-    const xml = new TextDecoder().decode(bytes);
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain(`<a:prstGeom prst="${preset}"`);
     expect(xml).toContain(`descr="${shape}"`);
   });
@@ -636,7 +638,8 @@ describe("sauts de section Writer", () => {
         { type: "paragraph", content: [{ type: "text", text: "Début de section deux" }] },
       ],
     });
-    const xml = new TextDecoder().decode(bytes);
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('<w:sectPr><w:type w:val="nextPage"/></w:sectPr>');
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
