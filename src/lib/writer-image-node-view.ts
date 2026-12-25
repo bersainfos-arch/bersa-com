@@ -70,7 +70,7 @@ export function createWriterImageNodeView(
   let selected = false;
   let cropMode = false;
   type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; screenScale: number; rotation: number; flipX: number; flipY: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
-  type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; visibleWidthRatio: number; visibleHeightRatio: number; screenScale: number; nextWidth: number; nextHeight: number };
+  type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; visibleWidthRatio: number; visibleHeightRatio: number; screenScale: number; cornerX: -1 | 1; cornerY: -1 | 1; nextWidth: number; nextHeight: number };
   type RotateDrag = { mode: "rotate"; centerX: number; centerY: number; lastAngle: number; accumulatedDelta: number; initialRotation: number; nextRotation: number };
   let drag: CropDrag | ResizeDrag | RotateDrag | null = null;
   let sourceSize = { width: 0, height: 0 };
@@ -325,19 +325,18 @@ export function createWriterImageNodeView(
     const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content");
     const availableWidth = Math.max(40, pageContent?.clientWidth || (dom.parentElement instanceof HTMLElement ? dom.parentElement.clientWidth : 0) || window.innerWidth);
     const availableHeight = Math.max(30, pageContent?.clientHeight || window.innerHeight);
-    const deltaX = (event.clientX - drag.x) / drag.screenScale;
-    const deltaY = (event.clientY - drag.y) / drag.screenScale;
-    const quarterTurn = Math.abs(Math.round((Number(node.attrs["writerRotation"]) || 0) / 90)) % 2 === 1;
-    const widthFromX = quarterTurn
-      ? drag.width + deltaX / drag.visibleHeightRatio * drag.aspect
-      : drag.width + deltaX / drag.visibleWidthRatio;
-    const widthFromY = quarterTurn
-      ? drag.width + deltaY / drag.visibleWidthRatio
-      : drag.width + deltaY / drag.visibleHeightRatio * drag.aspect;
+    const screenDeltaX = event.clientX - drag.x;
+    const screenDeltaY = event.clientY - drag.y;
+    const rotation = (Number(node.attrs["writerRotation"]) || 0) * Math.PI / 180;
+    // Ramener le geste écran dans les axes propres de la photo : fonctionne
+    // pour les quatre coins, les photos portrait/paysage et tout angle de rotation.
+    const localDeltaX = (screenDeltaX * Math.cos(rotation) + screenDeltaY * Math.sin(rotation)) / drag.screenScale;
+    const localDeltaY = (-screenDeltaX * Math.sin(rotation) + screenDeltaY * Math.cos(rotation)) / drag.screenScale;
+    const widthFromX = drag.width + drag.cornerX * localDeltaX / drag.visibleWidthRatio;
+    const widthFromY = drag.width + drag.cornerY * localDeltaY / drag.visibleHeightRatio * drag.aspect;
     const widthDeltaX = widthFromX - drag.width;
     const widthDeltaY = widthFromY - drag.width;
     const preferredWidth = Math.abs(widthDeltaX) >= Math.abs(widthDeltaY) ? widthFromX : widthFromY;
-    const rotation = (Number(node.attrs["writerRotation"]) || 0) * Math.PI / 180;
     const cosine = Math.abs(Math.cos(rotation));
     const sine = Math.abs(Math.sin(rotation));
     const baseVisibleWidth = drag.width * drag.visibleWidthRatio;
@@ -349,9 +348,14 @@ export function createWriterImageNodeView(
     const nextWidth = Math.max(40, Math.min(maxWidth, preferredWidth));
     drag.nextWidth = nextWidth;
     drag.nextHeight = Math.max(30, nextWidth / drag.aspect);
-    image.style.width = `${drag.nextWidth * drag.visibleWidthRatio}px`;
-    image.style.height = `${drag.nextHeight * drag.visibleHeightRatio}px`;
+    const visibleWidth = drag.nextWidth * drag.visibleWidthRatio;
+    const visibleHeight = drag.nextHeight * drag.visibleHeightRatio;
+    image.style.width = toCssPixels(visibleWidth);
+    image.style.height = toCssPixels(visibleHeight);
     image.style.objectFit = "cover";
+    // Mettre à jour le cadre pendant le geste, pas seulement après pointerup.
+    dom.style.width = toCssPixels(Math.max(1, visibleWidth * cosine + visibleHeight * sine));
+    dom.style.height = toCssPixels(Math.max(1, visibleWidth * sine + visibleHeight * cosine));
   };
   const onUp = () => {
     if (!drag) return;
@@ -440,29 +444,43 @@ export function createWriterImageNodeView(
     button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
     button.addEventListener("mousedown", event => { event.preventDefault(); event.stopPropagation(); });
   }
-  const resizeHandle = document.createElement("button");
-  resizeHandle.type = "button";
-  resizeHandle.className = "writer-image-node-resize";
-  resizeHandle.setAttribute("aria-label", "Redimensionner l’image");
-  resizeHandle.title = "Faire glisser pour agrandir ou réduire";
-  resizeHandle.addEventListener("pointerdown", event => {
-    event.preventDefault(); event.stopPropagation();
-    const rect = image.getBoundingClientRect();
-    const width = Math.max(1, sourceSize.width || Number.parseFloat(image.style.width) || rect.width);
-    const height = Math.max(1, sourceSize.height || Number.parseFloat(image.style.height) || rect.height);
-    const crop = parseWriterCrop(node.attrs["writerCrop"]);
-    const visibleWidthRatio = Math.max(0.1, (100 - crop.left - crop.right) / 100);
-    const visibleHeightRatio = Math.max(0.1, (100 - crop.top - crop.bottom) / 100);
-    const rotation = (Number(node.attrs["writerRotation"]) || 0) * Math.PI / 180;
-    const cosine = Math.abs(Math.cos(rotation));
-    const sine = Math.abs(Math.sin(rotation));
-    const displayedWidth = width * visibleWidthRatio;
-    const displayedHeight = height * visibleHeightRatio;
-    const expectedWidth = cosine * displayedWidth + sine * displayedHeight;
-    const screenScale = rect.width / Math.max(1, expectedWidth) || 1;
-    drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, visibleWidthRatio, visibleHeightRatio, screenScale, nextWidth: width, nextHeight: height };
+  const resizeHandles = ([
+    { corner: "nw", x: -1 as const, y: -1 as const },
+    { corner: "ne", x: 1 as const, y: -1 as const },
+    { corner: "se", x: 1 as const, y: 1 as const },
+    { corner: "sw", x: -1 as const, y: 1 as const },
+  ]).map(({ corner, x, y }) => {
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = `writer-image-node-resize writer-image-node-resize-${corner}`;
+    handle.setAttribute("aria-label", `Redimensionner l’image depuis le coin ${corner.toUpperCase()}`);
+    handle.title = "Faire glisser pour agrandir ou réduire";
+    handle.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const rect = image.getBoundingClientRect();
+      const width = Math.max(1, Number(node.attrs["width"]) || sourceSize.width || Number.parseFloat(image.style.width) || rect.width);
+      const height = Math.max(1, Number(node.attrs["height"]) || sourceSize.height || Number.parseFloat(image.style.height) || rect.height);
+      const crop = parseWriterCrop(node.attrs["writerCrop"]);
+      const visibleWidthRatio = Math.max(0.1, (100 - crop.left - crop.right) / 100);
+      const visibleHeightRatio = Math.max(0.1, (100 - crop.top - crop.bottom) / 100);
+      const rotation = (Number(node.attrs["writerRotation"]) || 0) * Math.PI / 180;
+      const cosine = Math.abs(Math.cos(rotation));
+      const sine = Math.abs(Math.sin(rotation));
+      const displayedWidth = width * visibleWidthRatio;
+      const displayedHeight = height * visibleHeightRatio;
+      const expectedWidth = cosine * displayedWidth + sine * displayedHeight;
+      const screenScale = rect.width / Math.max(1, expectedWidth) || 1;
+      drag = {
+        mode: "resize", x: event.clientX, y: event.clientY, width, height,
+        aspect: width / height, visibleWidthRatio, visibleHeightRatio, screenScale,
+        cornerX: x, cornerY: y, nextWidth: width, nextHeight: height,
+      };
+      try { handle.setPointerCapture(event.pointerId); } catch { /* document listeners remain available */ }
+    });
+    return handle;
   });
-  controls.append(region, toolBar, rotationHandle, resizeHandle);
+  controls.append(region, toolBar, rotationHandle, ...resizeHandles);
   dom.append(image, reflection, annotation, overlay, controls);
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
