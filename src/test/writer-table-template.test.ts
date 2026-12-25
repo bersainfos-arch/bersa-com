@@ -32,9 +32,9 @@ describe("modèles de tableaux réellement insérés dans le document", () => {
     expect(insertWriterStyledTable(e, style)).toBe(true);
     const table = e.getJSON().content?.find(node => node.type === "table") as any;
     expect(table?.content).toHaveLength(4);
-    expect(table?.content?.every(row => row.content?.length === 3)).toBe(true);
-    expect(table?.content?.[0]?.content?.every(cell => cell.attrs?.backgroundColor === headerColor)).toBe(true);
-    expect(table?.content?.[1]?.content?.every(cell => typeof cell.attrs?.backgroundColor === "string")).toBe(true);
+    expect(table?.content?.every((row: any) => row.content?.length === 3)).toBe(true);
+    expect(table?.content?.[0]?.content?.every((cell: any) => cell.attrs?.backgroundColor === headerColor)).toBe(true);
+    expect(table?.content?.[1]?.content?.every((cell: any) => typeof cell.attrs?.backgroundColor === "string")).toBe(true);
     expect(e.getHTML()).toContain("data-writer-cell-bg");
   });
 
