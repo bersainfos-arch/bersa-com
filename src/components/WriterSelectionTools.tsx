@@ -219,11 +219,7 @@ export function WriterSelectionTools({
     const sourceText = selectedText().trim();
     if (!sourceText) { toast.info("Sélectionnez d’abord le texte à améliorer."); return; }
     let request = sourceText;
-    if (id === "translate") {
-      const language = window.prompt("Langue cible :", "Anglais");
-      if (!language?.trim()) return;
-      request = "Traduis fidèlement en " + language.trim() + " le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\n\n" + sourceText;
-    } else if (id === "tone") {
+    if (id === "tone") {
       const tone = window.prompt("Ton souhaité :", "professionnel");
       if (!tone?.trim()) return;
       request = "Réécris le texte avec un ton " + tone.trim() + ". Préserve le sens, les faits, les noms, les dates et les références :\n\n" + sourceText;
