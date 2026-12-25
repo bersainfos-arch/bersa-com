@@ -31,6 +31,24 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+async function readCompressedScanFile(file: File): Promise<ScanPage> {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(url);
+    const scale = Math.min(1, 2200 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas indisponible");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+    return { id: crypto.randomUUID(), name: file.name || "Page", dataUrl, originalDataUrl: dataUrl };
+  } finally { URL.revokeObjectURL(url); }
+}
+
 async function transformPage(page: ScanPage, action: "rotate" | "gray" | "clean" | "enhance" | "sepia" | "crop", crop?: { top: number; right: number; bottom: number; left: number }): Promise<string> {
   const image = await loadImage(page.dataUrl);
   const canvas = document.createElement("canvas");
@@ -198,28 +216,24 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   }, []);
   const title = useMemo(() => current?.name.replace(/\.[^.]+$/, "") || "Scan_BERSA", [current]);
 
-  const addFiles = (files: FileList | File[]) => {
-    const incoming = Array.from(files).filter(file => file.type.startsWith("image/"));
+  const addFiles = async (files: FileList | File[]) => {
+    const incoming = Array.from(files).filter(file => ["image/jpeg", "image/png", "image/webp"].includes(file.type));
     if (!incoming.length) { toast.error("Sélectionnez une image JPG, PNG ou WebP."); return; }
-    if (incoming.length > 20 || incoming.some(file => file.size > 10 * 1024 * 1024)) {
-      toast.error("Limite : 20 pages par import et 10 Mo par image."); return;
+    if (incoming.length > 10 || incoming.some(file => file.size > 10 * 1024 * 1024) || incoming.reduce((total, file) => total + file.size, 0) > 60 * 1024 * 1024) {
+      toast.error("Limite mobile : 10 pages par import, 10 Mo par image et 60 Mo au total."); return;
     }
     setBusy(true);
-    Promise.all(incoming.map(file => new Promise<ScanPage>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => typeof reader.result === "string"
-        ? resolve({ id: crypto.randomUUID(), name: file.name || "Page", dataUrl: reader.result, originalDataUrl: reader.result })
-        : reject(new Error("Lecture de l’image impossible"));
-      reader.onerror = () => reject(new Error("Lecture de l’image impossible"));
-      reader.readAsDataURL(file);
-    }))).then(loaded => {
+    try {
+      const loaded: ScanPage[] = [];
+      for (const file of incoming) loaded.push(await readCompressedScanFile(file));
       setPages(previous => [...previous, ...loaded]);
       setActive(pages.length);
       setScanText("");
       setCrop({ top: 0, right: 0, bottom: 0, left: 0 });
       toast.success(loaded.length > 1 ? loaded.length + " pages ajoutées." : "Image ajoutée au Scanner.");
-    }).catch(error => toast.error(error instanceof Error ? error.message : "Import impossible."))
-      .finally(() => setBusy(false));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Import impossible.");
+    } finally { setBusy(false); }
   };
 
   const replaceCurrent = (next: ScanPage) => setPages(previous => previous.map((page, index) => index === active ? next : page));
@@ -355,7 +369,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const disabled = busy || !current;
   return (
     <div className="writer-mobile-panel-content writer-mobile-scan-panel" aria-label="Scanner">
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" aria-label="Photographier un document" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" aria-label="Photographier un document" className="sr-only" onChange={event => { if (event.target.files?.length) void addFiles(event.target.files); event.target.value = ""; }} />
       <input ref={galleryRef} type="file" accept="image/*" aria-label="Choisir des images dans la galerie" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
       <input ref={multiRef} type="file" accept="image/*" multiple aria-label="Sélectionner plusieurs pages à scanner" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
 
