@@ -113,3 +113,28 @@ it("isole les consignes des boutons Writer des autres clients du même endpoint"
   expect(otherPrompt).toContain("DIRECTIVES GÉNÉRALES");
   expect(otherPrompt).not.toContain("Corrige uniquement");
 });
+ 
+it("transmet le contexte du document et l'historique à Gemini dans le bon ordre", async () => {
+  const result = await handleWriterStream(request({
+    surface: "writer",
+    action: "correct",
+    text: "Corrige ce passage en tenant compte du document.",
+    documentContext: "CONTEXTE DOCUMENT : chapitre sur le droit constitutionnel.",
+    messages: [
+      { role: "user", content: "Explique le contexte précédent." },
+      { role: "assistant", content: "Nous parlions du contrôle de constitutionnalité." },
+    ],
+  }));
+  expect(result.status).toBe(200);
+  await result.text();
+
+  const contents = geminiCalls[0]?.contents as Array<{ role: string; parts: Array<{ text?: string }> }>;
+  expect(contents).toHaveLength(3);
+  expect(contents[0]?.role).toBe("user");
+  expect(contents[0]?.parts[0]?.text).toContain("Explique le contexte précédent.");
+  expect(contents[1]?.role).toBe("model");
+  expect(contents[1]?.parts[0]?.text).toContain("contrôle de constitutionnalité");
+  expect(contents[2]?.role).toBe("user");
+  expect(contents[2]?.parts[0]?.text).toContain("CONTEXTE DU DOCUMENT ACTUEL (référence à respecter");
+  expect(contents[2]?.parts[0]?.text).toContain("\\nCONTEXTE DOCUMENT : chapitre sur le droit constitutionnel.");
+});
