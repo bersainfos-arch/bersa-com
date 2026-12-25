@@ -1868,7 +1868,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => { setShowResultCard(false); setResultSelection(null); }}
+                    onClick={() => { setShowResultCard(false); setResultSelection(null); setImprovePreview(false); }}
                     className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                     title="Fermer"
                   >
