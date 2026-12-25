@@ -270,7 +270,7 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
       x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100,
       toJSON: () => ({}),
     });
-    const handle = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node-resize")!;
+    const handle = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node-resize-se")!;
     const pointerEvent = (type: string, x: number) => {
       const event = new Event(type, { bubbles: true, cancelable: true });
       Object.defineProperties(event, { clientX: { value: x }, clientY: { value: 0 }, pointerId: { value: 2 } });
@@ -323,6 +323,62 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(image.style.height).toBe("60px");
   });
 
+  it("affiche les quatre poignées de redimensionnement aux coins du cadre", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/portrait.png", width: 80, height: 160 } }] }] }],
+      },
+    });
+    let imagePosition = -1;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    expect(editor.view.dom.querySelectorAll(".writer-image-node-resize")).toHaveLength(4);
+    for (const corner of ["nw", "ne", "se", "sw"]) {
+      expect(editor.view.dom.querySelector(`.writer-image-node-resize-${corner}`)).not.toBeNull();
+    }
+  });
+
+  it("met à jour largeur et hauteur du cadre en direct depuis le coin supérieur gauche d’une photo verticale", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/portrait.png", width: 80, height: 160, writerRotation: 0 } }] }] }],
+      },
+    });
+    let imagePosition = -1;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const frame = image.closest<HTMLElement>(".writer-image-node")!;
+    image.getBoundingClientRect = () => ({
+      x: 0, y: 0, left: 0, top: 0, right: 80, bottom: 160, width: 80, height: 160,
+      toJSON: () => ({}),
+    });
+    const handle = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node-resize-nw")!;
+    const pointerEvent = (type: string, x: number, y: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { clientX: { value: x }, clientY: { value: y }, pointerId: { value: 9 } });
+      return event;
+    };
+    handle.dispatchEvent(pointerEvent("pointerdown", 0, 0));
+    document.dispatchEvent(pointerEvent("pointermove", -20, -40));
+    expect(image.style.width).toBe("100px");
+    expect(image.style.height).toBe("200px");
+    expect(frame.style.width).toBe("100px");
+    expect(frame.style.height).toBe("200px");
+    document.dispatchEvent(pointerEvent("pointerup", -20, -40));
+    const updated = editor.state.doc.nodeAt(imagePosition);
+    expect(updated?.attrs["width"]).toBe(100);
+    expect(updated?.attrs["height"]).toBe(200);
+  });
+
   it("limite le redimensionnement à la largeur et à la hauteur utiles de la feuille", () => {
     const element = document.createElement("div");
     editor = new Editor({
@@ -350,7 +406,7 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
       x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 200, width: 100, height: 200,
       toJSON: () => ({}),
     });
-    const handle = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node-resize")!;
+    const handle = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node-resize-se")!;
     const pointerEvent = (type: string, x: number) => {
       const event = new Event(type, { bubbles: true, cancelable: true });
       Object.defineProperties(event, { clientX: { value: x }, clientY: { value: 0 }, pointerId: { value: 3 } });
