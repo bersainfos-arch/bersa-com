@@ -1,0 +1,390 @@
+import { useMemo, useRef, useState } from "react";
+import type { Editor } from "@tiptap/react";
+import {
+  Camera, Images, Files, Scan, Crop, Maximize, RotateCw, ScanLine, Eraser,
+  Sun, Contrast, WandSparkles, Palette, FileImage, RefreshCw, Languages,
+  Copy, FilePenLine, FilePlus, CopyPlus, Trash2, FileText, Download, Save,
+  Share2, ChevronLeft, ChevronRight, ArrowUp, ArrowDown,
+} from "lucide-react";
+import { jsPDF } from "jspdf";
+import { Document, ImageRun, Packer, Paragraph } from "docx";
+import { toast } from "sonner";
+
+type ScanPage = { id: string; name: string; dataUrl: string };
+type ScanLanguage = "fra" | "eng" | "fra+eng" | "spa" | "deu" | "por";
+
+const LANGUAGES: { value: ScanLanguage; label: string }[] = [
+  { value: "fra+eng", label: "Français + anglais" },
+  { value: "fra", label: "Français" },
+  { value: "eng", label: "Anglais" },
+  { value: "spa", label: "Espagnol" },
+  { value: "deu", label: "Allemand" },
+  { value: "por", label: "Portugais" },
+];
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Image illisible"));
+    image.src = src;
+  });
+}
+
+async function transformPage(page: ScanPage, action: "rotate" | "gray" | "clean" | "enhance" | "sepia" | "crop", crop?: { top: number; right: number; bottom: number; left: number }): Promise<string> {
+  const image = await loadImage(page.dataUrl);
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("Canvas indisponible");
+  const rotation = action === "rotate" ? 90 : 0;
+  const cropBox = crop ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  const sx = Math.round(image.width * cropBox.left / 100);
+  const sy = Math.round(image.height * cropBox.top / 100);
+  const sw = Math.max(1, image.width - sx - Math.round(image.width * cropBox.right / 100));
+  const sh = Math.max(1, image.height - sy - Math.round(image.height * cropBox.bottom / 100));
+  canvas.width = rotation ? sh : sw;
+  canvas.height = rotation ? sw : sh;
+  ctx.save();
+  if (rotation) {
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(image, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+  } else {
+    ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
+  }
+  ctx.restore();
+  if (action === "gray" || action === "clean" || action === "enhance" || action === "sepia") {
+    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = frame.data;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const r = pixels[i] ?? 0, g = pixels[i + 1] ?? 0, b = pixels[i + 2] ?? 0;
+      if (action === "gray" || action === "clean" || action === "enhance") {
+        let y = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (action === "clean") y = y > 170 ? 255 : y < 90 ? 0 : y;
+        if (action === "enhance") y = Math.max(0, Math.min(255, (y - 128) * 1.22 + 138));
+        pixels[i] = pixels[i + 1] = pixels[i + 2] = y;
+      } else {
+        pixels[i] = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189);
+        pixels[i + 1] = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168);
+        pixels[i + 2] = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131);
+      }
+    }
+    ctx.putImageData(frame, 0, 0);
+  }
+  return canvas.toDataURL("image/jpeg", 0.92);
+}
+
+async function detectDocumentBounds(page: ScanPage): Promise<{ top: number; right: number; bottom: number; left: number } | null> {
+  const image = await loadImage(page.dataUrl);
+  const canvas = document.createElement("canvas");
+  const width = Math.min(500, image.width);
+  const scale = width / image.width;
+  canvas.width = width;
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const { data, width: w, height: h } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const sample = (x: number, y: number) => {
+    const i = (y * w + x) * 4;
+    return 0.299 * (data[i] ?? 0) + 0.587 * (data[i + 1] ?? 0) + 0.114 * (data[i + 2] ?? 0);
+  };
+  const corner = (sample(2, 2) + sample(w - 3, 2) + sample(2, h - 3) + sample(w - 3, h - 3)) / 4;
+  const threshold = Math.max(18, Math.min(65, Math.abs(corner - 150) * 0.35 + 22));
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  const step = Math.max(1, Math.floor(Math.min(w, h) / 250));
+  for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+    if (Math.abs(sample(x, y) - corner) > threshold) {
+      minX = Math.min(minX, x); minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    }
+  }
+  if (maxX <= minX || maxY <= minY) return null;
+  const padX = Math.round(w * 0.012), padY = Math.round(h * 0.012);
+  minX = Math.max(0, minX - padX); minY = Math.max(0, minY - padY);
+  maxX = Math.min(w - 1, maxX + padX); maxY = Math.min(h - 1, maxY + padY);
+  return {
+    left: Math.max(0, Math.round(minX / w * 100)),
+    top: Math.max(0, Math.round(minY / h * 100)),
+    right: Math.max(0, Math.round((w - maxX) / w * 100)),
+    bottom: Math.max(0, Math.round((h - maxY) / h * 100)),
+  };
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function openScanDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("bersa-writer-scanner", 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains("documents")) request.result.createObjectStore("documents");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Stockage indisponible"));
+  });
+}
+
+async function persistScanPages(pages: ScanPage[], text: string) {
+  const db = await openScanDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction("documents", "readwrite");
+    tx.objectStore("documents").put({ pages, text, savedAt: new Date().toISOString() }, "last-scan");
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("Échec de sauvegarde"));
+    tx.onabort = () => reject(tx.error ?? new Error("Sauvegarde annulée"));
+  });
+  db.close();
+}
+
+export function WriterDocumentScanner({ editor }: { editor: Editor }) {
+  const [pages, setPages] = useState<ScanPage[]>([]);
+  const [active, setActive] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [scanText, setScanText] = useState("");
+  const [language, setLanguage] = useState<ScanLanguage>("fra+eng");
+  const [crop, setCrop] = useState({ top: 0, right: 0, bottom: 0, left: 0 });
+  const [showCrop, setShowCrop] = useState(false);
+  const [brightness, setBrightness] = useState(100);
+  const [contrast, setContrast] = useState(100);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const multiRef = useRef<HTMLInputElement>(null);
+  const current = pages[active];
+  const title = useMemo(() => current?.name.replace(/\.[^.]+$/, "") || "Scan_BERSA", [current]);
+
+  const addFiles = (files: FileList | File[]) => {
+    const incoming = Array.from(files).filter(file => file.type.startsWith("image/"));
+    if (!incoming.length) { toast.error("Sélectionnez une image JPG, PNG ou WebP."); return; }
+    if (incoming.length > 20 || incoming.some(file => file.size > 10 * 1024 * 1024)) {
+      toast.error("Limite : 20 pages par import et 10 Mo par image."); return;
+    }
+    setBusy(true);
+    Promise.all(incoming.map(file => new Promise<ScanPage>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === "string"
+        ? resolve({ id: crypto.randomUUID(), name: file.name || "Page", dataUrl: reader.result })
+        : reject(new Error("Lecture de l’image impossible"));
+      reader.onerror = () => reject(new Error("Lecture de l’image impossible"));
+      reader.readAsDataURL(file);
+    }))).then(loaded => {
+      setPages(previous => [...previous, ...loaded]);
+      setActive(previous => previous.length);
+      setScanText("");
+      setCrop({ top: 0, right: 0, bottom: 0, left: 0 });
+      toast.success(loaded.length > 1 ? loaded.length + " pages ajoutées." : "Image ajoutée au Scanner.");
+    }).catch(error => toast.error(error instanceof Error ? error.message : "Import impossible."))
+      .finally(() => setBusy(false));
+  };
+
+  const replaceCurrent = (next: ScanPage) => setPages(previous => previous.map((page, index) => index === active ? next : page));
+  const apply = async (action: "rotate" | "gray" | "clean" | "enhance" | "sepia" | "crop") => {
+    if (!current) { toast.info("Ajoutez d’abord une page."); return; }
+    if (action === "crop" && crop.top + crop.bottom >= 90 || action === "crop" && crop.left + crop.right >= 90) {
+      toast.error("Conservez au moins 10 % de l’image visible."); return;
+    }
+    setBusy(true);
+    try {
+      const dataUrl = await transformPage(current, action, action === "crop" ? crop : undefined);
+      replaceCurrent({ ...current, dataUrl });
+      setBrightness(100); setContrast(100);
+      if (action === "crop") { setCrop({ top: 0, right: 0, bottom: 0, left: 0 }); setShowCrop(false); }
+      toast.success("Modification appliquée à la page.");
+    } catch { toast.error("Le traitement de l’image a échoué."); }
+    finally { setBusy(false); }
+  };
+
+  const runOcr = async () => {
+    if (!current) { toast.info("Ajoutez d’abord une page."); return; }
+    setBusy(true); setScanText("");
+    try {
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker(language);
+      try {
+        const results: string[] = [];
+        for (let index = 0; index < pages.length; index += 1) {
+          const page = pages[index];
+          if (!page) continue;
+          const result = await worker.recognize(page.dataUrl);
+          const value = result.data.text.trim();
+          if (value) results.push(pages.length > 1 ? "Page " + (index + 1) + "\n" + value : value);
+        }
+        setScanText(results.join("\n\n"));
+        toast[results.length ? "success" : "info"](results.length ? "Reconnaissance terminée. Vérifiez le texte avant insertion." : "Aucun texte lisible détecté.");
+      } finally { await worker.terminate(); }
+    } catch (error) {
+      console.error("Scanner OCR failed", error);
+      toast.error("OCR indisponible. Vérifiez la connexion et réessayez.");
+    } finally { setBusy(false); }
+  };
+
+  const saveLocal = async () => {
+    if (!pages.length) { toast.info("Aucune page à enregistrer."); return; }
+    try { await persistScanPages(pages, scanText); toast.success("Document conservé sur cet appareil."); }
+    catch { toast.error("Stockage local indisponible ou espace insuffisant."); }
+  };
+
+  const exportPdf = async () => {
+    if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
+    setBusy(true);
+    try {
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      for (let index = 0; index < pages.length; index += 1) {
+        const page = pages[index];
+        if (!page) continue;
+        const image = await loadImage(page.dataUrl);
+        const landscape = image.width > image.height;
+        if (index) pdf.addPage("a4", landscape ? "landscape" : "portrait");
+        else if (landscape) pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+        const width = landscape ? 297 : 210, height = landscape ? 210 : 297;
+        const ratio = Math.min(width / image.width, height / image.height);
+        const drawW = image.width * ratio, drawH = image.height * ratio;
+        pdf.addImage(page.dataUrl, "JPEG", (width - drawW) / 2, (height - drawH) / 2, drawW, drawH, undefined, "FAST");
+      }
+      downloadBlob(pdf.output("blob"), title + ".pdf");
+      toast.success("PDF téléchargé.");
+    } catch { toast.error("Création du PDF impossible."); }
+    finally { setBusy(false); }
+  };
+
+  const exportWord = async () => {
+    if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
+    setBusy(true);
+    try {
+      const children: Paragraph[] = [];
+      for (const page of pages) {
+        const response = await fetch(page.dataUrl);
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        children.push(new Paragraph({ children: [new ImageRun({ data: bytes, transformation: { width: 540, height: 760 } })] }));
+      }
+      const blob = await Packer.toBlob(new Document({ sections: [{ children }] }));
+      downloadBlob(blob, title + ".docx");
+      toast.success("Document Word téléchargé.");
+    } catch { toast.error("Création du document Word impossible."); }
+    finally { setBusy(false); }
+  };
+
+  const exportText = () => {
+    if (!scanText.trim()) { toast.info("Lancez d’abord la reconnaissance du texte."); return; }
+    downloadBlob(new Blob([scanText], { type: "text/plain;charset=utf-8" }), title + ".txt");
+    toast.success("Fichier TXT téléchargé.");
+  };
+
+  const share = async () => {
+    if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
+    try {
+      const image = await fetch(pages[0]!.dataUrl).then(response => response.blob());
+      const file = new File([image], title + ".jpg", { type: "image/jpeg" });
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        await navigator.share({ title, text: scanText || "Document numérisé avec BERSA Writer", files: [file] });
+      } else {
+        downloadBlob(image, title + ".jpg");
+        toast.info("Le partage de fichiers n’est pas disponible ici : la première page a été téléchargée.");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") toast.error("Partage impossible sur cet appareil.");
+    }
+  };
+
+  const movePage = (direction: -1 | 1) => {
+    const target = active + direction;
+    if (target < 0 || target >= pages.length) return;
+    setPages(previous => { const next = [...previous]; [next[active], next[target]] = [next[target]!, next[active]!]; return next; });
+    setActive(target);
+  };
+
+  const disabled = busy || !current;
+  return (
+    <div className="writer-mobile-panel-content writer-mobile-scan-panel" aria-label="Scanner">
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" aria-label="Photographier un document" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
+      <input ref={galleryRef} type="file" accept="image/*" aria-label="Choisir des images dans la galerie" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
+      <input ref={multiRef} type="file" accept="image/*" multiple aria-label="Sélectionner plusieurs pages à scanner" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
+
+      <section className="writer-fit-group" aria-label="Capture et numérisation">
+        <h4>1. Capture et numérisation</h4>
+        <div className="writer-fit-tool-grid writer-fit-three">
+          <button type="button" disabled={busy} onClick={() => cameraRef.current?.click()}><Camera /><span>Photographier</span></button>
+          <button type="button" disabled={busy} onClick={() => galleryRef.current?.click()}><Images /><span>Galerie</span></button>
+          <button type="button" disabled={busy} onClick={() => multiRef.current?.click()}><Files /><span>Pages multiples</span></button>
+        </div>
+        <div className="writer-mobile-scan-status" role="status">{pages.length} page(s) · {current ? "Page " + (active + 1) + " sélectionnée" : "Aucune page importée"}</div>
+        {current && <img src={current.dataUrl} alt={"Aperçu " + current.name} className="writer-scan-preview" style={{ filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)" }} />}
+      </section>
+
+      <section className="writer-fit-group" aria-label="Détection et correction">
+        <h4>2. Détection et correction</h4>
+        <div className="writer-fit-tool-grid writer-fit-three">
+          <button type="button" disabled={disabled} onClick={async () => { if (!current) return; setBusy(true); try { const bounds = await detectDocumentBounds(current); if (!bounds) { toast.info("Bords non détectés avec certitude. Utilisez le recadrage manuel."); return; } setCrop(bounds); setShowCrop(true); toast.success("Zone du document détectée. Vérifiez avant de recadrer."); } catch { toast.error("Détection des bords impossible."); } finally { setBusy(false); } }}><Scan /><span>Détecter les bords</span></button>
+          <button type="button" disabled={disabled} onClick={() => setShowCrop(value => !value)}><Crop /><span>Recadrer</span></button>
+          <button type="button" disabled title="Correction de perspective avancée non encore disponible"><Maximize /><span>Perspective</span></button>
+          <button type="button" disabled={disabled} onClick={() => void apply("rotate")}><RotateCw /><span>Rotation 90°</span></button>
+          <button type="button" disabled title="Redressement automatique de l’inclinaison à intégrer"><ScanLine /><span>Redresser</span></button>
+          <button type="button" disabled={disabled} onClick={() => void apply("clean")}><Eraser /><span>Nettoyer</span></button>
+        </div>
+        {showCrop && current && <div className="writer-scan-crop-controls">
+          <p>Recadrage manuel · marges en %</p>
+          {(["top", "right", "bottom", "left"] as const).map(side => <label key={side}>{({ top: "Haut", right: "Droite", bottom: "Bas", left: "Gauche" })[side]}<input type="number" min="0" max="90" inputMode="numeric" value={crop[side]} onChange={event => setCrop(previous => ({ ...previous, [side]: Math.max(0, Math.min(90, Number(event.target.value) || 0)) }))} /></label>)}
+          <button type="button" disabled={busy} onClick={() => void apply("crop")}>Appliquer le recadrage</button>
+        </div>}
+      </section>
+
+      <section className="writer-fit-group" aria-label="Amélioration de l’image">
+        <h4>3. Amélioration de l’image</h4>
+        <div className="writer-scan-adjust">
+          <label>Luminosité · {brightness}%<input type="range" min="50" max="160" value={brightness} disabled={disabled} onChange={event => setBrightness(Number(event.target.value))} /></label>
+          <label>Contraste · {contrast}%<input type="range" min="50" max="200" value={contrast} disabled={disabled} onChange={event => setContrast(Number(event.target.value))} /></label>
+        </div>
+        <div className="writer-fit-tool-grid writer-fit-three">
+          <button type="button" disabled={disabled} onClick={() => void apply("enhance")}><WandSparkles /><span>Améliorer</span></button>
+          <button type="button" disabled={disabled} onClick={() => void apply("sepia")}><Palette /><span>Filtres</span></button>
+          <button type="button" disabled={disabled} onClick={() => void apply("gray")}><FileImage /><span>Noir et blanc</span></button>
+          <button type="button" disabled={disabled} onClick={() => { setBrightness(100); setContrast(100); toast.success("Réglages d’affichage restaurés."); }}><Sun /><span>Réinitialiser lumière</span></button>
+          <button type="button" disabled={disabled} onClick={() => void apply("clean")}><Contrast /><span>Contraste texte</span></button>
+          <button type="button" disabled={!current} onClick={() => { setBrightness(100); setContrast(100); toast.info("Les filtres d’affichage ont été réinitialisés."); }}><RefreshCw /><span>Restaurer</span></button>
+        </div>
+      </section>
+
+      <section className="writer-fit-group" aria-label="Reconnaissance et extraction">
+        <h4>4. Reconnaissance et extraction</h4>
+        <label className="writer-scan-language">Langue OCR<select value={language} onChange={event => setLanguage(event.target.value as ScanLanguage)} disabled={busy}>{LANGUAGES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+        <div className="writer-fit-tool-grid writer-fit-three">
+          <button type="button" disabled={disabled} onClick={() => void runOcr()}><Languages /><span>OCR / Texte</span></button>
+          <button type="button" disabled={!scanText.trim()} onClick={async () => { try { await navigator.clipboard.writeText(scanText); toast.success("Texte copié."); } catch { toast.error("Copie impossible sur cet appareil."); } }}><Copy /><span>Copier texte</span></button>
+          <button type="button" disabled={!scanText.trim()} onClick={() => document.getElementById("writer-scan-text")?.focus()}><FilePenLine /><span>Modifier texte</span></button>
+          <button type="button" disabled={!scanText.trim()} onClick={() => { const blocks = scanText.split(/\r?\n/).map(line => ({ type: "paragraph", content: line ? [{ type: "text", text: line }] : [] })); editor.chain().focus().insertContent(blocks).run(); toast.success("Texte inséré dans Writer."); }}><FilePlus /><span>Insérer dans Writer</span></button>
+        </div>
+        <textarea id="writer-scan-text" className="writer-scan-textarea" rows={5} value={scanText} onChange={event => setScanText(event.target.value)} placeholder="Le texte reconnu apparaîtra ici. Vous pourrez le corriger avant de l’insérer." />
+      </section>
+
+      <section className="writer-fit-group" aria-label="Gestion des pages">
+        <h4>5. Gestion des pages</h4>
+        <div className="writer-fit-tool-grid writer-fit-three">
+          <button type="button" disabled={!current || active === 0} onClick={() => movePage(-1)}><ArrowUp /><span>Monter</span></button>
+          <button type="button" disabled={!current || active === pages.length - 1} onClick={() => movePage(1)}><ArrowDown /><span>Descendre</span></button>
+          <button type="button" disabled={!current} onClick={() => { const copy = { ...current, id: crypto.randomUUID(), name: current.name.replace(/(\.[^.]+)$/, " — copie$1") }; setPages(previous => [...previous.slice(0, active + 1), copy, ...previous.slice(active + 1)]); setActive(active + 1); toast.success("Page dupliquée."); }}><CopyPlus /><span>Dupliquer</span></button>
+          <button type="button" disabled={!current} onClick={() => { setPages(previous => previous.filter((_, index) => index !== active)); setActive(Math.max(0, active - 1)); setScanText(""); toast.success("Page supprimée."); }}><Trash2 /><span>Supprimer</span></button>
+        </div>
+        {pages.length > 0 && <div className="writer-scan-page-list">{pages.map((page, index) => <button type="button" key={page.id} className={index === active ? "selected" : ""} onClick={() => setActive(index)}><img src={page.dataUrl} alt="" /><span>Page {index + 1}</span></button>)}</div>}
+      </section>
+
+      <section className="writer-fit-group" aria-label="Enregistrement et exportation">
+        <h4>6. Enregistrement et exportation</h4>
+        <div className="writer-fit-tool-grid writer-fit-three">
+          <button type="button" disabled={disabled} onClick={() => void exportPdf()}><FileText /><span>PDF</span></button>
+          <button type="button" disabled={disabled} onClick={() => void exportWord()}><FileText /><span>Word</span></button>
+          <button type="button" disabled={!scanText.trim()} onClick={exportText}><FileText /><span>TXT</span></button>
+          <button type="button" disabled={disabled} onClick={() => void exportPdf()}><Download /><span>Télécharger</span></button>
+          <button type="button" disabled={disabled} onClick={() => void saveLocal()}><Save /><span>Enregistrer</span></button>
+          <button type="button" disabled={disabled} onClick={() => void share()}><Share2 /><span>Partager</span></button>
+        </div>
+        {busy && <p className="writer-mobile-panel-note" role="status">Traitement en cours… Gardez le panneau ouvert.</p>}
+      </section>
+    </div>
+  );
+}
