@@ -263,7 +263,7 @@ export function WriterMobileCommandDock({
         saveVersion={saveVersion}
         openVersions={openVersions}
         cloudState={cloudState}
-        initialSubcategory={insertCategory === "Formes" ? insertSubcategory : null}
+        initialSubcategory={insertSubcategory}
       />
     </div>
   );
@@ -570,7 +570,7 @@ export function WriterMobileCommandDock({
                     className="flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card p-3 text-center transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={label}
                     aria-pressed={insertCategory === label}
-                    onClick={() => setInsertCategory(label)}
+                    onClick={() => { setInsertCategory(label); setInsertSubcategory(null); }}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                     <strong className="text-sm leading-tight">{label}</strong>
@@ -582,7 +582,7 @@ export function WriterMobileCommandDock({
                 <section className="mt-3 flex flex-col gap-3" aria-label={`Fonctionnalités ${insertCategory}`}>
                   <div className="flex items-center justify-between gap-2">
                     <strong>{insertCategory}</strong>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => { setInsertCategory(null); setInsertSubcategory(null); }}>Retour</Button>
+                    <div className="flex items-center gap-1"><Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Retour</Button>{insertSubcategory && <Button type="button" size="sm" variant="secondary" onClick={() => setInsertSubcategory(null)}>Sous-catégories</Button>}</div>
                   </div>
                   {insertCategory === "Tableaux" && <div className="rounded-xl border border-border p-3">
                     <strong className="text-sm">Choisir un modèle de tableau</strong>
@@ -594,13 +594,17 @@ export function WriterMobileCommandDock({
                     </div>
                   </div>}
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Sous-rubriques ${insertCategory}`}>
-                    {(insertSubcategories[insertCategory] || []).map(([label,iconName]) => {
+                    {!insertSubcategory && (insertSubcategories[insertCategory] || []).map(([label,iconName]) => {
                       const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Sparkles;
-                      return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); setMenuTab(subcategoryTab[insertCategory] || "Insérer"); setPanel("menu"); }}>
+                      return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); setMenuTab(subcategoryTab[insertCategory] || "Insérer"); }}>
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span>
                       </button>;
                     })}
                   </div>
+                  {insertSubcategory && <section className="mt-2 flex flex-col gap-2" aria-label={`Contenu de la sous-rubrique ${insertSubcategory}`}>
+                    <div className="border-b border-border pb-1 text-xs font-semibold">{insertSubcategory}</div>
+                    {ribbon(subcategoryTab[insertCategory] || "Insérer")}
+                  </section>}
                 </section>
               )}
             </>
