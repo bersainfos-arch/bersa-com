@@ -65,7 +65,7 @@ for (const [name, points, inner, outer] of [
   ["Étoile à 8 pointes inclinée",8,28,48],
 ] as const) PATHS[name] = starPath(points, inner, outer, name.includes("inclinée") ? -Math.PI / 3 : -Math.PI / 2);
 
-const arrow = "M8 36H108V12L152 50 108 88V64H8Z";
+const arrow = "M8 36L108 36L108 12L152 50L108 88L108 64L8 64Z";
 for (const [name, angle] of [
   ["Flèche vers la gauche",180],["Flèche vers le bas",90],["Flèche diagonale haut-droite",-35],
   ["Flèche diagonale bas-droite",35],["Flèche diagonale haut-gauche",-145],["Flèche diagonale bas-gauche",145],
