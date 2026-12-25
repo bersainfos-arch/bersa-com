@@ -10,7 +10,7 @@ import {
   Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
   PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
   Camera, Images, Files, Crop, RotateCw, ScanLine, Eraser, Sun, Contrast, WandSparkles,
-  Palette, FileImage, RefreshCw, Languages, Copy, FilePenLine, FilePlus, ArrowLeftRight,
+  Palette, FileImage, RefreshCw, Languages, Copy, FilePenLine, FilePlus,
   CopyPlus, Trash2, FileText, Download, Save, Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -300,14 +300,16 @@ export function WriterMobileCommandDock({
       try {
         const pages: string[] = [];
         for (let index = 0; index < selected.length; index += 1) {
-          const result = await worker.recognize(selected[index]);
+          const file = selected[index];
+          if (!file) continue;
+          const result = await worker.recognize(file);
           const recognized = result.data.text.trim();
-          if (recognized) pages.push(selected.length > 1 ? `Page ${index + 1}\\n${recognized}` : recognized);
+          if (recognized) pages.push(selected.length > 1 ? `Page ${index + 1}\n${recognized}` : recognized);
         }
-        const recognized = pages.join("\\n\\n").trim();
+        const recognized = pages.join("\n\n").trim();
         setScanText(recognized);
         if (recognized) {
-          editor.chain().focus().insertContent(recognized.split(/\\r?\\n/).map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] }))).run();
+          editor.chain().focus().insertContent(recognized.split(/\\r?\n/).map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] }))).run();
           toast.success(selected.length > 1 ? "Pages reconnues et texte inséré dans le document." : "Texte reconnu et inséré dans le document.");
         } else toast.info("Aucun texte lisible détecté. Essayez une image plus nette.");
       } finally { await worker.terminate(); }
