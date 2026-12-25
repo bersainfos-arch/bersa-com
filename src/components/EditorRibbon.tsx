@@ -92,7 +92,7 @@ export function EditorRibbon({
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Forme", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -139,7 +139,7 @@ export function EditorRibbon({
       // mais une sélection de texte ordinaire ne doit jamais remplacer l’onglet
       // choisi explicitement par l’utilisateur (notamment Image).
       if (editor.isActive("image")) setActiveMenu("Image");
-      else if (editor.isActive("writerShape")) setActiveMenu("Forme");
+      else if (editor.isActive("writerShape")) setActiveMenu("Formes");
       else if (editor.isActive("writerTextBox")) setActiveMenu("Zone de texte");
       else if (editor.isActive("table")) setActiveMenu("Tableau");
     };
@@ -1160,15 +1160,7 @@ export function EditorRibbon({
           </div>
         </div>}
 
-        {activeMenu === "Forme" && <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Modifier la forme vectorielle sélectionnée">
-          <strong className="text-xs">Forme vectorielle</strong>
-          <label className="flex items-center gap-1 text-xs">Remplissage <input aria-label="Couleur de remplissage de la forme" type="color" value={String(editor.getAttributes("writerShape")["fill"] || "#ffffff") === "none" ? "#ffffff" : String(editor.getAttributes("writerShape")["fill"])} onChange={e => editor.chain().focus().updateAttributes("writerShape", { fill: e.target.value }).run()} /></label>
-          <label className="flex items-center gap-1 text-xs">Contour <input aria-label="Couleur du contour de la forme" type="color" value={String(editor.getAttributes("writerShape")["stroke"] || "#1e3a8a")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { stroke: e.target.value }).run()} /></label>
-          <label className="flex items-center gap-1 text-xs">Épaisseur <input aria-label="Épaisseur du contour" type="number" min="1" max="24" className="h-8 w-14 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["strokeWidth"] || 4)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { strokeWidth: Math.max(1, Math.min(24, Number(e.target.value) || 1)) }).run()} /></label>
-          <label className="flex items-center gap-1 text-xs">Largeur <input aria-label="Largeur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["width"] || 240)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { width: Math.max(24, Math.min(1200, Number(e.target.value) || 24)) }).run()} /></label>
-          <label className="flex items-center gap-1 text-xs">Hauteur <input aria-label="Hauteur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["height"] || 150)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { height: Math.max(24, Math.min(1200, Number(e.target.value) || 24)) }).run()} /></label>
-          <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteSelection().run(); if (ok) toast.success("Forme supprimée."); }}>Supprimer</Button>
-        </div>}
+
         {activeMenu === "Zone de texte" && <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Modifier la zone de texte sélectionnée">
           <strong className="text-xs">Zone de texte</strong>
           <label className="flex items-center gap-1 text-xs">Largeur <select aria-label="Largeur de la zone de texte" className="h-8 rounded border bg-background px-2" value={String(editor.getAttributes("writerTextBox")["width"] || "100%")} onChange={e => editor.chain().focus().updateAttributes("writerTextBox", { width: e.target.value }).run()}><option value="50%">50 %</option><option value="70%">70 %</option><option value="80%">80 %</option><option value="100%">100 %</option></select></label>
