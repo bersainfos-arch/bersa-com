@@ -106,6 +106,8 @@ export function EditorRibbon({
   const [cropDraft, setCropDraft] = useState({ top: "0", right: "0", bottom: "0", left: "0" });
   const [imageInfo, setImageInfo] = useState<{ format: string; width: number | null; height: number | null } | null>(null);
   const [confirmImageDelete, setConfirmImageDelete] = useState(false);
+  const [imageSelectionDialog, setImageSelectionDialog] = useState<{ mode: "group" | "distribute"; title: string; count: number } | null>(null);
+  const [imageSelectionDraft, setImageSelectionDraft] = useState("");
   const [tableRows, setTableRows] = useState("3");
   const [tableCols, setTableCols] = useState("3");
   const [findOpen, setFindOpen] = useState(false);
@@ -580,44 +582,42 @@ export function EditorRibbon({
     if (!editor.isActive("image")) return null;
     const attrs = editor.getAttributes("image");
     const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected .writer-image-node-image");
-    const width = image?.naturalWidth || Number(attrs["width"]) || 0;
-    const height = image?.naturalHeight || Number(attrs["height"]) || 0;
-    return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
-      ? { width, height }
-      : null;
+    const width = image?.naturalWidth || Number(attrs["width"  const openImageSelection = (mode: "group" | "distribute", title: string) => {
+    let count = 0;
+    editor.state.doc.descendants(node => { if (node.type.name === "image") count += 1; });
+    if (count < 2) { toast.info("Le document doit contenir au moins deux images."); return; }
+    setImageSelectionDraft(Array.from({ length: count }, (_, index) => String(index + 1)).join(","));
+    setImageSelectionDialog({ mode, title, count });
   };
-  const selectImageIndices = (title: string): Array<{ node: import("@tiptap/pm/model").Node; pos: number }> | null => {
+
+  const applyImageSelection = () => {
+    if (!imageSelectionDialog) return;
+    const tokens = imageSelectionDraft.split(/[,;\\s]+/).filter(Boolean);
+    const indexes = Array.from(new Set(tokens.map(value => Number(value) - 1)));
+    if (indexes.length < 2 || indexes.some(index => !Number.isInteger(index) || index < 0 || index >= imageSelectionDialog.count)) {
+      toast.error(`Sélection invalide. Choisissez au moins deux numéros entre 1 et ${imageSelectionDialog.count}.`);
+      return;
+    }
     const images: Array<{ node: import("@tiptap/pm/model").Node; pos: number }> = [];
     editor.state.doc.descendants((node, pos) => { if (node.type.name === "image") images.push({ node, pos }); });
-    if (images.length < 2) { toast.info("Le document doit contenir au moins deux images."); return null; }
-    const raw = window.prompt(`${title} — numéros des images dans le document (ex. 1,2,3). Images disponibles : ${images.length}`, images.map((_, i) => String(i + 1)).join(","));
-    if (raw === null) return null;
-    const indexes = Array.from(new Set(raw.split(",").map(value => Number(value.trim()) - 1)));
-    if (indexes.length < 2 || indexes.some(index => !Number.isInteger(index) || index < 0 || index >= images.length)) { toast.error("Sélection invalide : choisissez au moins deux numéros d’image existants."); return null; }
-    return indexes.map(index => images[index]!);
-  };
-  const groupImages = () => {
-    const selected = selectImageIndices("Lier les retouches de plusieurs images");
-    if (!selected) return;
-    const groupId = `writer-group-${Date.now()}`;
-    let transaction = editor.state.tr;
-    selected.forEach(({ node, pos }) => { transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, writerGroupId: groupId }); });
-    editor.view.dispatch(transaction);
-    toast.success(`${selected.length} images liées : les réglages visuels seront synchronisés, sans fusionner les photos.`);
-  };
-  const ungroupImages = () => {
-    if (!editor.isActive("image")) { toast.info("Sélectionnez une image du groupe."); return; }
-    const groupId = String(editor.getAttributes("image")["writerGroupId"] || "");
-    if (!groupId) { toast.info("Cette image n’appartient à aucun groupe."); return; }
-    let transaction = editor.state.tr;
-    let count = 0;
-    editor.state.doc.descendants((node, pos) => { if (node.type.name === "image" && node.attrs["writerGroupId"] === groupId) { transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, writerGroupId: "" }); count += 1; } });
-    editor.view.dispatch(transaction);
-    toast.success(`${count} images séparées du groupe.`);
-  };
-  const distributeImages = () => {
-    const selected = selectImageIndices("Distribuer horizontalement");
-    if (!selected) return;
+    if (images.length !== imageSelectionDialog.count) {
+      setImageSelectionDialog(null);
+      toast.error("Le document a changé. Ouvrez de nouveau la sélection des images.");
+      return;
+    }
+    const selected = indexes.map(index => images[index]!);
+    const mode = imageSelectionDialog.mode;
+    setImageSelectionDialog(null);
+
+    if (mode === "group") {
+      const groupId = `writer-group-${Date.now()}`;
+      let transaction = editor.state.tr;
+      selected.forEach(({ node, pos }) => { transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, writerGroupId: groupId }); });
+      editor.view.dispatch(transaction);
+      toast.success(`${selected.length} images liées : les réglages visuels seront synchronisés, sans fusionner les photos.`);
+      return;
+    }
+
     const measured = selected.map(({ node, pos }) => {
       const dom = editor.view.nodeDOM(pos);
       const page = dom instanceof HTMLElement ? dom.closest<HTMLElement>(".writer-page-node-content") : null;
@@ -653,6 +653,9 @@ export function EditorRibbon({
     editor.view.dispatch(transaction);
     toast.success(`${items.length} images réparties régulièrement sur la page.`);
   };
+
+  const groupImages = () => openImageSelection("group", "Lier les retouches de plusieurs images");
+  const distributeImages = () => openImageSelection("distribute", "Distribuer horizontalement");
   const imageRange = (icon: React.ReactNode, label: string, attribute: string, min: number, max: number, step: number, unit: string, fallback: number) => {
     const attrs = editor.getAttributes("image");
     const rawValue = Number(attrs[attribute] ?? fallback);
@@ -1561,6 +1564,22 @@ export function EditorRibbon({
             <div className="mt-4 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setCropDialogOpen(false)}>Annuler</Button>
               <Button type="button" onClick={applyManualCrop}>Appliquer</Button>
+            </div>
+          </section>
+        </div>
+      )}
+      {imageSelectionDialog && (
+        <div className="fixed inset-0 z-[114] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setImageSelectionDialog(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="writer-image-selection-title" className="w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-xl">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 id="writer-image-selection-title" className="text-base font-semibold">{imageSelectionDialog.title}</h3>
+              <Button type="button" size="icon" variant="ghost" aria-label="Fermer" onClick={() => setImageSelectionDialog(null)}><X className="h-4 w-4" /></Button>
+            </div>
+            <p className="mb-3 text-xs text-muted-foreground">Saisissez les numéros des images séparés par des virgules. Le document contient {imageSelectionDialog.count} images.</p>
+            <Input type="text" inputMode="numeric" autoComplete="off" aria-label="Numéros des images à sélectionner" value={imageSelectionDraft} onChange={event => setImageSelectionDraft(event.target.value)} placeholder="Ex. 1, 2, 3" className="h-11" />
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setImageSelectionDialog(null)}>Annuler</Button>
+              <Button type="button" onClick={applyImageSelection}>Valider</Button>
             </div>
           </section>
         </div>
