@@ -1321,7 +1321,31 @@ export function EditorRibbon({
               <label className="writer-color-control"><Paintbrush /><span>Couleur du texte superposé</span><input aria-label="Couleur du texte superposé" type="color" value={String(editor.getAttributes("image")["writerOverlayColor"] || "#ffffff")} onChange={event => updateSelectedImage({ writerOverlayColor: event.target.value }, "Couleur du texte superposé modifiée.")}/></label>
               <label className="writer-select-row"><Square /><span>Annotation graphique</span><select aria-label="Forme d’annotation" value={String(editor.getAttributes("image")["writerOverlayShape"] || "none")} onChange={event => updateSelectedImage({ writerOverlayShape: event.target.value }, "Annotation graphique modifiée.")}><option value="none">Aucune</option><option value="arrow">Flèche</option><option value="line">Ligne</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option></select></label>
                                                                                                                                             {row(<ScanText />, "Extraire le texte (OCR)", () => { const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); if (!image || !image.complete || !image.naturalWidth) { toast.error("Image sélectionnée non disponible."); return; } try { const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas indisponible."); context.drawImage(image, 0, 0); canvas.toBlob(blob => { canvas.width = 1; canvas.height = 1; if (blob) void scanFile(new File([blob], "image-document.png", { type: "image/png" })); else toast.error("Cette image ne peut pas être lue localement."); }, "image/png"); } catch { toast.error("OCR local impossible sur cette image distante. Importez le fichier dans le document."); } })}
-              {row(<Download />, "Enregistrer l’image", () => { const src = String(editor.getAttributes("image")["src"] || ""); if (!src) return; const a = document.createElement("a"); a.href = src; a.download = "image-bersa"; a.click(); })}
+              {row(<Download />, "Enregistrer l’image", () => {
+                if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
+                const src = String(editor.getAttributes("image")["src"] || "");
+                if (!src) { toast.error("Source de l’image introuvable."); return; }
+                void (async () => {
+                  try {
+                    const response = await fetch(src);
+                    if (!response.ok) throw new Error("Téléchargement refusé.");
+                    const blob = await response.blob();
+                    if (!blob.type.startsWith("image/")) throw new Error("Le fichier récupéré n’est pas une image.");
+                    const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+                    const objectUrl = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = objectUrl;
+                    link.download = "image-bersa." + extension;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+                    toast.success("Téléchargement de l’image lancé.");
+                  } catch {
+                    toast.error("Téléchargement bloqué par la source. Importez d’abord l’image dans le document pour l’enregistrer localement.");
+                  }
+                })();
+              })}
               {row(<FileText />, "Informations de l’image", () => { const attrs = editor.getAttributes("image"); const img = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); window.alert("Format : " + (String(attrs["src"] || "").split(";")[0] || "inconnu") + "\nDimensions : " + (img?.naturalWidth || "—") + " × " + (img?.naturalHeight || "—") + " px"); })}
               {row(<Trash2 />, "Supprimer l’image", () => { if (editor.isActive("image") && window.confirm("Supprimer cette image du document ?")) { const ok = editor.chain().focus().deleteSelection().run(); ok ? toast.success("Image supprimée.") : toast.error("Suppression impossible."); } else toast.info("Sélectionnez d’abord une image."); })}
               {row(<RotateCcw />, "Réinitialiser toutes les modifications", () => updateSelectedImage({ ...(String(editor.getAttributes("image")["writerOriginalSrc"] || "") ? { src: String(editor.getAttributes("image")["writerOriginalSrc"]), writerOriginalSrc: "" } : {}), width: null, height: null, writerRotation: 0, writerFlipH: false, writerFlipV: false, writerShape: "original", writerCornerRadius: 0, writerFilter: "none", writerCrop: "0,0,0,0", writerWrap: "inline", writerPosition: "inline", writerLayer: "front", writerOffsetX: 0, writerBorderColor: "#3976c6", writerBorderWidth: 0, writerBorderStyle: "solid", writerShadow: "none", writerGlow: "none", writerSoftEdges: 0, writerReflection: false, writerOpacity: 100, writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOverlayText: "", writerOverlayColor: "#ffffff", writerOverlayShape: "none" }, "Modifications de l’image réinitialisées."))}
