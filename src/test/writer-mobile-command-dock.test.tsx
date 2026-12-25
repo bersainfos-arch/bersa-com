@@ -252,7 +252,7 @@ describe("barre mobile BERSA Writer", () => {
   it("ouvre Image sur les commandes d’insertion quand aucune image n’est sélectionnée", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Image" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
+    expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
   });
 
   it("ouvre Menu et donne accès aux catégories documentaires", () => {
@@ -533,22 +533,22 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Formes" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités Formes" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Formes");
+    expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Table des matières" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités Table des matières" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Table des matières");
+    expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "En-tête" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités En-tête" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("En-tête");
+    expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Pied de page" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités Pied de page" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Pied de page");
+    expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
   });
 
   it("ouvre le panneau Image dédié depuis la rubrique Illustration", () => {
