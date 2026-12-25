@@ -1,5 +1,23 @@
 export type AssistantActionOption = readonly [string, string];
 
+// Présentation retenue du panneau Améliorer : 14 commandes en deux rangées défilantes.
+export const writerImprovePanelActions = [
+  ["correct", "Corriger"],
+  ["rephrase", "Reformuler"],
+  ["summarize", "Résumer"],
+  ["expand", "Développer"],
+  ["humanize", "Humaniser"],
+  ["translate", "Traduire"],
+  ["clarify", "Clarifier"],
+  ["develop_ideas", "Développer les idées"],
+  ["improve", "Améliorer le style"],
+  ["shorten", "Raccourcir"],
+  ["tone", "Changer le ton"],
+  ["punctuation", "Corriger la ponctuation"],
+  ["structure", "Améliorer la structure"],
+  ["outline", "Créer un plan"],
+] as const satisfies readonly AssistantActionOption[];
+
 const selectionActions = [
   ["correct", "Corriger"],
   ["rephrase", "Reformuler"],
