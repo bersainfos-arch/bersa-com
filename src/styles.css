@@ -8194,3 +8194,94 @@ img, video, canvas, iframe, table { max-width: 100%; }
     padding: 5px 3px !important;
   }
 }
+
+
+/* Grille Image unifiée : les colonnes et groupes ont été retirés du JSX.
+   Chaque commande occupe maintenant sa propre tuile sur toute la largeur. */
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)) !important;
+  grid-auto-flow: row !important;
+  grid-auto-rows: 96px !important;
+  align-items: stretch !important;
+  align-content: start !important;
+  justify-content: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 7px !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row,
+.home-editor .writer-tool-panel-image .writer-select-row,
+.home-editor .writer-tool-panel-image .writer-color-control,
+.home-editor .writer-tool-panel-image .writer-range-control {
+  width: 100% !important;
+  height: 96px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 9px !important;
+  background: hsl(var(--card)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 6px 5px !important;
+  text-align: center !important;
+  overflow: hidden !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row > svg,
+.home-editor .writer-tool-panel-image .writer-select-row > svg,
+.home-editor .writer-tool-panel-image .writer-color-control > svg,
+.home-editor .writer-tool-panel-image .writer-range-control > svg {
+  display: block !important;
+  width: 21px !important;
+  height: 21px !important;
+  min-width: 21px !important;
+  flex: 0 0 21px !important;
+  margin: 0 auto !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row > span:not(:last-child),
+.home-editor .writer-tool-panel-image .writer-select-row > span,
+.home-editor .writer-tool-panel-image .writer-color-control > span,
+.home-editor .writer-tool-panel-image .writer-range-control > span {
+  display: -webkit-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: 3.6em !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  overflow-wrap: anywhere !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 3 !important;
+  text-align: center !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row > span:last-child { display: none !important; }
+.home-editor .writer-tool-panel-image .writer-select-row select {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  font-size: 9px !important;
+}
+@media (max-width: 420px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-rows: 92px !important;
+    gap: 5px !important;
+  }
+  .home-editor .writer-tool-panel-image .writer-tool-row,
+  .home-editor .writer-tool-panel-image .writer-select-row,
+  .home-editor .writer-tool-panel-image .writer-color-control,
+  .home-editor .writer-tool-panel-image .writer-range-control {
+    height: 92px !important;
+    padding: 5px 3px !important;
+  }
+}
