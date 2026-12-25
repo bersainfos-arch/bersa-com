@@ -19,6 +19,7 @@ import { importDocumentFile } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
+import { applyWriterTableStyle } from "@/lib/writer-table";
 import { cropWriterImageToAspect, estimateWriterBackgroundColor } from "@/lib/writer-image-model";
 import { duplicateSelectedWriterImage, insertWriterImageCaption } from "@/lib/writer-image-commands";
 
@@ -540,6 +541,26 @@ export function EditorRibbon({
     editor.chain().focus().setFontSize(value).run();
   };
   const askTable = () => setTableDialogOpen(true);
+  const convertSelectionToTable = () => {
+    const selection = editor.state.selection;
+    if (selection.empty) { toast.info("Sélectionnez d’abord un texte séparé par des tabulations, des points-virgules ou des virgules."); return false; }
+    const raw = editor.state.doc.textBetween(selection.from, selection.to, "\n").trim();
+    const delimiter = raw.includes("\t") ? "\t" : raw.includes(";") ? ";" : ",";
+    const rows = raw.split(/\r?\n/).filter(line => line.trim()).map(line => line.split(delimiter).map(value => value.trim()));
+    if (!rows.length || !rows.some(row => row.length > 1)) { toast.info("Aucun séparateur de colonnes détecté dans la sélection."); return false; }
+    const columnCount = Math.max(...rows.map(row => row.length));
+    const content = rows.map((row, rowIndex) => ({
+      type: "tableRow",
+      content: Array.from({ length: columnCount }, (_, columnIndex) => ({
+        type: rowIndex === 0 ? "tableHeader" : "tableCell",
+        content: [{ type: "paragraph", content: row[columnIndex] ? [{ type: "text", text: row[columnIndex] }] : [] }],
+      })),
+    }));
+    const inserted = editor.chain().focus().insertContent({ type: "table", content }).run();
+    if (inserted) toast.success("Texte converti en tableau éditable.");
+    else toast.error("Conversion impossible à cet emplacement.");
+    return inserted;
+  };
   const insertConfiguredTable = () => {
     const r = Number(tableRows), c = Number(tableCols);
     if (!Number.isInteger(r) || !Number.isInteger(c) || r < 1 || c < 1 || r > 50 || c > 20) {
@@ -1186,6 +1207,16 @@ export function EditorRibbon({
         </div>}
         {activeMenu === "Tableau" && (
           <div className="writer-table-tools">
+            {group("Insertion et dessin", <>
+              {row(<Plus />, "Insérer un tableau / choisir une grille", askTable)}
+              {row(<ArrowLeftRight />, "Convertir le texte sélectionné en tableau", () => runTableAction("Texte converti en tableau.", convertSelectionToTable, false))}
+            </>)}
+            {group("Styles du tableau", <>
+              {row(<Palette />, "Professionnel bleu", () => runTableAction("Style bleu appliqué au tableau.", () => applyWriterTableStyle(editor, "blue")))}
+              {row(<Palette />, "Élégant vert", () => runTableAction("Style vert appliqué au tableau.", () => applyWriterTableStyle(editor, "green")))}
+              {row(<Palette />, "Moderne violet", () => runTableAction("Style violet appliqué au tableau.", () => applyWriterTableStyle(editor, "violet")))}
+              {row(<Palette />, "Épuré gris", () => runTableAction("Style gris appliqué au tableau.", () => applyWriterTableStyle(editor, "minimal")))}
+            </>)}
             {group("Structure", <>
               
               {row(<ArrowDown />, "Ligne + après", () => runTableAction("Ligne ajoutée après la sélection.", () => editor.chain().focus().addRowAfter().run()))}
