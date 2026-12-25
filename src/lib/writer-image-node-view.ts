@@ -463,6 +463,15 @@ export function createWriterImageNodeView(
     if (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== pos) {
       view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
     }
+    // La normalisation de page peut remapper le nœud pendant la sélection ;
+    // mémoriser la position après cette transaction, pas celle d’avant le geste.
+    const selectedPosition = view.state.selection instanceof NodeSelection
+      && view.state.selection.node.type.name === "image"
+      ? view.state.selection.from
+      : getPos();
+    if (typeof selectedPosition === "number" && view.state.doc.nodeAt(selectedPosition)?.type.name === "image") {
+      pos = selectedPosition;
+    }
     selected = true;
     const offsetX = Number(node.attrs["writerOffsetX"]) || 0;
     const offsetY = Number(node.attrs["writerOffsetY"]) || 0;
