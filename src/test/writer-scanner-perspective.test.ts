@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   isValidScannerPerspectiveCorners,
   isSupportedScannerImage,
-  mapScannerPerspectivePoint,\n  updateScannerCropFromCorner,
+  mapScannerPerspectivePoint,
+  updateScannerCropFromCorner,
   type ScannerPerspectiveCorners,
 } from "@/components/WriterDocumentScanner";
 
