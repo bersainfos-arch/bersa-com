@@ -558,6 +558,58 @@ export function EditorRibbon({
     setSettings(current => ({ ...current, fontSize: value }));
     editor.chain().focus().setFontSize(value).run();
   };
+  const insertOnlineImage = () => {
+    const value = window.prompt("Adresse HTTPS de l’image à insérer :");
+    if (!value) return;
+    let url: URL;
+    try { url = new URL(value.trim()); } catch { toast.error("Adresse d’image invalide."); return; }
+    if (!["http:", "https:"].includes(url.protocol)) { toast.error("Seules les adresses HTTP ou HTTPS sont acceptées."); return; }
+    const inserted = editor.chain().focus().insertContent({ type: "image", attrs: { src: url.toString(), alt: "Image en ligne" } }).run();
+    inserted ? toast.success("Image en ligne insérée.") : toast.error("Insertion de l’image impossible.");
+  };
+  const insertWriterIcon = () => {
+    const value = window.prompt("Choisissez une icône : ★ ✓ ⚙ 📌 📊 🔍 🏠 📚 ✉ 📅 ❤️ ⚠", "★");
+    if (!value) return;
+    const allowed = ["★","✓","⚙","📌","📊","🔍","🏠","📚","✉","📅","❤️","⚠","●","◆","■","▲","☀","☂"];
+    if (!allowed.includes(value.trim())) { toast.info("Choisissez un symbole proposé dans la liste."); return; }
+    editor.chain().focus().insertContent(value.trim()).run();
+    toast.success("Icône insérée.");
+  };
+  const insertSmartArtProcess = () => {
+    const labels = ["Début", "→", "Étape", "→", "Fin"];
+    const cells = labels.map((label, index) => ({
+      type: "tableCell",
+      attrs: { backgroundColor: index % 2 === 0 ? "#DBEAFE" : "#FFFFFF" },
+      content: [{ type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: label }] }],
+    }));
+    const inserted = editor.chain().focus().insertContent({ type: "table", content: [{ type: "tableRow", content: cells }] }).run();
+    inserted ? toast.success("Diagramme de processus éditable inséré.") : toast.error("Insertion du diagramme impossible.");
+  };
+  const captureScreen = async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia) { toast.info("La capture d’écran système n’est pas disponible sur ce navigateur mobile."); return; }
+    let stream: MediaStream | undefined;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      const video = document.createElement("video");
+      video.muted = true;
+      video.srcObject = stream;
+      await video.play();
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context || !canvas.width || !canvas.height) throw new Error("Capture vidéo vide");
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const src = canvas.toDataURL("image/png");
+      stream.getTracks().forEach(track => track.stop());
+      stream = undefined;
+      const inserted = editor.chain().focus().insertContent({ type: "image", attrs: { src, alt: "Capture d’écran" } }).run();
+      inserted ? toast.success("Capture d’écran insérée.") : toast.error("Insertion de la capture impossible.");
+    } catch {
+      stream?.getTracks().forEach(track => track.stop());
+      toast.info("Capture annulée ou refusée par le navigateur.");
+    }
+  };
   const insertCoverPage = () => {
     const inserted = editor.chain().focus().insertContent([
       { type: "heading", attrs: { level: 1, textAlign: "center" }, content: [{ type: "text", text: "TITRE DU DOCUMENT" }] },
@@ -1313,6 +1365,11 @@ export function EditorRibbon({
                 toast.success("Image sélectionnée indépendamment du texte.");
               }}><option value="">Choisir une image…</option>{documentImages.map(image => <option key={image.pos} value={image.pos}>{image.label}</option>)}</select></label>
               {row(<ImageIcon />, "Image depuis la galerie", () => fileInputRef.current?.click())}
+              {row(<Globe />, "Images en ligne", insertOnlineImage)}
+              {row(<Icons />, "Icônes", insertWriterIcon)}
+              {row(<Workflow />, "SmartArt · processus", insertSmartArtProcess)}
+              {row(<BarChart3 />, "Graphiques", insertSimpleChart)}
+              {row(<Monitor />, "Capture d’écran", () => void captureScreen())}
               {row(<Camera />, "Prendre une photo", openCameraPicker)}
               {row(<Replace />, "Remplacer l’image sélectionnée", () => replaceImageInputRef.current?.click())}
               {row(<Copy />, "Dupliquer l’image", () => {
