@@ -153,10 +153,12 @@ export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
   const fill = typeof attrs["fill"] === "string" && /^#[0-9a-f]{6}$/i.test(attrs["fill"]) ? attrs["fill"] : "none";
   const stroke = typeof attrs["stroke"] === "string" && /^#[0-9a-f]{6}$/i.test(attrs["stroke"]) ? attrs["stroke"] : "#1e3a8a";
   const strokeWidth = Math.max(1, Math.min(24, Number(attrs["strokeWidth"]) || 4));
+  const rotation = ((Number(attrs["rotation"]) || 0) % 360 + 360) % 360;
+  const align = ["left", "center", "right"].includes(String(attrs["align"])) ? String(attrs["align"]) : "center";
   const line = name === "Ligne" || name === "Parenthèse gauche" || name === "Parenthèse droite" || name.startsWith("Accolade");
   const safeFill = line ? "none" : fill;
-  const markup = `<path d="${PATHS[name]}" fill="${safeFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return { name, width, height, fill: safeFill, stroke, strokeWidth, markup, path: PATHS[name] };
+  const markup = `<g transform="rotate(${rotation} 80 50)"><path d="${PATHS[name]}" fill="${safeFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  return { name, width, height, fill: safeFill, stroke, strokeWidth, rotation, align, markup, path: PATHS[name] };
 }
 
 /** Forme vectorielle native : un véritable nœud atomique dans le document ProseMirror. */
@@ -174,6 +176,8 @@ export const WriterShape = Node.create({
       fill: { default: "none", parseHTML: el => el.getAttribute("data-bersa-fill") || "none", renderHTML: a => ({ "data-bersa-fill": String(a["fill"] || "none") }) },
       stroke: { default: "#1e3a8a", parseHTML: el => el.getAttribute("data-bersa-stroke") || "#1e3a8a", renderHTML: a => ({ "data-bersa-stroke": String(a["stroke"] || "#1e3a8a") }) },
       strokeWidth: { default: 4, parseHTML: el => Number(el.getAttribute("data-bersa-stroke-width")) || 4, renderHTML: a => ({ "data-bersa-stroke-width": String(a["strokeWidth"] || 4) }) },
+      rotation: { default: 0, parseHTML: el => Number(el.getAttribute("data-bersa-rotation")) || 0, renderHTML: a => ({ "data-bersa-rotation": String(a["rotation"] || 0) }) },
+      align: { default: "center", parseHTML: el => el.getAttribute("data-bersa-align") || "center", renderHTML: a => ({ "data-bersa-align": String(a["align"] || "center") }) },
     };
   },
   parseHTML() { return [{ tag: "svg[data-bersa-vector-shape]" }]; },
@@ -186,7 +190,7 @@ export const WriterShape = Node.create({
       viewBox: "0 0 160 100",
       preserveAspectRatio: "xMidYMid meet",
       class: "writer-vector-shape",
-      style: `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;`,
-    }), ["path", { d: shape.path, fill: shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }]];
+      style: `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`,
+    }), ["g", { transform: `rotate(${shape.rotation} 80 50)` }, ["path", { d: shape.path, fill: shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }]]];
   },
 });
