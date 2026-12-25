@@ -192,7 +192,7 @@ export function isValidScannerPerspectiveCorners(c: ScannerPerspectiveCorners): 
   return cross.every(v=>v>0)||cross.every(v=>v<0);
 }
 
-async function buildScanPdf(pages: ScanPage[]): Promise<Blob> {
+async function buildScanPdf(pages: ScanPage[], recognizedText = ""): Promise<Blob> {
   const first = await loadImage(pages[0]!.dataUrl);
   const pdf = new jsPDF({ orientation: first.width > first.height ? "landscape" : "portrait", unit: "mm", format: "a4", compress: true });
   for (let index = 0; index < pages.length; index += 1) {
@@ -205,6 +205,18 @@ async function buildScanPdf(pages: ScanPage[]): Promise<Blob> {
     const ratio = Math.min(width / image.width, height / image.height);
     const drawW = image.width * ratio, drawH = image.height * ratio;
     pdf.addImage(page.dataUrl, "JPEG", (width - drawW) / 2, (height - drawH) / 2, drawW, drawH, undefined, "FAST");
+  }
+  if (recognizedText.trim()) {
+    pdf.addPage("a4", "portrait");
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(10);
+    const lines = pdf.splitTextToSize(recognizedText, 180);
+    let y = 18;
+    for (const line of lines) {
+      if (y > 280) { pdf.addPage("a4", "portrait"); y = 18; }
+      pdf.text(line, 15, y);
+      y += 5;
+    }
   }
   return pdf.output("blob");
 }
@@ -423,7 +435,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     setBusy(true);
     try {
-      const blob = await buildScanPdf(pages);
+      const blob = await buildScanPdf(pages, scanText);
       downloadBlob(blob, title + ".pdf");
       toast.success("PDF téléchargé.");
     } catch { toast.error("Création du PDF impossible."); }
@@ -464,7 +476,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const share = async () => {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     try {
-      const blob = await buildScanPdf(pages);
+      const blob = await buildScanPdf(pages, scanText);
       const file = new File([blob], title + ".pdf", { type: "application/pdf" });
       if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
         await navigator.share({ title, text: scanText || "Document numérisé avec BERSA Writer", files: [file] });
