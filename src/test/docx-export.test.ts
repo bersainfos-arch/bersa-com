@@ -623,7 +623,7 @@ describe("fidélité papier des tableaux et formes", () => {
     const archive = await JSZip.loadAsync(bytes);
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain(`<a:prstGeom prst="${preset}"`);
-    expect(xml).toContain(`descr="${shape}"`);
+    expect(xml).toContain(`name="${shape}"`);
   });
 });
 
