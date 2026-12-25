@@ -75,6 +75,7 @@ export function EditorRibbon({
   saveVersion,
   openVersions,
   cloudState,
+  initialSubcategory,
 }: {
   editor: Editor | null;
   tab: string;
@@ -90,9 +91,21 @@ export function EditorRibbon({
   saveVersion: () => void;
   openVersions: () => void;
   cloudState: string;
+  initialSubcategory?: string | null;
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
+  useEffect(() => {
+    if (tab !== "Formes" || !initialSubcategory) return;
+    const familyBySubcategory: Record<string, string> = {
+      "Formes géométriques": "Géométriques",
+      "Flèches": "Flèches",
+      "Bulles": "Bulles",
+      "Organigrammes": "Organigrammes",
+      "Dessin libre": "Lignes et courbes",
+    };
+    setShapeFamily(familyBySubcategory[initialSubcategory] || "Toutes");
+  }, [tab, initialSubcategory]);
   const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
@@ -118,6 +131,7 @@ export function EditorRibbon({
   const [tocMaxLevel, setTocMaxLevel] = useState("6");
   const [tocTitleLevel, setTocTitleLevel] = useState("3");
   const [tocSettingsOpen, setTocSettingsOpen] = useState(false);
+  const [shapeFamily, setShapeFamily] = useState("Toutes");
   useEffect(() => () => { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
   const [replaceText, setReplaceText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1524,9 +1538,41 @@ export function EditorRibbon({
         {activeMenu === "Formes" && (
           <div className="flex flex-col gap-3 p-2" role="group" aria-label="Panneau autonome Formes">
             <section className="flex flex-col gap-2">
-              <strong className="text-xs">Insérer une forme</strong>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="text-xs">Insérer une forme</strong>
+                <label className="flex items-center gap-2 text-xs">Famille
+                  <select aria-label="Famille de formes" className="h-8 max-w-[180px] rounded-md border border-input bg-background px-2" value={shapeFamily} onChange={event => setShapeFamily(event.target.value)}>
+                    {["Toutes", "Géométriques", "Étoiles", "Flèches", "Bulles", "Organigrammes", "Bannières", "Lignes et courbes"].map(family => <option key={family} value={family}>{family}</option>)}
+                  </select>
+                </label>
+                <span className="text-[10px] text-muted-foreground">{Object.keys(SHAPES).filter(name => {
+                  const flow = ["Processus","Processus alternatif","Décision","Données","Document","Documents multiples","Terminaison","Préparation","Entrée manuelle","Opération manuelle","Retard","Affichage","Stockage","Stockage interne","Disque magnétique","Connecteur","Connecteur pentagone","Jonction","Somme","Fusion"].includes(name);
+                  const banner = ["Bannière","Bannière ondulée","Ruban","Ruban plié"].includes(name);
+                  const line = ["Ligne","Parenthèse gauche","Parenthèse droite","Accolade gauche","Accolade droite"].includes(name);
+                  if (shapeFamily === "Toutes") return true;
+                  if (shapeFamily === "Géométriques") return !name.includes("Flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
+                  if (shapeFamily === "Étoiles") return name.includes("Étoile");
+                  if (shapeFamily === "Flèches") return name.includes("Flèche") || name === "Double flèche";
+                  if (shapeFamily === "Bulles") return name.startsWith("Bulle");
+                  if (shapeFamily === "Organigrammes") return flow;
+                  if (shapeFamily === "Bannières") return banner;
+                  return line;
+                }).length} formes</span>
+              </div>
               <div className="grid grid-cols-4 gap-2">
-                {Object.keys(SHAPES).map(name => <Button key={name} type="button" variant="outline" className="h-auto min-h-[76px] min-w-0 flex-col gap-1 p-2" aria-label={`Insérer la forme ${name}`} title={name} onMouseDown={e => e.preventDefault()} onClick={() => { const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: name, width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 4 } }).run(); if (inserted) { const pos = Math.max(0, editor.state.selection.from - 1); if (editor.state.doc.nodeAt(pos)?.type.name === "writerShape") editor.commands.setNodeSelection(pos); toast.success(`Forme vectorielle « ${name} » insérée.`); } else toast.error("Impossible d’insérer cette forme ici."); }}>
+                {Object.keys(SHAPES).filter(name => {
+                  const flow = ["Processus","Processus alternatif","Décision","Données","Document","Documents multiples","Terminaison","Préparation","Entrée manuelle","Opération manuelle","Retard","Affichage","Stockage","Stockage interne","Disque magnétique","Connecteur","Connecteur pentagone","Jonction","Somme","Fusion"].includes(name);
+                  const banner = ["Bannière","Bannière ondulée","Ruban","Ruban plié"].includes(name);
+                  const line = ["Ligne","Parenthèse gauche","Parenthèse droite","Accolade gauche","Accolade droite"].includes(name);
+                  if (shapeFamily === "Toutes") return true;
+                  if (shapeFamily === "Géométriques") return !name.includes("Flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
+                  if (shapeFamily === "Étoiles") return name.includes("Étoile");
+                  if (shapeFamily === "Flèches") return name.includes("Flèche") || name === "Double flèche";
+                  if (shapeFamily === "Bulles") return name.startsWith("Bulle");
+                  if (shapeFamily === "Organigrammes") return flow;
+                  if (shapeFamily === "Bannières") return banner;
+                  return line;
+                }).map(name => <Button key={name} type="button" variant="outline" className="h-auto min-h-[76px] min-w-0 flex-col gap-1 p-2" aria-label={`Insérer la forme ${name}`} title={name} onMouseDown={e => e.preventDefault()} onClick={() => { const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: name, width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 4 } }).run(); if (inserted) { const pos = Math.max(0, editor.state.selection.from - 1); if (editor.state.doc.nodeAt(pos)?.type.name === "writerShape") editor.commands.setNodeSelection(pos); toast.success(`Forme vectorielle « ${name} » insérée.`); } else toast.error("Impossible d’insérer cette forme ici."); }}>
                   <img src={shapeSrc(name)} alt="" aria-hidden="true" className="h-8 w-full object-contain" />
                   <span className="max-w-full truncate text-[10px]">{name}</span>
                 </Button>)}
