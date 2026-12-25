@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { findTextMatches } from "@/lib/writer-commands";
-import { assistantActions } from "@/lib/assistant-actions";
+import { contextualAssistantActions } from "@/lib/assistant-actions";
 import "./WriterSelectionTools.css";
 
 type Range = { from: number; to: number };
@@ -349,7 +349,7 @@ export function WriterSelectionTools({
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={redo} aria-label="Rétablir"><Redo2/><span>Rétablir</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => openHistory?.()} aria-label="Historique" disabled={!openHistory}><History/><span>Historique</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={deleteSelection} aria-label="Effacer la sélection"><Trash2/><span>Effacer</span></button>
-              {assistantActions.filter(([id]) => id !== "continue" && id !== "translate").slice(0, 7).map(([id, label]) => (
+              {contextualAssistantActions(true).filter(([id]) => id !== "translate").map(([id, label]) => (
                 <button key={id} type="button" disabled={!improve} onMouseDown={event => event.preventDefault()} onClick={() => runImprove(id)} aria-label={label}><Sparkles/><span>{label}</span></button>
               ))}
             </div>
@@ -364,9 +364,6 @@ export function WriterSelectionTools({
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleSearch}><Search/><span>Google</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleTranslate}><Languages/><span>Google Trad.</span></button>
               <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
-              {assistantActions.filter(([id]) => id !== "continue" && id !== "translate").slice(7).map(([id, label]) => (
-                <button key={id} type="button" disabled={!improve} onMouseDown={event => event.preventDefault()} onClick={() => runImprove(id)} aria-label={label}><Sparkles/><span>{label}</span></button>
-              ))}
             </div>
           </div>
           {formatOpen && (
