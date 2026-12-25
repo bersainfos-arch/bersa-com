@@ -14,7 +14,7 @@ import {
   CopyPlus, Trash2, FileText, Download, Save, Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
+import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";\nimport { WriterDocumentScanner } from "@/components/WriterDocumentScanner";
 import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
 import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
@@ -285,116 +285,7 @@ export function WriterMobileCommandDock({
     </div>
   );
 
-  const scanFiles = async (files: FileList | File[]) => {
-    const selected = Array.from(files).filter(file => file.type.startsWith("image/"));
-    if (!selected.length) return;
-    if (selected.some(file => file.size > 10 * 1024 * 1024)) {
-      toast.error("Chaque image doit peser 10 Mo maximum.");
-      return;
-    }
-    setScanBusy(true);
-    setScanText("");
-    try {
-      const { createWorker } = await import("tesseract.js");
-      const worker = await createWorker("fra+eng");
-      try {
-        const pages: string[] = [];
-        for (let index = 0; index < selected.length; index += 1) {
-          const file = selected[index];
-          if (!file) continue;
-          const result = await worker.recognize(file);
-          const recognized = result.data.text.trim();
-          if (recognized) pages.push(selected.length > 1 ? `Page ${index + 1}\n${recognized}` : recognized);
-        }
-        const recognized = pages.join("\n\n").trim();
-        setScanText(recognized);
-        if (recognized) {
-          editor.chain().focus().insertContent(recognized.split(/\\r?\n/).map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] }))).run();
-          toast.success(selected.length > 1 ? "Pages reconnues et texte inséré dans le document." : "Texte reconnu et inséré dans le document.");
-        } else toast.info("Aucun texte lisible détecté. Essayez une image plus nette.");
-      } finally { await worker.terminate(); }
-    } catch (error) {
-      console.error("Writer OCR scan failed", error);
-      toast.error("La reconnaissance du texte a échoué. Réessayez avec une image plus nette.");
-    } finally { setScanBusy(false); }
-  };
-
-  const scanPanel = (
-    <div className="writer-mobile-panel-content writer-mobile-scan-panel" aria-label="Scanner">
-      <input ref={scanInputRef} type="file" accept="image/*" capture="environment" aria-label="Photographier un document" className="sr-only" onChange={e => { if (e.target.files?.length) void scanFiles(e.target.files); e.target.value = ""; }} />
-      <input ref={scanGalleryInputRef} type="file" accept="image/*" aria-label="Choisir des images dans la galerie" className="sr-only" onChange={e => { if (e.target.files?.length) void scanFiles(e.target.files); e.target.value = ""; }} />
-      <input ref={scanMultiInputRef} type="file" accept="image/*" multiple aria-label="Sélectionner plusieurs pages à scanner" className="sr-only" onChange={e => { if (e.target.files?.length) void scanFiles(e.target.files); e.target.value = ""; }} />
-
-      <section className="writer-fit-group" aria-label="Capture et numérisation">
-        <h4>1. Capture et numérisation</h4>
-        <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled={scanBusy} onClick={() => scanInputRef.current?.click()}><Camera /><span>Photographier</span></button>
-          <button type="button" disabled={scanBusy} onClick={() => scanGalleryInputRef.current?.click()}><Images /><span>Galerie</span></button>
-          <button type="button" disabled={scanBusy} onClick={() => scanMultiInputRef.current?.click()}><Files /><span>Pages multiples</span></button>
-        </div>
-      </section>
-
-      <section className="writer-fit-group" aria-label="Détection et correction">
-        <h4>2. Détection et correction</h4>
-        <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled title="Fonction à développer"><Scan /><span>Détecter les bords</span></button>
-          <button type="button" disabled title="Fonction à développer"><Crop /><span>Recadrer</span></button>
-          <button type="button" disabled title="Fonction à développer"><Maximize /><span>Perspective</span></button>
-          <button type="button" disabled title="Fonction à développer"><RotateCw /><span>Rotation</span></button>
-          <button type="button" disabled title="Fonction à développer"><ScanLine /><span>Redresser</span></button>
-          <button type="button" disabled title="Fonction à développer"><Eraser /><span>Nettoyer</span></button>
-        </div>
-      </section>
-
-      <section className="writer-fit-group" aria-label="Amélioration de l’image">
-        <h4>3. Amélioration de l’image</h4>
-        <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled title="Fonction à développer"><Sun /><span>Luminosité</span></button>
-          <button type="button" disabled title="Fonction à développer"><Contrast /><span>Contraste</span></button>
-          <button type="button" disabled title="Fonction à développer"><WandSparkles /><span>Améliorer</span></button>
-          <button type="button" disabled title="Fonction à développer"><Palette /><span>Filtres</span></button>
-          <button type="button" disabled title="Fonction à développer"><FileImage /><span>Noir et blanc</span></button>
-          <button type="button" disabled title="Fonction à développer"><RefreshCw /><span>Restaurer</span></button>
-        </div>
-      </section>
-
-      <section className="writer-fit-group" aria-label="Reconnaissance et extraction">
-        <h4>4. Reconnaissance et extraction</h4>
-        <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled={!scanText} aria-label={scanText ? "Texte reconnu par OCR" : "Aucun texte reconnu"}><ScanText /><span>OCR / Texte</span></button>
-          <button type="button" disabled title="Choix de langue à développer"><Languages /><span>Langue</span></button>
-          <button type="button" disabled={!scanText} onClick={async () => { try { await navigator.clipboard.writeText(scanText); toast.success("Texte copié."); } catch { toast.error("Copie impossible sur cet appareil."); } }}><Copy /><span>Copier texte</span></button>
-          <button type="button" disabled title="Éditeur de texte extrait à développer"><FilePenLine /><span>Modifier texte</span></button>
-          <button type="button" disabled={!scanText} onClick={() => { editor.chain().focus().insertContent(scanText).run(); toast.success("Texte inséré dans Writer."); }}><FilePlus /><span>Insérer dans Writer</span></button>
-        </div>
-        {scanBusy && <p className="writer-mobile-panel-note" role="status">Reconnaissance en cours…</p>}
-        {scanText && <div className="writer-mobile-scan-result" aria-live="polite">{scanText}</div>}
-      </section>
-
-      <section className="writer-fit-group" aria-label="Gestion des pages">
-        <h4>5. Gestion des pages</h4>
-        <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled title="Gestion multipage à développer"><ArrowLeftRight /><span>Réorganiser</span></button>
-          <button type="button" disabled title="Gestion multipage à développer"><CopyPlus /><span>Dupliquer</span></button>
-          <button type="button" disabled title="Gestion multipage à développer"><Trash2 /><span>Supprimer</span></button>
-        </div>
-      </section>
-
-      <section className="writer-fit-group" aria-label="Enregistrement et exportation">
-        <h4>6. Enregistrement et exportation</h4>
-        <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled title="Export PDF du scan à développer"><FileText /><span>PDF</span></button>
-          <button type="button" disabled title="Export Word du scan à développer"><FileText /><span>Word</span></button>
-          <button type="button" disabled title="Export TXT du scan à développer"><FileText /><span>TXT</span></button>
-          <button type="button" disabled title="Téléchargement du scan à développer"><Download /><span>Télécharger</span></button>
-          <button type="button" disabled title="Enregistrement du scan à développer"><Save /><span>Enregistrer</span></button>
-          <button type="button" disabled title="Partage du scan à développer"><Share2 /><span>Partager</span></button>
-        </div>
-      </section>
-    </div>
-  );
-
-  const keyboardPanel = (
+  const scanPanel = <WriterDocumentScanner editor={editor} />;\n\n  const keyboardPanel = (
     <div className="writer-mobile-panel-content writer-mobile-keyboard-panel">
       <Button type="button" variant="outline" onClick={() => { editor.commands.focus(); setPanel(null); }}><Keyboard /> Afficher le clavier Android</Button>
       <Button type="button" variant="outline" onClick={() => { (document.activeElement as HTMLElement | null)?.blur?.(); setPanel(null); }}><KeyboardOff /> Masquer le clavier</Button>
