@@ -9043,3 +9043,17 @@ img, video, canvas, iframe, table { max-width: 100%; }
     flex: 0 0 auto;
   }
 }
+
+
+/* BERSA Writer — les couleurs de cellules choisies dans les modèles restent visibles à l’écran et sur papier. */
+:is(.writer-page-node, .a4-page) :is(th, td)[data-writer-cell-bg] {
+  background-color: inherit;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) :is(th, td)[data-writer-cell-bg] {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+}
