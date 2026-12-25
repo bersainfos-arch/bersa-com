@@ -1,3 +1,4 @@
+import { NodeSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -66,8 +67,9 @@ describe("table des matières dans les pages Writer", () => {
     const titleLink = paragraph?.content?.find(item => item.text === "Chapitre 1");
     expect(titleLink?.marks?.some(mark => mark.type === "link" && mark.attrs?.href === `#writer-pos-${headingPosition}`)).toBe(true);
     expect(navigateToTocTarget(e.view, `#writer-pos-${headingPosition}`)).toBe(true);
-    expect(e.state.selection.$from.parent.type.name).toBe("heading");
-    expect(e.state.selection.$from.parent.textContent).toBe("Chapitre 1");
+    expect(e.state.selection).toBeInstanceOf(NodeSelection);
+    expect((e.state.selection as NodeSelection).node.type.name).toBe("heading");
+    expect((e.state.selection as NodeSelection).node.textContent).toBe("Chapitre 1");
   });
 
   it("calcule le numéro réel de page et affiche les points de suite", () => {
