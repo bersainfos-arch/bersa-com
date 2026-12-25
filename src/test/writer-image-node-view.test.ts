@@ -141,6 +141,47 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(wrapper.style.transform).toBe("translate(32px, 35px)");
   });
 
+  it("bloque le déplacement de l’image aux limites du vrai papier", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [
+          { type: "image", attrs: { src: "/photo.png", writerOffsetX: 0, writerOffsetY: 0 } },
+        ] }] }],
+      },
+    });
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const wrapper = image.closest<HTMLElement>(".writer-image-node")!;
+    const pageContent = image.closest<HTMLElement>(".writer-page-node-content")!;
+    const rect = (left: number, top: number, width: number, height: number) => ({
+      x: left, y: top, left, top, right: left + width, bottom: top + height, width, height,
+      toJSON: () => ({}),
+    });
+    pageContent.getBoundingClientRect = () => rect(100, 200, 400, 500) as DOMRect;
+    wrapper.getBoundingClientRect = () => rect(150, 250, 100, 100) as DOMRect;
+    let imagePosition = -1;
+    editor!.state.doc.descendants((candidate, position) => { if (candidate.type.name === "image") imagePosition = position; });
+    editor!.view.dispatch(editor!.state.tr.setSelection(NodeSelection.create(editor!.state.doc, imagePosition)));
+    const moveHandle = wrapper.querySelector<HTMLButtonElement>(".writer-image-node-move")!;
+    const pointer = (type: string, x: number, y: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { button: { value: 0 }, pointerId: { value: 9 }, clientX: { value: x }, clientY: { value: y } });
+      return event;
+    };
+    moveHandle.dispatchEvent(pointer("pointerdown", 10, 20));
+    document.dispatchEvent(pointer("pointermove", 2000, 2000));
+    document.dispatchEvent(pointer("pointerup", 2000, 2000));
+    let movedAttrs: Record<string, unknown> | undefined;
+    editor!.state.doc.descendants(candidate => { if (candidate.type.name === "image") movedAttrs = candidate.attrs; });
+    // 14 px sont réservés aux poignées tactiles : le cadre reste intégralement dans la feuille.
+    expect(movedAttrs?.["writerOffsetX"]).toBe(236);
+    expect(movedAttrs?.["writerOffsetY"]).toBe(336);
+    expect(wrapper.style.transform).toBe("translate(236px, 336px)");
+  });
+
   it("monte le cadre de rognage dans le nœud image du contenu de page", () => {
     const element = document.createElement("div");
     editor = new Editor({
