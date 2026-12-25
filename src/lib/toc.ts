@@ -111,7 +111,7 @@ export function tocDisplayLines(editor: Editor, maxLevel = 6): string[] {
  * parcourir les descendants et non uniquement les blocs à la racine du document.
  */
 export function navigateToTocTarget(view: EditorView, href: string): boolean {
-  const match = /^#writer-pos-(\\d+)$/.exec(href);
+  const match = /^#writer-pos-(\d+)$/.exec(href);
   if (!match) return false;
   const position = Number(match[1]);
   if (!Number.isSafeInteger(position) || position < 0) return false;
