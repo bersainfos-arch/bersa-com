@@ -106,7 +106,13 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(document.querySelector(".writer-selection-ai-grid")).toBeInTheDocument();
     expect(document.querySelectorAll(".writer-selection-ai-grid button")).toHaveLength(14);
     fireEvent.click(screen.getByRole("button", { name: "Corriger" }));
-    expect(improve).toHaveBeenCalledWith("correct", "Bonjour");
+    expect(improve).toHaveBeenLastCalledWith("correct", "Bonjour");
+    fireEvent.change(screen.getByLabelText("Traduire vers"), { target: { value: "Lingala" } });
+    fireEvent.click(document.querySelector(".writer-selection-ai-grid button[aria-label=\"Traduire\"]")!);
+    expect(improve).toHaveBeenLastCalledWith("translate", expect.stringContaining("Lingala"));
+    fireEvent.change(screen.getByLabelText("Ton"), { target: { value: "académique" } });
+    fireEvent.click(screen.getByRole("button", { name: "Changer le ton" }));
+    expect(improve).toHaveBeenLastCalledWith("tone", expect.stringContaining("académique"));
     fireEvent.click(screen.getByRole("button", { name: "Historique" }));
     expect(openHistory).toHaveBeenCalled();
   });
