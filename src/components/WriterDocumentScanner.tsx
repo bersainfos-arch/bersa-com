@@ -431,7 +431,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       }
       if (scanText.trim()) {
         children.push(new Paragraph({ pageBreakBefore: true, children: [new TextRun({ text: "Texte reconnu et modifiable", bold: true, size: 28 })] }));
-        for (const line of scanText.split(/\\r?\\n/)) children.push(new Paragraph({ children: [new TextRun({ text: line || " " })] }));
+        for (const line of scanText.split(/\r?\n/)) children.push(new Paragraph({ children: [new TextRun({ text: line || " " })] }));
       }
       const blob = await Packer.toBlob(new Document({ sections: [{ children }] }));
       downloadBlob(blob, title + ".docx");
