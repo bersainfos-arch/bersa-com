@@ -19,6 +19,7 @@ interface RequestPayload {
   surface?: "writer";
   generationId?: string;
   messages?: Array<{ role: "user" | "assistant"; content: string }>;
+  documentContext?: string;
 }
 
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
@@ -284,7 +285,11 @@ Demande :
 ${data.text}`;
     const userPrompt = isPlanPhase ? planPrompt : isWriterSurface ? writerPrompt : legacyPrompt;
 
-    const parts: GeminiPart[] = [{ text: userPrompt }];
+    const parts: GeminiPart[] = [];
+    if (data.documentContext?.trim()) {
+      parts.push({ text: "CONTEXTE DU DOCUMENT ACTUEL (référence à respecter, ne pas réécrire intégralement sauf demande) :\\n" + data.documentContext.slice(0, 12000) });
+    }
+    parts.push({ text: userPrompt });
     if (isWriterSurface && action === "references") {
       parts.push({ text: "NOTICES BIBLIOGRAPHIQUES CROSSREF (métadonnées, pas preuve de lecture du texte intégral) :\n" + JSON.stringify(referenceSources) });
     }
@@ -302,7 +307,14 @@ ${data.text}`;
       }
     }
 
-    const contents: GeminiContent[] = [{ role: "user", parts }];
+    const priorMessages: GeminiContent[] = (data.messages ?? [])
+      .filter(message => (message.role === "user" || message.role === "assistant") && typeof message.content === "string" && message.content.trim())
+      .slice(-10)
+      .map(message => ({
+        role: message.role === "assistant" ? "model" : "user",
+        parts: [{ text: message.content.slice(0, 12000) }],
+      }));
+    const contents: GeminiContent[] = [...priorMessages, { role: "user", parts }];
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
