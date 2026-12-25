@@ -14,7 +14,7 @@ const PATHS: Record<string, string> = {
   Cœur: "M80 92 18 42C-2 12 38-6 58 16l22 22 22-22c20-22 60-4 40 26Z",
   Bulle: "M8 8H152V76H72L42 96V76H8Z",
   Flèche: "M6 50H126L100 20 140 50 100 80Z",
-  "Double flèche": "M8 50 34 20 34 40H126V20L152 50 126 80V60H34V80Z",
+  "Double flèche": "M8 50 32 18V38H128V18L152 50 128 82V62H32V82Z",
   "Flèche vers le haut": "M80 4 120 44H96V96H64V44H40Z",
   Ligne: "M4 50H156",
 };
@@ -109,7 +109,7 @@ for (const [name, path] of [
 for (const [name, path] of [
   ["Processus","M12 12H148V88H12Z"],
   ["Processus alternatif","M28 12H132Q148 12 148 28V72Q148 88 132 88H28Q12 88 12 72V28Q12 12 28 12Z"],
-  ["Décision","M80 4 156 50 80 96 4 50Z"],
+  ["Décision","M80 4 148 50 80 96 12 50Z"],
   ["Données","M36 10H156L124 90H4Z"],
   ["Document","M12 8H148V78Q80 112 12 78Z"],
   ["Documents multiples","M24 8H144V76L12 92V20Z M36 16H152V84L24 98"],
