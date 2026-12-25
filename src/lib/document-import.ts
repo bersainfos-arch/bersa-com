@@ -376,12 +376,19 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   const htmlParagraphs = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
   let cursor = 0;
 
-  const addBreak = (paragraph: HTMLElement, position: "before" | "after") => {
+  const addBreak = (paragraph: HTMLElement, position: "before" | "after", section = false) => {
     const sibling = position === "before" ? paragraph.previousElementSibling : paragraph.nextElementSibling;
-    if (sibling?.classList.contains("page-break")) return;
+    if (sibling?.classList.contains("page-break")) {
+      if (section) {
+        sibling.classList.add("section-break");
+        sibling.setAttribute("data-section-break", "true");
+      }
+      return;
+    }
     const marker = doc.createElement("div");
-    marker.className = "page-break";
+    marker.className = section ? "page-break section-break" : "page-break";
     marker.setAttribute("data-imported-page-break", "true");
+    if (section) marker.setAttribute("data-section-break", "true");
     paragraph.insertAdjacentElement(position === "before" ? "beforebegin" : "afterend", marker);
   };
 
@@ -421,7 +428,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
       (sectionType?.getAttributeNS("*", "val") || sectionType?.getAttribute("w:val") || "nextPage") !== "continuous";
 
     if (pageBreakBefore) addBreak(target, "before");
-    if (explicitBreak || sectionBreak) addBreak(target, "after");
+    if (explicitBreak || sectionBreak) addBreak(target, "after", sectionBreak);
   }
 
   return doc.body.innerHTML;
