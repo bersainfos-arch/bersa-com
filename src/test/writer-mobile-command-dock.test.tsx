@@ -541,6 +541,16 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Étoiles" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Étoiles");
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Bannières" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Bannières");
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+
     fireEvent.click(screen.getByRole("button", { name: "Table des matières" }));
      expect(screen.getByRole("region", { name: "Fonctionnalités Table des matières" })).toBeInTheDocument();
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
