@@ -29,7 +29,7 @@ async function* writerAIStream(contents: GeminiContent[], system: string, signal
   let emitted = false;
   try {
     for await (const chunk of geminiStream(contents, system, signal, {
-      grounding: false, maxOutputTokens,
+      grounding: false, preferDirect: true, maxOutputTokens,
       ...(maxOutputTokens === 4096 ? { temperature: null, models: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"], retryRateLimit: false } : {}),
     })) { emitted = true; yield chunk; }
     return;
