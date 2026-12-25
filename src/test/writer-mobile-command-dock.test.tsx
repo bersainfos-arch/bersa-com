@@ -538,6 +538,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Formes");
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Table des matières" }));
      expect(screen.getByRole("region", { name: "Fonctionnalités Table des matières" })).toBeInTheDocument();
@@ -545,6 +546,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Automatique" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Table des matières");
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "En-tête" }));
      expect(screen.getByRole("region", { name: "Fonctionnalités En-tête" })).toBeInTheDocument();
@@ -552,6 +554,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("En-tête");
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Pied de page" }));
      expect(screen.getByRole("region", { name: "Fonctionnalités Pied de page" })).toBeInTheDocument();
