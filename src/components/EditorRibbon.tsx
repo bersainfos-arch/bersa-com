@@ -106,7 +106,7 @@ export function EditorRibbon({
     };
     setShapeFamily(familyBySubcategory[initialSubcategory] || "Toutes");
   }, [tab, initialSubcategory]);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -1554,6 +1554,32 @@ export function EditorRibbon({
           </div>
         )}
 
+        {activeMenu === "Textes" && (
+          <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Textes">
+            {row(<RectangleHorizontal />, "Zone de texte", () => { const added = editor.chain().focus().insertContent({ type: "writerTextBox", attrs: { width: "100%", borderColor: "#64748b", background: "#ffffff" }, content: [{ type: "paragraph" }] }).run(); added ? toast.success("Zone de texte ajoutée.") : toast.error("Insertion impossible."); })}
+            {row(<Type />, "WordArt", insertWordArt)}
+            {row(<CaseSensitive />, "Lettrine", () => { const ok = setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }); ok ? toast.success("Lettrine modifiée.") : toast.info("Placez le curseur dans un paragraphe."); })}
+            {row(<BookmarkIcon />, "Quick Parts", () => { const choice = window.prompt("Bloc rapide : date, titre, auteur, référence ou signature", "date"); if (!choice) return; const blocks: Record<string, string> = { date: new Date().toLocaleDateString("fr-FR"), titre: "TITRE DU DOCUMENT", auteur: "Auteur : __________________", référence: "Référence : __________________", signature: "Signature : __________________________" }; const value = blocks[choice.trim().toLowerCase()]; if (!value) { toast.info("Bloc rapide non reconnu. Essayez date, titre, auteur, référence ou signature."); return; } editor.chain().focus().insertContent(value).run(); toast.success("Bloc rapide inséré."); })}
+            {row(<Signature />, "Ligne de signature", () => { const ok = editor.chain().focus().insertContent("Signature : ____________________________________").run(); ok ? toast.success("Ligne de signature insérée.") : toast.error("Insertion impossible."); })}
+            {row(<Calendar />, "Date et heure", () => { const ok = editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run(); ok ? toast.success("Date et heure insérées.") : toast.error("Insertion impossible."); })}
+            {row(<FileText />, "Propriétés du document", () => { const title = window.prompt("Titre du document :"); if (title === null) return; const author = window.prompt("Auteur :"); if (author === null) return; const ok = editor.chain().focus().insertContent(`Titre : ${title}\\nAuteur : ${author}`).run(); ok ? toast.success("Propriétés insérées dans le document.") : toast.error("Insertion impossible."); })}
+            {row(<PaperclipIcon />, "Objet à partir d’un fichier", () => objectInput.current?.click())}
+          </div>
+        )}
+        {activeMenu === "Équation et symboles" && (
+          <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Équation et symboles">
+            {row(<Sigma />, "Équation personnalisée", () => { const value = window.prompt("Équation (ex. x^2 + y_1 = sqrt(a))"); if (!value) return; const html = value.replace(/[<>&]/g, "").replace(/sqrt\\(([^)]*)\\)/g, "√($1)").replace(/\\^(\\w+)/g, "<sup>$1</sup>").replace(/_(\\w+)/g, "<sub>$1</sub>"); const ok = editor.chain().focus().insertContent(`<em>${html}</em>`).run(); ok ? toast.success("Équation insérée.") : toast.error("Insertion impossible."); })}
+            {row(<Sigma />, "Fraction", () => { const numerator = window.prompt("Numérateur :"); if (numerator === null) return; const denominator = window.prompt("Dénominateur :"); if (denominator === null) return; editor.chain().focus().insertContent(`${numerator}⁄${denominator}`).run(); })}
+            {row(<Sigma />, "Racine", () => { const value = window.prompt("Expression sous la racine :"); if (value !== null) editor.chain().focus().insertContent(`√(${value})`).run(); })}
+            {row(<Superscript />, "Exposants et indices", () => { const base = window.prompt("Base :"); if (base === null) return; const exponent = window.prompt("Exposant :"); if (exponent === null) return; const index = window.prompt("Indice (laisser vide si inutile) :", ""); if (index === null) return; editor.chain().focus().insertContent(`${base}<sup>${exponent}</sup>${index ? `<sub>${index}</sub>` : ""}`).run(); })}
+            {row(<Sigma />, "Intégrale", () => { const expression = window.prompt("Expression à intégrer :", "f(x)"); if (expression !== null) editor.chain().focus().insertContent(`∫ ${expression} dx`).run(); })}
+            {row(<Sigma />, "Somme", () => { const expression = window.prompt("Expression à sommer :", "aₙ"); if (expression !== null) editor.chain().focus().insertContent(`∑ ${expression}`).run(); })}
+            {row(<Sigma />, "Limite", () => { const expression = window.prompt("Expression de la limite :", "f(x)"); if (expression !== null) editor.chain().focus().insertContent(`lim ${expression}`).run(); })}
+            {row(<Grid3X3 />, "Matrice 2 × 2", () => { const values = window.prompt("Valeurs de la matrice (a,b;c,d) :", "a,b;c,d"); if (!values) return; const rows = values.split(";").map(row => row.split(",").map(value => value.trim())); if (rows.length !== 2 || rows.some(row => row.length !== 2)) { toast.error("Saisissez quatre valeurs sous la forme a,b;c,d."); return; } editor.chain().focus().insertContent(`⎡ ${rows[0]?.[0]}  ${rows[0]?.[1]} ⎤\\n⎣ ${rows[1]?.[0]}  ${rows[1]?.[1]} ⎦`).run(); })}
+            <label className="writer-select-row"><Type /><span>Lettres grecques</span><select aria-label="Lettres grecques" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">α β Ω</option>{["α","β","γ","δ","ε","θ","λ","μ","π","ρ","σ","τ","φ","χ","ψ","ω","Γ","Δ","Θ","Λ","Π","Σ","Φ","Ψ","Ω"].map(value => <option key={value}>{value}</option>)}</select></label>
+            <label className="writer-select-row"><Type /><span>Symboles spéciaux</span><select aria-label="Symboles spéciaux" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">Choisir…</option>{["±","×","÷","≈","≠","≤","≥","∞","∂","∇","∈","∉","∩","∪","→","↔","°","§","©","®","™"].map(value => <option key={value}>{value}</option>)}</select></label>
+          </div>
+        )}
         {activeMenu === "Formes" && (
           <div className="flex flex-col gap-3 p-2" role="group" aria-label="Panneau autonome Formes">
             <section className="flex flex-col gap-2">
