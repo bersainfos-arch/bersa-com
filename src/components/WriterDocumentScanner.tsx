@@ -130,8 +130,8 @@ async function detectDocumentBounds(page: ScanPage): Promise<{ top: number; righ
 }
 
 
-export type ScannerScannerPerspectivePoint = { x: number; y: number };
-export type ScannerScannerPerspectiveCorners = { topLeft: ScannerScannerPerspectivePoint; topRight: ScannerScannerPerspectivePoint; bottomRight: ScannerScannerPerspectivePoint; bottomLeft: ScannerScannerPerspectivePoint };
+export type ScannerPerspectivePoint = { x: number; y: number };
+export type ScannerPerspectiveCorners = { topLeft: ScannerPerspectivePoint; topRight: ScannerPerspectivePoint; bottomRight: ScannerPerspectivePoint; bottomLeft: ScannerPerspectivePoint };
 
 export function mapScannerPerspectivePoint(corners: ScannerPerspectiveCorners, u: number, v: number, width: number, height: number): ScannerPerspectivePoint {
   const { topLeft: tl, topRight: tr, bottomRight: br, bottomLeft: bl } = corners;
@@ -178,7 +178,7 @@ async function applyPerspectiveTransform(page: ScanPage, corners: ScannerPerspec
   return canvas.toDataURL("image/jpeg",0.92);
 }
 
-function validScannerPerspectiveCorners(c: ScannerPerspectiveCorners): boolean {
+export function isValidScannerPerspectiveCorners(c: ScannerPerspectiveCorners): boolean {
   const points=[c.topLeft,c.topRight,c.bottomRight,c.bottomLeft];
   if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>100||p.y<0||p.y>100)) return false;
   const cross=points.map((p,i)=>{const n=points[(i+1)%4]!,m=points[(i+2)%4]!;return (n.x-p.x)*(m.y-n.y)-(n.y-p.y)*(m.x-n.x);});
@@ -357,7 +357,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
 
   const applyPerspective = async () => {
     if (!current) return;
-    if (!validScannerPerspectiveCorners(perspectiveCorners)) { toast.error("Les quatre coins doivent former un quadrilatère convexe."); return; }
+    if (!isValidScannerPerspectiveCorners(perspectiveCorners)) { toast.error("Les quatre coins doivent former un quadrilatère convexe."); return; }
     setBusy(true);
     try {
       const dataUrl = await applyPerspectiveTransform(current, perspectiveCorners);
