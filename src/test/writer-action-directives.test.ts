@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { writerActionDirective } from "@/lib/writer-action-directives";
-import { assistantActions } from "@/lib/assistant-actions";
+import { assistantActions, contextualAssistantActions } from "@/lib/assistant-actions";
 
 describe("actions de rédaction BERSA Writer", () => {
   it("donne une consigne distincte aux actions de correction, de résumé et de développement", () => {
@@ -22,12 +22,15 @@ describe("actions de rédaction BERSA Writer", () => {
     expect(writerActionDirective("structure")).toContain("organisation du texte");
   });
 
-  it("expose exactement les quinze actions retenues dans Améliorer", () => {
-    expect(assistantActions.map(([, label]) => label)).toEqual([
-      "Corriger", "Reformuler", "Résumer", "Développer", "Humaniser",
-      "Traduire", "Clarifier", "Développer les idées", "Améliorer le style",
-      "Raccourcir", "Changer le ton", "Corriger la ponctuation",
-      "Améliorer la structure", "Créer un plan", "Continuer le texte",
+  it("propose cinq actions adaptées à une sélection de texte", () => {
+    expect(contextualAssistantActions(true).map(([, label]) => label)).toEqual([
+      "Corriger", "Reformuler", "Résumer", "Développer", "Traduire",
+    ]);
+  });
+
+  it("propose cinq actions adaptées au document entier", () => {
+    expect(contextualAssistantActions(false).map(([, label]) => label)).toEqual([
+      "Corriger", "Améliorer le style", "Résumer", "Créer un plan", "Continuer",
     ]);
   });
 
