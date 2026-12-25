@@ -8062,3 +8062,135 @@ img, video, canvas, iframe, table { max-width: 100%; }
     padding: 5px 3px !important;
   }
 }
+
+
+/* BERSA Writer — finition fidèle à la présentation validée : tuiles carrées, icône au-dessus du libellé. */
+.home-editor .writer-tool-panel-image {
+  padding: 5px !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important;
+  grid-auto-rows: 96px !important;
+  grid-auto-flow: row !important;
+  align-items: stretch !important;
+  align-content: start !important;
+  justify-content: stretch !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-column,
+.home-editor .writer-tool-panel-image .writer-image-group,
+.home-editor .writer-tool-panel-image .writer-image-group-title,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-surface {
+  display: contents !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row,
+.home-editor .writer-tool-panel-image .writer-select-row,
+.home-editor .writer-tool-panel-image .writer-color-control,
+.home-editor .writer-tool-panel-image .writer-range-control {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  width: 100% !important;
+  height: 96px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 6px 4px !important;
+  overflow: hidden !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 10px !important;
+  background: hsl(var(--card)) !important;
+  text-align: center !important;
+  font-size: 9px !important;
+  line-height: 1.15 !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row {
+  flex: initial !important;
+  white-space: normal !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row > svg,
+.home-editor .writer-tool-panel-image .writer-select-row > svg,
+.home-editor .writer-tool-panel-image .writer-color-control > svg,
+.home-editor .writer-tool-panel-image .writer-range-control > svg {
+  display: block !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  flex: 0 0 20px !important;
+  margin: 0 auto !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row > span:not(:last-child),
+.home-editor .writer-tool-panel-image .writer-select-row > span,
+.home-editor .writer-tool-panel-image .writer-color-control > span,
+.home-editor .writer-tool-panel-image .writer-range-control > span {
+  display: -webkit-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: 3.45em !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  overflow-wrap: anywhere !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 3 !important;
+  text-align: center !important;
+  font-size: 9px !important;
+  line-height: 1.15 !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row > span:last-child {
+  display: none !important;
+}
+.home-editor .writer-tool-panel-image .writer-select-row select {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 1px 2px !important;
+  font-size: 9px !important;
+}
+.home-editor .writer-tool-panel-image .writer-color-control input[type="color"] {
+  width: 30px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 1px !important;
+}
+.home-editor .writer-tool-panel-image .writer-range-control output {
+  font-size: 9px !important;
+  line-height: 1 !important;
+}
+.home-editor .writer-tool-panel-image .writer-range-control input[type="range"] {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  margin: 0 !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row:focus-visible,
+.home-editor .writer-tool-panel-image .writer-select-row:focus-within,
+.home-editor .writer-tool-panel-image .writer-color-control:focus-within,
+.home-editor .writer-tool-panel-image .writer-range-control:focus-within {
+  outline: 2px solid hsl(var(--ring)) !important;
+  outline-offset: 1px !important;
+}
+@media (max-width: 360px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-rows: 92px !important;
+    gap: 5px !important;
+  }
+  .home-editor .writer-tool-panel-image .writer-tool-row,
+  .home-editor .writer-tool-panel-image .writer-select-row,
+  .home-editor .writer-tool-panel-image .writer-color-control,
+  .home-editor .writer-tool-panel-image .writer-range-control {
+    height: 92px !important;
+    padding: 5px 3px !important;
+  }
+}
