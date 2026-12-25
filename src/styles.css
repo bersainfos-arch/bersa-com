@@ -3288,6 +3288,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
   max-width: 100%;
   height: auto;
 }
+.writer-image-node.is-selected .writer-image-node-image {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
 .writer-image-node-controls {
   position: absolute;
   inset: 0;
