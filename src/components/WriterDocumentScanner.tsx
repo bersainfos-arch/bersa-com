@@ -294,7 +294,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const multiRef = useRef<HTMLInputElement>(null);
-  const draggingPerspectiveCorner = useRef<keyof ScannerPerspectiveCorners | null>(null);\n  const draggingCropCorner = useRef<ScannerCropCorner | null>(null);
+  const draggingPerspectiveCorner = useRef<keyof ScannerPerspectiveCorners | null>(null);
+  const draggingCropCorner = useRef<ScannerCropCorner | null>(null);
   const current = pages[active];
   useEffect(() => {
     let cancelled = false;
