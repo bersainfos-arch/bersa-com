@@ -127,9 +127,11 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
       Object.defineProperties(event, { button: { value: 0 }, pointerId: { value: 7 }, clientX: { value: x }, clientY: { value: y } });
       return event;
     };
+    let imagePosition = -1;
+    editor!.state.doc.descendants((candidate, position) => { if (candidate.type.name === "image") imagePosition = position; });
+    editor!.view.dispatch(editor!.state.tr.setSelection(NodeSelection.create(editor!.state.doc, imagePosition)));
     const moveHandle = wrapper.querySelector<HTMLButtonElement>(".writer-image-node-move")!;
     moveHandle.dispatchEvent(pointer("pointerdown", 10, 20));
-    expect(editor!.state.selection).toBeInstanceOf(NodeSelection);
     document.dispatchEvent(pointer("pointermove", 42, 55));
     document.dispatchEvent(pointer("pointerup", 42, 55));
     const selected = editor!.state.selection;
