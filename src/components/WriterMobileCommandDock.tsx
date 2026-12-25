@@ -415,15 +415,15 @@ export function WriterMobileCommandDock({
                 <Button type="button" variant="outline" onClick={() => {
                   const items = collectFootnotes(editor);
                   if (!items.length) { toast.info("Aucune note dans ce document."); return; }
-                  const current = items.findIndex(item => item.pos >= editor.state.selection.from);
-                  const target = items[Math.max(0, current < 0 ? items.length - 1 : current - 1)];
+                  const current = items.findIndex(item => item.pos === editor.state.selection.from);
+                  const target = items[current < 0 ? 0 : Math.max(0, current - 1)];
                   if (target) editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
                 }}><CircleChevronLeft /> Note précédente</Button>
                 <Button type="button" variant="outline" onClick={() => {
                   const items = collectFootnotes(editor);
                   if (!items.length) { toast.info("Aucune note dans ce document."); return; }
-                  const current = items.findIndex(item => item.pos >= editor.state.selection.from);
-                  const target = items[Math.min(items.length - 1, current < 0 ? 0 : current + 1)];
+                  const current = items.findIndex(item => item.pos === editor.state.selection.from);
+                  const target = items[current < 0 ? 0 : Math.min(items.length - 1, current + 1)];
                   if (target) editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
                 }}><CircleChevronRight /> Note suivante</Button>
               </div>
