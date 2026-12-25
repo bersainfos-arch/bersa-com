@@ -8845,3 +8845,38 @@ img, video, canvas, iframe, table { max-width: 100%; }
   font-size: 12px;
   font-weight: 600;
 }
+
+
+/* Coins tactiles pour corriger la perspective directement sur l’aperçu. */
+.home-editor .writer-scan-preview-wrap {
+  position: relative;
+  width: 100%;
+  padding: 6px 0;
+}
+.home-editor .writer-scan-preview-wrap .writer-scan-preview { margin: 0 auto; }
+.home-editor .writer-scan-perspective-overlay {
+  position: absolute;
+  inset: 6px 0;
+  width: 100%;
+  height: calc(100% - 12px);
+  overflow: visible;
+  pointer-events: none;
+  touch-action: none;
+}
+.home-editor .writer-scan-perspective-overlay polygon {
+  fill: rgba(37, 99, 235, .12);
+  stroke: #2563eb;
+  stroke-width: .65;
+  stroke-dasharray: 1.5 1;
+  vector-effect: non-scaling-stroke;
+}
+.home-editor .writer-scan-perspective-overlay circle {
+  fill: #2563eb;
+  stroke: #fff;
+  stroke-width: .8;
+  vector-effect: non-scaling-stroke;
+  pointer-events: all;
+  touch-action: none;
+  cursor: grab;
+}
+.home-editor .writer-scan-perspective-overlay circle:active { cursor: grabbing; }
