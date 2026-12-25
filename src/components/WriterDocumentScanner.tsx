@@ -526,9 +526,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       setPages(previous => [...previous, ...loaded]);
       setActive(pages.length);
       setScanText("");
-      setCrop({ top: 0, right: 0, bottom: 0, left: 0 });
+      resetPagePreview();
       setImageMode("fit"); setFreeZoom(100); setFreeX(0); setFreeY(0);
-      setFilterMode("original"); setFilterPreview(null); setFilterStrength(55);
       toast.success(loaded.length > 1 ? loaded.length + " pages ajoutées." : "Image ajoutée au Scanner.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Import impossible.");
@@ -825,6 +824,32 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     }
   };
 
+  const duplicateCurrentPage = async () => {
+    if (!current || busy) return;
+    setBusy(true);
+    try {
+      const committed = await commitCurrentPreview();
+      if (!committed) return;
+      const copy: ScanPage = {
+        ...committed,
+        id: crypto.randomUUID(),
+        name: committed.name.replace(/(\\.[^.]+)$/, " — copie$1"),
+      };
+      setPages(previous => {
+        const next = previous.map(page => page.id === committed.id ? committed : page);
+        return [...next.slice(0, active + 1), copy, ...next.slice(active + 1)];
+      });
+      setScanText("");
+      setActive(active + 1);
+      resetPagePreview();
+      toast.success("Page dupliquée avec ses réglages.");
+    } catch {
+      toast.error("Impossible de conserver les réglages avant de dupliquer la page.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const disabled = busy || !current;
   return (
     <div className="writer-mobile-panel-content writer-mobile-scan-panel" aria-label="Scanner">
@@ -969,8 +994,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         <div className="writer-fit-tool-grid writer-fit-three">
           <button type="button" disabled={!current || active === 0} onClick={() => void movePage(-1)}><ArrowUp /><span>Réorganiser</span></button>
           <button type="button" disabled={!current || active === pages.length - 1} onClick={() => void movePage(1)}><ArrowDown /><span>Descendre</span></button>
-          <button type="button" disabled={!current} onClick={() => { if (!current) return; const selectedPage = current; const copy: ScanPage = { ...selectedPage, id: crypto.randomUUID(), name: selectedPage.name.replace(/(\.[^.]+)$/, " — copie$1") }; setPages(previous => [...previous.slice(0, active + 1), copy, ...previous.slice(active + 1)]); setScanText(""); setActive(active + 1); toast.success("Page dupliquée."); }}><CopyPlus /><span>Dupliquer</span></button>
-          <button type="button" disabled={!current} onClick={() => { setPages(previous => previous.filter((_, index) => index !== active)); setActive(Math.max(0, active - 1)); setScanText(""); toast.success("Page supprimée."); }}><Trash2 /><span>Supprimer</span></button>
+          <button type="button" disabled={disabled} onClick={() => void duplicateCurrentPage()}><CopyPlus /><span>Dupliquer</span></button>
+          <button type="button" disabled={disabled} onClick={() => { setPages(previous => previous.filter((_, index) => index !== active)); setActive(Math.max(0, active - 1)); setScanText(""); resetPagePreview(); toast.success("Page supprimée."); }}><Trash2 /><span>Supprimer</span></button>
         </div>
         {pages.length > 0 && <div className="writer-scan-page-list">{pages.map((page, index) => <button type="button" key={page.id} className={index === active ? "selected" : ""} onClick={() => void selectPage(index)} disabled={busy}><img src={page.dataUrl} alt="" /><span>Page {index + 1}</span></button>)}</div>}
       </section>
