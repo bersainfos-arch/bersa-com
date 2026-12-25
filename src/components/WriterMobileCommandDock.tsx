@@ -20,6 +20,7 @@ import { countWriterWords } from "@/lib/writer-statistics";
 import { collectFootnotes, insertFootnote, updateFootnote, deleteFootnote } from "@/lib/footnotes";
 import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
 import { pageGeometry } from "@/lib/writer-layout";
+import { insertWriterStyledTable } from "@/lib/writer-table";
 import { toast } from "sonner";
 import * as LucideIcons from "lucide-react";
 
@@ -318,28 +319,9 @@ export function WriterMobileCommandDock({
   };
   const subcategoryTab: Record<string, string> = {"Pages":"Insérer","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Insérer","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Insérer","Équation et symboles":"Insérer","Commentaires":"Révision"};
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
-    const inserted = editor.chain().focus().insertTable({ rows: 4, cols: 3, withHeaderRow: true }).run();
-    if (!inserted) { toast.error("Insertion impossible à cet emplacement."); return; }
-    const colors = {blue:["#dbeafe","#f8fbff","#eff6ff"],green:["#d1fae5","#f7fdf9","#ecfdf5"],violet:["#ede9fe","#fcfaff","#f5f3ff"],minimal:["#e5e7eb","#ffffff","#f8fafc"]}[style];
-    const selection = editor.state.selection;
-    for (let depth = selection.$from.depth; depth > 0; depth -= 1) {
-      if (selection.$from.node(depth).type.name !== "table") continue;
-      const tablePos = selection.$from.before(depth);
-      const table = selection.$from.node(depth);
-      let transaction = editor.state.tr;
-      let offset = 0;
-      table.forEach((row, rowIndex) => {
-        row.forEach(cell => {
-          const fill = rowIndex === 0 ? colors[0] : rowIndex % 2 === 0 ? colors[2] : colors[1];
-          transaction = transaction.setNodeMarkup(tablePos + 2 + offset, undefined, {...cell.attrs, backgroundColor:fill});
-          offset += cell.nodeSize;
-        });
-        offset += 2;
-      });
-      if (transaction.docChanged) editor.view.dispatch(transaction);
-      break;
-    }
-    toast.success("Modèle de tableau inséré. Remplacez les intitulés et les données.");
+    const inserted = insertWriterStyledTable(editor, style);
+    inserted ? toast.success("Modèle de tableau inséré et mis en forme. Remplacez les intitulés et les données.")
+      : toast.error("Insertion impossible à cet emplacement.");
   };
 
   const runFootnoteSubcategory = (label: string) => {
