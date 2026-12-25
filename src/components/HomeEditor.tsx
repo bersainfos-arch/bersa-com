@@ -1315,6 +1315,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         if (chunk.done) break;
         parser.feed(decoder.decode(chunk.value, { stream: true }));
       }
+      // Vide le tampon UTF-8 final : le dernier fragment SSE peut être coupé entre deux octets.
+      parser.feed(decoder.decode());
       if (failure) throw new Error(failure);
       if (!reply.trim()) throw new Error("L’Assistant n’a pas produit de texte.");
       const nextConversation: Array<{ role: "user" | "assistant"; content: string }> = [
