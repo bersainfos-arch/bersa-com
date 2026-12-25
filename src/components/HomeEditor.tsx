@@ -260,7 +260,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const nav = useNavigate();
   const { quota, setQuota } = useDailyQuota();
   const [action, setAction] = useState("generate");
-  const [hasWriterSelection, setHasWriterSelection] = useState(false);
+  const [, setHasWriterSelection] = useState(false);
   const [tab, setTab] = useState(embedded ? "Mise en forme" : "Assistant");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1849,7 +1849,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                     </div>
                   ))}
                 </div>
-                </section>
               </section>
             }
           />
