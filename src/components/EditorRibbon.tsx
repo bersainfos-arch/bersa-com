@@ -663,6 +663,22 @@ export function EditorRibbon({
 
   const groupImages = () => openImageSelection("group", "Lier les retouches de plusieurs images");
   const distributeImages = () => openImageSelection("distribute", "Distribuer horizontalement");
+  const ungroupImages = () => {
+    if (!editor.isActive("image")) { toast.info("Sélectionnez une image du groupe."); return; }
+    const groupId = String(editor.getAttributes("image")["writerGroupId"] || "");
+    if (!groupId) { toast.info("Cette image n’appartient à aucun groupe."); return; }
+    let transaction = editor.state.tr;
+    let count = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "image" && node.attrs["writerGroupId"] === groupId) {
+        transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, writerGroupId: "" });
+        count += 1;
+      }
+    });
+    editor.view.dispatch(transaction);
+    toast.success(`${count} images séparées du groupe.`);
+  };
+
   const imageRange = (icon: React.ReactNode, label: string, attribute: string, min: number, max: number, step: number, unit: string, fallback: number) => {
     const attrs = editor.getAttributes("image");
     const rawValue = Number(attrs[attribute] ?? fallback);
