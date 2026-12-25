@@ -123,9 +123,15 @@ export function createWriterImageNodeView(
           count += 1;
         }
       });
-      if (count) { view.dispatch(transaction); return; }
+      if (count) {
+        // Garder l’image comme cible active après chaque réglage (y compris le déplacement).
+        transaction = transaction.setSelection(NodeSelection.create(transaction.doc, pos));
+        view.dispatch(transaction);
+        return;
+      }
     }
-    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs }));
+    const transaction = view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+    view.dispatch(transaction.setSelection(NodeSelection.create(transaction.doc, pos)));
   };
   const handleButtons = HANDLES.map(handle => {
     const button = document.createElement("button");
