@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
+import { insertFootnote } from "@/lib/footnotes";
 
 vi.mock("@/components/EditorRibbon", () => ({
   EditorRibbon: ({ tab }: { tab: string }) => <div data-testid="mock-ribbon">{tab}</div>,
@@ -13,6 +14,12 @@ vi.mock("@/lib/writer-commands", () => ({
 }));
 vi.mock("@/lib/writer-layout", () => ({
   setParagraphLayout: vi.fn(() => true),
+}));
+vi.mock("@/lib/footnotes", () => ({
+  insertFootnote: vi.fn(),
+  collectFootnotes: vi.fn(() => []),
+  updateFootnote: vi.fn(),
+  deleteFootnote: vi.fn(),
 }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() },
@@ -483,6 +490,19 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: /Professionnel bleu/ }));
     expect(editor.chain).toHaveBeenCalled();
     expect(chain.insertTable).toHaveBeenCalledWith({ rows: 4, cols: 3, withHeaderRow: true });
+  });
+
+  it("réserve les actions directes de notes à la rubrique Notes de bas de page", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pages" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Page de garde" }));
+    expect(insertFootnote).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer une note" }));
+    expect(insertFootnote).toHaveBeenCalledWith(expect.anything(), "");
   });
 
   it("redirige une sous-rubrique vers son panneau Writer fonctionnel", () => {
