@@ -3339,6 +3339,27 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-image-node-e, .writer-image-node-w { width: 4px; height: 24px; min-width: 4px; min-height: 24px; background: #2563eb; border-radius: 2px; }
 .writer-image-node-e { right: -2px; top: calc(50% - 12px); cursor: ew-resize; }
 .writer-image-node-w { left: -2px; top: calc(50% - 12px); cursor: ew-resize; }
+.writer-image-node-move {
+  position: absolute;
+  left: calc(50% - 15px);
+  bottom: -16px;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #2563eb;
+  box-shadow: 0 1px 5px rgba(0,0,0,.28);
+  font-size: 17px;
+  line-height: 1;
+  cursor: move;
+  touch-action: none;
+  pointer-events: auto;
+  z-index: 4;
+}
 .writer-image-node-toolbar {
   position: absolute;
   top: -40px;
