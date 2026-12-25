@@ -56,8 +56,14 @@ function headingPageNumber(editor: Editor, position: number): number {
   return resolveWriterPageIndexFromBreaks(structuralPageIndex, preceding, local, pageCount) + 1;
 }
 
-export function tocEntries(editor: Editor, maxLevel = 6): TocEntry[] {
-  const out: TocEntry[] = [];
+interface TocHeading {
+  label: string;
+  level: number;
+  position: number;
+}
+
+function collectTocHeadings(editor: Editor, maxLevel = 6): TocHeading[] {
+  const out: TocHeading[] = [];
   editor.state.doc.descendants((node, position) => {
     const label = node.textContent.trim();
     if (node.type.name === "heading" && label && normalizeHeadingLabel(label) !== normalizeHeadingLabel(TOC_TITLE)) {
@@ -66,7 +72,7 @@ export function tocEntries(editor: Editor, maxLevel = 6): TocEntry[] {
         out.push({
           label: `${"\u00a0\u00a0\u00a0".repeat(level - 1)}${label}`,
           level,
-          pageNumber: headingPageNumber(editor, position),
+          position,
         });
       }
     }
@@ -74,8 +80,16 @@ export function tocEntries(editor: Editor, maxLevel = 6): TocEntry[] {
   return out;
 }
 
+export function tocEntries(editor: Editor, maxLevel = 6): TocEntry[] {
+  return collectTocHeadings(editor, maxLevel).map(entry => ({
+    label: entry.label,
+    level: entry.level,
+    pageNumber: headingPageNumber(editor, entry.position),
+  }));
+}
+
 export function tocLines(editor: Editor, maxLevel = 6): string[] {
-  return tocEntries(editor, maxLevel).map(entry => entry.label);
+  return collectTocHeadings(editor, maxLevel).map(entry => entry.label);
 }
 
 /** Produit des lignes imprimables avec points de suite et numéro de page réel. */
