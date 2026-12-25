@@ -73,7 +73,7 @@ export function createWriterImageNodeView(
   type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; screenScale: number; rotation: number; flipX: number; flipY: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
   type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; visibleWidthRatio: number; visibleHeightRatio: number; screenScale: number; cornerX: -1 | 1; cornerY: -1 | 1; nextWidth: number; nextHeight: number };
   type RotateDrag = { mode: "rotate"; centerX: number; centerY: number; lastAngle: number; accumulatedDelta: number; initialRotation: number; nextRotation: number };
-  type MoveDrag = { mode: "move"; x: number; y: number; offsetX: number; offsetY: number; nextX: number; nextY: number };
+  type MoveDrag = { mode: "move"; pos: number; x: number; y: number; offsetX: number; offsetY: number; nextX: number; nextY: number };
   let drag: CropDrag | ResizeDrag | RotateDrag | MoveDrag | null = null;
   let sourceSize = { width: 0, height: 0 };
 
@@ -401,7 +401,14 @@ export function createWriterImageNodeView(
     drag = null;
     if (finished.mode === "move") {
       if (Math.abs(finished.nextX - finished.offsetX) > 1 || Math.abs(finished.nextY - finished.offsetY) > 1) {
-        dispatchAttrs({ writerOffsetX: Math.round(finished.nextX), writerOffsetY: Math.round(finished.nextY) });
+        const current = view.state.doc.nodeAt(finished.pos);
+        if (current?.type.name === "image") {
+          view.dispatch(view.state.tr.setNodeMarkup(finished.pos, undefined, {
+            ...current.attrs,
+            writerOffsetX: Math.round(finished.nextX),
+            writerOffsetY: Math.round(finished.nextY),
+          }));
+        } else render();
       } else render();
       return;
     }
@@ -452,7 +459,7 @@ export function createWriterImageNodeView(
     selected = true;
     const offsetX = Number(node.attrs["writerOffsetX"]) || 0;
     const offsetY = Number(node.attrs["writerOffsetY"]) || 0;
-    drag = { mode: "move", x: event.clientX, y: event.clientY, offsetX, offsetY, nextX: offsetX, nextY: offsetY };
+    drag = { mode: "move", pos, x: event.clientX, y: event.clientY, offsetX, offsetY, nextX: offsetX, nextY: offsetY };
     try { (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId); } catch { /* les écouteurs document restent actifs */ }
     render();
   };
