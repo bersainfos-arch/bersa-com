@@ -173,13 +173,15 @@ export function createWriterImageNodeView(
     const attrs = node.attrs as Record<string, unknown>;
     const measuredWidth = image.offsetWidth || image.clientWidth;
     const measuredHeight = image.offsetHeight || image.clientHeight;
-    const declaredWidth = attrs["width"] != null;
-    const declaredHeight = attrs["height"] != null;
-    const dimensionsReady = image.naturalWidth > 0 && image.naturalHeight > 0
-      || declaredWidth || declaredHeight
-      || measuredWidth > 1 && measuredHeight > 1;
-    const fullWidth = Math.max(1, measuredWidth > 1 ? measuredWidth : image.naturalWidth || Number.parseFloat(String(attrs["width"] || "")) || sourceSize.width || 1);
-    const fullHeight = Math.max(1, measuredHeight > 1 ? measuredHeight : image.naturalHeight || Number.parseFloat(String(attrs["height"] || "")) || sourceSize.height || 1);
+    const declaredWidth = Number.parseFloat(String(attrs["width"] ?? ""));
+    const declaredHeight = Number.parseFloat(String(attrs["height"] ?? ""));
+    const hasDeclaredWidth = Number.isFinite(declaredWidth) && declaredWidth > 0;
+    const hasDeclaredHeight = Number.isFinite(declaredHeight) && declaredHeight > 0;
+    const intrinsicWidth = image.naturalWidth || (hasDeclaredWidth ? declaredWidth : measuredWidth) || sourceSize.width;
+    const intrinsicHeight = image.naturalHeight || (hasDeclaredHeight ? declaredHeight : measuredHeight) || sourceSize.height;
+    const dimensionsReady = intrinsicWidth > 1 && intrinsicHeight > 1;
+    const fullWidth = Math.max(1, intrinsicWidth || 1);
+    const fullHeight = Math.max(1, intrinsicHeight || 1);
     if (dimensionsReady) sourceSize = { width: fullWidth, height: fullHeight };
     const crop = parseWriterCrop(node.attrs["writerCrop"]);
     const visibleWidthRatio = Math.max(0.1, (100 - crop.left - crop.right) / 100);
@@ -187,8 +189,23 @@ export function createWriterImageNodeView(
     const horizontalCrop = crop.left + crop.right;
     const verticalCrop = crop.top + crop.bottom;
     if (dimensionsReady) {
-      image.style.width = `${Math.max(1, fullWidth * (cropMode ? 1 : visibleWidthRatio))}px`;
-      image.style.height = `${Math.max(1, fullHeight * (cropMode ? 1 : visibleHeightRatio))}px`;
+      const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content");
+      const availableWidth = Math.max(1, pageContent?.clientWidth || (dom.parentElement instanceof HTMLElement ? dom.parentElement.clientWidth : 0) || window.innerWidth);
+      const requestedWidth = hasDeclaredWidth && hasDeclaredHeight
+        ? declaredWidth
+        : hasDeclaredWidth
+          ? declaredWidth
+          : hasDeclaredHeight
+            ? declaredHeight * fullWidth / fullHeight
+            : fullWidth;
+      const requestedHeight = hasDeclaredWidth && hasDeclaredHeight
+        ? declaredHeight
+        : requestedWidth * fullHeight / fullWidth;
+      const scale = Math.min(1, availableWidth / Math.max(1, requestedWidth));
+      const displayWidth = requestedWidth * scale;
+      const displayHeight = requestedHeight * scale;
+      image.style.width = `${Math.max(1, displayWidth * (cropMode ? 1 : visibleWidthRatio))}px`;
+      image.style.height = `${Math.max(1, displayHeight * (cropMode ? 1 : visibleHeightRatio))}px`;
     } else {
       image.style.removeProperty("width");
       image.style.removeProperty("height");
@@ -211,8 +228,12 @@ export function createWriterImageNodeView(
     // les poignées encadrent alors une grande zone blanche à côté de l’image.
     // inline-flex (ou table pour haut/bas) conserve une largeur intrinsèque :
     // le cadre et les poignées restent calés sur la photo, pas sur toute la ligne.
-    dom.style.display = wrap === "top-bottom" || position === "center" ? "table" : "inline-flex";
-    dom.style.width = "auto";
+    const shrinkToContent = wrap === "top-bottom" || position === "center";
+    dom.style.display = shrinkToContent ? "flex" : "inline-flex";
+    // Une table à largeur auto peut s'étirer sur toute la ligne et donner
+    // l'impression que le cadre photo réserve un grand rectangle au texte.
+    // fit-content garde le cadre à la taille réelle de la photo, même centré.
+    dom.style.width = shrinkToContent ? "fit-content" : "auto";
     dom.style.minWidth = "0";
     dom.style.maxWidth = "100%";
     dom.style.boxSizing = "border-box";
