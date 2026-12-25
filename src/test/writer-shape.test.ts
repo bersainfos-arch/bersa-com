@@ -26,4 +26,11 @@ describe("galerie vectorielle Writer", () => {
     expect(shape.width).toBe(1200);
     expect(shape.height).toBe(24);
   });
+  it("conserve rotation et alignement dans le tracé vectoriel", () => {
+    const shape = writerShapeSvg({ shape: "Flèche", rotation: 45, align: "right" });
+    expect(shape.markup).toContain('rotate(45 80 50)');
+    expect(shape.rotation).toBe(45);
+    expect(shape.align).toBe("right");
+  });
+
 });
