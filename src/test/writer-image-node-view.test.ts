@@ -21,6 +21,8 @@ const WriterImage = Image.extend({
       writerRotation: { default: 0 },
       writerCrop: { default: "0,0,0,0" },
       writerPosition: { default: "inline" },
+      writerOffsetX: { default: 0 },
+      writerOffsetY: { default: 0 },
     };
   },
   addNodeView() {
@@ -102,6 +104,38 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(imageNode?.style.width).toBe("auto");
     expect(imageNode?.style.margin).toBe("8px auto");
     expect(imageNode?.style.float).toBe("none");
+  });
+
+  it("sélectionne l’image sans sélectionner le texte et permet de la déplacer sur la feuille", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [
+          { type: "text", text: "Avant " },
+          { type: "image", attrs: { src: "/photo.png", writerOffsetX: 0, writerOffsetY: 0 } },
+          { type: "text", text: " après" },
+        ] }] }],
+      },
+    });
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const wrapper = image.closest<HTMLElement>(".writer-image-node")!;
+    const pointer = (type: string, x: number, y: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { button: { value: 0 }, pointerId: { value: 7 }, clientX: { value: x }, clientY: { value: y } });
+      return event;
+    };
+    image.dispatchEvent(pointer("pointerdown", 10, 20));
+    expect(editor!.state.selection).toBeInstanceOf(NodeSelection);
+    document.dispatchEvent(pointer("pointermove", 42, 55));
+    document.dispatchEvent(pointer("pointerup", 42, 55));
+    const selected = editor!.state.selection;
+    expect(selected).toBeInstanceOf(NodeSelection);
+    expect(editor!.state.doc.nodeAt(selected.from)?.attrs["writerOffsetX"]).toBe(32);
+    expect(editor!.state.doc.nodeAt(selected.from)?.attrs["writerOffsetY"]).toBe(35);
+    expect(wrapper.style.transform).toBe("translate(32px, 35px)");
   });
 
   it("monte le cadre de rognage dans le nœud image du contenu de page", () => {
