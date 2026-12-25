@@ -329,8 +329,8 @@ export function createWriterImageNodeView(
       ?? dom.parentElement;
     const availableWidth = Math.max(1, pageContent?.clientWidth || image.clientWidth || window.innerWidth);
     const availableHeight = Math.max(1, pageContent?.clientHeight || window.innerHeight);
-    const naturalWidth = Math.max(1, sourceSize.width || image.naturalWidth || image.clientWidth);
-    const naturalHeight = Math.max(1, sourceSize.height || image.naturalHeight || image.clientHeight);
+    const naturalWidth = Math.max(1, (sourceSize.width > 1 ? sourceSize.width : 0) || image.naturalWidth || image.clientWidth);
+    const naturalHeight = Math.max(1, (sourceSize.height > 1 ? sourceSize.height : 0) || image.naturalHeight || image.clientHeight);
     if (naturalWidth <= 1 || naturalHeight <= 1) return;
     const crop = parseWriterCrop(node.attrs["writerCrop"]);
     const visibleWidth = naturalWidth * (100 - crop.left - crop.right) / 100;
