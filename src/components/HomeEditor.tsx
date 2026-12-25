@@ -1895,7 +1895,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               </div>
               {/* BOUTON INSÉRER : apparaît d'un coût puis disparaît dès que le texte est inséré */}
               {generatedResponse && !busy && (
-                <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-border/40 pt-2">
+                <div className="writer-result-actions mt-2 flex items-center justify-end gap-1.5 border-t border-border/40 pt-2">
                   <Button type="button" size="sm" variant="outline" onClick={() => void shareGeneratedText()} className="h-8 rounded-lg text-xs gap-1 px-2.5" title="Partager">
                     <Share2 className="h-3.5 w-3.5" /><span>Partager</span>
                   </Button>
