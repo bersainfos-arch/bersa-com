@@ -384,7 +384,7 @@ export function WriterMobileCommandDock({
         separatorStyle = separators[separator.trim().toLowerCase() as keyof typeof separators];
         if (!separatorStyle) { toast.info("Choisissez 1, 2, 3 ou 4 pour le séparateur."); return; }
       }
-      const applied = applyFootnoteOptions(editor, { numberFormat, startAt, separatorStyle });
+      const applied = applyFootnoteOptions(editor, separatorStyle ? { numberFormat, startAt, separatorStyle } : { numberFormat, startAt });
       applied ? toast.success("Options de numérotation appliquées à toutes les notes.") : toast.info("Insérez d’abord une note de bas de page.");
       return;
     }
