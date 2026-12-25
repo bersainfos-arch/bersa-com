@@ -833,7 +833,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       const copy: ScanPage = {
         ...committed,
         id: crypto.randomUUID(),
-        name: committed.name.replace(/(\\.[^.]+)$/, " — copie$1"),
+        name: committed.name.replace(/(\.[^.]+)$/, " — copie$1"),
       };
       setPages(previous => {
         const next = previous.map(page => page.id === committed.id ? committed : page);
