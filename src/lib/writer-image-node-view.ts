@@ -73,7 +73,7 @@ export function createWriterImageNodeView(
   type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; screenScale: number; rotation: number; flipX: number; flipY: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
   type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; visibleWidthRatio: number; visibleHeightRatio: number; screenScale: number; cornerX: -1 | 1; cornerY: -1 | 1; nextWidth: number; nextHeight: number };
   type RotateDrag = { mode: "rotate"; centerX: number; centerY: number; lastAngle: number; accumulatedDelta: number; initialRotation: number; nextRotation: number };
-  type MoveDrag = { mode: "move"; pos: number; x: number; y: number; offsetX: number; offsetY: number; nextX: number; nextY: number };
+  type MoveDrag = { mode: "move"; pos: number; x: number; y: number; offsetX: number; offsetY: number; nextX: number; nextY: number; minX: number; maxX: number; minY: number; maxY: number };
   let drag: CropDrag | ResizeDrag | RotateDrag | MoveDrag | null = null;
   let sourceSize = { width: 0, height: 0 };
 
@@ -287,8 +287,20 @@ export function createWriterImageNodeView(
     dom.style.zIndex = String(node.attrs["writerLayer"] === "back" ? 0 : 2);
     // Décaler visuellement l’image sans écraser les marges d’alignement (notamment « centré »)
     // ni modifier la marge utilisée par l’habillage du texte.
-    const offsetX = Math.max(-1000, Math.min(1000, Number(node.attrs["writerOffsetX"]) || 0));
-    const offsetY = Math.max(-1000, Math.min(1000, Number(node.attrs["writerOffsetY"]) || 0));
+    // Recalculer les limites sur le rectangle réel de la zone imprimable.
+    // Les anciens offsets hors feuille sont ainsi ramenés dans le papier dès le rendu.
+    dom.style.transform = "none";
+    const pageBounds = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content")?.getBoundingClientRect();
+    const frameBounds = dom.getBoundingClientRect();
+    const safeInset = 14; // réserve la place des poignées tactiles autour de l’image sélectionnée
+    const hasPageGeometry = Boolean(pageBounds && pageBounds.width > 0 && pageBounds.height > 0 && frameBounds.width > 0 && frameBounds.height > 0);
+    const minOffsetX = hasPageGeometry ? pageBounds!.left + safeInset - frameBounds.left : -1000;
+    const maxOffsetX = hasPageGeometry ? pageBounds!.right - safeInset - frameBounds.right : 1000;
+    const minOffsetY = hasPageGeometry ? pageBounds!.top + safeInset - frameBounds.top : -1000;
+    const maxOffsetY = hasPageGeometry ? pageBounds!.bottom - safeInset - frameBounds.bottom : 1000;
+    const clampOffset = (value: number, min: number, max: number) => max < min ? (min + max) / 2 : Math.max(min, Math.min(max, value));
+    const offsetX = clampOffset(Number(node.attrs["writerOffsetX"]) || 0, minOffsetX, maxOffsetX);
+    const offsetY = clampOffset(Number(node.attrs["writerOffsetY"]) || 0, minOffsetY, maxOffsetY);
     dom.style.transform = offsetX || offsetY ? `translate(${offsetX}px, ${offsetY}px)` : "none";
     dom.style.maxWidth = "100%";
     dom.classList.toggle("is-selected", selected);
@@ -325,8 +337,8 @@ export function createWriterImageNodeView(
   const onMove = (event: PointerEvent) => {
     if (!drag) return;
     if (drag.mode === "move") {
-      drag.nextX = Math.max(-1000, Math.min(1000, drag.offsetX + event.clientX - drag.x));
-      drag.nextY = Math.max(-1000, Math.min(1000, drag.offsetY + event.clientY - drag.y));
+      drag.nextX = Math.max(drag.minX, Math.min(drag.maxX, drag.offsetX + event.clientX - drag.x));
+      drag.nextY = Math.max(drag.minY, Math.min(drag.maxY, drag.offsetY + event.clientY - drag.y));
       dom.style.transform = `translate(${drag.nextX}px, ${drag.nextY}px)`;
       return;
     }
@@ -471,7 +483,22 @@ export function createWriterImageNodeView(
     selected = true;
     const offsetX = Number(node.attrs["writerOffsetX"]) || 0;
     const offsetY = Number(node.attrs["writerOffsetY"]) || 0;
-    drag = { mode: "move", pos, x: event.clientX, y: event.clientY, offsetX, offsetY, nextX: offsetX, nextY: offsetY };
+    // Le déplacement est borné au vrai papier (zone de contenu), jamais au bureau gris.
+    const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content");
+    const pageBounds = pageContent?.getBoundingClientRect();
+    const frameBounds = dom.getBoundingClientRect();
+    const hasPageGeometry = Boolean(pageBounds && pageBounds.width > 0 && pageBounds.height > 0 && frameBounds.width > 0 && frameBounds.height > 0);
+    const safeInset = 14;
+    const baseLeft = frameBounds.left - offsetX;
+    const baseTop = frameBounds.top - offsetY;
+    const minX = hasPageGeometry ? pageBounds!.left + safeInset - baseLeft : -1000;
+    const maxX = hasPageGeometry ? pageBounds!.right - safeInset - (baseLeft + frameBounds.width) : 1000;
+    const minY = hasPageGeometry ? pageBounds!.top + safeInset - baseTop : -1000;
+    const maxY = hasPageGeometry ? pageBounds!.bottom - safeInset - (baseTop + frameBounds.height) : 1000;
+    const clampOffset = (value: number, min: number, max: number) => max < min ? (min + max) / 2 : Math.max(min, Math.min(max, value));
+    const boundedX = clampOffset(offsetX, minX, maxX);
+    const boundedY = clampOffset(offsetY, minY, maxY);
+    drag = { mode: "move", pos, x: event.clientX, y: event.clientY, offsetX: boundedX, offsetY: boundedY, nextX: boundedX, nextY: boundedY, minX, maxX, minY, maxY };
     try { (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId); } catch { /* les écouteurs document restent actifs */ }
     render();
   };
