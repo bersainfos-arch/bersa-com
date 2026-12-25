@@ -421,7 +421,8 @@ export function createWriterImageNodeView(
   // Le glissement de la photo déplace le nœud image sur la feuille ; il ne crée
   // jamais de sélection de texte ni de curseur dans le contenu du paragraphe.
   const beginMove = (event: PointerEvent) => {
-    if (event.button !== 0) return;
+    // Certains événements synthétiques mobiles ne renseignent pas button ; les accepter.
+    if (typeof event.button === "number" && event.button !== 0) return;
     let pos: number | undefined = getPos();
     if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") {
       pos = undefined;
