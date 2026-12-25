@@ -406,15 +406,11 @@ export function createWriterImageNodeView(
   const onCancel = () => { if (!drag) return; drag = null; render(); };
   // Le glissement de la photo déplace le nœud image sur la feuille ; il ne crée
   // jamais de sélection de texte ni de curseur dans le contenu du paragraphe.
-  image.addEventListener("pointerdown", event => {
+  const beginMove = (event: PointerEvent) => {
     if (event.button !== 0) return;
     let pos = getPos();
     if (typeof pos !== "number") {
-      // Certains hôtes NodeView ne fournissent pas getPos pendant le premier geste.
-      // Retrouver alors la position du nœud courant sans toucher à la sélection texte.
-      view.state.doc.descendants((candidate, candidatePos) => {
-        if (candidate === node) pos = candidatePos;
-      });
+      view.state.doc.descendants((candidate, candidatePos) => { if (candidate === node) pos = candidatePos; });
     }
     if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") return;
     event.preventDefault();
@@ -426,9 +422,10 @@ export function createWriterImageNodeView(
     const offsetX = Number(node.attrs["writerOffsetX"]) || 0;
     const offsetY = Number(node.attrs["writerOffsetY"]) || 0;
     drag = { mode: "move", x: event.clientX, y: event.clientY, offsetX, offsetY, nextX: offsetX, nextY: offsetY };
-    try { dom.setPointerCapture(event.pointerId); } catch { /* les écouteurs document restent actifs */ }
+    try { (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId); } catch { /* les écouteurs document restent actifs */ }
     render();
-  });
+  };
+  image.addEventListener("pointerdown", beginMove);
   const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs["writerRotation"]) || 0) + delta });
   const reset = () => dispatchAttrs({ writerCrop: "0,0,0,0" });
   const rotateButton = document.createElement("button");
@@ -535,7 +532,14 @@ export function createWriterImageNodeView(
     });
     return handle;
   });
-  controls.append(region, toolBar, rotationHandle, ...resizeHandles);
+  const moveHandle = document.createElement("button");
+  moveHandle.type = "button";
+  moveHandle.className = "writer-image-node-move";
+  moveHandle.textContent = "✥";
+  moveHandle.title = "Faire glisser pour déplacer l’image sur la feuille";
+  moveHandle.setAttribute("aria-label", "Déplacer l’image sur la feuille");
+  moveHandle.addEventListener("pointerdown", beginMove);
+  controls.append(region, toolBar, rotationHandle, moveHandle, ...resizeHandles);
   dom.append(image, reflection, annotation, overlay, controls);
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
