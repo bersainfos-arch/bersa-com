@@ -313,7 +313,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   
   const [generatedResponse, setGeneratedResponse] = useState("");
   const [showResultCard, setShowResultCard] = useState(false);
-  const [resultSelection, setResultSelection] = useState<{ from: number; to: number; text: string } | null>(null);
+  const [resultSelection, setResultSelection] = useState<{ from: number; to: number; text: string; wholeDocument: boolean } | null>(null);
   const [improvePreview, setImprovePreview] = useState(false);
   const [translateLanguage, setTranslateLanguage] = useState("Anglais");
   const [improveTone, setImproveTone] = useState("professionnel");
@@ -1067,15 +1067,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         toast.success("Texte inséré sur le papier.");
       }
     } else {
-      const savedSelection = resultSelection && resultSelection.to <= editor.state.doc.content.size - 1
-        && editor.state.doc.textBetween(resultSelection.from, resultSelection.to, "\n") === resultSelection.text
-        ? { from: resultSelection.from, to: resultSelection.to }
-        : null;
-      if (resultSelection && !savedSelection) {
-        toast.error("Le passage d’origine a changé pendant la génération. Relancez l’amélioration avant de remplacer le texte.");
+      const snapshotIsValid = resultSelection && (resultSelection.wholeDocument
+        ? editor.getText() === resultSelection.text
+        : resultSelection.to <= editor.state.doc.content.size - 1
+          && editor.state.doc.textBetween(resultSelection.from, resultSelection.to, "\n") === resultSelection.text);
+      if (resultSelection && !snapshotIsValid) {
+        toast.error("Le document ou le passage d’origine a changé pendant la génération. Relancez l’amélioration avant de modifier le texte.");
         return;
       }
-      const target = savedSelection;
+      const target = resultSelection && !resultSelection.wholeDocument
+        ? { from: resultSelection.from, to: resultSelection.to }
+        : null;
       const hasTarget = Boolean(target && target.from !== target.to);
       if (mode === "replace") {
         if (hasTarget && target) {
@@ -1185,7 +1187,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setImprovePreview(fromImprovePanel);
     const { from, to } = editor.state.selection;
     const selected = editor.state.doc.textBetween(from, to, "\n");
-    setResultSelection(from !== to && selected.trim() ? { from, to, text: selected } : null);
+    setResultSelection(from !== to && selected.trim() ? { from, to, text: selected, wholeDocument: false } : { from: 0, to: 0, text: editor.getText(), wholeDocument: true });
     const rawText = override ? override : isRegenerate
       ? lastPrompt
       : (promptInput.trim() || writingTarget(editor.getText(), { from, to, text: selected }).trim());
