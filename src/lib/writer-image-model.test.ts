@@ -58,6 +58,14 @@ describe("BERSA Writer image model", () => {
     });
   });
 
+  it("résout les dimensions importées en pourcentage et en unités physiques", () => {
+    expect(resolveWriterImageDimension("50%", 600)).toBe(300);
+    expect(resolveWriterImageDimension("320px", 600)).toBe(320);
+    expect(resolveWriterImageDimension("2.54cm", 600)).toBeCloseTo(96, 5);
+    expect(resolveWriterImageDimension("72pt", 600)).toBeCloseTo(96, 5);
+    expect(resolveWriterImageDimension("auto", 600)).toBeNull();
+  });
+
   it("normalizes rotation and clamps image width", () => {
     expect(normalizeWriterRotation(450)).toBe(90);
     expect(normalizeWriterRotation(-90)).toBe(270);
