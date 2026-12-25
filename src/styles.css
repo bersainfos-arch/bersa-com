@@ -9062,3 +9062,26 @@ img, video, canvas, iframe, table { max-width: 100%; }
     -webkit-print-color-adjust: exact !important;
   }
 }
+
+
+/* Formes : la galerie doit être réellement visible et défilable, même dans le dock mobile.
+   Le panneau générique de ruban est limité à 48px ; cette exception évite de couper
+   la grille des formes et garde les commandes d'édition accessibles par défilement. */
+.writer-tool-panel-shapes {
+  height: auto;
+  min-height: 48px;
+  max-height: min(58vh, 520px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-items: stretch;
+}
+.writer-tool-panel-shapes > [role="group"][aria-label="Panneau autonome Formes"] {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.writer-dock-ribbon .writer-tool-panel-shapes {
+  max-height: min(34dvh, 320px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
