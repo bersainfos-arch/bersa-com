@@ -184,6 +184,8 @@ export function createWriterImageNodeView(
     const declaredHeight = resolveWriterImageDimension(attrs["height"], availableHeight);
     const hasDeclaredWidth = declaredWidth != null;
     const hasDeclaredHeight = declaredHeight != null;
+    const declaredWidthPx = declaredWidth ?? 0;
+    const declaredHeightPx = declaredHeight ?? 0;
     const intrinsicWidth = image.naturalWidth || (hasDeclaredWidth ? declaredWidth : measuredWidth) || sourceSize.width;
     const intrinsicHeight = image.naturalHeight || (hasDeclaredHeight ? declaredHeight : measuredHeight) || sourceSize.height;
     const dimensionsReady = intrinsicWidth > 1 && intrinsicHeight > 1;
@@ -199,14 +201,14 @@ export function createWriterImageNodeView(
     let frameHeight = 0;
     if (dimensionsReady) {
       const requestedWidth = hasDeclaredWidth && hasDeclaredHeight
-        ? declaredWidth
+        ? declaredWidthPx
         : hasDeclaredWidth
-          ? declaredWidth
+          ? declaredWidthPx
           : hasDeclaredHeight
-            ? declaredHeight * fullWidth / fullHeight
+            ? declaredHeightPx * fullWidth / fullHeight
             : fullWidth;
       const requestedHeight = hasDeclaredWidth && hasDeclaredHeight
-        ? declaredHeight
+        ? declaredHeightPx
         : requestedWidth * fullHeight / fullWidth;
       const rotation = (Number(node.attrs["writerRotation"]) || 0) * Math.PI / 180;
       const cosine = Math.abs(Math.cos(rotation));
