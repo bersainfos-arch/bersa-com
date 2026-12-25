@@ -16,6 +16,8 @@ const WriterImage = Image.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
+      width: { default: null },
+      height: { default: null },
       writerRotation: { default: 0 },
       writerCrop: { default: "0,0,0,0" },
       writerPosition: { default: "inline" },
