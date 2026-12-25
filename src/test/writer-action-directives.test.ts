@@ -23,13 +23,13 @@ describe("actions de rédaction BERSA Writer", () => {
     expect(writerActionDirective("structure")).toContain("organisation du texte");
   });
 
-  it("propose cinq actions adaptées à une sélection de texte", () => {
+  it("propose six actions adaptées à une sélection de texte", () => {
     expect(contextualAssistantActions(true).map(([, label]) => label)).toEqual([
       "Corriger", "Reformuler", "Résumer", "Développer", "Humaniser", "Traduire",
     ]);
   });
 
-  it("propose cinq actions adaptées au document entier", () => {
+  it("propose six actions adaptées au document entier", () => {
     expect(contextualAssistantActions(false).map(([, label]) => label)).toEqual([
       "Corriger", "Améliorer le style", "Résumer", "Créer un plan", "Continuer", "Humaniser",
     ]);
