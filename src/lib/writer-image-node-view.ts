@@ -10,6 +10,9 @@ import {
 
 const HANDLES: readonly WriterCropHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 
+// Normalise les petites erreurs de précision trigonométrique avant écriture CSS.
+const toCssPixels = (value: number) => `${Math.round(value * 1000) / 1000}px`;
+
 function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   const attrs = node.attrs as Record<string, unknown>;
   if (typeof attrs["src"] === "string") {
@@ -237,8 +240,8 @@ export function createWriterImageNodeView(
     // Sa largeur/hauteur suivent les dimensions intrinsèques visibles, jamais la ligne de texte.
     const shrinkToContent = wrap === "top-bottom" || position === "center";
     dom.style.display = shrinkToContent ? "flex" : "inline-flex";
-    dom.style.width = frameWidth > 0 ? `${Math.max(1, frameWidth)}px` : "auto";
-    dom.style.height = frameHeight > 0 ? `${Math.max(1, frameHeight)}px` : "auto";
+    dom.style.width = frameWidth > 0 ? toCssPixels(Math.max(1, frameWidth)) : "auto";
+    dom.style.height = frameHeight > 0 ? toCssPixels(Math.max(1, frameHeight)) : "auto";
     dom.style.minWidth = "0";
     dom.style.minHeight = "0";
     dom.style.maxWidth = "100%";
@@ -303,8 +306,8 @@ export function createWriterImageNodeView(
       const radians = drag.nextRotation * Math.PI / 180;
       const cosine = Math.abs(Math.cos(radians));
       const sine = Math.abs(Math.sin(radians));
-      dom.style.width = `${Math.max(1, width * cosine + height * sine)}px`;
-      dom.style.height = `${Math.max(1, width * sine + height * cosine)}px`;
+      dom.style.width = toCssPixels(Math.max(1, width * cosine + height * sine));
+      dom.style.height = toCssPixels(Math.max(1, width * sine + height * cosine));
       return;
     }
     if (drag.mode === "crop") {
