@@ -529,7 +529,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("ouvre des rubriques autonomes pour Formes, Table des matières, En-tête et Pied de page", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
 
     fireEvent.click(screen.getByRole("button", { name: "Formes" }));
      expect(screen.getByRole("region", { name: "Fonctionnalités Formes" })).toBeInTheDocument();
@@ -537,21 +537,21 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Formes géométriques" }));
     expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Formes");
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
 
     fireEvent.click(screen.getByRole("button", { name: "Table des matières" }));
      expect(screen.getByRole("region", { name: "Fonctionnalités Table des matières" })).toBeInTheDocument();
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Automatique" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Table des matières");
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
 
     fireEvent.click(screen.getByRole("button", { name: "En-tête" }));
      expect(screen.getByRole("region", { name: "Fonctionnalités En-tête" })).toBeInTheDocument();
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("En-tête");
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
 
     fireEvent.click(screen.getByRole("button", { name: "Pied de page" }));
      expect(screen.getByRole("region", { name: "Fonctionnalités Pied de page" })).toBeInTheDocument();
