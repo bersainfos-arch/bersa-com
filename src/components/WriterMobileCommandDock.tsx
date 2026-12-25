@@ -480,7 +480,7 @@ export function WriterMobileCommandDock({
                     <strong>{insertCategory}</strong>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Retour</Button>
                   </div>
-                  {ribbon(({ Pages: "Mise en page", "Table des matières": "Références", Tableaux: "Tableau", Formes: "Forme", Illustration: "Insérer", "En-tête": "Mise en page", "Pied de page": "Mise en page", Textes: "Accueil", "Équation et symboles": "Insérer", Commentaires: "Révision" } as Record<string, string>)[insertCategory] || "Insérer") }
+                  {ribbon(({ Pages: "Mise en page", "Table des matières": "Références", Tableaux: "Tableau", Formes: "Forme", Illustration: "Insérer", "En-tête": "En-tête", "Pied de page": "Pied de page", Textes: "Accueil", "Équation et symboles": "Insérer", Commentaires: "Révision" } as Record<string, string>)[insertCategory] || "Insérer") }
                 </section>
               )}
             </>
