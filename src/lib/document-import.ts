@@ -368,13 +368,15 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   if (xml.querySelector("parsererror")) return html;
 
   const normalize = (value: string) => value
-    .replace(/[\u00a0\u200b\ufeff]/g, " ")
-    .replace(/\s+/g, " ")
+    .replace(/[\\u00a0\\u200b\\ufeff]/g, " ")
+    .replace(/\\s+/g, " ")
     .trim();
   const sourceParagraphs = Array.from(xml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
   const doc = new DOMParser().parseFromString(html, "text/html");
   const htmlParagraphs = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
   let cursor = 0;
+  let lastMatchedTarget: HTMLElement | null = null;
+  let pendingSectionBreak = false;
 
   const addBreak = (paragraph: HTMLElement, position: "before" | "after", section = false) => {
     const sibling = position === "before" ? paragraph.previousElementSibling : paragraph.nextElementSibling;
@@ -393,8 +395,24 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   };
 
   for (const source of sourceParagraphs) {
+    const properties = Array.from(source.children).find(node => node.localName === "pPr");
+    const pageBreakBefore = Boolean(properties?.getElementsByTagNameNS("*", "pageBreakBefore").length);
+    const sectionProperties = properties?.getElementsByTagNameNS("*", "sectPr")[0];
+    const sectionType = sectionProperties?.getElementsByTagNameNS("*", "type")[0];
+    const sectionBreak = Boolean(sectionProperties) &&
+      (sectionType?.getAttributeNS("*", "val") || sectionType?.getAttribute("w:val") || "nextPage") !== "continuous";
     const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""));
-    if (!text) continue;
+
+    // Un saut de section Word peut être porté par un paragraphe OOXML vide.
+    // On le rattache à la dernière ligne reconnue, ou à la prochaine si c'est le premier bloc.
+    if (!text) {
+      if (sectionBreak) {
+        if (lastMatchedTarget) addBreak(lastMatchedTarget, "after", true);
+        else pendingSectionBreak = true;
+      }
+      continue;
+    }
+
     let matchedIndex = -1;
     for (let index = cursor; index < htmlParagraphs.length; index++) {
       if (normalize(htmlParagraphs[index]?.textContent || "") === text) {
@@ -406,9 +424,8 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     const target = htmlParagraphs[matchedIndex];
     if (!target) continue;
     cursor = matchedIndex + 1;
+    lastMatchedTarget = target;
 
-    const properties = Array.from(source.children).find(node => node.localName === "pPr");
-    const pageBreakBefore = Boolean(properties?.getElementsByTagNameNS("*", "pageBreakBefore").length);
     const widowNode = properties?.getElementsByTagNameNS("*", "widowControl")[0];
     const widowValue = widowNode?.getAttributeNS("*", "val") || widowNode?.getAttribute("w:val");
     if (widowNode && (widowValue === "0" || widowValue === "false")) target.setAttribute("data-widow-control", "false");
@@ -422,11 +439,10 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     // effectué par Word. Ce n'est pas un saut éditorial : l'importer comme saut fixe
     // fige une ancienne mise en page et provoque des pages blanches après changement
     // de format, de police ou d'éditeur. Seuls les sauts explicites sont restaurés.
-    const sectionProperties = properties?.getElementsByTagNameNS("*", "sectPr")[0];
-    const sectionType = sectionProperties?.getElementsByTagNameNS("*", "type")[0];
-    const sectionBreak = Boolean(sectionProperties) &&
-      (sectionType?.getAttributeNS("*", "val") || sectionType?.getAttribute("w:val") || "nextPage") !== "continuous";
-
+    if (pendingSectionBreak) {
+      addBreak(target, "before", true);
+      pendingSectionBreak = false;
+    }
     if (pageBreakBefore) addBreak(target, "before");
     if (explicitBreak || sectionBreak) addBreak(target, "after", sectionBreak);
   }
