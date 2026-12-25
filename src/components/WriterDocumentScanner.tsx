@@ -654,27 +654,47 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     }
   };
 
-  const openScansInWriter = async () => {
+  const openInWriter = async () => {
     if (!pages.length) { toast.info("Ajoutez d’abord une page à numériser."); return; }
     setBusy(true);
     try {
-      const content: Array<{ type: string; attrs?: Record<string, string> }> = [];
+      const writerContent: Array<Record<string, unknown>> = [];
       for (let index = 0; index < pages.length; index += 1) {
-        const page = pages[index]!;
+        const page = pages[index];
+        if (!page) continue;
         const source = page.id === current?.id && filterMode !== "original"
           ? { ...page, dataUrl: await renderScannerFilter(page.dataUrl, filterMode, filterStrength) }
           : page;
-        const pageImage = await renderPageOnPaper(source, paperFormat, imageMode, freeZoom, freeX, freeY);
-        if (index > 0) content.push({ type: "pageBreak" });
-        content.push({ type: "image", attrs: { src: pageImage, alt: "Page numérisée " + (index + 1) + " · " + page.name } });
+        const renderedPage = await renderPageOnPaper(source, paperFormat, imageMode, freeZoom, freeX, freeY);
+        if (index > 0) writerContent.push({ type: "pageBreak" });
+        writerContent.push({
+          type: "image",
+          attrs: {
+            src: renderedPage,
+            alt: "Page numérisée " + (index + 1) + " — " + page.name,
+            title: page.name,
+            width: "100%",
+          },
+        });
       }
-      const inserted = editor.chain().focus().insertContent(content).run();
-      if (!inserted) { toast.error("Impossible d’ouvrir le scan à cet emplacement dans Writer."); return; }
-      toast.success(pages.length > 1 ? pages.length + " pages du scan ouvertes dans BERSA Writer." : "Document scanné ouvert dans BERSA Writer.");
+      if (scanText.trim()) {
+        writerContent.push({ type: "pageBreak" });
+        writerContent.push({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Texte reconnu — modifiable" }] });
+        for (const line of scanText.split(/\r?\n/)) {
+          writerContent.push({ type: "paragraph", content: line ? [{ type: "text", text: line }] : [] });
+        }
+      }
+      const inserted = editor.chain().focus().insertContent(writerContent).run();
+      if (!inserted) throw new Error("Writer n’a pas accepté le document numérisé.");
+      toast.success(pages.length > 1
+        ? pages.length + " pages ouvertes dans BERSA Writer."
+        : "Document ouvert dans BERSA Writer.");
     } catch (error) {
-      console.error("Open scanned document in Writer failed", error);
-      toast.error("Impossible d’ouvrir le document scanné dans Writer.");
-    } finally { setBusy(false); }
+      console.error("Scanner to Writer insertion failed", error);
+      toast.error(error instanceof Error ? error.message : "Impossible d’ouvrir le scan dans Writer.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const movePage = (direction: -1 | 1) => {
@@ -838,7 +858,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       <section className="writer-fit-group" aria-label="Enregistrement et exportation">
         <h4>6. Enregistrement et exportation</h4>
         <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled={disabled} onClick={() => void openScansInWriter()} aria-label="Ouvrir le document scanné dans BERSA Writer"><FileImage /><span>Ouvrir le scan dans Writer</span></button>
+          <button type="button" disabled={disabled} onClick={() => void openInWriter()} aria-label="Ouvrir le document scanné dans BERSA Writer"><FileImage /><span>Ouvrir le scan dans Writer</span></button>
           <button type="button" disabled={disabled} onClick={() => void exportPdf()}><FileText /><span>PDF</span></button>
           <button type="button" disabled={disabled} onClick={() => void exportWord()}><FileText /><span>Word</span></button>
           <button type="button" disabled={!scanText.trim()} onClick={exportText}><FileText /><span>TXT</span></button>
