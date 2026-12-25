@@ -378,8 +378,15 @@ function downloadBlob(blob: Blob, filename: string) {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  try {
+    anchor.click();
+  } finally {
+    anchor.remove();
+    // Keep the object URL alive long enough for Android browsers to begin the download.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
 }
 
 function openScanDatabase(): Promise<IDBDatabase> {
@@ -619,15 +626,32 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
 
   const saveLocal = async () => {
     if (!pages.length) { toast.info("Aucune page à enregistrer."); return; }
-    try { await persistScanPages(pages, scanText); toast.success("Document conservé sur cet appareil."); }
+    try { const exportPages = await preparePagesForExport(); await persistScanPages(exportPages, scanText); toast.success("Document enregistré localement sur cet appareil."); }
     catch { toast.error("Stockage local indisponible ou espace insuffisant."); }
+  };
+
+  const preparePagesForExport = async (): Promise<ScanPage[]> => {
+    if (!pages.length) return [];
+    return Promise.all(pages.map(async (page) => {
+      if (page.id !== current?.id) return page;
+      let dataUrl = filterMode === "original"
+        ? page.dataUrl
+        : await renderScannerFilter(page.dataUrl, filterMode, filterStrength);
+      if (showCrop || brightness !== 100 || contrast !== 100) {
+        dataUrl = await renderScannerPreviewForExport(
+          dataUrl, crop, showCrop, brightness, contrast,
+        );
+      }
+      return { ...page, dataUrl };
+    }));
   };
 
   const exportPdf = async () => {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     setBusy(true);
     try {
-      const blob = await buildScanPdf(pages, scanText, paperFormat, imageMode, freeZoom, freeX, freeY);
+      const exportPages = await preparePagesForExport();
+      const blob = await buildScanPdf(exportPages, scanText, paperFormat, imageMode, freeZoom, freeX, freeY);
       downloadBlob(blob, title + ".pdf");
       toast.success("PDF téléchargé.");
     } catch { toast.error("Création du PDF impossible."); }
@@ -639,8 +663,9 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     setBusy(true);
     try {
       const children: Paragraph[] = [];
-      for (let index = 0; index < pages.length; index += 1) {
-        const page = pages[index];
+      const exportPages = await preparePagesForExport();
+      for (let index = 0; index < exportPages.length; index += 1) {
+        const page = exportPages[index];
         if (!page) continue;
         const renderedPage = await renderPageOnPaper(page, paperFormat, imageMode, freeZoom, freeX, freeY);
         const image = await loadImage(renderedPage);
@@ -670,7 +695,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const share = async () => {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     try {
-      const blob = await buildScanPdf(pages, scanText, paperFormat, imageMode, freeZoom, freeX, freeY);
+      const exportPages = await preparePagesForExport();
+      const blob = await buildScanPdf(exportPages, scanText, paperFormat, imageMode, freeZoom, freeX, freeY);
       const file = new File([blob], title + ".pdf", { type: "application/pdf" });
       if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
         await navigator.share({ title, text: scanText || "Document numérisé avec BERSA Writer", files: [file] });
@@ -901,7 +927,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           <button type="button" disabled={disabled} onClick={() => void exportWord()}><FileText /><span>Word</span></button>
           <button type="button" disabled={!scanText.trim()} onClick={exportText}><FileText /><span>TXT</span></button>
           <button type="button" disabled={disabled} onClick={() => void exportPdf()}><Download /><span>Télécharger</span></button>
-          <button type="button" disabled={disabled} onClick={() => void saveLocal()}><Save /><span>Enregistrer</span></button>
+          <button type="button" disabled={disabled} onClick={() => void saveLocal()}><Save /><span>Enregistrer sur l’appareil</span></button>
           <button type="button" disabled={disabled} onClick={() => void share()}><Share2 /><span>Partager</span></button>
         </div>
         {busy && <p className="writer-mobile-panel-note" role="status">Traitement en cours… Gardez le panneau ouvert.</p>}
