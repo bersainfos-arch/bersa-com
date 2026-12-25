@@ -17,6 +17,8 @@ export interface GeminiOptions {
   temperature?: number | null;
   models?: string[];
   retryRateLimit?: boolean;
+  /** Prefer the user's direct Gemini API key over legacy gateway connections. */
+  preferDirect?: boolean;
   /** Internal key slot: 0 = primary provider, 1 = secondary Gemini key. */
   keyIndex?: number;
 }
@@ -96,7 +98,7 @@ export async function* geminiStream(
   options?: GeminiOptions
 ): AsyncGenerator<string, void, unknown> {
   const keyIndex = options?.keyIndex ?? 0;
-  const connection = await apiKey(Boolean(options?.grounding), keyIndex);
+  const connection = await apiKey(Boolean(options?.preferDirect || options?.grounding), keyIndex);
   let res: Response | null = null;
   let lastError: GeminiError | null = null;
   let useGrounding = Boolean(options?.grounding && !connection.gateway);
