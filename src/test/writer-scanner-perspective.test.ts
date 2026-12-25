@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isValidScannerPerspectiveCorners,
+  isSupportedScannerImage,
   mapScannerPerspectivePoint,
   type ScannerPerspectiveCorners,
 } from "@/components/WriterDocumentScanner";
@@ -43,5 +44,23 @@ describe("correction de perspective du Scanner", () => {
       topLeft: { x: 10, y: 10 }, topRight: { x: 90, y: 10 },
       bottomRight: { x: 40, y: 40 }, bottomLeft: { x: 10, y: 90 },
     })).toBe(false);
+  });
+});
+
+describe("formats d’image acceptés par le Scanner", () => {
+  it("accepte JPG, PNG et WebP par type MIME", () => {
+    expect(isSupportedScannerImage({ type: "image/jpeg", name: "photo" })).toBe(true);
+    expect(isSupportedScannerImage({ type: "image/png", name: "photo" })).toBe(true);
+    expect(isSupportedScannerImage({ type: "image/webp", name: "photo" })).toBe(true);
+  });
+  it("reconnaît les extensions lorsque Android ne fournit pas le type MIME", () => {
+    expect(isSupportedScannerImage({ type: "", name: "document.JPG" })).toBe(true);
+    expect(isSupportedScannerImage({ type: "", name: "document.jpeg" })).toBe(true);
+    expect(isSupportedScannerImage({ type: "", name: "document.png" })).toBe(true);
+    expect(isSupportedScannerImage({ type: "", name: "document.webp" })).toBe(true);
+  });
+  it("refuse les formats qui ne sont pas décodés par le Scanner", () => {
+    expect(isSupportedScannerImage({ type: "image/heic", name: "document.heic" })).toBe(false);
+    expect(isSupportedScannerImage({ type: "application/pdf", name: "document.pdf" })).toBe(false);
   });
 });
