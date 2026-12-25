@@ -1,4 +1,4 @@
-import { formatFootnoteNumber, type FootnoteNumberFormat } from "@/lib/footnotes";
+import { formatFootnoteNumber } from "@/lib/footnotes";
 
 
 /**
