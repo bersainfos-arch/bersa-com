@@ -316,7 +316,7 @@ export function WriterMobileCommandDock({
     "Équation et symboles": [["Équation","Sigma"],["Fractions","Divide"],["Racines","Radical"],["Exposants et indices","Superscript"],["Intégrales","Sigma"],["Sommes","Sigma"],["Limites","ChartNoAxesCombined"],["Matrices","Grid3x3"],["Lettres grecques","Omega"],["Symboles spéciaux","Code"]],
     "Commentaires": [["Nouveau commentaire","MessageSquarePlus"],["Précédent","ArrowLeft"],["Suivant","ArrowRight"],["Afficher les commentaires","MessagesSquare"],["Résoudre","CheckCheck"],["Supprimer","Trash2"]],
   };
-  const subcategoryTab: Record<string, string> = {"Pages":"Mise en page","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Insérer","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Accueil","Équation et symboles":"Insérer","Commentaires":"Révision"};
+  const subcategoryTab: Record<string, string> = {"Pages":"Insérer","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Insérer","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Insérer","Équation et symboles":"Insérer","Commentaires":"Révision"};
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
     const inserted = editor.chain().focus().insertTable({ rows: 4, cols: 3, withHeaderRow: true }).run();
     if (!inserted) { toast.error("Insertion impossible à cet emplacement."); return; }
