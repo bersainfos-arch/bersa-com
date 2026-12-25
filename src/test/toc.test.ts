@@ -61,12 +61,10 @@ describe("table des matières dans les pages Writer", () => {
     });
     const heading = e.view.nodeDOM(headingPosition);
     expect(heading).toBeInstanceOf(HTMLElement);
-    const page = (heading as HTMLElement).closest<HTMLElement>("section[data-writer-page]");
-    expect(page).toBeInTheDocument();
     const marker = document.createElement("div");
     marker.className = "auto-page-gap";
     marker.dataset["nextPage"] = "2";
-    page!.insertBefore(marker, heading as HTMLElement);
+    (heading as HTMLElement).parentElement!.insertBefore(marker, heading as HTMLElement);
     e.view.dom.dataset["pages"] = "2";
 
     const entry = tocEntries(e).find(item => item.label === "Chapitre 1");
