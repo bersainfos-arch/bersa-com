@@ -694,6 +694,29 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     }
   };
 
+  const openScansInWriter = async () => {
+    if (!pages.length) { toast.info("Ajoutez d’abord une page à numériser."); return; }
+    setBusy(true);
+    try {
+      const content: Array<{ type: string; attrs?: Record<string, string> }> = [];
+      for (let index = 0; index < pages.length; index += 1) {
+        const page = pages[index]!;
+        const source = page.id === current?.id && filterMode !== "original"
+          ? { ...page, dataUrl: await renderScannerFilter(page.dataUrl, filterMode, filterStrength) }
+          : page;
+        const pageImage = await renderPageOnPaper(source, paperFormat, imageMode, freeZoom, freeX, freeY);
+        if (index > 0) content.push({ type: "pageBreak" });
+        content.push({ type: "image", attrs: { src: pageImage, alt: "Page numérisée " + (index + 1) + " · " + page.name } });
+      }
+      const inserted = editor.chain().focus().insertContent(content).run();
+      if (!inserted) { toast.error("Impossible d’ouvrir le scan à cet emplacement dans Writer."); return; }
+      toast.success(pages.length > 1 ? pages.length + " pages du scan ouvertes dans BERSA Writer." : "Document scanné ouvert dans BERSA Writer.");
+    } catch (error) {
+      console.error("Open scanned document in Writer failed", error);
+      toast.error("Impossible d’ouvrir le document scanné dans Writer.");
+    } finally { setBusy(false); }
+  };
+
   const movePage = (direction: -1 | 1) => {
     const target = active + direction;
     if (target < 0 || target >= pages.length) return;
@@ -856,6 +879,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         <h4>6. Enregistrement et exportation</h4>
         <div className="writer-fit-tool-grid writer-fit-three">
           <button type="button" disabled={disabled} onClick={() => void openInWriter()}><FilePlus /><span>Ouvrir dans Writer</span></button>
+          <button type="button" disabled={disabled} onClick={() => void openScansInWriter()}><FileImage /><span>Ouvrir dans Writer</span></button>
           <button type="button" disabled={disabled} onClick={() => void exportPdf()}><FileText /><span>PDF</span></button>
           <button type="button" disabled={disabled} onClick={() => void exportWord()}><FileText /><span>Word</span></button>
           <button type="button" disabled={!scanText.trim()} onClick={exportText}><FileText /><span>TXT</span></button>
