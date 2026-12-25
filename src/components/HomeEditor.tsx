@@ -84,7 +84,7 @@ import { WriterSelectionTools } from "@/components/WriterSelectionTools";
 import { supabase } from "@/integrations/supabase/client";
 import { useDailyQuota } from "@/components/QuotaMeter";
 import { PlanQuickList } from "@/components/PlanQuickList";
-import { assistantActions, writingTarget } from "@/lib/assistant-actions";
+import { assistantActions, contextualAssistantActions, writingTarget } from "@/lib/assistant-actions";
 import { readAttachment, type Attachment } from "@/lib/attachments";
 import { recordWav } from "@/lib/record-wav";
 import { Footnote, collectFootnotes, renumberFootnotes, updateFootnote, deleteFootnote, type FootnoteItem } from "@/lib/footnotes";
@@ -260,6 +260,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const nav = useNavigate();
   const { quota, setQuota } = useDailyQuota();
   const [action, setAction] = useState("generate");
+  const [hasWriterSelection, setHasWriterSelection] = useState(false);
   const [tab, setTab] = useState(embedded ? "Mise en forme" : "Assistant");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -316,7 +317,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [resultSelection, setResultSelection] = useState<{ from: number; to: number; text: string; wholeDocument: boolean } | null>(null);
   const [improvePreview, setImprovePreview] = useState(false);
   const [translateLanguage, setTranslateLanguage] = useState("Anglais");
-  const [improveTone, setImproveTone] = useState("professionnel");
   const [copied, setCopied] = useState(false);
     // Gestion de l'enregistrement Word/PDF et dossier mobile
   const [showSaveModal, setShowSaveModal] = useState(false);
@@ -501,6 +501,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     },
   });
 
+  // Les commandes proposées suivent le contexte réel : sélection ou document entier.
+  useEffect(() => {
+    if (!editor) { setHasWriterSelection(false); return; }
+    const updateSelectionContext = () => {
+      const { from, to } = editor.state.selection;
+      setHasWriterSelection(from !== to && editor.state.doc.textBetween(from, to, "\n").trim().length > 0);
+    };
+    updateSelectionContext();
+    editor.on("selectionUpdate", updateSelectionContext);
+    return () => editor.off("selectionUpdate", updateSelectionContext);
+  }, [editor]);
   // Toute modification des réglages de feuille est répercutée dans le modèle ProseMirror,
   // afin que les attributs pageSettings restent synchronisés avec l'interface et l'enregistrement.
   useEffect(() => {
@@ -1790,14 +1801,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                       {["Français", "Anglais", "Lingala", "Swahili", "Espagnol", "Portugais", "Allemand", "Arabe"].map(language => <option key={language} value={language}>{language}</option>)}
                     </select>
                   </label>
-                  <label>Ton
-                    <select value={improveTone} onChange={event => setImproveTone(event.target.value)}>
-                      {["professionnel", "académique", "administratif", "amical", "persuasif"].map(tone => <option key={tone} value={tone}>{tone.charAt(0).toUpperCase() + tone.slice(1)}</option>)}
-                    </select>
-                  </label>
                 </div>
                 <div className="writer-dock-action-grid">
-                  {assistantActions.map(([id, label]) => (
+                  {contextualAssistantActions(hasWriterSelection).map(([id, label]) => (
                     <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording} onClick={() => {
                       if (!editor) return;
                       const { from, to } = editor.state.selection;
@@ -1806,9 +1812,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                       if (!sourceText) { toast.info("Écrivez ou sélectionnez d'abord le texte à améliorer."); return; }
                       const request = id === "translate"
                         ? `Traduis fidèlement en ${translateLanguage} le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\n\n${sourceText}`
-                        : id === "tone"
-                          ? `Réécris le texte avec un ton ${improveTone}. Préserve le sens, les faits, les noms, les dates et les références :\n\n${sourceText}`
-                          : sourceText;
+                        : sourceText;
                       setAction(id);
                       void run(id, false, request, true);
                     }} className={`writer-ai-action writer-dock-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
