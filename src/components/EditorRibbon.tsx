@@ -16,7 +16,7 @@ import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhi
 import { changeIndent, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile } from "@/lib/document-import";
-import { TOC_TITLE, tocLines, refreshToc } from "@/lib/toc";
+import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { cropWriterImageToAspect, estimateWriterBackgroundColor } from "@/lib/writer-image-model";
@@ -114,6 +114,9 @@ export function EditorRibbon({
   const [activeFindIndex, setActiveFindIndex] = useState(-1);
   const [speaking, setSpeaking] = useState(false);
   const [readPage, setReadPage] = useState(1);
+  const [tocMaxLevel, setTocMaxLevel] = useState("6");
+  const [tocTitleLevel, setTocTitleLevel] = useState("3");
+  const [tocSettingsOpen, setTocSettingsOpen] = useState(false);
   useEffect(() => () => { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
   const [replaceText, setReplaceText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -123,10 +126,10 @@ export function EditorRibbon({
   useEffect(() => {
     if (!editor) return;
     let t: ReturnType<typeof setTimeout> | undefined;
-    const fn = () => { clearTimeout(t); t = setTimeout(() => refreshToc(editor), 800); };
+    const fn = () => { clearTimeout(t); t = setTimeout(() => refreshToc(editor, false, Number(tocMaxLevel) || 6), 800); };
     editor.on("update", fn);
     return () => { clearTimeout(t); editor.off("update", fn); };
-  }, [editor]);
+  }, [editor, tocMaxLevel]);
   useEffect(() => {
     if (!editor) return;
     const update = () => {
@@ -446,11 +449,14 @@ export function EditorRibbon({
 
   // Table des matières : un titre « TABLE DES MATIÈRES » suivi d'un paragraphe mis à jour automatiquement
   const handleInsertTOC = () => {
-    if (!tocLines(editor).length) { toast.info("Aucun titre détecté. Utilisez les styles Titre 1 à Titre 6 dans l'onglet Paragraphe."); return; }
-    const inserted = editor.chain().focus().insertContent(`<h3 style="text-align:center">${TOC_TITLE}</h3><p>…</p>`).run();
+    const maxLevel = Math.max(1, Math.min(6, Number(tocMaxLevel) || 6));
+    if (!tocLines(editor, maxLevel).length) { toast.info(`Aucun titre jusqu’au niveau ${maxLevel}. Appliquez les styles Titre 1 à Titre ${maxLevel} dans Paragraphe.`); return; }
+    const titleLevel = Math.max(2, Math.min(4, Number(tocTitleLevel) || 3));
+    const inserted = editor.chain().focus().insertContent(`<h${titleLevel} style="text-align:center">${TOC_TITLE}</h${titleLevel}><p>…</p>`).run();
     if (!inserted) { toast.error("Impossible d’insérer la table des matières ici."); return; }
-    refreshToc(editor, true);
-    toast.success("Table des matières insérée — elle se met à jour automatiquement.");
+    refreshToc(editor, true, maxLevel);
+    toast.success("Table des matières insérée — actualisation automatique activée.");
+    setTocSettingsOpen(false);
   };
   const activateCropMode = () => {
     if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image dans le document."); return; }
@@ -1479,11 +1485,29 @@ export function EditorRibbon({
           </div>
         )}
         {activeMenu === "Table des matières" && (
-          <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Table des matières">
-            <Button type="button" size="sm" onClick={handleInsertTOC}><BookOpen className="h-4 w-4" /> Insérer une table des matières</Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => { refreshToc(editor, true); toast.success("Table des matières actualisée."); }}><CheckSquare className="h-4 w-4" /> Actualiser</Button>
-            <span className="text-xs text-muted-foreground">{tocLines(editor).length} titre(s) détecté(s) dans le document.</span>
-            <p className="w-full text-xs text-muted-foreground">Les titres de niveau 1 à 6 sont repris automatiquement. Actualisez la table après toute modification du plan.</p>
+          <div className="flex flex-col gap-3 p-2" role="group" aria-label="Panneau autonome Table des matières">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" onClick={handleInsertTOC}><BookOpen className="h-4 w-4" /> Automatique</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setTocSettingsOpen(value => !value)}><Sliders className="h-4 w-4" /> Personnalisée</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => { refreshToc(editor, true, Number(tocMaxLevel) || 6); toast.success("Table des matières actualisée."); }}><CheckSquare className="h-4 w-4" /> Actualiser</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setTocSettingsOpen(value => !value)}>Paramètres</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setTocSettingsOpen(true)}>Niveaux de titres</Button>
+              <Button type="button" size="sm" variant="destructive" onClick={() => { const count = removeToc(editor); count ? toast.success(`${count} table(s) des matières supprimée(s).`) : toast.info("Aucune table des matières à supprimer."); }}><Trash2 className="h-4 w-4" /> Supprimer</Button>
+            </div>
+            {tocSettingsOpen && <section className="grid grid-cols-2 gap-2 rounded-lg border border-border p-3" aria-label="Paramètres de la table des matières">
+              <label className="flex flex-col gap-1 text-xs">Niveaux de titres
+                <select aria-label="Niveau maximal des titres" className="h-9 rounded-md border border-input bg-background px-2" value={tocMaxLevel} onChange={event => setTocMaxLevel(event.target.value)}>
+                  {[1,2,3,4,5,6].map(level => <option key={level} value={String(level)}>Jusqu’au niveau {level}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs">Style du titre
+                <select aria-label="Style du titre de la table des matières" className="h-9 rounded-md border border-input bg-background px-2" value={tocTitleLevel} onChange={event => setTocTitleLevel(event.target.value)}>
+                  <option value="2">Grand titre</option><option value="3">Classique</option><option value="4">Compact</option>
+                </select>
+              </label>
+              <p className="col-span-2 text-xs text-muted-foreground">Le niveau choisi filtre les titres repris. Les modifications du plan sont répercutées automatiquement dans la table.</p>
+            </section>}
+            <span className="text-xs text-muted-foreground">{tocLines(editor, Number(tocMaxLevel) || 6).length} titre(s) détecté(s) jusqu’au niveau {tocMaxLevel}.</span>
           </div>
         )}
         {activeMenu === "En-tête" && (
