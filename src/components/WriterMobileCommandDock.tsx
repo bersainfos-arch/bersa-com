@@ -258,14 +258,7 @@ export function WriterMobileCommandDock({
         <Button type="button" variant="outline" size="sm" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()}><Redo2 /> Rétablir</Button>
         <Button type="button" variant="outline" size="sm" onClick={openVersions}><History /> Historique</Button>
       </div>
-      <div className="writer-mobile-group-title">Statistiques du document</div>
-      <div className="writer-mobile-stat-grid">
-        <div><HashIcon /><strong>{countWriterWords(editor.getText())}</strong><span>Mots</span></div>
-        <div><TextCursorInput /><strong>{editor.getText().length}</strong><span>Caractères</span></div>
-        <div><CaseSensitive /><strong>{editor.getText().replace(/\s/g, "").length}</strong><span>Sans espaces</span></div>
-        <div><ListOrdered /><strong>{editor.getText().split(/\n+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
-        <div><File /><strong>{Number(editor.view.dom.dataset["pages"]) || 1}</strong><span>Pages</span></div>
-      </div>
+      {assistantPanel}
       <div className="writer-mobile-group-title">Recherche et remplacement</div>
       <div className="writer-mobile-find">
         <input aria-label="Rechercher dans le document" placeholder="Rechercher un texte" value={findValue} onChange={e => setFindValue(e.target.value)} />
@@ -282,7 +275,14 @@ export function WriterMobileCommandDock({
           count ? toast.success(`${count} remplacement(s) effectué(s).`) : toast.info("Texte introuvable.");
         }}><Replace /> Remplacer</Button>
       </div>
-      {assistantPanel}
+      <div className="writer-mobile-group-title">Statistiques du document</div>
+      <div className="writer-mobile-stat-grid">
+        <div><HashIcon /><strong>{countWriterWords(editor.getText())}</strong><span>Mots</span></div>
+        <div><TextCursorInput /><strong>{Array.from(editor.getText()).length}</strong><span>Caractères</span></div>
+        <div><CaseSensitive /><strong>{Array.from(editor.getText().replace(/\s/g, "")).length}</strong><span>Sans espaces</span></div>
+        <div><ListOrdered /><strong>{editor.getText().split(/\n+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
+        <div><File /><strong>{Number(editor.view.dom.dataset["pages"]) || 1}</strong><span>Pages</span></div>
+      </div>
     </div>
   );
 
