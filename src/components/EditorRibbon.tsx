@@ -582,7 +582,14 @@ export function EditorRibbon({
     if (!editor.isActive("image")) return null;
     const attrs = editor.getAttributes("image");
     const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected .writer-image-node-image");
-    const width = image?.naturalWidth || Number(attrs["width"  const openImageSelection = (mode: "group" | "distribute", title: string) => {
+    const width = image?.naturalWidth || Number(attrs["width"]) || 0;
+    const height = image?.naturalHeight || Number(attrs["height"]) || 0;
+    return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
+      ? { width, height }
+      : null;
+  };
+
+  const openImageSelection = (mode: "group" | "distribute", title: string) => {
     let count = 0;
     editor.state.doc.descendants(node => { if (node.type.name === "image") count += 1; });
     if (count < 2) { toast.info("Le document doit contenir au moins deux images."); return; }
