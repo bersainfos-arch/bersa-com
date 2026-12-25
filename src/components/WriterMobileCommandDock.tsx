@@ -448,14 +448,16 @@ export function WriterMobileCommandDock({
             <>
               {!insertCategory && <div className="grid grid-cols-2 gap-2" role="group" aria-label="Catégories d’insertion">
                 {([
-                  ["Pages", FilePlus, "Couverture · Page vierge · Saut"],
+                  ["Pages", FilePlus, "Couverture · Page vierge · Sauts"],
+                  ["Table des matières", BookOpen, "Créer · Actualiser · Naviguer"],
                   ["Tableaux", TableIcon, "Créer · Lignes · Colonnes"],
-                  ["Illustrations", ImageIcon, "Images · Formes · Graphiques"],
-                  ["Liens", Link2, "Hyperliens · Signets · Renvois"],
-                  ["En-tête et pied de page", PanelTop, "En-tête · Pied · Numéros"],
-                  ["Texte", Type, "Zone · WordArt · Lettrine"],
-                  ["Équations et symboles", Sigma, "Formules · Caractères"],
+                  ["Formes", Workflow, "Insérer · Modifier · Dimensionner"],
+                  ["Illustration", ImageIcon, "Images · Graphiques · Captures"],
                   ["Notes de bas de page", Footprints, "Notes · Notes de fin"],
+                  ["En-tête", PanelTop, "Insérer · Modifier · Position"],
+                  ["Pied de page", FilePlus2, "Insérer · Modifier · Numéros"],
+                  ["Textes", Type, "Zone · WordArt · Lettrine"],
+                  ["Équation et symboles", Sigma, "Formules · Fractions · Caractères"],
                   ["Commentaires", MessageSquare, "Ajouter · Parcourir · Supprimer"],
                 ] as const).map(([label, Icon, detail]) => (
                   <button
@@ -478,7 +480,7 @@ export function WriterMobileCommandDock({
                     <strong>{insertCategory}</strong>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Retour</Button>
                   </div>
-                  {ribbon(({ Pages: "Mise en page", Tableaux: "Tableau", Illustrations: "Insérer", Liens: "Références", "En-tête et pied de page": "Mise en page", Texte: "Insérer", "Équations et symboles": "Insérer", Commentaires: "Révision" } as Record<string, string>)[insertCategory] || "Insérer") }
+                  {ribbon(({ Pages: "Mise en page", "Table des matières": "Références", Tableaux: "Tableau", Formes: "Forme", Illustration: "Insérer", "En-tête": "Mise en page", "Pied de page": "Mise en page", Textes: "Accueil", "Équation et symboles": "Insérer", Commentaires: "Révision" } as Record<string, string>)[insertCategory] || "Insérer") }
                 </section>
               )}
             </>
