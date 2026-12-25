@@ -1829,16 +1829,16 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                         <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording} onMouseDown={event => event.preventDefault()} onClick={() => {
                           if (!editor) return;
                           const { from, to } = editor.state.selection;
-                          const selectedText = editor.state.doc.textBetween(from, to, "\\n");
+                          const selectedText = editor.state.doc.textBetween(from, to, "\n");
                           const sourceText = writingTarget(editor.getText(), { from, to, text: selectedText }).trim();
                           if (!sourceText) { toast.info("Écrivez ou sélectionnez d'abord le texte à améliorer."); return; }
                           let request = sourceText;
                           if (id === "translate") {
-                            request = `Traduis fidèlement en ${translateLanguage} le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\\n\\n${sourceText}`;
+                            request = `Traduis fidèlement en ${translateLanguage} le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\n\n${sourceText}`;
                           } else if (id === "tone") {
                             const tone = window.prompt("Ton souhaité :", "professionnel");
                             if (!tone?.trim()) return;
-                            request = `Réécris le texte avec un ton ${tone.trim()}. Préserve le sens, les faits, les noms, les dates et les références :\\n\\n${sourceText}`;
+                            request = `Réécris le texte avec un ton ${tone.trim()}. Préserve le sens, les faits, les noms, les dates et les références :\n\n${sourceText}`;
                           }
                           setAction(id);
                           void run(id, false, request, true);
