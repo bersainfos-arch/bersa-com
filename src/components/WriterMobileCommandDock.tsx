@@ -263,6 +263,7 @@ export function WriterMobileCommandDock({
         saveVersion={saveVersion}
         openVersions={openVersions}
         cloudState={cloudState}
+        initialSubcategory={insertCategory === "Formes" ? insertSubcategory : null}
       />
     </div>
   );
