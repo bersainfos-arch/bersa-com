@@ -252,7 +252,7 @@ describe("barre mobile BERSA Writer", () => {
   it("ouvre Image sur les commandes d’insertion quand aucune image n’est sélectionnée", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Image" }));
-    expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
 
   it("ouvre Menu et donne accès aux catégories documentaires", () => {
@@ -532,23 +532,32 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Formes" }));
-    expect(screen.getByRole("region", { name: "Fonctionnalités Formes" })).toBeInTheDocument();
+     expect(screen.getByRole("region", { name: "Fonctionnalités Formes" })).toBeInTheDocument();
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Formes géométriques" }));
+    expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Formes");
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Table des matières" }));
-    expect(screen.getByRole("region", { name: "Fonctionnalités Table des matières" })).toBeInTheDocument();
+     expect(screen.getByRole("region", { name: "Fonctionnalités Table des matières" })).toBeInTheDocument();
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Automatique" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Table des matières");
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
 
     fireEvent.click(screen.getByRole("button", { name: "En-tête" }));
-    expect(screen.getByRole("region", { name: "Fonctionnalités En-tête" })).toBeInTheDocument();
+     expect(screen.getByRole("region", { name: "Fonctionnalités En-tête" })).toBeInTheDocument();
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("En-tête");
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Pied de page" }));
-    expect(screen.getByRole("region", { name: "Fonctionnalités Pied de page" })).toBeInTheDocument();
+     expect(screen.getByRole("region", { name: "Fonctionnalités Pied de page" })).toBeInTheDocument();
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Pied de page");
   });
 
   it("ouvre le panneau Image dédié depuis la rubrique Illustration", () => {
