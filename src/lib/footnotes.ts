@@ -1,9 +1,34 @@
 import { Node } from "@tiptap/core";
 import type { Editor } from "@tiptap/react";
 
+export type FootnoteNumberFormat = "arabic" | "roman" | "letters";
+export type FootnoteSeparatorStyle = "solid" | "dotted" | "double" | "none";
+
+export function formatFootnoteNumber(value: number, format: FootnoteNumberFormat = "arabic"): string {
+  const number = Math.max(1, Math.floor(Number(value) || 1));
+  if (format === "roman") {
+    let remaining = Math.min(3999, number);
+    const values: Array<[number, string]> = [[1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],[90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
+    let result = "";
+    for (const [amount, numeral] of values) while (remaining >= amount) { result += numeral; remaining -= amount; }
+    return result.toLowerCase();
+  }
+  if (format === "letters") {
+    let remaining = number;
+    let result = "";
+    while (remaining > 0) {
+      remaining -= 1;
+      result = String.fromCharCode(97 + (remaining % 26)) + result;
+      remaining = Math.floor(remaining / 26);
+    }
+    return result;
+  }
+  return String(number);
+}
+
 /**
- * Note de bas de page : nœud inline atomique portant le texte de la note.
- * Liens bidirectionnels automatiques entre l'appel et la note au bas de page.
+ * Note de bas de page : référence inline et note éditable dans la zone de pied de page.
+ * Le format, le point de départ et le séparateur sont enregistrés dans les attributs.
  */
 export const Footnote = Node.create({
   name: "footnote",
@@ -16,6 +41,9 @@ export const Footnote = Node.create({
     return {
       note: { default: "", parseHTML: element => element.getAttribute("data-note") || "" },
       number: { default: 0, parseHTML: element => Number(element.getAttribute("data-fn-num")) || 0 },
+      numberFormat: { default: "arabic", parseHTML: element => element.getAttribute("data-fn-format") || "arabic" },
+      startAt: { default: 1, parseHTML: element => Number(element.getAttribute("data-fn-start")) || 1 },
+      separatorStyle: { default: "solid", parseHTML: element => element.getAttribute("data-fn-separator") || "solid" },
     };
   },
 
@@ -24,13 +52,17 @@ export const Footnote = Node.create({
   },
 
   renderHTML({ node }) {
-    const num = String(node.attrs["number"] || "");
+    const num = Number(node.attrs["number"]) || 1;
+    const display = formatFootnoteNumber(num, node.attrs["numberFormat"] as FootnoteNumberFormat);
     return [
       "sup",
       {
         class: "footnote-ref",
         id: `fnref-${num}`,
         "data-fn-num": num,
+        "data-fn-format": node.attrs["numberFormat"],
+        "data-fn-start": node.attrs["startAt"],
+        "data-fn-separator": node.attrs["separatorStyle"],
         "data-note": node.attrs["note"],
         title: `${node.attrs["note"]} (Cliquer pour voir la note)`,
       },
@@ -39,9 +71,9 @@ export const Footnote = Node.create({
         {
           href: `#fn-${num}`,
           class: "footnote-link",
-          "aria-label": `Aller à la note de bas de page ${num}`,
+          "aria-label": `Aller à la note de bas de page ${display}`,
         },
-        num,
+        display,
       ],
     ];
   },
@@ -49,8 +81,10 @@ export const Footnote = Node.create({
 
 export interface FootnoteItem {
   number: number;
+  displayNumber: string;
   note: string;
   pos: number;
+  separatorStyle: FootnoteSeparatorStyle;
 }
 
 /** Renvoie les notes dans l'ordre d'apparition du document. */
@@ -58,32 +92,81 @@ export function collectFootnotes(editor: Editor): FootnoteItem[] {
   const items: FootnoteItem[] = [];
   editor.state.doc.descendants((node, pos) => {
     if (node.type.name === "footnote") {
-      items.push({ number: items.length + 1, note: node.attrs["note"] as string, pos });
+      const number = Number(node.attrs["number"]) || items.length + 1;
+      const format = node.attrs["numberFormat"] as FootnoteNumberFormat;
+      items.push({
+        number,
+        displayNumber: formatFootnoteNumber(number, format),
+        note: node.attrs["note"] as string,
+        pos,
+        separatorStyle: (node.attrs["separatorStyle"] || "solid") as FootnoteSeparatorStyle,
+      });
     }
     return true;
   });
   return items;
 }
 
-/** Réécrit les numéros dans le document lorsqu'ils ne suivent plus l'ordre. */
+/** Réécrit les numéros en conservant le point de départ choisi. */
 export function renumberFootnotes(editor: Editor) {
   const items = collectFootnotes(editor);
+  if (!items.length) return;
+  const first = editor.state.doc.nodeAt(items[0]!.pos);
+  const startAt = Math.max(1, Number(first?.attrs["startAt"]) || 1);
   let dirty = false;
   const tr = editor.state.tr;
-  items.forEach((item) => {
+  items.forEach((item, index) => {
     const node = editor.state.doc.nodeAt(item.pos);
-    if (node && node.attrs["number"] !== item.number) {
-      tr.setNodeMarkup(item.pos, undefined, { ...node.attrs, number: item.number });
+    const number = startAt + index;
+    if (node && (node.attrs["number"] !== number || !node.attrs["numberFormat"] || !node.attrs["separatorStyle"])) {
+      tr.setNodeMarkup(item.pos, undefined, { ...node.attrs, number, startAt, numberFormat: node.attrs["numberFormat"] || "arabic", separatorStyle: node.attrs["separatorStyle"] || "solid" });
       dirty = true;
     }
   });
   if (dirty) editor.view.dispatch(tr.setMeta("addToHistory", false));
 }
 
+/** Modifie le style de numérotation, son point de départ et le séparateur de toutes les notes. */
+export function applyFootnoteOptions(
+  editor: Editor,
+  options: { numberFormat?: FootnoteNumberFormat; startAt?: number; separatorStyle?: FootnoteSeparatorStyle },
+): boolean {
+  const items = collectFootnotes(editor);
+  if (!items.length) return false;
+  const first = editor.state.doc.nodeAt(items[0]!.pos);
+  const startAt = Math.max(1, Math.min(999, Math.floor(Number(options.startAt ?? first?.attrs["startAt"] ?? 1) || 1)));
+  let transaction = editor.state.tr;
+  items.forEach(item => {
+    const node = editor.state.doc.nodeAt(item.pos);
+    if (!node) return;
+    transaction = transaction.setNodeMarkup(item.pos, undefined, {
+      ...node.attrs,
+      numberFormat: options.numberFormat ?? node.attrs["numberFormat"] ?? "arabic",
+      startAt,
+      separatorStyle: options.separatorStyle ?? node.attrs["separatorStyle"] ?? "solid",
+      number: startAt + items.indexOf(item),
+    });
+  });
+  if (transaction.docChanged) editor.view.dispatch(transaction.setMeta("addToHistory", false));
+  return true;
+}
+
 /** Insère une note de bas de page à la position du curseur. */
 export function insertFootnote(editor: Editor, note: string) {
-  const number = collectFootnotes(editor).length + 1;
-  editor.chain().focus().insertContent({ type: "footnote", attrs: { note, number } }).run();
+  const items = collectFootnotes(editor);
+  const first = items.length ? editor.state.doc.nodeAt(items[0]!.pos) : null;
+  const startAt = Math.max(1, Number(first?.attrs["startAt"]) || 1);
+  const number = items.length ? items[items.length - 1]!.number + 1 : startAt;
+  editor.chain().focus().insertContent({
+    type: "footnote",
+    attrs: {
+      note,
+      number,
+      startAt,
+      numberFormat: first?.attrs["numberFormat"] || "arabic",
+      separatorStyle: first?.attrs["separatorStyle"] || "solid",
+    },
+  }).run();
   renumberFootnotes(editor);
 }
 
