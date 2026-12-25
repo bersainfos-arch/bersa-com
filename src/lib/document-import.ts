@@ -269,7 +269,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     footerAlign,
     pageNumbers: false,
   };
-  const pageFieldFormatIn = async (kind: "header" | "footer"): Promise<"arabic" | "roman" | null> => {
+  const pageFieldDetailsIn = async (kind: "header" | "footer"): Promise<{ format: "arabic" | "roman"; align: "left" | "center" | "right" } | null> => {
     const refs = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || []);
     for (const refNode of refs) {
       const relId = refNode.getAttributeNS("*", "id") || refNode.getAttribute("r:id");
@@ -278,25 +278,41 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
       if (!part) continue;
       const xml = await part.async("string");
       const doc = new DOMParser().parseFromString(xml, "application/xml");
-      const instructions = Array.from(doc.getElementsByTagNameNS("*", "instrText")).map(node => node.textContent || "");
-      const simpleFields = Array.from(doc.getElementsByTagNameNS("*", "fldSimple")).map(node =>
+      const paragraphs = Array.from(doc.getElementsByTagNameNS("*", "p"));
+      const pageParagraph = paragraphs.find(paragraph => {
+        const instructions = Array.from(paragraph.getElementsByTagNameNS("*", "instrText")).map(node => node.textContent || "");
+        const simpleFields = Array.from(paragraph.getElementsByTagNameNS("*", "fldSimple")).map(node =>
+          node.getAttributeNS("*", "instr") || node.getAttribute("w:instr") || "",
+        );
+        return [...instructions, ...simpleFields].some(value => /\\bPAGE\\b/i.test(value));
+      });
+      if (!pageParagraph) continue;
+      const instructions = Array.from(pageParagraph.getElementsByTagNameNS("*", "instrText")).map(node => node.textContent || "");
+      const simpleFields = Array.from(pageParagraph.getElementsByTagNameNS("*", "fldSimple")).map(node =>
         node.getAttributeNS("*", "instr") || node.getAttribute("w:instr") || "",
       );
-      const instruction = [...instructions, ...simpleFields].find(value => /\bPAGE\b/i.test(value));
-      if (instruction) return /\*\s*roman\b/i.test(instruction) ? "roman" : "arabic";
+      const instruction = [...instructions, ...simpleFields].find(value => /\\bPAGE\\b/i.test(value)) || "";
+      const tabAlignments = Array.from(pageParagraph.getElementsByTagNameNS("*", "tab"))
+        .map(node => node.getAttributeNS("*", "val") || node.getAttribute("w:val") || "")
+        .filter((value): value is "left" | "center" | "right" => value === "left" || value === "center" || value === "right");
+      const explicitTabAlign = tabAlignments[tabAlignments.length - 1];
+      return {
+        format: /\\*\\s*roman\\b/i.test(instruction) ? "roman" : "arabic",
+        align: explicitTabAlign || xmlParagraphAlign(pageParagraph),
+      };
     }
     return null;
   };
-  const [headerPageFormat, footerPageFormat] = await Promise.all([pageFieldFormatIn("header"), pageFieldFormatIn("footer")]);
-  layout.pageNumbers = Boolean(headerPageFormat || footerPageFormat);
-  if (headerPageFormat) {
+  const [headerPage, footerPage] = await Promise.all([pageFieldDetailsIn("header"), pageFieldDetailsIn("footer")]);
+  layout.pageNumbers = Boolean(headerPage || footerPage);
+  if (headerPage) {
     layout.pageNumberPosition = "header";
-    layout.pageNumberAlign = headerAlign;
-    layout.pageNumberFormat = headerPageFormat;
-  } else if (footerPageFormat) {
+    layout.pageNumberAlign = headerPage.align;
+    layout.pageNumberFormat = headerPage.format;
+  } else if (footerPage) {
     layout.pageNumberPosition = "footer";
-    layout.pageNumberAlign = footerAlign;
-    layout.pageNumberFormat = footerPageFormat;
+    layout.pageNumberAlign = footerPage.align;
+    layout.pageNumberFormat = footerPage.format;
   }
   const background = documentDoc.getElementsByTagNameNS("*", "background")[0];
   const backgroundColor = background?.getAttributeNS("*", "color") || background?.getAttribute("w:color") || "";
@@ -331,6 +347,10 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     const cm = left / 1440 * 2.54;
     layout.margin = cm < 1.8 ? "Étroites" : cm > 2.7 ? "Larges" : "Normales";
   }
+  const headerTwips = Number(margins?.getAttributeNS("*", "header") || margins?.getAttribute("w:header"));
+  const footerTwips = Number(margins?.getAttributeNS("*", "footer") || margins?.getAttribute("w:footer"));
+  if (Number.isFinite(headerTwips) && headerTwips > 0) layout.headerDistance = `${(headerTwips / 1440 * 2.54).toFixed(2)}cm`;
+  if (Number.isFinite(footerTwips) && footerTwips > 0) layout.footerDistance = `${(footerTwips / 1440 * 2.54).toFixed(2)}cm`;
   return layout;
 }
 
