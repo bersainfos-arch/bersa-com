@@ -111,7 +111,21 @@ export function createWriterImageNodeView(
       const selection = view.state.selection;
       if (selection instanceof NodeSelection && selection.node === node) pos = selection.from;
     }
-    if (typeof pos !== "number") return;
+    if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") {
+      pos = undefined;
+      try {
+        const domPosition = view.posAtDOM(dom, 0);
+        if (view.state.doc.nodeAt(domPosition)?.type.name === "image") pos = domPosition;
+        else if (view.state.doc.nodeAt(domPosition - 1)?.type.name === "image") pos = domPosition - 1;
+      } catch { /* fallback par ordre des images ci-dessous */ }
+    }
+    if (typeof pos !== "number") {
+      const domIndex = Array.from(view.dom.querySelectorAll<HTMLElement>(".writer-image-node")).indexOf(dom);
+      const imagePositions: number[] = [];
+      view.state.doc.descendants((candidate, candidatePos) => { if (candidate.type.name === "image") imagePositions.push(candidatePos); });
+      if (domIndex >= 0) pos = imagePositions[domIndex];
+    }
+    if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") return;
     const selectedNode = view.state.doc.nodeAt(pos);
     const groupId = String(selectedNode?.attrs["writerGroupId"] || "");
     if (selectedNode?.type.name === "image" && groupId) {
