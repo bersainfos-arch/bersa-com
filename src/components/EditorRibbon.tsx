@@ -337,7 +337,7 @@ export function EditorRibbon({
   };
   const row = (icon: React.ReactNode, label: string, action: () => void, active?: boolean) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-pressed={active} className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
   const group = (title: string, children: React.ReactNode) => <section className="writer-tool-group"><h4>{title}</h4><div className="writer-tool-surface">{children}</div></section>;
-  const imageGroup = (title: string, icon: React.ReactNode, children: React.ReactNode) => { const groupNumber = Number(title.match(/^\d+/)?.[0] || 0); return <section className="writer-tool-group writer-image-group" data-image-group={groupNumber}><h4 className="writer-image-group-title">{icon}<span>{title}</span></h4><div className="writer-tool-surface">{children}</div></section>; };
+  const imageGroup = (_title: string, _icon: React.ReactNode, children: React.ReactNode) => <>{children}</>;
   const paragraphAttrs = () => {
     const blockType = editor.state.selection.$from.parent.type.name;
     return editor.getAttributes(blockType === "heading" ? "heading" : "paragraph");
