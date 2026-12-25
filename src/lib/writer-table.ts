@@ -53,7 +53,7 @@ export const WriterTableCell = TableCell.extend({
 
 export const WriterTableHeader = TableHeader.extend({
   addAttributes() {
-    return { ...this.parent?.(), ...cellColorAttribute };
+    return { ...this.parent?.(), ...cellColorAttribute, ...cellBorderAttributes };
   },
 });
 
