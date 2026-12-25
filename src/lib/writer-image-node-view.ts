@@ -408,9 +408,19 @@ export function createWriterImageNodeView(
   // jamais de sélection de texte ni de curseur dans le contenu du paragraphe.
   const beginMove = (event: PointerEvent) => {
     if (event.button !== 0) return;
-    let pos = getPos();
+    let pos: number | undefined = getPos();
+    if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") {
+      pos = undefined;
+      try {
+        const domPosition = view.posAtDOM(dom, 0);
+        if (view.state.doc.nodeAt(domPosition)?.type.name === "image") pos = domPosition;
+        else if (view.state.doc.nodeAt(domPosition - 1)?.type.name === "image") pos = domPosition - 1;
+      } catch { /* fallback par parcours du document ci-dessous */ }
+    }
     if (typeof pos !== "number") {
-      view.state.doc.descendants((candidate, candidatePos) => { if (candidate === node) pos = candidatePos; });
+      view.state.doc.descendants((candidate, candidatePos) => {
+        if (candidate === node) pos = candidatePos;
+      });
     }
     if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") return;
     event.preventDefault();
