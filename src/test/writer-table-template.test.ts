@@ -30,7 +30,7 @@ describe("modèles de tableaux réellement insérés dans le document", () => {
   ] as const)("insère un tableau 4 × 3 avec le style %s sur les cellules du document", (style, headerColor) => {
     const e = makeEditor();
     expect(insertWriterStyledTable(e, style)).toBe(true);
-    const table = e.getJSON().content?.find(node => node.type === "table");
+    const table = e.getJSON().content?.find(node => node.type === "table") as any;
     expect(table?.content).toHaveLength(4);
     expect(table?.content?.every(row => row.content?.length === 3)).toBe(true);
     expect(table?.content?.[0]?.content?.every(cell => cell.attrs?.backgroundColor === headerColor)).toBe(true);
