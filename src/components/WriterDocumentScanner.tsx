@@ -212,20 +212,48 @@ export function isValidScannerPerspectiveCorners(c: ScannerPerspectiveCorners): 
   return cross.every(v=>v>0)||cross.every(v=>v<0);
 }
 
-async function buildScanPdf(pages: ScanPage[], recognizedText = "", paperFormat: ScannerPaperFormat = "a4"): Promise<Blob> {
-  const first = await loadImage(pages[0]!.dataUrl);
+async function renderPageOnPaper(page: ScanPage, paperFormat: ScannerPaperFormat, imageMode: ScannerImageMode, freeZoom: number, freeX: number, freeY: number): Promise<string> {
+  const image = await loadImage(page.dataUrl);
+  const paper = PAPER_FORMATS[paperFormat];
+  const base = 1600;
+  const scale = base / Math.max(paper.width, paper.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(paper.width * scale));
+  canvas.height = Math.max(1, Math.round(paper.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas indisponible");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const fit = Math.min(canvas.width / image.width, canvas.height / image.height);
+  const cover = Math.max(canvas.width / image.width, canvas.height / image.height);
+  const drawScale = imageMode === "fill" ? cover : fit * (imageMode === "free" ? freeZoom / 100 : 1);
+  const drawWidth = image.width * drawScale;
+  const drawHeight = image.height * drawScale;
+  const offsetX = (canvas.width - drawWidth) / 2 + (imageMode === "free" ? freeX / 100 * canvas.width : 0);
+  const offsetY = (canvas.height - drawHeight) / 2 + (imageMode === "free" ? freeY / 100 * canvas.height : 0);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, canvas.width, canvas.height); ctx.clip();
+  ctx.drawImage(image, offsetX, offsetY, drawWidth, drawHeight);
+  ctx.restore();
+  return canvas.toDataURL("image/jpeg", 0.92);
+}
+
+async function buildScanPdf(pages: ScanPage[], recognizedText = "", paperFormat: ScannerPaperFormat = "a4", imageMode: ScannerImageMode = "fit", freeZoom = 100, freeX = 0, freeY = 0): Promise<Blob> {
+  const firstData = await renderPageOnPaper(pages[0]!, paperFormat, imageMode, freeZoom, freeX, freeY);
+  const first = await loadImage(firstData);
   const paper = PAPER_FORMATS[paperFormat];
   const pdf = new jsPDF({ orientation: first.width > first.height ? "landscape" : "portrait", unit: "mm", format: paperFormat, compress: true });
   for (let index = 0; index < pages.length; index += 1) {
     const page = pages[index];
     if (!page) continue;
-    const image = index === 0 ? first : await loadImage(page.dataUrl);
+    const pageData = index === 0 ? firstData : await renderPageOnPaper(page, paperFormat, imageMode, freeZoom, freeX, freeY);
+    const image = index === 0 ? first : await loadImage(pageData);
     const landscape = image.width > image.height;
     if (index) pdf.addPage(paperFormat, landscape ? "landscape" : "portrait");
     const width = landscape ? paper.height : paper.width, height = landscape ? paper.width : paper.height;
     const ratio = Math.min(width / image.width, height / image.height);
     const drawW = image.width * ratio, drawH = image.height * ratio;
-    pdf.addImage(page.dataUrl, "JPEG", (width - drawW) / 2, (height - drawH) / 2, drawW, drawH, undefined, "FAST");
+    pdf.addImage(pageData, "JPEG", (width - drawW) / 2, (height - drawH) / 2, drawW, drawH, undefined, "FAST");
   }
   if (recognizedText.trim()) {
     pdf.addPage(paperFormat, "portrait");
@@ -463,7 +491,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     setBusy(true);
     try {
-      const blob = await buildScanPdf(pages, scanText, paperFormat);
+      const blob = await buildScanPdf(pages, scanText, paperFormat, imageMode, freeZoom, freeX, freeY);
       downloadBlob(blob, title + ".pdf");
       toast.success("PDF téléchargé.");
     } catch { toast.error("Création du PDF impossible."); }
@@ -478,9 +506,10 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       for (let index = 0; index < pages.length; index += 1) {
         const page = pages[index];
         if (!page) continue;
-        const image = await loadImage(page.dataUrl);
+        const renderedPage = await renderPageOnPaper(page, paperFormat, imageMode, freeZoom, freeX, freeY);
+        const image = await loadImage(renderedPage);
         const ratio = Math.min(540 / image.width, 760 / image.height);
-        const response = await fetch(page.dataUrl);
+        const response = await fetch(renderedPage);
         const bytes = new Uint8Array(await response.arrayBuffer());
         children.push(new Paragraph({ pageBreakBefore: index > 0, children: [new ImageRun({ data: bytes, type: "jpg", transformation: { width: Math.max(1, Math.round(image.width * ratio)), height: Math.max(1, Math.round(image.height * ratio)) } })] }));
       }
@@ -505,7 +534,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const share = async () => {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     try {
-      const blob = await buildScanPdf(pages, scanText, paperFormat);
+      const blob = await buildScanPdf(pages, scanText, paperFormat, imageMode, freeZoom, freeX, freeY);
       const file = new File([blob], title + ".pdf", { type: "application/pdf" });
       if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
         await navigator.share({ title, text: scanText || "Document numérisé avec BERSA Writer", files: [file] });
