@@ -576,10 +576,10 @@ export function EditorRibbon({
     editor.state.doc.descendants((node, pos) => { if (node.type.name === "image") images.push({ node, pos }); });
     if (!images.length) { toast.info("Aucune image dans ce document. Insérez d’abord une photo."); return; }
     const list = images.map((item, index) => {
-      const label = String(item.node.attrs["alt"] || item.node.attrs["title"] || "Image sans description").replace(/[\\r\\n]+/g, " ").slice(0, 64);
+      const label = String(item.node.attrs["alt"] || item.node.attrs["title"] || "Image sans description").replace(/[\r\n]+/g, " ").slice(0, 64);
       return `${index + 1}. ${label}`;
-    }).join("\\n");
-    const raw = window.prompt(`Sélection d’image indépendante du texte — saisissez son numéro :\\n${list}`, "1");
+    }).join("\n");
+    const raw = window.prompt(`Sélection d’image indépendante du texte — saisissez son numéro :\n${list}`, "1");
     if (raw === null) return;
     const index = Number(raw.trim()) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= images.length) { toast.error("Numéro d’image invalide."); return; }
