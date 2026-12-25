@@ -252,11 +252,13 @@ export function WriterMobileCommandDock({
 
   const morePanel = (
     <div className="writer-mobile-panel-content" aria-label="Améliorer">
+      <div className="writer-mobile-group-title">Actions rapides</div>
       <div className="writer-mobile-command-row">
         <Button type="button" variant="outline" size="sm" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()}><Undo2 /> Annuler</Button>
         <Button type="button" variant="outline" size="sm" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()}><Redo2 /> Rétablir</Button>
         <Button type="button" variant="outline" size="sm" onClick={openVersions}><History /> Historique</Button>
       </div>
+      <div className="writer-mobile-group-title">Statistiques du document</div>
       <div className="writer-mobile-stat-grid">
         <div><HashIcon /><strong>{countWriterWords(editor.getText())}</strong><span>Mots</span></div>
         <div><TextCursorInput /><strong>{editor.getText().length}</strong><span>Caractères</span></div>
@@ -264,6 +266,7 @@ export function WriterMobileCommandDock({
         <div><ListOrdered /><strong>{editor.getText().split(/\n+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
         <div><File /><strong>{Number(editor.view.dom.dataset["pages"]) || 1}</strong><span>Pages</span></div>
       </div>
+      <div className="writer-mobile-group-title">Recherche et remplacement</div>
       <div className="writer-mobile-find">
         <input aria-label="Rechercher dans le document" placeholder="Rechercher un texte" value={findValue} onChange={e => setFindValue(e.target.value)} />
         <input aria-label="Remplacer par" placeholder="Remplacer par" value={replaceValue} onChange={e => setReplaceValue(e.target.value)} />
