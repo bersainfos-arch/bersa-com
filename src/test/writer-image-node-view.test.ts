@@ -46,6 +46,8 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     });
     const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
     const wrapper = image.closest<HTMLElement>(".writer-image-node")!;
+    const pageContent = image.closest(".writer-page-node-content") as HTMLElement;
+    Object.defineProperty(pageContent, "clientWidth", { configurable: true, value: 600 });
 
     // Avant load, aucune taille fictive ne doit être imposée au cadre.
     expect(image.style.width).toBe("");
@@ -56,8 +58,8 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     Object.defineProperty(image, "naturalHeight", { configurable: true, value: 800 });
     image.dispatchEvent(new Event("load"));
 
-    expect(image.style.width).toBe("1200px");
-    expect(image.style.height).toBe("800px");
+    expect(image.style.width).toBe("600px");
+    expect(image.style.height).toBe("400px");
   });
 
   it("garde le cadre de sélection à la largeur intrinsèque de l’image en habillage flottant", () => {
@@ -93,7 +95,8 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
     editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
     const imageNode = editor.view.dom.querySelector<HTMLElement>(".writer-image-node");
-    expect(imageNode?.style.display).toBe("table");
+    expect(imageNode?.style.display).toBe("flex");
+    expect(imageNode?.style.width).toBe("fit-content");
     expect(imageNode?.style.margin).toBe("8px auto");
     expect(imageNode?.style.float).toBe("none");
   });
