@@ -838,7 +838,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       <section className="writer-fit-group" aria-label="Enregistrement et exportation">
         <h4>6. Enregistrement et exportation</h4>
         <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled={disabled} onClick={() => void openScansInWriter()}><FileImage /><span>Ouvrir dans Writer</span></button>
+          <button type="button" disabled={disabled} onClick={() => void openScansInWriter()} aria-label="Ouvrir le document scanné dans BERSA Writer"><FileImage /><span>Ouvrir le scan dans Writer</span></button>
           <button type="button" disabled={disabled} onClick={() => void exportPdf()}><FileText /><span>PDF</span></button>
           <button type="button" disabled={disabled} onClick={() => void exportWord()}><FileText /><span>Word</span></button>
           <button type="button" disabled={!scanText.trim()} onClick={exportText}><FileText /><span>TXT</span></button>
