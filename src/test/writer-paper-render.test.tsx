@@ -185,7 +185,7 @@ describe("éléments du document destinés à la feuille imprimée", () => {
             watermark: "CONFIDENTIEL",
           }}
           setSettings={vi.fn() as never}
-          footnotes={[{ number: 1, note: "Référence de la note", pos: 1 }]}
+          footnotes={[{ number: 1, displayNumber: "1", note: "Référence de la note", pos: 1, separatorStyle: "solid" }]}
         >
           <div ref={node => { if (node && !node.contains(sheet)) node.append(sheet); }} />
         </WriterPaper>
@@ -200,5 +200,6 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     expect(Array.from(container.querySelectorAll(".writer-page-number")).map(node => node.textContent)).toEqual(["1", "2"]);
     expect(container.querySelector('[aria-label="Notes de bas de page de la page 1"]')).toHaveTextContent("Référence de la note");
     expect(container.querySelector(".writer-page-watermark")).toHaveTextContent("CONFIDENTIEL");
+    expect(container.querySelector(".writer-internal-notes.separator-solid hr")).toBeInTheDocument();
   });
 });
