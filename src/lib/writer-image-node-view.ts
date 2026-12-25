@@ -408,8 +408,15 @@ export function createWriterImageNodeView(
   // jamais de sélection de texte ni de curseur dans le contenu du paragraphe.
   image.addEventListener("pointerdown", event => {
     if (event.button !== 0) return;
-    const pos = getPos();
-    if (typeof pos !== "number") return;
+    let pos = getPos();
+    if (typeof pos !== "number") {
+      // Certains hôtes NodeView ne fournissent pas getPos pendant le premier geste.
+      // Retrouver alors la position du nœud courant sans toucher à la sélection texte.
+      view.state.doc.descendants((candidate, candidatePos) => {
+        if (candidate === node) pos = candidatePos;
+      });
+    }
+    if (typeof pos !== "number" || view.state.doc.nodeAt(pos) !== node) return;
     event.preventDefault();
     event.stopPropagation();
     if (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== pos) {
