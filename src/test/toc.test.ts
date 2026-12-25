@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { refreshToc, TOC_TITLE, tocLines } from "@/lib/toc";
+import { refreshToc, removeToc, TOC_TITLE, tocLines } from "@/lib/toc";
 
 const WriterPage = Node.create({
   name: "writerPage",
@@ -69,4 +69,14 @@ describe("table des matières dans les pages Writer", () => {
     const paragraph = e.getJSON().content?.[0]?.content?.[1] as unknown as { type?: string; content?: Array<{ type?: string; text?: string }> } | undefined;
     expect(paragraph?.content?.map(item => item.text || "").join("")).toContain("Chapitre A");
   });
+  it("filtre les titres selon le niveau choisi et retire uniquement les blocs du sommaire", () => {
+    const e = makeEditor();
+    expect(tocLines(e, 2)).toEqual(["Chapitre 1", "\u00a0\u00a0\u00a0Section 1.1"]);
+    refreshToc(e);
+    expect(removeToc(e)).toBe(1);
+    expect(e.getText()).not.toContain(TOC_TITLE);
+    expect(e.getText()).toContain("Chapitre 1");
+    expect(removeToc(e)).toBe(0);
+  });
+
 });
