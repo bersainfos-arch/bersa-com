@@ -199,6 +199,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const [showCrop, setShowCrop] = useState(false);
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
+  const [straightenAngle, setStraightenAngle] = useState(0);
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const multiRef = useRef<HTMLInputElement>(null);
@@ -293,6 +294,28 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       setBrightness(100); setContrast(100);
       toast.success("Luminosité et contraste appliqués.");
     } catch { toast.error("Réglage de l’image impossible."); }
+    finally { setBusy(false); }
+  };
+
+  const straighten = async () => {
+    if (!current || straightenAngle === 0) return;
+    setBusy(true);
+    try {
+      const image = await loadImage(current.dataUrl);
+      const radians = straightenAngle * Math.PI / 180;
+      const width = Math.ceil(Math.abs(image.width * Math.cos(radians)) + Math.abs(image.height * Math.sin(radians)));
+      const height = Math.ceil(Math.abs(image.height * Math.cos(radians)) + Math.abs(image.width * Math.sin(radians)));
+      const canvas = document.createElement("canvas");
+      canvas.width = width; canvas.height = height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas indisponible");
+      context.translate(width / 2, height / 2);
+      context.rotate(radians);
+      context.drawImage(image, -image.width / 2, -image.height / 2);
+      replaceCurrent({ ...current, dataUrl: canvas.toDataURL("image/jpeg", 0.92) });
+      setStraightenAngle(0);
+      toast.success("Redressement appliqué.");
+    } catch { toast.error("Redressement impossible."); }
     finally { setBusy(false); }
   };
 
@@ -391,9 +414,12 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           <button type="button" disabled={disabled} onClick={() => setShowCrop(value => !value)}><Crop /><span>Recadrer</span></button>
           <button type="button" disabled title="Correction de perspective avancée non encore disponible"><Maximize /><span>Perspective</span></button>
           <button type="button" disabled={disabled} onClick={() => void apply("rotate")}><RotateCw /><span>Rotation</span></button>
-          <button type="button" disabled title="Redressement automatique de l’inclinaison à intégrer"><ScanLine /><span>Redresser</span></button>
+          <button type="button" disabled={disabled || straightenAngle === 0} onClick={() => void straighten()}><ScanLine /><span>Redresser</span></button>
           <button type="button" disabled={disabled} onClick={() => void apply("clean")}><Eraser /><span>Nettoyer</span></button>
         </div>
+        {current && <label className="writer-scan-angle">Angle de redressement · {straightenAngle}°
+          <input type="range" min="-10" max="10" step="0.5" value={straightenAngle} onChange={event => setStraightenAngle(Number(event.target.value))} />
+        </label>}
         {showCrop && current && <div className="writer-scan-crop-controls">
           <p>Recadrage manuel · marges en %</p>
           {(["top", "right", "bottom", "left"] as const).map(side => <label key={side}>{({ top: "Haut", right: "Droite", bottom: "Bas", left: "Gauche" })[side]}<input type="number" min="0" max="90" inputMode="numeric" value={crop[side]} onChange={event => setCrop(previous => ({ ...previous, [side]: Math.max(0, Math.min(90, Number(event.target.value) || 0)) }))} /></label>)}
