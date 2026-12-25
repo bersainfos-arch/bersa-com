@@ -13,7 +13,7 @@ const cellColorAttribute = {
     parseHTML: (element: HTMLElement) => readCellColor(element),
     renderHTML: (attributes: Record<string, unknown>) => {
       const value = typeof attributes["backgroundColor"] === "string" ? attributes["backgroundColor"] : "";
-      return value ? { "data-writer-cell-bg": value, style: `background-color:${value};` } : {};
+      return value ? { "data-writer-cell-bg": value, style: `background-color:${value} !important;` } : {};
     },
   },
 };
