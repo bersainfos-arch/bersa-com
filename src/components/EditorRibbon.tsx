@@ -1270,7 +1270,6 @@ export function EditorRibbon({
                 if (ratio === "libre") return cropImage();
                 const targetRatio = ratios[ratio];
                 if (!targetRatio) { toast.error("Proportion non reconnue."); return; }
-                const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img");
                 const natural = getSelectedImageNaturalSize();
                 if (!natural) { toast.error("Les dimensions réelles de l’image ne sont pas encore disponibles."); return; }
                 const sourceWidth = natural.width;
