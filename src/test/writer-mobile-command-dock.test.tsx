@@ -488,12 +488,12 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "En-tête" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités En-tête" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("En-tête");
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Pied de page" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités Pied de page" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Pied de page");
   });
 
   it("conserve l’accès aux commandes Insérer existantes depuis une rubrique", () => {
