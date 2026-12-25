@@ -446,7 +446,7 @@ export function WriterMobileCommandDock({
             </section>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Catégories d’insertion">
+              {!insertCategory && <div className="grid grid-cols-2 gap-2" role="group" aria-label="Catégories d’insertion">
                 {([
                   ["Pages", FilePlus, "Couverture · Page vierge · Saut"],
                   ["Tableaux", TableIcon, "Créer · Lignes · Colonnes"],
@@ -471,14 +471,14 @@ export function WriterMobileCommandDock({
                     <span className="text-xs text-muted-foreground">{detail}</span>
                   </button>
                 ))}
-              </div>
+              </div>}
               {insertCategory && (
                 <section className="mt-3 flex flex-col gap-2" aria-label={`Fonctionnalités ${insertCategory}`}>
                   <div className="flex items-center justify-between gap-2">
                     <strong>{insertCategory}</strong>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Retour</Button>
                   </div>
-                  {ribbon(({ Pages: "Mise en page", Tableaux: "Tableau", Illustrations: "Insérer", Liens: "Insérer", "En-tête et pied de page": "Mise en page", Texte: "Insérer", "Équations et symboles": "Insérer", Commentaires: "Révision" } as Record<string, string>)[insertCategory] || "Insérer") }
+                  {ribbon(({ Pages: "Mise en page", Tableaux: "Tableau", Illustrations: "Insérer", Liens: "Références", "En-tête et pied de page": "Mise en page", Texte: "Insérer", "Équations et symboles": "Insérer", Commentaires: "Révision" } as Record<string, string>)[insertCategory] || "Insérer") }
                 </section>
               )}
             </>
