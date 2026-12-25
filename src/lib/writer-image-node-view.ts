@@ -26,7 +26,7 @@ function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   const rotation = Number(attrs["writerRotation"]) || 0;
   image.style.transform = rotation ? `rotate(${rotation}deg)` : "";
   const crop = parseWriterCrop(attrs["writerCrop"]);
-  image.style.clipPath = `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}%)`;
+  image.style.clipPath = "none";
   const filters: Record<string, string> = {
     grayscale: "grayscale(1)", sepia: "sepia(1)", vivid: "saturate(1.7) contrast(1.08)",
     warm: "sepia(.25) saturate(1.2)", cool: "hue-rotate(18deg) saturate(.9)",
@@ -67,9 +67,10 @@ export function createWriterImageNodeView(
   let selected = false;
   let cropMode = false;
   type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; screenScale: number; rotation: number; flipX: number; flipY: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
-  type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; screenScale: number; nextWidth: number; nextHeight: number };
+  type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; visibleWidthRatio: number; visibleHeightRatio: number; screenScale: number; nextWidth: number; nextHeight: number };
   type RotateDrag = { mode: "rotate"; centerX: number; centerY: number; lastAngle: number; accumulatedDelta: number; initialRotation: number; nextRotation: number };
   let drag: CropDrag | ResizeDrag | RotateDrag | null = null;
+  let sourceSize = { width: 0, height: 0 };
 
   const dom = document.createElement("span");
   dom.className = "writer-image-node";
@@ -152,7 +153,7 @@ export function createWriterImageNodeView(
   });
   region.append(frame, ...handleButtons);
   const renderCrop = (crop: ReturnType<typeof parseWriterCrop>) => {
-    image.style.clipPath = cropMode ? "none" : `inset(${crop.top}% ${crop.right}% ${crop.bottom}% ${crop.left}% round ${image.style.borderRadius || "0"})`;
+    image.style.clipPath = "none";
     region.style.top = `${crop.top}%`;
     region.style.right = `${crop.right}%`;
     region.style.bottom = `${crop.bottom}%`;
@@ -166,6 +167,18 @@ export function createWriterImageNodeView(
   };
   const render = () => {
     setImageAttributes(image, node);
+    const fullWidth = Math.max(1, image.offsetWidth || Number.parseFloat(image.style.width) || image.naturalWidth || image.clientWidth);
+    const fullHeight = Math.max(1, image.offsetHeight || Number.parseFloat(image.style.height) || image.naturalHeight || image.clientHeight);
+    sourceSize = { width: fullWidth, height: fullHeight };
+    const crop = parseWriterCrop(node.attrs["writerCrop"]);
+    const visibleWidthRatio = Math.max(0.1, (100 - crop.left - crop.right) / 100);
+    const visibleHeightRatio = Math.max(0.1, (100 - crop.top - crop.bottom) / 100);
+    const horizontalCrop = crop.left + crop.right;
+    const verticalCrop = crop.top + crop.bottom;
+    image.style.width = `${Math.max(1, fullWidth * (cropMode ? 1 : visibleWidthRatio))}px`;
+    image.style.height = `${Math.max(1, fullHeight * (cropMode ? 1 : visibleHeightRatio))}px`;
+    image.style.objectFit = cropMode ? "fill" : "cover";
+    image.style.objectPosition = `${horizontalCrop ? crop.left / horizontalCrop * 100 : 50}% ${verticalCrop ? crop.top / verticalCrop * 100 : 50}%`;
     const reflectionEnabled = Boolean(node.attrs["writerReflection"]);
     reflection.hidden = !reflectionEnabled;
     if (reflectionEnabled && image.src) reflection.src = image.src;
@@ -253,22 +266,36 @@ export function createWriterImageNodeView(
       renderCrop(drag.current);
       return;
     }
-    const availableWidth = dom.parentElement instanceof HTMLElement ? (dom.parentElement.clientWidth || window.innerWidth) : window.innerWidth;
+    const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content");
+    const availableWidth = Math.max(40, pageContent?.clientWidth || (dom.parentElement instanceof HTMLElement ? dom.parentElement.clientWidth : 0) || window.innerWidth);
+    const availableHeight = Math.max(30, pageContent?.clientHeight || window.innerHeight);
     const deltaX = (event.clientX - drag.x) / drag.screenScale;
     const deltaY = (event.clientY - drag.y) / drag.screenScale;
     const quarterTurn = Math.abs(Math.round((Number(node.attrs["writerRotation"]) || 0) / 90)) % 2 === 1;
-    // La poignée d'angle suit les deux axes : après rotation, les axes écran
-    // sont inversés par rapport aux dimensions intrinsèques de l'image.
-    const widthFromX = quarterTurn ? drag.width + deltaY : drag.width + deltaX;
-    const widthFromY = quarterTurn ? drag.width + deltaX * drag.aspect : drag.width + deltaY * drag.aspect;
+    const widthFromX = quarterTurn
+      ? drag.width + deltaX / drag.visibleHeightRatio * drag.aspect
+      : drag.width + deltaX / drag.visibleWidthRatio;
+    const widthFromY = quarterTurn
+      ? drag.width + deltaY / drag.visibleWidthRatio
+      : drag.width + deltaY / drag.visibleHeightRatio * drag.aspect;
     const widthDeltaX = widthFromX - drag.width;
     const widthDeltaY = widthFromY - drag.width;
     const preferredWidth = Math.abs(widthDeltaX) >= Math.abs(widthDeltaY) ? widthFromX : widthFromY;
-    const nextWidth = Math.max(40, Math.min(Math.max(40, availableWidth), preferredWidth));
+    const rotation = (Number(node.attrs["writerRotation"]) || 0) * Math.PI / 180;
+    const cosine = Math.abs(Math.cos(rotation));
+    const sine = Math.abs(Math.sin(rotation));
+    const baseVisibleWidth = drag.width * drag.visibleWidthRatio;
+    const baseVisibleHeight = drag.height * drag.visibleHeightRatio;
+    const widthFactor = baseVisibleWidth * cosine + baseVisibleHeight * sine;
+    const heightFactor = baseVisibleWidth * sine + baseVisibleHeight * cosine;
+    const maxScale = Math.min(availableWidth / Math.max(1, widthFactor), availableHeight / Math.max(1, heightFactor));
+    const maxWidth = Math.max(40, drag.width * maxScale);
+    const nextWidth = Math.max(40, Math.min(maxWidth, preferredWidth));
     drag.nextWidth = nextWidth;
     drag.nextHeight = Math.max(30, nextWidth / drag.aspect);
-    image.style.width = `${drag.nextWidth}px`;
-    image.style.height = `${drag.nextHeight}px`;
+    image.style.width = `${drag.nextWidth * drag.visibleWidthRatio}px`;
+    image.style.height = `${drag.nextHeight * drag.visibleHeightRatio}px`;
+    image.style.objectFit = "cover";
   };
   const onUp = () => {
     if (!drag) return;
@@ -298,12 +325,20 @@ export function createWriterImageNodeView(
     event.preventDefault(); event.stopPropagation();
     const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content")
       ?? dom.parentElement;
-    const availableWidth = Math.max(1, pageContent?.clientWidth ?? image.clientWidth);
-    const availableHeight = Math.max(1, pageContent?.clientHeight ?? image.clientHeight);
-    const naturalWidth = Math.max(1, image.naturalWidth || image.clientWidth);
-    const naturalHeight = Math.max(1, image.naturalHeight || image.clientHeight);
+    const availableWidth = Math.max(1, pageContent?.clientWidth || image.clientWidth || window.innerWidth);
+    const availableHeight = Math.max(1, pageContent?.clientHeight || window.innerHeight);
+    const naturalWidth = Math.max(1, sourceSize.width || image.naturalWidth || image.clientWidth);
+    const naturalHeight = Math.max(1, sourceSize.height || image.naturalHeight || image.clientHeight);
     if (naturalWidth <= 1 || naturalHeight <= 1) return;
-    const scale = Math.min(availableWidth / naturalWidth, availableHeight / naturalHeight);
+    const crop = parseWriterCrop(node.attrs["writerCrop"]);
+    const visibleWidth = naturalWidth * (100 - crop.left - crop.right) / 100;
+    const visibleHeight = naturalHeight * (100 - crop.top - crop.bottom) / 100;
+    const rotation = (Number(node.attrs["writerRotation"]) || 0) * Math.PI / 180;
+    const cosine = Math.abs(Math.cos(rotation));
+    const sine = Math.abs(Math.sin(rotation));
+    const rotatedWidth = visibleWidth * cosine + visibleHeight * sine;
+    const rotatedHeight = visibleWidth * sine + visibleHeight * cosine;
+    const scale = Math.min(availableWidth / Math.max(1, rotatedWidth), availableHeight / Math.max(1, rotatedHeight));
     dispatchAttrs({ width: Math.round(naturalWidth * scale), height: Math.round(naturalHeight * scale) });
   });
   const cropButton = document.createElement("button");
@@ -357,20 +392,26 @@ export function createWriterImageNodeView(
   resizeHandle.addEventListener("pointerdown", event => {
     event.preventDefault(); event.stopPropagation();
     const rect = image.getBoundingClientRect();
-    // offsetWidth/Height mesurent l’image avant rotation : la poignée conserve
-    // donc le bon rapport largeur/hauteur même après un pivot de 90 degrés.
-    const width = Math.max(1, image.offsetWidth || Number.parseFloat(image.style.width) || rect.width);
-    const height = Math.max(1, image.offsetHeight || Number.parseFloat(image.style.height) || rect.height);
-    const quarterTurn = Math.abs(Math.round((Number(node.attrs["writerRotation"]) || 0) / 90)) % 2 === 1;
-    const displayedWidthBeforeScale = quarterTurn ? height : width;
-    const screenScale = rect.width / displayedWidthBeforeScale || 1;
-    drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, screenScale, nextWidth: width, nextHeight: height };
+    const width = Math.max(1, sourceSize.width || Number.parseFloat(image.style.width) || rect.width);
+    const height = Math.max(1, sourceSize.height || Number.parseFloat(image.style.height) || rect.height);
+    const crop = parseWriterCrop(node.attrs["writerCrop"]);
+    const visibleWidthRatio = Math.max(0.1, (100 - crop.left - crop.right) / 100);
+    const visibleHeightRatio = Math.max(0.1, (100 - crop.top - crop.bottom) / 100);
+    const rotation = (Number(node.attrs["writerRotation"]) || 0) * Math.PI / 180;
+    const cosine = Math.abs(Math.cos(rotation));
+    const sine = Math.abs(Math.sin(rotation));
+    const displayedWidth = width * visibleWidthRatio;
+    const displayedHeight = height * visibleHeightRatio;
+    const expectedWidth = cosine * displayedWidth + sine * displayedHeight;
+    const screenScale = rect.width / Math.max(1, expectedWidth) || 1;
+    drag = { mode: "resize", x: event.clientX, y: event.clientY, width, height, aspect: width / height, visibleWidthRatio, visibleHeightRatio, screenScale, nextWidth: width, nextHeight: height };
   });
   controls.append(region, toolBar, rotationHandle, resizeHandle);
   dom.append(image, reflection, annotation, overlay, controls);
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
   document.addEventListener("pointercancel", onCancel);
+  image.addEventListener("load", () => render());
   render();
 
   return {
