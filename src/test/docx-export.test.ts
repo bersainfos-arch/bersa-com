@@ -574,7 +574,7 @@ describe("aller-retour des réglages de page DOCX", () => {
       differentFirstPage: true,
       pageNumbers: true,
       pageNumberPosition: "header",
-      pageNumberAlign: "left",
+      pageNumberAlign: "right",
       pageNumberFormat: "roman",
       pageBorder: true,
       pageColor: "#fff2cc",
