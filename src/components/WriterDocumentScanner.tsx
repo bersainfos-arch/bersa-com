@@ -482,6 +482,14 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     setFilterMode("original");
     setFilterPreview(null);
     setFilterStrength(55);
+    setStraightenAngle(0);
+    setShowPerspective(false);
+    setScannerPerspectiveCorners({
+      topLeft: { x: 3, y: 3 },
+      topRight: { x: 97, y: 3 },
+      bottomRight: { x: 97, y: 97 },
+      bottomLeft: { x: 3, y: 97 },
+    });
   };
 
   const commitCurrentPreview = async (): Promise<ScanPage | null> => {
