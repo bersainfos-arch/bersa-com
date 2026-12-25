@@ -130,6 +130,13 @@ async function detectDocumentBounds(page: ScanPage): Promise<{ top: number; righ
 }
 
 
+export function isSupportedScannerImage(file: Pick<File, "type" | "name">): boolean {
+  const supportedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+  if (supportedMimeTypes.has(file.type.toLowerCase())) return true;
+  // Certains sélecteurs Android renvoient un type MIME vide : l’extension sert alors de secours.
+  return /\.(jpe?g|png|webp)$/i.test(file.name);
+}
+
 export type ScannerPerspectivePoint = { x: number; y: number };
 export type ScannerPerspectiveCorners = { topLeft: ScannerPerspectivePoint; topRight: ScannerPerspectivePoint; bottomRight: ScannerPerspectivePoint; bottomLeft: ScannerPerspectivePoint };
 
@@ -279,8 +286,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const title = useMemo(() => current?.name.replace(/\.[^.]+$/, "") || "Scan_BERSA", [current]);
 
   const addFiles = async (files: FileList | File[]) => {
-    const incoming = Array.from(files).filter(file => ["image/jpeg", "image/png", "image/webp"].includes(file.type));
-    if (!incoming.length) { toast.error("Sélectionnez une image JPG, PNG ou WebP."); return; }
+    const incoming = Array.from(files).filter(isSupportedScannerImage);
+    if (!incoming.length) { toast.error("Format non pris en charge. Choisissez une image JPG, PNG ou WebP."); return; }
     if (incoming.length > 10 || incoming.some(file => file.size > 10 * 1024 * 1024) || incoming.reduce((total, file) => total + file.size, 0) > 60 * 1024 * 1024) {
       toast.error("Limite mobile : 10 pages par import, 10 Mo par image et 60 Mo au total."); return;
     }
@@ -481,9 +488,9 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const disabled = busy || !current;
   return (
     <div className="writer-mobile-panel-content writer-mobile-scan-panel" aria-label="Scanner">
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" aria-label="Photographier un document" className="sr-only" onChange={event => { if (event.target.files?.length) void addFiles(event.target.files); event.target.value = ""; }} />
-      <input ref={galleryRef} type="file" accept="image/*" aria-label="Choisir des images dans la galerie" className="sr-only" onChange={event => { if (event.target.files?.length) void addFiles(event.target.files); event.target.value = ""; }} />
-      <input ref={multiRef} type="file" accept="image/*" multiple aria-label="Sélectionner plusieurs pages à scanner" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
+      <input ref={cameraRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" capture="environment" aria-label="Photographier un document" className="sr-only" onChange={event => { if (event.target.files?.length) void addFiles(event.target.files); event.target.value = ""; }} />
+      <input ref={galleryRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="Choisir des images dans la galerie" className="sr-only" onChange={event => { if (event.target.files?.length) void addFiles(event.target.files); event.target.value = ""; }} />
+      <input ref={multiRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-label="Sélectionner plusieurs pages à scanner" className="sr-only" onChange={event => { if (event.target.files?.length) addFiles(event.target.files); event.target.value = ""; }} />
 
       <section className="writer-fit-group" aria-label="Capture et numérisation">
         <h4>1. Capture et numérisation</h4>
