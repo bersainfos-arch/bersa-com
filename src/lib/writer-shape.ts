@@ -1,43 +1,147 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 
-export const WRITER_SHAPE_NAMES = [
-  "Rectangle", "Rectangle arrondi", "Carré", "Cercle", "Ovale", "Triangle",
-  "Losange", "Pentagone", "Hexagone", "Étoile", "Cœur", "Bulle", "Flèche",
-  "Double flèche", "Flèche vers le haut", "Ligne",
-] as const;
-export type WriterShapeName = typeof WRITER_SHAPE_NAMES[number];
-
-const PATHS: Record<WriterShapeName, string> = {
-  "Rectangle": "M4 4H156V96H4Z",
+const PATHS: Record<string, string> = {
+  Rectangle: "M4 4H156V96H4Z",
   "Rectangle arrondi": "M20 4H140Q156 4 156 20V80Q156 96 140 96H20Q4 96 4 80V20Q4 4 20 4Z",
-  "Carré": "M34 4H126V96H34Z",
-  "Cercle": "M126 50A46 46 0 1 1 34 50A46 46 0 1 1 126 50",
-  "Ovale": "M154 50A74 42 0 1 1 6 50A74 42 0 1 1 154 50",
-  "Triangle": "M80 6 154 94H6Z",
-  "Losange": "M80 4 156 50 80 96 4 50Z",
-  "Pentagone": "M80 4 154 38 126 96H34L6 38Z",
-  "Hexagone": "M32 4H128L156 50 128 96H32L4 50Z",
-  "Étoile": "m80 4 18 30 34-2-18 29 12 32-46-16-46 16 12-32L28 32l34 2Z",
-  "Cœur": "M80 92 18 42C-2 12 38-6 58 16l22 22 22-22c20-22 60-4 40 26Z",
-  "Bulle": "M8 8H152V76H72L42 96V76H8Z",
-  "Flèche": "M6 50h120M100 20l40 30-40 30",
-  "Double flèche": "M8 50h144M34 24 8 50l26 26M126 24l26 26-26 26",
-  "Flèche vers le haut": "M80 94V16M50 46 80 16l30 30",
-  "Ligne": "M4 50h152",
+  Carré: "M34 4H126V96H34Z",
+  Cercle: "M126 50A46 46 0 1 1 34 50A46 46 0 1 1 126 50",
+  Ovale: "M154 50A74 42 0 1 1 6 50A74 42 0 1 1 154 50",
+  Triangle: "M80 6 154 94H6Z",
+  Losange: "M80 4 156 50 80 96 4 50Z",
+  Pentagone: "M80 4 154 38 126 96H34L6 38Z",
+  Hexagone: "M32 4H128L156 50 128 96H32L4 50Z",
+  Étoile: "m80 4 18 30 34-2-18 29 12 32-46-16-46 16 12-32L28 32l34 2Z",
+  Cœur: "M80 92 18 42C-2 12 38-6 58 16l22 22 22-22c20-22 60-4 40 26Z",
+  Bulle: "M8 8H152V76H72L42 96V76H8Z",
+  Flèche: "M6 50H126L100 20 140 50 100 80Z",
+  "Double flèche": "M8 50 34 20 34 40H126V20L152 50 126 80V60H34V80Z",
+  "Flèche vers le haut": "M80 4 120 44H96V96H64V44H40Z",
+  Ligne: "M4 50H156",
 };
 
-export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
-  const name = WRITER_SHAPE_NAMES.includes(attrs["shape"] as WriterShapeName) ? attrs["shape"] as WriterShapeName : "Rectangle";
-  const width = Math.max(24, Math.min(1200, Number(attrs["width"]) || 240));
-  const height = Math.max(24, Math.min(1200, Number(attrs["height"]) || 150));
-  const fill = typeof attrs["fill"] === "string" && /^#[0-9a-f]{6}$/i.test(attrs["fill"]) ? attrs["fill"] : "none";
-  const stroke = typeof attrs["stroke"] === "string" && /^#[0-9a-f]{6}$/i.test(attrs["stroke"]) ? attrs["stroke"] : "#1e3a8a";
-  const strokeWidth = Math.max(1, Math.min(24, Number(attrs["strokeWidth"]) || 4));
-  const line = ["Flèche", "Double flèche", "Flèche vers le haut", "Ligne"].includes(name);
-  const safeFill = line ? "none" : fill;
-  const markup = `<path d="${PATHS[name]}" fill="${safeFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return { name, width, height, fill: safeFill, stroke, strokeWidth, markup, path: PATHS[name] };
+const polygonPath = (sides: number, rotation = -Math.PI / 2, rx = 48, ry = 44) =>
+  Array.from({ length: sides }, (_, i) => {
+    const angle = rotation + (Math.PI * 2 * i) / sides;
+    return `${80 + Math.cos(angle) * rx} ${50 + Math.sin(angle) * ry}`;
+  }).map((point, i) => `${i ? "L" : "M"}${point}`).join(" ") + "Z";
+
+const starPath = (points: number, inner = 21, outer = 47, rotation = -Math.PI / 2) =>
+  Array.from({ length: points * 2 }, (_, i) => {
+    const radius = i % 2 ? inner : outer;
+    const angle = rotation + (Math.PI * i) / points;
+    return `${80 + Math.cos(angle) * radius} ${50 + Math.sin(angle) * radius}`;
+  }).map((point, i) => `${i ? "L" : "M"}${point}`).join(" ") + "Z";
+
+const rotatePath = (path: string, degrees: number) => {
+  const angle = (degrees * Math.PI) / 180;
+  const rotate = (x: number, y: number) => {
+    const dx = x - 80, dy = y - 50;
+    return [80 + dx * Math.cos(angle) - dy * Math.sin(angle), 50 + dx * Math.sin(angle) + dy * Math.cos(angle)];
+  };
+  return path.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (_match, x, y) => {
+    const [rx, ry] = rotate(Number(x), Number(y));
+    return `${rx.toFixed(1)} ${ry.toFixed(1)}`;
+  });
+};
+
+for (const [name, sides] of [
+  ["Heptagone",7],["Octogone",8],["Ennéagone",9],["Décagone",10],["Dodécagone",12],
+  ["Polygone à 13 côtés",13],["Polygone à 16 côtés",16],["Polygone à 20 côtés",20],
+  ["Trapèze",4],["Parallélogramme",4],["Trapèze inversé",4],["Quadrilatère",4],
+] as const) {
+  PATHS[name] = name === "Trapèze" ? "M34 12H126L150 88H10Z"
+    : name === "Parallélogramme" ? "M42 8H156L118 92H4Z"
+    : name === "Trapèze inversé" ? "M10 12H150L126 88H34Z"
+    : name === "Quadrilatère" ? "M24 10H146L126 90H8Z"
+    : polygonPath(sides);
 }
+
+for (const [name, points, inner, outer] of [
+  ["Étoile à 4 branches",4,9,48],["Étoile à 5 branches",5,23,48],["Étoile à 6 branches",6,25,48],
+  ["Étoile à 7 branches",7,27,48],["Étoile à 8 branches",8,30,48],["Étoile à 10 branches",10,33,48],
+  ["Étoile à 12 branches",12,35,48],["Étoile fine",8,39,48],["Étoile large",5,14,48],
+  ["Étoile concave",6,17,48],["Étoile asymétrique",5,20,48],["Étoile éclat",12,12,48],
+  ["Étoile double",8,24,48],["Étoile rayonnante",16,39,48],["Étoile à 5 pointes inclinée",5,23,48],
+  ["Étoile à 8 pointes inclinée",8,28,48],
+] as const) PATHS[name] = starPath(points, inner, outer, name.includes("inclinée") ? -Math.PI / 3 : -Math.PI / 2);
+
+const arrow = "M8 36H108V12L152 50 108 88V64H8Z";
+for (const [name, angle] of [
+  ["Flèche vers la gauche",180],["Flèche vers le bas",90],["Flèche diagonale haut-droite",-35],
+  ["Flèche diagonale bas-droite",35],["Flèche diagonale haut-gauche",-145],["Flèche diagonale bas-gauche",145],
+  ["Flèche épaisse",0],["Flèche étroite",0],["Flèche longue",0],["Flèche courte",0],
+  ["Flèche à deux pointes",0],["Flèche haut-bas",90],["Flèche quatre directions",0],
+  ["Flèche coudée droite",0],["Flèche coudée gauche",180],["Flèche en U",0],
+  ["Flèche circulaire",0],["Flèche de retour",180],["Flèche de progression",0],["Flèche de renvoi",90],
+] as const) {
+  if (name === "Flèche à deux pointes") PATHS[name] = "M8 50 34 20V40H126V20L152 50 126 80V60H34V80Z";
+  else if (name === "Flèche haut-bas") PATHS[name] = "M80 4 110 34H92V66H110L80 96 50 66H68V34H50Z";
+  else if (name === "Flèche quatre directions") PATHS[name] = "M80 4 104 28H90V42H104V28L128 50 104 72V58H90V72H104L80 96 56 72H70V58H56V72L32 50 56 28V42H70V28H56Z";
+  else if (name === "Flèche coudée droite") PATHS[name] = "M12 18H132V70H104L144 92 156 50H148V4H12Z";
+  else if (name === "Flèche coudée gauche") PATHS[name] = "M148 18H28V70H56L16 92 4 50H12V4H148Z";
+  else if (name === "Flèche en U") PATHS[name] = "M20 10H52V62Q52 78 68 78H112V56L152 78 112 98V86H64Q20 86 20 62Z";
+  else if (name === "Flèche circulaire") PATHS[name] = "M80 8A42 42 0 1 1 40 66L20 72 28 38 54 58 48 62A30 30 0 1 0 80 20Z";
+  else if (name === "Flèche de retour") PATHS[name] = "M8 50 48 12V34H112Q152 34 152 70V82H120V70Q120 64 112 64H48V88Z";
+  else if (name === "Flèche de progression") PATHS[name] = "M8 18H112V4L152 50 112 96V82H8Z";
+  else if (name === "Flèche de renvoi") PATHS[name] = "M80 96 40 56H64V8H96V56H120Z";
+  else if (name === "Flèche épaisse") PATHS[name] = "M4 28H104V4L156 50 104 96V72H4Z";
+  else if (name === "Flèche étroite") PATHS[name] = "M4 44H126V28L156 50 126 72V56H4Z";
+  else if (name === "Flèche longue") PATHS[name] = "M2 38H142V16L158 50 142 84V62H2Z";
+  else if (name === "Flèche courte") PATHS[name] = "M42 36H104V12L150 50 104 88V64H42Z";
+  else PATHS[name] = rotatePath(arrow, angle);
+}
+
+for (const [name, path] of [
+  ["Bulle rectangulaire","M8 8H152V72H70L42 96V72H8Z"],
+  ["Bulle rectangulaire arrondie","M24 8H136Q152 8 152 24V66Q152 82 136 82H72L42 98V82H24Q8 82 8 66V24Q8 8 24 8Z"],
+  ["Bulle ovale","M80 8C122 8 152 24 152 48S122 88 80 88 8 72 8 48 38 8 80 8Z"],
+  ["Bulle de pensée","M80 8C120 8 150 28 150 52S120 88 80 88 10 76 10 52 40 8 80 8Z M46 88a8 8 0 1 0 0 1 M30 98a4 4 0 1 0 0 1"],
+  ["Bulle nuage","M36 76C8 76 2 52 18 40 8 16 42 2 58 18 72 -2 102 0 112 20 146 12 162 48 140 66 146 90 112 96 98 82Z"],
+  ["Bulle vers le haut","M8 22H152V86H92L80 98 68 86H8Z"],
+  ["Bulle vers le bas","M8 8H152V72H92L80 96 68 72H8Z"],
+  ["Bulle vers la gauche","M32 8H152V92H32V66L6 50 32 34Z"],
+  ["Bulle vers la droite","M8 8H128V34L154 50 128 66V92H8Z"],
+  ["Bulle double","M8 8H152V66H90L62 90V66H8Z M34 30H122V50H34Z"],
+  ["Bulle de dialogue","M12 10H148V76H70L42 94V76H12Z"],
+  ["Bulle de légende","M8 8H152V72H112L80 96 48 72H8Z"],
+] as const) PATHS[name] = path;
+
+for (const [name, path] of [
+  ["Processus","M12 12H148V88H12Z"],
+  ["Processus alternatif","M28 12H132Q148 12 148 28V72Q148 88 132 88H28Q12 88 12 72V28Q12 12 28 12Z"],
+  ["Décision","M80 4 156 50 80 96 4 50Z"],
+  ["Données","M36 10H156L124 90H4Z"],
+  ["Document","M12 8H148V78Q80 112 12 78Z"],
+  ["Documents multiples","M24 8H144V76L12 92V20Z M36 16H152V84L24 98"],
+  ["Terminaison","M42 10H118A40 40 0 0 1 118 90H42A40 40 0 0 1 42 10Z"],
+  ["Préparation","M32 10H128L156 50 128 90H32L4 50Z"],
+  ["Entrée manuelle","M8 30 152 8V90H8Z"],
+  ["Opération manuelle","M8 10H152L124 90H36Z"],
+  ["Retard","M8 10H80A72 40 0 0 1 80 90H8Z"],
+  ["Affichage","M8 10H152V68H92L80 94 68 68H8Z"],
+  ["Stockage","M12 24Q80 -4 148 24V76Q80 104 12 76Z"],
+  ["Stockage interne","M12 8H148V92H12Z M28 24H132V76H28Z"],
+  ["Disque magnétique","M12 18Q80 -4 148 18V82Q80 104 12 82Z M12 18Q80 42 148 18"],
+  ["Connecteur","M80 4A46 46 0 1 1 79.9 4Z"],
+  ["Connecteur pentagone","M80 4 156 38 126 96H34L4 38Z"],
+  ["Jonction","M80 4V96M4 50H156"],
+  ["Somme","M80 4 96 34 130 20 116 50 150 80 110 78 80 98 50 78 10 80 44 50 30 20 64 34Z"],
+  ["Fusion","M8 8H152V92H8Z M8 8 152 92 M152 8 8 92"],
+] as const) PATHS[name] = path;
+
+for (const [name, path] of [
+  ["Bannière","M8 16H152V84H8Z M8 16 28 50 8 84 M152 16 132 50 152 84"],
+  ["Bannière ondulée","M8 18Q40 4 80 18T152 18V82Q112 96 80 82T8 82Z"],
+  ["Ruban","M8 12H152V76H104L80 96 56 76H8Z"],
+  ["Ruban plié","M8 16H152V76H8Z M8 16 30 50 8 84 M152 16 130 50 152 84"],
+  ["Parenthèse gauche","M112 8Q24 50 112 92"],
+  ["Parenthèse droite","M48 8Q136 50 48 92"],
+  ["Accolade gauche","M116 4Q80 4 92 32Q100 48 64 50Q100 52 92 68Q80 96 116 96"],
+  ["Accolade droite","M44 4Q80 4 68 32Q60 48 96 50Q60 52 68 68Q80 96 44 96"],
+] as const) PATHS[name] = path;
+
+export const WRITER_SHAPE_NAMES = Object.keys(PATHS);
+export type WriterShapeName = string;
 
 /** Forme vectorielle native : un véritable nœud atomique dans le document ProseMirror. */
 export const WriterShape = Node.create({
