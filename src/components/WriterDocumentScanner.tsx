@@ -468,7 +468,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     }
     setBusy(true);
     try {
-      const dataUrl = await transformPage(current, action, action === "crop" ? crop : undefined);
+      const sourceDataUrl = filterMode === "original" ? current.dataUrl : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
+      const dataUrl = await transformPage({ ...current, dataUrl: sourceDataUrl }, action, action === "crop" ? crop : undefined);
       replaceCurrent({ ...current, dataUrl });
       setScanText("");
       setBrightness(100); setContrast(100);
@@ -520,7 +521,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!current) return;
     setBusy(true);
     try {
-      const image = await loadImage(current.dataUrl);
+      const sourceDataUrl = filterMode === "original" ? current.dataUrl : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
+      const image = await loadImage(sourceDataUrl);
       const canvas = document.createElement("canvas");
       canvas.width = image.width; canvas.height = image.height;
       const context = canvas.getContext("2d");
@@ -541,7 +543,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!isValidScannerPerspectiveCorners(perspectiveCorners)) { toast.error("Les quatre coins doivent former un quadrilatère convexe."); return; }
     setBusy(true);
     try {
-      const dataUrl = await applyPerspectiveTransform(current, perspectiveCorners);
+      const sourceDataUrl = filterMode === "original" ? current.dataUrl : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
+      const dataUrl = await applyPerspectiveTransform({ ...current, dataUrl: sourceDataUrl }, perspectiveCorners);
       replaceCurrent({ ...current, dataUrl });
       setFilterMode("original"); setFilterPreview(null);
       setScanText("");
@@ -556,7 +559,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!current || straightenAngle === 0) return;
     setBusy(true);
     try {
-      const image = await loadImage(current.dataUrl);
+      const sourceDataUrl = filterMode === "original" ? current.dataUrl : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
+      const image = await loadImage(sourceDataUrl);
       const radians = straightenAngle * Math.PI / 180;
       const width = Math.ceil(Math.abs(image.width * Math.cos(radians)) + Math.abs(image.height * Math.sin(radians)));
       const height = Math.ceil(Math.abs(image.height * Math.cos(radians)) + Math.abs(image.width * Math.sin(radians)));
