@@ -7832,3 +7832,92 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @media (max-width: 360px) {
   .home-editor .writer-tool-panel-image > .writer-image-tools { gap: 3px !important; }
 }
+
+
+/* BERSA Writer — barre Image sans groupes : commandes indépendantes en flux continu.
+   Toutes les fonctions restent présentes ; les éléments se répartissent selon leur largeur,
+   sans cartes, titres de groupe ni rangées jumelées. */
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  display: flex !important;
+  flex-flow: row wrap !important;
+  align-items: stretch !important;
+  align-content: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+}
+.home-editor .writer-tool-panel-image .writer-image-column { display: contents !important; }
+.home-editor .writer-tool-panel-image .writer-image-group,
+.home-editor .writer-tool-panel-image .writer-image-group-title,
+.home-editor .writer-tool-panel-image .writer-image-group .writer-tool-surface { display: contents !important; }
+.home-editor .writer-tool-panel-image .writer-tool-row {
+  flex: 1 1 145px !important;
+  width: auto !important;
+  min-width: min(132px, 100%) !important;
+  max-width: 100% !important;
+  min-height: 30px !important;
+  height: auto !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  padding: 4px 6px !important;
+  gap: 5px !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+.home-editor .writer-tool-panel-image .writer-select-row,
+.home-editor .writer-tool-panel-image .writer-color-control {
+  flex: 1 1 190px !important;
+  width: auto !important;
+  min-width: min(170px, 100%) !important;
+  max-width: 100% !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 4px 6px !important;
+  gap: 5px !important;
+  font-size: 10px !important;
+}
+.home-editor .writer-tool-panel-image .writer-range-control {
+  flex: 1 1 190px !important;
+  width: auto !important;
+  min-width: min(170px, 100%) !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 4px 6px !important;
+  gap: 3px 5px !important;
+  font-size: 10px !important;
+}
+.home-editor .writer-tool-panel-image .writer-tool-row > svg,
+.home-editor .writer-tool-panel-image .writer-select-row > svg,
+.home-editor .writer-tool-panel-image .writer-color-control > svg,
+.home-editor .writer-tool-panel-image .writer-range-control > svg {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  flex: 0 0 14px !important;
+}
+.home-editor .writer-tool-panel-image .writer-select-row select {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: 55% !important;
+  height: 25px !important;
+  font-size: 10px !important;
+}
+.home-editor .writer-tool-panel-image .writer-range-control input[type="range"] {
+  min-width: 70px !important;
+  flex: 1 1 100% !important;
+}
+@media (max-width: 360px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools { gap: 3px !important; }
+  .home-editor .writer-tool-panel-image .writer-tool-row {
+    flex-basis: calc(50% - 3px) !important;
+    min-width: 0 !important;
+    font-size: 9px !important;
+    padding: 4px !important;
+  }
+  .home-editor .writer-tool-panel-image .writer-select-row,
+  .home-editor .writer-tool-panel-image .writer-color-control,
+  .home-editor .writer-tool-panel-image .writer-range-control {
+    flex-basis: 100% !important;
+    min-width: 0 !important;
+  }
+}
