@@ -2782,6 +2782,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-internal-notes hr {
   border-color: var(--writer-ink);
 }
+.home-editor .bersa-writer-workspace .writer-internal-notes.separator-dotted hr { border-top-style: dotted !important; }
+.home-editor .bersa-writer-workspace .writer-internal-notes.separator-double hr { border-top-style: double !important; border-top-width: 3px !important; }
+.home-editor .bersa-writer-workspace .writer-internal-notes.separator-none hr { display: none !important; }
 .home-editor .bersa-writer-workspace .writer-page-watermark {
   color: color-mix(in srgb, var(--writer-ink) 22%, transparent);
 }
