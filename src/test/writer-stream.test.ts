@@ -136,5 +136,5 @@ it("transmet le contexte du document et l'historique à Gemini dans le bon ordre
   expect(contents[1]?.parts[0]?.text).toContain("contrôle de constitutionnalité");
   expect(contents[2]?.role).toBe("user");
   expect(contents[2]?.parts[0]?.text).toContain("CONTEXTE DU DOCUMENT ACTUEL (référence à respecter");
-  expect(contents[2]?.parts[0]?.text).toContain("\\nCONTEXTE DOCUMENT : chapitre sur le droit constitutionnel.");
+  expect(contents[2]?.parts[0]?.text).toContain("\nCONTEXTE DOCUMENT : chapitre sur le droit constitutionnel.");
 });
