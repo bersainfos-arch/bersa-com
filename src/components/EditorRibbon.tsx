@@ -1174,6 +1174,7 @@ export function EditorRibbon({
           </div>
         )}
         {activeMenu === "Image" && (
+        {/* Garder les huit familles de commandes dans leur ordre 1→8 ; le CSS mobile gère leur flux sans les regrouper. */}
           <div className="writer-image-tools" role="toolbar" aria-label="Panneau Image BERSA Writer">
             <>
               {imageGroup("1. Insérer", <ImagePlus />, <>
