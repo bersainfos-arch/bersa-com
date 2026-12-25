@@ -39,6 +39,16 @@ describe("options de notes de bas de page", () => {
     const e = makeEditor();
     expect(applyFootnoteOptions(e, { numberFormat: "letters" })).toBe(false);
   });
+  it("conserve le numéro de départ d’un document Word sans réglage explicite", () => {
+    const html = '<p><a href="#footnote-5"><sup>5</sup></a></p><ol><li id="footnote-5">5. Note cinq</li></ol>';
+    const restored = restoreMammothFootnotes(html);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    const reference = doc.querySelector<HTMLElement>("sup.footnote-ref");
+    expect(reference?.dataset["fnNum"]).toBe("5");
+    expect(reference?.dataset["fnStart"]).toBe("5");
+    expect(reference?.textContent).toBe("5");
+  });
+
   it("restaure des numéros séquentiels uniques au format choisi lors de l’import Word", () => {
     const html = '<p><sup><a href="#footnote-1">1</a></sup> et <sup><a href="#footnote-2">2</a></sup></p><ol><li id="footnote-1">1. Première note<a href="#footnote-ref-1">↩</a></li><li id="footnote-2">2. Deuxième note<a href="#footnote-ref-2">↩</a></li></ol>';
     const restored = restoreMammothFootnotes(html, {
