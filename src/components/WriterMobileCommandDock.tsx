@@ -466,7 +466,7 @@ export function WriterMobileCommandDock({
                     aria-pressed={insertCategory === label}
                     onClick={() => setInsertCategory(label)}
                   >
-                    <Icon className="h-7 w-7" aria-hidden="true" />
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                     <strong className="text-sm leading-tight">{label}</strong>
                     <span className="text-xs text-muted-foreground">{detail}</span>
                   </button>
@@ -478,7 +478,7 @@ export function WriterMobileCommandDock({
                     <strong>{insertCategory}</strong>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Retour</Button>
                   </div>
-                  {insertCategory === "Commentaires" ? ribbon("Révision") : ribbon("Insérer")}
+                  {ribbon(({ Pages: "Mise en page", Tableaux: "Tableau", Illustrations: "Insérer", Liens: "Insérer", "En-tête et pied de page": "Mise en page", Texte: "Insérer", "Équations et symboles": "Insérer", Commentaires: "Révision" } as Record<string, string>)[insertCategory] || "Insérer") }
                 </section>
               )}
             </>
