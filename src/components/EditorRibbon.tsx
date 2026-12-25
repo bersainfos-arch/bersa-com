@@ -1266,7 +1266,7 @@ export function EditorRibbon({
               {imageGroup("4. Rotation", <RotateCw />, <>
               {row(<RotateCcw />, "Pivoter à gauche de 90°", () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")["writerRotation"]) || 0) - 90 }, "Image tournée à gauche."))}
               {row(<RotateCw />, "Pivoter à droite de 90°", () => updateSelectedImage({ writerRotation: (Number(editor.getAttributes("image")["writerRotation"]) || 0) + 90 }, "Image tournée à droite."))}
-              {row(<RotateCw />, "Angle précis", () => { const value = window.prompt("Angle en degrés :", String(editor.getAttributes("image")["writerRotation"] || 0)); if (value === null) return; const n = Number(value); if (!Number.isFinite(n) || Math.abs(n) > 3600) { toast.error("Angle invalide."); return; } updateSelectedImage({ writerRotation: n }, "Angle de rotation appliqué."); })}
+              {imageRange(<RotateCw />, "Angle précis", "writerRotation", -3600, 3600, 1, "°", 0)}
               {row(<FlipHorizontal />, "Miroir horizontal", () => updateSelectedImage({ writerFlipH: !editor.getAttributes("image")["writerFlipH"] }, "Miroir horizontal modifié."))}
               {row(<FlipVertical />, "Miroir vertical", () => updateSelectedImage({ writerFlipV: !editor.getAttributes("image")["writerFlipV"] }, "Miroir vertical modifié."))}
               {row(<RotateCcw />, "Redresser / orientation initiale", () => updateSelectedImage({ writerRotation: 0, writerFlipH: false, writerFlipV: false }, "Orientation initiale restaurée."))}
