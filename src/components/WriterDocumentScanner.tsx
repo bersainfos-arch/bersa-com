@@ -111,6 +111,23 @@ async function detectDocumentBounds(page: ScanPage): Promise<{ top: number; righ
   };
 }
 
+async function buildScanPdf(pages: ScanPage[]): Promise<Blob> {
+  const first = await loadImage(pages[0]!.dataUrl);
+  const pdf = new jsPDF({ orientation: first.width > first.height ? "landscape" : "portrait", unit: "mm", format: "a4", compress: true });
+  for (let index = 0; index < pages.length; index += 1) {
+    const page = pages[index];
+    if (!page) continue;
+    const image = index === 0 ? first : await loadImage(page.dataUrl);
+    const landscape = image.width > image.height;
+    if (index) pdf.addPage("a4", landscape ? "landscape" : "portrait");
+    const width = landscape ? 297 : 210, height = landscape ? 210 : 297;
+    const ratio = Math.min(width / image.width, height / image.height);
+    const drawW = image.width * ratio, drawH = image.height * ratio;
+    pdf.addImage(page.dataUrl, "JPEG", (width - drawW) / 2, (height - drawH) / 2, drawW, drawH, undefined, "FAST");
+  }
+  return pdf.output("blob");
+}
+
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -281,20 +298,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     setBusy(true);
     try {
-      let pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-      for (let index = 0; index < pages.length; index += 1) {
-        const page = pages[index];
-        if (!page) continue;
-        const image = await loadImage(page.dataUrl);
-        const landscape = image.width > image.height;
-        if (index) pdf.addPage("a4", landscape ? "landscape" : "portrait");
-        else if (landscape) pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
-        const width = landscape ? 297 : 210, height = landscape ? 210 : 297;
-        const ratio = Math.min(width / image.width, height / image.height);
-        const drawW = image.width * ratio, drawH = image.height * ratio;
-        pdf.addImage(page.dataUrl, "JPEG", (width - drawW) / 2, (height - drawH) / 2, drawW, drawH, undefined, "FAST");
-      }
-      downloadBlob(pdf.output("blob"), title + ".pdf");
+      const blob = await buildScanPdf(pages);
+      downloadBlob(blob, title + ".pdf");
       toast.success("PDF téléchargé.");
     } catch { toast.error("Création du PDF impossible."); }
     finally { setBusy(false); }
@@ -326,13 +331,13 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const share = async () => {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     try {
-      const image = await fetch(pages[0]!.dataUrl).then(response => response.blob());
-      const file = new File([image], title + ".jpg", { type: "image/jpeg" });
+      const blob = await buildScanPdf(pages);
+      const file = new File([blob], title + ".pdf", { type: "application/pdf" });
       if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
         await navigator.share({ title, text: scanText || "Document numérisé avec BERSA Writer", files: [file] });
       } else {
-        downloadBlob(image, title + ".jpg");
-        toast.info("Le partage de fichiers n’est pas disponible ici : la première page a été téléchargée.");
+        downloadBlob(blob, title + ".pdf");
+        toast.info("Le partage de fichiers n’est pas disponible ici : le PDF a été téléchargé.");
       }
     } catch (error) {
       if (error instanceof Error && error.name !== "AbortError") toast.error("Partage impossible sur cet appareil.");
@@ -370,7 +375,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           <button type="button" disabled={disabled} onClick={async () => { if (!current) return; setBusy(true); try { const bounds = await detectDocumentBounds(current); if (!bounds) { toast.info("Bords non détectés avec certitude. Utilisez le recadrage manuel."); return; } setCrop(bounds); setShowCrop(true); toast.success("Zone du document détectée. Vérifiez avant de recadrer."); } catch { toast.error("Détection des bords impossible."); } finally { setBusy(false); } }}><Scan /><span>Détecter les bords</span></button>
           <button type="button" disabled={disabled} onClick={() => setShowCrop(value => !value)}><Crop /><span>Recadrer</span></button>
           <button type="button" disabled title="Correction de perspective avancée non encore disponible"><Maximize /><span>Perspective</span></button>
-          <button type="button" disabled={disabled} onClick={() => void apply("rotate")}><RotateCw /><span>Rotation 90°</span></button>
+          <button type="button" disabled={disabled} onClick={() => void apply("rotate")}><RotateCw /><span>Rotation</span></button>
           <button type="button" disabled title="Redressement automatique de l’inclinaison à intégrer"><ScanLine /><span>Redresser</span></button>
           <button type="button" disabled={disabled} onClick={() => void apply("clean")}><Eraser /><span>Nettoyer</span></button>
         </div>
@@ -400,7 +405,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
 
       <section className="writer-fit-group" aria-label="Reconnaissance et extraction">
         <h4>4. Reconnaissance et extraction</h4>
-        <label className="writer-scan-language">Langue OCR<select value={language} onChange={event => setLanguage(event.target.value as ScanLanguage)} disabled={busy}>{LANGUAGES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+        <label className="writer-scan-language">Langue<select value={language} onChange={event => setLanguage(event.target.value as ScanLanguage)} disabled={busy}>{LANGUAGES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
         <div className="writer-fit-tool-grid writer-fit-three">
           <button type="button" disabled={disabled} onClick={() => void runOcr()}><Languages /><span>OCR / Texte</span></button>
           <button type="button" disabled={!scanText.trim()} onClick={async () => { try { await navigator.clipboard.writeText(scanText); toast.success("Texte copié."); } catch { toast.error("Copie impossible sur cet appareil."); } }}><Copy /><span>Copier texte</span></button>
@@ -413,7 +418,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       <section className="writer-fit-group" aria-label="Gestion des pages">
         <h4>5. Gestion des pages</h4>
         <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled={!current || active === 0} onClick={() => movePage(-1)}><ArrowUp /><span>Monter</span></button>
+          <button type="button" disabled={!current || active === 0} onClick={() => movePage(-1)}><ArrowUp /><span>Réorganiser</span></button>
           <button type="button" disabled={!current || active === pages.length - 1} onClick={() => movePage(1)}><ArrowDown /><span>Descendre</span></button>
           <button type="button" disabled={!current} onClick={() => { const copy = { ...current, id: crypto.randomUUID(), name: current.name.replace(/(\.[^.]+)$/, " — copie$1") }; setPages(previous => [...previous.slice(0, active + 1), copy, ...previous.slice(active + 1)]); setActive(active + 1); toast.success("Page dupliquée."); }}><CopyPlus /><span>Dupliquer</span></button>
           <button type="button" disabled={!current} onClick={() => { setPages(previous => previous.filter((_, index) => index !== active)); setActive(Math.max(0, active - 1)); setScanText(""); toast.success("Page supprimée."); }}><Trash2 /><span>Supprimer</span></button>
