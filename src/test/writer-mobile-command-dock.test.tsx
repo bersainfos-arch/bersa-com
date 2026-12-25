@@ -264,7 +264,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Références" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Table des matières");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
   });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
@@ -483,7 +483,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Table des matières" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités Table des matières" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Table des matières");
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "En-tête" }));
