@@ -660,12 +660,12 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!current || straightenAngle === 0) return;
     setBusy(true);
     try {
-      const sourceDataUrl = filterMode === "original" ? current.dataUrl : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
-      const dataUrl = await renderScannerStraightened(sourceDataUrl, straightenAngle);
-      replaceCurrent({ ...current, dataUrl });
+      const committed = await commitCurrentPreview();
+      if (!committed) return;
+      replaceCurrent(committed);
+      resetPagePreview();
       setScanText("");
-      setStraightenAngle(0);
-      toast.success("Redressement appliqué.");
+      toast.success("Redressement et réglages appliqués.");
     } catch { toast.error("Redressement impossible."); }
     finally { setBusy(false); }
   };
@@ -673,9 +673,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const restoreOriginal = () => {
     if (!current) return;
     replaceCurrent({ ...current, dataUrl: current.originalDataUrl });
-    setFilterMode("original"); setFilterPreview(null);
+    resetPagePreview();
     setScanText("");
-    setBrightness(100); setContrast(100);
     toast.success("Image originale restaurée.");
   };
 
