@@ -331,7 +331,7 @@ export function WriterMobileCommandDock({
       table.forEach((row, rowIndex) => {
         row.forEach(cell => {
           const fill = rowIndex === 0 ? colors[0] : rowIndex % 2 === 0 ? colors[2] : colors[1];
-          transaction = transaction.setNodeMarkup(tablePos + 1 + offset, undefined, {...cell.attrs, backgroundColor:fill});
+          transaction = transaction.setNodeMarkup(tablePos + 2 + offset, undefined, {...cell.attrs, backgroundColor:fill});
           offset += cell.nodeSize;
         });
         offset += 2;
