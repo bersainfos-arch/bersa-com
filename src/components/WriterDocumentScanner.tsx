@@ -78,7 +78,7 @@ export function applyScannerFilterPixels(pixels: Uint8ClampedArray, mode: Scanne
     if (mode === "grayscale") {
       pixels[i] = pixels[i + 1] = pixels[i + 2] = y;
     } else if (mode === "blackWhite") {
-      const value = y >= threshold ? 255 : 0;
+      const value = y > threshold ? 255 : 0;
       pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
     } else if (mode === "color" || (mode === "whiteboard" && saturation >= 38)) {
       const factor = 1 + amount * (mode === "color" ? 0.18 : 0.2);
