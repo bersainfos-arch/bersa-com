@@ -301,6 +301,8 @@ export function createWriterImageNodeView(
     const clampOffset = (value: number, min: number, max: number) => max < min ? (min + max) / 2 : Math.max(min, Math.min(max, value));
     const offsetX = clampOffset(Number(node.attrs["writerOffsetX"]) || 0, minOffsetX, maxOffsetX);
     const offsetY = clampOffset(Number(node.attrs["writerOffsetY"]) || 0, minOffsetY, maxOffsetY);
+    dom.dataset["writerBoundedOffsetX"] = String(offsetX);
+    dom.dataset["writerBoundedOffsetY"] = String(offsetY);
     dom.style.transform = offsetX || offsetY ? `translate(${offsetX}px, ${offsetY}px)` : "none";
     dom.style.maxWidth = "100%";
     dom.classList.toggle("is-selected", selected);
@@ -481,8 +483,8 @@ export function createWriterImageNodeView(
       pos = selectedPosition;
     }
     selected = true;
-    const offsetX = Number(node.attrs["writerOffsetX"]) || 0;
-    const offsetY = Number(node.attrs["writerOffsetY"]) || 0;
+    const offsetX = Number(dom.dataset["writerBoundedOffsetX"] ?? node.attrs["writerOffsetX"]) || 0;
+    const offsetY = Number(dom.dataset["writerBoundedOffsetY"] ?? node.attrs["writerOffsetY"]) || 0;
     // Le déplacement est borné au vrai papier (zone de contenu), jamais au bureau gris.
     const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content");
     const pageBounds = pageContent?.getBoundingClientRect();
