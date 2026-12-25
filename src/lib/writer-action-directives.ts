@@ -1,6 +1,7 @@
 export type WriterAction =
   | "write" | "correct" | "rephrase" | "reformulate" | "continue" | "shorten" | "expand" | "generate"
-  | "outline" | "summarize" | "humanize" | "improve" | "references" | "translate" | "suggest" | "academic" | "cv";
+  | "outline" | "summarize" | "humanize" | "improve" | "references" | "translate" | "suggest" | "academic" | "cv"
+  | "clarify" | "develop_ideas" | "tone" | "punctuation" | "structure";
 
 const directives: Record<WriterAction, string> = {
   write: "Rédige le document demandé avec une structure claire, un contenu précis et une conclusion adaptée.",
@@ -15,7 +16,12 @@ const directives: Record<WriterAction, string> = {
   outline: "Produis un plan hiérarchisé, équilibré et adapté au sujet, à la discipline et au type de document.",
   summarize: "Résume fidèlement le contenu en faisant ressortir les idées principales, les arguments et les conclusions, sans ajouter d'information.",
   humanize: "Rends le texte naturel, fluide et lisible, sans tics de langage artificiels ni emphase, tout en conservant strictement son sens.",
-  improve: "Améliore la clarté, la cohérence, l'organisation, les transitions et la précision du texte sans altérer les faits ni les références.",
+  improve: "Améliore le style, la fluidité, l'élégance et la précision de la rédaction sans altérer les faits ni les références.",
+  clarify: "Clarifie les phrases et les passages ambigus avec des formulations simples et précises. Préserve toutes les idées, les faits et les nuances ; n'ajoute aucune information.",
+  develop_ideas: "Développe les idées déjà présentes en explicitant leur logique, leurs implications et leurs liens. N'invente aucun fait, exemple présenté comme réel ou référence.",
+  tone: "Réécris le texte selon le ton expressément demandé par l'utilisateur. Conserve les informations, le sens et les références.",
+  punctuation: "Corrige uniquement la ponctuation, les espaces typographiques et les signes de ponctuation. Ne modifie ni le vocabulaire, ni le sens, ni la structure des phrases.",
+  structure: "Améliore l'organisation du texte, l'ordre des idées, les paragraphes, les titres et les transitions. Préserve les faits, les arguments et les références.",
   references: "Établis une bibliographie structurée à partir des seules notices bibliographiques vérifiables fournies. N'invente ni auteur, ni titre, ni année, ni DOI, ni pagination. Distingue les métadonnées Crossref de la lecture du texte intégral.",
   translate: "Traduis fidèlement dans la langue demandée, en conservant le sens, le registre, la structure et les noms propres. Ne commente pas la traduction.",
   suggest: "Fais un diagnostic ciblé du texte et formule des suggestions concrètes et hiérarchisées. Ne réécris pas tout le document.",
