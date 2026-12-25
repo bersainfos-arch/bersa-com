@@ -113,10 +113,12 @@ export function restoreMammothFootnotes(html: string, options: { footnoteNumberF
   const doc = new DOMParser().parseFromString(html, "text/html");
   // Accepte le balisage Mammoth et les identifiants Word historiques (_ftn1).
   const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"], li[id^="_ftn"], li[id^="ftn"]'));
-  for (const item of items) {
+  for (const [itemIndex, item] of items.entries()) {
     const match = item.id.match(/^(?:footnote-|_ftn|ftn)(\d+)$/i);
     if (!match) continue;
     const number = match[1]!;
+    const startAt = Math.max(1, Number(options.footnoteStartAt) || Number(number));
+    const displayNumber = options.footnoteStartAt ? startAt + itemIndex : Number(number);
     const targets = new Set([`#${item.id}`, `#footnote-${number}`, `#_ftn${number}`, `#ftn${number}`]);
     const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
       .find(anchor => targets.has(anchor.getAttribute("href") || ""));
@@ -130,15 +132,15 @@ export function restoreMammothFootnotes(html: string, options: { footnoteNumberF
     const note = (noteContent.textContent || "").replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "").trim();
     const sup = doc.createElement("sup");
     sup.className = "footnote-ref";
-    sup.id = `fnref-${Math.max(1, Number(options.footnoteStartAt) || Number(number))}`;
-    sup.setAttribute("data-fn-num", String(Math.max(1, Number(options.footnoteStartAt) || Number(number))));
+    sup.id = `fnref-${displayNumber}`;
+    sup.setAttribute("data-fn-num", String(displayNumber));
     sup.setAttribute("data-fn-format", options.footnoteNumberFormat || "arabic");
     sup.setAttribute("data-fn-start", String(Math.max(1, Number(options.footnoteStartAt) || 1)));
     sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
     sup.setAttribute("data-note", note);
     sup.title = `${note} (Cliquer pour voir la note)`;
     const link = doc.createElement("a");
-    link.href = `#fn-${Math.max(1, Number(options.footnoteStartAt) || Number(number))}`;
+    link.href = `#fn-${displayNumber}`;
     link.className = "footnote-link";
     link.setAttribute("aria-label", `Aller à la note de bas de page ${number}`);
     link.textContent = number;
@@ -291,7 +293,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     const borderValue = border?.getAttributeNS("*", "val") || border?.getAttribute("w:val");
     if (borderValue === "dotted") layout.footnoteSeparator = "dotted";
     else if (borderValue === "double") layout.footnoteSeparator = "double";
-    else if (borderValue === "nil" || !border && separator?.textContent?.trim() === "") layout.footnoteSeparator = "none";
+    else if (borderValue === "nil" || separator && !separator.getElementsByTagNameNS("*", "separator").length) layout.footnoteSeparator = "none";
     else if (separator) layout.footnoteSeparator = "solid";
   }
   const pageFieldDetailsIn = async (kind: "header" | "footer"): Promise<{ format: "arabic" | "roman"; align: "left" | "center" | "right" } | null> => {
