@@ -14,7 +14,8 @@ import {
   CopyPlus, Trash2, FileText, Download, Save, Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";\nimport { WriterDocumentScanner } from "@/components/WriterDocumentScanner";
+import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
+import { WriterDocumentScanner } from "@/components/WriterDocumentScanner";
 import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
 import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
@@ -285,7 +286,9 @@ export function WriterMobileCommandDock({
     </div>
   );
 
-  const scanPanel = <WriterDocumentScanner editor={editor} />;\n\n  const keyboardPanel = (
+  const scanPanel = <WriterDocumentScanner editor={editor} />;
+
+  const keyboardPanel = (
     <div className="writer-mobile-panel-content writer-mobile-keyboard-panel">
       <Button type="button" variant="outline" onClick={() => { editor.commands.focus(); setPanel(null); }}><Keyboard /> Afficher le clavier Android</Button>
       <Button type="button" variant="outline" onClick={() => { (document.activeElement as HTMLElement | null)?.blur?.(); setPanel(null); }}><KeyboardOff /> Masquer le clavier</Button>
