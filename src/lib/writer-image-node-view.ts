@@ -12,8 +12,9 @@ const HANDLES: readonly WriterCropHandle[] = ["nw", "n", "ne", "e", "se", "s", "
 
 function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   const attrs = node.attrs as Record<string, unknown>;
-  if (typeof attrs["src"] === "string") image.src = attrs["src"];
-  else image.removeAttribute("src");
+  if (typeof attrs["src"] === "string") {
+    if (image.getAttribute("src") !== attrs["src"]) image.src = attrs["src"];
+  } else image.removeAttribute("src");
   for (const key of ["alt", "title"] as const) {
     const value = attrs[key];
     if (typeof value === "string" && value) image.setAttribute(key, value);
