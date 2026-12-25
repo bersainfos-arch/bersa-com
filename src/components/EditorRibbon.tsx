@@ -559,6 +559,16 @@ export function EditorRibbon({
     const ok = editor.chain().focus().updateAttributes("image", attrs).run();
     ok ? toast.success(message) : toast.error("Modification de l’image impossible.");
   };
+  const getSelectedImageNaturalSize = (): { width: number; height: number } | null => {
+    if (!editor.isActive("image")) return null;
+    const attrs = editor.getAttributes("image");
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected .writer-image-node-image");
+    const width = image?.naturalWidth || Number(attrs["width"]) || 0;
+    const height = image?.naturalHeight || Number(attrs["height"]) || 0;
+    return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
+      ? { width, height }
+      : null;
+  };
   const selectImageIndices = (title: string): Array<{ node: import("@tiptap/pm/model").Node; pos: number }> | null => {
     const images: Array<{ node: import("@tiptap/pm/model").Node; pos: number }> = [];
     editor.state.doc.descendants((node, pos) => { if (node.type.name === "image") images.push({ node, pos }); });
@@ -1177,9 +1187,11 @@ export function EditorRibbon({
               {imageGroup("3. Taille", <Maximize />, <>
               {row(<Maximize />, "Largeur et hauteur exactes", () => {
                 const current = editor.getAttributes("image");
-                const width = window.prompt("Largeur en pixels :", String(current["width"] || 480));
+                const natural = getSelectedImageNaturalSize();
+                if (!natural) { toast.error("Les dimensions réelles de l’image ne sont pas encore disponibles."); return; }
+                const width = window.prompt("Largeur en pixels :", String(current["width"] || natural.width));
                 if (width === null) return;
-                const height = window.prompt("Hauteur en pixels :", String(current["height"] || 320));
+                const height = window.prompt("Hauteur en pixels :", String(current["height"] || natural.height));
                 if (height === null) return;
                 const w = Number(width), h = Number(height);
                 if (![w,h].every(v => Number.isFinite(v) && v >= 20 && v <= 4000)) { toast.error("Dimensions invalides (20 à 4000 px)."); return; }
@@ -1187,8 +1199,10 @@ export function EditorRibbon({
               })}
               {row(<Lock />, "Conserver les proportions", () => {
                 const current = editor.getAttributes("image");
-                const width = Number(current["width"]) || 480, height = Number(current["height"]) || 320;
-                const ratio = width / Math.max(1,height);
+                const natural = getSelectedImageNaturalSize();
+                if (!natural) { toast.error("Les dimensions réelles de l’image ne sont pas encore disponibles."); return; }
+                const width = Number(current["width"]) || natural.width;
+                const ratio = natural.width / natural.height;
                 const nextWidth = window.prompt("Nouvelle largeur en pixels :", String(width));
                 if (nextWidth === null) return;
                 const w = Number(nextWidth);
@@ -1196,9 +1210,12 @@ export function EditorRibbon({
                 updateSelectedImage({ width: Math.round(w), height: Math.round(w / ratio) }, "Dimensions proportionnelles appliquées.");
               })}
               {row(<Maximize />, "Adapter à la largeur de la page", () => {
-                const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img");
-                const width = image?.closest(".writer-page-node-content")?.clientWidth || image?.parentElement?.parentElement?.clientWidth || 480;
+                const natural = getSelectedImageNaturalSize();
+                if (!natural) { toast.error("Les dimensions réelles de l’image ne sont pas encore disponibles."); return; }
+                const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected .writer-image-node-image");
+                const width = image?.closest(".writer-page-node-content")?.clientWidth || image?.parentElement?.parentElement?.clientWidth || 0;
                 if (width > 0) updateSelectedImage({ width: Math.round(width), height: null }, "Image adaptée à la largeur disponible.");
+                else toast.error("La largeur utile de la page est indisponible.");
               })}
               {row(<RotateCcw />, "Taille originale", () => updateSelectedImage({ width: null, height: null }, "Taille originale restaurée."))}
             </>)}
@@ -1254,9 +1271,10 @@ export function EditorRibbon({
                 const targetRatio = ratios[ratio];
                 if (!targetRatio) { toast.error("Proportion non reconnue."); return; }
                 const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img");
-                const sourceWidth = image?.naturalWidth || Number(current["width"]) || 480;
-                const sourceHeight = image?.naturalHeight || Number(current["height"]) || 320;
-                if (!sourceWidth || !sourceHeight) { toast.error("Dimensions de l’image indisponibles."); return; }
+                const natural = getSelectedImageNaturalSize();
+                if (!natural) { toast.error("Les dimensions réelles de l’image ne sont pas encore disponibles."); return; }
+                const sourceWidth = natural.width;
+                const sourceHeight = natural.height;
                 const crop = String(current["writerCrop"] || "0,0,0,0").split(",").map(value => Number(value) || 0);
                 const nextCrop = cropWriterImageToAspect(sourceWidth, sourceHeight, { top: crop[0] || 0, right: crop[1] || 0, bottom: crop[2] || 0, left: crop[3] || 0 }, targetRatio);
                 updateSelectedImage({ writerCrop: [nextCrop.top, nextCrop.right, nextCrop.bottom, nextCrop.left].map(value => Math.round(value * 10) / 10).join(",") }, "Rognage proportionnel appliqué à l’image.");
