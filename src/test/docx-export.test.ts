@@ -670,5 +670,17 @@ describe("options des notes de bas de page", () => {
     expect(footnotesXml).toContain('<w:bottom w:val="dotted"');
     expect(footnotesXml).toContain('w:id="5"');
     expect(footnotesXml).toContain("Contenu de la note");
+    const layout = await readDocxLayout(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+    expect(layout?.footnoteNumberFormat).toBe("roman");
+    expect(layout?.footnoteStartAt).toBe(5);
+    expect(layout?.footnoteSeparator).toBe("dotted");
+    const restored = restoreMammothFootnotes(
+      '<p>Texte <a href="#footnote-1"><sup>1</sup></a></p><ol><li id="footnote-1">Contenu de la note</li></ol>',
+      layout,
+    );
+    expect(restored).toContain('data-fn-format="roman"');
+    expect(restored).toContain('data-fn-start="5"');
+    expect(restored).toContain('data-fn-separator="dotted"');
+    expect(restored).toContain('data-fn-num="5"');
   });
 });
