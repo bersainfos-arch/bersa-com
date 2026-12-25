@@ -208,7 +208,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
         return (n.content ?? []).map(li => blocks(li.content, { ...ctx, list: { num, lvl } })).join("");
       }
       case "horizontalRule": return '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr></w:pPr></w:p>';
-      case "pageBreak": return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+      case "pageBreak": return n.attrs?.["sectionBreak"] ? '<w:p><w:pPr><w:sectPr><w:type w:val="nextPage"/></w:sectPr></w:pPr></w:p>' : '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
       case "writerShape": {
         const names: Record<string, string> = {
           "Rectangle": "rect", "Rectangle arrondi": "roundRect", "Carré": "rect",
