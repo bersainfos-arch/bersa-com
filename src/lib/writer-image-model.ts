@@ -135,3 +135,28 @@ export function parseWriterImageDimension(value: unknown): number | string | nul
   if (match[2] === "%" && numeric > 100) return null;
   return raw;
 }
+/** Convertit une dimension importée en pixels d’affichage, en tenant compte
+ * des pourcentages relatifs au papier et des unités physiques usuelles.
+ */
+export function resolveWriterImageDimension(value: unknown, referencePx: number, fontSizePx = 16): number | null {
+  const parsed = parseWriterImageDimension(value);
+  if (parsed == null) return null;
+  if (typeof parsed === "number") return parsed;
+  const match = parsed.match(/^(\\d+(?:\\.\\d+)?)(px|%|cm|mm|in|pt|pc|rem|em)$/i);
+  if (!match) return null;
+  const amount = Number(match[1]);
+  const unit = match[2]!.toLowerCase();
+  const factors: Record<string, number> = {
+    px: 1,
+    cm: 96 / 2.54,
+    mm: 96 / 25.4,
+    in: 96,
+    pt: 96 / 72,
+    pc: 16,
+    rem: fontSizePx,
+    em: fontSizePx,
+  };
+  const result = unit === "%" ? referencePx * amount / 100 : amount * (factors[unit] || 1);
+  return Number.isFinite(result) && result > 0 ? result : null;
+}
+
