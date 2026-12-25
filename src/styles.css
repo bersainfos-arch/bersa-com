@@ -1688,10 +1688,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-mobile-assistant-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
 .writer-mobile-assistant-options label { display: flex; flex-direction: column; gap: 3px; min-width: 0; color: #64748b; font-size: 10px; font-weight: 600; }
 .writer-mobile-assistant-options select { width: 100%; min-width: 0; height: 34px; padding: 0 7px; border: 1px solid #dbe2ea; border-radius: 8px; background: white; color: #172033; font-size: 11px; }
-.writer-mobile-assistant-rows { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.writer-mobile-assistant-row { display: flex; flex-direction: row; gap: 5px; min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 1px 0 4px; scrollbar-width: thin; overscroll-behavior-x: contain; }
-.writer-mobile-assistant-section .writer-dock-action { display: inline-flex; flex: 0 0 104px; width: 104px; min-height: 42px; white-space: normal; text-align: center; line-height: 1.2; flex-direction: column; justify-content: center; gap: 4px; }
-.writer-mobile-assistant-section .writer-dock-action svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.writer-mobile-assistant-section .writer-dock-action-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; max-height: min(32dvh, 260px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 1px 1px 4px; }
+.writer-mobile-assistant-section .writer-dock-action { min-width: 0; min-height: 42px; white-space: normal; text-align: center; line-height: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.writer-mobile-assistant-section .writer-dock-action svg { width: 17px; height: 17px; flex: 0 0 17px; }
 .writer-mobile-assistant-section .writer-dock-action.is-humanize { background: rgb(245 158 11 / .14); color: #78350f; border: 1px solid rgb(245 158 11 / .42); font-weight: 700; }
 .writer-mobile-keyboard-panel { flex-direction: row; flex-wrap: wrap; }
 .writer-mobile-keyboard-panel button { flex: 1 1 45%; min-height: 38px; font-size: 11px; }
