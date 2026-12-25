@@ -3,6 +3,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import type { EditorView, NodeView } from "@tiptap/pm/view";
 import {
   parseWriterCrop,
+  resolveWriterImageDimension,
   serializeWriterCrop,
   updateWriterCropFromDrag,
   type WriterCropHandle,
@@ -176,10 +177,13 @@ export function createWriterImageNodeView(
     const attrs = node.attrs as Record<string, unknown>;
     const measuredWidth = image.offsetWidth || image.clientWidth;
     const measuredHeight = image.offsetHeight || image.clientHeight;
-    const declaredWidth = Number.parseFloat(String(attrs["width"] ?? ""));
-    const declaredHeight = Number.parseFloat(String(attrs["height"] ?? ""));
-    const hasDeclaredWidth = Number.isFinite(declaredWidth) && declaredWidth > 0;
-    const hasDeclaredHeight = Number.isFinite(declaredHeight) && declaredHeight > 0;
+    const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content");
+    const availableWidth = Math.max(1, pageContent?.clientWidth || (dom.parentElement instanceof HTMLElement ? dom.parentElement.clientWidth : 0) || window.innerWidth);
+    const availableHeight = Math.max(1, pageContent?.clientHeight || window.innerHeight);
+    const declaredWidth = resolveWriterImageDimension(attrs["width"], availableWidth);
+    const declaredHeight = resolveWriterImageDimension(attrs["height"], availableHeight);
+    const hasDeclaredWidth = declaredWidth != null;
+    const hasDeclaredHeight = declaredHeight != null;
     const intrinsicWidth = image.naturalWidth || (hasDeclaredWidth ? declaredWidth : measuredWidth) || sourceSize.width;
     const intrinsicHeight = image.naturalHeight || (hasDeclaredHeight ? declaredHeight : measuredHeight) || sourceSize.height;
     const dimensionsReady = intrinsicWidth > 1 && intrinsicHeight > 1;
@@ -194,8 +198,6 @@ export function createWriterImageNodeView(
     let frameWidth = 0;
     let frameHeight = 0;
     if (dimensionsReady) {
-      const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content");
-      const availableWidth = Math.max(1, pageContent?.clientWidth || (dom.parentElement instanceof HTMLElement ? dom.parentElement.clientWidth : 0) || window.innerWidth);
       const requestedWidth = hasDeclaredWidth && hasDeclaredHeight
         ? declaredWidth
         : hasDeclaredWidth
@@ -214,7 +216,6 @@ export function createWriterImageNodeView(
       // Une photo importée doit tenir dans les deux dimensions utiles du papier.
       // La contrainte verticale est indispensable pour les originaux portrait
       // et pour les images dont le cadre tourne de 90° ou davantage.
-      const availableHeight = Math.max(1, pageContent?.clientHeight || window.innerHeight);
       const scale = Math.min(
         1,
         availableWidth / Math.max(1, rotatedRequestedWidth),
