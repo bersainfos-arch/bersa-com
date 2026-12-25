@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import {
   Camera, Images, Files, Scan, Crop, Maximize, RotateCw, ScanLine, Eraser,
@@ -10,7 +10,7 @@ import { jsPDF } from "jspdf";
 import { Document, ImageRun, Packer, Paragraph } from "docx";
 import { toast } from "sonner";
 
-type ScanPage = { id: string; name: string; dataUrl: string };
+type ScanPage = { id: string; name: string; dataUrl: string; originalDataUrl: string };
 type ScanLanguage = "fra" | "eng" | "fra+eng" | "spa" | "deu" | "por";
 
 const LANGUAGES: { value: ScanLanguage; label: string }[] = [
@@ -143,6 +143,17 @@ async function persistScanPages(pages: ScanPage[], text: string) {
   db.close();
 }
 
+async function restoreScanPages(): Promise<{ pages: ScanPage[]; text: string } | null> {
+  const db = await openScanDatabase();
+  const value = await new Promise<{ pages: ScanPage[]; text: string } | undefined>((resolve, reject) => {
+    const request = db.transaction("documents", "readonly").objectStore("documents").get("last-scan");
+    request.onsuccess = () => resolve(request.result as { pages: ScanPage[]; text: string } | undefined);
+    request.onerror = () => reject(request.error ?? new Error("Lecture impossible"));
+  });
+  db.close();
+  return value?.pages?.length ? value : null;
+}
+
 export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const [pages, setPages] = useState<ScanPage[]>([]);
   const [active, setActive] = useState(0);
@@ -169,7 +180,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     Promise.all(incoming.map(file => new Promise<ScanPage>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => typeof reader.result === "string"
-        ? resolve({ id: crypto.randomUUID(), name: file.name || "Page", dataUrl: reader.result })
+        ? resolve({ id: crypto.randomUUID(), name: file.name || "Page", dataUrl: reader.result, originalDataUrl: reader.result })
         : reject(new Error("Lecture de l’image impossible"));
       reader.onerror = () => reject(new Error("Lecture de l’image impossible"));
       reader.readAsDataURL(file);
@@ -222,6 +233,31 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       console.error("Scanner OCR failed", error);
       toast.error("OCR indisponible. Vérifiez la connexion et réessayez.");
     } finally { setBusy(false); }
+  };
+
+  const applyAdjustments = async () => {
+    if (!current) return;
+    setBusy(true);
+    try {
+      const image = await loadImage(current.dataUrl);
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width; canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas indisponible");
+      context.filter = "brightness(" + brightness + "%) contrast(" + contrast + "%)";
+      context.drawImage(image, 0, 0);
+      replaceCurrent({ ...current, dataUrl: canvas.toDataURL("image/jpeg", 0.92) });
+      setBrightness(100); setContrast(100);
+      toast.success("Luminosité et contraste appliqués.");
+    } catch { toast.error("Réglage de l’image impossible."); }
+    finally { setBusy(false); }
+  };
+
+  const restoreOriginal = () => {
+    if (!current) return;
+    replaceCurrent({ ...current, dataUrl: current.originalDataUrl });
+    setBrightness(100); setContrast(100);
+    toast.success("Image originale restaurée.");
   };
 
   const saveLocal = async () => {
@@ -342,11 +378,12 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         </div>
         <div className="writer-fit-tool-grid writer-fit-three">
           <button type="button" disabled={disabled} onClick={() => void apply("enhance")}><WandSparkles /><span>Améliorer</span></button>
+          <button type="button" disabled={disabled || (brightness === 100 && contrast === 100)} onClick={() => void applyAdjustments()}><Sun /><span>Appliquer réglages</span></button>
           <button type="button" disabled={disabled} onClick={() => void apply("sepia")}><Palette /><span>Filtres</span></button>
           <button type="button" disabled={disabled} onClick={() => void apply("gray")}><FileImage /><span>Noir et blanc</span></button>
           <button type="button" disabled={disabled} onClick={() => { setBrightness(100); setContrast(100); toast.success("Réglages d’affichage restaurés."); }}><Sun /><span>Réinitialiser lumière</span></button>
           <button type="button" disabled={disabled} onClick={() => void apply("clean")}><Contrast /><span>Contraste texte</span></button>
-          <button type="button" disabled={!current} onClick={() => { setBrightness(100); setContrast(100); toast.info("Les filtres d’affichage ont été réinitialisés."); }}><RefreshCw /><span>Restaurer</span></button>
+          <button type="button" disabled={!current} onClick={restoreOriginal}><RefreshCw /><span>Restaurer</span></button>
         </div>
       </section>
 
