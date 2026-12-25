@@ -284,20 +284,20 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
         const simpleFields = Array.from(paragraph.getElementsByTagNameNS("*", "fldSimple")).map(node =>
           node.getAttributeNS("*", "instr") || node.getAttribute("w:instr") || "",
         );
-        return [...instructions, ...simpleFields].some(value => /\\bPAGE\\b/i.test(value));
+        return [...instructions, ...simpleFields].some(value => /\bPAGE\b/i.test(value));
       });
       if (!pageParagraph) continue;
       const instructions = Array.from(pageParagraph.getElementsByTagNameNS("*", "instrText")).map(node => node.textContent || "");
       const simpleFields = Array.from(pageParagraph.getElementsByTagNameNS("*", "fldSimple")).map(node =>
         node.getAttributeNS("*", "instr") || node.getAttribute("w:instr") || "",
       );
-      const instruction = [...instructions, ...simpleFields].find(value => /\\bPAGE\\b/i.test(value)) || "";
+      const instruction = [...instructions, ...simpleFields].find(value => /\bPAGE\b/i.test(value)) || "";
       const tabAlignments = Array.from(pageParagraph.getElementsByTagNameNS("*", "tab"))
         .map(node => node.getAttributeNS("*", "val") || node.getAttribute("w:val") || "")
         .filter((value): value is "left" | "center" | "right" => value === "left" || value === "center" || value === "right");
       const explicitTabAlign = tabAlignments[tabAlignments.length - 1];
       return {
-        format: /\\*\\s*roman\\b/i.test(instruction) ? "roman" : "arabic",
+        format: /\*\s*roman\b/i.test(instruction) ? "roman" : "arabic",
         align: explicitTabAlign || xmlParagraphAlign(pageParagraph),
       };
     }
