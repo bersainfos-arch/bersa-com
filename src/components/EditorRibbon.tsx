@@ -1157,7 +1157,7 @@ export function EditorRibbon({
         )}
         {activeMenu === "Image" && (
           <div className="writer-image-tools" role="toolbar" aria-label="Panneau Image BERSA Writer">
-            <div className="writer-image-column" data-image-column="left">
+            <>
               {imageGroup("1. Insérer", <ImagePlus />, <>
               {row(<ImageIcon />, "Image depuis la galerie", () => fileInputRef.current?.click())}
               {row(<Camera />, "Prendre une photo", openCameraPicker)}
@@ -1240,8 +1240,8 @@ export function EditorRibbon({
               {imageRange(<Sliders />, "Flou", "writerBlur", 0, 12, 0.5, " px", 0)}
               {row(<Paintbrush />, "Réinitialiser les retouches", () => updateSelectedImage({ writerFilter: "none", writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOpacity: 100 }, "Retouches réinitialisées."))}
             </>)}
-            </div>
-            <div className="writer-image-column" data-image-column="right">
+            </>
+            <>
               {imageGroup("2. Rogner", <Crop />, <>
               {row(<Crop />, "Rogner librement", activateCropMode)}
               {row(<Crop />, "Rognage manuel en %", cropImage)}
@@ -1307,7 +1307,7 @@ export function EditorRibbon({
               {row(<Trash2 />, "Supprimer l’image", () => { if (editor.isActive("image") && window.confirm("Supprimer cette image du document ?")) { const ok = editor.chain().focus().deleteSelection().run(); ok ? toast.success("Image supprimée.") : toast.error("Suppression impossible."); } else toast.info("Sélectionnez d’abord une image."); })}
               {row(<RotateCcw />, "Réinitialiser toutes les modifications", () => updateSelectedImage({ ...(String(editor.getAttributes("image")["writerOriginalSrc"] || "") ? { src: String(editor.getAttributes("image")["writerOriginalSrc"]), writerOriginalSrc: "" } : {}), width: null, height: null, writerRotation: 0, writerFlipH: false, writerFlipV: false, writerShape: "original", writerCornerRadius: 0, writerFilter: "none", writerCrop: "0,0,0,0", writerWrap: "inline", writerPosition: "inline", writerLayer: "front", writerOffsetX: 0, writerBorderColor: "#3976c6", writerBorderWidth: 0, writerBorderStyle: "solid", writerShadow: "none", writerGlow: "none", writerSoftEdges: 0, writerReflection: false, writerOpacity: 100, writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOverlayText: "", writerOverlayColor: "#ffffff", writerOverlayShape: "none" }, "Modifications de l’image réinitialisées."))}
             </>)}
-            </div>
+            </>
           </div>
         )}
         {/* 4. MISE EN PAGE */}
