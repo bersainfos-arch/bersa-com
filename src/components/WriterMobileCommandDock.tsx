@@ -17,7 +17,7 @@ import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
 import { WriterDocumentScanner } from "@/components/WriterDocumentScanner";
 import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
-import { collectFootnotes, insertFootnote, updateFootnote, deleteFootnote } from "@/lib/footnotes";
+import { collectFootnotes, insertFootnote, updateFootnote, deleteFootnote, applyFootnoteOptions } from "@/lib/footnotes";
 import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
 import { pageGeometry } from "@/lib/writer-layout";
 import { insertWriterStyledTable } from "@/lib/writer-table";
