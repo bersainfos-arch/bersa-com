@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isValidScannerPerspectiveCorners,
   isSupportedScannerImage,
-  mapScannerPerspectivePoint,
+  mapScannerPerspectivePoint,\n  updateScannerCropFromCorner,
   type ScannerPerspectiveCorners,
 } from "@/components/WriterDocumentScanner";
 
@@ -62,5 +62,19 @@ describe("formats d’image acceptés par le Scanner", () => {
   it("refuse les formats qui ne sont pas décodés par le Scanner", () => {
     expect(isSupportedScannerImage({ type: "image/heic", name: "document.heic" })).toBe(false);
     expect(isSupportedScannerImage({ type: "application/pdf", name: "document.pdf" })).toBe(false);
+  });
+});
+
+
+describe("recadrage tactile du Scanner", () => {
+  const full = { top: 0, right: 0, bottom: 0, left: 0 };
+  it("déplace le coin haut gauche en conservant les autres marges", () => {
+    expect(updateScannerCropFromCorner(full, "topLeft", 12, 18)).toEqual({ top: 18, right: 0, bottom: 0, left: 12 });
+  });
+  it("limite le déplacement pour conserver au moins 10 % de l’image", () => {
+    expect(updateScannerCropFromCorner(full, "bottomRight", 2, 1)).toEqual({ top: 0, right: 10, bottom: 10, left: 0 });
+  });
+  it("empêche les marges opposées de se chevaucher", () => {
+    expect(updateScannerCropFromCorner({ top: 0, right: 35, bottom: 0, left: 20 }, "topLeft", 95, 0)).toEqual({ top: 0, right: 35, bottom: 0, left: 55 });
   });
 });
