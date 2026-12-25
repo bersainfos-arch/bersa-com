@@ -29,3 +29,37 @@ export const WriterTableHeader = TableHeader.extend({
     return { ...this.parent?.(), ...cellColorAttribute };
   },
 });
+
+
+export type WriterTableStyle = "blue" | "green" | "violet" | "minimal";
+
+/** Insère un vrai tableau ProseMirror 4 × 3 et applique les fonds aux cellules Word/HTML. */
+export function insertWriterStyledTable(editor: import("@tiptap/react").Editor, style: WriterTableStyle): boolean {
+  const inserted = editor.chain().focus().insertTable({ rows: 4, cols: 3, withHeaderRow: true }).run();
+  if (!inserted) return false;
+  const colors = {
+    blue: ["#dbeafe", "#f8fbff", "#eff6ff"],
+    green: ["#d1fae5", "#f7fdf9", "#ecfdf5"],
+    violet: ["#ede9fe", "#fcfaff", "#f5f3ff"],
+    minimal: ["#e5e7eb", "#ffffff", "#f8fafc"],
+  }[style];
+  const selection = editor.state.selection;
+  for (let depth = selection.$from.depth; depth > 0; depth -= 1) {
+    if (selection.$from.node(depth).type.name !== "table") continue;
+    const tablePos = selection.$from.before(depth);
+    const table = selection.$from.node(depth);
+    let transaction = editor.state.tr;
+    let offset = 0;
+    table.forEach((row, rowIndex) => {
+      row.forEach(cell => {
+        const fill = rowIndex === 0 ? colors[0] : rowIndex % 2 === 0 ? colors[2] : colors[1];
+        transaction = transaction.setNodeMarkup(tablePos + 2 + offset, undefined, { ...cell.attrs, backgroundColor: fill });
+        offset += cell.nodeSize;
+      });
+      offset += 2;
+    });
+    if (transaction.docChanged) editor.view.dispatch(transaction);
+    return true;
+  }
+  return false;
+}
