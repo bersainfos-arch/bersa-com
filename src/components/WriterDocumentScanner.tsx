@@ -679,9 +679,17 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   };
 
   const saveLocal = async () => {
-    if (!pages.length) { toast.info("Aucune page à enregistrer."); return; }
-    try { const exportPages = await preparePagesForExport(); await persistScanPages(exportPages, scanText); toast.success("Document enregistré localement sur cet appareil."); }
-    catch { toast.error("Stockage local indisponible ou espace insuffisant."); }
+    if (!pages.length || busy) { if (!pages.length) toast.info("Aucune page à enregistrer."); return; }
+    setBusy(true);
+    try {
+      const exportPages = await preparePagesForExport();
+      await persistScanPages(exportPages, scanText);
+      toast.success("Document enregistré localement sur cet appareil.");
+    } catch {
+      toast.error("Stockage local indisponible ou espace insuffisant.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const preparePagesForExport = async (): Promise<ScanPage[]> => {
@@ -737,7 +745,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   };
 
   const share = async () => {
-    if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
+    if (!pages.length || busy) { if (!pages.length) toast.info("Ajoutez d’abord une page."); return; }
+    setBusy(true);
     try {
       const exportPages = await preparePagesForExport();
       const blob = await buildScanPdf(exportPages, scanText, paperFormat, imageMode, freeZoom, freeX, freeY);
@@ -750,6 +759,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       }
     } catch (error) {
       if (error instanceof Error && error.name !== "AbortError") toast.error("Partage impossible sur cet appareil.");
+    } finally {
+      setBusy(false);
     }
   };
 
