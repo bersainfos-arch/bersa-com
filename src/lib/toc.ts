@@ -1,5 +1,7 @@
 import { resolveWriterPageIndexFromBreaks } from "@/lib/editor-pagination";
 import type { Editor } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 
 export const TOC_TITLE = "TABLE DES MATIÈRES";
 
@@ -10,6 +12,7 @@ function normalizeHeadingLabel(value: string): string {
 export interface TocEntry {
   label: string;
   level: number;
+  position: number;
   pageNumber: number;
 }
 
@@ -84,6 +87,7 @@ export function tocEntries(editor: Editor, maxLevel = 6): TocEntry[] {
   return collectTocHeadings(editor, maxLevel).map(entry => ({
     label: entry.label,
     level: entry.level,
+    position: entry.position,
     pageNumber: headingPageNumber(editor, entry.position),
   }));
 }
@@ -106,10 +110,29 @@ export function tocDisplayLines(editor: Editor, maxLevel = 6): string[] {
  * Les documents Writer sont structurés en feuilles (writerPage) : il faut donc
  * parcourir les descendants et non uniquement les blocs à la racine du document.
  */
+export function navigateToTocTarget(view: EditorView, href: string): boolean {
+  const match = /^#writer-pos-(\\d+)$/.exec(href);
+  if (!match) return false;
+  const position = Number(match[1]);
+  if (!Number.isSafeInteger(position) || position < 0) return false;
+  const target = view.state.doc.nodeAt(position);
+  if (target?.type.name !== "heading") return false;
+  const selectionPosition = Math.min(position + 1, view.state.doc.content.size);
+  const selection = TextSelection.near(view.state.doc.resolve(selectionPosition));
+  view.dispatch(view.state.tr.setSelection(selection).scrollIntoView());
+  view.focus();
+  return true;
+}
+
 export function refreshToc(editor: Editor, history = false, maxLevel = 6) {
   const { state } = editor;
-  const lines = tocDisplayLines(editor, maxLevel);
-  const targets: Array<{ pos: number; size: number; text: string }> = [];
+  const entries = tocEntries(editor, maxLevel);
+  const lines = entries.map(entry => {
+    const page = String(entry.pageNumber);
+    const leaderLength = Math.max(3, 68 - Array.from(entry.label).length - page.length - 2);
+    return `${entry.label} ${".".repeat(leaderLength)} ${page}`;
+  });
+  const targets: Array<{ pos: number; size: number; text: string; linkHrefs: string[] }> = [];
 
   state.doc.descendants((node, pos, parent, index) => {
     if (node.type.name !== "heading" || normalizeHeadingLabel(node.textContent) !== normalizeHeadingLabel(TOC_TITLE) || !parent) return;
@@ -117,7 +140,13 @@ export function refreshToc(editor: Editor, history = false, maxLevel = 6) {
     if (nextIndex >= parent.childCount) return;
     const next = parent.child(nextIndex);
     if (next.type.name === "paragraph") {
-      targets.push({ pos: pos + node.nodeSize, size: next.nodeSize, text: next.textContent });
+      const linkHrefs: string[] = [];
+      next.descendants(child => {
+        for (const mark of child.marks) {
+          if (mark.type.name === "link" && typeof mark.attrs["href"] === "string") linkHrefs.push(mark.attrs["href"]);
+        }
+      });
+      targets.push({ pos: pos + node.nodeSize, size: next.nodeSize, text: next.textContent, linkHrefs });
     }
   });
 
@@ -125,13 +154,22 @@ export function refreshToc(editor: Editor, history = false, maxLevel = 6) {
   const wanted = lines.join("");
   const paragraph = state.schema.nodes["paragraph"];
   const hardBreak = state.schema.nodes["hardBreak"];
+  const linkMark = state.schema.marks["link"];
   if (!paragraph) return;
 
   let tr = state.tr;
   for (const target of targets.reverse()) {
-    if (target.text === wanted) continue;
-    const content = lines.flatMap((line, index) => {
-      const parts = index && hardBreak ? [hardBreak.create(), state.schema.text(line)] : [state.schema.text(line)];
+    const wantedHrefs = linkMark ? entries.map(entry => `#writer-pos-${entry.position}`) : [];
+    const linksMatch = target.linkHrefs.join("|") === wantedHrefs.join("|");
+    if (target.text === wanted && linksMatch) continue;
+    const content = entries.flatMap((entry, index) => {
+      const page = String(entry.pageNumber);
+      const leaderLength = Math.max(3, 68 - Array.from(entry.label).length - page.length - 2);
+      const title = state.schema.text(
+        entry.label,
+        linkMark ? [linkMark.create({ href: `#writer-pos-${entry.position}` })] : undefined,
+      );
+      const parts = index && hardBreak ? [hardBreak.create(), title, state.schema.text(` ${".".repeat(leaderLength)} ${page}`)] : [title, state.schema.text(` ${".".repeat(leaderLength)} ${page}`)];
       return parts;
     });
     tr = tr.replaceWith(
