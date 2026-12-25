@@ -583,3 +583,44 @@ describe("aller-retour des réglages de page DOCX", () => {
     });
   });
 });
+
+
+describe("fidélité papier des tableaux et formes", () => {
+  it("exporte les couleurs des cellules de modèles dans les propriétés Word", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "table",
+        content: [{
+          type: "tableRow",
+          content: [
+            { type: "tableHeader", attrs: { backgroundColor: "#dbeafe" }, content: [{ type: "paragraph", content: [{ type: "text", text: "En-tête" }] }] },
+            { type: "tableCell", attrs: { backgroundColor: "#f8fbff" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule" }] }] },
+          ],
+        }],
+      }],
+    });
+    const xml = new TextDecoder().decode(bytes);
+    expect(xml).toContain('w:fill="DBEAFE"');
+    expect(xml).toContain('w:fill="F8FBFF"');
+    expect(xml).toContain("En-tête");
+    expect(xml).toContain("Cellule");
+  });
+
+  it.each([
+    ["Étoile à 12 branches", "star12"],
+    ["Flèche vers la gauche", "leftArrow"],
+    ["Bulle nuage", "cloudCallout"],
+    ["Décision", "flowChartDecision"],
+    ["Bannière ondulée", "wave"],
+    ["Accolade gauche", "leftBrace"],
+  ])("exporte la forme %s comme géométrie Word %s", (shape, preset) => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "writerShape", attrs: { shape, width: 240, height: 150, fill: "#fff2cc", stroke: "#1e3a8a", strokeWidth: 4 } }],
+    });
+    const xml = new TextDecoder().decode(bytes);
+    expect(xml).toContain(`<a:prstGeom prst="${preset}"`);
+    expect(xml).toContain(`descr="${shape}"`);
+  });
+});
