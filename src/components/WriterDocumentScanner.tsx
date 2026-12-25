@@ -255,7 +255,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           if (value) results.push(pages.length > 1 ? "Page " + (index + 1) + "\n" + value : value);
         }
         setScanText(results.join("\n\n"));
-        if (results.length) toast.success("Reconnaissance terminée. Vérifiez le texte avant insertion.");\n        else toast.info("Aucun texte lisible détecté.");
+        if (results.length) toast.success("Reconnaissance terminée. Vérifiez le texte avant insertion." );
+        else toast.info("Aucun texte lisible détecté.");
       } finally { await worker.terminate(); }
     } catch (error) {
       console.error("Scanner OCR failed", error);
