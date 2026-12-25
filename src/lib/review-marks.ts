@@ -1,6 +1,7 @@
 import { Mark, Extension, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
+import { WRITER_SHAPE_NAMES, writerShapeSvg } from "@/lib/writer-shape";
 
 /** Commentaire attaché à un passage : le texte du commentaire est gardé dans le document. */
 export const CommentMark = Mark.create({
@@ -89,24 +90,9 @@ export const bibliographyHtml = (list: Source[]) =>
   `<h2>Bibliographie</h2>${[...list].sort((a, b) => a.author.localeCompare(b.author)).map(s => `<p style="padding-left:1.27cm;text-indent:-1.27cm">${formatApa(s)}</p>`).join("")}`;
 
 /** Formes simples insérées comme images SVG. */
-export const SHAPES: Record<string, string> = {
-  Rectangle: '<rect x="4" y="4" width="152" height="92" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  "Rectangle arrondi": '<rect x="4" y="4" width="152" height="92" rx="16" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Carré: '<rect x="34" y="4" width="92" height="92" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Cercle: '<ellipse cx="80" cy="50" rx="46" ry="46" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Ovale: '<ellipse cx="80" cy="50" rx="74" ry="42" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Triangle: '<path d="M80 6 154 94H6Z" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Losange: '<path d="M80 4 156 50 80 96 4 50Z" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Pentagone: '<path d="M80 4 154 38 126 96H34L6 38Z" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Hexagone: '<path d="M32 4H128L156 50 128 96H32L4 50Z" fill="none" stroke="#1e3a8a" stroke-width="4"/>',
-  Étoile: '<path d="m80 4 18 30 34-2-18 29 12 32-46-16-46 16 12-32L28 32l34 2Z" fill="none" stroke="#1e3a8a" stroke-width="4" stroke-linejoin="round"/>',
-  Cœur: '<path d="M80 92 18 42C-2 12 38-6 58 16l22 22 22-22c20-22 60-4 40 26Z" fill="none" stroke="#1e3a8a" stroke-width="4" stroke-linejoin="round"/>',
-  Bulle: '<path d="M8 8H152V76H72L42 96V76H8Z" fill="none" stroke="#1e3a8a" stroke-width="4" stroke-linejoin="round"/>',
-  Flèche: '<path d="M6 50h120M100 20l40 30-40 30" fill="none" stroke="#1e3a8a" stroke-width="6" stroke-linejoin="round"/>',
-  "Double flèche": '<path d="M8 50h144M34 24 8 50l26 26M126 24l26 26-26 26" fill="none" stroke="#1e3a8a" stroke-width="6" stroke-linejoin="round"/>',
-  "Flèche vers le haut": '<path d="M80 94V16M50 46 80 16l30 30" fill="none" stroke="#1e3a8a" stroke-width="6" stroke-linejoin="round"/>',
-  Ligne: '<path d="M4 50h152" stroke="#1e3a8a" stroke-width="4"/>',
-};
+export const SHAPES: Record<string, string> = Object.fromEntries(
+  WRITER_SHAPE_NAMES.map(name => [name, writerShapeSvg({ shape: name }).markup]),
+);
 export const shapeSrc = (name: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100">${SHAPES[name]}</svg>`)}`;
 export const SYMBOLS = ["©", "®", "™", "§", "¶", "€", "$", "£", "°", "±", "×", "÷", "≤", "≥", "≠", "≈", "∞", "√", "π", "α", "β", "Σ", "→", "←", "↑", "↓", "✓", "•", "«", "»", "…", "–", "—"];
