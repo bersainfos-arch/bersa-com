@@ -39,6 +39,27 @@ describe("objets vectoriels et zones de texte natifs ProseMirror", () => {
   let editor: Editor | null = null;
   afterEach(() => { editor?.destroy(); editor = null; });
 
+  it("insère une forme depuis une commande d’édition et l’affiche immédiatement dans la feuille", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterShape],
+      content: { type: "doc", content: [{ type: "writerPage", content: [
+        { type: "paragraph", content: [{ type: "text", text: "Texte avant la forme" }] },
+      ] }] },
+    });
+
+    const inserted = editor.commands.insertContent({
+      type: "writerShape",
+      attrs: { shape: "Triangle", width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 4 },
+    });
+
+    expect(inserted).toBe(true);
+    const shape = editor.view.dom.querySelector('svg[data-bersa-vector-shape][data-bersa-shape="Triangle"]');
+    expect(shape).not.toBeNull();
+    expect(shape?.querySelector("path")?.getAttribute("d")).toBeTruthy();
+    expect(editor.getJSON().content?.[0]?.content?.some(node => node.type === "writerShape")).toBe(true);
+  });
+
   it("conserve une forme vectorielle comme nœud SVG natif et ses attributs", () => {
     editor = new Editor({
       element: document.createElement("div"),
