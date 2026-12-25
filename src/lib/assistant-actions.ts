@@ -5,6 +5,7 @@ const selectionActions = [
   ["rephrase", "Reformuler"],
   ["summarize", "Résumer"],
   ["expand", "Développer"],
+  ["humanize", "Humaniser"],
   ["translate", "Traduire"],
 ] as const;
 
@@ -14,6 +15,7 @@ const documentActions = [
   ["summarize", "Résumer"],
   ["outline", "Créer un plan"],
   ["continue", "Continuer"],
+  ["humanize", "Humaniser"],
 ] as const;
 
 export const assistantActions = [
