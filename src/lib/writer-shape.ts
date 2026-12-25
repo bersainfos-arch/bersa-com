@@ -39,7 +39,9 @@ const rotatePath = (path: string, degrees: number) => {
     return [80 + dx * Math.cos(angle) - dy * Math.sin(angle), 50 + dx * Math.sin(angle) + dy * Math.cos(angle)];
   };
   return path.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (_match, x, y) => {
-    const [rx, ry] = rotate(Number(x), Number(y));
+    const rotated = rotate(Number(x), Number(y));
+    const rx = rotated[0] ?? Number(x);
+    const ry = rotated[1] ?? Number(y);
     return `${rx.toFixed(1)} ${ry.toFixed(1)}`;
   });
 };
@@ -142,6 +144,20 @@ for (const [name, path] of [
 
 export const WRITER_SHAPE_NAMES = Object.keys(PATHS);
 export type WriterShapeName = string;
+
+export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
+  const requested = String(attrs["shape"] || "Rectangle");
+  const name = WRITER_SHAPE_NAMES.includes(requested) ? requested : "Rectangle";
+  const width = Math.max(24, Math.min(1200, Number(attrs["width"]) || 240));
+  const height = Math.max(24, Math.min(1200, Number(attrs["height"]) || 150));
+  const fill = typeof attrs["fill"] === "string" && /^#[0-9a-f]{6}$/i.test(attrs["fill"]) ? attrs["fill"] : "none";
+  const stroke = typeof attrs["stroke"] === "string" && /^#[0-9a-f]{6}$/i.test(attrs["stroke"]) ? attrs["stroke"] : "#1e3a8a";
+  const strokeWidth = Math.max(1, Math.min(24, Number(attrs["strokeWidth"]) || 4));
+  const line = name === "Ligne" || name === "Parenthèse gauche" || name === "Parenthèse droite" || name.startsWith("Accolade");
+  const safeFill = line ? "none" : fill;
+  const markup = `<path d="${PATHS[name]}" fill="${safeFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return { name, width, height, fill: safeFill, stroke, strokeWidth, markup, path: PATHS[name] };
+}
 
 /** Forme vectorielle native : un véritable nœud atomique dans le document ProseMirror. */
 export const WriterShape = Node.create({
