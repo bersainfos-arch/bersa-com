@@ -104,6 +104,8 @@ export function EditorRibbon({
   const [tableDialogOpen, setTableDialogOpen] = useState(false);
   const [cropDialogOpen, setCropDialogOpen] = useState(false);
   const [cropDraft, setCropDraft] = useState({ top: "0", right: "0", bottom: "0", left: "0" });
+  const [imageInfo, setImageInfo] = useState<{ format: string; width: number | null; height: number | null } | null>(null);
+  const [confirmImageDelete, setConfirmImageDelete] = useState(false);
   const [tableRows, setTableRows] = useState("3");
   const [tableCols, setTableCols] = useState("3");
   const [findOpen, setFindOpen] = useState(false);
@@ -1367,8 +1369,8 @@ export function EditorRibbon({
                   }
                 })();
               })}
-              {row(<FileText />, "Informations de l’image", () => { const attrs = editor.getAttributes("image"); const img = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); window.alert("Format : " + (String(attrs["src"] || "").split(";")[0] || "inconnu") + "\nDimensions : " + (img?.naturalWidth || "—") + " × " + (img?.naturalHeight || "—") + " px"); })}
-              {row(<Trash2 />, "Supprimer l’image", () => { if (editor.isActive("image") && window.confirm("Supprimer cette image du document ?")) { const ok = editor.chain().focus().deleteSelection().run(); ok ? toast.success("Image supprimée.") : toast.error("Suppression impossible."); } else toast.info("Sélectionnez d’abord une image."); })}
+              {row(<FileText />, "Informations de l’image", () => { if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; } const attrs = editor.getAttributes("image"); const img = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); setImageInfo({ format: String(attrs["src"] || "").split(";")[0] || "inconnu", width: img?.naturalWidth || null, height: img?.naturalHeight || null }); })}
+              {row(<Trash2 />, "Supprimer l’image", () => { if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; } setConfirmImageDelete(true); })}
               {row(<RotateCcw />, "Réinitialiser toutes les modifications", () => updateSelectedImage({ ...(String(editor.getAttributes("image")["writerOriginalSrc"] || "") ? { src: String(editor.getAttributes("image")["writerOriginalSrc"]), writerOriginalSrc: "" } : {}), width: null, height: null, writerRotation: 0, writerFlipH: false, writerFlipV: false, writerShape: "original", writerCornerRadius: 0, writerFilter: "none", writerCrop: "0,0,0,0", writerWrap: "inline", writerPosition: "inline", writerLayer: "front", writerOffsetX: 0, writerOffsetY: 0, writerBorderColor: "#3976c6", writerBorderWidth: 0, writerBorderStyle: "solid", writerShadow: "none", writerGlow: "none", writerSoftEdges: 0, writerReflection: false, writerOpacity: 100, writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOverlayText: "", writerOverlayColor: "#ffffff", writerOverlayShape: "none" }, "Modifications de l’image réinitialisées."))}
 
           </div>
@@ -1559,6 +1561,33 @@ export function EditorRibbon({
             <div className="mt-4 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setCropDialogOpen(false)}>Annuler</Button>
               <Button type="button" onClick={applyManualCrop}>Appliquer</Button>
+            </div>
+          </section>
+        </div>
+      )}
+      {imageInfo && (
+        <div className="fixed inset-0 z-[112] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setImageInfo(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="writer-image-info-title" className="w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 id="writer-image-info-title" className="text-base font-semibold">Informations de l’image</h3>
+              <Button type="button" size="icon" variant="ghost" aria-label="Fermer" onClick={() => setImageInfo(null)}><X className="h-4 w-4" /></Button>
+            </div>
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Format</dt><dd className="max-w-[65%] break-all text-right font-medium">{imageInfo.format}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Dimensions originales</dt><dd className="font-medium">{imageInfo.width && imageInfo.height ? `${imageInfo.width} × ${imageInfo.height} px` : "Indisponibles"}</dd></div>
+            </dl>
+            <div className="mt-4 flex justify-end"><Button type="button" onClick={() => setImageInfo(null)}>Fermer</Button></div>
+          </section>
+        </div>
+      )}
+      {confirmImageDelete && (
+        <div className="fixed inset-0 z-[113] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setConfirmImageDelete(false); }}>
+          <section role="alertdialog" aria-modal="true" aria-labelledby="writer-image-delete-title" className="w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-xl">
+            <h3 id="writer-image-delete-title" className="text-base font-semibold">Supprimer cette image ?</h3>
+            <p className="mt-2 text-sm text-muted-foreground">Cette image sera retirée du document. Cette action peut être annulée avec Annuler dans l’éditeur.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setConfirmImageDelete(false)}>Annuler</Button>
+              <Button type="button" variant="destructive" onClick={() => { setConfirmImageDelete(false); const ok = editor.chain().focus().deleteSelection().run(); ok ? toast.success("Image supprimée.") : toast.error("Suppression impossible."); }}>Supprimer</Button>
             </div>
           </section>
         </div>
