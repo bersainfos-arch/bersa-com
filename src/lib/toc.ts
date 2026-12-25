@@ -1,3 +1,4 @@
+import { resolveWriterPageIndexFromBreaks } from "@/lib/editor-pagination";
 import type { Editor } from "@tiptap/react";
 
 export const TOC_TITLE = "TABLE DES MATIÈRES";
@@ -6,16 +7,82 @@ function normalizeHeadingLabel(value: string): string {
   return value.normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("fr-FR");
 }
 
-export function tocLines(editor: Editor, maxLevel = 6): string[] {
-  const out: string[] = [];
-  editor.state.doc.descendants(node => {
+export interface TocEntry {
+  label: string;
+  level: number;
+  pageNumber: number;
+}
+
+function headingPageNumber(editor: Editor, position: number): number {
+  const sheet = editor.view.dom;
+  const anchor = editor.view.nodeDOM(position);
+  if (!(anchor instanceof HTMLElement)) return 1;
+
+  let page = anchor.closest<HTMLElement>(".writer-page-node, .a4-page");
+  let pages = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page"));
+  if (!page) {
+    page = anchor.closest<HTMLElement>("section[data-writer-page]");
+    pages = Array.from(sheet.querySelectorAll<HTMLElement>("section[data-writer-page]"));
+  }
+
+  let structuralPageIndex = page ? pages.indexOf(page) : -1;
+  if (structuralPageIndex < 0) {
+    structuralPageIndex = 0;
+    editor.state.doc.descendants((node, nodePos) => {
+      if (node.type.name === "writerPage" && nodePos < position) structuralPageIndex += 1;
+    });
+  }
+
+  const markers = Array.from(sheet.querySelectorAll<HTMLElement>(
+    ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]",
+  ));
+  const preceding: number[] = [];
+  const local: number[] = [];
+  if (page) {
+    for (const marker of markers) {
+      const beforeAnchor = Boolean(marker.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (!beforeAnchor) continue;
+      const beforePage = Boolean(marker.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const afterPage = Boolean(page.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const pageValue = Number(marker.dataset["nextPage"]);
+      if (beforePage) preceding.push(pageValue);
+      else if (afterPage) local.push(pageValue);
+    }
+  }
+
+  const pageCount = Math.max(Number(sheet.dataset["pages"]) || 1, pages.length || 1);
+  return resolveWriterPageIndexFromBreaks(structuralPageIndex, preceding, local, pageCount) + 1;
+}
+
+export function tocEntries(editor: Editor, maxLevel = 6): TocEntry[] {
+  const out: TocEntry[] = [];
+  editor.state.doc.descendants((node, position) => {
     const label = node.textContent.trim();
     if (node.type.name === "heading" && label && normalizeHeadingLabel(label) !== normalizeHeadingLabel(TOC_TITLE)) {
       const level = Math.max(1, Math.min(6, Number(node.attrs["level"]) || 1));
-      if (level <= Math.max(1, Math.min(6, maxLevel))) out.push(`${"\u00a0\u00a0\u00a0".repeat(level - 1)}${label}`);
+      if (level <= Math.max(1, Math.min(6, maxLevel))) {
+        out.push({
+          label: `${"\u00a0\u00a0\u00a0".repeat(level - 1)}${label}`,
+          level,
+          pageNumber: headingPageNumber(editor, position),
+        });
+      }
     }
   });
   return out;
+}
+
+export function tocLines(editor: Editor, maxLevel = 6): string[] {
+  return tocEntries(editor, maxLevel).map(entry => entry.label);
+}
+
+/** Produit des lignes imprimables avec points de suite et numéro de page réel. */
+export function tocDisplayLines(editor: Editor, maxLevel = 6): string[] {
+  return tocEntries(editor, maxLevel).map(entry => {
+    const page = String(entry.pageNumber);
+    const leaderLength = Math.max(3, 68 - Array.from(entry.label).length - page.length - 2);
+    return `${entry.label} ${".".repeat(leaderLength)} ${page}`;
+  });
 }
 
 /**
@@ -25,7 +92,7 @@ export function tocLines(editor: Editor, maxLevel = 6): string[] {
  */
 export function refreshToc(editor: Editor, history = false, maxLevel = 6) {
   const { state } = editor;
-  const lines = tocLines(editor, maxLevel);
+  const lines = tocDisplayLines(editor, maxLevel);
   const targets: Array<{ pos: number; size: number; text: string }> = [];
 
   state.doc.descendants((node, pos, parent, index) => {
