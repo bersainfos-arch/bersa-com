@@ -54,11 +54,14 @@ describe("galerie vectorielle Writer", () => {
     editor.state.doc.descendants((node, pos) => {
       if (node.type.name === "writerShape" && node.attrs["shape"] === "Cercle") circlePosition = pos;
     });
+    const blockOrder = () => editor!.state.doc.content.content.map(node => node.type.name);
+    // Tiptap conserve un paragraphe final éditable après un objet bloc.
+    expect(blockOrder()).toEqual(["writerShape", "paragraph", "writerShape", "paragraph"]);
     editor.commands.setNodeSelection(circlePosition);
     expect(moveWriterShape(editor, "up")).toBe(true);
-    expect(editor.state.doc.content.content.map(node => node.type.name)).toEqual(["writerShape", "writerShape", "paragraph"]);
+    expect(blockOrder()).toEqual(["writerShape", "writerShape", "paragraph", "paragraph"]);
     expect(moveWriterShape(editor, "down")).toBe(true);
-    expect(editor.state.doc.content.content.map(node => node.type.name)).toEqual(["writerShape", "paragraph", "writerShape"]);
+    expect(blockOrder()).toEqual(["writerShape", "paragraph", "writerShape", "paragraph"]);
   });
 
 });
