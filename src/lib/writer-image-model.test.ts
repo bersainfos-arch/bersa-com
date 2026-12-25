@@ -4,6 +4,7 @@ import {
   cropWriterImageToAspect,
   normalizeWriterRotation,
   parseWriterCrop,
+  resolveWriterImageDimension,
   resizeWriterImageWidth,
   serializeWriterCrop,
   updateWriterCropFromDrag,
