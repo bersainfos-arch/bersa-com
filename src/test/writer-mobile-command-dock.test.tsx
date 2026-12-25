@@ -443,15 +443,15 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
 
 
 describe("panneau Insérer — rubriques et notes autonomes", () => {
-  it("présente les neuf rubriques validées en deux colonnes", () => {
+  it("présente les onze rubriques validées dans l’ordre demandé en deux colonnes", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     const panel = screen.getByRole("region", { name: "Panneau Insérer" });
     const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
     for (const label of [
-      "Pages", "Tableaux", "Illustrations", "Liens",
-      "En-tête et pied de page", "Texte", "Équations et symboles",
-      "Notes de bas de page", "Commentaires",
+      "Pages", "Table des matières", "Tableaux", "Formes", "Illustration",
+      "Notes de bas de page", "En-tête", "Pied de page", "Textes",
+      "Équation et symboles", "Commentaires",
     ]) {
       expect(within(categories).getByRole("button", { name: label })).toBeInTheDocument();
     }
@@ -472,11 +472,35 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(panel).getByText(/Numérotation automatique/)).toBeInTheDocument();
   });
 
+  it("ouvre des rubriques autonomes pour Formes, Table des matières, En-tête et Pied de page", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Formes" }));
+    expect(screen.getByRole("region", { name: "Fonctionnalités Formes" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Forme");
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Table des matières" }));
+    expect(screen.getByRole("region", { name: "Fonctionnalités Table des matières" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "En-tête" }));
+    expect(screen.getByRole("region", { name: "Fonctionnalités En-tête" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Pied de page" }));
+    expect(screen.getByRole("region", { name: "Fonctionnalités Pied de page" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
+  });
+
   it("conserve l’accès aux commandes Insérer existantes depuis une rubrique", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
-    fireEvent.click(screen.getByRole("button", { name: "Illustrations" }));
-    expect(screen.getByRole("region", { name: "Fonctionnalités Illustrations" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Illustration" }));
+    expect(screen.getByRole("region", { name: "Fonctionnalités Illustration" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
   });
 });
