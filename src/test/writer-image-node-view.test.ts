@@ -203,6 +203,27 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(frame.style.height).toBe("120px");
   });
 
+  it("préserve les dimensions intrinsèques de la photo lorsque son cadre est tourné", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{
+          type: "image", attrs: { src: "/photo-tournee.png", width: 120, height: 60, writerRotation: 90 },
+        }] }] }],
+      },
+    });
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const frame = image.closest<HTMLElement>(".writer-image-node")!;
+    expect(image.style.width).toBe("120px");
+    expect(image.style.height).toBe("60px");
+    expect(image.style.maxWidth).toBe("none");
+    expect(frame.style.width).toBe("60px");
+    expect(frame.style.height).toBe("120px");
+  });
+
   it("ne présente qu’une commande de rotation sur l’image et enregistre le pivot", () => {
     const element = document.createElement("div");
     editor = new Editor({
