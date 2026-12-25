@@ -39,8 +39,6 @@ export function WriterSelectionTools({
   const [measuredMenuHeight, setMeasuredMenuHeight] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const [spellcheckOn, setSpellcheckOn] = useState(spellcheckEnabled);
-  const [translateLanguage, setTranslateLanguage] = useState("Anglais");
-  const [improveTone, setImproveTone] = useState("professionnel");
   useEffect(() => { setSpellcheckOn(spellcheckEnabled); }, [spellcheckEnabled]);
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
@@ -220,11 +218,16 @@ export function WriterSelectionTools({
     if (!editor || !improve) { toast.info("L’amélioration intelligente n’est pas disponible."); return; }
     const sourceText = selectedText().trim();
     if (!sourceText) { toast.info("Sélectionnez d’abord le texte à améliorer."); return; }
-    const request = id === "translate"
-      ? `Traduis fidèlement en ${translateLanguage} le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\n\n${sourceText}`
-      : id === "tone"
-        ? `Réécris le texte avec un ton ${improveTone}. Préserve le sens, les faits, les noms, les dates et les références :\n\n${sourceText}`
-        : sourceText;
+    let request = sourceText;
+    if (id === "translate") {
+      const language = window.prompt("Langue cible :", "Anglais");
+      if (!language?.trim()) return;
+      request = "Traduis fidèlement en " + language.trim() + " le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\\n\\n" + sourceText;
+    } else if (id === "tone") {
+      const tone = window.prompt("Ton souhaité :", "professionnel");
+      if (!tone?.trim()) return;
+      request = "Réécris le texte avec un ton " + tone.trim() + ". Préserve le sens, les faits, les noms, les dates et les références :\\n\\n" + sourceText;
+    }
     improve(id, request);
   };
 
@@ -341,7 +344,6 @@ export function WriterSelectionTools({
         <div ref={menuRef} className="writer-selection-menu" data-layout="two-rows" role="toolbar" aria-label="Commandes du texte sélectionné"
           style={{ left: menuLeft, top: menuTop, maxHeight: menuMaxHeight }}>
           <div className="writer-selection-primary">
-            <div className="writer-selection-quick-heading">Actions rapides</div>
             <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Sélection, presse-papiers et actions rapides">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
@@ -351,6 +353,9 @@ export function WriterSelectionTools({
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={redo} aria-label="Rétablir"><Redo2/><span>Rétablir</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => openHistory?.()} aria-label="Historique" disabled={!openHistory}><History/><span>Historique</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={deleteSelection} aria-label="Effacer la sélection"><Trash2/><span>Effacer</span></button>
+              {assistantActions.filter(([id]) => id !== "continue").slice(0, 7).map(([id, label]) => (
+                <button key={id} type="button" disabled={!improve} onMouseDown={event => event.preventDefault()} onClick={() => runImprove(id)} aria-label={label}><Sparkles/><span>{label}</span></button>
+              ))}
             </div>
             <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Mise en forme et actions complémentaires">
               <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
@@ -363,30 +368,11 @@ export function WriterSelectionTools({
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleSearch}><Search/><span>Google</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleTranslate}><Languages/><span>Google Trad.</span></button>
               <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
-            </div>
-          </div>
-          <section className="writer-selection-ai" aria-label="Amélioration intelligente">
-            <div className="writer-selection-ai-heading"><Sparkles aria-hidden="true"/><span>Amélioration intelligente</span></div>
-            <div className="writer-selection-ai-settings">
-              <label>Traduire vers
-                <select aria-label="Traduire vers" value={translateLanguage} onChange={event => setTranslateLanguage(event.target.value)}>
-                  {["Anglais", "Français", "Lingala", "Swahili", "Espagnol", "Portugais", "Allemand", "Arabe"].map(language => <option key={language} value={language}>{language}</option>)}
-                </select>
-              </label>
-              <label>Ton
-                <select aria-label="Ton" value={improveTone} onChange={event => setImproveTone(event.target.value)}>
-                  {["professionnel", "académique", "administratif", "amical", "persuasif"].map(tone => <option key={tone} value={tone}>{tone.charAt(0).toUpperCase() + tone.slice(1)}</option>)}
-                </select>
-              </label>
-            </div>
-            <div className="writer-selection-ai-grid">
-              {assistantActions.filter(([id]) => id !== "continue").map(([id, label]) => (
-                <button key={id} type="button" disabled={!improve} onMouseDown={event => event.preventDefault()} onClick={() => runImprove(id)} aria-label={label}>
-                  <Sparkles aria-hidden="true"/><span>{label}</span>
-                </button>
+              {assistantActions.filter(([id]) => id !== "continue").slice(7).map(([id, label]) => (
+                <button key={id} type="button" disabled={!improve} onMouseDown={event => event.preventDefault()} onClick={() => runImprove(id)} aria-label={label}><Sparkles/><span>{label}</span></button>
               ))}
             </div>
-          </section>
+          </div>
           {formatOpen && (
             <div className="writer-selection-format">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline/> Souligner</button>
