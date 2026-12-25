@@ -1,3 +1,5 @@
+import { formatFootnoteNumber, type FootnoteNumberFormat } from "@/lib/footnotes";
+
 
 /**
  * Registre canonique des formats réellement importables par Writer.
@@ -109,10 +111,13 @@ export function sanitizeDocumentHtml(html: string) {
   return doc.body.innerHTML;
 }
 /** Convertit les notes Mammoth en véritables appels Writer, reliés à la couche de notes de bas de page. */
-export function restoreMammothFootnotes(html: string, options: { footnoteNumberFormat?: "arabic" | "roman" | "letters"; footnoteStartAt?: number; footnoteSeparator?: "solid" | "dotted" | "double" | "none" } = {}): string {
+export function restoreMammothFootnotes(html: string, options: { footnoteNumberFormat?: FootnoteNumberFormat; footnoteStartAt?: number; footnoteSeparator?: "solid" | "dotted" | "double" | "none" } = {}): string {
   const doc = new DOMParser().parseFromString(html, "text/html");
   // Accepte le balisage Mammoth et les identifiants Word historiques (_ftn1).
   const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"], li[id^="_ftn"], li[id^="ftn"]'));
+  let restoredCount = 0;
+  const startAt = Math.max(1, Number(options.footnoteStartAt) || 1);
+  const hasStartOverride = Number.isInteger(options.footnoteStartAt) && Number(options.footnoteStartAt) > 0;
   for (const [itemIndex, item] of items.entries()) {
     const match = item.id.match(/^(?:footnote-|_ftn|ftn)(\d+)$/i);
     if (!match) continue;
@@ -130,23 +135,26 @@ export function restoreMammothFootnotes(html: string, options: { footnoteNumberF
     const noteContent = item.cloneNode(true) as HTMLElement;
     noteContent.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#_ftnref"], a[href^="#ftnref"]').forEach(link => link.remove());
     const note = (noteContent.textContent || "").replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "").trim();
+    const displayValue = hasStartOverride ? startAt + restoredCount : Math.max(1, Number(number) || restoredCount + 1);
+    const displayNumber = formatFootnoteNumber(displayValue, options.footnoteNumberFormat || "arabic");
     const sup = doc.createElement("sup");
     sup.className = "footnote-ref";
-    sup.id = `fnref-${displayNumber}`;
-    sup.setAttribute("data-fn-num", String(displayNumber));
+    sup.id = `fnref-${displayValue}`;
+    sup.setAttribute("data-fn-num", String(displayValue));
     sup.setAttribute("data-fn-format", options.footnoteNumberFormat || "arabic");
-    sup.setAttribute("data-fn-start", String(Math.max(1, Number(options.footnoteStartAt) || 1)));
+    sup.setAttribute("data-fn-start", String(startAt));
     sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
     sup.setAttribute("data-note", note);
     sup.title = `${note} (Cliquer pour voir la note)`;
     const link = doc.createElement("a");
-    link.href = `#fn-${displayNumber}`;
+    link.href = `#fn-${displayValue}`;
     link.className = "footnote-link";
-    link.setAttribute("aria-label", `Aller à la note de bas de page ${number}`);
-    link.textContent = number;
+    link.setAttribute("aria-label", `Aller à la note de bas de page ${displayNumber}`);
+    link.textContent = displayNumber;
     sup.appendChild(link);
     referenceContainer.replaceWith(sup);
     item.remove();
+    restoredCount += 1;
   }
 
   doc.querySelectorAll("ol, ul").forEach(list => {
