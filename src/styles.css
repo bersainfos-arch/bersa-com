@@ -8888,4 +8888,4 @@ img, video, canvas, iframe, table { max-width: 100%; }
   stroke-width: .8;
   stroke-dasharray: 0;
 }
-.home-editor .writer-scan-crop-overlay circle { fill: #059669; r: 3.2px; }
+.home-editor .writer-scan-crop-overlay circle { fill: #059669; stroke: #fff; stroke-width: .9; }
