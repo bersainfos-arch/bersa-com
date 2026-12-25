@@ -491,7 +491,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pages" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Page de garde" }));
     expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
   });
 
   it("ouvre des rubriques autonomes pour Formes, Table des matières, En-tête et Pied de page", () => {
