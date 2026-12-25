@@ -185,6 +185,9 @@ describe("barre mobile BERSA Writer", () => {
       assistantPanel: <section aria-label="Amélioration intelligente">Amélioration intelligente</section>,
     });
     const panel = screen.getByRole("region", { name: "Panneau Améliorer" });
+    const scrollRegion = within(panel).getByRole("region", { name: "Contenu défilant du panneau Améliorer" });
+    expect(scrollRegion).toHaveAttribute("tabindex", "0");
+    expect(scrollRegion).toHaveClass("writer-dock-open-panel-body");
     const content = panel.textContent ?? "";
     expect(content).not.toContain("Actions rapides");
     expect(content).not.toContain("Annuler");
