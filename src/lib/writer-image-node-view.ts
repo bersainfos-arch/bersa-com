@@ -328,6 +328,8 @@ export function createWriterImageNodeView(
       drag.nextX = Math.max(-1000, Math.min(1000, drag.offsetX + event.clientX - drag.x));
       drag.nextY = Math.max(-1000, Math.min(1000, drag.offsetY + event.clientY - drag.y));
       dom.style.transform = `translate(${drag.nextX}px, ${drag.nextY}px)`;
+      dom.dataset["moveX"] = String(drag.nextX);
+      dom.dataset["moveY"] = String(drag.nextY);
       return;
     }
     if (drag.mode === "rotate") {
@@ -402,6 +404,7 @@ export function createWriterImageNodeView(
     if (finished.mode === "move") {
       if (Math.abs(finished.nextX - finished.offsetX) > 1 || Math.abs(finished.nextY - finished.offsetY) > 1) {
         const current = view.state.doc.nodeAt(finished.pos);
+        dom.dataset["moveCommitted"] = current?.type.name === "image" ? "true" : "false";
         if (current?.type.name === "image") {
           view.dispatch(view.state.tr.setNodeMarkup(finished.pos, undefined, {
             ...current.attrs,
@@ -463,6 +466,8 @@ export function createWriterImageNodeView(
     const offsetX = Number(node.attrs["writerOffsetX"]) || 0;
     const offsetY = Number(node.attrs["writerOffsetY"]) || 0;
     drag = { mode: "move", pos, x: event.clientX, y: event.clientY, offsetX, offsetY, nextX: offsetX, nextY: offsetY };
+    dom.dataset["moveStarted"] = "true";
+    dom.dataset["movePosition"] = String(pos);
     try { (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId); } catch { /* les écouteurs document restent actifs */ }
     render();
   };
