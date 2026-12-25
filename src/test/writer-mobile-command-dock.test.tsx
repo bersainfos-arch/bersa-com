@@ -537,11 +537,11 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Pied de page");
   });
 
-  it("conserve l’accès aux commandes Insérer existantes depuis une rubrique", () => {
+  it("ouvre le panneau Image dédié depuis la rubrique Illustration", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Illustration" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités Illustration" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
 });
