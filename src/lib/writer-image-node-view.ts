@@ -125,8 +125,9 @@ export function createWriterImageNodeView(
       });
       if (count) {
         view.dispatch(transaction);
-        const nextPos = typeof getPos() === "number" ? getPos() : pos;
-        if (view.state.doc.nodeAt(nextPos)?.type.name === "image"
+        const currentPos = getPos();
+        const nextPos = typeof currentPos === "number" ? currentPos : pos;
+        if (typeof nextPos === "number" && view.state.doc.nodeAt(nextPos)?.type.name === "image"
           && (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== nextPos)) {
           view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nextPos)));
         }
@@ -134,8 +135,9 @@ export function createWriterImageNodeView(
       }
     }
     view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs }));
-    const nextPos = typeof getPos() === "number" ? getPos() : pos;
-    if (view.state.doc.nodeAt(nextPos)?.type.name === "image"
+    const currentPos = getPos();
+    const nextPos = typeof currentPos === "number" ? currentPos : pos;
+    if (typeof nextPos === "number" && view.state.doc.nodeAt(nextPos)?.type.name === "image"
       && (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== nextPos)) {
       view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nextPos)));
     }
