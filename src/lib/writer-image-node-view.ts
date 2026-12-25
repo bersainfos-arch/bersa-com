@@ -124,14 +124,21 @@ export function createWriterImageNodeView(
         }
       });
       if (count) {
-        // Garder l’image comme cible active après chaque réglage (y compris le déplacement).
-        transaction = transaction.setSelection(NodeSelection.create(transaction.doc, pos));
         view.dispatch(transaction);
+        const nextPos = typeof getPos() === "number" ? getPos() : pos;
+        if (view.state.doc.nodeAt(nextPos)?.type.name === "image"
+          && (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== nextPos)) {
+          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nextPos)));
+        }
         return;
       }
     }
-    const transaction = view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
-    view.dispatch(transaction.setSelection(NodeSelection.create(transaction.doc, pos)));
+    view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs }));
+    const nextPos = typeof getPos() === "number" ? getPos() : pos;
+    if (view.state.doc.nodeAt(nextPos)?.type.name === "image"
+      && (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== nextPos)) {
+      view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nextPos)));
+    }
   };
   const handleButtons = HANDLES.map(handle => {
     const button = document.createElement("button");
