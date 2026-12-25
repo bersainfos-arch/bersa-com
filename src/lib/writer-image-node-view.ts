@@ -210,7 +210,16 @@ export function createWriterImageNodeView(
       const cosine = Math.abs(Math.cos(rotation));
       const sine = Math.abs(Math.sin(rotation));
       const rotatedRequestedWidth = requestedWidth * cosine + requestedHeight * sine;
-      const scale = Math.min(1, availableWidth / Math.max(1, rotatedRequestedWidth));
+      const rotatedRequestedHeight = requestedWidth * sine + requestedHeight * cosine;
+      // Une photo importée doit tenir dans les deux dimensions utiles du papier.
+      // La contrainte verticale est indispensable pour les originaux portrait
+      // et pour les images dont le cadre tourne de 90° ou davantage.
+      const availableHeight = Math.max(1, pageContent?.clientHeight || window.innerHeight);
+      const scale = Math.min(
+        1,
+        availableWidth / Math.max(1, rotatedRequestedWidth),
+        availableHeight / Math.max(1, rotatedRequestedHeight),
+      );
       const displayWidth = requestedWidth * scale * (cropMode ? 1 : visibleWidthRatio);
       const displayHeight = requestedHeight * scale * (cropMode ? 1 : visibleHeightRatio);
       image.style.width = `${Math.max(1, displayWidth)}px`;
@@ -485,8 +494,11 @@ export function createWriterImageNodeView(
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
   document.addEventListener("pointercancel", onCancel);
+  // Installer l’écouteur avant d’affecter la première source : cela évite
+  // de manquer l’événement load lorsque le navigateur sert une image du cache.
   image.addEventListener("load", () => render());
   render();
+  if (image.complete && image.naturalWidth > 0 && image.naturalHeight > 0) render();
 
   return {
     dom,
