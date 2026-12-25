@@ -43,7 +43,7 @@ function makeEditor() {
     getText: vi.fn(() => "Bonjour monde\nDeuxième paragraphe"),
     getAttributes: vi.fn(() => ({})),
     state: {
-      selection: { empty: true, from: 1, to: 1 },
+      selection: { empty: true, from: 1, to: 1, $from: { depth: 0 } },
       doc: { textBetween: vi.fn(() => "Bonjour monde"), descendants: vi.fn() },
     },
     view: { dom: { dataset: { pages: "2" }, blur: vi.fn() } },
