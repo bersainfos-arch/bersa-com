@@ -115,7 +115,7 @@ export function navigateToTocTarget(view: EditorView, href: string): boolean {
   if (!match) return false;
   const position = Number(match[1]);
   if (!Number.isSafeInteger(position) || position < 0) return false;
-  const target = view.state.doc.nodeAt(position);
+  const target = view.state.doc.resolve(position).nodeAfter;
   if (target?.type.name !== "heading") return false;
   const selectionPosition = Math.min(position + 1, view.state.doc.content.size);
   const selection = TextSelection.near(view.state.doc.resolve(selectionPosition));
