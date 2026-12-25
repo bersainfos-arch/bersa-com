@@ -404,6 +404,7 @@ export function createWriterImageNodeView(
     if (finished.mode === "move") {
       if (Math.abs(finished.nextX - finished.offsetX) > 1 || Math.abs(finished.nextY - finished.offsetY) > 1) {
         const current = view.state.doc.nodeAt(finished.pos);
+        dom.dataset["movePosition"] = String(finished.pos);
         dom.dataset["moveCommitted"] = current?.type.name === "image" ? "true" : "false";
         if (current?.type.name === "image") {
           view.dispatch(view.state.tr.setNodeMarkup(finished.pos, undefined, {
