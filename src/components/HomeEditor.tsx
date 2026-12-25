@@ -14,7 +14,7 @@ import { WriterShape } from "@/lib/writer-shape";
 import { WriterTextBox } from "@/lib/writer-text-box";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
-import { refreshToc } from "@/lib/toc";
+import { navigateToTocTarget, refreshToc } from "@/lib/toc";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
@@ -505,6 +505,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         class: "writer-document-root",
       },
       handleDOMEvents: {
+        click: (view, event) => {
+          const target = event.target;
+          if (!(target instanceof Element)) return false;
+          const link = target.closest<HTMLAnchorElement>('a[href^="#writer-pos-"]');
+          if (!link || !navigateToTocTarget(view, link.getAttribute("href") || "")) return false;
+          event.preventDefault();
+          return true;
+        },
         contextmenu: (_view, event) => {
           const target = event.target;
           if (target instanceof Element && target.closest(".writer-page-node, .a4-page")) {
