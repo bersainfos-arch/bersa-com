@@ -55,11 +55,11 @@ describe("table des matières dans les pages Writer", () => {
 
   it("rend les titres du sommaire cliquables et rejoint le titre ciblé", () => {
     const e = makeEditor();
+    refreshToc(e);
     let headingPosition = -1;
     e.state.doc.descendants((node, pos) => {
       if (node.type.name === "heading" && node.textContent === "Chapitre 1") headingPosition = pos;
     });
-    refreshToc(e);
     const paragraph = e.getJSON().content?.[0]?.content?.[1] as unknown as {
       content?: Array<{ text?: string; marks?: Array<{ type?: string; attrs?: { href?: string } }> }>;
     } | undefined;
