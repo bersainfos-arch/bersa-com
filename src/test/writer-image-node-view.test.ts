@@ -34,6 +34,32 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     editor = null;
   });
 
+  it("attend les dimensions intrinsèques avant de fixer le cadre de la photo", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo.png" } }] }] }],
+      },
+    });
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const wrapper = image.closest<HTMLElement>(".writer-image-node")!;
+
+    // Avant load, aucune taille fictive ne doit être imposée au cadre.
+    expect(image.style.width).toBe("");
+    expect(image.style.height).toBe("");
+    expect(wrapper.style.width).toBe("auto");
+
+    Object.defineProperty(image, "naturalWidth", { configurable: true, value: 1200 });
+    Object.defineProperty(image, "naturalHeight", { configurable: true, value: 800 });
+    image.dispatchEvent(new Event("load"));
+
+    expect(image.style.width).toBe("1200px");
+    expect(image.style.height).toBe("800px");
+  });
+
   it("garde le cadre de sélection à la largeur intrinsèque de l’image en habillage flottant", () => {
     const element = document.createElement("div");
     editor = new Editor({
