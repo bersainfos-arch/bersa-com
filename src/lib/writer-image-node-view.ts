@@ -188,6 +188,8 @@ export function createWriterImageNodeView(
     const visibleHeightRatio = Math.max(0.1, (100 - crop.top - crop.bottom) / 100);
     const horizontalCrop = crop.left + crop.right;
     const verticalCrop = crop.top + crop.bottom;
+    let frameWidth = 0;
+    let frameHeight = 0;
     if (dimensionsReady) {
       const pageContent = dom.closest<HTMLElement>(".writer-page-node")?.querySelector<HTMLElement>(".writer-page-node-content");
       const availableWidth = Math.max(1, pageContent?.clientWidth || (dom.parentElement instanceof HTMLElement ? dom.parentElement.clientWidth : 0) || window.innerWidth);
@@ -201,11 +203,19 @@ export function createWriterImageNodeView(
       const requestedHeight = hasDeclaredWidth && hasDeclaredHeight
         ? declaredHeight
         : requestedWidth * fullHeight / fullWidth;
-      const scale = Math.min(1, availableWidth / Math.max(1, requestedWidth));
-      const displayWidth = requestedWidth * scale;
-      const displayHeight = requestedHeight * scale;
-      image.style.width = `${Math.max(1, displayWidth * (cropMode ? 1 : visibleWidthRatio))}px`;
-      image.style.height = `${Math.max(1, displayHeight * (cropMode ? 1 : visibleHeightRatio))}px`;
+      const rotation = (Number(node.attrs["writerRotation"]) || 0) * Math.PI / 180;
+      const cosine = Math.abs(Math.cos(rotation));
+      const sine = Math.abs(Math.sin(rotation));
+      const rotatedRequestedWidth = requestedWidth * cosine + requestedHeight * sine;
+      const scale = Math.min(1, availableWidth / Math.max(1, rotatedRequestedWidth));
+      const displayWidth = requestedWidth * scale * (cropMode ? 1 : visibleWidthRatio);
+      const displayHeight = requestedHeight * scale * (cropMode ? 1 : visibleHeightRatio);
+      image.style.width = `${Math.max(1, displayWidth)}px`;
+      image.style.height = `${Math.max(1, displayHeight)}px`;
+      // Le cadre de sélection réserve l'encombrement visuel après rotation,
+      // et non l'ancien rectangle non tourné de l'élément img.
+      frameWidth = displayWidth * cosine + displayHeight * sine;
+      frameHeight = displayWidth * sine + displayHeight * cosine;
     } else {
       image.style.removeProperty("width");
       image.style.removeProperty("height");
@@ -223,23 +233,20 @@ export function createWriterImageNodeView(
     dom.dataset["writerWrap"] = wrap;
     dom.dataset["writerPosition"] = position;
     dom.dataset["writerLayer"] = String(node.attrs["writerLayer"] || "front");
-    // Le conteneur épouse la taille réelle de la photo, même en habillage flottant.
-    // Sans largeur intrinsèque, un flex de niveau bloc s’étire sur toute la ligne :
-    // les poignées encadrent alors une grande zone blanche à côté de l’image.
-    // inline-flex (ou table pour haut/bas) conserve une largeur intrinsèque :
-    // le cadre et les poignées restent calés sur la photo, pas sur toute la ligne.
+    // Le cadre épouse exactement l'encombrement de la photo, y compris après rotation.
+    // Sa largeur/hauteur suivent les dimensions intrinsèques visibles, jamais la ligne de texte.
     const shrinkToContent = wrap === "top-bottom" || position === "center";
     dom.style.display = shrinkToContent ? "flex" : "inline-flex";
-    // Une table à largeur auto peut s'étirer sur toute la ligne et donner
-    // l'impression que le cadre photo réserve un grand rectangle au texte.
-    // fit-content garde le cadre à la taille réelle de la photo, même centré.
-    dom.style.width = shrinkToContent ? "fit-content" : "auto";
+    dom.style.width = frameWidth > 0 ? `${Math.max(1, frameWidth)}px` : "auto";
+    dom.style.height = frameHeight > 0 ? `${Math.max(1, frameHeight)}px` : "auto";
     dom.style.minWidth = "0";
+    dom.style.minHeight = "0";
     dom.style.maxWidth = "100%";
     dom.style.boxSizing = "border-box";
     dom.style.position = "relative";
+    dom.style.alignItems = "center";
     dom.style.float = position === "left" || position === "right" ? position : ["square", "tight", "through"].includes(wrap) ? "left" : "none";
-    dom.style.justifyContent = position === "center" ? "center" : "flex-start";
+    dom.style.justifyContent = "center";
     dom.style.clear = wrap === "top-bottom" ? "both" : "none";
     dom.style.verticalAlign = "middle";
     dom.style.margin = position === "center" ? "8px auto" : position === "left" || ["square", "tight", "through"].includes(wrap) && position === "inline" ? "4px 12px 8px 0" : position === "right" ? "4px 0 8px 12px" : "4px 0";
@@ -291,6 +298,13 @@ export function createWriterImageNodeView(
       drag.accumulatedDelta += delta;
       drag.nextRotation = drag.initialRotation + drag.accumulatedDelta;
       image.style.transform = `rotate(${drag.nextRotation}deg) scale(${node.attrs["writerFlipH"] ? -1 : 1}, ${node.attrs["writerFlipV"] ? -1 : 1})`;
+      const width = Number.parseFloat(image.style.width) || image.offsetWidth || 1;
+      const height = Number.parseFloat(image.style.height) || image.offsetHeight || 1;
+      const radians = drag.nextRotation * Math.PI / 180;
+      const cosine = Math.abs(Math.cos(radians));
+      const sine = Math.abs(Math.sin(radians));
+      dom.style.width = `${Math.max(1, width * cosine + height * sine)}px`;
+      dom.style.height = `${Math.max(1, width * sine + height * cosine)}px`;
       return;
     }
     if (drag.mode === "crop") {
