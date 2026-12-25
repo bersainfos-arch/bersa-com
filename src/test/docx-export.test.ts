@@ -618,12 +618,14 @@ describe("fidélité papier des tableaux et formes", () => {
   ])("exporte la forme %s comme géométrie Word %s", async (shape, preset) => {
     const bytes = buildDocxBytes({
       type: "doc",
-      content: [{ type: "writerShape", attrs: { shape, width: 240, height: 150, fill: "#fff2cc", stroke: "#1e3a8a", strokeWidth: 4 } }],
+      content: [{ type: "writerShape", attrs: { shape, width: 240, height: 150, fill: "#fff2cc", stroke: "#1e3a8a", strokeWidth: 4, rotation: 45, align: "right" } }],
     });
     const archive = await JSZip.loadAsync(bytes);
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain(`<a:prstGeom prst="${preset}"`);
     expect(xml).toContain(`name="${shape}"`);
+    expect(xml).toContain('rot="2700000"');
+    expect(xml).toContain('<w:jc w:val="right"/>');
   });
 });
 
