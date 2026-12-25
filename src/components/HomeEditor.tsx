@@ -1067,7 +1067,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         toast.success("Texte inséré sur le papier.");
       }
     } else {
-      const { from, to } = editor.state.selection;
       const savedSelection = resultSelection && resultSelection.to <= editor.state.doc.content.size - 1
         && editor.state.doc.textBetween(resultSelection.from, resultSelection.to, "\n") === resultSelection.text
         ? { from: resultSelection.from, to: resultSelection.to }
