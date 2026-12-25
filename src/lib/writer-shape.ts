@@ -1,4 +1,6 @@
 import { Node, mergeAttributes } from "@tiptap/core";
+import { Fragment } from "@tiptap/pm/model";
+import { NodeSelection } from "@tiptap/pm/state";
 
 const PATHS: Record<string, string> = {
   Rectangle: "M4 4H156V96H4Z",
@@ -194,3 +196,37 @@ export const WriterShape = Node.create({
     }), ["g", { transform: `rotate(${shape.rotation} 80 50)` }, ["path", { d: shape.path, fill: shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }]]];
   },
 });
+
+
+/** Réordonne une forme sélectionnée parmi les blocs voisins du document. */
+export function moveWriterShape(
+  editor: import("@tiptap/react").Editor,
+  direction: "up" | "down",
+): boolean {
+  const selection = editor.state.selection;
+  if (!(selection instanceof NodeSelection) || selection.node.type.name !== "writerShape") return false;
+  const parent = selection.$from.parent;
+  const index = selection.$from.index();
+  if (direction === "up") {
+    if (index <= 0) return false;
+    const previous = parent.child(index - 1);
+    const transaction = editor.state.tr.replaceWith(
+      selection.from - previous.nodeSize,
+      selection.to,
+      Fragment.fromArray([selection.node, previous]),
+    );
+    transaction.setSelection(NodeSelection.create(transaction.doc, selection.from - previous.nodeSize));
+    editor.view.dispatch(transaction.scrollIntoView());
+    return true;
+  }
+  if (index >= parent.childCount - 1) return false;
+  const next = parent.child(index + 1);
+  const transaction = editor.state.tr.replaceWith(
+    selection.from,
+    selection.to + next.nodeSize,
+    Fragment.fromArray([next, selection.node]),
+  );
+  transaction.setSelection(NodeSelection.create(transaction.doc, selection.from + next.nodeSize));
+  editor.view.dispatch(transaction.scrollIntoView());
+  return true;
+}
