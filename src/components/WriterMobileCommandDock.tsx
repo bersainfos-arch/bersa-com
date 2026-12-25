@@ -317,8 +317,9 @@ export function WriterMobileCommandDock({
           <div
             className="writer-dock-open-panel-body"
             data-testid="writer-dock-panel-scroll-region"
-            tabIndex={panel === "text" ? 0 : undefined}
-            aria-label={panel === "text" ? "Commandes du panneau Texte" : undefined}
+            tabIndex={0}
+            role="region"
+            aria-label={panel === "text" ? "Commandes du panneau Texte" : panel === "improve" ? "Contenu défilant du panneau Améliorer" : `Contenu défilant du panneau ${panel}`}
           >
       {panel === "fit" && (
         <div className="writer-mobile-panel-content writer-fit-panel" aria-label="Ajuster à l’écran">
