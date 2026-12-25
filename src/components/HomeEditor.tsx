@@ -84,7 +84,7 @@ import { WriterSelectionTools } from "@/components/WriterSelectionTools";
 import { supabase } from "@/integrations/supabase/client";
 import { useDailyQuota } from "@/components/QuotaMeter";
 import { PlanQuickList } from "@/components/PlanQuickList";
-import { assistantActions, writerImprovePanelActions, writingTarget } from "@/lib/assistant-actions";
+import { assistantActions, contextualAssistantActions, writingTarget } from "@/lib/assistant-actions";
 import { readAttachment, type Attachment } from "@/lib/attachments";
 import { recordWav } from "@/lib/record-wav";
 import { Footnote, collectFootnotes, renumberFootnotes, updateFootnote, deleteFootnote, type FootnoteItem } from "@/lib/footnotes";
@@ -260,7 +260,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const nav = useNavigate();
   const { quota, setQuota } = useDailyQuota();
   const [action, setAction] = useState("generate");
-  const [, setHasWriterSelection] = useState(false);
+  const [hasWriterSelection, setHasWriterSelection] = useState(false);
   const [tab, setTab] = useState(embedded ? "Mise en forme" : "Assistant");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1822,31 +1822,22 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                     </select>
                   </label>
                 </div>
-                <div className="writer-mobile-assistant-rows" aria-label="Quatorze commandes d’amélioration en deux rangées défilantes">
-                  {[writerImprovePanelActions.slice(0, 7), writerImprovePanelActions.slice(7, 14)].map((row, rowIndex) => (
-                    <div key={rowIndex} className="writer-mobile-assistant-row" aria-label={rowIndex === 0 ? "Première rangée des commandes IA" : "Deuxième rangée des commandes IA"}>
-                      {row.map(([id, label]) => (
-                        <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording} onMouseDown={event => event.preventDefault()} onClick={() => {
-                          if (!editor) return;
-                          const { from, to } = editor.state.selection;
-                          const selectedText = editor.state.doc.textBetween(from, to, "\n");
-                          const sourceText = writingTarget(editor.getText(), { from, to, text: selectedText }).trim();
-                          if (!sourceText) { toast.info("Écrivez ou sélectionnez d'abord le texte à améliorer."); return; }
-                          let request = sourceText;
-                          if (id === "translate") {
-                            request = `Traduis fidèlement en ${translateLanguage} le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\n\n${sourceText}`;
-                          } else if (id === "tone") {
-                            const tone = window.prompt("Ton souhaité :", "professionnel");
-                            if (!tone?.trim()) return;
-                            request = `Réécris le texte avec un ton ${tone.trim()}. Préserve le sens, les faits, les noms, les dates et les références :\n\n${sourceText}`;
-                          }
-                          setAction(id);
-                          void run(id, false, request, true);
-                        }} className={`writer-ai-action writer-dock-action ${id === "humanize" ? "is-humanize" : ""}`}>
-                          {assistantActionIcon(id)}<span>{label}</span>
-                        </button>
-                      ))}
-                    </div>
+                <div className="writer-dock-action-grid" aria-label="Commandes intelligentes en deux colonnes">
+                  {contextualAssistantActions(hasWriterSelection).map(([id, label]) => (
+                    <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording} onMouseDown={event => event.preventDefault()} onClick={() => {
+                      if (!editor) return;
+                      const { from, to } = editor.state.selection;
+                      const selectedText = editor.state.doc.textBetween(from, to, "\n");
+                      const sourceText = writingTarget(editor.getText(), { from, to, text: selectedText }).trim();
+                      if (!sourceText) { toast.info("Écrivez ou sélectionnez d'abord le texte à améliorer."); return; }
+                      const request = id === "translate"
+                        ? `Traduis fidèlement en ${translateLanguage} le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\n\n${sourceText}`
+                        : sourceText;
+                      setAction(id);
+                      void run(id, false, request, true);
+                    }} className={`writer-ai-action writer-dock-action ${id === "humanize" ? "is-humanize" : ""}`}>
+                      {assistantActionIcon(id)}<span>{label}</span>
+                    </button>
                   ))}
                 </div>
               </section>
