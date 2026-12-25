@@ -279,6 +279,27 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(Number.parseFloat(image.style.width) / Number.parseFloat(image.style.height)).toBeCloseTo(0.5);
   });
 
+  it("respecte les dimensions CSS en pourcentage d’une image importée", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/import-css.png", width: "50%" } }] }] }],
+      },
+    });
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const pageContent = image.closest(".writer-page-node-content") as HTMLElement;
+    Object.defineProperty(pageContent, "clientWidth", { configurable: true, value: 600 });
+    Object.defineProperty(pageContent, "clientHeight", { configurable: true, value: 900 });
+    Object.defineProperty(image, "naturalWidth", { configurable: true, value: 1200 });
+    Object.defineProperty(image, "naturalHeight", { configurable: true, value: 800 });
+    image.dispatchEvent(new Event("load"));
+    expect(image.style.width).toBe("300px");
+    expect(image.style.height).toBe("200px");
+  });
+
   it("redimensionne l’image sur la feuille et conserve ses proportions", () => {
     const element = document.createElement("div");
     editor = new Editor({
