@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Camera, Copy, Lock, FlipHorizontal, FlipVertical, ImagePlus, Layers } from "lucide-react";
 import type { Editor } from "@tiptap/react";
+import { NodeSelection } from "@tiptap/pm/state";
 import {
   Bold, Italic, BarChart3, Underline, Strikethrough, Subscript, Superscript, Scissors, ClipboardCopy, ChevronLeft, ChevronRight,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease, AlignVerticalSpaceAround, ArrowDown, ArrowUp, ListX,
@@ -569,6 +570,24 @@ export function EditorRibbon({
     return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
       ? { width, height }
       : null;
+  };
+  const selectImageFromDocument = () => {
+    const images: Array<{ node: import("@tiptap/pm/model").Node; pos: number }> = [];
+    editor.state.doc.descendants((node, pos) => { if (node.type.name === "image") images.push({ node, pos }); });
+    if (!images.length) { toast.info("Aucune image dans ce document. Insérez d’abord une photo."); return; }
+    const list = images.map((item, index) => {
+      const label = String(item.node.attrs["alt"] || item.node.attrs["title"] || "Image sans description").replace(/[\\r\\n]+/g, " ").slice(0, 64);
+      return `${index + 1}. ${label}`;
+    }).join("\\n");
+    const raw = window.prompt(`Sélection d’image indépendante du texte — saisissez son numéro :\\n${list}`, "1");
+    if (raw === null) return;
+    const index = Number(raw.trim()) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= images.length) { toast.error("Numéro d’image invalide."); return; }
+    const target = images[index]!;
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, target.pos)).scrollIntoView());
+    editor.view.focus();
+    setActiveMenu("Image");
+    toast.success(`Image ${index + 1} sélectionnée indépendamment du texte.`);
   };
   const selectImageIndices = (title: string): Array<{ node: import("@tiptap/pm/model").Node; pos: number }> | null => {
     const images: Array<{ node: import("@tiptap/pm/model").Node; pos: number }> = [];
@@ -1177,6 +1196,7 @@ export function EditorRibbon({
         {activeMenu === "Image" && (
           <div className="writer-image-tools" role="toolbar" aria-label="Panneau Image BERSA Writer">
 
+              {row(<ImageIcon />, "Sélectionner une image", selectImageFromDocument)}
               {row(<ImageIcon />, "Image depuis la galerie", () => fileInputRef.current?.click())}
               {row(<Camera />, "Prendre une photo", openCameraPicker)}
               {row(<Replace />, "Remplacer l’image sélectionnée", () => replaceImageInputRef.current?.click())}
@@ -1346,7 +1366,7 @@ export function EditorRibbon({
               })}
               {row(<FileText />, "Informations de l’image", () => { const attrs = editor.getAttributes("image"); const img = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); window.alert("Format : " + (String(attrs["src"] || "").split(";")[0] || "inconnu") + "\nDimensions : " + (img?.naturalWidth || "—") + " × " + (img?.naturalHeight || "—") + " px"); })}
               {row(<Trash2 />, "Supprimer l’image", () => { if (editor.isActive("image") && window.confirm("Supprimer cette image du document ?")) { const ok = editor.chain().focus().deleteSelection().run(); ok ? toast.success("Image supprimée.") : toast.error("Suppression impossible."); } else toast.info("Sélectionnez d’abord une image."); })}
-              {row(<RotateCcw />, "Réinitialiser toutes les modifications", () => updateSelectedImage({ ...(String(editor.getAttributes("image")["writerOriginalSrc"] || "") ? { src: String(editor.getAttributes("image")["writerOriginalSrc"]), writerOriginalSrc: "" } : {}), width: null, height: null, writerRotation: 0, writerFlipH: false, writerFlipV: false, writerShape: "original", writerCornerRadius: 0, writerFilter: "none", writerCrop: "0,0,0,0", writerWrap: "inline", writerPosition: "inline", writerLayer: "front", writerOffsetX: 0, writerBorderColor: "#3976c6", writerBorderWidth: 0, writerBorderStyle: "solid", writerShadow: "none", writerGlow: "none", writerSoftEdges: 0, writerReflection: false, writerOpacity: 100, writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOverlayText: "", writerOverlayColor: "#ffffff", writerOverlayShape: "none" }, "Modifications de l’image réinitialisées."))}
+              {row(<RotateCcw />, "Réinitialiser toutes les modifications", () => updateSelectedImage({ ...(String(editor.getAttributes("image")["writerOriginalSrc"] || "") ? { src: String(editor.getAttributes("image")["writerOriginalSrc"]), writerOriginalSrc: "" } : {}), width: null, height: null, writerRotation: 0, writerFlipH: false, writerFlipV: false, writerShape: "original", writerCornerRadius: 0, writerFilter: "none", writerCrop: "0,0,0,0", writerWrap: "inline", writerPosition: "inline", writerLayer: "front", writerOffsetX: 0, writerOffsetY: 0, writerBorderColor: "#3976c6", writerBorderWidth: 0, writerBorderStyle: "solid", writerShadow: "none", writerGlow: "none", writerSoftEdges: 0, writerReflection: false, writerOpacity: 100, writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOverlayText: "", writerOverlayColor: "#ffffff", writerOverlayShape: "none" }, "Modifications de l’image réinitialisées."))}
 
           </div>
         )}
