@@ -568,13 +568,19 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     }
     setBusy(true);
     try {
-      const sourceDataUrl = filterMode === "original" ? current.dataUrl : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
-      const dataUrl = await transformPage({ ...current, dataUrl: sourceDataUrl }, action, action === "crop" ? crop : undefined);
-      replaceCurrent({ ...current, dataUrl });
+      const committed = await commitCurrentPreview();
+      if (!committed) return;
+      if (action === "crop" && showCrop) {
+        replaceCurrent(committed);
+        resetPagePreview();
+        setScanText("");
+        toast.success("Recadrage appliqué à la page.");
+        return;
+      }
+      const dataUrl = await transformPage(committed, action, action === "crop" ? crop : undefined);
+      replaceCurrent({ ...committed, dataUrl });
+      resetPagePreview();
       setScanText("");
-      setBrightness(100); setContrast(100);
-      setFilterMode("original"); setFilterPreview(null);
-      if (action === "crop") { setCrop({ top: 0, right: 0, bottom: 0, left: 0 }); setShowCrop(false); }
       toast.success("Modification appliquée à la page.");
     } catch { toast.error("Le traitement de l’image a échoué."); }
     finally { setBusy(false); }
@@ -584,10 +590,12 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!current || filterMode === "original") return;
     setBusy(true);
     try {
-      const dataUrl = await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
-      replaceCurrent({ ...current, dataUrl });
-      setFilterMode("original"); setFilterPreview(null); setScanText("");
-      toast.success("Filtre appliqué au document. L’original reste restaurable.");
+      const committed = await commitCurrentPreview();
+      if (!committed) return;
+      replaceCurrent(committed);
+      resetPagePreview();
+      setScanText("");
+      toast.success("Filtre et réglages appliqués au document. L’original reste restaurable.");
     } catch { toast.error("Impossible d’appliquer ce filtre."); }
     finally { setBusy(false); }
   };
@@ -622,19 +630,12 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!current) return;
     setBusy(true);
     try {
-      const sourceDataUrl = filterMode === "original" ? current.dataUrl : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
-      const image = await loadImage(sourceDataUrl);
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width; canvas.height = image.height;
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas indisponible");
-      context.filter = "brightness(" + brightness + "%) contrast(" + contrast + "%)";
-      context.drawImage(image, 0, 0);
-      replaceCurrent({ ...current, dataUrl: canvas.toDataURL("image/jpeg", 0.92) });
-      setFilterMode("original"); setFilterPreview(null);
+      const committed = await commitCurrentPreview();
+      if (!committed) return;
+      replaceCurrent(committed);
+      resetPagePreview();
       setScanText("");
-      setBrightness(100); setContrast(100);
-      toast.success("Luminosité et contraste appliqués.");
+      toast.success("Luminosité, contraste et réglages appliqués.");
     } catch { toast.error("Réglage de l’image impossible."); }
     finally { setBusy(false); }
   };
@@ -644,13 +645,12 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!isValidScannerPerspectiveCorners(perspectiveCorners)) { toast.error("Les quatre coins doivent former un quadrilatère convexe."); return; }
     setBusy(true);
     try {
-      const sourceDataUrl = filterMode === "original" ? current.dataUrl : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
-      const dataUrl = await applyPerspectiveTransform({ ...current, dataUrl: sourceDataUrl }, perspectiveCorners);
-      replaceCurrent({ ...current, dataUrl });
-      setFilterMode("original"); setFilterPreview(null);
+      const committed = await commitCurrentPreview();
+      if (!committed) return;
+      const dataUrl = await applyPerspectiveTransform(committed, perspectiveCorners);
+      replaceCurrent({ ...committed, dataUrl });
+      resetPagePreview();
       setScanText("");
-      setShowPerspective(false);
-      setScannerPerspectiveCorners({ topLeft: { x: 3, y: 3 }, topRight: { x: 97, y: 3 }, bottomRight: { x: 97, y: 97 }, bottomLeft: { x: 3, y: 97 } });
       toast.success("Correction de perspective appliquée.");
     } catch { toast.error("Correction de perspective impossible."); }
     finally { setBusy(false); }
