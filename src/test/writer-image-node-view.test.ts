@@ -96,7 +96,8 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
     const imageNode = editor.view.dom.querySelector<HTMLElement>(".writer-image-node");
     expect(imageNode?.style.display).toBe("flex");
-    expect(imageNode?.style.width).toBe("fit-content");
+    // JSDOM ne calcule pas fit-content ; la largeur intrinsèque est appliquée après le chargement réel. 
+    expect(imageNode?.style.width).toBe("auto");
     expect(imageNode?.style.margin).toBe("8px auto");
     expect(imageNode?.style.float).toBe("none");
   });
@@ -178,6 +179,26 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     const updated = editor.state.doc.nodeAt(imagePosition);
     expect(updated?.attrs["writerCrop"]).not.toBe("0,0,0,0");
     expect(image.style.clipPath).not.toBe("inset(0% 0% 0% 0%)");
+  });
+
+  it("redimensionne le cadre de page selon l’encombrement réel après rotation", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{
+          type: "image", attrs: { src: "/photo.png", width: 120, height: 60, writerRotation: 90 },
+        }] }] }],
+      },
+    });
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const frame = image.closest<HTMLElement>(".writer-image-node")!;
+    expect(image.style.width).toBe("120px");
+    expect(image.style.height).toBe("60px");
+    expect(frame.style.width).toBe("60px");
+    expect(frame.style.height).toBe("120px");
   });
 
   it("ne présente qu’une commande de rotation sur l’image et enregistre le pivot", () => {
