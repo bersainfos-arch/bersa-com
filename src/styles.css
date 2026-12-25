@@ -8793,3 +8793,55 @@ img, video, canvas, iframe, table { max-width: 100%; }
   font-weight: 600;
 }
 .home-editor .writer-scan-angle input { width: 100%; accent-color: #2563eb; }
+
+
+.home-editor .writer-scan-perspective {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 9px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  background: rgba(248,250,252,.85);
+}
+.home-editor .writer-scan-perspective > p {
+  margin: 0;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.home-editor .writer-scan-perspective-point {
+  display: grid;
+  grid-template-columns: minmax(88px,1fr) 70px 70px;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+}
+.home-editor .writer-scan-perspective-point strong { color: #334155; font-size: 11px; }
+.home-editor .writer-scan-perspective-point label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #64748b;
+  font-size: 10px;
+}
+.home-editor .writer-scan-perspective-point input {
+  width: 48px;
+  min-width: 0;
+  padding: 5px 4px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  color: #0f172a;
+  font-size: 12px;
+}
+.home-editor .writer-scan-perspective > button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 7px;
+  background: #2563eb;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
