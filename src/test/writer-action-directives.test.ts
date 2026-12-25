@@ -10,6 +10,7 @@ describe("actions de rédaction BERSA Writer", () => {
     expect(correct).toContain("Corrige uniquement");
     expect(summarize).toContain("Résume fidèlement");
     expect(expand).toContain("Développe le texte");
+    expect(writerActionDirective("humanize")).toContain("Rends le texte naturel");
     expect(new Set([correct, summarize, expand]).size).toBe(3);
   });
 
@@ -24,13 +25,13 @@ describe("actions de rédaction BERSA Writer", () => {
 
   it("propose cinq actions adaptées à une sélection de texte", () => {
     expect(contextualAssistantActions(true).map(([, label]) => label)).toEqual([
-      "Corriger", "Reformuler", "Résumer", "Développer", "Traduire",
+      "Corriger", "Reformuler", "Résumer", "Développer", "Humaniser", "Traduire",
     ]);
   });
 
   it("propose cinq actions adaptées au document entier", () => {
     expect(contextualAssistantActions(false).map(([, label]) => label)).toEqual([
-      "Corriger", "Améliorer le style", "Résumer", "Créer un plan", "Continuer",
+      "Corriger", "Améliorer le style", "Résumer", "Créer un plan", "Continuer", "Humaniser",
     ]);
   });
 
