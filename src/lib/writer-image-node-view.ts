@@ -73,7 +73,8 @@ export function createWriterImageNodeView(
   type CropDrag = { mode: "crop"; handle: WriterCropHandle; x: number; y: number; width: number; height: number; screenScale: number; rotation: number; flipX: number; flipY: number; initial: ReturnType<typeof parseWriterCrop>; current: ReturnType<typeof parseWriterCrop> };
   type ResizeDrag = { mode: "resize"; x: number; y: number; width: number; height: number; aspect: number; visibleWidthRatio: number; visibleHeightRatio: number; screenScale: number; cornerX: -1 | 1; cornerY: -1 | 1; nextWidth: number; nextHeight: number };
   type RotateDrag = { mode: "rotate"; centerX: number; centerY: number; lastAngle: number; accumulatedDelta: number; initialRotation: number; nextRotation: number };
-  let drag: CropDrag | ResizeDrag | RotateDrag | null = null;
+  type MoveDrag = { mode: "move"; x: number; y: number; offsetX: number; offsetY: number; nextX: number; nextY: number };
+  let drag: CropDrag | ResizeDrag | RotateDrag | MoveDrag | null = null;
   let sourceSize = { width: 0, height: 0 };
 
   const dom = document.createElement("span");
@@ -273,7 +274,8 @@ export function createWriterImageNodeView(
     // Décaler visuellement l’image sans écraser les marges d’alignement (notamment « centré »)
     // ni modifier la marge utilisée par l’habillage du texte.
     const offsetX = Math.max(-1000, Math.min(1000, Number(node.attrs["writerOffsetX"]) || 0));
-    dom.style.transform = offsetX ? `translateX(${offsetX}px)` : "none";
+    const offsetY = Math.max(-1000, Math.min(1000, Number(node.attrs["writerOffsetY"]) || 0));
+    dom.style.transform = offsetX || offsetY ? `translate(${offsetX}px, ${offsetY}px)` : "none";
     dom.style.maxWidth = "100%";
     dom.classList.toggle("is-selected", selected);
     dom.classList.toggle("is-crop-mode", cropMode);
@@ -308,6 +310,12 @@ export function createWriterImageNodeView(
   };
   const onMove = (event: PointerEvent) => {
     if (!drag) return;
+    if (drag.mode === "move") {
+      drag.nextX = Math.max(-1000, Math.min(1000, drag.offsetX + event.clientX - drag.x));
+      drag.nextY = Math.max(-1000, Math.min(1000, drag.offsetY + event.clientY - drag.y));
+      dom.style.transform = `translate(${drag.nextX}px, ${drag.nextY}px)`;
+      return;
+    }
     if (drag.mode === "rotate") {
       const angle = Math.atan2(event.clientY - drag.centerY, event.clientX - drag.centerX) * 180 / Math.PI;
       let delta = angle - drag.lastAngle;
@@ -377,6 +385,12 @@ export function createWriterImageNodeView(
     if (!drag) return;
     const finished = drag;
     drag = null;
+    if (finished.mode === "move") {
+      if (Math.abs(finished.nextX - finished.offsetX) > 1 || Math.abs(finished.nextY - finished.offsetY) > 1) {
+        dispatchAttrs({ writerOffsetX: Math.round(finished.nextX), writerOffsetY: Math.round(finished.nextY) });
+      } else render();
+      return;
+    }
     if (finished.mode === "rotate") {
       dispatchAttrs({ writerRotation: Math.round(finished.nextRotation * 10) / 10 });
       return;
@@ -390,6 +404,24 @@ export function createWriterImageNodeView(
     else render();
   };
   const onCancel = () => { if (!drag) return; drag = null; render(); };
+  // Le glissement de la photo déplace le nœud image sur la feuille ; il ne crée
+  // jamais de sélection de texte ni de curseur dans le contenu du paragraphe.
+  dom.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || controls.contains(event.target as globalThis.Node)) return;
+    const pos = getPos();
+    if (typeof pos !== "number") return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!(view.state.selection instanceof NodeSelection) || view.state.selection.from !== pos) {
+      view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
+    }
+    selected = true;
+    const offsetX = Number(node.attrs["writerOffsetX"]) || 0;
+    const offsetY = Number(node.attrs["writerOffsetY"]) || 0;
+    drag = { mode: "move", x: event.clientX, y: event.clientY, offsetX, offsetY, nextX: offsetX, nextY: offsetY };
+    try { dom.setPointerCapture(event.pointerId); } catch { /* les écouteurs document restent actifs */ }
+    render();
+  });
   const rotate = (delta: number) => dispatchAttrs({ writerRotation: (Number(node.attrs["writerRotation"]) || 0) + delta });
   const reset = () => dispatchAttrs({ writerCrop: "0,0,0,0" });
   const rotateButton = document.createElement("button");
