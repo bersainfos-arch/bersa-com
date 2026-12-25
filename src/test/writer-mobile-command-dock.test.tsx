@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
-import { insertFootnote } from "@/lib/footnotes";
+import { insertFootnote, applyFootnoteOptions } from "@/lib/footnotes";
 
 vi.mock("@/components/EditorRibbon", () => ({
   EditorRibbon: ({ tab, initialSubcategory }: { tab: string; initialSubcategory?: string | null }) => <div data-testid="mock-ribbon" data-subcategory={initialSubcategory || ""}>{tab}</div>,
@@ -20,6 +20,7 @@ vi.mock("@/lib/footnotes", () => ({
   collectFootnotes: vi.fn(() => []),
   updateFootnote: vi.fn(),
   deleteFootnote: vi.fn(),
+  applyFootnoteOptions: vi.fn(() => true),
 }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() },
