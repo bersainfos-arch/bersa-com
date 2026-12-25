@@ -180,7 +180,7 @@ export function createWriterImageNodeView(
     // les poignées encadrent alors une grande zone blanche à côté de l’image.
     // inline-flex (ou table pour haut/bas) conserve une largeur intrinsèque :
     // le cadre et les poignées restent calés sur la photo, pas sur toute la ligne.
-    dom.style.display = wrap === "top-bottom" ? "table" : "inline-flex";
+    dom.style.display = wrap === "top-bottom" || position === "center" ? "table" : "inline-flex";
     dom.style.width = "auto";
     dom.style.minWidth = "0";
     dom.style.maxWidth = "100%";
