@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { refreshToc, removeToc, TOC_TITLE, tocDisplayLines, tocEntries, tocLines } from "@/lib/toc";
+import { navigateToTocTarget, refreshToc, removeToc, TOC_TITLE, tocDisplayLines, tocEntries, tocLines } from "@/lib/toc";
 
 const WriterPage = Node.create({
   name: "writerPage",
@@ -51,6 +51,23 @@ describe("table des matières dans les pages Writer", () => {
     expect(paragraph?.content?.map(item => item.text || "").join("")).toBe(displayLines.join(""));
     expect(displayLines.every(line => line.includes("...") && line.endsWith(" 1"))).toBe(true);
     expect(paragraph?.content?.filter(item => item.type === "hardBreak")).toHaveLength(2);
+  });
+
+  it("rend les titres du sommaire cliquables et rejoint le titre ciblé", () => {
+    const e = makeEditor();
+    let headingPosition = -1;
+    e.state.doc.descendants((node, pos) => {
+      if (node.type.name === "heading" && node.textContent === "Chapitre 1") headingPosition = pos;
+    });
+    refreshToc(e);
+    const paragraph = e.getJSON().content?.[0]?.content?.[1] as unknown as {
+      content?: Array<{ text?: string; marks?: Array<{ type?: string; attrs?: { href?: string } }> }>;
+    } | undefined;
+    const titleLink = paragraph?.content?.find(item => item.text === "Chapitre 1");
+    expect(titleLink?.marks?.some(mark => mark.type === "link" && mark.attrs?.href === `#writer-pos-${headingPosition}`)).toBe(true);
+    expect(navigateToTocTarget(e.view, `#writer-pos-${headingPosition}`)).toBe(true);
+    expect(e.state.selection.$from.parent.type.name).toBe("heading");
+    expect(e.state.selection.$from.parent.textContent).toBe("Chapitre 1");
   });
 
   it("calcule le numéro réel de page et affiche les points de suite", () => {
