@@ -49,7 +49,7 @@ describe("table des matières dans les pages Writer", () => {
     const paragraph = e.getJSON().content?.[0]?.content?.[1] as unknown as { type?: string; content?: Array<{ type?: string; text?: string }> } | undefined;
     expect(paragraph?.type).toBe("paragraph");
     expect(paragraph?.content?.map(item => item.text || "").join("")).toBe(displayLines.join(""));
-    expect(displayLines.every(line => /\\.{3,}\\s1$/.test(line))).toBe(true);
+    expect(displayLines.every(line => line.includes("...") && line.endsWith(" 1"))).toBe(true);
     expect(paragraph?.content?.filter(item => item.type === "hardBreak")).toHaveLength(2);
   });
 
@@ -71,11 +71,14 @@ describe("table des matières dans les pages Writer", () => {
 
     const entry = tocEntries(e).find(item => item.label === "Chapitre 1");
     expect(entry?.pageNumber).toBe(2);
-    expect(tocDisplayLines(e).find(line => line.startsWith("Chapitre 1"))).toMatch(/\\.{3,}\\s2$/);
+    const printedLine = tocDisplayLines(e).find(line => line.startsWith("Chapitre 1"));
+    expect(printedLine?.includes("...")).toBe(true);
+    expect(printedLine?.endsWith(" 2")).toBe(true);
     refreshToc(e);
     const paragraph = e.getJSON().content?.[0]?.content?.[1] as unknown as { content?: Array<{ text?: string }> } | undefined;
     expect(paragraph?.content?.map(item => item.text || "").join("")).toContain("Chapitre 1");
-    expect(paragraph?.content?.map(item => item.text || "").join("")).toMatch(/\\.{3,}\\s2/);
+    expect(paragraph?.content?.map(item => item.text || "").join("")).toContain("...");
+    expect(paragraph?.content?.map(item => item.text || "").join("")).toContain(" 2");
   });
 
   it("ignore le titre du sommaire malgré la casse et les espaces", () => {
