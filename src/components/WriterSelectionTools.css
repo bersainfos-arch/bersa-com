@@ -68,18 +68,3 @@
 }
 @media print{.writer-selection-menu,.writer-selection-handles,.writer-selection-loupe{display:none!important}}
 
-
-/* Extension intelligente du petit panneau : commandes en deux colonnes, défilement vertical. */
-.writer-selection-ai{display:flex;flex-direction:column;gap:7px;padding:8px 2px 4px;border-top:1px solid #e8edf3;margin-top:5px}
-.writer-selection-ai-heading{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#334155}
-.writer-selection-ai-heading svg{width:15px;height:15px;color:#8b5cf6}
-.writer-selection-ai-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.writer-selection-ai-settings label{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:10px;font-weight:600;color:#475569}
-.writer-selection-ai-settings select{width:100%;min-width:0;height:30px;padding:3px 6px;border:1px solid #dbe2ea;border-radius:7px;background:#fff;color:#263447;font-size:11px}
-.writer-selection-ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.writer-selection-ai-grid button{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;min-height:34px;padding:5px 7px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;color:#334155;text-align:left;font:600 10px/1.15 ui-sans-serif,system-ui,sans-serif}
-.writer-selection-ai-grid button svg{width:14px;height:14px;flex:0 0 14px;color:#8b5cf6}
-.writer-selection-ai-grid button span{min-width:0;overflow-wrap:anywhere}
-.writer-selection-ai-grid button:disabled{opacity:.45}
-
-.writer-selection-quick-heading{padding:2px 2px 0;font-size:10px;font-weight:700;color:#64748b}
