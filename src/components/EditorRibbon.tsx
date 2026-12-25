@@ -1209,7 +1209,7 @@ export function EditorRibbon({
           <div className="writer-table-tools">
             {group("Insertion et dessin", <>
               {row(<Plus />, "Insérer un tableau / choisir une grille", askTable)}
-              {row(<ArrowLeftRight />, "Convertir le texte sélectionné en tableau", () => runTableAction("Texte converti en tableau.", convertSelectionToTable, false))}
+              {row(<ArrowLeftRight />, "Convertir le texte sélectionné en tableau", convertSelectionToTable)}
             </>)}
             {group("Styles du tableau", <>
               {row(<Palette />, "Professionnel bleu", () => runTableAction("Style bleu appliqué au tableau.", () => applyWriterTableStyle(editor, "blue")))}
