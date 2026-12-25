@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { writerActionDirective } from "@/lib/writer-action-directives";
-import { contextualAssistantActions } from "@/lib/assistant-actions";
+import { contextualAssistantActions, writerImprovePanelActions } from "@/lib/assistant-actions";
 
 describe("actions de rédaction BERSA Writer", () => {
   it("donne une consigne distincte aux actions de correction, de résumé et de développement", () => {
@@ -21,6 +21,20 @@ describe("actions de rédaction BERSA Writer", () => {
     expect(writerActionDirective("tone")).toContain("ton expressément demandé");
     expect(writerActionDirective("punctuation")).toContain("uniquement la ponctuation");
     expect(writerActionDirective("structure")).toContain("organisation du texte");
+  });
+
+  it("conserve les 14 commandes du panneau Améliorer dans deux rangées de sept", () => {
+    expect(writerImprovePanelActions).toHaveLength(14);
+    expect(writerImprovePanelActions.slice(0, 7).map(([, label]) => label)).toEqual([
+      "Corriger", "Reformuler", "Résumer", "Développer", "Humaniser", "Traduire", "Clarifier",
+    ]);
+    expect(writerImprovePanelActions.slice(7, 14).map(([, label]) => label)).toEqual([
+      "Développer les idées", "Améliorer le style", "Raccourcir", "Changer le ton",
+      "Corriger la ponctuation", "Améliorer la structure", "Créer un plan",
+    ]);
+    for (const [id] of writerImprovePanelActions) {
+      expect(writerActionDirective(id)).not.toBe(writerActionDirective("generate"));
+    }
   });
 
   it("propose six actions adaptées à une sélection de texte", () => {
