@@ -227,6 +227,9 @@ export function createWriterImageNodeView(
       const displayHeight = requestedHeight * scale * (cropMode ? 1 : visibleHeightRatio);
       image.style.width = `${Math.max(1, displayWidth)}px`;
       image.style.height = `${Math.max(1, displayHeight)}px`;
+      // Le cadre porte déjà la boîte englobante tournée ; limiter l’image
+      // enfant à la largeur du cadre écraserait son ratio après une rotation.
+      image.style.maxWidth = "none";
       // Le cadre de sélection réserve l'encombrement visuel après rotation,
       // et non l'ancien rectangle non tourné de l'élément img.
       frameWidth = displayWidth * cosine + displayHeight * sine;
@@ -234,6 +237,7 @@ export function createWriterImageNodeView(
     } else {
       image.style.removeProperty("width");
       image.style.removeProperty("height");
+      image.style.removeProperty("max-width");
     }
     const hasCrop = horizontalCrop > 0 || verticalCrop > 0;
     const shape = String(node.attrs["writerShape"] || "original");
