@@ -5452,19 +5452,31 @@ img, video, canvas, iframe, table { max-width: 100%; }
     min-height: 170px !important;
   }
   .writer-dock-open-panel-body {
-    /* A true shrinkable flex scroll region; content scrolls inside the available height. */
-    display: block !important;
-    flex: 1 1 0% !important;
+    /* Une vraie zone de défilement tactile : la hauteur disponible est calculée
+       par le panneau flex, le contenu garde sa hauteur naturelle et le corps scrolle. */
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
     min-height: 0 !important;
-    height: 0 !important;
-    max-height: 100% !important;
+    height: auto !important;
+    max-height: none !important;
     box-sizing: border-box !important;
-    padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+    padding: 10px 10px max(22px, env(safe-area-inset-bottom)) !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior-y: contain;
-    touch-action: pan-y;
+    touch-action: pan-y !important;
     -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: stable;
+  }
+  .writer-dock-open-panel-body > .writer-mobile-panel-content {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-height: max-content !important;
+    height: auto !important;
+    overflow: visible !important;
+    touch-action: pan-y !important;
   }
   .writer-dock-open-panel-body > .writer-dock-ribbon,
   .writer-dock-open-panel-body > .writer-mobile-panel-content,
