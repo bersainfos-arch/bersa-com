@@ -137,6 +137,18 @@ export function isSupportedScannerImage(file: Pick<File, "type" | "name">): bool
   return /\.(jpe?g|png|webp)$/i.test(file.name);
 }
 
+export type ScannerCropMargins = { top: number; right: number; bottom: number; left: number };
+export type ScannerCropCorner = "topLeft" | "topRight" | "bottomRight" | "bottomLeft";
+
+export function updateScannerCropFromCorner(crop: ScannerCropMargins, corner: ScannerCropCorner, x: number, y: number): ScannerCropMargins {
+  const px = Math.max(0, Math.min(100, Number.isFinite(x) ? x : 0));
+  const py = Math.max(0, Math.min(100, Number.isFinite(y) ? y : 0));
+  if (corner === "topLeft") return { ...crop, left: Math.min(px, 90 - crop.right), top: Math.min(py, 90 - crop.bottom) };
+  if (corner === "topRight") return { ...crop, right: Math.min(100 - px, 90 - crop.left), top: Math.min(py, 90 - crop.bottom) };
+  if (corner === "bottomRight") return { ...crop, right: Math.min(100 - px, 90 - crop.left), bottom: Math.min(100 - py, 90 - crop.top) };
+  return { ...crop, left: Math.min(px, 90 - crop.right), bottom: Math.min(100 - py, 90 - crop.top) };
+}
+
 export type ScannerPerspectivePoint = { x: number; y: number };
 export type ScannerPerspectiveCorners = { topLeft: ScannerPerspectivePoint; topRight: ScannerPerspectivePoint; bottomRight: ScannerPerspectivePoint; bottomLeft: ScannerPerspectivePoint };
 
@@ -282,7 +294,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const multiRef = useRef<HTMLInputElement>(null);
-  const draggingPerspectiveCorner = useRef<keyof ScannerPerspectiveCorners | null>(null);
+  const draggingPerspectiveCorner = useRef<keyof ScannerPerspectiveCorners | null>(null);\n  const draggingCropCorner = useRef<ScannerCropCorner | null>(null);
   const current = pages[active];
   useEffect(() => {
     let cancelled = false;
@@ -514,6 +526,22 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         <div className="writer-mobile-scan-status" role="status">{pages.length} page(s) · {current ? "Page " + (active + 1) + " sélectionnée" : "Aucune page importée"}</div>
         {current && <div className="writer-scan-preview-wrap">
           <img src={current.dataUrl} alt={"Aperçu " + current.name} className="writer-scan-preview" style={{ filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)", clipPath: showCrop ? "inset(" + crop.top + "% " + crop.right + "% " + crop.bottom + "% " + crop.left + "%)" : undefined }} />
+          {showCrop && <svg className="writer-scan-perspective-overlay writer-scan-crop-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="Déplacer les coins du recadrage"
+            onPointerMove={event => {
+              const corner = draggingCropCorner.current;
+              if (!corner) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              const x = Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100));
+              const y = Math.max(0, Math.min(100, (event.clientY - rect.top) / rect.height * 100));
+              setCrop(previous => updateScannerCropFromCorner(previous, corner, x, y));
+            }}
+            onPointerUp={event => { draggingCropCorner.current = null; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
+            onPointerCancel={() => { draggingCropCorner.current = null; }}>
+            <polygon points={crop.left + "," + crop.top + " " + (100 - crop.right) + "," + crop.top + " " + (100 - crop.right) + "," + (100 - crop.bottom) + " " + crop.left + "," + (100 - crop.bottom)} />
+            {([{ key: "topLeft", x: crop.left, y: crop.top, label: "Haut gauche" }, { key: "topRight", x: 100 - crop.right, y: crop.top, label: "Haut droite" }, { key: "bottomRight", x: 100 - crop.right, y: 100 - crop.bottom, label: "Bas droite" }, { key: "bottomLeft", x: crop.left, y: 100 - crop.bottom, label: "Bas gauche" }] as const).map(({ key, x, y, label }) =>
+              <circle key={key} data-corner={key} cx={x} cy={y} r="3.2" aria-label={label}
+                onPointerDown={event => { event.preventDefault(); draggingCropCorner.current = key; event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId); }} />)}
+          </svg>}
           {showPerspective && <svg className="writer-scan-perspective-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="Déplacer les quatre coins du document"
             onPointerMove={event => {
               const corner = draggingPerspectiveCorner.current;
