@@ -376,7 +376,7 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(frame.style.width).toBe("100px");
     expect(frame.style.height).toBe("200px");
     document.dispatchEvent(pointerEvent("pointerup", -20, -40));
-    let updatedImage: typeof editor.state.doc.firstChild = null;
+    let updatedImage: { attrs: Record<string, unknown> } | null = null;
     editor.state.doc.descendants(node => { if (node.type.name === "image") updatedImage = node; });
     expect(updatedImage?.attrs["width"]).toBe(100);
     expect(updatedImage?.attrs["height"]).toBe(200);
