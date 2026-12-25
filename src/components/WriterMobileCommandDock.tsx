@@ -92,6 +92,7 @@ export function WriterMobileCommandDock({
   const [fitCurrentPage, setFitCurrentPage] = useState(1);
   const [pageInput, setPageInput] = useState("1");
   const [zoomInput, setZoomInput] = useState(String(Math.round(parseFloat(settings.zoom) || 100)));
+  const [, setStatsRevision] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(() => typeof document !== "undefined" && Boolean(document.fullscreenElement));
   const currentPageRef = useRef(1);
   const scanInputRef = useRef<HTMLInputElement>(null);
@@ -108,6 +109,21 @@ export function WriterMobileCommandDock({
   useEffect(() => {
     if (openAssistantPanel) setPanel("improve");
   }, [openAssistantPanel]);
+  useEffect(() => {
+    if (!editor) return;
+    const refreshStats = () => setStatsRevision(value => value + 1);
+    editor.on("update", refreshStats);
+    const dom = editor.view.dom;
+    const observer = typeof MutationObserver !== "undefined" && typeof HTMLElement !== "undefined" && dom instanceof HTMLElement
+      ? new MutationObserver(refreshStats)
+      : null;
+    observer?.observe(dom, { attributes: true, attributeFilter: ["data-pages"] });
+    return () => {
+      editor.off("update", refreshStats);
+      observer?.disconnect();
+    };
+  }, [editor]);
+
   useEffect(() => {
     const syncZoom = () => setZoomInput(String(Math.round(parseFloat(settings.zoom) || 100)));
     syncZoom();
