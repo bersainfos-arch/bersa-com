@@ -406,8 +406,8 @@ export function createWriterImageNodeView(
   const onCancel = () => { if (!drag) return; drag = null; render(); };
   // Le glissement de la photo déplace le nœud image sur la feuille ; il ne crée
   // jamais de sélection de texte ni de curseur dans le contenu du paragraphe.
-  dom.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || controls.contains(event.target as globalThis.Node)) return;
+  image.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
     const pos = getPos();
     if (typeof pos !== "number") return;
     event.preventDefault();
