@@ -342,6 +342,57 @@ export function WriterMobileCommandDock({
     toast.success("Modèle de tableau inséré. Remplacez les intitulés et les données.");
   };
 
+  const runFootnoteSubcategory = (label: string) => {
+    const items = collectFootnotes(editor);
+    const selectionPos = editor.state.selection.from;
+    const nearestIndex = items.reduce((best, item, index) => {
+      if (best < 0) return index;
+      return Math.abs(item.pos - selectionPos) < Math.abs(items[best]!.pos - selectionPos) ? index : best;
+    }, -1);
+    const focusFootnote = (index: number) => {
+      const target = items[index];
+      if (!target) { toast.info("Aucune note de bas de page dans ce document."); return; }
+      editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
+    };
+    if (label === "Insérer une note") {
+      const position = editor.state.selection.from;
+      insertFootnote(editor, "");
+      const added = collectFootnotes(editor).find(item => item.pos >= position);
+      if (!added) { toast.error("La note n’a pas pu être insérée."); return; }
+      toast.success("Note de bas de page insérée.");
+      requestAnimationFrame(() => {
+        const input = document.querySelector<HTMLTextAreaElement>(`[data-fn-input="${added.number}"]`);
+        input?.scrollIntoView({ block: "center" });
+        input?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    if (label === "Note précédente") { focusFootnote(nearestIndex < 0 ? -1 : Math.max(0, nearestIndex - 1)); return; }
+    if (label === "Note suivante") { focusFootnote(nearestIndex < 0 ? -1 : Math.min(items.length - 1, nearestIndex + 1)); return; }
+    if (label === "Supprimer une note") {
+      if (nearestIndex < 0) { toast.info("Aucune note à supprimer."); return; }
+      deleteFootnote(editor, items[nearestIndex]!.pos);
+      toast.success("Note supprimée.");
+      return;
+    }
+    if (label === "Convertir en note de fin") {
+      const value = window.prompt("Texte de la note de fin :");
+      if (!value?.trim()) return;
+      const inserted = editor.chain().focus().insertContent([{ type: "text", text: "†", marks: [{ type: "superscript" }] }]).run()
+        && editor.chain().focus("end").insertContent([{ type: "horizontalRule" }, { type: "paragraph", content: [{ type: "text", text: `† ${value.trim()}` }] }]).run();
+      inserted ? toast.success("Note de fin ajoutée.") : toast.error("Impossible d’insérer la note de fin.");
+      return;
+    }
+    if (label === "Numérotation") {
+      toast.info("La numérotation des notes est automatique : elle suit leur ordre et se réajuste après suppression.");
+      return;
+    }
+    if (label === "Options des notes" || label === "Séparateur") {
+      toast.info("Cette option avancée n’est pas encore disponible dans cette version.");
+      return;
+    }
+  };
+
   const keyboardPanel = (
     <div className="writer-mobile-panel-content writer-mobile-keyboard-panel">
       <Button type="button" variant="outline" onClick={() => { editor.commands.focus(); setPanel(null); }}><Keyboard /> Afficher le clavier Android</Button>
@@ -436,7 +487,7 @@ export function WriterMobileCommandDock({
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Sous-rubriques Notes de bas de page">
                 {(insertSubcategories["Notes de bas de page"] || []).map(([label,iconName]) => {
                   const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Footprints;
-                  return <button key={label} type="button" className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); }}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span></button>;
+                  return <button key={label} type="button" className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); runFootnoteSubcategory(label); }}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span></button>;
                 })}
               </div>
               <div className="grid grid-cols-2 gap-2">
