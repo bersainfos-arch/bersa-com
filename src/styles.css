@@ -8986,3 +8986,46 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor .writer-scan-filter-options button { font-size: 10px; padding-inline: 3px; }
   .home-editor .writer-scan-crop-magnifier { width: 76px; height: 76px; }
 }
+
+
+/* BERSA Writer — actions sous les réponses : retour à la ligne sans débordement mobile. */
+.home-editor-commands .writer-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.home-editor-commands .writer-result-actions > button {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  box-sizing: border-box;
+}
+.home-editor-commands .writer-result-actions > button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media screen and (max-width: 480px) {
+  .home-editor-commands .writer-result-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 6px;
+  }
+  .home-editor-commands .writer-result-actions > button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .home-editor-commands .writer-result-actions > button svg {
+    flex: 0 0 auto;
+  }
+}
