@@ -480,6 +480,16 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(panel).getByText(/Numérotation automatique/)).toBeInTheDocument();
   });
 
+  it("n’affiche plus l’ancien ruban sous les panneaux actuels d’insertion", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
+    const currentPanel = screen.getByRole("region", { name: "Contenu défilant du panneau insert" });
+    expect(within(currentPanel).getByRole("region", { name: "Fonctionnalités Tableaux" })).toBeInTheDocument();
+    expect(within(currentPanel).queryByText("Outils Writer")).not.toBeInTheDocument();
+    expect(within(currentPanel).queryByLabelText("Panneau Tableau")).not.toBeInTheDocument();
+  });
+
   it("affiche quatre modèles de tableau et déclenche réellement l’insertion", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
