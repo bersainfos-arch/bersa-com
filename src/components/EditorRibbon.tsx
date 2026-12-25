@@ -19,6 +19,7 @@ import { TOC_TITLE, tocLines, refreshToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { cropWriterImageToAspect } from "@/lib/writer-image-model";
+import { duplicateSelectedWriterImage, insertWriterImageCaption } from "@/lib/writer-image-commands";
 
 export type PageSettings = {
   margin: "Normales" | "Étroites" | "Larges";
@@ -1174,14 +1175,15 @@ export function EditorRibbon({
               {row(<Replace />, "Remplacer l’image sélectionnée", () => replaceImageInputRef.current?.click())}
               {row(<Copy />, "Dupliquer l’image", () => {
                 if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
-                const attrs = editor.getAttributes("image");
-                const ok = editor.chain().focus().insertContent({ type: "image", attrs: { ...attrs, writerGroupId: "" } }).run();
-                ok ? toast.success("Image dupliquée.") : toast.error("Duplication impossible à cet emplacement.");
+                const ok = duplicateSelectedWriterImage(editor);
+                ok ? toast.success("Image dupliquée après l’originale.") : toast.error("Duplication impossible à cet emplacement.");
               })}
               {row(<FileText />, "Ajouter une légende", () => {
                 if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
                 const caption = window.prompt("Légende de l’image :");
-                if (caption?.trim()) { const ok = editor.chain().focus().insertContent({ type: "paragraph", content: [{ type: "text", text: caption.trim(), marks: [{ type: "italic" }] }] }).run(); ok ? toast.success("Légende ajoutée.") : toast.error("Insertion de la légende impossible."); }
+                if (caption === null || !caption.trim()) return;
+                const ok = insertWriterImageCaption(editor, caption);
+                ok ? toast.success("Légende ajoutée sans remplacer la photo.") : toast.error("Insertion de la légende impossible.");
               })}
             </>)}
               {imageGroup("3. Taille", <Maximize />, <>
