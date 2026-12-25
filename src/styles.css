@@ -4710,11 +4710,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
     white-space: nowrap !important;
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-mobile-scan-panel input[type="file"] {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 6px 0 !important;
-    font-size: 12px !important;
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-mobile-scan-result {
     max-height: 160px !important;
@@ -5984,8 +5988,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
     line-height: 1.1 !important; letter-spacing: -0.2px !important; box-sizing: border-box !important;
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-mobile-scan-panel input[type="file"] {
-    display: block !important; width: 100% !important; max-width: 100% !important;
-    margin: 6px 0 !important; font-size: 12px !important;
+    position: absolute !important; width: 1px !important; height: 1px !important;
+    padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
   }
   html body > .home-editor.writer-mobile-dock-portal .writer-mobile-scan-result {
     max-height: 160px !important; overflow: auto !important;
