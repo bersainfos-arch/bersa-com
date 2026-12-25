@@ -6,10 +6,11 @@ import { NodeSelection } from "@tiptap/pm/state";
 import {
   Copy, Scissors, ClipboardPaste, Bold, Italic, ListChecks,
   Type, Highlighter, Search, Languages, SpellCheck, X, Underline, Strikethrough,
-  AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Trash2,
+  AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Trash2, History, Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { findTextMatches } from "@/lib/writer-commands";
+import { assistantActions } from "@/lib/assistant-actions";
 import "./WriterSelectionTools.css";
 
 type Range = { from: number; to: number };
@@ -20,11 +21,15 @@ export function WriterSelectionTools({
   keyboardOffset = 0,
   spellcheckEnabled = true,
   translate,
+  improve,
+  openHistory,
 }: {
   editor: Editor | null;
   keyboardOffset?: number;
   spellcheckEnabled?: boolean;
   translate?: (language: string) => void;
+  improve?: (action: string, request: string) => void;
+  openHistory?: () => void;
 }) {
   const [range, setRange] = useState<Range | null>(null);
   const [caretPoint, setCaretPoint] = useState<Point | null>(null);
@@ -34,6 +39,8 @@ export function WriterSelectionTools({
   const [measuredMenuHeight, setMeasuredMenuHeight] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const [spellcheckOn, setSpellcheckOn] = useState(spellcheckEnabled);
+  const [translateLanguage, setTranslateLanguage] = useState("Anglais");
+  const [improveTone, setImproveTone] = useState("professionnel");
   useEffect(() => { setSpellcheckOn(spellcheckEnabled); }, [spellcheckEnabled]);
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
@@ -209,6 +216,18 @@ export function WriterSelectionTools({
     window.open("https://translate.google.com/?sl=auto&tl=fr&text=" + encodeURIComponent(query) + "&op=translate", "_blank", "noopener,noreferrer");
   };
 
+  const runImprove = (id: string) => {
+    if (!editor || !improve) { toast.info("L’amélioration intelligente n’est pas disponible."); return; }
+    const sourceText = selectedText().trim();
+    if (!sourceText) { toast.info("Sélectionnez d’abord le texte à améliorer."); return; }
+    const request = id === "translate"
+      ? `Traduis fidèlement en ${translateLanguage} le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\n\n${sourceText}`
+      : id === "tone"
+        ? `Réécris le texte avec un ton ${improveTone}. Préserve le sens, les faits, les noms, les dates et les références :\n\n${sourceText}`
+        : sourceText;
+    improve(id, request);
+  };
+
   const doTranslate = () => {
     if (!translate) { toast.info("La traduction n’est pas disponible pour le moment."); return; }
     const language = window.prompt("Langue de traduction (ex. anglais, français, lingala) :", "anglais");
@@ -329,6 +348,7 @@ export function WriterSelectionTools({
               <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={undo} aria-label="Annuler"><Undo2/><span>Annuler</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={redo} aria-label="Rétablir"><Redo2/><span>Rétablir</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => openHistory?.()} aria-label="Historique" disabled={!openHistory}><History/><span>Historique</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={deleteSelection} aria-label="Effacer la sélection"><Trash2/><span>Effacer</span></button>
             </div>
             <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Mise en forme et actions complémentaires">
@@ -344,6 +364,28 @@ export function WriterSelectionTools({
               <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
             </div>
           </div>
+          <section className="writer-selection-ai" aria-label="Amélioration intelligente">
+            <div className="writer-selection-ai-heading"><Sparkles aria-hidden="true"/><span>Amélioration intelligente</span></div>
+            <div className="writer-selection-ai-settings">
+              <label>Traduire vers
+                <select aria-label="Traduire vers" value={translateLanguage} onChange={event => setTranslateLanguage(event.target.value)}>
+                  {["Anglais", "Français", "Lingala", "Swahili", "Espagnol", "Portugais", "Allemand", "Arabe"].map(language => <option key={language} value={language}>{language}</option>)}
+                </select>
+              </label>
+              <label>Ton
+                <select aria-label="Ton" value={improveTone} onChange={event => setImproveTone(event.target.value)}>
+                  {["professionnel", "académique", "administratif", "amical", "persuasif"].map(tone => <option key={tone} value={tone}>{tone.charAt(0).toUpperCase() + tone.slice(1)}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="writer-selection-ai-grid">
+              {assistantActions.filter(([id]) => id !== "continue").map(([id, label]) => (
+                <button key={id} type="button" disabled={!improve} onMouseDown={event => event.preventDefault()} onClick={() => runImprove(id)} aria-label={label}>
+                  <Sparkles aria-hidden="true"/><span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
           {formatOpen && (
             <div className="writer-selection-format">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline/> Souligner</button>
