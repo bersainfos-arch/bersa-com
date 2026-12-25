@@ -313,7 +313,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   
   const [generatedResponse, setGeneratedResponse] = useState("");
   const [showResultCard, setShowResultCard] = useState(false);
-  const [resultSelection, setResultSelection] = useState<{ from: number; to: number } | null>(null);
+  const [resultSelection, setResultSelection] = useState<{ from: number; to: number; text: string } | null>(null);
   const [improvePreview, setImprovePreview] = useState(false);
   const [translateLanguage, setTranslateLanguage] = useState("Anglais");
   const [improveTone, setImproveTone] = useState("professionnel");
@@ -1070,9 +1070,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const { from, to } = editor.state.selection;
       const liveSelection = from !== to;
       const savedSelection = resultSelection && resultSelection.to <= editor.state.doc.content.size - 1
-        ? resultSelection
+        && editor.state.doc.textBetween(resultSelection.from, resultSelection.to, "\n") === resultSelection.text
+        ? { from: resultSelection.from, to: resultSelection.to }
         : null;
-      const target = savedSelection ?? (liveSelection ? { from, to } : null);
+      if (resultSelection && !savedSelection) {
+        toast.error("Le passage d’origine a changé pendant la génération. Relancez l’amélioration avant de remplacer le texte.");
+        return;
+      }
+      const target = savedSelection;
       const hasTarget = Boolean(target && target.from !== target.to);
       if (mode === "replace") {
         if (hasTarget && target) {
@@ -1182,7 +1187,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setImprovePreview(fromImprovePanel);
     const { from, to } = editor.state.selection;
     const selected = editor.state.doc.textBetween(from, to, "\n");
-    setResultSelection(from !== to && selected.trim() ? { from, to } : null);
+    setResultSelection(from !== to && selected.trim() ? { from, to, text: selected } : null);
     const rawText = override ? override : isRegenerate
       ? lastPrompt
       : (promptInput.trim() || writingTarget(editor.getText(), { from, to, text: selected }).trim());
