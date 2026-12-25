@@ -9,9 +9,6 @@ import {
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
   Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
   PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
-  Camera, Images, Files, Crop, RotateCw, ScanLine, Eraser, Sun, Contrast, WandSparkles,
-  Palette, FileImage, RefreshCw, Languages, Copy, FilePenLine, FilePlus,
-  CopyPlus, Trash2, FileText, Download, Save, Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
