@@ -132,8 +132,11 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     editor!.view.dispatch(editor!.state.tr.setSelection(NodeSelection.create(editor!.state.doc, imagePosition)));
     const moveHandle = wrapper.querySelector<HTMLButtonElement>(".writer-image-node-move")!;
     moveHandle.dispatchEvent(pointer("pointerdown", 10, 20));
+    expect(wrapper.dataset["moveStarted"]).toBe("true");
     document.dispatchEvent(pointer("pointermove", 42, 55));
+    expect(wrapper.dataset["moveX"]).toBe("32");
     document.dispatchEvent(pointer("pointerup", 42, 55));
+    expect(wrapper.dataset["moveCommitted"]).toBe("true");
     expect(editor!.state.doc.nodeAt(imagePosition)?.attrs["writerOffsetX"]).toBe(32);
     expect(editor!.state.doc.nodeAt(imagePosition)?.attrs["writerOffsetY"]).toBe(35);
     expect(wrapper.style.transform).toBe("translate(32px, 35px)");
