@@ -9,7 +9,7 @@ import {
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
   Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
   PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
-  FilePlus, Image as ImageIcon, Workflow, Link2, PanelTop,
+  FilePlus, Image as ImageIcon, Workflow, PanelTop,
   Type, Sigma, Footprints, MessageSquare, Bookmark as BookmarkIcon, FilePlus2, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
