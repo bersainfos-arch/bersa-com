@@ -540,19 +540,15 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.queryByRole("region", { name: "Panneau Menu" })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Contenu de la sous-rubrique Formes géométriques" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Formes");
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
-    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
-    fireEvent.click(screen.getByRole("button", { name: "Formes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sous-catégories" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Étoiles" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Étoiles");
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
-    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
-    fireEvent.click(screen.getByRole("button", { name: "Formes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sous-catégories" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Bannières" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Bannières");
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "Sous-catégories" }));
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Table des matières" }));
@@ -560,7 +556,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Automatique" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Table des matières");
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "Sous-catégories" }));
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "En-tête" }));
@@ -568,7 +564,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.queryByTestId("mock-ribbon")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("En-tête");
-    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "Sous-catégories" }));
     fireEvent.click(screen.getByRole("button", { name: "Retour" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Pied de page" }));
