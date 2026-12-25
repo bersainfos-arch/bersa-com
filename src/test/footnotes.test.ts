@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { applyFootnoteOptions, collectFootnotes, Footnote, formatFootnoteNumber, insertFootnote } from "@/lib/footnotes";
+import { restoreMammothFootnotes } from "@/lib/document-import";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -38,4 +39,19 @@ describe("options de notes de bas de page", () => {
     const e = makeEditor();
     expect(applyFootnoteOptions(e, { numberFormat: "letters" })).toBe(false);
   });
+  it("restaure des numéros séquentiels uniques au format choisi lors de l’import Word", () => {
+    const html = '<p><sup><a href="#footnote-1">1</a></sup> et <sup><a href="#footnote-2">2</a></sup></p><ol><li id="footnote-1">1. Première note<a href="#footnote-ref-1">↩</a></li><li id="footnote-2">2. Deuxième note<a href="#footnote-ref-2">↩</a></li></ol>';
+    const restored = restoreMammothFootnotes(html, {
+      footnoteNumberFormat: "roman",
+      footnoteStartAt: 5,
+      footnoteSeparator: "dotted",
+    });
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    const references = Array.from(doc.querySelectorAll<HTMLElement>("sup.footnote-ref"));
+    expect(references.map(reference => reference.dataset["fnNum"])).toEqual(["5", "6"]);
+    expect(references.map(reference => reference.textContent)).toEqual(["v", "vi"]);
+    expect(references.map(reference => reference.id)).toEqual(["fnref-5", "fnref-6"]);
+    expect(references.every(reference => reference.dataset["fnSeparator"] === "dotted")).toBe(true);
+  });
+
 });
