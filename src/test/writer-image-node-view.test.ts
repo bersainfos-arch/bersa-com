@@ -237,4 +237,84 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(saved?.["height"]).toBe(140);
   });
 
+
+  it("réduit réellement le cadre affiché au rognage et restaure l’image entière en mode cadrage", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          content: [{ type: "paragraph", content: [{
+            type: "image",
+            attrs: { src: "/photo.png", width: 200, height: 100, writerCrop: "10,30,30,10" },
+          }] }],
+        }],
+      },
+    });
+    let imagePosition = -1;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    expect(image.style.width).toBe("120px");
+    expect(image.style.height).toBe("60px");
+    expect(image.style.objectFit).toBe("cover");
+    expect(image.style.objectPosition).toBe("25% 25%");
+
+    const crop = editor.view.dom.querySelector<HTMLButtonElement>('.writer-image-node-toolbar button[aria-label="Activer le rognage"]')!;
+    crop.click();
+    expect(image.style.width).toBe("200px");
+    expect(image.style.height).toBe("100px");
+    expect(image.style.objectFit).toBe("fill");
+    crop.click();
+    expect(image.style.width).toBe("120px");
+    expect(image.style.height).toBe("60px");
+  });
+
+  it("limite le redimensionnement à la largeur et à la hauteur utiles de la feuille", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          content: [{ type: "paragraph", content: [{
+            type: "image",
+            attrs: { src: "/photo.png", width: 100, height: 200, writerRotation: 0 },
+          }] }],
+        }],
+      },
+    });
+    let imagePosition = -1;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const pageContent = image.closest(".writer-page-node-content") as HTMLElement;
+    Object.defineProperty(pageContent, "clientWidth", { configurable: true, value: 100 });
+    Object.defineProperty(pageContent, "clientHeight", { configurable: true, value: 100 });
+    image.getBoundingClientRect = () => ({
+      x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 200, width: 100, height: 200,
+      toJSON: () => ({}),
+    });
+    const handle = editor.view.dom.querySelector<HTMLButtonElement>(".writer-image-node-resize")!;
+    const pointerEvent = (type: string, x: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { clientX: { value: x }, clientY: { value: 0 }, pointerId: { value: 3 } });
+      return event;
+    };
+    handle.dispatchEvent(pointerEvent("pointerdown", 0));
+    document.dispatchEvent(pointerEvent("pointermove", 500));
+    expect(image.style.width).toBe("50px");
+    expect(image.style.height).toBe("100px");
+    document.dispatchEvent(pointerEvent("pointerup", 500));
+    let saved: Record<string, unknown> | null = null;
+    editor.state.doc.descendants(node => { if (node.type.name === "image") saved = node.attrs; });
+    expect(saved?.["width"]).toBe(50);
+    expect(saved?.["height"]).toBe(100);
+  });
+
 });
