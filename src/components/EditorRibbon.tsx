@@ -664,7 +664,8 @@ export function EditorRibbon({
   const processSelectedImage = async (mode: "mosaic" | "mosaicRegion" | "background" | "erase" | "sharpen") => {
     if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
     const attrs = editor.getAttributes("image");
-    const source = String(attrs["src"] || attrs["writerOriginalSrc"] || "");
+    const selectedImageSrc = String(attrs["src"] || "");
+    const source = selectedImageSrc || String(attrs["writerOriginalSrc"] || "");
     if (!source) { toast.error("Source de l’image introuvable."); return; }
     const image = new window.Image();
     image.crossOrigin = "anonymous";
@@ -744,6 +745,12 @@ export function EditorRibbon({
       }
       const output = canvas.toDataURL("image/png");
       canvas.width = 1; canvas.height = 1;
+      // Le traitement est asynchrone : ne jamais appliquer le résultat à une
+      // autre photo si l’utilisateur a changé la sélection entre-temps.
+      if (!editor.isActive("image") || String(editor.getAttributes("image")["src"] || "") !== selectedImageSrc) {
+        toast.info("La sélection a changé pendant le traitement. Le résultat n’a pas été appliqué à une autre image.");
+        return;
+      }
       updateSelectedImage({ src: output, writerOriginalSrc: String(attrs["writerOriginalSrc"] || attrs["src"]) }, mode === "mosaic" ? "Mosaïque appliquée localement." : mode === "mosaicRegion" ? "Masquage mosaïque appliqué sur la zone choisie." : mode === "background" ? "Suppression du fond uni effectuée localement." : mode === "erase" ? "Zone effacée localement." : "Netteté renforcée localement.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Traitement local impossible.");
