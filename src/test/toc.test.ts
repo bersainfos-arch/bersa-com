@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { refreshToc, removeToc, TOC_TITLE, tocLines } from "@/lib/toc";
+import { refreshToc, removeToc, TOC_TITLE, tocDisplayLines, tocEntries, tocLines } from "@/lib/toc";
 
 const WriterPage = Node.create({
   name: "writerPage",
@@ -39,6 +39,7 @@ describe("table des matières dans les pages Writer", () => {
   it("actualise le sommaire dans une feuille et conserve les six niveaux", () => {
     const e = makeEditor();
     const lines = tocLines(e);
+    const displayLines = tocDisplayLines(e);
     expect(lines).toEqual([
       "Chapitre 1",
       "\u00a0".repeat(3) + "Section 1.1",
@@ -47,8 +48,34 @@ describe("table des matières dans les pages Writer", () => {
     refreshToc(e);
     const paragraph = e.getJSON().content?.[0]?.content?.[1] as unknown as { type?: string; content?: Array<{ type?: string; text?: string }> } | undefined;
     expect(paragraph?.type).toBe("paragraph");
-    expect(paragraph?.content?.map(item => item.text || "").join("")).toBe(lines.join(""));
+    expect(paragraph?.content?.map(item => item.text || "").join("")).toBe(displayLines.join(""));
+    expect(displayLines.every(line => /\\.{3,}\\s1$/.test(line))).toBe(true);
     expect(paragraph?.content?.filter(item => item.type === "hardBreak")).toHaveLength(2);
+  });
+
+  it("calcule le numéro réel de page et affiche les points de suite", () => {
+    const e = makeEditor();
+    let headingPosition = -1;
+    e.state.doc.descendants((node, pos) => {
+      if (node.type.name === "heading" && node.textContent === "Chapitre 1") headingPosition = pos;
+    });
+    const heading = e.view.nodeDOM(headingPosition);
+    expect(heading).toBeInstanceOf(HTMLElement);
+    const page = (heading as HTMLElement).closest<HTMLElement>("section[data-writer-page]");
+    expect(page).toBeInTheDocument();
+    const marker = document.createElement("div");
+    marker.className = "auto-page-gap";
+    marker.dataset["nextPage"] = "2";
+    page!.insertBefore(marker, heading as HTMLElement);
+    e.view.dom.dataset["pages"] = "2";
+
+    const entry = tocEntries(e).find(item => item.label === "Chapitre 1");
+    expect(entry?.pageNumber).toBe(2);
+    expect(tocDisplayLines(e).find(line => line.startsWith("Chapitre 1"))).toMatch(/\\.{3,}\\s2$/);
+    refreshToc(e);
+    const paragraph = e.getJSON().content?.[0]?.content?.[1] as unknown as { content?: Array<{ text?: string }> } | undefined;
+    expect(paragraph?.content?.map(item => item.text || "").join("")).toContain("Chapitre 1");
+    expect(paragraph?.content?.map(item => item.text || "").join("")).toMatch(/\\.{3,}\\s2/);
   });
 
   it("ignore le titre du sommaire malgré la casse et les espaces", () => {
