@@ -533,7 +533,7 @@ export function WriterMobileCommandDock({
                         <button key={style} type="button" onClick={() => insertStyledTableTemplate(style)} className="rounded-lg border border-border p-2 text-left hover:bg-accent">
                           <span className="mb-2 grid grid-cols-3 overflow-hidden rounded border border-border">{Array.from({length:12},(_,index) => <span key={index} className="h-4 border-b border-r border-white/70" style={{backgroundColor:index<3?head:index%2===0?body:"#f1f5f9"}} />)}</span>
                           <span className="block text-xs font-semibold">{label}</span><span className="block text-[10px] text-muted-foreground">4 lignes · 3 colonnes</span>
-                        </button>)
+                        </button>
                       )}
                     </div>
                   </div>}
