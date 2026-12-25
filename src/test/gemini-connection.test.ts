@@ -26,6 +26,24 @@ it("restores the historical Lovable Gemini connection priority when both connect
   expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("X-Connection-Api-Key")).toBe("test-connection");
 });
 
+it("uses the direct Gemini API key when Writer explicitly requests it, even if the legacy gateway exists", async () => {
+  vi.stubEnv("GEMINI_API_KEY", "test-direct-gemini");
+  vi.stubEnv("UDC_GEMINI_BERSA_API_KEY", "test-connection");
+  vi.stubEnv("LOVABLE_API_KEY", "test-gateway");
+  const fetcher = vi.fn().mockResolvedValue(
+    new Response('data: {"candidates":[{"content":{"parts":[{"text":"Réponse Gemini directe"}]}}]}\\n\\n'),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  expect(await geminiText(
+    [{ role: "user", parts: [{ text: "Bonjour" }] }],
+    undefined,
+    undefined,
+    { preferDirect: true },
+  )).toBe("Réponse Gemini directe");
+  expect(String(fetcher.mock.calls[0]?.[0])).toContain("generativelanguage.googleapis.com");
+  expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("x-goog-api-key")).toBe("test-direct-gemini");
+});
+
 it("accepts the established UDC_GEMINI_BERSA Cloudflare binding name", async () => {
   vi.stubEnv("UDC_GEMINI_BERSA", "test-legacy-connection");
   vi.stubEnv("UDC_GEMINI_BERSA_API_KEY", "");
