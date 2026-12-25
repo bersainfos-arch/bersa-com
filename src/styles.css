@@ -7921,3 +7921,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
     min-width: 0 !important;
   }
 }
+
+
+/* Ordre linéaire des commandes Image : les groupes ne sont que des enveloppes
+   invisibles ; chaque bouton, sélecteur et réglage devient un élément flex autonome.
+   La numérotation rétablit l'ordre naturel 1→8 malgré les anciennes colonnes JSX. */
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="1"] > * { order: 1 !important; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="2"] > * { order: 2 !important; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="3"] > * { order: 3 !important; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="4"] > * { order: 4 !important; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="5"] > * { order: 5 !important; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="6"] > * { order: 6 !important; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="7"] > * { order: 7 !important; }
+.home-editor .writer-tool-panel-image .writer-image-group[data-image-group="8"] > * { order: 8 !important; }
