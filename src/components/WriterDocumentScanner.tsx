@@ -554,6 +554,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
               <button type="button" className={imageMode === "free" ? "active" : ""} onClick={() => setImageMode("free")}>Libre</button>
             </div>
           </div>
+          <div className="writer-scan-preview-wrap">
           <div className="writer-scan-paper-stage">
             <div className={"writer-scan-paper writer-scan-paper-" + paperFormat} style={{ aspectRatio: PAPER_FORMATS[paperFormat].width + " / " + PAPER_FORMATS[paperFormat].height }}>
               <img src={current.dataUrl} alt={"Document sur papier " + PAPER_FORMATS[paperFormat].label + " · " + current.name} className={"writer-scan-preview writer-scan-preview-" + imageMode} style={{ objectFit: imageMode === "fill" ? "cover" : "contain", filter: "brightness(" + brightness + "%) contrast(" + contrast + "%)", clipPath: showCrop ? "inset(" + crop.top + "% " + crop.right + "% " + crop.bottom + "% " + crop.left + "%)" : undefined, transform: imageMode === "free" ? "translate(" + freeX + "%, " + freeY + "%) scale(" + freeZoom / 100 + ")" : undefined }} />
@@ -597,6 +598,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
               <circle key={key} data-corner={key} cx={perspectiveCorners[key].x} cy={perspectiveCorners[key].y} r="2.8" aria-label={label}
                 onPointerDown={event => { event.preventDefault(); draggingPerspectiveCorner.current = key; event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId); }} />)}
           </svg>}
+          </div>
         </>}
       </section>
 
