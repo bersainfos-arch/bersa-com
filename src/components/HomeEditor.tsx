@@ -314,6 +314,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [generatedResponse, setGeneratedResponse] = useState("");
   const [showResultCard, setShowResultCard] = useState(false);
   const [resultSelection, setResultSelection] = useState<{ from: number; to: number } | null>(null);
+  const [improvePreview, setImprovePreview] = useState(false);
   const [translateLanguage, setTranslateLanguage] = useState("Anglais");
   const [improveTone, setImproveTone] = useState("professionnel");
   const [copied, setCopied] = useState(false);
@@ -1049,40 +1050,53 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   // Insertion dans le papier : disparaît d'un coup dès que le texte est inséré
   const insertIntoPaper = (mode: "auto" | "append" | "replace" = "auto") => {
     if (!editor || !generatedResponse.trim()) return;
-    const { from, to } = editor.state.selection;
-    const liveSelection = from !== to;
-    const savedSelection = resultSelection && resultSelection.to <= editor.state.doc.content.size - 1
-      ? resultSelection
-      : null;
-    const target = savedSelection ?? (liveSelection ? { from, to } : null);
-    const hasTarget = Boolean(target && target.from !== target.to);
-
-    if (mode === "replace") {
-      if (hasTarget && target) {
-        editor.chain().focus().setTextSelection(target).insertContent(paragraphs(generatedResponse)).run();
+    if (!improvePreview) {
+      const firstLine = generatedResponse.trim().split("\n")[0]!.replace(/^[#*\s]+|[*:]+$/g, "").trim();
+      if (firstLine && firstLine.length <= 110 && firstLine.split(/\s+/).length <= 16) setDocFileName(firstLine);
+      const { from, to } = editor.state.selection;
+      const selected = editor.state.doc.textBetween(from, to, "\n");
+      const hasSelection = from !== to && selected.trim();
+      if (mode === "replace" || (mode === "auto" && hasSelection)) {
+        editor.chain().focus().setTextSelection({ from, to }).insertContent(paragraphs(generatedResponse)).run();
+        toast.success("Texte inséré avec succès.");
+      } else if (editor.getText().trim().length > 0) {
+        editor.chain().focus("end").insertContent(paragraphs("\n\n" + generatedResponse)).run();
+        toast.success("Texte inséré à la suite du document.");
       } else {
-        editor.chain().focus().selectAll().insertContent(paragraphs(generatedResponse)).run();
+        editor.commands.setContent(normalizeWriterDocumentJson({ type: "doc", content: paragraphs(generatedResponse) }));
+        toast.success("Texte inséré sur le papier.");
       }
-      toast.success(hasTarget ? "Sélection remplacée." : "Document remplacé par le résultat.");
-    } else if (mode === "append" && hasTarget && target) {
-      editor.chain().focus().setTextSelection({ from: target.to, to: target.to })
-        .insertContent(paragraphs("\n\n" + generatedResponse)).run();
-      toast.success("Résultat inséré après la sélection.");
-    } else if (mode === "auto" && hasTarget && target) {
-      editor.chain().focus().setTextSelection(target).insertContent(paragraphs(generatedResponse)).run();
-      toast.success("Texte inséré avec succès.");
-    } else if (editor.getText().trim().length > 0) {
-      editor.chain().focus("end").insertContent(paragraphs("\n\n" + generatedResponse)).run();
-      toast.success("Texte inséré à la suite du document.");
     } else {
-      editor.commands.setContent(normalizeWriterDocumentJson({ type: "doc", content: paragraphs(generatedResponse) }));
-      toast.success("Texte inséré sur le papier.");
+      const { from, to } = editor.state.selection;
+      const liveSelection = from !== to;
+      const savedSelection = resultSelection && resultSelection.to <= editor.state.doc.content.size - 1
+        ? resultSelection
+        : null;
+      const target = savedSelection ?? (liveSelection ? { from, to } : null);
+      const hasTarget = Boolean(target && target.from !== target.to);
+      if (mode === "replace") {
+        if (hasTarget && target) {
+          editor.chain().focus().setTextSelection(target).insertContent(paragraphs(generatedResponse)).run();
+        } else {
+          editor.chain().focus().selectAll().insertContent(paragraphs(generatedResponse)).run();
+        }
+        toast.success(hasTarget ? "Sélection remplacée." : "Document remplacé par le résultat.");
+      } else if (mode === "append" && hasTarget && target) {
+        editor.chain().focus().setTextSelection({ from: target.to, to: target.to })
+          .insertContent(paragraphs("\n\n" + generatedResponse)).run();
+        toast.success("Résultat inséré après la sélection.");
+      } else if (editor.getText().trim().length > 0) {
+        editor.chain().focus("end").insertContent(paragraphs("\n\n" + generatedResponse)).run();
+        toast.success("Résultat inséré à la suite du document.");
+      } else {
+        editor.commands.setContent(normalizeWriterDocumentJson({ type: "doc", content: paragraphs(generatedResponse) }));
+        toast.success("Résultat inséré sur le papier.");
+      }
     }
-
-    // Le bouton et la carte de résultat disparaissent immédiatement
     setShowResultCard(false);
     setGeneratedResponse("");
     setResultSelection(null);
+    setImprovePreview(false);
   };
   const prepareDocument = async () => {
     if (!editor) return null;
@@ -1163,8 +1177,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     }
   };
 
-  async function run(chosen = action, isRegenerate = false, override?: string) {
+  async function run(chosen = action, isRegenerate = false, override?: string, fromImprovePanel = improvePreview) {
     if (!editor || busy) return;
+    setImprovePreview(fromImprovePanel);
     const { from, to } = editor.state.selection;
     const selected = editor.state.doc.textBetween(from, to, "\n");
     setResultSelection(from !== to && selected.trim() ? { from, to } : null);
@@ -1783,7 +1798,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                           ? `Réécris le texte avec un ton ${improveTone}. Préserve le sens, les faits, les noms, les dates et les références :\n\n${sourceText}`
                           : sourceText;
                       setAction(id);
-                      void run(id, false, request);
+                      void run(id, false, request, true);
                     }} className={`writer-ai-action writer-dock-action shrink-0 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition-colors disabled:opacity-50 ${id === "humanize" ? "bg-amber-500/15 text-amber-900 border border-amber-500/40 font-bold" : "bg-muted/70 text-foreground hover:bg-primary/10"}`}>
                       {assistantActionIcon(id)}<span>{label}</span>
                     </button>
@@ -1875,21 +1890,35 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   <Button type="button" size="sm" variant="outline" onClick={() => void copyGeneratedText()} className="h-8 rounded-lg text-xs gap-1 px-2.5" title="Copier">
                     {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}<span>{copied ? "Copié" : "Copier"}</span>
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => insertIntoPaper("replace")}
-                    className="h-8 px-3 rounded-lg bg-[#0a192f] text-white hover:bg-[#1e3a8a] text-xs font-bold gap-1.5 shadow"
-                  >
-                    <FileDown className="h-4 w-4 text-amber-400" />
-                    <span>Remplacer</span>
-                  </Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => insertIntoPaper("append")} className="h-8 rounded-lg text-xs gap-1 border-border/70">
-                    <Plus className="h-3.5 w-3.5" /><span>Insérer après</span>
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => { setShowResultCard(false); setGeneratedResponse(""); setResultSelection(null); }} className="h-8 rounded-lg text-xs">
-                    Annuler
-                  </Button>
+                  {improvePreview ? (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => insertIntoPaper("replace")}
+                        className="h-8 px-3 rounded-lg bg-[#0a192f] text-white hover:bg-[#1e3a8a] text-xs font-bold gap-1.5 shadow"
+                      >
+                        <FileDown className="h-4 w-4 text-amber-400" />
+                        <span>Remplacer</span>
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => insertIntoPaper("append")} className="h-8 rounded-lg text-xs gap-1 border-border/70">
+                        <Plus className="h-3.5 w-3.5" /><span>Insérer après</span>
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => { setShowResultCard(false); setGeneratedResponse(""); setResultSelection(null); setImprovePreview(false); }} className="h-8 rounded-lg text-xs">
+                        Annuler
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => insertIntoPaper("auto")}
+                      className="h-8 px-3 rounded-lg bg-[#0a192f] text-white hover:bg-[#1e3a8a] text-xs font-bold gap-1.5 shadow"
+                    >
+                      <FileDown className="h-4 w-4 text-amber-400" />
+                      <span>Insérer</span>
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     size="sm"
