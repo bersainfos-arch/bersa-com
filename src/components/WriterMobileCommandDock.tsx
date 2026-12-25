@@ -9,12 +9,15 @@ import {
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
   Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
   PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
+  FilePlus, Image as ImageIcon, Shapes, BarChart3, Workflow, Link2, PanelTop, PanelBottom,
+  Type, Sigma, Footprints, MessageSquare, Bookmark as BookmarkIcon, FilePlus2, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
 import { WriterDocumentScanner } from "@/components/WriterDocumentScanner";
 import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
+import { collectFootnotes, insertFootnote, updateFootnote, deleteFootnote } from "@/lib/footnotes";
 import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
 import { pageGeometry } from "@/lib/writer-layout";
 import { toast } from "sonner";
@@ -85,6 +88,7 @@ export function WriterMobileCommandDock({
 }) {
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Fichier");
+  const [insertCategory, setInsertCategory] = useState<string | null>(null);
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
   const [scanBusy, setScanBusy] = useState(false);
@@ -381,7 +385,106 @@ export function WriterMobileCommandDock({
       {panel === "text" && ribbon("Accueil")}
       {panel === "paragraph" && paragraphPanel}
       {panel === "image" && ribbon("Image")}
-      {panel === "insert" && ribbon("Insérer")}
+      {panel === "insert" && (
+        <div className="writer-mobile-panel-content writer-insert-panel" aria-label="Rubriques Insérer">
+          {insertCategory === "Notes de bas de page" ? (
+            <section className="writer-fit-group" aria-label="Panneau autonome Notes de bas de page">
+              <div className="flex items-center justify-between gap-2">
+                <strong>Notes de bas de page</strong>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Toutes les rubriques</Button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" onClick={() => {
+                  const pos = editor.state.selection.from;
+                  insertFootnote(editor, "");
+                  const added = collectFootnotes(editor).find(item => item.pos >= pos);
+                  toast.success("Note de bas de page insérée.");
+                  if (added) requestAnimationFrame(() => {
+                    const input = document.querySelector<HTMLTextAreaElement>(`[data-fn-input="${added.number}"]`);
+                    input?.scrollIntoView({ block: "center" });
+                    input?.focus({ preventScroll: true });
+                  });
+                }}><FilePlus /> Insérer une note</Button>
+                <Button type="button" variant="outline" onClick={() => {
+                  const value = window.prompt("Texte de la note de fin :");
+                  if (!value?.trim()) return;
+                  const ok = editor.chain().focus().insertContent([{ type: "text", text: "†", marks: [{ type: "superscript" }] }]).run()
+                    && editor.chain().focus("end").insertContent([{ type: "horizontalRule" }, { type: "paragraph", content: [{ type: "text", text: `† ${value.trim()}` }] }]).run();
+                  ok ? toast.success("Note de fin ajoutée.") : toast.error("Impossible d’insérer la note de fin.");
+                }}><FilePlus2 /> Insérer une note de fin</Button>
+                <Button type="button" variant="outline" onClick={() => {
+                  const items = collectFootnotes(editor);
+                  if (!items.length) { toast.info("Aucune note dans ce document."); return; }
+                  const current = items.findIndex(item => item.pos >= editor.state.selection.from);
+                  const target = items[Math.max(0, current < 0 ? items.length - 1 : current - 1)];
+                  if (target) editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
+                }}><CircleChevronLeft /> Note précédente</Button>
+                <Button type="button" variant="outline" onClick={() => {
+                  const items = collectFootnotes(editor);
+                  if (!items.length) { toast.info("Aucune note dans ce document."); return; }
+                  const current = items.findIndex(item => item.pos >= editor.state.selection.from);
+                  const target = items[Math.min(items.length - 1, current < 0 ? 0 : current + 1)];
+                  if (target) editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
+                }}><CircleChevronRight /> Note suivante</Button>
+              </div>
+              <div className="writer-mobile-group-title">Afficher et modifier les notes</div>
+              {collectFootnotes(editor).length ? collectFootnotes(editor).map(item => (
+                <div key={item.number} className="rounded-lg border p-2 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong>Note {item.number}</strong>
+                    <div className="flex gap-1">
+                      <Button type="button" size="icon" variant="ghost" aria-label={`Atteindre la note ${item.number}`} onClick={() => editor.chain().focus().setNodeSelection(item.pos).scrollIntoView().run()}><BookmarkIcon /></Button>
+                      <Button type="button" size="icon" variant="ghost" aria-label={`Supprimer la note ${item.number}`} onClick={() => { deleteFootnote(editor, item.pos); toast.success("Note supprimée."); }}><Trash2 /></Button>
+                    </div>
+                  </div>
+                  <textarea aria-label={`Contenu de la note ${item.number}`} rows={2} defaultValue={item.note} placeholder="Saisissez le contenu de cette note…" onBlur={event => updateFootnote(editor, item.pos, event.currentTarget.value)} className="w-full rounded-md border border-input bg-background p-2 text-sm" />
+                </div>
+              )) : <p className="text-sm text-muted-foreground">Aucune note de bas de page. Placez le curseur dans le texte puis choisissez « Insérer une note ».</p>}
+              <div className="rounded-lg bg-muted/50 p-3 text-sm">
+                **Numérotation automatique** · Les appels de notes suivent leur ordre d’apparition et se renumérotent lorsque des notes sont supprimées.
+              </div>
+            </section>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Catégories d’insertion">
+                {([
+                  ["Pages", FilePlus, "Couverture · Page vierge · Saut"],
+                  ["Tableaux", TableIcon, "Créer · Lignes · Colonnes"],
+                  ["Illustrations", ImageIcon, "Images · Formes · Graphiques"],
+                  ["Liens", Link2, "Hyperliens · Signets · Renvois"],
+                  ["En-tête et pied de page", PanelTop, "En-tête · Pied · Numéros"],
+                  ["Texte", Type, "Zone · WordArt · Lettrine"],
+                  ["Équations et symboles", Sigma, "Formules · Caractères"],
+                  ["Notes de bas de page", Footprints, "Notes · Notes de fin"],
+                  ["Commentaires", MessageSquare, "Ajouter · Parcourir · Supprimer"],
+                ] as const).map(([label, Icon, detail]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className="flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card p-3 text-center transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={label}
+                    aria-pressed={insertCategory === label}
+                    onClick={() => setInsertCategory(label)}
+                  >
+                    <Icon className="h-7 w-7" aria-hidden="true" />
+                    <strong className="text-sm leading-tight">{label}</strong>
+                    <span className="text-xs text-muted-foreground">{detail}</span>
+                  </button>
+                ))}
+              </div>
+              {insertCategory && (
+                <section className="mt-3 flex flex-col gap-2" aria-label={`Fonctionnalités ${insertCategory}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <strong>{insertCategory}</strong>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Retour</Button>
+                  </div>
+                  {insertCategory === "Commentaires" ? ribbon("Révision") : ribbon("Insérer")}
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel">
           <div className="writer-mobile-menu-shortcuts">
