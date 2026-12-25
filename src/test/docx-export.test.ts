@@ -604,6 +604,7 @@ describe("fidélité papier des tableaux et formes", () => {
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('w:fill="DBEAFE"');
     expect(xml).toContain('w:fill="F8FBFF"');
+    expect(xml).toContain('<w:tblHeader w:val="true"/>');
     expect(xml).toContain('w:val="double" w:sz="16" w:color="FF0000"');
     expect(xml).toContain("En-tête");
     expect(xml).toContain("Cellule");
