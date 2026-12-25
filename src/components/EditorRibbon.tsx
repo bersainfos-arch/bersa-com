@@ -7,7 +7,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease, AlignVerticalSpaceAround, ListX,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
-  Plus, Trash2, Columns, Combine, Split, ZoomIn, ZoomOut, File as FileIcon, FilePlus, FilePlus2, Columns2, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, PanelBottom, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Pilcrow, Sigma, Stamp, RectangleVertical, Square, Crop, Palette, Maximize, RotateCcw, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ArrowLeftRight, TextCursorInput, MoveHorizontal, ArrowDownToLine, Rows3, SquareDashed, PaintBucket, Grid3X3
+  Plus, Trash2, Columns, Combine, Split, ZoomIn, ZoomOut, File as FileIcon, FilePlus, FilePlus2, Columns2, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, PanelBottom, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Pilcrow, Sigma, Stamp, RectangleVertical, Square, Crop, Palette, Maximize, RotateCcw, RotateCw, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ArrowLeftRight, TextCursorInput, MoveHorizontal, ArrowDownToLine, Rows3, SquareDashed, PaintBucket, Grid3X3
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
