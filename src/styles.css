@@ -8889,3 +8889,61 @@ img, video, canvas, iframe, table { max-width: 100%; }
   stroke-dasharray: 0;
 }
 .home-editor .writer-scan-crop-overlay circle { fill: #059669; stroke: #fff; stroke-width: .9; }
+
+
+/* BERSA Scanner — feuille papier proportionnelle et disposition de l’image. */
+.home-editor .writer-scan-paper-toolbar {
+  display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between;
+  gap: 8px; margin: 8px 0; color: #334155; font-size: 11px; font-weight: 600;
+}
+.home-editor .writer-scan-paper-toolbar > label {
+  display: flex; flex: 1 1 105px; flex-direction: column; gap: 4px; min-width: 0;
+}
+.home-editor .writer-scan-paper-toolbar select {
+  width: 100%; min-height: 34px; padding: 5px 8px; border: 1px solid #cbd5e1;
+  border-radius: 8px; background: #fff; color: #0f172a; font-size: 12px;
+}
+.home-editor .writer-scan-image-modes { display: flex; flex: 1 1 180px; gap: 4px; }
+.home-editor .writer-scan-image-modes button {
+  flex: 1; min-height: 34px; padding: 6px 8px; border: 1px solid #cbd5e1;
+  border-radius: 8px; background: #fff; color: #334155; font-size: 11px; font-weight: 600;
+}
+.home-editor .writer-scan-image-modes button.active {
+  border-color: #2563eb; background: #eff6ff; color: #1d4ed8;
+}
+.home-editor .writer-scan-paper-stage {
+  display: flex; justify-content: center; width: 100%; padding: 8px;
+  overflow: hidden; border-radius: 10px; background: #e2e8f0;
+}
+.home-editor .writer-scan-paper {
+  position: relative; width: 100%; max-width: 100%; overflow: hidden;
+  background: #fff; box-shadow: 0 2px 12px rgba(15,23,42,.18);
+}
+.home-editor .writer-scan-paper .writer-scan-preview {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: #fff; object-position: center; transform-origin: center;
+}
+.home-editor .writer-scan-preview-wrap { position: relative; width: 100%; padding: 0; }
+.home-editor .writer-scan-preview-wrap .writer-scan-paper-stage { padding: 8px; }
+.home-editor .writer-scan-preview-wrap .writer-scan-perspective-overlay {
+  inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px);
+}
+.home-editor .writer-scan-free-controls {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px;
+  margin-top: 8px; padding: 9px; border: 1px solid #dbe3ee;
+  border-radius: 9px; background: #f8fafc; color: #334155; font-size: 11px;
+}
+.home-editor .writer-scan-free-controls label {
+  display: flex; flex-direction: column; gap: 5px; min-width: 0; font-weight: 600;
+}
+.home-editor .writer-scan-free-controls input { width: 100%; accent-color: #2563eb; }
+.home-editor .writer-scan-free-controls button {
+  grid-column: 1 / -1; min-height: 34px; border: 1px solid #cbd5e1;
+  border-radius: 8px; background: #fff; color: #334155; font-size: 11px; font-weight: 600;
+}
+@media (max-width: 380px) {
+  .home-editor .writer-scan-paper-toolbar { gap: 6px; }
+  .home-editor .writer-scan-paper-stage { padding: 5px; }
+  .home-editor .writer-scan-free-controls { gap: 6px; padding: 7px; }
+}
