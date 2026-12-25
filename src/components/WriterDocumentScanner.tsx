@@ -168,6 +168,17 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const galleryRef = useRef<HTMLInputElement>(null);
   const multiRef = useRef<HTMLInputElement>(null);
   const current = pages[active];
+  useEffect(() => {
+    let cancelled = false;
+    void restoreScanPages().then(saved => {
+      if (!cancelled && saved) {
+        setPages(saved.pages);
+        setScanText(saved.text || "");
+        toast.info("Dernier scan local restauré.");
+      }
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
   const title = useMemo(() => current?.name.replace(/\.[^.]+$/, "") || "Scan_BERSA", [current]);
 
   const addFiles = (files: FileList | File[]) => {
