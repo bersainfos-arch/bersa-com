@@ -160,3 +160,39 @@ export function resolveWriterImageDimension(value: unknown, referencePx: number,
   return Number.isFinite(result) && result > 0 ? result : null;
 }
 
+
+
+/** Estime la couleur du fond à partir de points répartis sur les quatre bords.
+ * La médiane par canal résiste mieux qu'une moyenne des quatre coins aux
+ * objets, ombres et pixels aberrants présents au bord d'une photo.
+ */
+export function estimateWriterBackgroundColor(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+): [number, number, number] | null {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || pixels.length < width * height * 4) return null;
+  const samples: Array<[number, number, number]> = [];
+  const count = Math.min(32, Math.max(width, height));
+  const read = (x: number, y: number) => {
+    const offset = (y * width + x) * 4;
+    if (pixels[offset + 3]! < 16) return;
+    samples.push([pixels[offset]!, pixels[offset + 1]!, pixels[offset + 2]!]);
+  };
+  for (let i = 0; i < count; i++) {
+    const t = count === 1 ? 0 : i / (count - 1);
+    const x = Math.round(t * (width - 1));
+    const y = Math.round(t * (height - 1));
+    read(x, 0);
+    read(x, height - 1);
+    read(0, y);
+    read(width - 1, y);
+  }
+  if (!samples.length) return null;
+  const median = (channel: 0 | 1 | 2) => {
+    const values = samples.map(sample => sample[channel]).sort((a, b) => a - b);
+    const middle = Math.floor(values.length / 2);
+    return values.length % 2 ? values[middle]! : Math.round((values[middle - 1]! + values[middle]!) / 2);
+  };
+  return [median(0), median(1), median(2)];
+}
