@@ -205,28 +205,33 @@ export function moveWriterShape(
 ): boolean {
   const selection = editor.state.selection;
   if (!(selection instanceof NodeSelection) || selection.node.type.name !== "writerShape") return false;
+
   const parent = selection.$from.parent;
   const index = selection.$from.index();
-  if (direction === "up") {
-    if (index <= 0) return false;
-    const previous = parent.child(index - 1);
-    const transaction = editor.state.tr.replaceWith(
-      selection.from - previous.nodeSize,
-      selection.to,
-      Fragment.fromArray([selection.node, previous]),
-    );
-    transaction.setSelection(NodeSelection.create(transaction.doc, selection.from - previous.nodeSize));
-    editor.view.dispatch(transaction.scrollIntoView());
-    return true;
-  }
-  if (index >= parent.childCount - 1) return false;
-  const next = parent.child(index + 1);
+  const targetIndex = direction === "up" ? index - 1 : index + 1;
+  if (targetIndex < 0 || targetIndex >= parent.childCount) return false;
+
+  // Remplace le contenu du parent en une seule transaction : les blocs voisins
+  // sont déplacés sans les recréer ni laisser de paragraphe fantôme.
+  const children = Array.from({ length: parent.childCount }, (_, childIndex) => parent.child(childIndex));
+  const selected = children[index];
+  const target = children[targetIndex];
+  if (!selected || !target) return false;
+  children[index] = target;
+  children[targetIndex] = selected;
+
+  const parentStart = selection.$from.start();
+  const selectedIndexAfterMove = targetIndex;
+  const selectedPosition = parentStart + children
+    .slice(0, selectedIndexAfterMove)
+    .reduce((position, node) => position + node.nodeSize, 0);
+
   const transaction = editor.state.tr.replaceWith(
-    selection.from,
-    selection.to + next.nodeSize,
-    Fragment.fromArray([next, selection.node]),
+    parentStart,
+    parentStart + parent.content.size,
+    Fragment.fromArray(children),
   );
-  transaction.setSelection(NodeSelection.create(transaction.doc, selection.from + next.nodeSize));
+  transaction.setSelection(NodeSelection.create(transaction.doc, selectedPosition));
   editor.view.dispatch(transaction.scrollIntoView());
   return true;
 }
