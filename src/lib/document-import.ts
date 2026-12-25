@@ -109,7 +109,7 @@ export function sanitizeDocumentHtml(html: string) {
   return doc.body.innerHTML;
 }
 /** Convertit les notes Mammoth en véritables appels Writer, reliés à la couche de notes de bas de page. */
-export function restoreMammothFootnotes(html: string): string {
+export function restoreMammothFootnotes(html: string, options: { footnoteNumberFormat?: "arabic" | "roman" | "letters"; footnoteStartAt?: number; footnoteSeparator?: "solid" | "dotted" | "double" | "none" } = {}): string {
   const doc = new DOMParser().parseFromString(html, "text/html");
   // Accepte le balisage Mammoth et les identifiants Word historiques (_ftn1).
   const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"], li[id^="_ftn"], li[id^="ftn"]'));
@@ -130,12 +130,15 @@ export function restoreMammothFootnotes(html: string): string {
     const note = (noteContent.textContent || "").replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "").trim();
     const sup = doc.createElement("sup");
     sup.className = "footnote-ref";
-    sup.id = `fnref-${number}`;
-    sup.setAttribute("data-fn-num", number);
+    sup.id = `fnref-${Math.max(1, Number(options.footnoteStartAt) || Number(number))}`;
+    sup.setAttribute("data-fn-num", String(Math.max(1, Number(options.footnoteStartAt) || Number(number))));
+    sup.setAttribute("data-fn-format", options.footnoteNumberFormat || "arabic");
+    sup.setAttribute("data-fn-start", String(Math.max(1, Number(options.footnoteStartAt) || 1)));
+    sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
     sup.setAttribute("data-note", note);
     sup.title = `${note} (Cliquer pour voir la note)`;
     const link = doc.createElement("a");
-    link.href = `#fn-${number}`;
+    link.href = `#fn-${Math.max(1, Number(options.footnoteStartAt) || Number(number))}`;
     link.className = "footnote-link";
     link.setAttribute("aria-label", `Aller à la note de bas de page ${number}`);
     link.textContent = number;
@@ -269,6 +272,28 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     footerAlign,
     pageNumbers: false,
   };
+  const footnotePr = section?.getElementsByTagNameNS("*", "footnotePr")[0];
+  const footnoteNumFmt = footnotePr?.getElementsByTagNameNS("*", "numFmt")[0]?.getAttributeNS("*", "val")
+    || footnotePr?.getElementsByTagNameNS("*", "numFmt")[0]?.getAttribute("w:val");
+  if (footnoteNumFmt === "lowerRoman" || footnoteNumFmt === "upperRoman") layout.footnoteNumberFormat = "roman";
+  else if (footnoteNumFmt === "lowerLetter" || footnoteNumFmt === "upperLetter") layout.footnoteNumberFormat = "letters";
+  else if (footnoteNumFmt) layout.footnoteNumberFormat = "arabic";
+  const footnoteStart = Number(footnotePr?.getElementsByTagNameNS("*", "numStart")[0]?.getAttributeNS("*", "val")
+    || footnotePr?.getElementsByTagNameNS("*", "numStart")[0]?.getAttribute("w:val"));
+  if (Number.isFinite(footnoteStart) && footnoteStart > 0) layout.footnoteStartAt = footnoteStart;
+  const footnotesPart = zip.file("word/footnotes.xml");
+  if (footnotesPart) {
+    const footnotesXml = new DOMParser().parseFromString(await footnotesPart.async("string"), "application/xml");
+    const separator = Array.from(footnotesXml.getElementsByTagNameNS("*", "footnote")).find(node =>
+      (node.getAttributeNS("*", "type") || node.getAttribute("w:type")) === "separator",
+    );
+    const border = separator?.getElementsByTagNameNS("*", "bottom")[0];
+    const borderValue = border?.getAttributeNS("*", "val") || border?.getAttribute("w:val");
+    if (borderValue === "dotted") layout.footnoteSeparator = "dotted";
+    else if (borderValue === "double") layout.footnoteSeparator = "double";
+    else if (borderValue === "nil" || !border && separator?.textContent?.trim() === "") layout.footnoteSeparator = "none";
+    else if (separator) layout.footnoteSeparator = "solid";
+  }
   const pageFieldDetailsIn = async (kind: "header" | "footer"): Promise<{ format: "arabic" | "roman"; align: "left" | "center" | "right" } | null> => {
     const refs = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || []);
     for (const refNode of refs) {
@@ -638,7 +663,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     if (!result.value.trim()) throw new Error("Document Word vide.");
     const withPageBreaks = await restoreDocxPageBreaks(result.value, buffer);
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
-    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withImageDimensions)), ...(layout ? { layout } : {}) };
+    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withImageDimensions, layout)), ...(layout ? { layout } : {}) };
   }
 
   // 2. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
