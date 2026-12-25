@@ -8511,3 +8511,96 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-image-node-resize-ne { top: -8px !important; right: -8px !important; left: auto !important; bottom: auto !important; cursor: nesw-resize; }
 .writer-image-node-resize-se { right: -8px !important; bottom: -8px !important; left: auto !important; top: auto !important; cursor: nwse-resize; }
 .writer-image-node-resize-sw { left: -8px !important; bottom: -8px !important; right: auto !important; top: auto !important; cursor: nesw-resize; }
+
+
+/* BERSA Writer — panneau Image en flux continu, sans colonnes CSS fragmentées.
+   Les commandes sont des éléments indépendants : ne jamais recréer des cartes
+   ou des familles visuelles autour des anciens groupes d’outils. */
+.home-editor .writer-tool-panel-image {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: min(58vh, 620px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 5px !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  align-content: start !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  column-count: initial !important;
+  column-gap: normal !important;
+  column-fill: initial !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-tool-row,
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-select-row,
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-color-control,
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-range-control {
+  box-sizing: border-box !important;
+  align-self: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-tool-row {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-height: 34px !important;
+  height: auto !important;
+  padding: 5px 6px !important;
+  white-space: normal !important;
+  text-align: left !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 7px !important;
+  background: hsl(var(--background)) !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-tool-row > span:first-of-type {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-select-row,
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-color-control,
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-range-control {
+  min-height: 36px !important;
+  padding: 5px 6px !important;
+  gap: 5px !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 7px !important;
+  background: hsl(var(--background)) !important;
+  font-size: 10px !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-select-row select {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.home-editor .writer-tool-panel-image > .writer-image-tools > .writer-range-control input[type="range"] {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+@media (max-width: 420px) {
+  .home-editor .writer-tool-panel-image > .writer-image-tools {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 4px !important;
+  }
+  .home-editor .writer-tool-panel-image > .writer-image-tools > .writer-tool-row {
+    min-height: 36px !important;
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+  }
+}
