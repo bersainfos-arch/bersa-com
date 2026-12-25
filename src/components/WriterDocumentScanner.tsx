@@ -129,6 +129,62 @@ async function detectDocumentBounds(page: ScanPage): Promise<{ top: number; righ
   };
 }
 
+
+type PerspectivePoint = { x: number; y: number };
+type PerspectiveCorners = { topLeft: PerspectivePoint; topRight: PerspectivePoint; bottomRight: PerspectivePoint; bottomLeft: PerspectivePoint };
+
+function bilinearPoint(corners: PerspectiveCorners, u: number, v: number, width: number, height: number): PerspectivePoint {
+  const { topLeft: tl, topRight: tr, bottomRight: br, bottomLeft: bl } = corners;
+  return {
+    x: ((1-u)*(1-v)*tl.x + u*(1-v)*tr.x + u*v*br.x + (1-u)*v*bl.x) * width / 100,
+    y: ((1-u)*(1-v)*tl.y + u*(1-v)*tr.y + u*v*br.y + (1-u)*v*bl.y) * height / 100,
+  };
+}
+
+function drawWarpTriangle(ctx: CanvasRenderingContext2D, image: HTMLImageElement, source: [PerspectivePoint, PerspectivePoint, PerspectivePoint], destination: [PerspectivePoint, PerspectivePoint, PerspectivePoint]) {
+  const [s0,s1,s2] = source, [d0,d1,d2] = destination;
+  const denominator = s0.x*(s1.y-s2.y) + s1.x*(s2.y-s0.y) + s2.x*(s0.y-s1.y);
+  if (Math.abs(denominator) < 0.0001) return;
+  const a = (d0.x*(s1.y-s2.y) + d1.x*(s2.y-s0.y) + d2.x*(s0.y-s1.y)) / denominator;
+  const c = (d0.x*(s2.x-s1.x) + d1.x*(s0.x-s2.x) + d2.x*(s1.x-s0.x)) / denominator;
+  const e = (d0.x*(s1.x*s2.y-s2.x*s1.y) + d1.x*(s2.x*s0.y-s0.x*s2.y) + d2.x*(s0.x*s1.y-s1.x*s0.y)) / denominator;
+  const b = (d0.y*(s1.y-s2.y) + d1.y*(s2.y-s0.y) + d2.y*(s0.y-s1.y)) / denominator;
+  const d = (d0.y*(s2.x-s1.x) + d1.y*(s0.x-s2.x) + d2.y*(s1.x-s0.x)) / denominator;
+  const f = (d0.y*(s1.x*s2.y-s2.x*s1.y) + d1.y*(s2.x*s0.y-s0.x*s2.y) + d2.y*(s0.x*s1.y-s1.x*s0.y)) / denominator;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(d0.x,d0.y); ctx.lineTo(d1.x,d1.y); ctx.lineTo(d2.x,d2.y); ctx.closePath(); ctx.clip();
+  ctx.setTransform(a,b,c,d,e,f); ctx.drawImage(image,0,0); ctx.restore();
+}
+
+async function applyPerspectiveTransform(page: ScanPage, corners: PerspectiveCorners): Promise<string> {
+  const image = await loadImage(page.dataUrl);
+  const length = (p: PerspectivePoint, q: PerspectivePoint) => Math.hypot((q.x-p.x)*image.width/100,(q.y-p.y)*image.height/100);
+  const horizontal = (length(corners.topLeft,corners.topRight)+length(corners.bottomLeft,corners.bottomRight))/2;
+  const vertical = (length(corners.topLeft,corners.bottomLeft)+length(corners.topRight,corners.bottomRight))/2;
+  const scale = Math.min(1,1800/Math.max(horizontal,vertical));
+  const width=Math.max(1,Math.round(horizontal*scale)), height=Math.max(1,Math.round(vertical*scale));
+  const canvas=document.createElement("canvas"); canvas.width=width; canvas.height=height;
+  const ctx=canvas.getContext("2d"); if(!ctx) throw new Error("Canvas indisponible");
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,width,height);
+  const grid=10;
+  for(let row=0;row<grid;row++) for(let col=0;col<grid;col++) {
+    const u0=col/grid,u1=(col+1)/grid,v0=row/grid,v1=(row+1)/grid;
+    const s00=bilinearPoint(corners,u0,v0,image.width,image.height),s10=bilinearPoint(corners,u1,v0,image.width,image.height);
+    const s01=bilinearPoint(corners,u0,v1,image.width,image.height),s11=bilinearPoint(corners,u1,v1,image.width,image.height);
+    const d00={x:u0*width,y:v0*height},d10={x:u1*width,y:v0*height},d01={x:u0*width,y:v1*height},d11={x:u1*width,y:v1*height};
+    drawWarpTriangle(ctx,image,[s00,s10,s11],[d00,d10,d11]);
+    drawWarpTriangle(ctx,image,[s00,s11,s01],[d00,d11,d01]);
+  }
+  return canvas.toDataURL("image/jpeg",0.92);
+}
+
+function validPerspectiveCorners(c: PerspectiveCorners): boolean {
+  const points=[c.topLeft,c.topRight,c.bottomRight,c.bottomLeft];
+  if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>100||p.y<0||p.y>100)) return false;
+  const cross=points.map((p,i)=>{const n=points[(i+1)%4]!,m=points[(i+2)%4]!;return (n.x-p.x)*(m.y-n.y)-(n.y-p.y)*(m.x-n.x);});
+  return cross.every(v=>v>0)||cross.every(v=>v<0);
+}
+
 async function buildScanPdf(pages: ScanPage[]): Promise<Blob> {
   const first = await loadImage(pages[0]!.dataUrl);
   const pdf = new jsPDF({ orientation: first.width > first.height ? "landscape" : "portrait", unit: "mm", format: "a4", compress: true });
@@ -200,6 +256,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
   const [straightenAngle, setStraightenAngle] = useState(0);
+  const [showPerspective, setShowPerspective] = useState(false);
+  const [perspectiveCorners, setPerspectiveCorners] = useState<PerspectiveCorners>({ topLeft: { x: 3, y: 3 }, topRight: { x: 97, y: 3 }, bottomRight: { x: 97, y: 97 }, bottomLeft: { x: 3, y: 97 } });
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const multiRef = useRef<HTMLInputElement>(null);
@@ -294,6 +352,20 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       setBrightness(100); setContrast(100);
       toast.success("Luminosité et contraste appliqués.");
     } catch { toast.error("Réglage de l’image impossible."); }
+    finally { setBusy(false); }
+  };
+
+  const applyPerspective = async () => {
+    if (!current) return;
+    if (!validPerspectiveCorners(perspectiveCorners)) { toast.error("Les quatre coins doivent former un quadrilatère convexe."); return; }
+    setBusy(true);
+    try {
+      const dataUrl = await applyPerspectiveTransform(current, perspectiveCorners);
+      replaceCurrent({ ...current, dataUrl });
+      setShowPerspective(false);
+      setPerspectiveCorners({ topLeft: { x: 3, y: 3 }, topRight: { x: 97, y: 3 }, bottomRight: { x: 97, y: 97 }, bottomLeft: { x: 3, y: 97 } });
+      toast.success("Correction de perspective appliquée.");
+    } catch { toast.error("Correction de perspective impossible."); }
     finally { setBusy(false); }
   };
 
@@ -412,7 +484,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         <div className="writer-fit-tool-grid writer-fit-three">
           <button type="button" disabled={disabled} onClick={async () => { if (!current) return; setBusy(true); try { const bounds = await detectDocumentBounds(current); if (!bounds) { toast.info("Bords non détectés avec certitude. Utilisez le recadrage manuel."); return; } setCrop(bounds); setShowCrop(true); toast.success("Zone du document détectée. Vérifiez avant de recadrer."); } catch { toast.error("Détection des bords impossible."); } finally { setBusy(false); } }}><Scan /><span>Détecter les bords</span></button>
           <button type="button" disabled={disabled} onClick={() => setShowCrop(value => !value)}><Crop /><span>Recadrer</span></button>
-          <button type="button" disabled title="Correction de perspective avancée non encore disponible"><Maximize /><span>Perspective</span></button>
+          <button type="button" disabled={disabled} onClick={() => setShowPerspective(value => !value)}><Maximize /><span>Perspective</span></button>
           <button type="button" disabled={disabled} onClick={() => void apply("rotate")}><RotateCw /><span>Rotation</span></button>
           <button type="button" disabled={disabled || straightenAngle === 0} onClick={() => void straighten()}><ScanLine /><span>Redresser</span></button>
           <button type="button" disabled={disabled} onClick={() => void apply("clean")}><Eraser /><span>Nettoyer</span></button>
@@ -420,6 +492,11 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
         {current && <label className="writer-scan-angle">Angle de redressement · {straightenAngle}°
           <input type="range" min="-10" max="10" step="0.5" value={straightenAngle} onChange={event => setStraightenAngle(Number(event.target.value))} />
         </label>}
+        {showPerspective && current && <div className="writer-scan-perspective">
+          <p>Ajustez les quatre coins du document (coordonnées en %).</p>
+          {([{ key: "topLeft", label: "Haut gauche" }, { key: "topRight", label: "Haut droite" }, { key: "bottomRight", label: "Bas droite" }, { key: "bottomLeft", label: "Bas gauche" }] as const).map(({ key, label }) => <div className="writer-scan-perspective-point" key={key}><strong>{label}</strong><label>X <input type="number" min="0" max="100" value={perspectiveCorners[key].x} onChange={event => setPerspectiveCorners(previous => ({ ...previous, [key]: { ...previous[key], x: Math.max(0, Math.min(100, Number(event.target.value) || 0)) } }))} /></label><label>Y <input type="number" min="0" max="100" value={perspectiveCorners[key].y} onChange={event => setPerspectiveCorners(previous => ({ ...previous, [key]: { ...previous[key], y: Math.max(0, Math.min(100, Number(event.target.value) || 0)) } }))} /></label></div>)}
+          <button type="button" disabled={busy} onClick={() => void applyPerspective()}>Appliquer la perspective</button>
+        </div>}
         {showCrop && current && <div className="writer-scan-crop-controls">
           <p>Recadrage manuel · marges en %</p>
           {(["top", "right", "bottom", "left"] as const).map(side => <label key={side}>{({ top: "Haut", right: "Droite", bottom: "Bas", left: "Gauche" })[side]}<input type="number" min="0" max="90" inputMode="numeric" value={crop[side]} onChange={event => setCrop(previous => ({ ...previous, [side]: Math.max(0, Math.min(90, Number(event.target.value) || 0)) }))} /></label>)}
