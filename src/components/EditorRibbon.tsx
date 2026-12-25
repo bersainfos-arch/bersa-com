@@ -389,25 +389,18 @@ export function EditorRibbon({
     </Button>
   );
 
-  // Ouvre le sélecteur natif depuis un geste utilisateur direct.
-  // showPicker est préféré sur les navigateurs mobiles récents ; click reste
-  // le repli pour les WebView qui ne l'implémentent pas.
+  // Sur Android et dans les WebView, le clic natif direct sur un input
+  // file avec capture="environment" est le chemin le plus compatible.
+  // Ne pas passer par showPicker(), qui peut ouvrir le sélecteur générique
+  // et ignorer la demande de caméra sur certains navigateurs mobiles.
   const openCameraPicker = () => {
     const input = cameraInputRef.current;
     if (!input) { toast.error("Appareil photo indisponible dans cette vue."); return; }
     input.value = "";
     try {
-      if (typeof input.showPicker === "function") {
-        input.showPicker();
-        return;
-      }
-    } catch {
-      // Certains WebView refusent showPicker : tenter le déclenchement natif.
-    }
-    try {
       input.click();
     } catch {
-      toast.error("Impossible d’ouvrir l’appareil photo. Vérifiez les autorisations du navigateur.");
+      toast.error("Impossible d’ouvrir la caméra. Vérifiez les autorisations de l’application ou du navigateur.");
     }
   };
 
@@ -784,7 +777,7 @@ export function EditorRibbon({
       }} />
       <input type="file" ref={scanInput} accept="image/*" className="hidden" onChange={e => { void scanFile(e.target.files?.[0]); e.target.value = ""; }} />
       <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
-      <input type="file" ref={cameraInputRef} accept="image/*" capture="environment" tabIndex={-1} aria-hidden="true" className="absolute h-px w-px opacity-0 pointer-events-none" onChange={handleImageUpload} />
+      <input type="file" ref={cameraInputRef} accept="image/*" capture="environment" tabIndex={-1} className="fixed left-0 top-0 h-px w-px opacity-0" onChange={handleImageUpload} />
       <input type="file" ref={replaceImageInputRef} accept="image/*" className="hidden" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (!file || !editor.isActive("image")) { toast.info("Sélectionnez une image à remplacer."); return; } if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) { toast.error("Fichier image invalide ou supérieur à 12 Mo."); return; } const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") updateSelectedImage({ src: reader.result, writerOriginalSrc: "" }, "Image remplacée en conservant sa position."); else toast.error("Lecture de l’image impossible."); }; reader.onerror = () => toast.error("Lecture de l’image impossible."); reader.readAsDataURL(file); }} />
 
       {/* Onglets principaux du Ruban WPS / Word */}
