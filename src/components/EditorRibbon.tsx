@@ -1595,7 +1595,7 @@ export function EditorRibbon({
                   const banner = ["Bannière","Bannière ondulée","Ruban","Ruban plié"].includes(name);
                   const line = ["Ligne","Parenthèse gauche","Parenthèse droite","Accolade gauche","Accolade droite"].includes(name);
                   if (shapeFamily === "Toutes") return true;
-                  if (shapeFamily === "Géométriques") return !name.includes("Flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
+                  if (shapeFamily === "Géométriques") return !name.toLocaleLowerCase("fr").includes("flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
                   if (shapeFamily === "Étoiles") return name.includes("Étoile");
                   if (shapeFamily === "Flèches") return name.includes("Flèche") || name === "Double flèche";
                   if (shapeFamily === "Bulles") return name.startsWith("Bulle");
@@ -1610,7 +1610,7 @@ export function EditorRibbon({
                   const banner = ["Bannière","Bannière ondulée","Ruban","Ruban plié"].includes(name);
                   const line = ["Ligne","Parenthèse gauche","Parenthèse droite","Accolade gauche","Accolade droite"].includes(name);
                   if (shapeFamily === "Toutes") return true;
-                  if (shapeFamily === "Géométriques") return !name.includes("Flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
+                  if (shapeFamily === "Géométriques") return !name.toLocaleLowerCase("fr").includes("flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
                   if (shapeFamily === "Étoiles") return name.includes("Étoile");
                   if (shapeFamily === "Flèches") return name.includes("Flèche") || name === "Double flèche";
                   if (shapeFamily === "Bulles") return name.startsWith("Bulle");
