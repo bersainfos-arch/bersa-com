@@ -638,46 +638,6 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     toast.success("Fichier TXT téléchargé.");
   };
 
-  const openInWriter = async () => {
-    if (!pages.length) { toast.info("Ajoutez d’abord une page à numériser."); return; }
-    setBusy(true);
-    try {
-      const writerContent: Array<Record<string, unknown>> = [];
-      for (let index = 0; index < pages.length; index += 1) {
-        const page = pages[index];
-        if (!page) continue;
-        const renderedPage = await renderPageOnPaper(page, paperFormat, imageMode, freeZoom, freeX, freeY);
-        if (index > 0) writerContent.push({ type: "pageBreak" });
-        writerContent.push({
-          type: "image",
-          attrs: {
-            src: renderedPage,
-            alt: "Page numérisée " + (index + 1) + " — " + page.name,
-            title: page.name,
-            width: "100%",
-          },
-        });
-      }
-      if (scanText.trim()) {
-        writerContent.push({ type: "pageBreak" });
-        writerContent.push({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Texte reconnu — modifiable" }] });
-        for (const line of scanText.split(/\\r?\\n/)) {
-          writerContent.push({ type: "paragraph", content: line ? [{ type: "text", text: line }] : [] });
-        }
-      }
-      const inserted = editor.chain().focus().insertContent(writerContent).run();
-      if (!inserted) throw new Error("Writer n’a pas accepté le document numérisé.");
-      toast.success(pages.length > 1
-        ? pages.length + " pages ouvertes dans BERSA Writer."
-        : "Document ouvert dans BERSA Writer.");
-    } catch (error) {
-      console.error("Scanner to Writer insertion failed", error);
-      toast.error(error instanceof Error ? error.message : "Impossible d’ouvrir le scan dans Writer.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const share = async () => {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     try {
@@ -878,7 +838,6 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       <section className="writer-fit-group" aria-label="Enregistrement et exportation">
         <h4>6. Enregistrement et exportation</h4>
         <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled={disabled} onClick={() => void openInWriter()}><FilePlus /><span>Ouvrir dans Writer</span></button>
           <button type="button" disabled={disabled} onClick={() => void openScansInWriter()}><FileImage /><span>Ouvrir dans Writer</span></button>
           <button type="button" disabled={disabled} onClick={() => void exportPdf()}><FileText /><span>PDF</span></button>
           <button type="button" disabled={disabled} onClick={() => void exportWord()}><FileText /><span>Word</span></button>
