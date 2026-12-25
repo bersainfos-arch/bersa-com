@@ -359,7 +359,7 @@ export function WriterMobileCommandDock({
       <section className="writer-fit-group" aria-label="Reconnaissance et extraction">
         <h4>4. Reconnaissance et extraction</h4>
         <div className="writer-fit-tool-grid writer-fit-three">
-          <button type="button" disabled={scanBusy || !scanText} onClick={() => { if (!scanText) return; editor.chain().focus().insertContent(scanText).run(); toast.success("Texte inséré dans le document."); }}><ScanText /><span>OCR / Texte</span></button>
+          <button type="button" disabled={!scanText} aria-label={scanText ? "Texte reconnu par OCR" : "Aucun texte reconnu"}><ScanText /><span>OCR / Texte</span></button>
           <button type="button" disabled title="Choix de langue à développer"><Languages /><span>Langue</span></button>
           <button type="button" disabled={!scanText} onClick={async () => { try { await navigator.clipboard.writeText(scanText); toast.success("Texte copié."); } catch { toast.error("Copie impossible sur cet appareil."); } }}><Copy /><span>Copier texte</span></button>
           <button type="button" disabled title="Éditeur de texte extrait à développer"><FilePenLine /><span>Modifier texte</span></button>
