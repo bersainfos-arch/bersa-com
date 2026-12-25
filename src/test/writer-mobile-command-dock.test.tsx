@@ -306,12 +306,28 @@ describe("barre mobile BERSA Writer", () => {
     vi.useRealTimers();
   });
 
-  it("expose le scanner de texte et son entrée de capture d’image", () => {
+  it("expose les six groupes du Scanner et ses trois modes de capture", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Scanner" }));
-    expect(screen.getByRole("button", { name: "Scanner le texte" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Choisir ou photographier une page")).toBeInTheDocument();
+    const panel = screen.getByRole("region", { name: "Panneau Scanner" });
+    for (const group of [
+      "Capture et numérisation",
+      "Détection et correction",
+      "Amélioration de l’image",
+      "Reconnaissance et extraction",
+      "Gestion des pages",
+      "Enregistrement et exportation",
+    ]) {
+      expect(within(panel).getByRole("region", { name: group })).toBeInTheDocument();
+    }
+    expect(within(panel).getByRole("button", { name: "Photographier" })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Galerie" })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Pages multiples" })).toBeInTheDocument();
+    expect(within(panel).getByLabelText("Photographier un document")).toHaveAttribute("capture", "environment");
+    expect(within(panel).getByLabelText("Choisir des images dans la galerie")).toBeInTheDocument();
+    expect(within(panel).getByLabelText("Sélectionner plusieurs pages à scanner")).toHaveAttribute("multiple");
+    expect(within(panel).getByRole("button", { name: "Détecter les bords" })).toBeDisabled();
   });
 
   it("affiche le clavier Android au toucher bref et les options à l’appui long", () => {
