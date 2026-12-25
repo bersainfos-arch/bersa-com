@@ -100,9 +100,11 @@ export function EditorRibbon({
     if (tab !== "Formes" || !initialSubcategory) return;
     const familyBySubcategory: Record<string, string> = {
       "Formes géométriques": "Géométriques",
+      "Étoiles": "Étoiles",
       "Flèches": "Flèches",
       "Bulles": "Bulles",
       "Organigrammes": "Organigrammes",
+      "Bannières": "Bannières",
       "Dessin libre": "Lignes et courbes",
     };
     setShapeFamily(familyBySubcategory[initialSubcategory] || "Toutes");
