@@ -287,7 +287,7 @@ ${data.text}`;
 
     const parts: GeminiPart[] = [];
     if (data.documentContext?.trim()) {
-      parts.push({ text: "CONTEXTE DU DOCUMENT ACTUEL (référence à respecter, ne pas réécrire intégralement sauf demande) :\\n" + data.documentContext.slice(0, 12000) });
+      parts.push({ text: "CONTEXTE DU DOCUMENT ACTUEL (référence à respecter, ne pas réécrire intégralement sauf demande) :\n" + data.documentContext.slice(0, 12000) });
     }
     parts.push({ text: userPrompt });
     if (isWriterSurface && action === "references") {
