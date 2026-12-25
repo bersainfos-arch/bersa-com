@@ -109,7 +109,7 @@ export function createWriterImageNodeView(
     let pos = getPos();
     if (typeof pos !== "number") {
       const selection = view.state.selection;
-      if (selection instanceof NodeSelection && selection.node === node) pos = selection.from;
+      if (selection instanceof NodeSelection && selection.node.type.name === "image") pos = selection.from;
     }
     if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") {
       pos = undefined;
@@ -433,6 +433,9 @@ export function createWriterImageNodeView(
     let pos: number | undefined = getPos();
     if (typeof pos !== "number" || view.state.doc.nodeAt(pos)?.type.name !== "image") {
       pos = undefined;
+      if (view.state.selection instanceof NodeSelection && view.state.selection.node.type.name === "image") {
+        pos = view.state.selection.from;
+      }
       try {
         const domPosition = view.posAtDOM(dom, 0);
         if (view.state.doc.nodeAt(domPosition)?.type.name === "image") pos = domPosition;
