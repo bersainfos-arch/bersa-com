@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const rpc = vi.fn();
 const getUser = vi.fn();
-const geminiCalls = vi.hoisted(() => [] as Array<{ contents: unknown; system: string }>);
+const geminiCalls = vi.hoisted(() => [] as Array<{ contents: unknown; system: string; options?: unknown }>);
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { getUser }, rpc }),
@@ -11,7 +11,7 @@ vi.mock("@supabase/supabase-js", () => ({
 vi.mock("@/lib/knowledge.server", () => ({ knowledgeContext: async () => "" }));
 vi.mock("@/lib/writer.functions", () => ({ ACTIONS: { correct: "Corrige", generate: "Génère" } }));
 vi.mock("@/lib/ai/gemini.server", () => ({
-  geminiStream: async function* (contents: unknown, system: string) { geminiCalls.push({ contents, system }); yield "Texte académique généré avec rigueur."; },
+  geminiStream: async function* (contents: unknown, system: string, _signal?: unknown, options?: unknown) { geminiCalls.push({ contents, system, options }); yield "Texte académique généré avec rigueur."; },
   GeminiError: class extends Error { constructor(message: string, public status: number) { super(message); } },
 }));
 vi.mock("@/lib/redaction-center/research.server", () => ({
@@ -64,6 +64,7 @@ it("ne dépend pas du service de quota pour générer", async () => {
   expect(rpc).not.toHaveBeenCalled();
   const stream = await result.text();
   expect(stream).toContain("Texte académique généré avec rigueur.");
+  expect(geminiCalls[0]?.options).toMatchObject({ preferDirect: true, grounding: false });
 });
 
 it("renvoie les sources documentaires uniquement à un utilisateur authentifié", async () => {
