@@ -110,7 +110,7 @@ export function WriterMobileCommandDock({
     if (openAssistantPanel) setPanel("improve");
   }, [openAssistantPanel]);
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || typeof editor.on !== "function" || typeof editor.off !== "function") return;
     const refreshStats = () => setStatsRevision(value => value + 1);
     editor.on("update", refreshStats);
     const dom = editor.view.dom;
