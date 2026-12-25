@@ -1774,13 +1774,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                     <button key={id} type="button" aria-label={label} title={label} disabled={busy || transcribing || recording} onClick={() => {
                       if (!editor) return;
                       const { from, to } = editor.state.selection;
-                      const selectedText = editor.state.doc.textBetween(from, to, "\\n");
+                      const selectedText = editor.state.doc.textBetween(from, to, "\n");
                       const sourceText = writingTarget(editor.getText(), { from, to, text: selectedText }).trim();
                       if (!sourceText) { toast.info("Écrivez ou sélectionnez d'abord le texte à améliorer."); return; }
                       const request = id === "translate"
-                        ? `Traduis fidèlement en ${translateLanguage} le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\\n\\n${sourceText}`
+                        ? `Traduis fidèlement en ${translateLanguage} le texte suivant. Conserve les paragraphes, le registre et les noms propres, sans commentaire :\n\n${sourceText}`
                         : id === "tone"
-                          ? `Réécris le texte avec un ton ${improveTone}. Préserve le sens, les faits, les noms, les dates et les références :\\n\\n${sourceText}`
+                          ? `Réécris le texte avec un ton ${improveTone}. Préserve le sens, les faits, les noms, les dates et les références :\n\n${sourceText}`
                           : sourceText;
                       setAction(id);
                       void run(id, false, request);
