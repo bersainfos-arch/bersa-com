@@ -113,8 +113,24 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(screen.getAllByRole("button", { name: "Traduire" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Corriger" }));
     expect(improve).toHaveBeenLastCalledWith("correct", "Bonjour");
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue("professionnel");
+    fireEvent.click(screen.getByRole("button", { name: "Changer le ton" }));
+    expect(prompt).toHaveBeenCalledWith("Ton souhaité :", "professionnel");
+    expect(improve).toHaveBeenLastCalledWith("tone", expect.stringContaining("ton professionnel"));
+    prompt.mockRestore();
     fireEvent.click(screen.getByRole("button", { name: "Historique" }));
     expect(openHistory).toHaveBeenCalled();
+  });
+
+  it("conserve la traduction existante avec anglais comme langue proposée par défaut", async () => {
+    const translate = vi.fn();
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue("anglais");
+    render(<WriterSelectionTools editor={makeEditor()} translate={translate} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Traduire" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Traduire" }));
+    expect(prompt).toHaveBeenCalledWith("Langue de traduction (ex. anglais, français, lingala) :", "anglais");
+    expect(translate).toHaveBeenCalledWith("anglais");
+    prompt.mockRestore();
   });
   it("fait tourner l'alignement du paragraphe depuis le bouton unique", async () => {
     render(<WriterSelectionTools editor={makeEditor()} />);
