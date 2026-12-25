@@ -38,16 +38,18 @@ function headingPageNumber(editor: Editor, position: number): number {
   ));
   const preceding: number[] = [];
   const local: number[] = [];
-  if (page) {
-    for (const marker of markers) {
-      const beforeAnchor = Boolean(marker.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING);
-      if (!beforeAnchor) continue;
-      const beforePage = Boolean(marker.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING);
-      const afterPage = Boolean(page.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING);
-      const pageValue = Number(marker.dataset["nextPage"]);
-      if (beforePage) preceding.push(pageValue);
-      else if (afterPage) local.push(pageValue);
+  for (const marker of markers) {
+    const beforeAnchor = Boolean(marker.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (!beforeAnchor) continue;
+    const pageValue = Number(marker.dataset["nextPage"]);
+    if (!page) {
+      local.push(pageValue);
+      continue;
     }
+    const beforePage = Boolean(marker.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const afterPage = Boolean(page.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (beforePage) preceding.push(pageValue);
+    else if (afterPage) local.push(pageValue);
   }
 
   const pageCount = Math.max(Number(sheet.dataset["pages"]) || 1, pages.length || 1);
