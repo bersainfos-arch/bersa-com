@@ -28,10 +28,11 @@ const chain = {
   toggleBulletList: vi.fn(),
   toggleOrderedList: vi.fn(),
   insertContent: vi.fn(),
+  insertTable: vi.fn(),
   setNodeSelection: vi.fn(),
   run: vi.fn(() => true),
 };
-for (const key of ["focus", "undo", "redo", "setTextSelection", "scrollIntoView", "setTextAlign", "toggleBulletList", "toggleOrderedList", "insertContent", "setNodeSelection"] as const) {
+for (const key of ["focus", "undo", "redo", "setTextSelection", "scrollIntoView", "setTextAlign", "toggleBulletList", "toggleOrderedList", "insertContent", "insertTable", "setNodeSelection"] as const) {
   chain[key].mockImplementation(() => chain);
 }
 
@@ -470,6 +471,27 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(panel).getByRole("button", { name: "Note suivante" })).toBeInTheDocument();
     expect(within(panel).getByText("Afficher et modifier les notes")).toBeInTheDocument();
     expect(within(panel).getByText(/Numérotation automatique/)).toBeInTheDocument();
+  });
+
+  it("affiche quatre modèles de tableau et déclenche réellement l’insertion", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
+    for (const name of ["Professionnel bleu", "Élégant vert", "Moderne violet", "Épuré gris"]) {
+      expect(screen.getByRole("button", { name: new RegExp(name) })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Professionnel bleu/ }));
+    expect(editor.chain).toHaveBeenCalled();
+    expect(chain.insertTable).toHaveBeenCalledWith({ rows: 4, cols: 3, withHeaderRow: true });
+  });
+
+  it("redirige une sous-rubrique vers son panneau Writer fonctionnel", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pages" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Page de garde" }));
+    expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
   });
 
   it("ouvre des rubriques autonomes pour Formes, Table des matières, En-tête et Pied de page", () => {
