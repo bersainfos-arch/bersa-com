@@ -1243,7 +1243,7 @@ export function EditorRibbon({
           <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteNode("writerTextBox").run(); if (ok) toast.success("Zone de texte supprimée."); }}>Supprimer</Button>
         </div>}
         {activeMenu === "Insérer" && <div className="writer-insert-tools">
-          {group("Objets et ressources", <>{row(<RectangleHorizontal />, "Zone de texte", () => { const added = editor.chain().focus().insertContent({ type: "writerTextBox", attrs: { width: "100%", borderColor: "#64748b", background: "#ffffff" }, content: [{ type: "paragraph" }] }).run(); if (added) toast.success("Zone de texte ajoutée."); else toast.error("Impossible d’ajouter la zone de texte ici."); })}<Button type="button" variant="ghost" className="writer-tool-row" disabled={scanning} onClick={() => scanInput.current?.click()}><ScanText /><span>{scanning ? "Lecture en cours…" : "Scanner un Texte"}</span></Button>{row(<FolderOpen />, "Ressources du document", attach)}</>)}
+          {group("Objets et ressources", <><Button type="button" variant="ghost" className="writer-tool-row" disabled={scanning} onClick={() => scanInput.current?.click()}><ScanText /><span>{scanning ? "Lecture en cours…" : "Scanner un Texte"}</span></Button>{row(<FolderOpen />, "Ressources du document", attach)}</>)}
 
           {group("Liens et signets", <>{row(<Link2 />, "Lien", handleInsertLink)}{row(<BookmarkIcon />, "Insérer un signet", addBookmark)}</>)}
           {group("Graphiques", <>{row(<BarChart3 />, "Graphique en colonnes", insertSimpleChart)}</>)}
