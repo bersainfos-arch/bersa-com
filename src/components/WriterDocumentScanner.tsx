@@ -341,6 +341,23 @@ async function renderScannerPreviewForExport(
   return canvas.toDataURL("image/jpeg", 0.94);
 }
 
+async function renderScannerStraightened(dataUrl: string, angle: number): Promise<string> {
+  if (!angle) return dataUrl;
+  const image = await loadImage(dataUrl);
+  const radians = angle * Math.PI / 180;
+  const width = Math.ceil(Math.abs(image.width * Math.cos(radians)) + Math.abs(image.height * Math.sin(radians)));
+  const height = Math.ceil(Math.abs(image.height * Math.cos(radians)) + Math.abs(image.width * Math.sin(radians)));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas indisponible pour redresser le scan.");
+  context.translate(width / 2, height / 2);
+  context.rotate(radians);
+  context.drawImage(image, -image.width / 2, -image.height / 2);
+  return canvas.toDataURL("image/jpeg", 0.92);
+}
+
 async function buildScanPdf(pages: ScanPage[], recognizedText = "", paperFormat: ScannerPaperFormat = "a4", imageMode: ScannerImageMode = "fit", freeZoom = 100, freeX = 0, freeY = 0): Promise<Blob> {
   const firstData = await renderPageOnPaper(pages[0]!, paperFormat, imageMode, freeZoom, freeX, freeY);
   const first = await loadImage(firstData);
@@ -494,13 +511,14 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
 
   const commitCurrentPreview = async (): Promise<ScanPage | null> => {
     if (!current) return null;
-    if (filterMode === "original" && !showCrop && brightness === 100 && contrast === 100) return current;
+    if (filterMode === "original" && !showCrop && brightness === 100 && contrast === 100 && straightenAngle === 0) return current;
     let dataUrl = filterMode === "original"
       ? current.dataUrl
       : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
     if (showCrop || brightness !== 100 || contrast !== 100) {
       dataUrl = await renderScannerPreviewForExport(dataUrl, crop, showCrop, brightness, contrast);
     }
+    if (straightenAngle !== 0) dataUrl = await renderScannerStraightened(dataUrl, straightenAngle);
     return { ...current, dataUrl };
   };
 
@@ -582,12 +600,13 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       const worker = await createWorker(language);
       try {
         const results: string[] = [];
-        for (let index = 0; index < pages.length; index += 1) {
-          const page = pages[index];
+        const ocrPages = await preparePagesForExport();
+        for (let index = 0; index < ocrPages.length; index += 1) {
+          const page = ocrPages[index];
           if (!page) continue;
           const result = await worker.recognize(page.dataUrl);
           const value = result.data.text.trim();
-          if (value) results.push(pages.length > 1 ? "Page " + (index + 1) + "\n" + value : value);
+          if (value) results.push(ocrPages.length > 1 ? "Page " + (index + 1) + "\n" + value : value);
         }
         setScanText(results.join("\n\n"));
         if (results.length) toast.success("Reconnaissance terminée. Vérifiez le texte avant insertion." );
@@ -642,18 +661,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     setBusy(true);
     try {
       const sourceDataUrl = filterMode === "original" ? current.dataUrl : await renderScannerFilter(current.dataUrl, filterMode, filterStrength);
-      const image = await loadImage(sourceDataUrl);
-      const radians = straightenAngle * Math.PI / 180;
-      const width = Math.ceil(Math.abs(image.width * Math.cos(radians)) + Math.abs(image.height * Math.sin(radians)));
-      const height = Math.ceil(Math.abs(image.height * Math.cos(radians)) + Math.abs(image.width * Math.sin(radians)));
-      const canvas = document.createElement("canvas");
-      canvas.width = width; canvas.height = height;
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas indisponible");
-      context.translate(width / 2, height / 2);
-      context.rotate(radians);
-      context.drawImage(image, -image.width / 2, -image.height / 2);
-      replaceCurrent({ ...current, dataUrl: canvas.toDataURL("image/jpeg", 0.92) });
+      const dataUrl = await renderScannerStraightened(sourceDataUrl, straightenAngle);
+      replaceCurrent({ ...current, dataUrl });
       setScanText("");
       setStraightenAngle(0);
       toast.success("Redressement appliqué.");
@@ -678,18 +687,8 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
 
   const preparePagesForExport = async (): Promise<ScanPage[]> => {
     if (!pages.length) return [];
-    return Promise.all(pages.map(async (page) => {
-      if (page.id !== current?.id) return page;
-      let dataUrl = filterMode === "original"
-        ? page.dataUrl
-        : await renderScannerFilter(page.dataUrl, filterMode, filterStrength);
-      if (showCrop || brightness !== 100 || contrast !== 100) {
-        dataUrl = await renderScannerPreviewForExport(
-          dataUrl, crop, showCrop, brightness, contrast,
-        );
-      }
-      return { ...page, dataUrl };
-    }));
+    const committed = await commitCurrentPreview();
+    return pages.map(page => page.id === committed?.id ? committed : page);
   };
 
   const exportPdf = async () => {
@@ -760,22 +759,11 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     setBusy(true);
     try {
       const writerContent: Array<Record<string, unknown>> = [];
-      for (let index = 0; index < pages.length; index += 1) {
-        const page = pages[index];
+      const writerPages = await preparePagesForExport();
+      for (let index = 0; index < writerPages.length; index += 1) {
+        const page = writerPages[index];
         if (!page) continue;
-        let source = page;
-        if (page.id === current?.id) {
-          let sourceDataUrl = filterMode === "original"
-            ? page.dataUrl
-            : await renderScannerFilter(page.dataUrl, filterMode, filterStrength);
-          if (showCrop || brightness !== 100 || contrast !== 100) {
-            sourceDataUrl = await renderScannerPreviewForExport(
-              sourceDataUrl, crop, showCrop, brightness, contrast,
-            );
-          }
-          source = { ...page, dataUrl: sourceDataUrl };
-        }
-        const renderedPage = await renderPageOnPaper(source, paperFormat, imageMode, freeZoom, freeX, freeY);
+        const renderedPage = await renderPageOnPaper(page, paperFormat, imageMode, freeZoom, freeX, freeY);
         if (index > 0) writerContent.push({ type: "pageBreak" });
         writerContent.push({
           type: "image",
