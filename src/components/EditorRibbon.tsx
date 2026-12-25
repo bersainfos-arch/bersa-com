@@ -93,7 +93,7 @@ export function EditorRibbon({
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -539,6 +539,42 @@ export function EditorRibbon({
     const value = size + "pt";
     setSettings(current => ({ ...current, fontSize: value }));
     editor.chain().focus().setFontSize(value).run();
+  };
+  const insertCoverPage = () => {
+    const inserted = editor.chain().focus().insertContent([
+      { type: "heading", attrs: { level: 1, textAlign: "center" }, content: [{ type: "text", text: "TITRE DU DOCUMENT" }] },
+      { type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: "Sous-titre" }] },
+      { type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: "Nom de l’auteur" }] },
+      { type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: "Date" }] },
+      { type: "pageBreak" },
+      { type: "paragraph" },
+    ]).run();
+    inserted ? toast.success("Page de garde insérée. Remplacez les textes indicatifs.") : toast.error("Impossible d’insérer la page de garde ici.");
+  };
+  const insertBlankPage = () => {
+    const inserted = editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run();
+    inserted ? toast.success("Page vierge insérée.") : toast.error("Impossible d’insérer une page ici.");
+  };
+  const insertSectionBreak = () => {
+    const inserted = editor.chain().focus().insertContent([{ type: "pageBreak", attrs: { sectionBreak: true } }, { type: "paragraph" }]).run();
+    inserted ? toast.success("Saut de section inséré. La nouvelle section commence sur une page.") : toast.error("Impossible d’insérer un saut de section ici.");
+  };
+  const duplicateCurrentPage = () => {
+    let pageNode: import("@tiptap/pm/model").Node | null = null;
+    let pagePosition = -1;
+    for (let depth = editor.state.selection.$from.depth; depth > 0; depth -= 1) {
+      const candidate = editor.state.selection.$from.node(depth);
+      if (candidate.type.name === "writerPage") {
+        pageNode = candidate;
+        pagePosition = editor.state.selection.$from.before(depth);
+        break;
+      }
+    }
+    if (!pageNode || pagePosition < 0) { toast.info("Placez le curseur dans la page à dupliquer."); return; }
+    const duplicate = pageNode.toJSON();
+    duplicate.attrs = { ...(duplicate.attrs || {}), pageId: `writer-page-copy-${Date.now()}` };
+    const inserted = editor.chain().focus().insertContentAt(pagePosition + pageNode.nodeSize, duplicate).run();
+    inserted ? toast.success("Page dupliquée avec son contenu et ses réglages.") : toast.error("Impossible de dupliquer cette page.");
   };
   const askTable = () => setTableDialogOpen(true);
   const convertSelectionToTable = () => {
@@ -1418,6 +1454,16 @@ export function EditorRibbon({
               {row(<Trash2 />, "Supprimer l’image", () => { if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; } setConfirmImageDelete(true); })}
               {row(<RotateCcw />, "Réinitialiser toutes les modifications", () => updateSelectedImage({ ...(String(editor.getAttributes("image")["writerOriginalSrc"] || "") ? { src: String(editor.getAttributes("image")["writerOriginalSrc"]), writerOriginalSrc: "" } : {}), width: null, height: null, writerRotation: 0, writerFlipH: false, writerFlipV: false, writerShape: "original", writerCornerRadius: 0, writerFilter: "none", writerCrop: "0,0,0,0", writerWrap: "inline", writerPosition: "inline", writerLayer: "front", writerOffsetX: 0, writerOffsetY: 0, writerBorderColor: "#3976c6", writerBorderWidth: 0, writerBorderStyle: "solid", writerShadow: "none", writerGlow: "none", writerSoftEdges: 0, writerReflection: false, writerOpacity: 100, writerBrightness: 100, writerContrast: 100, writerSaturation: 100, writerHue: 0, writerTemperature: 0, writerBlur: 0, writerOverlayText: "", writerOverlayColor: "#ffffff", writerOverlayShape: "none" }, "Modifications de l’image réinitialisées."))}
 
+          </div>
+        )}
+        {activeMenu === "Pages" && (
+          <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Pages">
+            {row(<FilePlus />, "Page de garde", insertCoverPage)}
+            {row(<File />, "Page vierge", insertBlankPage)}
+            {row(<FilePlus2 />, "Saut de page", () => { const inserted = editor.chain().focus().insertContent({ type: "pageBreak" }).run(); inserted ? toast.success("Saut de page inséré.") : toast.error("Insertion impossible."); })}
+            {row(<Columns2 />, "Saut de section", insertSectionBreak)}
+            {row(<Layout />, "Disposition des pages", () => { setActiveMenu("Mise en page"); setTab("Mise en page"); })}
+            {row(<Copy />, "Dupliquer une page", duplicateCurrentPage)}
           </div>
         )}
         {/* 4. MISE EN PAGE */}
