@@ -175,7 +175,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
       reader.readAsDataURL(file);
     }))).then(loaded => {
       setPages(previous => [...previous, ...loaded]);
-      setActive(previous => previous.length);
+      setActive(pages.length);
       setScanText("");
       setCrop({ top: 0, right: 0, bottom: 0, left: 0 });
       toast.success(loaded.length > 1 ? loaded.length + " pages ajoutées." : "Image ajoutée au Scanner.");
@@ -216,7 +216,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
           if (value) results.push(pages.length > 1 ? "Page " + (index + 1) + "\n" + value : value);
         }
         setScanText(results.join("\n\n"));
-        toast[results.length ? "success" : "info"](results.length ? "Reconnaissance terminée. Vérifiez le texte avant insertion." : "Aucun texte lisible détecté.");
+        if (results.length) toast.success("Reconnaissance terminée. Vérifiez le texte avant insertion.");\n        else toast.info("Aucun texte lisible détecté.");
       } finally { await worker.terminate(); }
     } catch (error) {
       console.error("Scanner OCR failed", error);
@@ -234,7 +234,7 @@ export function WriterDocumentScanner({ editor }: { editor: Editor }) {
     if (!pages.length) { toast.info("Ajoutez d’abord une page."); return; }
     setBusy(true);
     try {
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      let pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
       for (let index = 0; index < pages.length; index += 1) {
         const page = pages[index];
         if (!page) continue;
