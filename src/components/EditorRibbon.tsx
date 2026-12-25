@@ -1173,8 +1173,8 @@ export function EditorRibbon({
             </div>)}
           </div>
         )}
+        {/* Commandes Image indépendantes, conservées dans leur ordre naturel. */}
         {activeMenu === "Image" && (
-        {/* Garder les huit familles de commandes dans leur ordre 1→8 ; le CSS mobile gère leur flux sans les regrouper. */}
           <div className="writer-image-tools" role="toolbar" aria-label="Panneau Image BERSA Writer">
 
               {row(<ImageIcon />, "Image depuis la galerie", () => fileInputRef.current?.click())}
