@@ -653,3 +653,22 @@ describe("sauts de section Writer", () => {
     expect(restored).toContain("Début de section deux");
   });
 });
+
+
+describe("options des notes de bas de page", () => {
+  it("exporte le format, le départ et le séparateur des notes vers Word", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Texte avec note " }, { type: "footnote", attrs: { note: "Contenu de la note", number: 5, startAt: 5, numberFormat: "roman", separatorStyle: "dotted" } }] },
+      ],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const documentXml = await archive.file("word/document.xml")!.async("string");
+    const footnotesXml = await archive.file("word/footnotes.xml")!.async("string");
+    expect(documentXml).toContain('<w:footnotePr><w:numFmt w:val="lowerRoman"/><w:numStart w:val="5"/></w:footnotePr>');
+    expect(footnotesXml).toContain('<w:bottom w:val="dotted"');
+    expect(footnotesXml).toContain('w:id="5"');
+    expect(footnotesXml).toContain("Contenu de la note");
+  });
+});
