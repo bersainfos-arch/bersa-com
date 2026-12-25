@@ -92,7 +92,7 @@ export function EditorRibbon({
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "Tableau", "Image", "Forme", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "En-tête", "Pied de page", "Tableau", "Image", "Forme", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -1456,6 +1456,45 @@ export function EditorRibbon({
           </div>
         )}
 
+        {activeMenu === "En-tête" && (
+          <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Outils autonomes de l’en-tête">
+            <Button type="button" size="sm" variant="outline" onClick={() => editMargin("header")}><PanelTop className="h-4 w-4" /> Accéder à l’en-tête</Button>
+            <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte de l’en-tête
+              <Input aria-label="Texte de l’en-tête" value={settings.headerText || ""} onChange={e => setSettings(s => ({ ...s, headerText: e.target.value }))} placeholder="Saisir le texte de l’en-tête" />
+            </label>
+            <label className="flex flex-col gap-1 text-xs">Alignement
+              <select aria-label="Alignement de l’en-tête" className="h-9 rounded-md border border-input bg-background px-2" value={settings.headerAlign || "center"} onChange={e => setSettings(s => ({ ...s, headerAlign: e.target.value as "left" | "center" | "right" }))}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs">Distance du bord
+              <select aria-label="Distance de l’en-tête depuis le bord" className="h-9 rounded-md border border-input bg-background px-2" value={settings.headerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, headerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select>
+            </label>
+            <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
+            {settings.differentFirstPage && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">En-tête de première page
+              <Input aria-label="En-tête de première page" value={settings.firstHeaderText || ""} onChange={e => setSettings(s => ({ ...s, firstHeaderText: e.target.value }))} placeholder="Texte spécifique à la première page" />
+            </label>}
+          </div>
+        )}
+        {activeMenu === "Pied de page" && (
+          <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Outils autonomes du pied de page">
+            <Button type="button" size="sm" variant="outline" onClick={() => editMargin("footer")}><PanelBottom className="h-4 w-4" /> Accéder au pied de page</Button>
+            <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte du pied de page
+              <Input aria-label="Texte du pied de page" value={settings.footerText || ""} onChange={e => setSettings(s => ({ ...s, footerText: e.target.value }))} placeholder="Saisir le texte du pied de page" />
+            </label>
+            <label className="flex flex-col gap-1 text-xs">Alignement
+              <select aria-label="Alignement du pied de page" className="h-9 rounded-md border border-input bg-background px-2" value={settings.footerAlign || "center"} onChange={e => setSettings(s => ({ ...s, footerAlign: e.target.value as "left" | "center" | "right" }))}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs">Distance du bord
+              <select aria-label="Distance du pied depuis le bord" className="h-9 rounded-md border border-input bg-background px-2" value={settings.footerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, footerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select>
+            </label>
+            <Button type="button" size="sm" variant={settings.pageNumbers ? "secondary" : "outline"} aria-pressed={Boolean(settings.pageNumbers)} onClick={() => setSettings(s => ({ ...s, pageNumbers: !s.pageNumbers, pageNumberPosition: "footer" }))}>Numéros de page</Button>
+            <label className="flex flex-col gap-1 text-xs">Format des numéros
+              <select aria-label="Format des numéros de page" className="h-9 rounded-md border border-input bg-background px-2" value={settings.pageNumberFormat || "arabic"} onChange={e => setSettings(s => ({ ...s, pageNumberFormat: e.target.value as "arabic" | "roman" }))}><option value="arabic">1, 2, 3</option><option value="roman">i, ii, iii</option></select>
+            </label>
+            {settings.differentFirstPage && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de première page
+              <Input aria-label="Pied de première page" value={settings.firstFooterText || ""} onChange={e => setSettings(s => ({ ...s, firstFooterText: e.target.value }))} placeholder="Texte spécifique à la première page" />
+            </label>}
+          </div>
+        )}
         {activeMenu === "Références" && (
           <div className="flex flex-wrap items-center gap-1">
             {btn(<BookOpen className="w-4 h-4" />, "Insérer la table des matières", handleInsertTOC)}
