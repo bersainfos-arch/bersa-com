@@ -1068,7 +1068,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       }
     } else {
       const { from, to } = editor.state.selection;
-      const liveSelection = from !== to;
       const savedSelection = resultSelection && resultSelection.to <= editor.state.doc.content.size - 1
         && editor.state.doc.textBetween(resultSelection.from, resultSelection.to, "\n") === resultSelection.text
         ? { from: resultSelection.from, to: resultSelection.to }
