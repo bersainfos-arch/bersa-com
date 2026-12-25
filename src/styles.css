@@ -8285,3 +8285,136 @@ img, video, canvas, iframe, table { max-width: 100%; }
     padding: 5px 3px !important;
   }
 }
+
+
+/* Correction définitive du panneau Image mobile.
+   Sélecteurs sans .home-editor : ce conteneur n'existe pas dans le DOM de Writer.
+   Les huit anciens groupes sont aplatis dans EditorRibbon ; chaque commande est
+   donc une tuile directe de la grille, sans carte de groupe ni colonne cachée. */
+.writer-tool-panel-image {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: min(68vh, 620px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+}
+.writer-tool-panel-image .writer-image-tools {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-flow: row !important;
+  grid-auto-rows: 94px !important;
+  align-items: stretch !important;
+  align-content: start !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 6px !important;
+}
+.writer-tool-panel-image .writer-tool-row,
+.writer-tool-panel-image .writer-select-row,
+.writer-tool-panel-image .writer-color-control,
+.writer-tool-panel-image .writer-range-control {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 94px !important;
+  min-height: 94px !important;
+  max-height: 94px !important;
+  margin: 0 !important;
+  padding: 6px 4px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  white-space: normal !important;
+  text-align: center !important;
+  border: 1px solid #d9e0e8 !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  color: #253449 !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .045) !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+.writer-tool-panel-image .writer-tool-row > svg,
+.writer-tool-panel-image .writer-select-row > svg,
+.writer-tool-panel-image .writer-color-control > svg,
+.writer-tool-panel-image .writer-range-control > svg {
+  display: block !important;
+  flex: 0 0 21px !important;
+  width: 21px !important;
+  height: 21px !important;
+  min-width: 21px !important;
+  margin: 0 auto !important;
+  stroke-width: 1.9 !important;
+}
+.writer-tool-panel-image .writer-tool-row > span:first-of-type,
+.writer-tool-panel-image .writer-select-row > span,
+.writer-tool-panel-image .writer-color-control > span,
+.writer-tool-panel-image .writer-range-control > span {
+  display: -webkit-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: 3.6em !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  overflow-wrap: anywhere !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 3 !important;
+  white-space: normal !important;
+  text-align: center !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+.writer-tool-panel-image .writer-tool-row > span:last-child { display: none !important; }
+.writer-tool-panel-image .writer-select-row select {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 1px 3px !important;
+  font-size: 9px !important;
+}
+.writer-tool-panel-image .writer-color-control input[type="color"] {
+  display: block !important;
+  width: 34px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  margin: 0 auto !important;
+}
+.writer-tool-panel-image .writer-range-control output {
+  display: block !important;
+  font-size: 9px !important;
+  line-height: 1 !important;
+}
+.writer-tool-panel-image .writer-range-control input[type="range"] {
+  width: 90% !important;
+  min-width: 0 !important;
+  height: 14px !important;
+  margin: 0 !important;
+}
+@media (max-width: 360px) {
+  .writer-tool-panel-image { padding: 6px !important; }
+  .writer-tool-panel-image .writer-image-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-rows: 90px !important;
+    gap: 5px !important;
+  }
+  .writer-tool-panel-image .writer-tool-row,
+  .writer-tool-panel-image .writer-select-row,
+  .writer-tool-panel-image .writer-color-control,
+  .writer-tool-panel-image .writer-range-control {
+    height: 90px !important;
+    min-height: 90px !important;
+    max-height: 90px !important;
+    padding: 5px 3px !important;
+  }
+}
