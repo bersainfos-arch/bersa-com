@@ -341,7 +341,8 @@ export function WriterSelectionTools({
         <div ref={menuRef} className="writer-selection-menu" data-layout="two-rows" role="toolbar" aria-label="Commandes du texte sélectionné"
           style={{ left: menuLeft, top: menuTop, maxHeight: menuMaxHeight }}>
           <div className="writer-selection-primary">
-            <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Sélection et presse-papiers">
+            <div className="writer-selection-quick-heading">Actions rapides</div>
+            <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Sélection, presse-papiers et actions rapides">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void paste()} aria-label="Coller"><ClipboardPaste/><span>Coller</span></button>
