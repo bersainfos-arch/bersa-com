@@ -348,7 +348,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
             const borderSize = Math.round(Math.max(0.5, Math.min(8, Number(c.attrs?.["borderWidth"]) || 1)) * 8);
             const borderValue = ({ solid: "single", dashed: "dashed", dotted: "dotted", double: "double" } as Record<string, string>)[String(c.attrs?.["borderStyle"] || "solid")] || "single";
             const cellBorders = borderColor ? '<w:tcBorders>' + ["top", "left", "bottom", "right", "insideH", "insideV"].map(edge => '<w:' + edge + ' w:val="' + borderValue + '" w:sz="' + borderSize + '" w:color="' + borderColor + '"/>').join("") + '</w:tcBorders>' : "";
-            cells.push('<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + (span > 1 ? '<w:gridSpan w:val="' + span + '"/>' : '') + (rowSpan > 1 ? '<w:vMerge w:val="restart"/>' : '') + shading + cellBorders + '</w:tcPr>' + (blocks(c.content, { ...ctx, list: undefined, widthTwips: width }) || '<w:p/>') + '</w:tc>');
+            cells.push('<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + (span > 1 ? '<w:gridSpan w:val="' + span + '"/>' : '') + (rowSpan > 1 ? '<w:vMerge w:val="restart"/>' : '') + cellBorders + shading + '</w:tcPr>' + (blocks(c.content, { ...ctx, list: undefined, widthTwips: width }) || '<w:p/>') + '</w:tc>');
             col += span;
           }
           active.clear();
