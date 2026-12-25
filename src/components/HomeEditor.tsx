@@ -1848,12 +1848,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               <div className="mb-2 flex items-center justify-between border-b border-border/40 pb-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-primary">
                   <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                  {busy ? "Génération en cours…" : "Texte généré par l'Assistant"}
+                  {busy ? "Amélioration en cours…" : "Aperçu de l’amélioration"}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setShowResultCard(false)}
+                    onClick={() => { setShowResultCard(false); setResultSelection(null); }}
                     className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                     title="Fermer"
                   >
