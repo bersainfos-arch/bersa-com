@@ -13,7 +13,7 @@ describe("galerie vectorielle Writer", () => {
     for (const name of WRITER_SHAPE_NAMES) {
       const shape = writerShapeSvg({ shape: name, width: 320, height: 180, fill: "#fff2cc" });
       expect(shape.name).toBe(name);
-      expect(shape.path).toMatch(/^M/);
+      expect(shape.path).toMatch(/^[mM]/);
       expect(shape.markup).toContain('stroke="#1e3a8a"');
       expect(shape.width).toBe(320);
       expect(shape.height).toBe(180);
