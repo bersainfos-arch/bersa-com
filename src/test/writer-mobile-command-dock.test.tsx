@@ -556,6 +556,8 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Illustration" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités Illustration" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Images" }));
+    expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
 });
