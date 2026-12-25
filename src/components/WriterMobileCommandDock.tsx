@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import {
   Maximize, Keyboard, KeyboardOff, TextCursor,
-  ZoomIn, ZoomOut, RotateCcw, Undo2, Redo2, Plus, ListOrdered,
+  ZoomIn, ZoomOut, Plus, ListOrdered,
   Search, Replace, Monitor, Smartphone, X,
   Columns2, File, History, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
@@ -268,12 +268,6 @@ export function WriterMobileCommandDock({
 
   const morePanel = (
     <div className="writer-mobile-panel-content" aria-label="Améliorer">
-      <div className="writer-mobile-group-title">Actions rapides</div>
-      <div className="writer-mobile-command-row">
-        <Button type="button" variant="outline" size="sm" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()}><Undo2 /> Annuler</Button>
-        <Button type="button" variant="outline" size="sm" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()}><Redo2 /> Rétablir</Button>
-        <Button type="button" variant="outline" size="sm" onClick={openVersions}><History /> Historique</Button>
-      </div>
       {assistantPanel}
       <div className="writer-mobile-group-title">Recherche et remplacement</div>
       <div className="writer-mobile-find">
