@@ -92,7 +92,7 @@ export function EditorRibbon({
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "En-tête", "Pied de page", "Tableau", "Image", "Forme", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Forme", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -1456,6 +1456,36 @@ export function EditorRibbon({
           </div>
         )}
 
+        {activeMenu === "Formes" && (
+          <div className="flex flex-col gap-3 p-2" role="group" aria-label="Panneau autonome Formes">
+            <section className="flex flex-col gap-2">
+              <strong className="text-xs">Insérer une forme</strong>
+              <div className="grid grid-cols-4 gap-2">
+                {Object.keys(SHAPES).map(name => <Button key={name} type="button" variant="outline" className="h-auto min-h-[76px] min-w-0 flex-col gap-1 p-2" aria-label={`Insérer la forme ${name}`} title={name} onMouseDown={e => e.preventDefault()} onClick={() => { const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: name, width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 4 } }).run(); if (inserted) { const pos = Math.max(0, editor.state.selection.from - 1); if (editor.state.doc.nodeAt(pos)?.type.name === "writerShape") editor.commands.setNodeSelection(pos); toast.success(`Forme vectorielle « ${name} » insérée.`); } else toast.error("Impossible d’insérer cette forme ici."); }}>
+                  <img src={shapeSrc(name)} alt="" aria-hidden="true" className="h-8 w-full object-contain" />
+                  <span className="max-w-full truncate text-[10px]">{name}</span>
+                </Button>)}
+              </div>
+            </section>
+            <section className="flex flex-wrap items-center gap-2 border-t pt-3">
+              <strong className="w-full text-xs">Modifier la forme sélectionnée</strong>
+              <label className="flex items-center gap-1 text-xs">Remplissage <input aria-label="Couleur de remplissage de la forme" type="color" value={String(editor.getAttributes("writerShape")["fill"] || "#ffffff") === "none" ? "#ffffff" : String(editor.getAttributes("writerShape")["fill"])} onChange={e => editor.chain().focus().updateAttributes("writerShape", { fill: e.target.value }).run()} /></label>
+              <label className="flex items-center gap-1 text-xs">Contour <input aria-label="Couleur du contour de la forme" type="color" value={String(editor.getAttributes("writerShape")["stroke"] || "#1e3a8a")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { stroke: e.target.value }).run()} /></label>
+              <label className="flex items-center gap-1 text-xs">Épaisseur <input aria-label="Épaisseur du contour" type="number" min="1" max="24" className="h-8 w-14 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["strokeWidth"] || 4)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { strokeWidth: Math.max(1, Math.min(24, Number(e.target.value) || 1)) }).run()} /></label>
+              <label className="flex items-center gap-1 text-xs">Largeur <input aria-label="Largeur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["width"] || 240)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { width: Math.max(24, Math.min(1200, Number(e.target.value) || 24) }).run()} /></label>
+              <label className="flex items-center gap-1 text-xs">Hauteur <input aria-label="Hauteur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["height"] || 150)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { height: Math.max(24, Math.min(1200, Number(e.target.value) || 24) }).run()} /></label>
+              <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteSelection().run(); if (ok) toast.success("Forme supprimée."); }}>Supprimer la forme</Button>
+            </section>
+          </div>
+        )}
+        {activeMenu === "Table des matières" && (
+          <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Table des matières">
+            <Button type="button" size="sm" onClick={handleInsertTOC}><BookOpen className="h-4 w-4" /> Insérer une table des matières</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => { refreshToc(editor, true); toast.success("Table des matières actualisée."); }}><CheckSquare className="h-4 w-4" /> Actualiser</Button>
+            <span className="text-xs text-muted-foreground">{tocLines(editor).length} titre(s) détecté(s) dans le document.</span>
+            <p className="w-full text-xs text-muted-foreground">Les titres de niveau 1 à 6 sont repris automatiquement. Actualisez la table après toute modification du plan.</p>
+          </div>
+        )}
         {activeMenu === "En-tête" && (
           <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Outils autonomes de l’en-tête">
             <Button type="button" size="sm" variant="outline" onClick={() => editMargin("header")}><PanelTop className="h-4 w-4" /> Accéder à l’en-tête</Button>
