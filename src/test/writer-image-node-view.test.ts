@@ -376,9 +376,10 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(frame.style.width).toBe("100px");
     expect(frame.style.height).toBe("200px");
     document.dispatchEvent(pointerEvent("pointerup", -20, -40));
-    const updated = editor.state.doc.nodeAt(imagePosition);
-    expect(updated?.attrs["width"]).toBe(100);
-    expect(updated?.attrs["height"]).toBe(200);
+    let updatedImage: typeof editor.state.doc.firstChild = null;
+    editor.state.doc.descendants(node => { if (node.type.name === "image") updatedImage = node; });
+    expect(updatedImage?.attrs["width"]).toBe(100);
+    expect(updatedImage?.attrs["height"]).toBe(200);
   });
 
   it("limite le redimensionnement à la largeur et à la hauteur utiles de la feuille", () => {
