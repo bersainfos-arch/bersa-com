@@ -26,7 +26,6 @@ function setImageAttributes(image: HTMLImageElement, node: ProseMirrorNode) {
   else image.style.removeProperty("height");
   const rotation = Number(attrs["writerRotation"]) || 0;
   image.style.transform = rotation ? `rotate(${rotation}deg)` : "";
-  const crop = parseWriterCrop(attrs["writerCrop"]);
   image.style.clipPath = "none";
   const filters: Record<string, string> = {
     grayscale: "grayscale(1)", sepia: "sepia(1)", vivid: "saturate(1.7) contrast(1.08)",
@@ -178,7 +177,9 @@ export function createWriterImageNodeView(
     const verticalCrop = crop.top + crop.bottom;
     image.style.width = `${Math.max(1, fullWidth * (cropMode ? 1 : visibleWidthRatio))}px`;
     image.style.height = `${Math.max(1, fullHeight * (cropMode ? 1 : visibleHeightRatio))}px`;
-    image.style.objectFit = cropMode ? "fill" : "cover";
+    const hasCrop = horizontalCrop > 0 || verticalCrop > 0;
+    const shape = String(node.attrs["writerShape"] || "original");
+    image.style.objectFit = cropMode ? "fill" : (hasCrop || shape !== "original" ? "cover" : "fill");
     image.style.objectPosition = `${horizontalCrop ? crop.left / horizontalCrop * 100 : 50}% ${verticalCrop ? crop.top / verticalCrop * 100 : 50}%`;
     const reflectionEnabled = Boolean(node.attrs["writerReflection"]);
     reflection.hidden = !reflectionEnabled;
