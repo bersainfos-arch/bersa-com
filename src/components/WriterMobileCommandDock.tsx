@@ -367,29 +367,34 @@ export function WriterMobileCommandDock({
       return;
     }
     if (label === "Numérotation" || label === "Options des notes") {
-      const format = window.prompt("Format : arabic, roman ou letters", "arabic");
+      const format = window.prompt("Numérotation : 1 = chiffres arabes, 2 = chiffres romains, 3 = lettres", "1");
       if (format === null) return;
-      if (!["arabic", "roman", "letters"].includes(format.trim().toLowerCase())) { toast.info("Choisissez arabic, roman ou letters."); return; }
+      const formats = { "1": "arabic", "2": "roman", "3": "letters", arabic: "arabic", roman: "roman", letters: "letters" } as const;
+      const numberFormat = formats[format.trim().toLowerCase() as keyof typeof formats];
+      if (!numberFormat) { toast.info("Choisissez 1, 2 ou 3 pour le format de numérotation."); return; }
       const startValue = window.prompt("Commencer la numérotation à :", "1");
       if (startValue === null) return;
       const startAt = Number(startValue);
       if (!Number.isInteger(startAt) || startAt < 1 || startAt > 999) { toast.info("Le numéro de départ doit être compris entre 1 et 999."); return; }
       let separatorStyle: "solid" | "dotted" | "double" | "none" | undefined;
       if (label === "Options des notes") {
-        const separator = window.prompt("Séparateur : solid, dotted, double ou none", "solid");
+        const separator = window.prompt("Séparateur : 1 = trait continu, 2 = pointillé, 3 = double, 4 = aucun", "1");
         if (separator === null) return;
-        if (!["solid", "dotted", "double", "none"].includes(separator.trim().toLowerCase())) { toast.info("Choisissez solid, dotted, double ou none."); return; }
-        separatorStyle = separator.trim().toLowerCase() as typeof separatorStyle;
+        const separators = { "1": "solid", "2": "dotted", "3": "double", "4": "none", solid: "solid", dotted: "dotted", double: "double", none: "none" } as const;
+        separatorStyle = separators[separator.trim().toLowerCase() as keyof typeof separators];
+        if (!separatorStyle) { toast.info("Choisissez 1, 2, 3 ou 4 pour le séparateur."); return; }
       }
-      const applied = applyFootnoteOptions(editor, { numberFormat: format.trim().toLowerCase() as "arabic" | "roman" | "letters", startAt, separatorStyle });
+      const applied = applyFootnoteOptions(editor, { numberFormat, startAt, separatorStyle });
       applied ? toast.success("Options de numérotation appliquées à toutes les notes.") : toast.info("Insérez d’abord une note de bas de page.");
       return;
     }
     if (label === "Séparateur") {
-      const separator = window.prompt("Séparateur : solid, dotted, double ou none", "solid");
+      const separator = window.prompt("Séparateur : 1 = trait continu, 2 = pointillé, 3 = double, 4 = aucun", "1");
       if (separator === null) return;
-      if (!["solid", "dotted", "double", "none"].includes(separator.trim().toLowerCase())) { toast.info("Choisissez solid, dotted, double ou none."); return; }
-      const applied = applyFootnoteOptions(editor, { separatorStyle: separator.trim().toLowerCase() as "solid" | "dotted" | "double" | "none" });
+      const separators = { "1": "solid", "2": "dotted", "3": "double", "4": "none", solid: "solid", dotted: "dotted", double: "double", none: "none" } as const;
+      const separatorStyle = separators[separator.trim().toLowerCase() as keyof typeof separators];
+      if (!separatorStyle) { toast.info("Choisissez 1, 2, 3 ou 4 pour le séparateur."); return; }
+      const applied = applyFootnoteOptions(editor, { separatorStyle });
       applied ? toast.success("Séparateur des notes mis à jour.") : toast.info("Insérez d’abord une note de bas de page.");
       return;
     }
