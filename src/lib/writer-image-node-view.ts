@@ -167,16 +167,32 @@ export function createWriterImageNodeView(
   };
   const render = () => {
     setImageAttributes(image, node);
-    const fullWidth = Math.max(1, image.offsetWidth || Number.parseFloat(image.style.width) || image.naturalWidth || image.clientWidth);
-    const fullHeight = Math.max(1, image.offsetHeight || Number.parseFloat(image.style.height) || image.naturalHeight || image.clientHeight);
-    sourceSize = { width: fullWidth, height: fullHeight };
+    // Ne jamais transformer l'état « image pas encore chargée » en une image de 1 × 1 px.
+    // L'ancien rendu écrivait 1px inline avant le chargement ; au déclenchement de load,
+    // offsetWidth valait alors 1 et masquait définitivement naturalWidth/naturalHeight.
+    const attrs = node.attrs as Record<string, unknown>;
+    const measuredWidth = image.offsetWidth || image.clientWidth;
+    const measuredHeight = image.offsetHeight || image.clientHeight;
+    const declaredWidth = attrs["width"] != null;
+    const declaredHeight = attrs["height"] != null;
+    const dimensionsReady = image.naturalWidth > 0 && image.naturalHeight > 0
+      || declaredWidth || declaredHeight
+      || measuredWidth > 1 && measuredHeight > 1;
+    const fullWidth = Math.max(1, measuredWidth > 1 ? measuredWidth : image.naturalWidth || Number.parseFloat(String(attrs["width"] || "")) || sourceSize.width || 1);
+    const fullHeight = Math.max(1, measuredHeight > 1 ? measuredHeight : image.naturalHeight || Number.parseFloat(String(attrs["height"] || "")) || sourceSize.height || 1);
+    if (dimensionsReady) sourceSize = { width: fullWidth, height: fullHeight };
     const crop = parseWriterCrop(node.attrs["writerCrop"]);
     const visibleWidthRatio = Math.max(0.1, (100 - crop.left - crop.right) / 100);
     const visibleHeightRatio = Math.max(0.1, (100 - crop.top - crop.bottom) / 100);
     const horizontalCrop = crop.left + crop.right;
     const verticalCrop = crop.top + crop.bottom;
-    image.style.width = `${Math.max(1, fullWidth * (cropMode ? 1 : visibleWidthRatio))}px`;
-    image.style.height = `${Math.max(1, fullHeight * (cropMode ? 1 : visibleHeightRatio))}px`;
+    if (dimensionsReady) {
+      image.style.width = `${Math.max(1, fullWidth * (cropMode ? 1 : visibleWidthRatio))}px`;
+      image.style.height = `${Math.max(1, fullHeight * (cropMode ? 1 : visibleHeightRatio))}px`;
+    } else {
+      image.style.removeProperty("width");
+      image.style.removeProperty("height");
+    }
     const hasCrop = horizontalCrop > 0 || verticalCrop > 0;
     const shape = String(node.attrs["writerShape"] || "original");
     image.style.objectFit = cropMode ? "fill" : (hasCrop || shape !== "original" ? "cover" : "fill");
