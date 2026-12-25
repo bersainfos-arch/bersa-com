@@ -366,12 +366,31 @@ export function WriterMobileCommandDock({
       inserted ? toast.success("Note de fin ajoutée.") : toast.error("Impossible d’insérer la note de fin.");
       return;
     }
-    if (label === "Numérotation") {
-      toast.info("La numérotation des notes est automatique : elle suit leur ordre et se réajuste après suppression.");
+    if (label === "Numérotation" || label === "Options des notes") {
+      const format = window.prompt("Format : arabic, roman ou letters", "arabic");
+      if (format === null) return;
+      if (!["arabic", "roman", "letters"].includes(format.trim().toLowerCase())) { toast.info("Choisissez arabic, roman ou letters."); return; }
+      const startValue = window.prompt("Commencer la numérotation à :", "1");
+      if (startValue === null) return;
+      const startAt = Number(startValue);
+      if (!Number.isInteger(startAt) || startAt < 1 || startAt > 999) { toast.info("Le numéro de départ doit être compris entre 1 et 999."); return; }
+      let separatorStyle: "solid" | "dotted" | "double" | "none" | undefined;
+      if (label === "Options des notes") {
+        const separator = window.prompt("Séparateur : solid, dotted, double ou none", "solid");
+        if (separator === null) return;
+        if (!["solid", "dotted", "double", "none"].includes(separator.trim().toLowerCase())) { toast.info("Choisissez solid, dotted, double ou none."); return; }
+        separatorStyle = separator.trim().toLowerCase() as typeof separatorStyle;
+      }
+      const applied = applyFootnoteOptions(editor, { numberFormat: format.trim().toLowerCase() as "arabic" | "roman" | "letters", startAt, separatorStyle });
+      applied ? toast.success("Options de numérotation appliquées à toutes les notes.") : toast.info("Insérez d’abord une note de bas de page.");
       return;
     }
-    if (label === "Options des notes" || label === "Séparateur") {
-      toast.info("Cette option avancée n’est pas encore disponible dans cette version.");
+    if (label === "Séparateur") {
+      const separator = window.prompt("Séparateur : solid, dotted, double ou none", "solid");
+      if (separator === null) return;
+      if (!["solid", "dotted", "double", "none"].includes(separator.trim().toLowerCase())) { toast.info("Choisissez solid, dotted, double ou none."); return; }
+      const applied = applyFootnoteOptions(editor, { separatorStyle: separator.trim().toLowerCase() as "solid" | "dotted" | "double" | "none" });
+      applied ? toast.success("Séparateur des notes mis à jour.") : toast.info("Insérez d’abord une note de bas de page.");
       return;
     }
   };
