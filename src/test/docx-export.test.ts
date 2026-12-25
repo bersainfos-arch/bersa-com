@@ -594,7 +594,7 @@ describe("fidélité papier des tableaux et formes", () => {
         content: [{
           type: "tableRow",
           content: [
-            { type: "tableHeader", attrs: { backgroundColor: "#dbeafe" }, content: [{ type: "paragraph", content: [{ type: "text", text: "En-tête" }] }] },
+            { type: "tableHeader", attrs: { backgroundColor: "#dbeafe", borderColor: "#ff0000", borderWidth: 2, borderStyle: "double" }, content: [{ type: "paragraph", content: [{ type: "text", text: "En-tête" }] }] },
             { type: "tableCell", attrs: { backgroundColor: "#f8fbff" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule" }] }] },
           ],
         }],
@@ -604,6 +604,7 @@ describe("fidélité papier des tableaux et formes", () => {
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('w:fill="DBEAFE"');
     expect(xml).toContain('w:fill="F8FBFF"');
+    expect(xml).toContain('w:val="double" w:sz="16" w:color="FF0000"');
     expect(xml).toContain("En-tête");
     expect(xml).toContain("Cellule");
   });
