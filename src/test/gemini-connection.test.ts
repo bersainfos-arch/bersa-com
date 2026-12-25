@@ -31,7 +31,7 @@ it("uses the direct Gemini API key when Writer explicitly requests it, even if t
   vi.stubEnv("UDC_GEMINI_BERSA_API_KEY", "test-connection");
   vi.stubEnv("LOVABLE_API_KEY", "test-gateway");
   const fetcher = vi.fn().mockResolvedValue(
-    new Response('data: {"candidates":[{"content":{"parts":[{"text":"Réponse Gemini directe"}]}}]}\\n\\n'),
+    new Response('data: {"candidates":[{"content":{"parts":[{"text":"Réponse Gemini directe"}]}}]}\n\n'),
   );
   vi.stubGlobal("fetch", fetcher);
   expect(await geminiText(
