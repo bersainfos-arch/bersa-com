@@ -116,14 +116,13 @@ export function restoreMammothFootnotes(html: string, options: { footnoteNumberF
   // Accepte le balisage Mammoth et les identifiants Word historiques (_ftn1).
   const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"], li[id^="_ftn"], li[id^="ftn"]'));
   let restoredCount = 0;
-  const startAt = Math.max(1, Number(options.footnoteStartAt) || 1);
+  const firstNumber = Number(items[0]?.id.match(/^(?:footnote-|_ftn|ftn)(\d+)$/i)?.[1]) || 1;
+  const startAt = Math.max(1, Number(options.footnoteStartAt) || firstNumber);
   const hasStartOverride = Number.isInteger(options.footnoteStartAt) && Number(options.footnoteStartAt) > 0;
-  for (const [itemIndex, item] of items.entries()) {
+  for (const item of items) {
     const match = item.id.match(/^(?:footnote-|_ftn|ftn)(\d+)$/i);
     if (!match) continue;
     const number = match[1]!;
-    const startAt = Math.max(1, Number(options.footnoteStartAt) || Number(number));
-    const displayNumber = options.footnoteStartAt ? startAt + itemIndex : Number(number);
     const targets = new Set([`#${item.id}`, `#footnote-${number}`, `#_ftn${number}`, `#ftn${number}`]);
     const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
       .find(anchor => targets.has(anchor.getAttribute("href") || ""));
