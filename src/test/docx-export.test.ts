@@ -534,3 +534,52 @@ describe("mise en forme avancée des paragraphes", () => {
     expect(xml).toContain("Paragraphe encadré");
   });
 });
+
+describe("aller-retour des réglages de page DOCX", () => {
+  it("conserve format, orientation, en-têtes, pieds, numérotation et options de page après réimport", async () => {
+    const bytes = buildDocxBytes(doc, {
+      marginCm: 1.27,
+      landscape: true,
+      format: "A4",
+      headerText: "En-tête principal BERSA",
+      footerText: "Pied de page BERSA",
+      firstHeaderText: "En-tête de couverture",
+      firstFooterText: "Pied de couverture",
+      headerAlign: "left",
+      footerAlign: "center",
+      headerDistance: "1.8cm",
+      footerDistance: "2cm",
+      pageNumbers: true,
+      pageNumberPosition: "header",
+      pageNumberAlign: "right",
+      pageNumberFormat: "roman",
+      differentFirstPage: true,
+      pageBorder: true,
+      pageColor: "#fff2cc",
+      columns: 2,
+      lineNumbers: true,
+    });
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const restored = await readDocxLayout(buffer);
+    expect(restored).toMatchObject({
+      format: "A4",
+      orientation: "Paysage",
+      margin: "Étroites",
+      headerText: "En-tête principal BERSA",
+      footerText: "Pied de page BERSA",
+      firstHeaderText: "En-tête de couverture",
+      firstFooterText: "Pied de couverture",
+      headerAlign: "left",
+      footerAlign: "center",
+      differentFirstPage: true,
+      pageNumbers: true,
+      pageNumberPosition: "header",
+      pageNumberAlign: "left",
+      pageNumberFormat: "roman",
+      pageBorder: true,
+      pageColor: "#fff2cc",
+      columns: 2,
+      lineNumbers: true,
+    });
+  });
+});
