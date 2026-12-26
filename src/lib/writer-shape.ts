@@ -412,7 +412,7 @@ export const WriterShape = Node.create({
         const values: Record<string, string> = {
           "Couleur du contour": color(current.attrs["stroke"], "#1e3a8a"),
           "Couleur de remplissage": color(current.attrs["fill"], "#ffffff"),
-          "Épaisseur du contour": String(Math.max(1, Math.min(8, Number(current.attrs["strokeWidth"]) || 2))),
+          "Épaisseur du contour": String(Math.max(1, Math.min(12, Number(current.attrs["strokeWidth"]) || 2))),
           "Texte à l’intérieur de la forme": String(current.attrs["text"] || ""),
           "Couleur du texte": color(current.attrs["textColor"], "#172033"),
           "Taille du texte": String(Math.max(8, Math.min(32, Number(current.attrs["textSize"]) || 12))),
@@ -423,7 +423,6 @@ export const WriterShape = Node.create({
           if (input && input.value !== value) input.value = value;
         }
         fillToggle.textContent = current.attrs["fill"] === "none" ? "Remplir" : "Transparent";
-        fillInput.disabled = current.attrs["fill"] === "none" && shapeIsLine(current.attrs["shape"]);
       };
       const show = (yes: boolean) => { toolbar.style.display = yes ? "flex" : "none"; handles.forEach(h => h.style.display = yes ? "block" : "none"); };
       syncToolbar();
