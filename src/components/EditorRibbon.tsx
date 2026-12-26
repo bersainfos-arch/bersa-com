@@ -389,8 +389,8 @@ export function EditorRibbon({
   };
   const paragraphGroupsByMenuLabel: Record<string, string[]> = {
     "Alignement": ["Alignement"],
-    "Listes, puces et numérotation": ["Listes et numérotation"],
-    "Espacement des paragraphes": ["Espacement"],
+    "Listes et numérotation": ["Listes et numérotation"],
+    "Espacement": ["Espacement"],
     "Retraits et disposition": ["Retraits", "Tabulations", "Direction du texte", "Pagination et continuité", "Bordures et fond"],
   };
   const group = (title: string, children: React.ReactNode) => {
