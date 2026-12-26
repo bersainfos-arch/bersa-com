@@ -145,7 +145,7 @@ describe("barre mobile BERSA Writer", () => {
   it("affiche les cinq onglets du Menu approuvé et retire l’ancienne navigation par sous-catégories", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    const panel = screen.getByRole("region", { name: "Commandes Révision" }).parentElement as HTMLElement;
     const tabs = within(panel).getAllByRole("tab");
     expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Insérer", "Mise en page", "Révision", "Affichage"]);
     expect(panel.querySelector(".writer-mobile-menu-groups")).not.toBeInTheDocument();
