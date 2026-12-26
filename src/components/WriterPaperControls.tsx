@@ -41,7 +41,9 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     const tableHost = tableElement.closest<HTMLElement>(".tableWrapper") ?? tableElement.parentElement;
     // Les commandes sont placées dans le conteneur commun de l’éditeur,
     // jamais dans le wrapper défilant du tableau ni dans une zone découpée.
-    const editorHost = editor.view.dom.parentElement;
+    const editorHost = editor.view.dom.closest<HTMLElement>(".writer-paper-host")
+      ?? editor.view.dom.closest<HTMLElement>(".writer-editor-content")
+      ?? editor.view.dom.parentElement;
     const overlayHost = editorHost && editorHost !== document.body
       ? editorHost
       : tableHost?.parentElement ?? tableHost;
@@ -116,6 +118,53 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     editor.on("focus", refresh);
     editor.view.dom.addEventListener("pointerup", refresh);
     editor.view.dom.addEventListener("keyup", refresh);
+
+    // Le redimensionnement natif de ProseMirror écoute les événements souris.
+    // Sur mobile, on relaie uniquement les gestes qui commencent près d'une
+    // bordure de cellule en événements souris équivalents : la logique native
+    // de Table conserve ainsi les largeurs dans les attributs colwidth.
+    let touchColumnResizePointer: number | null = null;
+    const dispatchMouse = (type: string, target: EventTarget, event: PointerEvent) => {
+      target.dispatchEvent(new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        button: 0,
+        buttons: type === "mouseup" ? 0 : 1,
+      }));
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+      const target = event.target instanceof Element ? event.target : null;
+      const cell = target?.closest<HTMLTableCellElement>("td,th");
+      if (!cell || !editor.view.dom.contains(cell)) return;
+      const rect = cell.getBoundingClientRect();
+      const edgeTolerance = 18;
+      if (Math.abs(event.clientX - rect.right) > edgeTolerance) return;
+      event.preventDefault();
+      event.stopPropagation();
+      touchColumnResizePointer = event.pointerId;
+      dispatchMouse("mousemove", cell, event);
+      dispatchMouse("mousedown", cell, event);
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (touchColumnResizePointer !== event.pointerId) return;
+      event.preventDefault();
+      const target = document.elementFromPoint(event.clientX, event.clientY) ?? editor.view.dom;
+      dispatchMouse("mousemove", target, event);
+    };
+    const finishPointerResize = (event: PointerEvent) => {
+      if (touchColumnResizePointer !== event.pointerId) return;
+      dispatchMouse("mouseup", window, event);
+      touchColumnResizePointer = null;
+      refresh();
+    };
+    editor.view.dom.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("pointermove", onPointerMove, { capture: true, passive: false });
+    window.addEventListener("pointerup", finishPointerResize, true);
+    window.addEventListener("pointercancel", finishPointerResize, true);
     window.addEventListener("scroll", refresh, true);
     window.addEventListener("resize", refresh);
     return () => {
@@ -126,6 +175,10 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       editor.off("focus", refresh);
       editor.view.dom.removeEventListener("pointerup", refresh);
       editor.view.dom.removeEventListener("keyup", refresh);
+      editor.view.dom.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("pointermove", onPointerMove, true);
+      window.removeEventListener("pointerup", finishPointerResize, true);
+      window.removeEventListener("pointercancel", finishPointerResize, true);
       window.removeEventListener("scroll", refresh, true);
       window.removeEventListener("resize", refresh);
     };
