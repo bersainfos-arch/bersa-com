@@ -445,8 +445,8 @@ export const WriterShape = Node.create({
           const offsetX = Number(current.attrs["offsetX"]) || 0, offsetY = Number(current.attrs["offsetY"]) || 0;
           // Les gestes sont mesurés en pixels écran ; les attributs restent en unités document.
           const bounds = dom.getBoundingClientRect();
-          const scaleX = Math.max(0.1, bounds.width / Math.max(1, w));
-          const scaleY = Math.max(0.1, bounds.height / Math.max(1, h));
+          const scaleX = bounds.width > 0 ? bounds.width / Math.max(1, w) : 1;
+          const scaleY = bounds.height > 0 ? bounds.height / Math.max(1, h) : 1;
           const move = (e: PointerEvent) => {
             e.preventDefault();
             const deltaX = (e.clientX - x) / scaleX;
