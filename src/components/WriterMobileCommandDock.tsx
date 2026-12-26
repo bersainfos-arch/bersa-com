@@ -91,7 +91,7 @@ export function WriterMobileCommandDock({
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Accueil");
   const [menuGroup, setMenuGroup] = useState("Accueil");
-  const [menuGroupLabel, setMenuGroupLabel] = useState("Police et caractères");
+  const [menuGroupLabel, setMenuGroupLabel] = useState("Presse-papiers");
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
   const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
   const [findValue, setFindValue] = useState("");
@@ -328,7 +328,7 @@ export function WriterMobileCommandDock({
   const menuGroups: Record<string, Array<[string, string, string]>> = {
     "Accueil": [
       ["Presse-papiers", "Accueil", "ClipboardCopy"],
-      ["Police et caractères", "Accueil", "Type"],
+      ["Police", "Accueil", "Type"],
       ["Titres", "Accueil", "Heading1"],
       ["Mise en forme du texte", "Accueil", "Bold"],
       ["Couleur et surlignage", "Accueil", "Palette"],
