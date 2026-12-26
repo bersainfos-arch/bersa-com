@@ -317,8 +317,9 @@ export function WriterMobileCommandDock({
     "Textes": [["Zone de texte","TextCursor"],["WordArt","Type"],["Lettrine","BetweenHorizontalStart"],["Quick Parts","Bookmark"],["Ligne de signature","PenLine"],["Date et heure","CalendarClock"],["Propriétés du document","FileText"],["Objet","Package"]],
     "Équation et symboles": [["Équation","Sigma"],["Fractions","Divide"],["Racines","Radical"],["Exposants et indices","Superscript"],["Intégrales","Sigma"],["Sommes","Sigma"],["Limites","ChartNoAxesCombined"],["Matrices","Grid3x3"],["Lettres grecques","Omega"],["Symboles spéciaux","Code"]],
     "Commentaires": [["Nouveau commentaire","MessageSquarePlus"],["Précédent","ArrowLeft"],["Suivant","ArrowRight"],["Afficher les commentaires","MessagesSquare"],["Résoudre","CheckCheck"],["Supprimer","Trash2"]],
+    "Objet à partir d’un fichier": [["Insérer un objet","Paperclip"]],
   };
-  const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision"};
+  const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
     const inserted = insertWriterStyledTable(editor, style);
     inserted ? toast.success("Modèle de tableau inséré et mis en forme. Remplacez les intitulés et les données.")
@@ -563,6 +564,7 @@ export function WriterMobileCommandDock({
                   ["Textes", Type, "Zone · WordArt · Lettrine"],
                   ["Équation et symboles", Sigma, "Formules · Fractions · Caractères"],
                   ["Commentaires", MessageSquare, "Ajouter · Parcourir · Supprimer"],
+                  ["Objet à partir d’un fichier", PaperclipIcon, "Insérer un document comme objet"],
                 ] as const).map(([label, Icon, detail]) => (
                   <button
                     key={label}
@@ -570,7 +572,12 @@ export function WriterMobileCommandDock({
                     className="flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card p-3 text-center transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={label}
                     aria-pressed={insertCategory === label}
-                    onClick={event => { event.stopPropagation(); setInsertCategory(label); setInsertSubcategory(null); }}
+                    onClick={event => {
+                      event.stopPropagation();
+                      setInsertCategory(label);
+                      setInsertSubcategory(label === "Objet à partir d’un fichier" ? "Insérer un objet" : null);
+                      if (label === "Objet à partir d’un fichier") { setMenuTab("Textes"); setPanel("menu"); }
+                    }}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                     <strong className="text-sm leading-tight">{label}</strong>
