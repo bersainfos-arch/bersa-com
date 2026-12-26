@@ -142,6 +142,40 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
   });
 
+  it("complète le bas du panneau Accueil avec les outils avancés sans créer un cinquième onglet", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    for (const label of [
+      "Rechercher et remplacer",
+      "Orthographe et grammaire",
+      "Traduction et langue",
+      "Statistiques du document",
+      "Tabulations avancées",
+      "Espacement des paragraphes",
+      "Mise en colonnes",
+      "Mise en page",
+    ]) {
+      expect(within(panel).getByRole("tab", { name: label })).toBeInTheDocument();
+    }
+    expect(within(panel).getByRole("tab", { name: "Insertion" })).toBeInTheDocument();
+    expect(within(panel).getAllByRole("tab", { name: /^(Accueil|Insertion|Affichage|Révision)$/ })).toHaveLength(4);
+  });
+
+  it("ouvre les commandes de recherche depuis le bas du panneau Accueil", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Rechercher et remplacer" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+  });
+
+  it("ouvre les réglages avancés de paragraphe depuis le bas du panneau Accueil", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Tabulations avancées" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
+  });
+
   it("conserve les trois icônes exigées", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
