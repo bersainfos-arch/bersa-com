@@ -124,6 +124,34 @@ describe("galerie vectorielle Writer", () => {
     expect(wrapper?.querySelector('[aria-label="Image à l’intérieur de la forme (URL HTTPS)"]')).not.toBeNull();
   });
 
+  it("permet de saisir du texte dans la forme et de la tourner par incréments", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", width: 240, height: 150, rotation: 0, text: "",
+        shapeId: "shape-interaction",
+      } }] },
+    });
+    editor.commands.setNodeSelection(0);
+    const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
+    const textEditor = wrapper?.querySelector<HTMLElement>('[aria-label="Écrire dans la forme"]');
+    expect(wrapper).not.toBeNull();
+    expect(textEditor).not.toBeNull();
+
+    wrapper?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    expect(textEditor?.style.display).toBe("block");
+    if (textEditor) {
+      textEditor.textContent = "Texte saisi dans la forme";
+      textEditor.dispatchEvent(new FocusEvent("blur"));
+    }
+    expect(editor.getJSON().content?.[0]?.attrs?.["text"]).toBe("Texte saisi dans la forme");
+
+    const rotate = wrapper?.querySelector<HTMLButtonElement>(".writer-shape-rotate-command");
+    expect(rotate).not.toBeNull();
+    rotate?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(editor.getJSON().content?.[0]?.attrs?.["rotation"]).toBe(15);
+  });
+
   it("affiche une image et un texte multiligne dans le contour sans masquer la photo", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
