@@ -395,6 +395,12 @@ describe("barre mobile BERSA Writer", () => {
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
     expect(within(shortcuts as HTMLElement).getAllByRole("tab")).toHaveLength(5);
+    expect(shortcuts).toHaveClass("writer-mobile-menu-shortcuts");
+    expect(shortcuts).toHaveClass("overflow-x-auto");
+    const commands = screen.getByRole("region", { name: "Commandes Accueil" });
+    expect(commands).toHaveClass("writer-mobile-menu-content");
+    expect(commands).toHaveAttribute("tabindex", "0");
+    expect(commands).toHaveAttribute("aria-label", "Commandes Accueil");
   });
 
   it("conserve l’accès à l’outil Améliorer depuis la barre mobile", () => {
