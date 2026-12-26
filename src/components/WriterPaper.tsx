@@ -180,7 +180,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   }, [
     editor, settings.margin, settings.headerDistance, settings.footerDistance,
     settings.headerText, settings.footerText, settings.firstHeaderText,
-    settings.firstFooterText, settings.differentFirstPage, settings.pageNumbers, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign,
+    settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.differentFirstPage, settings.differentOddEvenPages, settings.pageNumbers, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign,
     layout.width, layout.height, layout.pages,
   ]);
 
@@ -191,7 +191,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const root = host.current;
     if (!root) return;
     root.querySelectorAll<HTMLTextAreaElement>("textarea").forEach(autoGrow);
-  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, footnotes]);
+  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, footnotes]);
 
   useEffect(() => {
     const root = host.current;
@@ -213,7 +213,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       workspace.style.removeProperty("--writer-header-height");
       workspace.style.removeProperty("--writer-footer-height");
     };
-  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign, layout.pages]);
+  }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.differentOddEvenPages, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign, layout.pages]);
 
   const align = settings.pageNumberAlign || "center";
   const pageSpacing = 16; // Espace régulier et net entre les pages A4
