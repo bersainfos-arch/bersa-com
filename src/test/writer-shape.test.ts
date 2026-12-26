@@ -92,6 +92,30 @@ describe("galerie vectorielle Writer", () => {
     expect(new Set(imageClipIds).size).toBe(2);
   });
 
+  it("affiche les huit poignées et les commandes de mise en forme à la sélection", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", width: 240, height: 150, stroke: "#1e3a8a", strokeWidth: 2,
+        shapeId: "shape-edit-controls",
+      } }] },
+    });
+    const position = 0;
+    editor.commands.setNodeSelection(position);
+    const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
+    expect(wrapper).not.toBeNull();
+    expect(wrapper?.querySelectorAll(".writer-shape-resize-handle")).toHaveLength(8);
+    expect(wrapper?.querySelector(".writer-shape-toolbar")).toBeInTheDocument();
+    expect(wrapper?.querySelector('[aria-label="Couleur du contour"]')).toBeInTheDocument();
+    expect(wrapper?.querySelector('[aria-label="Couleur de remplissage"]')).toBeInTheDocument();
+    expect(wrapper?.querySelector('[aria-label="Texte à l’intérieur de la forme"]')).toBeInTheDocument();
+    expect(wrapper?.querySelector('[aria-label="Image à l’intérieur de la forme (URL HTTPS)"]')).toBeInTheDocument();
+  });
+
+  it("utilise un contour fin par défaut pour les formes insérées", () => {
+    expect(writerShapeSvg({}).strokeWidth).toBe(2);
+  });
+
   it("protège les noms inconnus et les dimensions hors limites", () => {
     const shape = writerShapeSvg({ shape: "forme inconnue", width: 5000, height: 1 });
     expect(shape.name).toBe("Rectangle");
