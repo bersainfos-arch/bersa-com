@@ -164,6 +164,8 @@ export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
 }
 
 /** Forme vectorielle native : un véritable nœud atomique dans le document ProseMirror. */
+let writerShapeNodeViewSequence = 0;
+
 export const WriterShape = Node.create({
   name: "writerShape",
   group: "block",
@@ -195,6 +197,7 @@ export const WriterShape = Node.create({
       const svg = document.createElementNS(namespace, "svg");
       dom.append(svg);
       let current = node;
+      const nodeViewId = ++writerShapeNodeViewSequence;
       const render = (value: typeof node) => {
         const shape = writerShapeSvg(value.attrs as Record<string, unknown>);
         const attrs = value.attrs as Record<string, unknown>;
@@ -202,7 +205,9 @@ export const WriterShape = Node.create({
         const imageSrc = String(attrs["imageSrc"] || "");
         const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
         const shapeId = String(attrs["shapeId"] || "writer-shape").replace(/[^a-zA-Z0-9_-]/g, "");
-        const clipId = `bersa-shape-clip-${shapeId}`;
+        // Les documents peuvent contenir des formes copiées avec le même shapeId
+        // (ou sans identifiant). Chaque NodeView doit donc avoir un clipPath unique.
+        const clipId = `bersa-shape-clip-${nodeViewId}-${shapeId}`;
         svg.replaceChildren();
         svg.setAttribute("xmlns", namespace);
         // Le SVG porte lui-même les attributs publics du nœud : les sélecteurs,
