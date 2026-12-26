@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -705,5 +705,57 @@ describe("mise en forme avancée des formes Word", () => {
     expect(xml).toContain('sz="1800"');
     expect(xml).toContain('<a:srgbClr val="B91C1C"/>');
     expect(xml).toContain("Titre de forme");
+  });
+});
+
+
+describe("commentaires de révision Word", () => {
+  it("exporte les commentaires BERSA comme commentaires natifs OOXML avec auteur et ancrage", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [{
+          type: "text",
+          text: "Passage à relire",
+          marks: [{ type: "comment", attrs: { text: "Aline : Vérifier cette référence." } }],
+        }],
+      }],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const documentXml = await archive.file("word/document.xml")!.async("string");
+    const commentsXml = await archive.file("word/comments.xml")!.async("string");
+    const relationships = await archive.file("word/_rels/document.xml.rels")!.async("string");
+    const contentTypes = await archive.file("[Content_Types].xml")!.async("string");
+    expect(documentXml).toContain('<w:commentRangeStart w:id="0"/>');
+    expect(documentXml).toContain('<w:commentRangeEnd w:id="0"/>');
+    expect(documentXml).toContain('<w:commentReference w:id="0"/>');
+    expect(commentsXml).toContain('w:author="Aline"');
+    expect(commentsXml).toContain("Vérifier cette référence.");
+    expect(relationships).toContain('Target="comments.xml"');
+    expect(contentTypes).toContain('PartName="/word/comments.xml"');
+  });
+});
+
+
+describe("importation des commentaires Word", () => {
+  it("rattache le commentaire OOXML au passage correspondant dans le HTML importé", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [{
+          type: "text",
+          text: "Passage à relire",
+          marks: [{ type: "comment", attrs: { text: "Aline : Vérifier cette référence." } }],
+        }],
+      }],
+    });
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const html = await restoreMammothComments("<p>Passage à relire</p>", buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const marker = parsed.querySelector("span[data-comment]");
+    expect(marker?.getAttribute("data-comment")).toBe("Aline : Vérifier cette référence.");
+    expect(marker?.textContent).toBe("Passage à relire");
   });
 });

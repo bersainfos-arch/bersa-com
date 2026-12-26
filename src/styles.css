@@ -1212,7 +1212,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor :is(.writer-page-node, .a4-page) p[style*="line-height"] { line-height: revert-layer; }
 .writer-note-row { font-weight: normal; }
 .writer-internal-bottom { transition: none; }
-.writer-main-toolbar > div { max-width: 100%; }
+
 .home-editor :is(.writer-paper-desk, .a4-desk) { overflow-anchor: none; scroll-behavior: auto; }
 .writer-margin-layer, .writer-page-margins, .writer-internal-notes { transition: none; overflow-anchor: none; }
 .writer-internal-header:not(:placeholder-shown) { border-bottom-color: var(--paper-border) !important; opacity: 1; }
@@ -1758,17 +1758,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Writer mobile header: retour + commandes groupées, sans bandeau de titre. */
-.home-editor .writer-toolbar-left { gap: 2px; }
-.home-editor .writer-toolbar-left > button:first-child { margin-right: 2px; }
-.home-editor .writer-main-toolbar { border: 0; box-shadow: none; }
 .home-editor .writer-bottom-dock { z-index: 75; }
 .home-editor :is(.writer-paper-desk, .a4-desk) { scroll-margin-top: 2px; }
 @media (max-width: 480px) {
-  .home-editor .writer-toolbar-left { gap: 1px; }
-  .home-editor .writer-toolbar-left > button:first-child { width: 36px; height: 40px; }
-  .home-editor .writer-toolbar-left > div button { width: 42px; height: 44px; }
-  .home-editor .writer-inline-main-menu { width: 40px; height: 40px; }
   .home-editor .writer-bottom-dock { padding-bottom: max(5px, env(safe-area-inset-bottom)); }
 }
 
@@ -1819,17 +1811,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* Barres Writer nettement distinctes de la feuille blanche. */
-.home-editor .writer-top-toolbar {
-  min-height: 48px;
-  padding-block: 4px;
-  border: 1px solid #a9bfd8;
-  border-radius: 12px;
-  background: #d8e5f3;
-  box-shadow: 0 2px 7px rgba(31, 55, 84, .10);
-}
-.home-editor .writer-top-toolbar .writer-toolbar-left > div {
-  background: rgba(255,255,255,.72);
-}
 .home-editor .bersa-writer-ruler {
   background: #c5d8ec;
   color: #243b53;
@@ -9414,22 +9395,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
 }
 
-/* Menu Writer : cinq fenêtres principales et groupes secondaires tactiles, dans le style des panneaux existants. */
-.writer-mobile-menu-shortcuts { display:flex; align-items:stretch; gap:4px; padding:8px 8px 6px; border-bottom:1px solid #e2e8f0; background:#fff; }
-.writer-mobile-menu-shortcuts button { display:inline-flex; flex:1 1 0; min-width:0; min-height:42px; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:4px 3px; border:1px solid transparent; border-radius:8px; background:#f8fafc; color:#475569; font-size:10px; font-weight:700; }
-.writer-mobile-menu-shortcuts button svg { width:17px; height:17px; flex:0 0 17px; }
-.writer-mobile-menu-shortcuts button.active { border-color:#cbd9ff; background:#e8efff; color:#1d4ed8; }
-.writer-mobile-menu-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:7px; padding:9px 9px 10px; border-bottom:1px solid #e2e8f0; background:#fff; }
-.writer-mobile-menu-groups button { display:flex; width:100%; min-width:0; min-height:42px; align-items:center; justify-content:flex-start; gap:8px; padding:7px 9px; border:1px solid #e2e8f0; border-radius:9px; background:#f8fafc; color:#475569; font-size:11px; font-weight:650; line-height:1.25; text-align:left; white-space:normal; }
-.writer-mobile-menu-groups button.active { border-color:#b8cbff; background:#edf2ff; color:#1d4ed8; }
-.writer-mobile-menu-groups button svg { flex:0 0 16px; }
-.writer-mobile-menu-panel .writer-dock-ribbon { max-height:32dvh; box-shadow:none; }
-@media (max-width:360px) { .writer-mobile-menu-shortcuts { gap:2px; padding-inline:5px; } .writer-mobile-menu-shortcuts button { font-size:9px; } .writer-mobile-menu-groups { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; padding-inline:6px; } .writer-mobile-menu-groups button { min-height:40px; padding-inline:7px; font-size:10px; } }
-
 
 /* Menu Writer : disposition compacte à quatre onglets, inspirée du ruban mobile WPS.
    Les commandes et panneaux EditorRibbon restent inchangés ; seule leur présentation est harmonisée. */
-.writer-mobile-menu-panel > .writer-mobile-menu-shortcuts {
+.writer-mobile-menu-panel:not(.writer-mobile-menu-panel-approved) > .writer-mobile-menu-shortcuts {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   width: 100%;
@@ -9439,7 +9408,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border-radius: 10px;
   background: #f4f6fa;
 }
-.writer-mobile-menu-panel > .writer-mobile-menu-shortcuts button {
+.writer-mobile-menu-panel:not(.writer-mobile-menu-panel-approved) > .writer-mobile-menu-shortcuts button {
   display: flex;
   min-width: 0;
   min-height: 48px;
@@ -9458,29 +9427,151 @@ img, video, canvas, iframe, table { max-width: 100%; }
   line-height: 1.15;
   white-space: normal;
 }
-.writer-mobile-menu-panel > .writer-mobile-menu-shortcuts button svg {
+.writer-mobile-menu-panel:not(.writer-mobile-menu-panel-approved) > .writer-mobile-menu-shortcuts button svg {
   width: 19px;
   height: 19px;
   flex: 0 0 19px;
 }
-.writer-mobile-menu-panel > .writer-mobile-menu-shortcuts button.active {
+.writer-mobile-menu-panel:not(.writer-mobile-menu-panel-approved) > .writer-mobile-menu-shortcuts button.active {
   border-color: #c7d7f3;
   background: #fff;
   color: #244b83;
   box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
 }
-.writer-mobile-menu-panel > .writer-mobile-menu-groups {
+.writer-mobile-menu-panel:not(.writer-mobile-menu-panel-approved) > .writer-mobile-menu-groups {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   background: #fff;
 }
-.writer-mobile-menu-panel .writer-dock-ribbon {
+.writer-mobile-menu-panel:not(.writer-mobile-menu-panel-approved) .writer-dock-ribbon {
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   background: #fff;
 }
 @media (max-width: 360px) {
-  .writer-mobile-menu-panel > .writer-mobile-menu-shortcuts { gap: 3px; padding: 4px; }
-  .writer-mobile-menu-panel > .writer-mobile-menu-shortcuts button { min-height: 45px; font-size: 9px; }
+  .writer-mobile-menu-panel:not(.writer-mobile-menu-panel-approved) > .writer-mobile-menu-shortcuts { gap: 3px; padding: 4px; }
+  .writer-mobile-menu-panel:not(.writer-mobile-menu-panel-approved) > .writer-mobile-menu-shortcuts button { min-height: 45px; font-size: 9px; }
+}
+
+
+/* Menu Writer approuvé : cinq onglets et rubans verticaux, sans l'ancienne grille de sous-catégories. */
+.writer-mobile-menu-panel-approved { max-height: min(72dvh, 720px); overflow: hidden; }
+.writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts { flex: 0 0 auto; gap: 4px; padding: 7px; border-bottom: 1px solid var(--border); background: transparent; }
+.writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts button { min-height: 38px; padding: 0 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font-size: 11px; font-weight: 650; }
+.writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts button.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--primary); }
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content { flex: 1 1 auto; min-height: 0; max-height: min(62dvh, 620px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon { max-height: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel { display: block; width: 100%; height: auto; min-height: 0; max-height: none; padding: 0; overflow: visible; background: transparent; }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-home-tools,
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-insert-tools { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 8px; width: 100%; min-width: 0; }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel-text > .writer-home-tools.writer-text-tools { display: flex; flex-direction: column; grid-template-columns: none; align-items: stretch; width: 100%; }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-group { display: flex; flex: 0 0 auto; flex-direction: column; align-items: stretch; width: 100%; min-width: 0; max-width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-group h4 { display: block; margin: 0 0 7px; color: var(--muted-foreground); font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: none; }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-surface { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon[data-menu-subcategory="Police"] .writer-tool-group:nth-child(2) { padding-top: 0; border: 0; background: transparent; }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon[data-menu-subcategory="Police"] .writer-tool-group:nth-child(2) h4 { display: none; }
+.writer-mobile-menu-panel-approved .writer-menu-home-sections { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-ribbon { margin: 0; }
+
+
+/* Ajustement final du Menu approuvé : rubriques et commandes défilent dans leur propre axe. */
+.writer-mobile-menu-panel-approved {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100vw - 12px));
+  max-width: calc(100vw - 12px);
+  min-width: 0;
+  max-height: min(72dvh, 720px);
+  box-sizing: border-box;
+  gap: 8px;
+  padding: 8px;
+  overflow: hidden;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts::-webkit-scrollbar { display: none; }
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] {
+  flex: 0 0 auto;
+  min-width: max-content;
+  scroll-snap-align: start;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+  padding: 2px 2px max(12px, env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 480px) {
+  .writer-mobile-menu-panel-approved { width: calc(100vw - 8px); max-width: calc(100vw - 8px); max-height: min(76dvh, 680px); }
+  .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts { gap: 5px; padding: 6px 2px; }
+  .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] { min-height: 40px; padding-inline: 10px; font-size: 11px; }
+}
+
+
+/* Priorité au Menu approuvé dans le portail du dock : un seul conteneur fixe,
+   onglets en défilement horizontal et commandes en défilement vertical. */
+.writer-dock-open-panel-body > .writer-mobile-menu-panel-approved,
+html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-approved {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: min(72dvh, 720px) !important;
+  overflow: hidden !important;
+  touch-action: auto !important;
+}
+.writer-dock-open-panel-body > .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts,
+html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  touch-action: pan-x !important;
+  overscroll-behavior-x: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.writer-dock-open-panel-body > .writer-mobile-menu-panel-approved > .writer-mobile-menu-content,
+html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  touch-action: pan-y !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+@media screen and (max-height: 520px) {
+  .writer-dock-open-panel-body > .writer-mobile-menu-panel-approved,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-approved {
+    max-height: min(68dvh, 420px) !important;
+  }
 }

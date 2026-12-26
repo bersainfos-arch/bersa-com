@@ -39,7 +39,10 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
       "Gomme", "Couleurs et épaisseurs", "Dessin manuscrit", "Gestion des dessins",
       "Notes de bas de page",
     ]) {
-      expect(ribbon).toContain(`showSubcategory("${label}")`);
+      const expression = ["Commentaires", "Suivi des modifications"].includes(label)
+        ? `showSubcategory("${label}", "Mode classique")`
+        : `showSubcategory("${label}")`;
+      expect(ribbon).toContain(expression);
     }
     expect(ribbon).toContain('{activeMenu === "Colonnes" && (');
     expect(ribbon).toContain('Panneau autonome Colonnes');

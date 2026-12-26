@@ -91,8 +91,6 @@ export function WriterMobileCommandDock({
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Accueil");
   const [menuGroup, setMenuGroup] = useState("Accueil");
-  const [menuGroupLabel, setMenuGroupLabel] = useState("Presse-papiers");
-  const menuGroupsScrollRef = useRef<HTMLDivElement>(null);
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
   const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
   const [findValue, setFindValue] = useState("");
@@ -248,13 +246,13 @@ export function WriterMobileCommandDock({
   const selectionText = () => editor.state.selection.empty
     ? editor.getText()
     : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, "\n");
-  const ribbon = (tab: string, hideTabs = false) => (
-    <div className="writer-dock-ribbon" aria-label={`Panneau ${tab}`}>
+  const ribbon = (tab: string, hideTabs = false, subcategory: string | null = panel === "menu" ? null : insertSubcategory) => (
+    <div className={`writer-dock-ribbon ${panel === "menu" ? "writer-dock-menu-ribbon" : ""}`} data-menu-subcategory={subcategory || ""} aria-label={`Panneau ${tab}`}>
       <EditorRibbon
         key={tab}
         editor={editor}
         tab={tab}
-        setTab={value => { setMenuGroup(value); setMenuGroupLabel(value); setMenuTab(["Fichier", "Accueil", "Paragraphe", "Mise en page", "Colonnes"].includes(value) ? "Accueil" : value === "Afficher" ? "Afficher" : ["Révision", "Révision linguistique"].includes(value) ? "Réviser" : value === "Écrire" ? "Écrire" : "Insérer"); }}
+        setTab={value => { setMenuGroup(value); setMenuTab(value === "Afficher" ? "Affichage" : value === "Révision" ? "Révision" : value); }}
         settings={settings}
         setSettings={setSettings}
         fitPaper={fitPaper}
@@ -266,7 +264,7 @@ export function WriterMobileCommandDock({
         saveVersion={saveVersion}
         openVersions={openVersions}
         cloudState={cloudState}
-        initialSubcategory={panel === "menu" ? menuGroupLabel : insertSubcategory}
+        initialSubcategory={subcategory}
         hideTabs={hideTabs}
       />
     </div>
@@ -337,74 +335,14 @@ export function WriterMobileCommandDock({
   // Le Menu est le centre de classement : chaque entrée ouvre un panneau
   // fonctionnel déjà fourni par EditorRibbon ou par le scanner existant.
   // Les commandes de la barre inférieure restent des raccourcis vers ces mêmes panneaux.
-  const menuGroups: Record<string, Array<[string, string, string]>> = {
-    "Accueil": [
-      ["Presse-papiers", "Accueil", "ClipboardCopy"],
-      ["Police", "Accueil", "Type"],
-      ["Titres", "Accueil", "Heading1"],
-      ["Mise en forme du texte", "Accueil", "Bold"],
-      ["Couleur et surlignage", "Accueil", "Palette"],
-      ["Modifier la casse", "Accueil", "CaseSensitive"],
-      ["Reproduire la mise en forme", "Accueil", "Paintbrush"],
-      ["Alignement", "Paragraphe", "AlignLeft"],
-      ["Listes et numérotation", "Paragraphe", "ListOrdered"],
-      ["Espacement", "Paragraphe", "Pilcrow"],
-      ["Retraits et disposition", "Paragraphe", "IndentIncrease"],
-      ["Colonnes", "Colonnes", "Columns2"],
-      ["Rechercher et remplacer", "Afficher", "Search"],
-      ["Orthographe et grammaire", "Révision linguistique", "SpellCheck"],
-      ["Traduction et langue", "Révision linguistique", "Languages"],
-      ["Statistiques du document", "Révision linguistique", "Hash"],
-      ["Tabulations avancées", "Paragraphe", "TextCursorInput"],
-      ["Espacement des paragraphes", "Paragraphe", "AlignVerticalSpaceAround"],
-      ["Mise en colonnes", "Colonnes", "Columns2"],
-      ["Mise en page", "Mise en page", "Layout"],
-    ],
-    "Insérer": [
-      ["Pages et sauts", "Pages", "File"],
-      ["Tableaux", "Tableau", "Table"],
-      ["Formes", "Formes", "Workflow"],
-      ["Illustrations", "Image", "Image"],
-      ["Scanner", "Scanner", "ScanText"],
-      ["Notes de bas de page", "Références", "BookOpen"],
-      ["Table des matières", "Table des matières", "List"],
-      ["En-tête", "En-tête", "PanelTop"],
-      ["Pied de page", "Pied de page", "PanelBottom"],
-      ["Textes", "Textes", "Type"],
-      ["Équation et symboles", "Équation et symboles", "Sigma"],
-      ["Commentaires", "Commentaire", "MessageSquare"],
-      ["Outils de dessin", "Écrire", "PenLine"],
-    ],
-    "Afficher": [
-      ["Recherche et remplacement", "Afficher", "Search"],
-      ["Navigation", "Afficher", "BookOpen"],
-      ["Progression", "Afficher", "History"],
-      ["Arrière-plan", "Afficher", "PanelsTopLeft"],
-      ["Confort visuel", "Afficher", "Eye"],
-      ["Zoom", "Afficher", "Maximize"],
-      ["Modes d’affichage", "Afficher", "Monitor"],
-      ["Maquette et structure", "Afficher", "PanelsTopLeft"],
-    ],
-    "Réviser": [
-      ["Traduction et langue", "Révision linguistique", "Globe"],
-      ["Statistiques", "Révision linguistique", "Hash"],
-      ["Lecture vocale", "Révision linguistique", "BookOpen"],
-      ["Orthographe et grammaire", "Révision linguistique", "Check"],
-      ["Amélioration du texte", "Améliorer", "Sparkles"],
-      ["Commentaires", "Révision", "MessageSquare"],
-      ["Suivi des modifications", "Révision", "CheckSquare"],
-    ],
-    "Écrire": [
-      ["Stylet", "Écrire", "PenLine"],
-      ["Crayon", "Écrire", "PenLine"],
-      ["Surligneur", "Écrire", "Highlighter"],
-      ["Gomme", "Écrire", "Eraser"],
-      ["Couleurs et épaisseurs", "Écrire", "Palette"],
-      ["Dessin manuscrit", "Écrire", "Workflow"],
-      ["Gestion des dessins", "Écrire", "Layers"],
-    ],
-  };
   const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Illustrations":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
+  const menuTabOptions = [
+    ["Accueil", "Accueil", Type],
+    ["Insérer", "Insérer", Plus],
+    ["Mise en page", "Mise en page", Columns2],
+    ["Révision", "Révision", CheckSquare],
+    ["Affichage", "Afficher", Eye],
+  ] as const;
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
     const inserted = insertWriterStyledTable(editor, style);
     inserted ? toast.success("Modèle de tableau inséré et mis en forme. Remplacez les intitulés et les données.")
@@ -580,7 +518,7 @@ export function WriterMobileCommandDock({
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Sous-rubriques Notes de bas de page">
                 {(insertSubcategories["Notes de bas de page"] || []).map(([label,iconName]) => {
                   const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Footprints;
-                  return <button key={label} type="button" className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); if (insertCategory === "Notes de bas de page") runFootnoteSubcategory(label); else { const target = subcategoryTab[insertCategory] || "Insérer"; setMenuTab(target === "Révision" ? "Réviser" : "Insérer"); setMenuGroup(target); setPanel("menu"); } }}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span></button>;
+                  return <button key={label} type="button" className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); if (insertCategory === "Notes de bas de page") runFootnoteSubcategory(label); else { const target = subcategoryTab[insertCategory] || "Insérer"; setMenuTab(target === "Révision" ? "Révision" : "Insérer"); setMenuGroup(target); setPanel("menu"); } }}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span></button>;
                 })}
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -688,7 +626,7 @@ export function WriterMobileCommandDock({
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Sous-rubriques ${insertCategory}`}>
                     {!insertSubcategory && (insertSubcategories[insertCategory] || []).map(([label,iconName]) => {
                       const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Sparkles;
-                      return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); const target = subcategoryTab[insertCategory] || "Insérer"; setMenuTab(target === "Révision" ? "Réviser" : "Insérer"); setMenuGroup(target); }}>
+                      return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); }}>
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span>
                       </button>;
                     })}
@@ -704,37 +642,28 @@ export function WriterMobileCommandDock({
         </div>
       )}
       {panel === "menu" && (
-        <div className="writer-mobile-menu-panel flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Nouvelle interface du Menu">
-          <div className="writer-mobile-menu-shortcuts flex min-w-0 flex-row flex-nowrap gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-lg bg-muted/60" role="tablist" aria-label="Fenêtres principales du Menu" style={{ flex: "0 0 auto" }}>
-            {([
-              ["Accueil", "Accueil", Type],
-              ["Insertion", "Insérer", Plus],
-              ["Affichage", "Afficher", Eye],
-              ["Révision", "Réviser", CheckSquare],
-            ] as const).map(([label, groupKey, Icon]) => (
-              <button type="button" role="tab" key={groupKey} aria-selected={menuTab === groupKey} className={menuTab === groupKey ? "active" : ""} onClick={() => {
-                setMenuTab(groupKey);
-                if (menuGroupsScrollRef.current) menuGroupsScrollRef.current.scrollTop = 0;
-                const firstGroup = menuGroups[groupKey]?.[0];
-                if (firstGroup) { setMenuGroup(firstGroup[1]); setMenuGroupLabel(firstGroup[0]); setInsertSubcategory(null); }
+        <div className="writer-mobile-menu-panel writer-mobile-menu-panel-approved flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Menu BERSA Writer">
+          <div className="writer-mobile-menu-shortcuts flex min-w-0 flex-row flex-nowrap gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-lg bg-muted/60" role="tablist" aria-label="Rubriques du Menu" style={{ flex: "0 0 auto" }}>
+            {menuTabOptions.map(([label, groupKey, Icon]) => (
+              <button type="button" role="tab" key={label} aria-selected={menuTab === label} className={menuTab === label ? "active" : ""} onClick={() => {
+                setMenuTab(label);
+                setMenuGroup(groupKey);
+                setInsertSubcategory(null);
               }}>
                 <Icon aria-hidden="true" /><span>{label}</span>
               </button>
             ))}
           </div>
-          <div ref={menuGroupsScrollRef} className="writer-mobile-menu-groups grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto overscroll-contain touch-pan-y pr-1" role="tablist" aria-label={`Sous-catégories de ${menuTab}`} style={{ maxHeight: "min(34vh, 260px)", alignContent: "start", flex: "0 1 auto" }}>
-            {(menuGroups[menuTab] || []).map(([label, target, iconName]) => {
-              const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || File;
-              return <button type="button" role="tab" key={`${menuTab}-${label}-${target}`} aria-selected={menuGroupLabel === label} className={menuGroupLabel === label ? "active border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-muted"} style={{ display: "flex", minWidth: 0, minHeight: 48, alignItems: "center", gap: 9, borderWidth: 1, borderStyle: "solid", borderRadius: 10, padding: "8px 10px", textAlign: "left", fontSize: 12, lineHeight: 1.25 }} onClick={() => { setMenuGroup(target); setMenuGroupLabel(label); setInsertSubcategory(null); }}>
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0">{label}</span>
-              </button>;
-            })}
+          <div className="writer-mobile-menu-content min-h-0 overflow-y-auto overscroll-contain touch-pan-y" role="region" aria-label={`Commandes ${menuTab}`} tabIndex={0}>
+            {menuTab === "Accueil" ? (
+              <div className="writer-menu-home-sections">
+                {ribbon("Accueil", true, "Presse-papiers")}
+                {ribbon("Accueil", true, "Police")}
+                {ribbon("Paragraphe", true, null)}
+                {ribbon("Mise en page", true, null)}
+              </div>
+            ) : ribbon(menuGroup, true, null)}
           </div>
-          {menuGroup === "Scanner"
-            ? <div role="region" aria-label="Panneau Scanner">{scanPanel}</div>
-            : menuGroup === "Améliorer"
-              ? <div role="region" aria-label="Panneau Amélioration du texte">{improveMenuPanel}</div>
-              : ribbon(menuGroup, true)}
         </div>
       )}
       {panel === "improve" && morePanel}

@@ -78,6 +78,26 @@ export const rejectAll = (editor: Editor) => {
   editor.view.dispatch(tr); return r.length;
 };
 export const listComments = (editor: Editor) => rangesOf(editor, "comment");
+export const listTrackedInsertions = (editor: Editor) => rangesOf(editor, "trackedInsert");
+export const acceptTrackedInsertion = (editor: Editor, from: number, to: number) => {
+  const type = editor.schema.marks["trackedInsert"];
+  if (!type) return false;
+  editor.view.dispatch(editor.state.tr.removeMark(from, to, type).setMeta("trackSkip", true));
+  return true;
+};
+export const rejectTrackedInsertion = (editor: Editor, from: number, to: number) => {
+  if (to <= from) return false;
+  editor.view.dispatch(editor.state.tr.delete(from, to).setMeta("trackSkip", true));
+  return true;
+};
+export const updateComment = (editor: Editor, from: number, to: number, text: string) => {
+  const type = editor.schema.marks["comment"];
+  const value = text.trim();
+  if (!type || to <= from || !value) return false;
+  const tr = editor.state.tr.removeMark(from, to, type).addMark(from, to, type.create({ text: value }));
+  editor.view.dispatch(tr);
+  return true;
+};
 export const removeComment = (editor: Editor, from: number, to: number) => {
   const type = editor.schema.marks["comment"]; if (type) editor.view.dispatch(editor.state.tr.removeMark(from, to, type));
 };

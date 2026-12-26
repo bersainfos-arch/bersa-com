@@ -100,7 +100,7 @@ function parseBlockCss(style: unknown): Record<string, string> {
   return parsed;
 }
 
-function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknown = ""): string {
+function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknown = "", comments: Map<JNode, { id: number }> = new Map()): string {
   const inherited = parseBlockCss(inheritedStyle);
   return nodes.map(n => {
     if (n.type === "hardBreak") return "<w:r><w:br/></w:r>";
@@ -149,10 +149,12 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     if (href) pr += '<w:color w:val="1D4ED8"/><w:u w:val="single"/>';
     const run = `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(n.text)}</w:t></w:r>`;
     const relation = links.find(item => item.href === href);
-    return relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
+    const content = relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
+    const comment = comments.get(n);
+    return comment ? `<w:commentRangeStart w:id="${comment.id}"/>${content}<w:commentRangeEnd w:id="${comment.id}"/><w:r><w:commentReference w:id="${comment.id}"/></w:r>` : content;
   }).join("");
 }
-function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
+function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments: Map<JNode, { id: number }> = new Map()): string {
   const al = n.attrs?.textAlign; const jc = al === "center" ? "center" : al === "right" ? "right" : al === "justify" ? "both" : "";
   const indent = Number(n.attrs?.indent) || 0;
   const spacing = n.attrs?.paragraphSpacing ? Math.round(parseFloat(n.attrs.paragraphSpacing) * 20) : null;
@@ -185,10 +187,10 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = []): string {
   const blockShading = paragraphFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${paragraphFill}"/>` : blockFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${blockFill}"/>` : "";
   const bidi = n.attrs?.paragraphDirection === "rtl" ? "<w:bidi/>" : "";
   const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${widow}${pageBreakBefore}${tabs}${frame}${extra}${border}${shading}${blockShading}${spacingPr}${indentPr}${bidi}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
-  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle)}</w:p>`;
+  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments)}</w:p>`;
 }
 
-function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?: { num: number; lvl: number } | undefined; widthTwips: number; shapeCounter?: { value: number } }): string {
+function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; list?: { num: number; lvl: number } | undefined; widthTwips: number; shapeCounter?: { value: number } }): string {
   return nodes.map((n, index) => {
     switch (n.type) {
       case "writerPage": {
@@ -198,8 +200,8 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
         const pageBreak = index > 0 && !previousEndsWithBreak ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : "";
         return `${pageBreak}${blocks(n.content, ctx)}`;
       }
-      case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links);
-      case "heading": return para(n, "", `Heading${Math.min(6, Math.max(1, Number(n.attrs?.level) || 1))}`, ctx.links);
+      case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links, ctx.comments);
+      case "heading": return para(n, "", `Heading${Math.min(6, Math.max(1, Number(n.attrs?.level) || 1))}`, ctx.links, ctx.comments);
       case "blockquote": return blocks(n.content, ctx).replace(/<w:p>(<w:pPr>)?/g, (_m, p) => `<w:p><w:pPr><w:ind w:left="720"/>${p ? "" : "</w:pPr>"}`);
       case "codeBlock": return (n.content?.[0]?.text ?? "").split("\n").map(l => `<w:p><w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/></w:rPr><w:t xml:space="preserve">${esc(l)}</w:t></w:r></w:p>`).join("");
       case "bulletList": case "orderedList": {
@@ -457,7 +459,23 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
     node.content?.forEach(collectLinks);
   };
   collectLinks(doc);
-  const body = blocks(doc.content, { imgs, links, widthTwips: pw - 2 * m, shapeCounter: { value: 1 } }) || "<w:p/>";
+  const commentMap = new Map<JNode, { id: number }>();
+  const comments: Array<{ id: number; author: string; text: string }> = [];
+  const collectComments = (node: JNode) => {
+    const mark = node.type === "text" ? (node.marks ?? []).find(item => item.type === "comment") : undefined;
+    if (mark) {
+      const raw = String(mark.attrs?.text ?? "").trim();
+      const separator = raw.indexOf(" : ");
+      const author = separator > 0 ? raw.slice(0, separator).trim() : "BERSA";
+      const text = separator > 0 ? raw.slice(separator + 3).trim() : raw;
+      const id = comments.length;
+      comments.push({ id, author: author || "BERSA", text });
+      commentMap.set(node, { id });
+    }
+    node.content?.forEach(collectComments);
+  };
+  collectComments(doc);
+  const body = blocks(doc.content, { imgs, links, comments: commentMap, widthTwips: pw - 2 * m, shapeCounter: { value: 1 } }) || "<w:p/>";
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
   const hasHeader = !!opts.headerText || !!opts.firstHeaderText || !!opts.watermark?.trim() || (!!opts.pageNumbers && pageNumberInHeader);
   const hasFooter = !!opts.footerText || !!opts.firstFooterText || (!!opts.pageNumbers && !pageNumberInHeader);
@@ -474,6 +492,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const sect = `<w:sectPr>${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${footnotePr}<w:pgSz w:w="${pw}" w:h="${ph}"${opts.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${topMargin}" w:right="${m}" w:bottom="${bottomMargin}" w:left="${m}" w:header="${distanceToTwips(opts.headerDistance || "1.25cm")}" w:footer="${distanceToTwips(opts.footerDistance || "1.25cm")}" w:gutter="0"/>${pageBorders}${lineNumbers}${columns > 1 ? `<w:cols w:num="${columns}" w:space="360"/>` : ""}${opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
   const pageBackground = hex(opts.pageColor);
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}>${pageBackground ? `<w:background w:color="${pageBackground}"/>` : ""}<w:body>${body}${sect}</w:body></w:document>`;
+  const commentsXml = comments.length ? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments ${NS}>${comments.map(comment => `<w:comment w:id="${comment.id}" w:author="${esc(comment.author)}" w:initials="${esc(comment.author.slice(0, 2).toUpperCase())}"><w:p><w:r><w:t xml:space="preserve">${esc(comment.text)}</w:t></w:r></w:p></w:comment>`).join("")}</w:comments>` : "";
   const pageField = `<w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:instrText xml:space="preserve"> PAGE${opts.pageNumberFormat === "roman" ? " \\* roman" : ""} </w:instrText></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
   const separatorStyle = String(notes[0]?.attrs?.separatorStyle || "solid");
   const separatorValue = ({ solid: "single", dotted: "dotted", double: "double", none: "nil" } as Record<string, string>)[separatorStyle] || "single";
@@ -511,8 +530,8 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const lvls = (fmt: string) => Array.from({ length: 9 }, (_, i) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${fmt === "bullet" ? (i % 2 ? "◦" : "•") : `%${i + 1}.`}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`).join("");
   const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0">${lvls("bullet")}</w:abstractNum><w:abstractNum w:abstractNumId="1">${lvls("decimal")}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>`;
   const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rIdNum" Type="${R}/numbering" Target="numbering.xml"/>${hasHeader ? `<Relationship Id="rIdHeader" Type="${R}/header" Target="header1.xml"/>` : ""}${hasFirstHeader ? `<Relationship Id="rIdFirstHeader" Type="${R}/header" Target="headerFirst.xml"/>` : ""}${hasFooter ? `<Relationship Id="rIdFooter" Type="${R}/footer" Target="footer1.xml"/>` : ""}${hasFirstFooter ? `<Relationship Id="rIdFirstFooter" Type="${R}/footer" Target="footerFirst.xml"/>` : ""}${notes.length ? `<Relationship Id="rIdFootnotes" Type="${R}/footnotes" Target="footnotes.xml"/>` : ""}${imgs.map(i => `<Relationship Id="${i.id}" Type="${R}/image" Target="media/${i.id}.${i.ext}"/>`).join("")}${links.map(link => `<Relationship Id="${link.id}" Type="${R}/hyperlink" Target="${esc(link.href)}" TargetMode="External"/>`).join("")}</Relationships>`;
-  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>${hasHeader ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : ""}${hasFirstHeader ? '<Override PartName="/word/headerFirst.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : ""}${hasFooter ? '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : ""}${hasFirstFooter ? '<Override PartName="/word/footerFirst.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : ""}${notes.length ? '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>' : ""}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rIdNum" Type="${R}/numbering" Target="numbering.xml"/>${hasHeader ? `<Relationship Id="rIdHeader" Type="${R}/header" Target="header1.xml"/>` : ""}${hasFirstHeader ? `<Relationship Id="rIdFirstHeader" Type="${R}/header" Target="headerFirst.xml"/>` : ""}${hasFooter ? `<Relationship Id="rIdFooter" Type="${R}/footer" Target="footer1.xml"/>` : ""}${hasFirstFooter ? `<Relationship Id="rIdFirstFooter" Type="${R}/footer" Target="footerFirst.xml"/>` : ""}${notes.length ? `<Relationship Id="rIdFootnotes" Type="${R}/footnotes" Target="footnotes.xml"/>` : ""}${comments.length ? `<Relationship Id="rIdComments" Type="${R}/comments" Target="comments.xml"/>` : ""}${imgs.map(i => `<Relationship Id="${i.id}" Type="${R}/image" Target="media/${i.id}.${i.ext}"/>`).join("")}${links.map(link => `<Relationship Id="${link.id}" Type="${R}/hyperlink" Target="${esc(link.href)}" TargetMode="External"/>`).join("")}</Relationships>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>${hasHeader ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : ""}${hasFirstHeader ? '<Override PartName="/word/headerFirst.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : ""}${hasFooter ? '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : ""}${hasFirstFooter ? '<Override PartName="/word/footerFirst.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : ""}${notes.length ? '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>' : ""}${comments.length ? '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>' : ""}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
   const root = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
   const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(opts.title ?? "Document BERSA")}</dc:title><dc:creator>BERSA</dc:creator></cp:coreProperties>`;
   const files = [
@@ -528,6 +547,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
     ...(hasFooter ? [{ name: "word/footer1.xml", data: enc.encode(footer) }] : []),
     ...(hasFirstFooter ? [{ name: "word/footerFirst.xml", data: enc.encode(firstFooter) }] : []),
     ...(notes.length ? [{ name: "word/footnotes.xml", data: enc.encode(footnotes) }] : []),
+    ...(comments.length ? [{ name: "word/comments.xml", data: enc.encode(commentsXml) }] : []),
     ...imgs.map(i => ({ name: `word/media/${i.id}.${i.ext}`, data: i.data })),
   ];
   return zip(files);
