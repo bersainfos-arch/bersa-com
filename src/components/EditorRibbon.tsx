@@ -1916,8 +1916,7 @@ export function EditorRibbon({
         {/* Révision et contrôle du document */}
         {activeMenu === "Révision" && (
           <div className="flex flex-wrap items-center gap-1 border-t pt-3" role="group" aria-label="Commentaires et suivi des modifications">
-            {showSubcategory("Commentaires") && btn(<Plus className="w-4 h-4 text-amber-500" />, "Insérer un commentaire", insertComment)}
-            {showSubcategory("Commentaires") && btn(<Eye className="w-4 h-4" />, "Afficher les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
+                        {showSubcategory("Commentaires") && btn(<Eye className="w-4 h-4" />, "Afficher les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
             {showSubcategory("Commentaires") && comments.length > 0 && (
               <select aria-label="Commentaires" className="h-8 px-1 text-xs rounded-md border border-input bg-background max-w-[160px]" value="" onChange={e => { const c = comments[Number(e.target.value)]; if (!c) return; if (window.confirm(`« ${c.text} »\n\nSupprimer ce commentaire ?`)) { removeComment(editor, c.from, c.to); force(x => x + 1); } else editor.chain().focus().setTextSelection({ from: c.from, to: c.to }).run(); }}>
                 <option value="">Commentaires ({comments.length})</option>
@@ -1968,7 +1967,7 @@ export function EditorRibbon({
               </select>
               <span className="text-[10px] text-muted-foreground">La couleur et l’épaisseur sont appliquées aux nouveaux traits. Le surligneur utilise la couleur choisie.</span>
             </section>}
-            {showSubcategory("Gestion des dessins") && <section className="flex flex-wrap items-center gap-2 border-t pt-3"><strong className="w-full text-xs">Gestion des dessins</strong><p className="text-xs text-muted-foreground">Sélectionnez un dessin directement sur la feuille pour le déplacer ou le redimensionner.</p>{btn(<Trash2 className="w-4 h-4" />, "Supprimer le dessin sélectionné", () => { if (!(editor.state.selection instanceof NodeSelection) || editor.state.selection.node.type.name !== "writerShape") { toast.info("Sélectionnez d’abord un dessin sur la feuille."); return; } editor.chain().focus().deleteSelection().run(); toast.success("Dessin supprimé."); })}</section>}
+            {showSubcategory("Gestion des dessins") && <section className="flex flex-wrap items-center gap-2 border-t pt-3"><strong className="w-full text-xs">Gestion des dessins</strong><p className="text-xs text-muted-foreground">Touchez un dessin sur la feuille pour afficher ses poignées de déplacement, rotation et redimensionnement. Utilisez Gomme pour le supprimer.</p></section>}
             {inkDrawingOpen && (
               <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="Dessin libre">
                 <div className="flex w-full max-w-[520px] flex-col gap-3 rounded-xl border bg-background p-3 shadow-xl">
