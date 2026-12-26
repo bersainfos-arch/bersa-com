@@ -75,6 +75,23 @@ describe("galerie vectorielle Writer", () => {
     expect(shape?.getAttribute("data-bersa-vector-shape")).toBe("true");
   });
 
+  it("évite les collisions de clipPath entre formes copiées avec le même identifiant", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [
+        { type: "writerShape", attrs: { shape: "Triangle", shapeId: "copied-shape", imageSrc: "https://example.com/a.png" } },
+        { type: "writerShape", attrs: { shape: "Étoile", shapeId: "copied-shape", imageSrc: "https://example.com/b.png" } },
+      ] },
+    });
+    const clipIds = Array.from(editor.view.dom.querySelectorAll("svg.writer-vector-shape clipPath"))
+      .map(clip => clip.getAttribute("id"));
+    expect(clipIds).toHaveLength(2);
+    expect(new Set(clipIds).size).toBe(2);
+    const imageClipIds = Array.from(editor.view.dom.querySelectorAll("svg.writer-vector-shape image"))
+      .map(image => image.getAttribute("clip-path"));
+    expect(new Set(imageClipIds).size).toBe(2);
+  });
+
   it("protège les noms inconnus et les dimensions hors limites", () => {
     const shape = writerShapeSvg({ shape: "forme inconnue", width: 5000, height: 1 });
     expect(shape.name).toBe("Rectangle");
