@@ -247,6 +247,9 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(styles).toContain(".home-editor .writer-editor-content .column-resize-handle");
     expect(styles).toContain("touch-action: none !important;");
     expect(styles).toContain(".home-editor .writer-editor-content .column-resize-handle::after");
+    expect(styles).toContain(".home-editor .writer-editor-content .tableWrapper td::after");
+    expect(styles).toContain("right: -12px;");
+    expect(styles).toContain("cursor: col-resize;");
     expect(styles).toContain("inset: 0 !important;");
     expect(styles).toContain(".writer-table-corner-controls { display: none !important; }");
     expect(styles).toContain(".writer-tool-panel-table");
