@@ -13,7 +13,7 @@ export function WriterTableCornerControls({ editor, hostRef }: {
     if (!editor) { setAnchor(null); return; }
     const update = () => {
       const host = hostRef.current;
-      if (!host || !editor.isActive("table")) { setAnchor(null); return; }
+      if (!host || !editor.view?.dom || typeof editor.isActive !== "function" || typeof editor.view.domAtPos !== "function" || !editor.isActive("table")) { setAnchor(null); return; }
       const { node } = editor.view.domAtPos(editor.state.selection.from);
       const element = node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement;
       const cell = element?.closest("td, th") || editor.view.dom.querySelector("td.selectedCell, th.selectedCell");
@@ -29,7 +29,7 @@ export function WriterTableCornerControls({ editor, hostRef }: {
       });
     };
     const observer = new ResizeObserver(update);
-    observer.observe(editor.view.dom);
+    if (editor.view?.dom) observer.observe(editor.view.dom);
     const eventEditor = editor as Editor & { on?: (event: string, callback: () => void) => void; off?: (event: string, callback: () => void) => void };
     eventEditor.on?.("selectionUpdate", update);
     eventEditor.on?.("transaction", update);
