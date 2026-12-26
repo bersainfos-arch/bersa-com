@@ -150,13 +150,24 @@ describe("saisie tactile des champs de marge", () => {
 });
 
 
-describe("interface du tableau sur la feuille Writer", () => {
-  it("n'injecte plus les anciens boutons flottants dans la feuille", () => {
-    const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
-    expect(paper).not.toContain("WriterTableCornerControls");
-    expect(paper).not.toContain("writer-table-corner-controls");
+describe("commandes du tableau aux quatre coins", () => {
+  it("remplace les commandes L+/L−/C+/C− par quatre actions accessibles aux coins", () => {
+    const controls = readFileSync("src/components/WriterPaperControls.tsx", "utf8");
+    expect(controls).toContain("writer-table-corner-top-left");
+    expect(controls).toContain("writer-table-corner-top-right");
+    expect(controls).toContain("writer-table-corner-bottom-left");
+    expect(controls).toContain("writer-table-corner-bottom-right");
+    expect(controls).toContain("Ajouter une ligne au début du tableau");
+    expect(controls).toContain("Ajouter une colonne à droite du tableau");
+    expect(controls).toContain("Supprimer la dernière ligne du tableau");
+    expect(controls).toContain("Supprimer la dernière colonne du tableau");
+    expect(controls).not.toContain(">L+</button>");
+    expect(controls).not.toContain(">L−</button>");
+    expect(controls).not.toContain(">C+</button>");
+    expect(controls).not.toContain(">C−</button>");
     const styles = readFileSync("src/styles.css", "utf8");
-    expect(styles).not.toContain(".writer-table-corner-controls {");
+    expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-top-left");
+    expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-bottom-right");
     expect(styles).toContain(".writer-tool-panel-table");
   });
 });
