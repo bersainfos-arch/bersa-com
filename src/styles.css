@@ -744,12 +744,58 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* Touch ribbon: one copy of each command, ordered like the supplied references. */
 .writer-tool-panel { padding: 4px; display: flex; gap: 3px; overflow-x: auto; overflow-y: hidden; height: 48px; background: var(--editor-desk); overscroll-behavior-x: contain; }
 .writer-tool-panel > div { flex-shrink: 0; }
-/* Onglet contextuel Tableau : commandes regroupées et accessibles sans défilement horizontal sur mobile. */
-.writer-tool-panel-table { height: auto; min-height: 48px; max-height: 144px; overflow-x: hidden; overflow-y: auto; }
-.writer-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; }
-.writer-table-tools .writer-tool-group { flex-wrap: wrap; max-width: 100%; border-right: 0; border-bottom: 1px solid var(--border); padding: 2px 4px; }
-.writer-table-tools .writer-tool-surface { flex-wrap: wrap; }
-.writer-table-tools .writer-tool-row { max-width: 100%; }
+/* Onglet contextuel Tableau : panneau complet, utilisable au doigt sur mobile.
+   La limite de 144px coupait les groupes inférieurs et donnait l'impression
+   que les commandes Structure, Cellules et Bordures n'existaient pas. */
+.writer-tool-panel-table {
+  height: auto;
+  min-height: 48px;
+  max-height: min(52dvh, 520px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  align-items: stretch;
+}
+.writer-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.writer-table-tools .writer-tool-group {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  border-right: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 4px;
+}
+.writer-table-tools .writer-tool-surface {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+}
+.writer-table-tools .writer-tool-row {
+  flex: 1 1 145px;
+  max-width: 100%;
+  min-width: 0;
+}
+.writer-table-tools .writer-tool-row > span:first-of-type {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .writer-dock-ribbon .writer-tool-panel-table {
+    max-height: min(48dvh, 440px);
+  }
+}
 
 .writer-home-tools, .writer-insert-tools { display: flex; align-items: center; flex-wrap: nowrap; gap: 3px; width: max-content; }
 /* Panneau Texte : groupes lisibles, commandes accessibles au toucher et défilement vertical sur mobile. */
