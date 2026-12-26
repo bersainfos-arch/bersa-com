@@ -142,6 +142,9 @@ export function EditorRibbon({
   const [shapeFamily, setShapeFamily] = useState("Toutes");
   const [inkColor, setInkColor] = useState("#facc15");
   const [inkWidth, setInkWidth] = useState("2");
+  const [inkDrawingOpen, setInkDrawingOpen] = useState(false);
+  const [inkDrawingPath, setInkDrawingPath] = useState("");
+  const inkDrawingPoints = useRef<Array<[number, number]>>([]);
   const [tableBorderColor, setTableBorderColor] = useState("#1e293b");
   const [tableBorderWidth, setTableBorderWidth] = useState("1");
   const [tableBorderStyle, setTableBorderStyle] = useState<"solid" | "dashed" | "dotted" | "double">("solid");
@@ -1886,6 +1889,7 @@ export function EditorRibbon({
           <div className="flex flex-col gap-3 p-2" role="group" aria-label="Outils Écrire">
             <section className="flex flex-wrap items-center gap-2">
               <strong className="w-full text-xs">Stylet</strong>
+              {btn(<PenLine className="w-4 h-4" />, "Dessin libre au doigt ou au stylet", () => { inkDrawingPoints.current = []; setInkDrawingPath(""); setInkDrawingOpen(true); })}
               {btn(<PenLine className="w-4 h-4" />, "Insérer un trait sur le papier", () => {
                 const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}-${Math.random().toString(36).slice(2)}`;
                 const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: "Ligne", width: 180, height: 32, fill: "none", stroke: inkColor, strokeWidth: Number(inkWidth), shapeId } }).run();
@@ -1916,6 +1920,22 @@ export function EditorRibbon({
               </select>
               <span className="text-[10px] text-muted-foreground">La couleur et l’épaisseur sont appliquées aux nouveaux traits. Le surligneur utilise la couleur choisie.</span>
             </section>
+            {inkDrawingOpen && (
+              <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="Dessin libre">
+                <div className="flex w-full max-w-[520px] flex-col gap-3 rounded-xl border bg-background p-3 shadow-xl">
+                  <div className="flex items-center justify-between gap-2"><strong className="text-sm">Dessin libre</strong><button type="button" className="rounded border px-3 py-1 text-xs" onClick={() => setInkDrawingOpen(false)}>Fermer</button></div>
+                  <p className="text-xs text-muted-foreground">Dessinez dans la zone avec le doigt ou un stylet. Le tracé sera inséré comme objet vectoriel modifiable.</p>
+                  <svg viewBox="0 0 320 180" className="w-full rounded-lg border bg-white" style={{ touchAction: "none", aspectRatio: "16 / 9" }} aria-label="Surface de dessin tactile"
+                    onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); const x = Math.max(0, Math.min(320, (event.clientX - rect.left) * 320 / rect.width)); const y = Math.max(0, Math.min(180, (event.clientY - rect.top) * 180 / rect.height)); inkDrawingPoints.current = [[x, y]]; setInkDrawingPath(`M ${x.toFixed(1)} ${y.toFixed(1)}`); }}
+                    onPointerMove={event => { if (!(event.buttons & 1) && event.pointerType !== "touch" && event.pointerType !== "pen") return; if (!inkDrawingPoints.current.length) return; const rect = event.currentTarget.getBoundingClientRect(); const x = Math.max(0, Math.min(320, (event.clientX - rect.left) * 320 / rect.width)); const y = Math.max(0, Math.min(180, (event.clientY - rect.top) * 180 / rect.height)); inkDrawingPoints.current.push([x, y]); setInkDrawingPath(`M ${inkDrawingPoints.current.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join(" L ")}`); }}
+                    onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
+                    onPointerCancel={() => { inkDrawingPoints.current = []; setInkDrawingPath(""); }}>
+                    <path d={inkDrawingPath} fill="none" stroke={inkColor} strokeWidth={Number(inkWidth) * 1.5} strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => { inkDrawingPoints.current = []; setInkDrawingPath(""); }}>Effacer le tracé</Button><Button type="button" disabled={!inkDrawingPath} onClick={() => { const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}`; const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: "Dessin libre", customPath: inkDrawingPath, width: 320, height: 180, fill: "none", stroke: inkColor, strokeWidth: Number(inkWidth), shapeId } }).run(); if (inserted) { setInkDrawingOpen(false); setInkDrawingPath(""); inkDrawingPoints.current = []; toast.success("Dessin vectoriel inséré sur la feuille."); } else toast.error("Impossible d’insérer ce dessin à cet emplacement."); }}>Insérer sur la feuille</Button></div>
+                </div>
+              </div>
+            )}
           </div>
         )}
         {/* 7. AFFICHER */}
