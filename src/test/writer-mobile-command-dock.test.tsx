@@ -189,7 +189,7 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
-    fireEvent.click(within(panel).getByRole("tab", { name: "Affichage" }));
+    fireEvent.click(within(panel).getByRole("tab", { name: "Afficher" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
   });
 
@@ -337,8 +337,8 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
     const tabs = within(panel).getAllByRole("tab");
-    expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Insérer", "Mise en page", "Révision", "Affichage"]);
-    for (const [label, ribbonLabel] of [["Insérer", "Insérer"], ["Mise en page", "Mise en page"], ["Révision", "Révision"], ["Affichage", "Afficher"]] as const) {
+    expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]);
+    for (const [label, ribbonLabel] of [["Insérer", "Insérer"], ["Afficher", "Afficher"], ["Réviser", "Révision"], ["Écrire", "Écrire"]] as const) {
       fireEvent.click(within(panel).getByRole("tab", { name: label }));
       expect(within(panel).getAllByTestId("mock-ribbon").some(item => item.textContent === ribbonLabel)).toBe(true);
     }
@@ -410,7 +410,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
-    for (const label of ["Accueil", "Insérer", "Mise en page", "Révision", "Affichage"]) {
+    for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) {
       const button = within(shortcuts as HTMLElement).getByRole("tab", { name: label });
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
@@ -700,7 +700,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(tabs).getAllByRole("tab")).toHaveLength(5);
     expect(within(tabs).getByRole("tab", { name: "Accueil" })).toBeInTheDocument();
     expect(within(tabs).getByRole("tab", { name: "Insérer" })).toBeInTheDocument();
-    expect(within(tabs).getByRole("tab", { name: "Révision" })).toBeInTheDocument();
+    expect(within(tabs).getByRole("tab", { name: "Réviser" })).toBeInTheDocument();
     expect(within(menu).getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
   });
 
@@ -708,7 +708,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
-    fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
+    fireEvent.click(within(panel).getByRole("tab", { name: "Réviser" }));
     expect(within(panel).getByRole("region", { name: "Commandes Révision" })).toBeInTheDocument();
     const reviewRibbons = within(panel).getAllByTestId("mock-ribbon");
     expect(reviewRibbons.map(item => item.textContent)).toEqual(["Révision", "Révision linguistique"]);
