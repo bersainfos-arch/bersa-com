@@ -1819,17 +1819,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* Barres Writer nettement distinctes de la feuille blanche. */
-.home-editor .writer-top-toolbar {
-  min-height: 48px;
-  padding-block: 4px;
-  border: 1px solid #a9bfd8;
-  border-radius: 12px;
-  background: #d8e5f3;
-  box-shadow: 0 2px 7px rgba(31, 55, 84, .10);
-}
-.home-editor .writer-top-toolbar .writer-toolbar-left > div {
-  background: rgba(255,255,255,.72);
-}
 .home-editor .bersa-writer-ruler {
   background: #c5d8ec;
   color: #243b53;
