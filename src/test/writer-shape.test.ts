@@ -70,8 +70,8 @@ describe("galerie vectorielle Writer", () => {
     const shape = editor.view.dom.querySelector("svg.writer-vector-shape");
     expect(shape).not.toBeNull();
     expect(shape?.namespaceURI).toBe("http://www.w3.org/2000/svg");
-    expect(shape?.querySelector("path")?.getAttribute("d")).toBeTruthy();
-    expect(shape?.querySelector("path")?.getAttribute("fill")).toBe("#fff2cc");
+    expect(shape?.querySelector("g > path")?.getAttribute("d")).toBeTruthy();
+    expect(shape?.querySelector("g > path")?.getAttribute("fill")).toBe("#fff2cc");
     expect(shape?.getAttribute("data-bersa-vector-shape")).toBe("true");
   });
 
