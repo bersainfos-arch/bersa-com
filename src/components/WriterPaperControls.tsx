@@ -154,7 +154,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
 
   // L’ancre n’existe que lorsqu’une cellule d’un tableau est réellement ciblée.
   // Ne pas dépendre de isActive("table"), parfois faux avec les sélections tactiles.
-  if (!portalTarget || !anchor) return null;
+  if (!editor || !portalTarget || !anchor) return null;
   return createPortal(
     <div
       className="writer-paper-table-controls writer-table-corner-controls"
