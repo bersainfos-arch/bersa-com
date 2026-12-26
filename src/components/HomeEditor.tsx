@@ -69,14 +69,11 @@ import { ArrowUp, Share2,
   Folder,
   FileText,
   Home,
-  Undo2,
-  Redo2,
 } from "lucide-react";
 import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { uploadCommunity } from "@/lib/community";
 import { AutoPages } from "@/lib/editor-pagination";
-import { AppShell, AppShellMenuButton } from "@/components/AppShell";
-import { BackGlyph } from "@/components/BackGlyph";
+import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import type { PageSettings } from "@/components/EditorRibbon";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
@@ -1613,32 +1610,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     return (
     <Frame minimal title={docFileName} onTitleChange={setDocFileName} documentActions={documentMenuActions}>
       <section aria-label="Assistant — éditeur Word" className={`home-editor mx-auto max-w-6xl sm:px-3 ${embedded ? "home-editor-embedded" : ""}`}>
-       {/* Barre au-dessus du papier : Mise en forme, Améliorer & Enregistrer */}
-        <div className="no-print writer-top-toolbar mx-auto mb-1 flex w-full max-w-[794px] items-center justify-between gap-2 px-1 sm:px-2 min-w-0">
-          <div className="writer-toolbar-left flex min-w-0 items-center gap-1">
-            <Button type="button" variant="ghost" size="icon" onClick={() => {
-              const index = Number(window.history.state?.__TSR_index ?? 0);
-              if (index > 0) window.history.back();
-              else void nav({ to: "/", replace: true });
-            }} className="h-10 w-10 shrink-0 rounded-lg text-foreground hover:bg-muted" title="Retour" aria-label="Retour">
-              <BackGlyph className="h-5 w-5" />
-            </Button>
-            <div className="flex items-center gap-0 rounded-lg bg-card/90 px-0.5 py-0.5">
-              <Button type="button" variant="ghost" size="icon" onClick={() => { if (editor?.can().undo()) editor.chain().focus().undo().run(); }} disabled={!editor?.can().undo()} className="h-11 w-11 p-0 rounded-md text-foreground hover:bg-muted hover:text-primary disabled:opacity-30" title="Annuler la dernière action sur le papier ou le tableau (Ctrl+Z)" aria-label="Annuler la dernière action sur le papier ou le tableau">
-                <Undo2 className="h-6 w-6 stroke-[2.4]" />
-              </Button>
-              <Button type="button" variant="ghost" size="icon" onClick={() => { if (editor?.can().redo()) editor.chain().focus().redo().run(); }} disabled={!editor?.can().redo()} className="h-11 w-11 p-0 rounded-md text-foreground hover:bg-muted hover:text-primary disabled:opacity-30" title="Rétablir la dernière action annulée sur le papier ou le tableau (Ctrl+Y)" aria-label="Rétablir la dernière action annulée sur le papier ou le tableau">
-                <Redo2 className="h-6 w-6 stroke-[2.4]" />
-              </Button>
-            </div>
-          </div>
-          <div className="flex min-w-0 items-center justify-end gap-1.5">
-            <Button type="button" variant="ghost" size="sm" onClick={() => void openSaveModal()} className="h-10 flex items-center gap-1.5 font-semibold text-primary-foreground text-xs bg-primary hover:bg-primary/90 rounded-lg px-2.5 shadow-sm shrink-0 whitespace-nowrap" title="Enregistrer le document (Word, PDF, Texte)">
-              <Save className="h-4 w-4" /><span>Enregistrer</span>
-            </Button>
-            <AppShellMenuButton documentActions={documentMenuActions} />
-          </div>
-        </div>
 
                 {/* Historique : s'affiche seulement si vous cliquez sur l'horloge dans la capsule */}
         {showHistory && history.length > 0 && (
