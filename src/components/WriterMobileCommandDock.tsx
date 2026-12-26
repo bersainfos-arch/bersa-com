@@ -339,9 +339,9 @@ export function WriterMobileCommandDock({
   const menuTabOptions = [
     ["Accueil", "Accueil", Type],
     ["Insérer", "Insérer", Plus],
-    ["Mise en page", "Mise en page", Columns2],
-    ["Révision", "Révision", CheckSquare],
-    ["Affichage", "Afficher", Eye],
+    ["Afficher", "Afficher", Eye],
+    ["Réviser", "Révision", CheckSquare],
+    ["Écrire", "Écrire", PenLine],
   ] as const;
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
     const inserted = insertWriterStyledTable(editor, style);
@@ -667,7 +667,7 @@ export function WriterMobileCommandDock({
                 {ribbon("Accueil", true, "Reproduire la mise en forme")}
                 {ribbon("Mise en page", true, null)}
               </div>
-            ) : menuTab === "Révision" ? (
+            ) : menuTab === "Réviser" ? (
               <div className="writer-menu-review-sections">
                 {ribbon("Révision", true, null)}
                 {ribbon("Révision linguistique", true, null)}
