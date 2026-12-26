@@ -566,13 +566,13 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     const panel = screen.getByRole("region", { name: "Panneau Insérer" });
-    const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
     const labels = [
       "Pages", "Table des matières", "Tableaux", "Formes", "Illustration",
       "Notes de bas de page", "En-tête", "Pied de page", "Textes",
       "Équation et symboles", "Commentaires",
     ];
     for (const label of labels) {
+      const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
       fireEvent.click(within(categories).getByRole("button", { name: label }));
       if (["Formes", "En-tête", "Pied de page"].includes(label)) {
         const autonomousPanel = within(panel).getByRole("region", { name: `Fonctionnalités ${label}` });
