@@ -9585,8 +9585,9 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   min-height: 0 !important;
   overflow: hidden !important;
 }
-.writer-dock-open-panel > .writer-dock-open-panel-body {
-  display: block !important;
+ .writer-dock-open-panel > .writer-dock-open-panel-body {
+  display: flex !important;
+  flex-direction: column !important;
   flex: 1 1 0% !important;
   width: 100% !important;
   min-width: 0 !important;
@@ -9639,4 +9640,13 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   overscroll-behavior-y: contain !important;
   -webkit-overflow-scrolling: touch !important;
   touch-action: pan-y !important;
+}
+
+.writer-dock-open-panel-body > .writer-mobile-menu-panel-approved {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
 }
