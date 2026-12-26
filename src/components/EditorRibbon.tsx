@@ -41,6 +41,9 @@ export type PageSettings = {
   showRevisions?: boolean;
   showMarks?: boolean;
   differentFirstPage?: boolean;
+  differentOddEvenPages?: boolean;
+  evenHeaderText?: string;
+  evenFooterText?: string;
   headerDistance?: string;
   footerDistance?: string;
   firstHeaderText?: string;
@@ -1763,6 +1766,24 @@ export function EditorRibbon({
               <select aria-label="Distance de l’en-tête depuis le bord" className="h-9 rounded-md border border-input bg-background px-2" value={settings.headerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, headerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select>
             </label>
             <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
+            <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
+            <div className="flex flex-wrap items-center gap-1">
+              <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "© " + new Date().getFullYear() + " · BERSA", footerAlign: "center" }))}>Modèle · Copyright</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "Document confidentiel", footerAlign: "right" }))}>Modèle · Confidentiel</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, footerText: "", firstFooterText: "", evenFooterText: "" }))}>Supprimer le pied de page</Button>
+            </div>
+            {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de page des pages paires
+              <Input aria-label="Pied de page des pages paires" value={settings.evenFooterText ?? settings.footerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenFooterText: e.target.value }))} placeholder="Texte des pages paires" />
+            </label>}
+            <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
+            <div className="flex flex-wrap items-center gap-1">
+              <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, headerText: "Titre du document", headerAlign: "center" }))}>Modèle · Titre centré</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, headerText: "BERCEAU DU SAVOIR", headerAlign: "left" }))}>Modèle · Institution</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, headerText: "", firstHeaderText: "", evenHeaderText: "" }))}>Supprimer l’en-tête</Button>
+            </div>
+            {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">En-tête des pages paires
+              <Input aria-label="En-tête des pages paires" value={settings.evenHeaderText ?? settings.headerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenHeaderText: e.target.value }))} placeholder="Texte des pages paires" />
+            </label>}
             {settings.differentFirstPage && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">En-tête de première page
               <Input aria-label="En-tête de première page" value={settings.firstHeaderText || ""} onChange={e => setSettings(s => ({ ...s, firstHeaderText: e.target.value }))} placeholder="Texte spécifique à la première page" />
             </label>}
