@@ -39,13 +39,17 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     }
 
     const tableHost = tableElement.closest<HTMLElement>(".tableWrapper") ?? tableElement.parentElement;
-    if (!tableHost) return;
-    if (hostRef.current?.parentElement !== tableHost) {
+    const overlayHost = tableHost?.parentElement ?? tableHost;
+    if (!tableHost || !overlayHost) return;
+    // Le contrôle ne doit pas être enfant du .tableWrapper : ce dernier utilise
+    // overflow-x:auto et découpe les boutons placés aux coins du tableau.
+    // On le porte sur le conteneur de contenu qui englobe le tableau.
+    if (hostRef.current?.parentElement !== overlayHost) {
       hostRef.current?.remove();
       const host = document.createElement("div");
       host.className = "writer-table-controls-host";
-      if (getComputedStyle(tableHost).position === "static") tableHost.style.position = "relative";
-      tableHost.append(host);
+      if (getComputedStyle(overlayHost).position === "static") overlayHost.style.position = "relative";
+      overlayHost.append(host);
       hostRef.current = host;
       setPortalTarget(host);
     }
