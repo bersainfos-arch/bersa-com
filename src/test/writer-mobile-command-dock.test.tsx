@@ -667,6 +667,14 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Pages");
   });
 
+  it("expose le parcours de révision classique dans l'onglet Révision", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Révision" }));
+    expect(screen.getByRole("tab", { name: "Mode classique" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Suivi des modifications" })).toBeInTheDocument();
+  });
+
   it("ouvre des rubriques autonomes pour Formes, Table des matières, En-tête et Pied de page", () => {
     renderDock();
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-dock-panel="insert"]')!);
