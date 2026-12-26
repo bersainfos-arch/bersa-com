@@ -150,6 +150,17 @@ describe("saisie tactile des champs de marge", () => {
 });
 
 
+describe("interface du tableau sur la feuille Writer", () => {
+  it("n'injecte plus les anciens boutons flottants dans la feuille", () => {
+    const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
+    expect(paper).not.toContain("WriterTableCornerControls");
+    expect(paper).not.toContain("writer-table-corner-controls");
+    const styles = readFileSync("src/styles.css", "utf8");
+    expect(styles).not.toContain(".writer-table-corner-controls {");
+    expect(styles).toContain(".writer-tool-panel-table");
+  });
+});
+
 describe("éléments du document destinés à la feuille imprimée", () => {
   it("rend les en-têtes distincts, les pieds, les numéros et les notes sur chaque page", async () => {
     vi.stubGlobal("ResizeObserver", class {
