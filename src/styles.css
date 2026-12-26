@@ -6552,8 +6552,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   touch-action: manipulation;
 }
 .ProseMirror-selectednode.writer-shape-node {
-  outline: 2px solid hsl(var(--primary));
-  outline-offset: 3px;
+  outline: 1px solid hsl(var(--primary));
+  outline-offset: 1px;
 }
 .writer-shape-toolbar,
 .writer-shape-resize-handle,
