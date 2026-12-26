@@ -241,21 +241,38 @@ describe("galerie vectorielle Writer", () => {
     }
   });
 
-  it("affiche une image et un texte multiligne dans le contour sans masquer la photo", () => {
+  it("maintient l’image dans le contour de la forme, même après rotation", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
       content: { type: "doc", content: [{ type: "writerShape", attrs: {
         shape: "Rectangle arrondi", width: 280, height: 160, fill: "#fff2cc",
-        stroke: "#2563eb", imageSrc: "https://example.com/photo.png",
+        stroke: "#2563eb", imageSrc: "https://example.com/photo.png", rotation: 35,
         text: "Titre\nDeuxième ligne", textColor: "#b91c1c", textSize: 18,
       } }] },
     });
     const svg = editor.view.dom.querySelector("svg.writer-vector-shape");
-    expect(svg?.querySelector("image")?.getAttribute("href")).toBe("https://example.com/photo.png");
+    const image = svg?.querySelector("image");
+    const clip = svg?.querySelector("clipPath");
+    const group = svg?.querySelector("g");
+    expect(image?.getAttribute("href")).toBe("https://example.com/photo.png");
+    expect(image?.getAttribute("x")).toBe("0");
+    expect(image?.getAttribute("y")).toBe("0");
+    expect(image?.getAttribute("width")).toBe("160");
+    expect(image?.getAttribute("height")).toBe("100");
+    expect(image?.getAttribute("preserveAspectRatio")).toBe("xMidYMid slice");
+    expect(image?.getAttribute("clip-path")).toBe(`url(#${clip?.getAttribute("id")})`);
+    expect(clip?.getAttribute("clipPathUnits")).toBe("userSpaceOnUse");
+    expect(clip?.hasAttribute("transform")).toBe(false);
+    expect(group?.getAttribute("transform")).toBe("rotate(35 80 50)");
     expect(svg?.querySelector("g > path")?.getAttribute("fill")).toBe("none");
     expect(svg?.querySelectorAll("text tspan")).toHaveLength(2);
     expect(svg?.querySelector("text")?.getAttribute("fill")).toBe("#b91c1c");
     expect(svg?.querySelector("text")?.getAttribute("font-size")).toBe("18");
+
+    const exported = editor.getHTML();
+    expect(exported).toContain('width="160" height="100"');
+    expect(exported).toContain('clipPathUnits="userSpaceOnUse"');
+    expect(exported).not.toContain('clipPathUnits="userSpaceOnUse" transform="rotate(35');
   });
 
   it("applique et conserve le remplissage, l’épaisseur et la mise en forme du texte", () => {
