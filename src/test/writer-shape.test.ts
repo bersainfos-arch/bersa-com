@@ -253,7 +253,7 @@ describe("galerie vectorielle Writer", () => {
       strokeWidth: 5, textColor: "#b91c1c", textSize: 20, text: "Titre validé",
     });
     const svg = editor.view.dom.querySelector("svg.writer-vector-shape");
-    expect(svg?.querySelector("path")?.getAttribute("fill")).toBe("#fff2cc");
+    expect(svg?.querySelector("g > path")?.getAttribute("fill")).toBe("#fff2cc");
     expect(svg?.querySelector("text")?.getAttribute("fill")).toBe("#b91c1c");
     expect(svg?.querySelector("text")?.getAttribute("font-size")).toBe("20");
   });
