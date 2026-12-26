@@ -287,22 +287,30 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Alignement");
 
     fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
+    const insertLabels = ["Pages et sauts", "Tableaux", "Formes", "Illustrations", "Scanner", "Notes de bas de page", "Table des matières", "En-tête", "Pied de page", "Textes", "Équations et symboles", "Commentaires"];
+    expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(insertLabels);
+    expect(groups().queryByRole("tab", { name: "Insertion rapide" })).not.toBeInTheDocument();
     fireEvent.click(groups().getByRole("tab", { name: "Tableaux" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
     fireEvent.click(groups().getByRole("tab", { name: "Scanner" }));
     expect(screen.getByRole("region", { name: "Panneau Scanner" })).toBeInTheDocument();
 
     fireEvent.click(windows.getByRole("tab", { name: "Afficher" }));
-    expect(groups().getByRole("tab", { name: "Recherche et remplacement" })).toBeInTheDocument();
+    const viewLabels = ["Recherche et remplacement", "Navigation", "Progression", "Arrière-plan", "Confort visuel", "Zoom", "Modes d’affichage", "Maquette et structure"];
+    expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(viewLabels);
     fireEvent.click(groups().getByRole("tab", { name: "Zoom et ajustement" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
 
     fireEvent.click(windows.getByRole("tab", { name: "Réviser" }));
+    const reviewLabels = ["Traduction et langue", "Statistiques", "Lecture vocale", "Orthographe et grammaire", "Amélioration du texte", "Commentaires", "Suivi des modifications"];
+    expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(reviewLabels);
     fireEvent.click(groups().getByRole("tab", { name: "Commentaires" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision");
 
     fireEvent.click(windows.getByRole("tab", { name: "Écrire" }));
-    fireEvent.click(groups().getByRole("tab", { name: "Crayon et stylets" }));
+    const writeLabels = ["Stylet", "Crayon", "Surligneur", "Gomme", "Couleurs et épaisseurs", "Dessin manuscrit", "Gestion des dessins"];
+    expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(writeLabels);
+    fireEvent.click(groups().getByRole("tab", { name: "Crayon" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
   });
 
