@@ -381,7 +381,7 @@ export function EditorRibbon({
   const homeGroupByMenuLabel: Record<string, string> = {
     "Police et caractères": "Police",
     "Mise en forme du texte": "Mise en forme",
-    "Styles et titres": "Styles rapides",
+    "Titres": "Styles rapides",
     "Couleur et surlignage": "Couleurs",
     "Presse-papiers": "Presse-papiers",
     "Modifier la casse": "Modifier la casse",
