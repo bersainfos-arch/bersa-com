@@ -305,8 +305,7 @@ describe("barre mobile BERSA Writer", () => {
 
   it("retire uniquement les actions rapides du panneau Améliorer et conserve ses autres sections", () => {
     renderDock(makeEditor(), { assistantPanel: <section aria-label="Amélioration intelligente">Amélioration intelligente</section> });
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Améliorer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     const panel = screen.getByRole("region", { name: "Panneau Améliorer" });
     expect(panel).toHaveTextContent("Amélioration intelligente");
     expect(panel).toHaveTextContent("Recherche et remplacement");
@@ -364,8 +363,7 @@ describe("barre mobile BERSA Writer", () => {
 
   it("expose les six groupes du Scanner et ses trois modes de capture", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Scanner" }));
+    fireEvent.click(screen.getByRole("button", { name: "Scanner" }));
     const panel = screen.getByRole("region", { name: "Panneau Scanner" });
     for (const group of [
       "Capture et numérisation",
