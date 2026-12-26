@@ -279,7 +279,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
     fireEvent.click(windows.getByRole("button", { name: "Écrire" }));
-    fireEvent.click(screen.getByRole("button", { name: "Rédaction et vérification" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stylet et surligneur" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
   });
 
