@@ -274,8 +274,10 @@ describe("barre mobile BERSA Writer", () => {
     expect(windows.queryByRole("tab", { name: "Fichier" })).not.toBeInTheDocument();
 
     const groups = () => within(document.querySelector(".writer-mobile-menu-groups") as HTMLElement);
-    expect(groups().getByRole("tab", { name: "Format de police et styles" })).toBeInTheDocument();
-    fireEvent.click(groups().getByRole("tab", { name: "Alignement et retraits" }));
+    for (const label of ["Police et caractères", "Mise en forme du texte", "Styles et titres", "Couleur et surlignage", "Presse-papiers", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes, puces et numérotation", "Espacement des paragraphes", "Retraits et disposition", "Colonnes et mise en page"]) {
+      expect(groups().getByRole("tab", { name: label })).toBeInTheDocument();
+    }
+    fireEvent.click(groups().getByRole("tab", { name: "Alignement" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
 
     fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
@@ -357,7 +359,7 @@ describe("barre mobile BERSA Writer", () => {
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
     const groups = document.querySelector(".writer-mobile-menu-groups");
-    for (const label of ["Format de police et styles", "Reproduire la mise en forme", "Alignement et retraits", "Colonnes et mise en page"]) {
+    for (const label of ["Police et caractères", "Reproduire la mise en forme", "Alignement", "Colonnes et mise en page"]) {
       expect(within(groups as HTMLElement).getByRole("tab", { name: label }).querySelector("svg")).toBeInTheDocument();
     }
   });
