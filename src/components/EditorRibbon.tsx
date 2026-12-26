@@ -1762,15 +1762,6 @@ export function EditorRibbon({
             <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
             <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
             <div className="flex flex-wrap items-center gap-1">
-              <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "© " + new Date().getFullYear() + " · BERSA", footerAlign: "center" }))}>Modèle · Copyright</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "Document confidentiel", footerAlign: "right" }))}>Modèle · Confidentiel</Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, footerText: "", firstFooterText: "", evenFooterText: "" }))}>Supprimer le pied de page</Button>
-            </div>
-            {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de page des pages paires
-              <Input aria-label="Pied de page des pages paires" value={settings.evenFooterText ?? settings.footerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenFooterText: e.target.value }))} placeholder="Texte des pages paires" />
-            </label>}
-            <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
-            <div className="flex flex-wrap items-center gap-1">
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, headerText: "Titre du document", headerAlign: "center" }))}>Modèle · Titre centré</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, headerText: "BERCEAU DU SAVOIR", headerAlign: "left" }))}>Modèle · Institution</Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, headerText: "", firstHeaderText: "", evenHeaderText: "" }))}>Supprimer l’en-tête</Button>
@@ -1795,6 +1786,16 @@ export function EditorRibbon({
             <label className="flex flex-col gap-1 text-xs">Distance du bord
               <select aria-label="Distance du pied depuis le bord" className="h-9 rounded-md border border-input bg-background px-2" value={settings.footerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, footerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select>
             </label>
+            <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
+            <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
+            {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de page des pages paires
+              <Input aria-label="Pied de page des pages paires" value={settings.evenFooterText ?? settings.footerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenFooterText: e.target.value }))} placeholder="Texte des pages paires" />
+            </label>}
+            <div className="flex flex-wrap items-center gap-1">
+              <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "© " + new Date().getFullYear() + " · BERSA", footerAlign: "center" }))}>Modèle · Copyright</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "Document confidentiel", footerAlign: "right" }))}>Modèle · Confidentiel</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, footerText: "", firstFooterText: "", evenFooterText: "" }))}>Supprimer le pied de page</Button>
+            </div>
             <Button type="button" size="sm" variant={settings.pageNumbers ? "secondary" : "outline"} aria-pressed={Boolean(settings.pageNumbers)} onClick={() => setSettings(s => ({ ...s, pageNumbers: !s.pageNumbers, pageNumberPosition: "footer" }))}>Numéros de page</Button>
             <label className="flex flex-col gap-1 text-xs">Format des numéros
               <select aria-label="Format des numéros de page" className="h-9 rounded-md border border-input bg-background px-2" value={settings.pageNumberFormat || "arabic"} onChange={e => setSettings(s => ({ ...s, pageNumberFormat: e.target.value as "arabic" | "roman" }))}><option value="arabic">1, 2, 3</option><option value="roman">i, ii, iii</option></select>
