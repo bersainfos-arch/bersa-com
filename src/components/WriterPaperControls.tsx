@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Plus, Rows3, Columns3, Trash2 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { expandWriterTableGrid, findWriterTableCellOrigin } from "../lib/writer-table-overlay";
 
-type TableControlAnchor = Readonly<{ row: number; column: number; top: number; left: number }>;
+type TableControlAnchor = Readonly<{ top: number; left: number; width: number; height: number; rows: number; columns: number }>;
 
 export function WriterPaperControls({ editor }: { editor: Editor | null }) {
   const [anchor, setAnchor] = useState<TableControlAnchor | null>(null);
@@ -89,24 +90,16 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     const column = Math.max(0, grid[Math.max(0, row)]?.indexOf(activeCell) ?? 0);
     const hostRect = host.getBoundingClientRect();
     const tableRect = tableElement.getBoundingClientRect();
-    const cellRect = activeCell.getBoundingClientRect();
-    const toolbarHeight = 29;
-    // Convertir les coordonnées écran en unités CSS locales : le wrapper est
-    // zoomé avec le papier, mais top/left restent exprimés dans son repère natif.
+    // Les quatre commandes sont ancrées aux quatre coins du tableau,
+    // dans le repère CSS local du papier (indépendant du zoom d'affichage).
     const screenScale = hostRect.width / (host.offsetWidth || 1) || 1;
-    const tableTop = (tableRect.top - hostRect.top) / screenScale;
-    const tableLeft = (tableRect.left - hostRect.left) / screenScale;
-    const tableRight = (tableRect.right - hostRect.left) / screenScale;
-    const cellTop = (cellRect.top - hostRect.top) / screenScale;
-    const cellLeft = (cellRect.left - hostRect.left) / screenScale;
-
-    // Une seule barre compacte suit la cellule active. Elle reste collée au
-    // tableau et regroupe les quatre opérations au lieu d'éparpiller deux panneaux.
     setAnchor({
-      row: Math.max(0, row),
-      column,
-      top: Math.max(tableTop + 2, cellTop - toolbarHeight - 3),
-      left: Math.max(tableLeft + 2, Math.min(cellLeft, tableRight - 150)),
+      top: (tableRect.top - hostRect.top) / screenScale,
+      left: (tableRect.left - hostRect.left) / screenScale,
+      width: tableRect.width / screenScale,
+      height: tableRect.height / screenScale,
+      rows: domRows.length,
+      columns: Math.max(1, ...grid.map(row => row.length)),
     });
   }, [editor]);
 
@@ -150,11 +143,15 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
 
   if (!portalTarget || !editor?.isActive("table") || !anchor) return null;
   return createPortal(
-    <div className="writer-paper-table-controls writer-table-context-controls" style={{ top: anchor.top, left: anchor.left }}>
-      <button type="button" aria-label="Ajouter une ligne après la ligne active" title="Ajouter une ligne après" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.row, 0)) editor.chain().focus().addRowAfter().run(); }}>L+</button>
-      <button type="button" aria-label="Supprimer la ligne active" title="Supprimer la ligne active" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.row, 0)) editor.chain().focus().deleteRow().run(); }}>L−</button>
-      <button type="button" aria-label="Ajouter une colonne après la colonne active" title="Ajouter une colonne après" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.column, true)) editor.chain().focus().addColumnAfter().run(); }}>C+</button>
-      <button type="button" aria-label="Supprimer la colonne active" title="Supprimer la colonne active" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.column, true)) editor.chain().focus().deleteColumn().run(); }}>C−</button>
+    <div
+      className="writer-paper-table-controls writer-table-corner-controls"
+      style={{ top: anchor.top, left: anchor.left, width: anchor.width, height: anchor.height }}
+      aria-label="Commandes aux quatre coins du tableau"
+    >
+      <button className="writer-table-corner writer-table-corner-top-left" type="button" aria-label="Ajouter une ligne au début du tableau" title="Ajouter une ligne au début" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, 0)) editor.chain().focus().addRowBefore().run(); }}><Rows3 aria-hidden="true" /></button>
+      <button className="writer-table-corner writer-table-corner-top-right" type="button" aria-label="Ajouter une colonne à droite du tableau" title="Ajouter une colonne à droite" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.columns - 1, true)) editor.chain().focus().addColumnAfter().run(); }}><Plus aria-hidden="true" /></button>
+      <button className="writer-table-corner writer-table-corner-bottom-left" type="button" aria-label="Supprimer la dernière ligne du tableau" title="Supprimer la dernière ligne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.rows - 1, 0)) editor.chain().focus().deleteRow().run(); }}><Trash2 aria-hidden="true" /></button>
+      <button className="writer-table-corner writer-table-corner-bottom-right" type="button" aria-label="Supprimer la dernière colonne du tableau" title="Supprimer la dernière colonne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.columns - 1, true)) editor.chain().focus().deleteColumn().run(); }}><Columns3 aria-hidden="true" /></button>
     </div>,
     portalTarget,
   );
