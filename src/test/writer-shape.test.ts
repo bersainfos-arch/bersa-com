@@ -146,6 +146,14 @@ describe("galerie vectorielle Writer", () => {
     }
     expect(editor.getJSON().content?.[0]?.attrs?.["text"]).toBe("Texte saisi dans la forme");
 
+    const strokeInput = wrapper?.querySelector<HTMLInputElement>('[aria-label="Couleur du contour"]');
+    expect(strokeInput).not.toBeNull();
+    if (strokeInput) {
+      strokeInput.value = "#ff0000";
+      strokeInput.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    expect(editor.getJSON().content?.[0]?.attrs?.["stroke"]).toBe("#ff0000");
+
     const rotate = wrapper?.querySelector<HTMLButtonElement>(".writer-shape-rotate-command");
     expect(rotate).not.toBeNull();
     rotate?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
