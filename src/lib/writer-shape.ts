@@ -230,6 +230,11 @@ export const WriterShape = Node.create({
           el.setAttribute("data-bersa-shape-id", String(attrs["shapeId"] || ""));
         }
         dom.setAttribute("aria-label", shape.name);
+        // Le cadre du NodeView et le SVG partagent exactement la même largeur :
+        // les huit poignées restent ainsi alignées sur le contour réellement visible,
+        // même lorsque la feuille réduit la forme à la largeur disponible.
+        dom.style.width = `min(${shape.width}px, 100%)`;
+        dom.style.maxWidth = "100%";
         svg.setAttribute("xmlns", ns);
         svg.setAttribute("aria-label", shape.name);
         svg.setAttribute("width", String(shape.width));
@@ -238,7 +243,7 @@ export const WriterShape = Node.create({
         svg.setAttribute("preserveAspectRatio", "none");
         svg.setAttribute("role", "img");
         svg.setAttribute("class", "writer-vector-shape");
-        svg.setAttribute("style", `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;pointer-events:none;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`);
+        svg.setAttribute("style", `display:block;box-sizing:border-box;width:100%;max-width:100%;height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;pointer-events:none;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`);
         const defs = document.createElementNS(ns, "defs");
         const clip = document.createElementNS(ns, "clipPath");
         clip.setAttribute("id", clipId);
