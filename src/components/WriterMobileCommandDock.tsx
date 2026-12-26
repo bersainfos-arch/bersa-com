@@ -327,18 +327,18 @@ export function WriterMobileCommandDock({
   // Les commandes de la barre inférieure restent des raccourcis vers ces mêmes panneaux.
   const menuGroups: Record<string, Array<[string, string, string]>> = {
     "Accueil": [
-      ["Police et caractères", "Accueil", "Type"],
-      ["Mise en forme du texte", "Accueil", "Bold"],
-      ["Styles et titres", "Accueil", "Heading1"],
-      ["Couleur et surlignage", "Accueil", "Palette"],
       ["Presse-papiers", "Accueil", "ClipboardCopy"],
+      ["Police et caractères", "Accueil", "Type"],
+      ["Titres", "Accueil", "Heading1"],
+      ["Mise en forme du texte", "Accueil", "Bold"],
+      ["Couleur et surlignage", "Accueil", "Palette"],
       ["Modifier la casse", "Accueil", "CaseSensitive"],
       ["Reproduire la mise en forme", "Accueil", "Paintbrush"],
       ["Alignement", "Paragraphe", "AlignLeft"],
       ["Listes, puces et numérotation", "Paragraphe", "ListOrdered"],
       ["Espacement des paragraphes", "Paragraphe", "Pilcrow"],
       ["Retraits et disposition", "Paragraphe", "IndentIncrease"],
-      ["Colonnes et mise en page", "Mise en page", "Columns"],
+      ["Colonnes", "Mise en page", "Columns"],
     ],
     "Insérer": [
       ["Insertion rapide", "Insérer", "Plus"],
