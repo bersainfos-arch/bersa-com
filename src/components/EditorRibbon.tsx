@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
 import { changeIndent, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
-import { importDocumentFile } from "@/lib/document-import";
+import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
@@ -944,19 +944,17 @@ export function EditorRibbon({
 
   return (
     <div className="no-print border-b border-border bg-card/95 backdrop-blur-sm select-none">
-      <input type="file" ref={objectInput} accept=".docx,.docm,.dotx,.dotm,.doc,.txt,.md,.csv,.html,.pdf" multiple className="hidden" onChange={async e => {
+      <input type="file" ref={objectInput} accept={WRITER_IMPORT_ACCEPT} multiple className="hidden" onChange={async e => {
         const files = Array.from(e.target.files || []); e.target.value = "";
         if (!files.length) return;
         let insertedCount = 0;
         const failures: string[] = [];
         const importedParts: string[] = [];
-        const importedLayouts: Array<Partial<PageSettings> | undefined> = [];
         for (const file of files) {
           try {
             const result = await importDocumentFile(file);
             if (!result.html.trim()) throw new Error("Le fichier ne contient aucun contenu importable.");
             importedParts.push(result.html);
-            importedLayouts.push(result.layout as Partial<PageSettings> | undefined);
             insertedCount += 1;
           } catch (error) {
             failures.push(`${file.name} : ${error instanceof Error ? error.message : "import impossible"}`);
@@ -971,10 +969,6 @@ export function EditorRibbon({
           if (!inserted) {
             failures.unshift("Les fichiers ont été lus, mais leur insertion dans le document a été refusée.");
             insertedCount = 0;
-          } else if (importedParts.length === 1 && importedLayouts[0]) {
-            // Un DOCX importé seul peut appliquer ses paramètres de page sans
-            // écraser les réglages d'autres documents déjà présents.
-            setSettings(current => ({ ...current, ...importedLayouts[0] }));
           }
         }
         if (insertedCount) toast.success(`${insertedCount} fichier(s) importé(s) dans le document.`);
