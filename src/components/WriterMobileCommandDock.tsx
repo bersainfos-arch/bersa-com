@@ -88,7 +88,7 @@ export function WriterMobileCommandDock({
   assistantChatOpen?: boolean;
   onPanelVisibilityChange?: (isOpen: boolean) => void;
 }) {
-  const [panel, setPanel] = useState<DockPanel>(null);
+  const [panel, setPanel] = useState<DockPanel>("menu");
   const [menuTab, setMenuTab] = useState("Accueil");
   const [menuGroup, setMenuGroup] = useState("Accueil");
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
