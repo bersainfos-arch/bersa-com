@@ -248,7 +248,7 @@ export const WriterShape = Node.create({
         const clip = document.createElementNS(ns, "clipPath");
         clip.setAttribute("id", clipId);
         clip.setAttribute("clipPathUnits", "userSpaceOnUse");
-        clip.setAttribute("transform", `rotate(${shape.rotation} 80 50)`);
+        
         const clipPath = document.createElementNS(ns, "path");
         clipPath.setAttribute("d", shape.path || "");
         clip.append(clipPath); defs.append(clip); svg.append(defs);
@@ -257,8 +257,8 @@ export const WriterShape = Node.create({
         if (safeImage) {
           const image = document.createElementNS(ns, "image");
           image.setAttribute("href", safeImage);
-          image.setAttribute("x", "4"); image.setAttribute("y", "4");
-          image.setAttribute("width", "152"); image.setAttribute("height", "92");
+          image.setAttribute("x", "0"); image.setAttribute("y", "0");
+          image.setAttribute("width", "160"); image.setAttribute("height", "100");
           image.setAttribute("preserveAspectRatio", "xMidYMid slice");
           image.setAttribute("clip-path", `url(#${clipId})`);
           group.append(image);
@@ -558,9 +558,9 @@ export const WriterShape = Node.create({
       "data-bersa-offset-y": String(offsetY),
       style: `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`,
     }),
-      ["defs", {}, ["clipPath", { id: clipId, clipPathUnits: "userSpaceOnUse", transform: `rotate(${shape.rotation} 80 50)` }, ["path", { d: shape.path }]]],
+      ["defs", {}, ["clipPath", { id: clipId, clipPathUnits: "userSpaceOnUse" }, ["path", { d: shape.path }]]],
       ["g", { transform: `rotate(${shape.rotation} 80 50)` },
-        ...(safeImage ? [["image", { href: safeImage, x: 4, y: 4, width: 152, height: 92, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
+        ...(safeImage ? [["image", { href: safeImage, x: 0, y: 0, width: 160, height: 100, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
         ["path", { d: shape.path, fill: safeImage ? "none" : shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }],
         ...(text ? [["text", { x: 80, y: 52, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": textSize, "font-family": "Arial, sans-serif", fill: textColor, "pointer-events": "none" }, text] as const] : []),
       ],
