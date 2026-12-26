@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
 import { WriterPaper } from "@/components/WriterPaper";
+import { WriterPaperControls } from "@/components/WriterPaperControls";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -19,6 +20,62 @@ const settings = {
   footerText: "",
   pageNumbers: false,
 } satisfies PageSettings;
+
+describe("commandes de tableau ancrées aux quatre coins", () => {
+  it("monte réellement les quatre boutons accessibles autour du tableau sélectionné", async () => {
+    const editorRoot = document.createElement("div");
+    const tableWrapper = document.createElement("div");
+    tableWrapper.className = "tableWrapper";
+    const table = document.createElement("table");
+    table.innerHTML = "<tbody><tr><td>Cellule A</td><td>Cellule B</td></tr><tr><td>Cellule C</td><td>Cellule D</td></tr></tbody>";
+    tableWrapper.append(table);
+    editorRoot.append(tableWrapper);
+    const cell = table.querySelector("td")!;
+    const chain = {
+      focus: vi.fn().mockReturnThis(),
+      setTextSelection: vi.fn().mockReturnThis(),
+      addRowBefore: vi.fn().mockReturnThis(),
+      addColumnAfter: vi.fn().mockReturnThis(),
+      deleteRow: vi.fn().mockReturnThis(),
+      deleteColumn: vi.fn().mockReturnThis(),
+      run: vi.fn(() => true),
+    };
+    const selection = {
+      from: 1,
+      $from: {
+        depth: 1,
+        node: () => ({ type: { name: "table" } }),
+        before: () => 0,
+      },
+    };
+    const editor = {
+      isDestroyed: false,
+      isActive: vi.fn(() => true),
+      state: { selection },
+      view: {
+        dom: editorRoot,
+        nodeDOM: () => tableWrapper,
+        domAtPos: () => ({ node: cell, offset: 0 }),
+        posAtDOM: () => 1,
+      },
+      on: vi.fn(),
+      off: vi.fn(),
+      chain: () => chain,
+    };
+
+    render(<WriterPaperControls editor={editor as never} />);
+    const controls = await waitFor(() =>
+      document.querySelector('[aria-label="Commandes aux quatre coins du tableau"]'),
+    );
+    expect(controls).not.toBeNull();
+    expect(controls?.querySelector('[aria-label="Ajouter une ligne au début du tableau"]')).not.toBeNull();
+    expect(controls?.querySelector('[aria-label="Ajouter une colonne à droite du tableau"]')).not.toBeNull();
+    expect(controls?.querySelector('[aria-label="Supprimer la dernière ligne du tableau"]')).not.toBeNull();
+    expect(controls?.querySelector('[aria-label="Supprimer la dernière colonne du tableau"]')).not.toBeNull();
+    expect(controls?.querySelectorAll("button")).toHaveLength(4);
+    editorRoot.remove();
+  });
+});
 
 describe("rendu des couches de marge BERSA Writer", () => {
   it("dessine toutes les couches de marge au-delà de 40 pages sans plafond fixe", async () => {
