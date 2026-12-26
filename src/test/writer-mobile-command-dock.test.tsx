@@ -134,7 +134,7 @@ describe("barre mobile BERSA Writer", () => {
   it("ajoute en dernière position la rubrique Objet à partir d’un fichier et ouvre l’outil d’insertion existant", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
-    const panel = screen.getByRole("region", { name: "Rubriques Insérer" });
+    const panel = screen.getByRole("region", { name: "Panneau Insérer" });
     const categoryButtons = within(panel).getAllByRole("button");
     expect(categoryButtons[categoryButtons.length - 1]).toHaveAccessibleName("Objet à partir d’un fichier");
     fireEvent.click(within(panel).getByRole("button", { name: "Objet à partir d’un fichier" }));
@@ -470,7 +470,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     for (const label of [
       "Pages", "Table des matières", "Tableaux", "Formes", "Illustration",
       "Notes de bas de page", "En-tête", "Pied de page", "Textes",
-      "Équation et symboles", "Commentaires",
+      "Équation et symboles", "Commentaires", "Objet à partir d’un fichier",
     ]) {
       expect(within(categories).getByRole("button", { name: label })).toBeInTheDocument();
     }
