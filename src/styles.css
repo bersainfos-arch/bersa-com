@@ -9085,3 +9085,77 @@ img, video, canvas, iframe, table { max-width: 100%; }
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+
+/* Sous-catégories Insérer : surface blanche cohérente, y compris en thème sombre. */
+.home-editor .writer-insert-subcategory-panel {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff !important;
+  color: #172033 !important;
+  box-shadow: 0 2px 8px rgb(15 23 42 / .06);
+}
+.home-editor .writer-insert-subcategory-panel > .writer-dock-ribbon,
+.home-editor .writer-insert-subcategory-panel .writer-tool-panel {
+  background: #fff !important;
+  color: #172033 !important;
+  border-color: #e2e8f0 !important;
+}
+.home-editor .writer-insert-subcategory-panel .writer-tool-group {
+  background: #fff !important;
+  color: #172033 !important;
+  border-color: #e2e8f0 !important;
+}
+.home-editor .writer-insert-subcategory-panel button,
+.home-editor .writer-insert-subcategory-panel label,
+.home-editor .writer-insert-subcategory-panel strong,
+.home-editor .writer-insert-subcategory-panel span {
+  color: inherit;
+}
+.home-editor .writer-tool-panel-shapes,
+.home-editor .writer-tool-panel-table {
+  background: #fff !important;
+  color: #172033 !important;
+}
+.home-editor .writer-tool-panel-shapes > div,
+.home-editor .writer-table-tools .writer-tool-group {
+  background: #fff !important;
+}
+
+/* Commandes de tableau flottantes : ancrées aux coins, hors des cellules. */
+.writer-paper-host { overflow: visible; }
+.writer-table-corner-controls {
+  position: absolute;
+  z-index: 35;
+  pointer-events: none;
+}
+.writer-table-corner {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: min(72vw, 250px);
+  pointer-events: auto;
+}
+.writer-table-corner-top-left { top: -34px; left: 0; }
+.writer-table-corner-top-right { top: -34px; right: 0; justify-content: flex-end; }
+.writer-table-corner-bottom-left { bottom: -34px; left: 0; }
+.writer-table-corner-bottom-right { bottom: -34px; right: 0; justify-content: flex-end; }
+.writer-table-corner button {
+  min-height: 28px;
+  padding: 4px 7px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #1e293b;
+  box-shadow: 0 2px 6px rgb(15 23 42 / .12);
+  font: 600 10px/1.15 system-ui, sans-serif;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.writer-table-corner button:active { background: #eaf1fb; border-color: #93b4df; }
+@media print {
+  .writer-table-corner-controls { display: none !important; }
+}
