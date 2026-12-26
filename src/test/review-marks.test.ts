@@ -22,7 +22,7 @@ function makeTrackedEditor() {
   tr.setMeta.mockReturnValue(tr);
   const dispatch = vi.fn();
   const editor = {
-    schema: { marks: { trackedInsert: {}, comment: { create: vi.fn(() => ({ type: { name: "comment" }, attrs: { text: "Aline : Texte corrigé" } })) } },
+    schema: { marks: { trackedInsert: {}, comment: { create: vi.fn(() => ({ type: { name: "comment" }, attrs: { text: "Aline : Texte corrigé" } })) } } },
     state: {
       doc: {
         descendants: (callback: (visitedNode: typeof textNode, pos: number) => void) => callback(textNode, 3),
