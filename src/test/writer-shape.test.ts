@@ -32,7 +32,7 @@ describe("galerie vectorielle Writer", () => {
         shape: "Étoile à 5 branches", width: 360, height: 180, fill: "#fff2cc",
         stroke: "#1e3a8a", strokeWidth: 6, rotation: 27, align: "right",
         text: "Titre de forme", textColor: "#b91c1c", textSize: 18,
-        imageSrc: "https://example.com/shape-photo.png", shapeId: "shape-roundtrip",
+        imageSrc: "https://example.com/shape-photo.png", shapeId: "shape-roundtrip", offsetX: 14, offsetY: -8,
       } }] },
     });
     const savedHtml = editor.getHTML();
@@ -46,6 +46,8 @@ describe("galerie vectorielle Writer", () => {
     expect(savedHtml).toContain('data-bersa-text-size="18"');
     expect(savedHtml).toContain('data-bersa-image-src="https://example.com/shape-photo.png"');
     expect(savedHtml).toContain('data-bersa-shape-id="shape-roundtrip"');
+    expect(savedHtml).toContain('data-bersa-offset-x="14"');
+    expect(savedHtml).toContain('data-bersa-offset-y="-8"');
 
     const reopened = new Editor({ extensions: [StarterKit, WriterShape], content: savedHtml });
     try {
@@ -57,7 +59,7 @@ describe("galerie vectorielle Writer", () => {
         shape: "Étoile à 5 branches", width: 360, height: 180, fill: "#fff2cc",
         stroke: "#1e3a8a", strokeWidth: 6, rotation: 27, align: "right",
         text: "Titre de forme", textColor: "#b91c1c", textSize: 18,
-        imageSrc: "https://example.com/shape-photo.png", shapeId: "shape-roundtrip",
+        imageSrc: "https://example.com/shape-photo.png", shapeId: "shape-roundtrip", offsetX: 14, offsetY: -8,
       });
     } finally {
       reopened.destroy();
@@ -162,10 +164,10 @@ describe("galerie vectorielle Writer", () => {
 
   it("redimensionne la forme dans les huit directions", () => {
     const cases = [
-      ["nw", 230, 130], ["n", 240, 130], ["ne", 250, 130], ["e", 250, 150],
-      ["se", 250, 170], ["s", 240, 170], ["sw", 230, 170], ["w", 230, 150],
+      ["nw", 230, 130, 10, 20], ["n", 240, 130, 0, 20], ["ne", 250, 130, 0, 20], ["e", 250, 150, 0, 0],
+      ["se", 250, 170, 0, 0], ["s", 240, 170, 0, 0], ["sw", 230, 170, 10, 0], ["w", 230, 150, 10, 0],
     ] as const;
-    for (const [direction, expectedWidth, expectedHeight] of cases) {
+    for (const [direction, expectedWidth, expectedHeight, expectedOffsetX, expectedOffsetY] of cases) {
       const instance = new Editor({
         extensions: [StarterKit, WriterShape],
         content: { type: "doc", content: [{ type: "writerShape", attrs: {
@@ -188,6 +190,8 @@ describe("galerie vectorielle Writer", () => {
         const attrs = instance.getJSON().content?.[0]?.attrs;
         expect(attrs?.["width"]).toBe(expectedWidth);
         expect(attrs?.["height"]).toBe(expectedHeight);
+        expect(attrs?.["offsetX"]).toBe(expectedOffsetX);
+        expect(attrs?.["offsetY"]).toBe(expectedOffsetY);
       } finally {
         instance.destroy();
       }
