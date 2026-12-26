@@ -105,7 +105,7 @@ describe("galerie vectorielle Writer", () => {
     const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
     expect(wrapper).not.toBeNull();
     expect(wrapper?.querySelectorAll(".writer-shape-resize-handle")).toHaveLength(8);
-    expect(wrapper?.querySelector('[aria-label="Faire pivoter la forme"]')).toBeInTheDocument();
+    expect(wrapper?.querySelector('[aria-label="Tourner la forme de 15 degrés"]')).toBeInTheDocument();
     expect(wrapper?.querySelector('[aria-label="Choisir une image depuis le téléphone"]')).toBeInTheDocument();
     expect(wrapper?.querySelector(".writer-shape-toolbar")).toBeInTheDocument();
     expect(wrapper?.querySelector('[aria-label="Couleur du contour"]')).toBeInTheDocument();
