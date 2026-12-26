@@ -318,7 +318,7 @@ describe("barre mobile BERSA Writer", () => {
   it("utilise des icônes Lucide réelles pour chaque sous-catégorie du Menu", () => {
     const iconNames = [
       "ClipboardCopy", "Type", "Heading1", "Bold", "Palette", "CaseSensitive", "Paintbrush",
-      "AlignLeft", "ListOrdered", "Pilcrow", "IndentIncrease", "Columns",
+      "AlignLeft", "ListOrdered", "Pilcrow", "IndentIncrease", "Columns2",
       "File", "Table", "Workflow", "Image", "ScanText", "BookOpen", "List",
       "PanelTop", "PanelBottom", "Sigma", "MessageSquare", "Search", "History",
       "PanelsTopLeft", "Eye", "Maximize", "Monitor", "Globe", "Hash", "Check",
