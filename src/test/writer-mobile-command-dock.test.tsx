@@ -274,9 +274,10 @@ describe("barre mobile BERSA Writer", () => {
     expect(windows.queryByRole("tab", { name: "Fichier" })).not.toBeInTheDocument();
 
     const groups = () => within(document.querySelector(".writer-mobile-menu-groups") as HTMLElement);
-    for (const label of ["Police et caractères", "Mise en forme du texte", "Styles et titres", "Couleur et surlignage", "Presse-papiers", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes, puces et numérotation", "Espacement des paragraphes", "Retraits et disposition", "Colonnes et mise en page"]) {
-      expect(groups().getByRole("tab", { name: label })).toBeInTheDocument();
-    }
+    const expectedOrder = ["Presse-papiers", "Police et caractères", "Titres", "Mise en forme du texte", "Couleur et surlignage", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes, puces et numérotation", "Espacement des paragraphes", "Retraits et disposition", "Colonnes"];
+    const actualOrder = Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim());
+    expect(actualOrder).toEqual(expectedOrder);
+    for (const label of expectedOrder) expect(groups().getByRole("tab", { name: label })).toBeInTheDocument();
     fireEvent.click(groups().getByRole("tab", { name: "Police et caractères" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Accueil");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Police et caractères");
@@ -363,7 +364,7 @@ describe("barre mobile BERSA Writer", () => {
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
     const groups = document.querySelector(".writer-mobile-menu-groups");
-    for (const label of ["Police et caractères", "Reproduire la mise en forme", "Alignement", "Colonnes et mise en page"]) {
+    for (const label of ["Police et caractères", "Titres", "Reproduire la mise en forme", "Alignement", "Colonnes"]) {
       expect(within(groups as HTMLElement).getByRole("tab", { name: label }).querySelector("svg")).toBeInTheDocument();
     }
   });
