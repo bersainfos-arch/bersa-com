@@ -114,7 +114,7 @@ export function EditorRibbon({
     };
     setShapeFamily(familyBySubcategory[initialSubcategory] || "Toutes");
   }, [tab, initialSubcategory]);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Révision linguistique", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -556,7 +556,7 @@ export function EditorRibbon({
   });
   const selectedImagePosition = editor.state.selection instanceof NodeSelection ? String(editor.state.selection.from) : "";
   const tableActive = editor.isActive("table");
-  const menus: Array<[string, any]> = [["Accueil", Type], ["Paragraphe", Pilcrow], ["Insérer", Plus], ["Mise en page", Layout], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Image", ImageIcon], ["Références", BookOpen], ["Révision", CheckSquare], ["Écrire", Type], ["Afficher", Eye], ["Fichier", FileText]];
+  const menus: Array<[string, any]> = [["Accueil", Type], ["Paragraphe", Pilcrow], ["Insérer", Plus], ["Mise en page", Layout], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Image", ImageIcon], ["Références", BookOpen], ["Révision linguistique", BookOpen], ["Révision", CheckSquare], ["Écrire", Type], ["Afficher", Eye], ["Fichier", FileText]];
   const moreMenus: Array<[string, any]> = [];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 11;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
@@ -1833,8 +1833,8 @@ export function EditorRibbon({
         )}
 
         {/* Réviser : langue, lecture et statistiques du document. */}
-        {activeMenu === "Révision" && (
-          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Outils d’écriture">
+        {activeMenu === "Révision linguistique" && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Langue, lecture et statistiques">
             {btn(<Hash className="w-4 h-4" />, "Nombre de mots", () => {
               const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
               const words = (text.match(/[\p{L}\p{N}'’-]+/gu) || []).length;
@@ -1861,7 +1861,7 @@ export function EditorRibbon({
         )}
         {/* Révision et contrôle du document */}
         {activeMenu === "Révision" && (
-          <div className="flex flex-nowrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1 border-t pt-3" role="group" aria-label="Commentaires et suivi des modifications">
             {btn(<Plus className="w-4 h-4 text-amber-500" />, "Insérer un commentaire", () => {
               if (editor.state.selection.empty) { toast.info("Sélectionnez d'abord le passage à commenter."); return; }
               const text = window.prompt("Votre commentaire :"); if (!text) return;
@@ -1906,7 +1906,7 @@ export function EditorRibbon({
             </section>
             <section className="flex flex-wrap items-center gap-2 border-t pt-3">
               <strong className="w-full text-xs">Couleurs du stylet et du surligneur</strong>
-              {[["#facc15", "Jaune"], ["#f9a8d4", "Rose"], ["#fde68a", "Jaune clair"], ["#93c5fd", "Bleu"], ["#94a3b8", "Gris"]].map(([color, label]) => (
+              {([["#facc15", "Jaune"], ["#f9a8d4", "Rose"], ["#fde68a", "Jaune clair"], ["#93c5fd", "Bleu"], ["#94a3b8", "Gris"]] as const).map(([color, label]) => (
                 <button key={color} type="button" aria-label={`Couleur ${label}`} title={label} onMouseDown={event => event.preventDefault()} onClick={() => setInkColor(color)} className={`h-8 w-8 rounded-full border ${inkColor === color ? "ring-2 ring-primary ring-offset-2" : "border-slate-300"}`} style={{ backgroundColor: color }} />
               ))}
               <label className="flex items-center gap-2 text-xs">Couleur personnalisée
