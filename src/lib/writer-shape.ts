@@ -262,8 +262,8 @@ export const WriterShape = Node.create({
         group.append(path);
         if (text) {
           const label = document.createElementNS(ns, "text");
-          const lines = text.split(/\\r?\\n/).flatMap(line => {
-            const words = line.split(/\\s+/).filter(Boolean);
+          const lines = text.split(/\r?\n/).flatMap(line => {
+            const words = line.split(/\s+/).filter(Boolean);
             const wrapped: string[] = [];
             let currentLine = "";
             for (const word of words) {
