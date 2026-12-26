@@ -25,6 +25,15 @@ describe("galerie vectorielle Writer", () => {
     }
   });
 
+  it("conserve un tracé libre vectoriel et rejette les commandes SVG dangereuses", () => {
+    const drawing = writerShapeSvg({ shape: "Dessin libre", customPath: "M 2 4 L 80 50 L 150 90", width: 320, height: 180, stroke: "#0f766e" });
+    expect(drawing.name).toBe("Dessin libre");
+    expect(drawing.path).toBe("M 2 4 L 80 50 L 150 90");
+    expect(drawing.markup).toContain("d=\\"M 2 4 L 80 50 L 150 90\\"");
+    const unsafe = writerShapeSvg({ shape: "Dessin libre", customPath: "<script>alert(1)</script>" });
+    expect(unsafe.path).not.toContain("<script>");
+    expect(unsafe.path).toBeTruthy();
+  });
   it("préserve les attributs d’une forme après export HTML et réouverture", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
