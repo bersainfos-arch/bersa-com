@@ -99,7 +99,7 @@ describe("galerie vectorielle Writer", () => {
     expect(new Set(imageClipIds).size).toBe(2);
   });
 
-  it("affiche les huit poignées et les commandes de mise en forme à la sélection", () => {
+  it("affiche les huit poignées à la sélection et garde les commandes de contour fermées", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
       content: { type: "doc", content: [{ type: "writerShape", attrs: {
@@ -123,6 +123,7 @@ describe("galerie vectorielle Writer", () => {
     expect(wrapper?.querySelector(".writer-shape-toolbar")).not.toBeNull();
     expect(wrapper?.querySelector('[aria-label="Couleur du contour"]')).not.toBeNull();
     expect(wrapper?.querySelector('[aria-label="Couleur de remplissage"]')).not.toBeNull();
+    expect(wrapper?.querySelector<HTMLElement>(".writer-shape-toolbar")?.style.display).toBe("none");
     expect(wrapper?.querySelector('[aria-label="Basculer le remplissage transparent"]')).toHaveTextContent("Remplir");
     expect(wrapper?.querySelector<HTMLInputElement>('[aria-label="Épaisseur du contour"]')?.max).toBe("12");
     expect(wrapper?.querySelector<HTMLInputElement>('[aria-label="Taille du texte"]')?.min).toBe("8");
@@ -144,7 +145,12 @@ describe("galerie vectorielle Writer", () => {
     expect(wrapper).not.toBeNull();
     expect(textEditor).not.toBeNull();
 
-    wrapper?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    const svg = wrapper?.querySelector<SVGSVGElement>("svg.writer-vector-shape");
+    if (svg) vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, right: 240, bottom: 150, width: 240, height: 150,
+      toJSON: () => ({}),
+    } as DOMRect);
+    wrapper?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: 120, clientY: 75 }));
     expect(textEditor?.style.display).toBe("block");
     if (textEditor) {
       textEditor.textContent = "Texte saisi dans la forme";
@@ -152,6 +158,9 @@ describe("galerie vectorielle Writer", () => {
     }
     expect(editor.getJSON().content?.[0]?.attrs?.["text"]).toBe("Texte saisi dans la forme");
 
+    textEditor?.dispatchEvent(new FocusEvent("blur"));
+    wrapper?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: 2, clientY: 75 }));
+    expect(wrapper?.querySelector<HTMLElement>(".writer-shape-toolbar")?.style.display).toBe("flex");
     const strokeInput = wrapper?.querySelector<HTMLInputElement>('[aria-label="Couleur du contour"]');
     expect(strokeInput).not.toBeNull();
     if (strokeInput) {
