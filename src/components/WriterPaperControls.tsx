@@ -142,6 +142,9 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     };
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+      // Un seul doigt pilote le redimensionnement à la fois : un second contact
+      // ne doit pas remplacer l'identifiant du geste déjà commencé.
+      if (touchColumnResize) return;
       const target = event.target instanceof Element ? event.target : null;
       const cell = target?.closest<HTMLTableCellElement>("td,th");
       if (!cell || !editor.view.dom.contains(cell)) return;
