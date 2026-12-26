@@ -278,13 +278,16 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
             : "<a:noFill/>";
         const strokeValue = String(n.attrs?.stroke || "#1e3a8a");
         const stroke = /^#[0-9a-f]{6}$/i.test(strokeValue) ? strokeValue.slice(1).toUpperCase() : "1E3A8A";
-        const strokeWidth = Math.round(Math.max(1, Math.min(24, Number(n.attrs?.strokeWidth) || 4)) * 9525);
+        const strokeWidth = Math.round(Math.max(1, Math.min(12, Number(n.attrs?.strokeWidth) || 2)) * 9525);
         const rotation = Math.round((((Number(n.attrs?.rotation) || 0) % 360 + 360) % 360) * 60000);
         const alignment = ["left", "center", "right"].includes(String(n.attrs?.align)) ? String(n.attrs?.align) : "center";
         const shapeId = ctx.shapeCounter ? ctx.shapeCounter.value++ : index + 1;
         const description = esc(name);
         const shapeText = String(n.attrs?.text || "").slice(0, 160);
-        const textBody = shapeText ? `<wps:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="fr-FR"/><a:t xml:space="preserve">${esc(shapeText)}</a:t></a:r><a:endParaRPr lang="fr-FR"/></a:p></wps:txBody>` : "";
+        const rawTextColor = String(n.attrs?.textColor || "#172033");
+        const textColor = /^#[0-9a-f]{6}$/i.test(rawTextColor) ? rawTextColor.slice(1).toUpperCase() : "172033";
+        const textSize = Math.round(Math.max(8, Math.min(32, Number(n.attrs?.textSize) || 12)) * 100);
+        const textBody = shapeText ? `<wps:txBody><a:bodyPr wrap="square" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="fr-FR" sz="${textSize}"><a:solidFill><a:srgbClr val="${textColor}"/></a:solidFill><a:latin typeface="Arial"/></a:rPr><a:t xml:space="preserve">${esc(shapeText)}</a:t></a:r><a:endParaRPr lang="fr-FR"/></a:p></wps:txBody>` : "";
         return `<w:p><w:pPr><w:jc w:val="${alignment}"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${shapeId}" name="${description}" descr="Forme vectorielle BERSA Writer"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr/><wps:spPr><a:xfrm rot="${rotation}"><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom>${fill}<a:ln w="${strokeWidth}"><a:solidFill><a:srgbClr val="${stroke}"/></a:solidFill></a:ln></wps:spPr>${textBody}</wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       }
       case "image": {
