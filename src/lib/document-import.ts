@@ -686,7 +686,7 @@ export async function restoreMammothComments(html: string, buffer: ArrayBuffer):
         return;
       }
       if (element.localName === "t" || element.localName === "tab" || element.localName === "br") {
-        const value = element.localName === "tab" ? "\\t" : element.localName === "br" ? "\\n" : element.textContent || "";
+        const value = element.localName === "tab" ? "\t" : element.localName === "br" ? "\n" : element.textContent || "";
         for (const [id, current] of active) active.set(id, current + value);
         return;
       }
