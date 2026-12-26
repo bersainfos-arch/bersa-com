@@ -1,4 +1,4 @@
-const BERSA_APP_VERSION = "writer-two-row-selection-2026-12-24-v1";
+const BERSA_APP_VERSION = "writer-menu-wps-2026-12-26-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 
