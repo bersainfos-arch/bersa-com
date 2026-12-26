@@ -654,7 +654,7 @@ export function WriterMobileCommandDock({
               </button>
             ))}
           </div>
-          <div className="writer-mobile-menu-content min-h-0 overflow-y-auto overscroll-contain touch-pan-y" role="region" aria-label={`Commandes ${menuTab}`}>
+          <div className="writer-mobile-menu-content min-h-0 overflow-y-auto overscroll-contain touch-pan-y" role="region" aria-label={`Commandes ${menuTab}`} tabIndex={0}>
             {menuTab === "Accueil" ? (
               <div className="writer-menu-home-sections">
                 {ribbon("Accueil", true, "Presse-papiers")}
