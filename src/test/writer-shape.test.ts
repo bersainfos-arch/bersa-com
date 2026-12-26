@@ -59,6 +59,22 @@ describe("galerie vectorielle Writer", () => {
     }
   });
 
+  it("affiche les formes sur la feuille avec un véritable élément du namespace SVG", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Triangle", width: 240, height: 150, fill: "#fff2cc",
+        stroke: "#1e3a8a", strokeWidth: 4, shapeId: "shape-visible-paper",
+      } }] },
+    });
+    const shape = editor.view.dom.querySelector("svg.writer-vector-shape");
+    expect(shape).not.toBeNull();
+    expect(shape?.namespaceURI).toBe("http://www.w3.org/2000/svg");
+    expect(shape?.querySelector("path")?.getAttribute("d")).toBeTruthy();
+    expect(shape?.querySelector("path")?.getAttribute("fill")).toBe("#fff2cc");
+    expect(shape?.getAttribute("data-bersa-vector-shape")).toBe("true");
+  });
+
   it("protège les noms inconnus et les dimensions hors limites", () => {
     const shape = writerShapeSvg({ shape: "forme inconnue", width: 5000, height: 1 });
     expect(shape.name).toBe("Rectangle");
