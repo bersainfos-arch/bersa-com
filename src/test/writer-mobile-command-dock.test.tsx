@@ -133,12 +133,12 @@ describe("barre mobile BERSA Writer", () => {
 
   it("ajoute en dernière position la rubrique Objet à partir d’un fichier et ouvre l’outil d’insertion existant", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     const panel = screen.getByRole("region", { name: "Panneau Insérer" });
     const categoryButtons = within(panel).getAllByRole("button");
     expect(categoryButtons[categoryButtons.length - 1]).toHaveAccessibleName("Objet à partir d’un fichier");
     fireEvent.click(within(panel).getByRole("button", { name: "Objet à partir d’un fichier" }));
-    expect(screen.getByText("Textes")).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
   });
 
   it("conserve les trois icônes exigées", () => {
@@ -150,7 +150,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(menuIcon).toHaveAttribute("loading", "eager");
     expect(menuIcon).toHaveAttribute("fetchPriority", "high");
     expect(menuIcon).toHaveAttribute("decoding", "async");
-    expect(within(bar).getByRole("button", { name: "Insérer" }).querySelector("svg")).toBeInTheDocument();
+    expect(within(bar).getByRole("tab", { name: "Insérer" }).querySelector("svg")).toBeInTheDocument();
   });
 
   it("ancre le dock au-dessus du clavier à partir du décalage visualViewport", () => {
@@ -272,29 +272,29 @@ describe("barre mobile BERSA Writer", () => {
     const windows = within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement);
     for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) expect(windows.getByRole("button", { name: label })).toBeInTheDocument();
     expect(windows.queryByRole("button", { name: "Fichier" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Document" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Document" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Fichier");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-hide-tabs", "true");
-    fireEvent.click(windows.getByRole("button", { name: "Insérer" }));
-    fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
+    fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Tableaux" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
-    fireEvent.click(windows.getByRole("button", { name: "Écrire" }));
-    fireEvent.click(screen.getByRole("button", { name: "Stylet et surligneur" }));
+    fireEvent.click(windows.getByRole("tab", { name: "Écrire" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Stylet et surligneur" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
-    fireEvent.click(windows.getByRole("button", { name: "Réviser" }));
-    fireEvent.click(screen.getByRole("button", { name: "Langue et lecture" }));
+    fireEvent.click(windows.getByRole("tab", { name: "Réviser" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Langue et lecture" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision linguistique");
-    fireEvent.click(screen.getByRole("button", { name: "Commentaires et suivi" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Commentaires et suivi" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision");
   });
 
   it("garde Références dans le groupe Insérer et ouvre Insérer depuis la barre dédiée", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     expect(screen.getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Insérer" }));
-    fireEvent.click(screen.getByRole("button", { name: "Notes et signets" }));
+    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("tab", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Notes et signets" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
   });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
     const { editor } = renderDock();
@@ -343,12 +343,12 @@ describe("barre mobile BERSA Writer", () => {
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
     for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) {
-      const button = within(shortcuts as HTMLElement).getByRole("button", { name: label });
+      const button = within(shortcuts as HTMLElement).getByRole("tab", { name: label });
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
     const groups = document.querySelector(".writer-mobile-menu-groups");
     for (const label of ["Document", "Police et styles", "Paragraphe", "Mise en page"]) {
-      expect(within(groups as HTMLElement).getByRole("button", { name: label }).querySelector("svg")).toBeInTheDocument();
+      expect(within(groups as HTMLElement).getByRole("tab", { name: label }).querySelector("svg")).toBeInTheDocument();
     }
   });
 
@@ -476,7 +476,7 @@ describe("panneau Ajuster — états réels et valeurs visibles", () => {
 describe("panneau Insérer — rubriques et notes autonomes", () => {
   it("présente les onze rubriques validées dans l’ordre demandé en deux colonnes", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     const panel = screen.getByRole("region", { name: "Panneau Insérer" });
     const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
     for (const label of [
@@ -491,7 +491,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("ouvre un panneau autonome pour les notes de bas de page", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
     const panel = screen.getByRole("region", { name: "Panneau Insérer" });
     expect(within(panel).getByRole("region", { name: "Panneau autonome Notes de bas de page" })).toBeInTheDocument();
@@ -505,7 +505,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("exécute l’action de la sous-rubrique Insérer une note", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
     const actions = screen.getAllByRole("button", { name: "Insérer une note" });
     fireEvent.click(actions[0]!);
@@ -514,8 +514,8 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("n’affiche plus l’ancien ruban sous les panneaux actuels d’insertion", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
-    fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Tableaux" }));
     const currentPanel = screen.getByRole("region", { name: "Contenu défilant du panneau insert" });
     expect(within(currentPanel).getByRole("region", { name: "Fonctionnalités Tableaux" })).toBeInTheDocument();
     expect(within(currentPanel).queryByText("Outils Writer")).not.toBeInTheDocument();
@@ -524,8 +524,8 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("affiche quatre modèles de tableau et déclenche réellement l’insertion", () => {
     const { editor } = renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
-    fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Tableaux" }));
     for (const name of ["Professionnel bleu", "Élégant vert", "Moderne violet", "Épuré gris"]) {
       expect(screen.getByRole("button", { name: new RegExp(name) })).toBeInTheDocument();
     }
@@ -547,7 +547,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("insère une note uniquement depuis sa sous-rubrique dédiée", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer une note" }));
     expect(insertFootnote).toHaveBeenCalledWith(expect.anything(), "");
@@ -555,7 +555,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("redirige une sous-rubrique vers son panneau Writer fonctionnel", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Pages" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Page de garde" }));
     expect(screen.queryByRole("region", { name: "Panneau Menu" })).not.toBeInTheDocument();
@@ -610,7 +610,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("ouvre le panneau Image dédié depuis la rubrique Illustration", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Illustration" }));
     expect(screen.getByRole("region", { name: "Fonctionnalités Illustration" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Images" }));
@@ -620,7 +620,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
   });
   it("ouvre le panneau Textes depuis la sous-rubrique WordArt", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Textes" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique WordArt" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
@@ -628,7 +628,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("ouvre le panneau Équation et symboles depuis la sous-rubrique Fractions", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Équation et symboles" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Fractions" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Équation et symboles");
@@ -636,7 +636,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("transmet la famille choisie au panneau Formes", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Formes" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Flèches" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Formes");
@@ -649,7 +649,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
       .mockReturnValueOnce("roman")
       .mockReturnValueOnce("5")
       .mockReturnValueOnce("dotted");
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Options des notes" }));
     expect(applyFootnoteOptions).toHaveBeenCalledWith(expect.anything(), { numberFormat: "roman", startAt: 5, separatorStyle: "dotted" });
