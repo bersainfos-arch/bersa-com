@@ -9348,3 +9348,41 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .writer-table-corner-controls .writer-table-corner-bottom-left { bottom: -17px !important; left: -17px !important; }
   .writer-table-corner-controls .writer-table-corner-bottom-right { right: -17px !important; bottom: -17px !important; }
 }
+
+
+/* BERSA Writer — poignée tactile des séparateurs de colonnes.
+   La zone interactive est large sur téléphone, tandis que le trait visuel
+   reste fin et aligné sur la véritable limite de colonne. */
+.home-editor .writer-editor-content .column-resize-handle {
+  width: 20px !important;
+  margin-left: -7.5px !important;
+  right: auto !important;
+  background: transparent !important;
+  pointer-events: none !important;
+  touch-action: none !important;
+  z-index: 32 !important;
+}
+.home-editor .writer-editor-content .column-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: hsl(var(--primary));
+  opacity: .72;
+}
+.home-editor .writer-editor-content .resize-cursor {
+  cursor: col-resize !important;
+}
+@media (max-width: 640px) {
+  .home-editor .writer-editor-content .column-resize-handle {
+    width: 24px !important;
+    margin-left: -9.5px !important;
+  }
+  .home-editor .writer-editor-content .column-resize-handle::after {
+    left: 11px;
+    width: 2px;
+  }
+}
