@@ -226,7 +226,10 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain('closest<HTMLElement>(".writer-paper-host")');
     expect(controls).toContain("editor.view.dom.addEventListener(\"pointerup\", refresh);");
     expect(controls).toContain('target?.closest<HTMLTableCellElement>("td,th")');
-    expect(controls).toContain('dispatchMouse("mousedown", cell, event)');
+    expect(controls).toContain('dispatchMouse("mousedown", cell, event, edgeX)');
+    expect(controls).toContain("const edgeX = rect.right - 1;");
+    expect(controls).toContain("startX: event.clientX, edgeX");
+    expect(controls).toContain("touchColumnResize.edgeX + (event.clientX - touchColumnResize.startX)");
     expect(controls).toContain('window.addEventListener("pointermove", onPointerMove, { capture: true, passive: false })');
     expect(controls).toContain('closest<HTMLElement>(".writer-paper-host")');
     expect(controls).toContain("if (!editor || !portalTarget || !anchor) return null;");
