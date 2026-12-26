@@ -423,16 +423,21 @@ export const WriterShape = Node.create({
       });
       dom.append(textEditor);
       const specs = [
-        ["nw","0%","0%","nwse-resize"],["n","50%","0%","ns-resize"],["ne","100%","0%","nesw-resize"],
-        ["e","100%","50%","ew-resize"],["se","100%","100%","nwse-resize"],["s","50%","100%","ns-resize"],
-        ["sw","0%","100%","nesw-resize"],["w","0%","50%","ew-resize"],
+        ["nw","0%","0%","nwse-resize","translate(-100%,-100%)"],
+        ["n","50%","0%","ns-resize","translate(-50%,-100%)"],
+        ["ne","100%","0%","nesw-resize","translate(0%,-100%)"],
+        ["e","100%","50%","ew-resize","translate(0%,-50%)"],
+        ["se","100%","100%","nwse-resize","translate(0%,0%)"],
+        ["s","50%","100%","ns-resize","translate(-50%,0%)"],
+        ["sw","0%","100%","nesw-resize","translate(-100%,0%)"],
+        ["w","0%","50%","ew-resize","translate(-100%,-50%)"],
       ] as const;
-      const handles = specs.map(([direction,left,top,cursor]) => {
+      const handles = specs.map(([direction,left,top,cursor,handleTransform]) => {
         const button = document.createElement("button");
         button.type = "button"; button.className = "writer-shape-resize-handle";
         button.setAttribute("aria-label", `Redimensionner la forme ${direction}`);
         button.title = `Agrandir ou rétrécir la forme vers ${direction}`;
-        button.style.cssText = `display:none;position:absolute;z-index:31;left:${left};top:${top};width:12px;height:12px;padding:0;transform:translate(-50%,-50%);border:2px solid #2563eb;border-radius:50%;background:#fff;touch-action:none;cursor:${cursor};`;
+        button.style.cssText = `display:none;position:absolute;z-index:31;left:${left};top:${top};width:12px;height:12px;padding:0;transform:${handleTransform};border:2px solid #2563eb;border-radius:50%;background:#fff;touch-action:none;cursor:${cursor};`;
         button.addEventListener("pointerdown", event => {
           event.preventDefault(); event.stopPropagation();
           const x = event.clientX, y = event.clientY;
