@@ -110,19 +110,18 @@ describe("galerie vectorielle Writer", () => {
     const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
     expect(wrapper).not.toBeNull();
     expect(wrapper?.querySelectorAll(".writer-shape-resize-handle")).toHaveLength(8);
-    console.log("WRITER_SHAPE_NODEVIEW_DOM", wrapper?.outerHTML);
-    expect(wrapper?.querySelector(".writer-shape-rotate-command")).toBeInTheDocument();
-    expect(wrapper?.querySelector('[aria-label="Tourner la forme de 15 degrés"]')).toBeInTheDocument();
-    expect(wrapper?.querySelector('[aria-label="Écrire dans la forme"]')).toBeInTheDocument();
-    expect(wrapper?.querySelector('[aria-label="Choisir une image depuis le téléphone"]')).toBeInTheDocument();
-    expect(wrapper?.querySelector(".writer-shape-toolbar")).toBeInTheDocument();
-    expect(wrapper?.querySelector('[aria-label="Couleur du contour"]')).toBeInTheDocument();
-    expect(wrapper?.querySelector('[aria-label="Couleur de remplissage"]')).toBeInTheDocument();
+    expect(wrapper?.querySelector(".writer-shape-rotate-command")).not.toBeNull();
+    expect(wrapper?.querySelector('[aria-label="Tourner la forme de 15 degrés"]')).not.toBeNull();
+    expect(wrapper?.querySelector('[aria-label="Écrire dans la forme"]')).not.toBeNull();
+    expect(wrapper?.querySelector('[aria-label="Choisir une image depuis le téléphone"]')).not.toBeNull();
+    expect(wrapper?.querySelector(".writer-shape-toolbar")).not.toBeNull();
+    expect(wrapper?.querySelector('[aria-label="Couleur du contour"]')).not.toBeNull();
+    expect(wrapper?.querySelector('[aria-label="Couleur de remplissage"]')).not.toBeNull();
     expect(wrapper?.querySelector('[aria-label="Basculer le remplissage transparent"]')).toHaveTextContent("Remplir");
     expect(wrapper?.querySelector<HTMLInputElement>('[aria-label="Épaisseur du contour"]')?.max).toBe("12");
     expect(wrapper?.querySelector<HTMLInputElement>('[aria-label="Taille du texte"]')?.min).toBe("8");
-    expect(wrapper?.querySelector('[aria-label="Texte à l’intérieur de la forme"]')).toBeInTheDocument();
-    expect(wrapper?.querySelector('[aria-label="Image à l’intérieur de la forme (URL HTTPS)"]')).toBeInTheDocument();
+    expect(wrapper?.querySelector('[aria-label="Texte à l’intérieur de la forme"]')).not.toBeNull();
+    expect(wrapper?.querySelector('[aria-label="Image à l’intérieur de la forme (URL HTTPS)"]')).not.toBeNull();
   });
 
   it("affiche une image et un texte multiligne dans le contour sans masquer la photo", () => {
