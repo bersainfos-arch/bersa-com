@@ -297,7 +297,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Colonnes");
 
     groupsScroller.scrollTop = 180;
-    fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
+    fireEvent.click(windows.getByRole("tab", { name: "Insertion" }));
     expect(groupsScroller.scrollTop).toBe(0);
     const insertLabels = ["Pages et sauts", "Tableaux", "Formes", "Illustrations", "Scanner", "Notes de bas de page", "Table des matières", "En-tête", "Pied de page", "Textes", "Équation et symboles", "Commentaires"];
     expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(insertLabels);
@@ -316,7 +316,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(groups().getByRole("tab", { name: "Zoom" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
 
-    fireEvent.click(windows.getByRole("tab", { name: "Réviser" }));
+    fireEvent.click(windows.getByRole("tab", { name: "Révision" }));
     const reviewLabels = ["Traduction et langue", "Statistiques", "Lecture vocale", "Orthographe et grammaire", "Amélioration du texte", "Commentaires", "Suivi des modifications"];
     expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(reviewLabels);
     fireEvent.click(groups().getByRole("tab", { name: "Amélioration du texte" }));
@@ -351,7 +351,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     expect(screen.getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("tab", { name: "Insérer" }));
+    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("tab", { name: "Insertion" }));
     fireEvent.click(screen.getByRole("tab", { name: "Notes de bas de page" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
   });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
@@ -413,7 +413,7 @@ describe("barre mobile BERSA Writer", () => {
   it("relie Amélioration du texte à l’outil Améliorer existant dans Réviser", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Réviser" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Révision" }));
     fireEvent.click(screen.getByRole("tab", { name: "Amélioration du texte" }));
     expect(screen.getByRole("region", { name: "Panneau Amélioration du texte" })).toBeInTheDocument();
   });
