@@ -982,6 +982,7 @@ export function EditorRibbon({
       <input type="file" ref={replaceImageInputRef} accept="image/*" className="hidden" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (!file || !editor.isActive("image")) { toast.info("Sélectionnez une image à remplacer."); return; } if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) { toast.error("Fichier image invalide ou supérieur à 12 Mo."); return; } const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") updateSelectedImage({ src: reader.result, writerOriginalSrc: "" }, "Image remplacée en conservant sa position."); else toast.error("Lecture de l’image impossible."); }; reader.onerror = () => toast.error("Lecture de l’image impossible."); reader.readAsDataURL(file); }} />
 
       {!hideTabs && (
+        <>
       {/* Onglets principaux du Ruban WPS / Word */}
       <div className="writer-ribbon-tabs flex flex-nowrap items-center gap-0.5 px-1.5 pt-0.5 border-b border-border/60 overflow-x-auto scrollbar-none">
         {menus.map(([m, Icon]) => (
@@ -999,6 +1000,7 @@ export function EditorRibbon({
 
 
       </div>
+        </>
       )}
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
       <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""} ${activeMenu === "Image" ? "writer-tool-panel-image" : ""} ${activeMenu === "Formes" ? "writer-tool-panel-shapes" : ""}`}>
