@@ -252,7 +252,7 @@ export function WriterMobileCommandDock({
         key={tab}
         editor={editor}
         tab={tab}
-        setTab={value => { setMenuGroup(value); }}
+        setTab={value => { setMenuGroup(value); setMenuTab(["Fichier", "Accueil", "Paragraphe", "Mise en page"].includes(value) ? "Accueil" : value === "Afficher" ? "Afficher" : ["Révision", "Révision linguistique"].includes(value) ? "Réviser" : value === "Écrire" ? "Écrire" : "Insérer"); }}
         settings={settings}
         setSettings={setSettings}
         fitPaper={fitPaper}
