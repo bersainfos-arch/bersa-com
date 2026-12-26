@@ -6533,17 +6533,35 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 /* Les formes sont des nœuds SVG natifs dans le document ProseMirror,
    pas des images de galerie ni des éléments positionnés en superposition. */
-.writer-editor-content .writer-vector-shape {
-  display: block;
+.writer-editor-content .writer-shape-node {
+  display: inline-block;
+  position: relative;
   max-width: 100%;
-  margin: 0.5rem auto;
+  margin: 0.5rem 0;
+  vertical-align: middle;
+  line-height: 0;
   overflow: visible;
   user-select: none;
   touch-action: manipulation;
 }
-.ProseMirror-selectednode.writer-vector-shape {
+.writer-editor-content .writer-vector-shape {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+  user-select: none;
+  touch-action: manipulation;
+}
+.ProseMirror-selectednode.writer-shape-node {
   outline: 2px solid hsl(var(--primary));
   outline-offset: 3px;
+}
+.writer-shape-toolbar,
+.writer-shape-resize-handle,
+.writer-shape-rotate-handle { font-family: Arial, sans-serif; }
+@media print {
+  .writer-shape-toolbar,
+  .writer-shape-resize-handle,
+  .writer-shape-rotate-handle { display: none !important; }
 }
 
 
