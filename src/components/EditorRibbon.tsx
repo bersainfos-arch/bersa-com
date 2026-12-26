@@ -17,7 +17,7 @@ import { changeIndent, findTextMatches, replaceAllText } from "@/lib/writer-comm
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
-import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment } from "@/lib/review-marks";
+import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, listTrackedInsertions, acceptTrackedInsertion, rejectTrackedInsertion } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
 import { moveWriterShape } from "@/lib/writer-shape";
@@ -117,6 +117,7 @@ export function EditorRibbon({
   const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Colonnes", "Commentaire", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Révision linguistique", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
+  const [classicReviewOpen, setClassicReviewOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
   const [fontSizeDraft, setFontSizeDraft] = useState("11");
   const [scanning, setScanning] = useState(false);
@@ -432,6 +433,7 @@ export function EditorRibbon({
   const bookmarks = Array.from(new Set(Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).map(el => el.dataset["bookmark"] || "").filter(Boolean)));
   const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3"));
   const comments = listComments(editor);
+  const trackedInsertions = listTrackedInsertions(editor);
   const writerShapeItems: Array<{ pos: number; shape: string; shapeId: string }> = [];
   editor.state.doc.descendants((node, pos) => {
     if (node.type.name === "writerShape") {
@@ -1930,20 +1932,47 @@ export function EditorRibbon({
         {/* Révision et contrôle du document */}
         {activeMenu === "Révision" && (
           <div className="flex flex-wrap items-center gap-1 border-t pt-3" role="group" aria-label="Commentaires et suivi des modifications">
-                        {showSubcategory("Commentaires") && btn(<Eye className="w-4 h-4" />, "Afficher les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
-            {showSubcategory("Commentaires") && comments.length > 0 && (
+                        {showSubcategory("Commentaires", "Mode classique") && btn(<Eye className="w-4 h-4" />, "Afficher les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
+            {showSubcategory("Commentaires", "Mode classique") && comments.length > 0 && (
               <select aria-label="Commentaires" className="h-8 px-1 text-xs rounded-md border border-input bg-background max-w-[160px]" value="" onChange={e => { const c = comments[Number(e.target.value)]; if (!c) return; if (window.confirm(`« ${c.text} »\n\nSupprimer ce commentaire ?`)) { removeComment(editor, c.from, c.to); force(x => x + 1); } else editor.chain().focus().setTextSelection({ from: c.from, to: c.to }).run(); }}>
                 <option value="">Commentaires ({comments.length})</option>
                 {comments.map((c, i) => <option key={i} value={i}>{c.text.slice(0, 40)}</option>)}
               </select>
             )}
             <div className="h-5 w-[1px] bg-border mx-1" />
-            {showSubcategory("Suivi des modifications") && btn(<CheckSquare className="w-4 h-4 text-emerald-600" />, "Suivi des modifications", () => { setTracking(editor, !tracking); force(x => x + 1); toast.success(tracking ? "Suivi désactivé" : "Suivi activé : vos ajouts apparaissent en vert"); }, tracking)}
-            {showSubcategory("Suivi des modifications") && btn(<Eye className="w-4 h-4" />, "Afficher les révisions", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
-            {showSubcategory("Suivi des modifications") && btn(<Type className="w-4 h-4" />, "Afficher les marques de paragraphe", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
-            {showSubcategory("Suivi des modifications") && btn(<CheckSquare className="w-4 h-4" />, "Tout accepter", () => { const n = acceptAll(editor); toast.success(`${n} ajout(s) accepté(s)`); })}
-            {showSubcategory("Suivi des modifications") && btn(<Trash2 className="w-4 h-4 text-destructive" />, "Tout refuser", () => { const n = rejectAll(editor); toast.success(`${n} ajout(s) retiré(s)`); })}
-            {showSubcategory("Suivi des modifications") && btn(<Signature className="w-4 h-4" />, "Modifier le nom d'utilisateur", () => { const v = window.prompt("Nom affiché dans vos commentaires :", localStorage.getItem("bersa_review_author") || ""); if (v === null) return; localStorage.setItem("bersa_review_author", v.trim()); toast.success(v.trim() ? `Nom enregistré : ${v.trim()}` : "Nom retiré"); })}
+            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<CheckSquare className="w-4 h-4 text-emerald-600" />, "Suivi des modifications", () => { setTracking(editor, !tracking); force(x => x + 1); toast.success(tracking ? "Suivi désactivé" : "Suivi activé : vos ajouts apparaissent en vert"); }, tracking)}
+            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<Eye className="w-4 h-4" />, "Afficher les révisions", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
+            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<Type className="w-4 h-4" />, "Afficher les marques de paragraphe", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
+            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<CheckSquare className="w-4 h-4" />, "Tout accepter", () => { const n = acceptAll(editor); toast.success(`${n} ajout(s) accepté(s)`); })}
+            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<Trash2 className="w-4 h-4 text-destructive" />, "Tout refuser", () => { const n = rejectAll(editor); toast.success(`${n} ajout(s) retiré(s)`); })}
+            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<Signature className="w-4 h-4" />, "Modifier le nom d'utilisateur", () => { const v = window.prompt("Nom affiché dans vos commentaires :", localStorage.getItem("bersa_review_author") || ""); if (v === null) return; localStorage.setItem("bersa_review_author", v.trim()); toast.success(v.trim() ? `Nom enregistré : ${v.trim()}` : "Nom retiré"); })}
+            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<PanelsTopLeft className="w-4 h-4" />, classicReviewOpen ? "Fermer le mode classique" : "Mode classique", () => setClassicReviewOpen(value => !value), classicReviewOpen)}
+            {classicReviewOpen && showSubcategory("Suivi des modifications", "Mode classique") && (
+              <section className="mt-2 flex w-full basis-full flex-col gap-2 rounded-xl border border-border bg-background p-3" aria-label="Commentaires et révisions en mode classique">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+                  <strong className="text-xs">Commentaires et révisions</strong>
+                  <span className="text-[10px] text-muted-foreground">{comments.length} commentaire(s) · {trackedInsertions.length} révision(s)</span>
+                </div>
+                {comments.map((comment, index) => (
+                  <div key={`comment-${comment.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-2">
+                    <button type="button" className="min-w-0 flex-1 text-left text-xs" onClick={() => { editor.chain().focus().setTextSelection({ from: comment.from, to: comment.to }).scrollIntoView().run(); }}>
+                      <span className="block font-semibold">Commentaire {index + 1}</span><span className="block truncate text-muted-foreground">{comment.text || "Commentaire sans texte"}</span>
+                    </button>
+                    <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => { removeComment(editor, comment.from, comment.to); force(x => x + 1); }}>Supprimer</Button>
+                  </div>
+                ))}
+                {trackedInsertions.map((revision, index) => (
+                  <div key={`revision-${revision.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-2">
+                    <button type="button" className="min-w-0 flex-1 text-left text-xs" onClick={() => { editor.chain().focus().setTextSelection({ from: revision.from, to: revision.to }).scrollIntoView().run(); }}>
+                      <span className="block font-semibold">Ajout suivi {index + 1}</span><span className="block truncate text-muted-foreground">{revision.text || "Texte ajouté"}</span>
+                    </button>
+                    <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => { acceptTrackedInsertion(editor, revision.from, revision.to); force(x => x + 1); toast.success("Modification acceptée."); }}>Accepter</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => { rejectTrackedInsertion(editor, revision.from, revision.to); force(x => x + 1); toast.success("Modification refusée."); }}>Refuser</Button>
+                  </div>
+                ))}
+                {comments.length === 0 && trackedInsertions.length === 0 && <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Aucun commentaire ni ajout suivi dans ce document.</p>}
+              </section>
+            )}
           </div>
         )}
 
