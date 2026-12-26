@@ -142,31 +142,42 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
   });
 
-  it("complète le bas du panneau Accueil avec les outils avancés sans créer un cinquième onglet", () => {
+  it("affiche les cinq onglets du Menu approuvé et retire l’ancienne navigation par sous-catégories", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
-    for (const label of [
-      "Rechercher et remplacer",
-      "Orthographe et grammaire",
-      "Traduction et langue",
-      "Statistiques du document",
-      "Tabulations avancées",
-      "Espacement des paragraphes",
-      "Mise en colonnes",
-      "Mise en page",
-    ]) {
-      expect(within(panel).getByRole("tab", { name: label })).toBeInTheDocument();
-    }
-    expect(within(panel).getByRole("tab", { name: "Insertion" })).toBeInTheDocument();
-    expect(within(panel).getAllByRole("tab", { name: /^(Accueil|Insertion|Affichage|Révision)$/ })).toHaveLength(4);
+    const tabs = within(panel).getAllByRole("tab");
+    expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Insérer", "Mise en page", "Révision", "Affichage"]);
+    expect(panel.querySelector(".writer-mobile-menu-groups")).not.toBeInTheDocument();
+    expect(within(panel).getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
+    const ribbons = within(panel).getAllByTestId("mock-ribbon");
+    expect(ribbons.map(item => item.textContent)).toEqual(["Accueil", "Accueil", "Paragraphe", "Mise en page"]);
+    expect(ribbons[0]).toHaveAttribute("data-subcategory", "Presse-papiers");
+    expect(ribbons[1]).toHaveAttribute("data-subcategory", "Police");
+    expect(ribbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
+    fireEvent.click(within(panel).getByRole("tab", { name: "Insérer" }));
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
+    fireEvent.click(within(panel).getByRole("tab", { name: "Mise en page" }));
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
+    fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    fireEvent.click(within(panel).getByRole("tab", { name: "Affichage" }));
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
   });
 
-  it("ouvre les commandes de recherche depuis le bas du panneau Accueil", () => {
+  it("garde les commandes de recherche accessibles dans l’onglet Affichage", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Rechercher et remplacer" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(panel).getByRole("tab", { name: "Affichage" }));
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+  });
+
+  it("garde les réglages avancés de paragraphe dans l’onglet Accueil", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    expect(within(panel).getAllByTestId("mock-ribbon").some(item => item.textContent === "Paragraphe")).toBe(true);
   });
 
   it("ouvre les réglages avancés de paragraphe depuis le bas du panneau Accueil", () => {
