@@ -74,6 +74,14 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
     expect(controls?.querySelector('[aria-label="Supprimer la dernière ligne du tableau"]')).not.toBeNull();
     expect(controls?.querySelector('[aria-label="Supprimer la dernière colonne du tableau"]')).not.toBeNull();
     expect(controls?.querySelectorAll("button")).toHaveLength(4);
+    fireEvent.click(controls!.querySelector('[aria-label="Ajouter une ligne au début du tableau"]')!);
+    expect(chain.addRowBefore).toHaveBeenCalledOnce();
+    fireEvent.click(controls!.querySelector('[aria-label="Ajouter une colonne à droite du tableau"]')!);
+    expect(chain.addColumnAfter).toHaveBeenCalledOnce();
+    fireEvent.click(controls!.querySelector('[aria-label="Supprimer la dernière ligne du tableau"]')!);
+    expect(chain.deleteRow).toHaveBeenCalledOnce();
+    fireEvent.click(controls!.querySelector('[aria-label="Supprimer la dernière colonne du tableau"]')!);
+    expect(chain.deleteColumn).toHaveBeenCalledOnce();
     editorRoot.remove();
   });
 });
