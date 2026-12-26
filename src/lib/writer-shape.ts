@@ -356,7 +356,7 @@ export const WriterShape = Node.create({
       fileInput.accept = "image/png,image/jpeg,image/webp,image/gif";
       fileInput.setAttribute("aria-label", "Choisir une image depuis le téléphone");
       fileInput.title = "Choisir une image depuis le téléphone";
-      fileInput.style.cssText = "width:112px;height:28px;font-size:11px;";
+      fileInput.style.cssText = "display:none;";
       fileInput.addEventListener("pointerdown", e => e.stopPropagation());
       fileInput.addEventListener("change", () => {
         const file = fileInput.files?.[0];
@@ -401,6 +401,23 @@ export const WriterShape = Node.create({
         selection?.removeAllRanges();
         selection?.addRange(range);
       };
+      const addShapeAction = (label: string, action: () => void) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.setAttribute("aria-label", label);
+        button.style.cssText = "height:30px;padding:0 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#172033;font-size:12px;font-weight:600;white-space:nowrap;touch-action:manipulation;";
+        button.addEventListener("pointerdown", event => event.stopPropagation());
+        button.addEventListener("click", event => {
+          event.preventDefault();
+          event.stopPropagation();
+          action();
+        });
+        toolbar.append(button);
+        return button;
+      };
+      addShapeAction("Ajouter un texte", beginTextEditing);
+      addShapeAction("Ajouter une image", () => fileInput.click());
       // Un toucher au milieu de la forme commence immédiatement la saisie.
       // Les commandes de contour ne s'ouvrent que dans la bande périphérique.
       dom.addEventListener("click", event => {
