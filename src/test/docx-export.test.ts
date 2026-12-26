@@ -685,3 +685,25 @@ describe("options des notes de bas de page", () => {
     expect(restored).toContain('data-fn-num="5"');
   });
 });
+
+describe("mise en forme avancée des formes Word", () => {
+  it("préserve la couleur et la taille du texte ainsi que le contour fin", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "writerShape",
+        attrs: {
+          shape: "Rectangle arrondi", width: 280, height: 160, fill: "#fff2cc",
+          stroke: "#2563eb", strokeWidth: 2, rotation: 0, align: "center",
+          text: "Titre de forme", textColor: "#b91c1c", textSize: 18,
+        },
+      }],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('w="19050"');
+    expect(xml).toContain('sz="1800"');
+    expect(xml).toContain('<a:srgbClr val="B91C1C"/>');
+    expect(xml).toContain("Titre de forme");
+  });
+});
