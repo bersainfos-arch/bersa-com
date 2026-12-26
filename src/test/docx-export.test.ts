@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -734,5 +734,28 @@ describe("commentaires de révision Word", () => {
     expect(commentsXml).toContain("Vérifier cette référence.");
     expect(relationships).toContain('Target="comments.xml"');
     expect(contentTypes).toContain('PartName="/word/comments.xml"');
+  });
+});
+
+
+describe("importation des commentaires Word", () => {
+  it("rattache le commentaire OOXML au passage correspondant dans le HTML importé", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [{
+          type: "text",
+          text: "Passage à relire",
+          marks: [{ type: "comment", attrs: { text: "Aline : Vérifier cette référence." } }],
+        }],
+      }],
+    });
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const html = await restoreMammothComments("<p>Passage à relire</p>", buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const marker = parsed.querySelector("span[data-comment]");
+    expect(marker?.getAttribute("data-comment")).toBe("Aline : Vérifier cette référence.");
+    expect(marker?.textContent).toBe("Passage à relire");
   });
 });
