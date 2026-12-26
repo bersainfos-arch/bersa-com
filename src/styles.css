@@ -9386,3 +9386,32 @@ img, video, canvas, iframe, table { max-width: 100%; }
     width: 2px;
   }
 }
+
+
+/* Cible tactile dédiée sur chaque séparateur de cellule. Le pseudo-élément
+   reçoit le geste avant le navigateur, sans désactiver le défilement du reste
+   du tableau ; le trait du tableau reste la référence visuelle de la limite. */
+.home-editor .writer-editor-content .tableWrapper td,
+.home-editor .writer-editor-content .tableWrapper th {
+  position: relative;
+}
+.home-editor .writer-editor-content .tableWrapper td::after,
+.home-editor .writer-editor-content .tableWrapper th::after {
+  content: "";
+  position: absolute;
+  z-index: 34;
+  top: 0;
+  right: -10px;
+  bottom: 0;
+  width: 20px;
+  background: transparent;
+  touch-action: none;
+  cursor: col-resize;
+}
+@media (max-width: 640px) {
+  .home-editor .writer-editor-content .tableWrapper td::after,
+  .home-editor .writer-editor-content .tableWrapper th::after {
+    right: -12px;
+    width: 24px;
+  }
+}
