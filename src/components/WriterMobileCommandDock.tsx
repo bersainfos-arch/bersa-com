@@ -338,7 +338,7 @@ export function WriterMobileCommandDock({
       ["Listes et numérotation", "Paragraphe", "ListOrdered"],
       ["Espacement", "Paragraphe", "Pilcrow"],
       ["Retraits et disposition", "Paragraphe", "IndentIncrease"],
-      ["Colonnes", "Mise en page", "Columns"],
+      ["Colonnes", "Mise en page", "Columns2"],
     ],
     "Insérer": [
       ["Pages et sauts", "Pages", "File"],
