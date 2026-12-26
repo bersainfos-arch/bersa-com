@@ -641,6 +641,112 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
   return sanitizeDocumentHtml(text);
 }
 
+/** Restaure les commentaires OOXML Word dans le HTML Mammoth sous forme de marques Writer. */
+export async function restoreMammothComments(html: string, buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const documentPart = zip.file("word/document.xml");
+  const commentsPart = zip.file("word/comments.xml");
+  if (!documentPart || !commentsPart) return html;
+
+  const [documentXml, commentsXml] = await Promise.all([
+    documentPart.async("string"),
+    commentsPart.async("string"),
+  ]);
+  const documentDoc = new DOMParser().parseFromString(documentXml, "application/xml");
+  const commentsDoc = new DOMParser().parseFromString(commentsXml, "application/xml");
+  if (documentDoc.querySelector("parsererror") || commentsDoc.querySelector("parsererror")) return html;
+
+  const commentDetails = new Map<string, { author: string; text: string }>();
+  for (const comment of Array.from(commentsDoc.getElementsByTagNameNS("*", "comment"))) {
+    const id = comment.getAttributeNS("*", "id") || comment.getAttribute("w:id");
+    if (!id) continue;
+    const author = comment.getAttributeNS("*", "author") || comment.getAttribute("w:author") || "WPS";
+    const text = Array.from(comment.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
+    if (text.trim()) commentDetails.set(id, { author, text });
+  }
+
+  const ranges: Array<{ id: string; text: string }> = [];
+  for (const paragraph of Array.from(documentDoc.getElementsByTagNameNS("*", "p"))) {
+    const active = new Map<string, string>();
+    const visit = (node: Node) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as Element;
+      if (element.localName === "commentRangeStart") {
+        const id = element.getAttributeNS("*", "id") || element.getAttribute("w:id");
+        if (id) active.set(id, "");
+        return;
+      }
+      if (element.localName === "commentRangeEnd") {
+        const id = element.getAttributeNS("*", "id") || element.getAttribute("w:id");
+        if (id && active.has(id)) {
+          ranges.push({ id, text: active.get(id) || "" });
+          active.delete(id);
+        }
+        return;
+      }
+      if (element.localName === "t" || element.localName === "tab" || element.localName === "br") {
+        const value = element.localName === "tab" ? "\\t" : element.localName === "br" ? "\\n" : element.textContent || "";
+        for (const [id, current] of active) active.set(id, current + value);
+        return;
+      }
+      Array.from(element.childNodes).forEach(visit);
+    };
+    Array.from(paragraph.childNodes).forEach(visit);
+  }
+
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const blocks = Array.from(doc.body.querySelectorAll<HTMLElement>("p, li, h1, h2, h3, h4, h5, h6, td, th"));
+  const nextOffset = new WeakMap<HTMLElement, number>();
+  for (const rangeInfo of ranges) {
+    const details = commentDetails.get(rangeInfo.id);
+    const target = rangeInfo.text;
+    if (!details || !target.trim()) continue;
+
+    let inserted = false;
+    for (const block of blocks) {
+      const textNodes: Text[] = [];
+      const walker = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+      let fullText = "";
+      let current: Node | null;
+      while ((current = walker.nextNode())) {
+        const textNode = current as Text;
+        textNodes.push(textNode);
+        fullText += textNode.nodeValue || "";
+      }
+      const startIndex = fullText.indexOf(target, nextOffset.get(block) || 0);
+      if (startIndex < 0) continue;
+
+      const locate = (offset: number): { node: Text; offset: number } | null => {
+        let consumed = 0;
+        for (const textNode of textNodes) {
+          const length = textNode.nodeValue?.length || 0;
+          if (offset <= consumed + length) return { node: textNode, offset: offset - consumed };
+          consumed += length;
+        }
+        return null;
+      };
+      const start = locate(startIndex);
+      const end = locate(startIndex + target.length);
+      if (!start || !end) continue;
+
+      const selected = doc.createRange();
+      selected.setStart(start.node, start.offset);
+      selected.setEnd(end.node, end.offset);
+      const marker = doc.createElement("span");
+      marker.className = "bersa-comment";
+      marker.setAttribute("data-comment", `${details.author} : ${details.text}`);
+      marker.appendChild(selected.extractContents());
+      selected.insertNode(marker);
+      nextOffset.set(block, startIndex + target.length);
+      inserted = true;
+      break;
+    }
+    if (!inserted) continue;
+  }
+  return doc.body.innerHTML;
+}
+
 export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.image)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
@@ -672,7 +778,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     if (!result.value.trim()) throw new Error("Document Word vide.");
     const withPageBreaks = await restoreDocxPageBreaks(result.value, buffer);
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
-    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withImageDimensions, layout)), ...(layout ? { layout } : {}) };
+    const withComments = await restoreMammothComments(withImageDimensions, buffer);
+    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withComments, layout)), ...(layout ? { layout } : {}) };
   }
 
   // 2. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
