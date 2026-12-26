@@ -223,7 +223,7 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain("writer-table-corner-top-right");
     expect(controls).toContain("writer-table-corner-bottom-left");
     expect(controls).toContain("writer-table-corner-bottom-right");
-    expect(controls).toContain("const editorHost = editor.view.dom.parentElement;");
+    expect(controls).toContain('closest<HTMLElement>(".writer-paper-host")');
     expect(controls).toContain("editor.view.dom.addEventListener(\"pointerup\", refresh);");
     expect(controls).toContain('target?.closest<HTMLTableCellElement>("td,th")');
     expect(controls).toContain('dispatchMouse("mousedown", cell, event)');
@@ -243,6 +243,8 @@ describe("commandes du tableau aux quatre coins", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-top-left");
     expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-bottom-right");
+    expect(styles).toContain("top: 0 !important; left: 0 !important; transform: translate(-50%, -50%) !important;");
+    expect(styles).toContain("right: 0 !important; bottom: 0 !important; transform: translate(50%, 50%) !important;");
     expect(styles).toContain(".writer-table-controls-host {");
     expect(styles).toContain(".home-editor .writer-editor-content .column-resize-handle");
     expect(styles).toContain("touch-action: none !important;");
