@@ -90,7 +90,10 @@ function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = 
       {...overrides}
     />,
   );
-  if (closeInitialPanel) fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+  if (closeInitialPanel && !overrides.openAssistantPanel && !overrides.assistantChatOpen) {
+    const menuTrigger = rendered.container.querySelector<HTMLButtonElement>('[data-dock-panel="menu"]');
+    if (menuTrigger) fireEvent.click(menuTrigger);
+  }
   return { editor, setSettings, fitPaper, container: rendered.container };
 }
 
@@ -597,7 +600,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     }
     const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
     fireEvent.click(within(categories).getByRole("button", { name: "Objet à partir d’un fichier" }));
-    expect(screen.getByRole("region", { name: "Menu BERSA Writer" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Commandes Insérer" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
   });
 
