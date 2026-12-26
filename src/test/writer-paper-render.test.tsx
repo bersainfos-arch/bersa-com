@@ -225,7 +225,7 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain("writer-table-corner-bottom-right");
     expect(controls).toContain("const editorHost = editor.view.dom.parentElement;");
     expect(controls).toContain("editor.view.dom.addEventListener(\"pointerup\", refresh);");
-    expect(controls).toContain("if (!portalTarget || !anchor) return null;");
+    expect(controls).toContain("if (!editor || !portalTarget || !anchor) return null;");
     expect(controls).toContain("overlayHost.append(host);");
     expect(controls).not.toContain("tableHost.append(host);");
     expect(controls).toContain("Ajouter une ligne au début du tableau");
