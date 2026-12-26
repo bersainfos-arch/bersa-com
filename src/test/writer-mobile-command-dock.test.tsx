@@ -481,6 +481,15 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(panel).getByText(/Numérotation automatique/)).toBeInTheDocument();
   });
 
+  it("exécute l’action de la sous-rubrique Insérer une note", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
+    const actions = screen.getAllByRole("button", { name: "Insérer une note" });
+    fireEvent.click(actions[0]!);
+    expect(insertFootnote).toHaveBeenCalledTimes(1);
+  });
+
   it("n’affiche plus l’ancien ruban sous les panneaux actuels d’insertion", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
