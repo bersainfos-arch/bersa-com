@@ -680,7 +680,7 @@ export function WriterMobileCommandDock({
             })}
           </div>
           {menuGroup === "Scanner"
-            ? scanPanel
+            ? <div role="region" aria-label="Panneau Scanner">{scanPanel}</div>
             : menuGroup === "Améliorer"
               ? <div role="region" aria-label="Panneau Améliorer">{morePanel}</div>
               : ribbon(menuGroup, true)}
