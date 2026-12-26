@@ -685,7 +685,7 @@ export function WriterMobileCommandDock({
       )}
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Nouvelle interface du Menu">
-          <div className="writer-mobile-menu-shortcuts flex max-h-[min(18vh,150px)] min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain rounded-lg bg-muted/60 p-1 pr-1" role="tablist" aria-label="Fenêtres principales du Menu" style={{ flex: "0 1 auto", maxHeight: "min(18vh, 150px)" }}>
+          <div className="writer-mobile-menu-shortcuts flex max-h-[min(18vh,150px)] min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain touch-pan-y rounded-lg bg-muted/60 p-1 pr-1" role="tablist" aria-label="Fenêtres principales du Menu" style={{ flex: "0 1 auto", maxHeight: "min(18vh, 150px)" }}>
             {([
               ["Accueil", Type],
               ["Insérer", Plus],
