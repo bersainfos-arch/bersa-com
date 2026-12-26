@@ -10,7 +10,7 @@ import {
   Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
   PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
   FilePlus, Image as ImageIcon, Workflow, PanelTop,
-  Type, Sigma, Footprints, MessageSquare, Bookmark as BookmarkIcon, FilePlus2, Trash2, Paperclip as PaperclipIcon,
+  Type, Sigma, Footprints, MessageSquare, Bookmark as BookmarkIcon, FilePlus2, Trash2, Paperclip as PaperclipIcon, PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
@@ -343,8 +343,8 @@ export function WriterMobileCommandDock({
       ["Zone de texte", "Zone de texte", "TextCursor"],
     ],
     "Afficher": [["Affichage", "Afficher", "Eye"]],
-    "Réviser": [["Révision et commentaires", "Révision", "CheckSquare"]],
-    "Écrire": [["Rédaction et vérification", "Écrire", "PenLine"]],
+    "Réviser": [["Révision, langue et commentaires", "Révision", "CheckSquare"]],
+    "Écrire": [["Stylet et surligneur", "Écrire", "PenLine"]],
   };
   const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
@@ -653,7 +653,7 @@ export function WriterMobileCommandDock({
               ["Insérer", Plus],
               ["Afficher", Eye],
               ["Réviser", CheckSquare],
-              ["Écrire", TextCursor],
+              ["Écrire", PenLine],
             ] as const).map(([label, Icon]) => (
               <button type="button" role="tab" key={label} aria-selected={menuTab === label} className={menuTab === label ? "active" : ""} onClick={() => {
                 setMenuTab(label);
