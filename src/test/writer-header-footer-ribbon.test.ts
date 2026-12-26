@@ -43,8 +43,11 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     }
     expect(ribbon).toContain('{activeMenu === "Colonnes" && (');
     expect(ribbon).toContain('Panneau autonome Colonnes');
-    expect(ribbon).toContain('Insérer un trait au crayon');
+    expect(ribbon).toContain('Tracer au crayon sur la feuille');
     expect(ribbon).toContain('Effacer le trait ou dessin sélectionné');
+    expect(ribbon).toContain('openInkDrawing("stylet")');
+    expect(ribbon).toContain('openInkDrawing("crayon")');
+    expect(ribbon).toContain('strokeDasharray={inkToolMode === "crayon" ? "2 1" : undefined}');
     expect(ribbon).toContain("const writerShapeItems: Array<{ pos: number; shape: string; shapeId: string }> = [];");
     expect(ribbon).toContain("setNodeSelection(pos)");
     expect(ribbon).toContain('aria-label="Gestion des dessins du document"');
