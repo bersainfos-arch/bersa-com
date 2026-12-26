@@ -205,10 +205,17 @@ export const WriterShape = Node.create({
         const clipId = `bersa-shape-clip-${shapeId}`;
         svg.replaceChildren();
         svg.setAttribute("xmlns", namespace);
-        dom.setAttribute("data-bersa-vector-shape", "true");
-        dom.setAttribute("data-bersa-shape", shape.name);
-        dom.setAttribute("data-bersa-shape-id", String(attrs["shapeId"] || ""));
+        // Le SVG porte lui-même les attributs publics du nœud : les sélecteurs,
+        // l'export et les styles du papier ciblent directement cet élément.
+        for (const element of [dom, svg]) {
+          element.setAttribute("data-bersa-vector-shape", "true");
+          element.setAttribute("data-bersa-shape", shape.name);
+          element.setAttribute("data-bersa-shape-id", String(attrs["shapeId"] || ""));
+        }
         dom.setAttribute("aria-label", shape.name);
+        svg.setAttribute("aria-label", shape.name);
+        svg.setAttribute("width", String(shape.width));
+        svg.setAttribute("height", String(shape.height));
         svg.setAttribute("viewBox", "0 0 160 100");
         svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
         svg.setAttribute("role", "img");
