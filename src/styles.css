@@ -9170,56 +9170,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: #fff !important;
 }
 
-/* Commandes de tableau flottantes : ancrées aux coins, hors des cellules. */
-.writer-paper-host { overflow: visible; }
-.writer-table-corner-controls {
-  position: absolute;
-  z-index: 35;
-  pointer-events: none;
-}
-.writer-table-corner {
-  position: absolute;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  max-width: min(72vw, 250px);
-  pointer-events: auto;
-}
-.writer-table-corner-top-left { top: -34px; left: 0; }
-.writer-table-corner-top-right { top: -34px; right: 0; justify-content: flex-end; }
-.writer-table-corner-bottom-left { bottom: -34px; left: 0; }
-.writer-table-corner-bottom-right { bottom: -34px; right: 0; justify-content: flex-end; }
-.writer-table-corner button {
-  min-height: 28px;
-  padding: 4px 7px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background: #fff;
-  color: #1e293b;
-  box-shadow: 0 2px 6px rgb(15 23 42 / .12);
-  font: 600 10px/1.15 system-ui, sans-serif;
-  white-space: nowrap;
-  touch-action: manipulation;
-}
-.writer-table-corner button:active { background: #eaf1fb; border-color: #93b4df; }
-@media print {
-  .writer-table-corner-controls { display: none !important; }
-}
-
-.home-editor .writer-insert-subcategory-panel > .no-print {
-  background: #fff !important;
-  color: #172033 !important;
-  border-color: #e2e8f0 !important;
-}
-.writer-table-corner-top-left,
-.writer-table-corner-bottom-left { max-width: 48%; }
-.writer-table-corner-top-right,
-.writer-table-corner-bottom-right { max-width: 48%; }
-@media (max-width: 420px) {
-  .writer-table-corner button { min-height: 30px; padding: 4px 5px; font-size: 9px; }
-}
-
-
+/* Les anciens boutons flottants de tableau sont retirés de la feuille.
+   Les commandes de tableau restent accessibles dans le ruban contextuel. */
 /* Tableaux sur la feuille : largeur utile, cellules nettes et coupures contrôlées. */
 .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .writer-page-node-content table,
 .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) table {
