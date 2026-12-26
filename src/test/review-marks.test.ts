@@ -4,6 +4,7 @@ import {
   acceptTrackedInsertion,
   listTrackedInsertions,
   rejectTrackedInsertion,
+  updateComment,
 } from "@/lib/review-marks";
 
 function makeTrackedEditor() {
@@ -11,15 +12,17 @@ function makeTrackedEditor() {
   const textNode = { isText: true, nodeSize: 5, text: "salut", marks: [trackedMark] };
   const tr = {
     removeMark: vi.fn(),
+    addMark: vi.fn(),
     delete: vi.fn(),
     setMeta: vi.fn(),
   };
   tr.removeMark.mockReturnValue(tr);
+  tr.addMark.mockReturnValue(tr);
   tr.delete.mockReturnValue(tr);
   tr.setMeta.mockReturnValue(tr);
   const dispatch = vi.fn();
   const editor = {
-    schema: { marks: { trackedInsert: {} } },
+    schema: { marks: { trackedInsert: {}, comment: { create: vi.fn(() => ({ type: { name: "comment" }, attrs: { text: "Aline : Texte corrigé" } })) } },
     state: {
       doc: {
         descendants: (callback: (visitedNode: typeof textNode, pos: number) => void) => callback(textNode, 3),
@@ -44,6 +47,17 @@ describe("révisions individuelles Writer", () => {
     expect(acceptTrackedInsertion(editor, 3, 8)).toBe(true);
     expect(tr.removeMark).toHaveBeenCalledWith(3, 8, editor.schema.marks["trackedInsert"]);
     expect(tr.setMeta).toHaveBeenCalledWith("trackSkip", true);
+    expect(dispatch).toHaveBeenCalledWith(tr);
+  });
+
+
+  it("modifie le contenu d’un commentaire sans déplacer son ancrage", () => {
+    const { editor, tr, dispatch } = makeTrackedEditor();
+    const commentType = editor.schema.marks["comment"];
+    expect(updateComment(editor, 3, 8, "Aline : Texte corrigé")).toBe(true);
+    expect(tr.removeMark).toHaveBeenCalledWith(3, 8, commentType);
+    expect(commentType?.create).toHaveBeenCalledWith({ text: "Aline : Texte corrigé" });
+    expect(tr.addMark).toHaveBeenCalledWith(3, 8, expect.objectContaining({ attrs: { text: "Aline : Texte corrigé" } }));
     expect(dispatch).toHaveBeenCalledWith(tr);
   });
 
