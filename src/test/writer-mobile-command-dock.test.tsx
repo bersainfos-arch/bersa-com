@@ -292,6 +292,9 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(groups().getByRole("tab", { name: "Alignement" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Alignement");
+    fireEvent.click(groups().getByRole("tab", { name: "Colonnes" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Colonnes");
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Colonnes");
 
     groupsScroller.scrollTop = 180;
     fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
