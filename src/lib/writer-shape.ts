@@ -187,6 +187,8 @@ export const WriterShape = Node.create({
       textSize: { default: 12, parseHTML: el => Number(el.getAttribute("data-bersa-text-size")) || 12, renderHTML: a => ({ "data-bersa-text-size": String(a["textSize"] || 12) }) },
       imageSrc: { default: "", parseHTML: el => el.getAttribute("data-bersa-image-src") || "", renderHTML: a => ({ "data-bersa-image-src": String(a["imageSrc"] || "") }) },
       shapeId: { default: "", parseHTML: el => el.getAttribute("data-bersa-shape-id") || "", renderHTML: a => ({ "data-bersa-shape-id": String(a["shapeId"] || "") }) },
+      offsetX: { default: 0, parseHTML: el => Number(el.getAttribute("data-bersa-offset-x")) || 0, renderHTML: a => ({ "data-bersa-offset-x": String(Number(a["offsetX"]) || 0) }) },
+      offsetY: { default: 0, parseHTML: el => Number(el.getAttribute("data-bersa-offset-y")) || 0, renderHTML: a => ({ "data-bersa-offset-y": String(Number(a["offsetY"]) || 0) }) },
     };
   },
   addNodeView() {
@@ -210,6 +212,9 @@ export const WriterShape = Node.create({
       const render = (value: typeof node) => {
         const attrs = value.attrs as Record<string, unknown>;
         const shape = writerShapeSvg(attrs);
+        const offsetX = Math.max(-1200, Math.min(1200, Number(attrs["offsetX"]) || 0));
+        const offsetY = Math.max(-1200, Math.min(1200, Number(attrs["offsetY"]) || 0));
+        dom.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
         const text = String(attrs["text"] || "").slice(0, 160);
         if (textEditor && document.activeElement !== textEditor) textEditor.textContent = text;
         const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
@@ -393,9 +398,13 @@ export const WriterShape = Node.create({
           event.preventDefault(); event.stopPropagation();
           const x = event.clientX, y = event.clientY;
           const w = Number(current.attrs["width"]) || 240, h = Number(current.attrs["height"]) || 150;
+          const offsetX = Number(current.attrs["offsetX"]) || 0, offsetY = Number(current.attrs["offsetY"]) || 0;
           const move = (e: PointerEvent) => updateAttrs({
             width: Math.round(Math.max(24,Math.min(1200,w + (direction.includes("e") ? e.clientX-x : direction.includes("w") ? x-e.clientX : 0)))),
             height: Math.round(Math.max(24,Math.min(1200,h + (direction.includes("s") ? e.clientY-y : direction.includes("n") ? y-e.clientY : 0)))),
+            // Pour les poignées ouest/nord, le bord opposé reste fixe.
+            offsetX: Math.round(Math.max(-1200, Math.min(1200, offsetX + (direction.includes("w") ? e.clientX-x : 0)))),
+            offsetY: Math.round(Math.max(-1200, Math.min(1200, offsetY + (direction.includes("n") ? e.clientY-y : 0)))),
           });
           const finish = () => { window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",finish); window.removeEventListener("pointercancel",finish); };
           window.addEventListener("pointermove",move); window.addEventListener("pointerup",finish,{once:true}); window.addEventListener("pointercancel",finish,{once:true});
@@ -482,6 +491,8 @@ export const WriterShape = Node.create({
     const imageSrc = String(node.attrs["imageSrc"] || "");
     const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
     const shapeId = String(node.attrs["shapeId"] || "writer-shape");
+    const offsetX = Math.max(-1200, Math.min(1200, Number(node.attrs["offsetX"]) || 0));
+    const offsetY = Math.max(-1200, Math.min(1200, Number(node.attrs["offsetY"]) || 0));
     const clipId = `bersa-shape-clip-${shapeId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
     return ["svg", mergeAttributes(HTMLAttributes, {
       xmlns: "http://www.w3.org/2000/svg",
@@ -490,6 +501,8 @@ export const WriterShape = Node.create({
       viewBox: "0 0 160 100",
       preserveAspectRatio: "xMidYMid meet",
       class: "writer-vector-shape",
+      "data-bersa-offset-x": String(offsetX),
+      "data-bersa-offset-y": String(offsetY),
       style: `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`,
     }),
       ["defs", {}, ["clipPath", { id: clipId, clipPathUnits: "userSpaceOnUse", transform: `rotate(${shape.rotation} 80 50)` }, ["path", { d: shape.path }]]],
