@@ -318,7 +318,7 @@ describe("barre mobile BERSA Writer", () => {
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
     const tabs = within(panel).getAllByRole("tab");
     expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Insérer", "Mise en page", "Révision", "Affichage"]);
-    for (const [label, ribbonLabel] of [["Insérer", "Insérer"], ["Mise en page", "Mise en page"], ["Révision", "Révision"], ["Affichage", "Afficher"]]) {
+    for (const [label, ribbonLabel] of [["Insérer", "Insérer"], ["Mise en page", "Mise en page"], ["Révision", "Révision"], ["Affichage", "Afficher"]] as const) {
       fireEvent.click(within(panel).getByRole("tab", { name: label }));
       expect(within(panel).getAllByTestId("mock-ribbon").some(item => item.textContent === ribbonLabel)).toBe(true);
     }
