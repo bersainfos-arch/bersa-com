@@ -39,7 +39,12 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     }
 
     const tableHost = tableElement.closest<HTMLElement>(".tableWrapper") ?? tableElement.parentElement;
-    const overlayHost = tableHost?.parentElement ?? tableHost;
+    // Les commandes sont placées dans le conteneur commun de l’éditeur,
+    // jamais dans le wrapper défilant du tableau ni dans une zone découpée.
+    const editorHost = editor.view.dom.parentElement;
+    const overlayHost = editorHost && editorHost !== document.body
+      ? editorHost
+      : tableHost?.parentElement ?? tableHost;
     if (!tableHost || !overlayHost) return;
     // Le contrôle ne doit pas être enfant du .tableWrapper : ce dernier utilise
     // overflow-x:auto et découpe les boutons placés aux coins du tableau.
@@ -108,6 +113,9 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     refresh();
     editor.on("selectionUpdate", refresh);
     editor.on("transaction", refresh);
+    editor.on("focus", refresh);
+    editor.view.dom.addEventListener("pointerup", refresh);
+    editor.view.dom.addEventListener("keyup", refresh);
     window.addEventListener("scroll", refresh, true);
     window.addEventListener("resize", refresh);
     return () => {
@@ -115,6 +123,9 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       hostRef.current = null;
       editor.off("selectionUpdate", refresh);
       editor.off("transaction", refresh);
+      editor.off("focus", refresh);
+      editor.view.dom.removeEventListener("pointerup", refresh);
+      editor.view.dom.removeEventListener("keyup", refresh);
       window.removeEventListener("scroll", refresh, true);
       window.removeEventListener("resize", refresh);
     };
@@ -141,7 +152,9 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     }
   };
 
-  if (!portalTarget || !editor?.isActive("table") || !anchor) return null;
+  // L’ancre n’existe que lorsqu’une cellule d’un tableau est réellement ciblée.
+  // Ne pas dépendre de isActive("table"), parfois faux avec les sélections tactiles.
+  if (!portalTarget || !anchor) return null;
   return createPortal(
     <div
       className="writer-paper-table-controls writer-table-corner-controls"
