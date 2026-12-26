@@ -379,7 +379,7 @@ export function EditorRibbon({
   };
   const row = (icon: React.ReactNode, label: string, action: () => void, active?: boolean) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-pressed={active} className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
   const homeGroupByMenuLabel: Record<string, string> = {
-    "Police et caractères": "Police",
+    "Police": "Police",
     "Mise en forme du texte": "Mise en forme",
     "Titres": "Styles rapides",
     "Couleur et surlignage": "Couleurs",
