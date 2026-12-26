@@ -333,8 +333,8 @@ export function WriterMobileCommandDock({
       ["Pages", "Pages", "File"],
       ["Tableaux", "Tableau", "Table"],
       ["Formes", "Formes", "Workflow"],
-      ["Images", "Image", "Image"],
-      ["Références", "Références", "BookOpen"],
+      ["Illustration", "Image", "Image"],
+      ["Notes et signets", "Références", "BookOpen"],
       ["Table des matières", "Table des matières", "List"],
       ["En-tête", "En-tête", "PanelTop"],
       ["Pied de page", "Pied de page", "PanelBottom"],
@@ -343,7 +343,10 @@ export function WriterMobileCommandDock({
       ["Zone de texte", "Zone de texte", "TextCursor"],
     ],
     "Afficher": [["Affichage", "Afficher", "Eye"]],
-    "Réviser": [["Révision, langue et commentaires", "Révision", "CheckSquare"]],
+    "Réviser": [
+      ["Langue et lecture", "Révision linguistique", "BookOpen"],
+      ["Commentaires et suivi", "Révision", "CheckSquare"],
+    ],
     "Écrire": [["Stylet et surligneur", "Écrire", "PenLine"]],
   };
   const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
