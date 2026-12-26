@@ -45,6 +45,9 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     expect(ribbon).toContain('Panneau autonome Colonnes');
     expect(ribbon).toContain('Insérer un trait au crayon');
     expect(ribbon).toContain('Effacer le trait ou dessin sélectionné');
+    expect(ribbon).toContain("const writerShapeItems: Array<{ pos: number; shape: string; shapeId: string }> = [];");
+    expect(ribbon).toContain("setNodeSelection(pos)");
+    expect(ribbon).toContain('aria-label="Gestion des dessins du document"');
   });
 
   it("ne duplique pas le réglage des pages paires et impaires dans un même panneau", () => {
