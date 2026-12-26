@@ -246,7 +246,7 @@ export function WriterMobileCommandDock({
   const selectionText = () => editor.state.selection.empty
     ? editor.getText()
     : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, "\n");
-  const ribbon = (tab: string) => (
+  const ribbon = (tab: string, hideTabs = false) => (
     <div className="writer-dock-ribbon" aria-label={`Panneau ${tab}`}>
       <EditorRibbon
         key={tab}
@@ -265,6 +265,7 @@ export function WriterMobileCommandDock({
         openVersions={openVersions}
         cloudState={cloudState}
         initialSubcategory={insertSubcategory}
+        hideTabs={hideTabs}
       />
     </div>
   );
