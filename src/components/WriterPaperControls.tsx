@@ -123,13 +123,18 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     // Sur mobile, on relaie uniquement les gestes qui commencent près d'une
     // bordure de cellule en événements souris équivalents : la logique native
     // de Table conserve ainsi les largeurs dans les attributs colwidth.
-    let touchColumnResizePointer: number | null = null;
-    const dispatchMouse = (type: string, target: EventTarget, event: PointerEvent) => {
+    let touchColumnResize: { pointerId: number; startX: number; edgeX: number } | null = null;
+    const dispatchMouse = (
+      type: string,
+      target: EventTarget,
+      event: PointerEvent,
+      clientX = event.clientX,
+    ) => {
       target.dispatchEvent(new MouseEvent(type, {
         bubbles: true,
         cancelable: true,
         view: window,
-        clientX: event.clientX,
+        clientX,
         clientY: event.clientY,
         button: 0,
         buttons: type === "mouseup" ? 0 : 1,
@@ -143,22 +148,29 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       const rect = cell.getBoundingClientRect();
       const edgeTolerance = 18;
       if (Math.abs(event.clientX - rect.right) > edgeTolerance) return;
+      // Le moteur natif attend un contact presque exact avec la bordure.
+      // On élargit la zone tactile en accrochant le départ au bord réel,
+      // puis on conserve le déplacement relatif du doigt pendant le geste.
+      const edgeX = rect.right - 1;
       event.preventDefault();
       event.stopPropagation();
-      touchColumnResizePointer = event.pointerId;
-      dispatchMouse("mousemove", cell, event);
-      dispatchMouse("mousedown", cell, event);
+      touchColumnResize = { pointerId: event.pointerId, startX: event.clientX, edgeX };
+      dispatchMouse("mousemove", cell, event, edgeX);
+      dispatchMouse("mousedown", cell, event, edgeX);
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (touchColumnResizePointer !== event.pointerId) return;
+      if (touchColumnResize?.pointerId !== event.pointerId) return;
       event.preventDefault();
-      const target = document.elementFromPoint(event.clientX, event.clientY) ?? editor.view.dom;
-      dispatchMouse("mousemove", target, event);
+      const clientX = touchColumnResize.edgeX + (event.clientX - touchColumnResize.startX);
+      const hit = document.elementFromPoint(clientX, event.clientY);
+      const target = hit && editor.view.dom.contains(hit) ? hit : editor.view.dom;
+      dispatchMouse("mousemove", target, event, clientX);
     };
     const finishPointerResize = (event: PointerEvent) => {
-      if (touchColumnResizePointer !== event.pointerId) return;
-      dispatchMouse("mouseup", window, event);
-      touchColumnResizePointer = null;
+      if (touchColumnResize?.pointerId !== event.pointerId) return;
+      const clientX = touchColumnResize.edgeX + (event.clientX - touchColumnResize.startX);
+      dispatchMouse("mouseup", editor.view.dom, event, clientX);
+      touchColumnResize = null;
       refresh();
     };
     editor.view.dom.addEventListener("pointerdown", onPointerDown, true);
