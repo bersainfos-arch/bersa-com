@@ -166,7 +166,9 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(within(panel).getByRole("tab", { name: "Mise en page" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
     fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    const reviewRibbons = within(panel).getAllByTestId("mock-ribbon");
+    expect(reviewRibbons.map(item => item.textContent)).toEqual(["Révision", "Révision linguistique"]);
+    expect(reviewRibbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
     fireEvent.click(within(panel).getByRole("tab", { name: "Affichage" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
   });
