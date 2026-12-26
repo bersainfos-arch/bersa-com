@@ -125,7 +125,7 @@ describe("galerie vectorielle Writer", () => {
       content: { type: "doc", content: [{ type: "writerShape", attrs: {
         shape: "Rectangle arrondi", width: 280, height: 160, fill: "#fff2cc",
         stroke: "#2563eb", imageSrc: "https://example.com/photo.png",
-        text: "Titre\\nDeuxième ligne", textColor: "#b91c1c", textSize: 18,
+        text: "Titre\nDeuxième ligne", textColor: "#b91c1c", textSize: 18,
       } }] },
     });
     const svg = editor.view.dom.querySelector("svg.writer-vector-shape");
