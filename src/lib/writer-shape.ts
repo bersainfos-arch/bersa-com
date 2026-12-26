@@ -183,6 +183,8 @@ export const WriterShape = Node.create({
       rotation: { default: 0, parseHTML: el => Number(el.getAttribute("data-bersa-rotation")) || 0, renderHTML: a => ({ "data-bersa-rotation": String(a["rotation"] || 0) }) },
       align: { default: "center", parseHTML: el => el.getAttribute("data-bersa-align") || "center", renderHTML: a => ({ "data-bersa-align": String(a["align"] || "center") }) },
       text: { default: "", parseHTML: el => el.getAttribute("data-bersa-text") || "", renderHTML: a => ({ "data-bersa-text": String(a["text"] || "") }) },
+      textColor: { default: "#172033", parseHTML: el => el.getAttribute("data-bersa-text-color") || "#172033", renderHTML: a => ({ "data-bersa-text-color": String(a["textColor"] || "#172033") }) },
+      textSize: { default: 12, parseHTML: el => Number(el.getAttribute("data-bersa-text-size")) || 12, renderHTML: a => ({ "data-bersa-text-size": String(a["textSize"] || 12) }) },
       imageSrc: { default: "", parseHTML: el => el.getAttribute("data-bersa-image-src") || "", renderHTML: a => ({ "data-bersa-image-src": String(a["imageSrc"] || "") }) },
       shapeId: { default: "", parseHTML: el => el.getAttribute("data-bersa-shape-id") || "", renderHTML: a => ({ "data-bersa-shape-id": String(a["shapeId"] || "") }) },
     };
@@ -208,6 +210,8 @@ export const WriterShape = Node.create({
         const attrs = value.attrs as Record<string, unknown>;
         const shape = writerShapeSvg(attrs);
         const text = String(attrs["text"] || "").slice(0, 160);
+        const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
+        const textSize = Math.max(8, Math.min(32, Number(attrs["textSize"]) || 12));
         const imageSrc = String(attrs["imageSrc"] || "");
         const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
         const shapeId = String(attrs["shapeId"] || "writer-shape").replace(/[^a-zA-Z0-9_-]/g, "");
@@ -249,7 +253,7 @@ export const WriterShape = Node.create({
         }
         const path = document.createElementNS(ns, "path");
         path.setAttribute("d", shape.path || "");
-        path.setAttribute("fill", shape.fill);
+        path.setAttribute("fill", safeImage ? "none" : shape.fill);
         path.setAttribute("stroke", shape.stroke);
         path.setAttribute("stroke-width", String(shape.strokeWidth));
         path.setAttribute("vector-effect", "non-scaling-stroke");
@@ -258,11 +262,33 @@ export const WriterShape = Node.create({
         group.append(path);
         if (text) {
           const label = document.createElementNS(ns, "text");
-          label.setAttribute("x", "80"); label.setAttribute("y", "52");
-          label.setAttribute("text-anchor", "middle"); label.setAttribute("dominant-baseline", "middle");
-          label.setAttribute("font-size", "12"); label.setAttribute("font-family", "Arial, sans-serif");
-          label.setAttribute("fill", "#172033"); label.setAttribute("pointer-events", "none");
-          label.textContent = text; group.append(label);
+          const lines = text.split("\\n").flatMap(line => {
+            const words = line.split(/\\s+/).filter(Boolean);
+            const wrapped: string[] = [];
+            let currentLine = "";
+            for (const word of words) {
+              const candidate = currentLine ? currentLine + " " + word : word;
+              if (candidate.length > 20 && currentLine) { wrapped.push(currentLine); currentLine = word; }
+              else currentLine = candidate;
+            }
+            if (currentLine) wrapped.push(currentLine);
+            return wrapped;
+          }).slice(0, 4);
+          label.setAttribute("text-anchor", "middle");
+          label.setAttribute("font-size", String(textSize));
+          label.setAttribute("font-family", "Arial, sans-serif");
+          label.setAttribute("fill", textColor);
+          label.setAttribute("pointer-events", "none");
+          const lineHeight = textSize * 1.2;
+          const firstY = 50 - ((lines.length - 1) * lineHeight) / 2;
+          lines.forEach((line, index) => {
+            const tspan = document.createElementNS(ns, "tspan");
+            tspan.setAttribute("x", "80");
+            tspan.setAttribute("y", String(firstY + index * lineHeight));
+            tspan.textContent = line;
+            label.append(tspan);
+          });
+          group.append(label);
         }
         svg.append(group);
       };
@@ -285,6 +311,8 @@ export const WriterShape = Node.create({
       addInput("Épaisseur du contour", "range", String(Math.max(1, Math.min(8, Number(node.attrs["strokeWidth"]) || 2))), "72px", v => updateAttrs({ strokeWidth: Number(v) }));
       const textInput = addInput("Texte à l’intérieur de la forme", "text", String(node.attrs["text"] || ""), "132px", v => updateAttrs({ text: v.slice(0,160) }));
       textInput.placeholder = "Texte dans la forme";
+      addInput("Couleur du texte", "color", color(node.attrs["textColor"], "#172033"), "30px", v => updateAttrs({ textColor: v }));
+      addInput("Taille du texte", "range", String(Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12))), "72px", v => updateAttrs({ textSize: Number(v) }));
       const imageInput = addInput("Image à l’intérieur de la forme (URL HTTPS)", "url", String(node.attrs["imageSrc"] || ""), "120px", v => updateAttrs({ imageSrc: v }));
       imageInput.placeholder = "URL image HTTPS";
       const rotateButton = document.createElement("button");
@@ -383,6 +411,8 @@ export const WriterShape = Node.create({
   renderHTML({ node, HTMLAttributes }) {
     const shape = writerShapeSvg(node.attrs as Record<string, unknown>);
     const text = String(node.attrs["text"] || "").slice(0, 160);
+    const textColor = typeof node.attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(node.attrs["textColor"])) ? String(node.attrs["textColor"]) : "#172033";
+    const textSize = Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12));
     const imageSrc = String(node.attrs["imageSrc"] || "");
     const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
     const shapeId = String(node.attrs["shapeId"] || "writer-shape");
@@ -399,8 +429,8 @@ export const WriterShape = Node.create({
       ["defs", {}, ["clipPath", { id: clipId, clipPathUnits: "userSpaceOnUse", transform: `rotate(${shape.rotation} 80 50)` }, ["path", { d: shape.path }]]],
       ["g", { transform: `rotate(${shape.rotation} 80 50)` },
         ...(safeImage ? [["image", { href: safeImage, x: 4, y: 4, width: 152, height: 92, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
-        ["path", { d: shape.path, fill: shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }],
-        ...(text ? [["text", { x: 80, y: 52, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": 12, "font-family": "Arial, sans-serif", fill: "#172033", "pointer-events": "none" }, text] as const] : []),
+        ["path", { d: shape.path, fill: safeImage ? "none" : shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }],
+        ...(text ? [["text", { x: 80, y: 52, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": textSize, "font-family": "Arial, sans-serif", fill: textColor, "pointer-events": "none" }, text] as const] : []),
       ],
     ];
   },
