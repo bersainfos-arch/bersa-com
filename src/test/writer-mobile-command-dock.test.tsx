@@ -362,6 +362,14 @@ describe("barre mobile BERSA Writer", () => {
     }
   });
 
+  it("relie Amélioration du texte à l’outil Améliorer existant dans Réviser", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Réviser" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Amélioration du texte" }));
+    expect(screen.getByRole("region", { name: "Panneau Améliorer" })).toBeInTheDocument();
+  });
+
   it("ouvre Menu directement sur Accueil sans hériter d’un ancien panneau Fichier", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
