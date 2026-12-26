@@ -9575,3 +9575,68 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     max-height: min(68dvh, 420px) !important;
   }
 }
+
+
+/* Défilement tactile uniforme pour chaque fenêtre du dock Writer.
+   L'en-tête reste fixe ; le corps absorbe le geste vertical, sans défilement latéral. */
+.writer-dock-open-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.writer-dock-open-panel > .writer-dock-open-panel-body {
+  display: block !important;
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+  scrollbar-gutter: stable;
+}
+.writer-dock-open-panel-body > .writer-mobile-panel-content,
+.writer-dock-open-panel-body > .writer-dock-ribbon,
+.writer-dock-open-panel-body > .writer-fit-panel,
+.writer-dock-open-panel-body > .writer-paragraph-panel {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: max-content !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.writer-dock-open-panel-body .writer-tool-panel {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] {
+  flex: 0 0 calc((100% - 12px) / 3) !important;
+  min-width: 0 !important;
+  max-width: calc((100% - 12px) / 3) !important;
+  justify-content: center !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  scroll-snap-align: start;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+}
