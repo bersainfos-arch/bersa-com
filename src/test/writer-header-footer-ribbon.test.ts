@@ -26,6 +26,25 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     expect(footer).toContain("Supprimer le pied de page");
   });
 
+
+  it("relie les sous-catégories Afficher, Réviser et Écrire à leurs commandes propres", () => {
+    expect(ribbon).toContain("const showSubcategory = (...labels: string[]) => !initialSubcategory || labels.includes(initialSubcategory);");
+    for (const label of [
+      "Recherche et remplacement", "Navigation", "Progression", "Arrière-plan",
+      "Confort visuel", "Zoom", "Modes d’affichage", "Maquette et structure",
+      "Traduction et langue", "Statistiques", "Lecture vocale", "Orthographe et grammaire",
+      "Commentaires", "Suivi des modifications", "Stylet", "Crayon", "Surligneur",
+      "Gomme", "Couleurs et épaisseurs", "Dessin manuscrit", "Gestion des dessins",
+      "Notes de bas de page",
+    ]) {
+      expect(ribbon).toContain(`showSubcategory("${label}")`);
+    }
+    expect(ribbon).toContain('{activeMenu === "Colonnes" && (');
+    expect(ribbon).toContain('Panneau autonome Colonnes');
+    expect(ribbon).toContain('Insérer un trait au crayon');
+    expect(ribbon).toContain('Effacer le trait ou dessin sélectionné');
+  });
+
   it("ne duplique pas le réglage des pages paires et impaires dans un même panneau", () => {
     const toggle = "Pages paires et impaires différentes";
     expect(header.split(toggle)).toHaveLength(2);
