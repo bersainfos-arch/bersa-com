@@ -88,7 +88,7 @@ export function WriterMobileCommandDock({
   assistantChatOpen?: boolean;
   onPanelVisibilityChange?: (isOpen: boolean) => void;
 }) {
-  const [panel, setPanel] = useState<DockPanel>(null);
+  const [panel, setPanel] = useState<DockPanel>("menu");
   const [menuTab, setMenuTab] = useState("Accueil");
   const [menuGroup, setMenuGroup] = useState("Accueil");
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
@@ -666,6 +666,11 @@ export function WriterMobileCommandDock({
                 {ribbon("Accueil", true, "Modifier la casse")}
                 {ribbon("Accueil", true, "Reproduire la mise en forme")}
                 {ribbon("Mise en page", true, null)}
+              </div>
+            ) : menuTab === "Révision" ? (
+              <div className="writer-menu-review-sections">
+                {ribbon("Révision", true, null)}
+                {ribbon("Révision linguistique", true, null)}
               </div>
             ) : ribbon(menuGroup, true, null)}
           </div>

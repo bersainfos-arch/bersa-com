@@ -69,7 +69,7 @@ const settings = {
   spellcheck: true, spellcheckLanguage: "fr-FR",
 } as const;
 
-function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = {}) {
+function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = {}, closeInitialPanel = true) {
   const setSettings = vi.fn();
   const fitPaper = vi.fn();
   const rendered = render(
@@ -90,12 +90,24 @@ function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = 
       {...overrides}
     />,
   );
+  if (closeInitialPanel && !overrides["openAssistantPanel"] && !overrides["assistantChatOpen"]) {
+    const menuTrigger = document.body.querySelector<HTMLButtonElement>('[data-dock-panel="menu"]');
+    if (menuTrigger) fireEvent.click(menuTrigger);
+  }
   return { editor, setSettings, fitPaper, container: rendered.container };
 }
 
 describe("barre mobile BERSA Writer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("affiche immédiatement le panneau Menu sur la rubrique Accueil", () => {
+    renderDock(makeEditor(), {}, false);
+    expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Accueil" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("garde sept commandes visibles et fixes/scrollables selon l’organisation convenue", () => {
@@ -166,7 +178,9 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(within(panel).getByRole("tab", { name: "Mise en page" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
     fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    const reviewRibbons = within(panel).getAllByTestId("mock-ribbon");
+    expect(reviewRibbons.map(item => item.textContent)).toEqual(["Révision", "Révision linguistique"]);
+    expect(reviewRibbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
     fireEvent.click(within(panel).getByRole("tab", { name: "Affichage" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
   });
@@ -560,6 +574,36 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(categories).toHaveClass("grid-cols-2");
   });
 
+  it("fournit des sous-rubriques utilisables pour chaque catégorie d’insertion", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    const panel = screen.getByRole("region", { name: "Panneau Insérer" });
+    const labels = [
+      "Pages", "Table des matières", "Tableaux", "Formes", "Illustration",
+      "Notes de bas de page", "En-tête", "Pied de page", "Textes",
+      "Équation et symboles", "Commentaires",
+    ];
+    for (const label of labels) {
+      const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
+      fireEvent.click(within(categories).getByRole("button", { name: label }));
+      if (["Formes", "En-tête", "Pied de page"].includes(label)) {
+        const autonomousPanel = within(panel).getByRole("region", { name: `Fonctionnalités ${label}` });
+        expect(within(autonomousPanel).getAllByRole("button").length, label).toBeGreaterThan(0);
+      } else {
+        const subcategories = within(panel).getByRole("group", { name: `Sous-rubriques ${label}` });
+        expect(within(subcategories).getAllByRole("button").length, label).toBeGreaterThan(0);
+      }
+      const returnButton = within(panel).queryByRole("button", { name: "Retour" })
+        ?? within(panel).queryByRole("button", { name: "Toutes les rubriques" });
+      expect(returnButton, `retour depuis ${label}`).not.toBeNull();
+      fireEvent.click(returnButton!);
+    }
+    const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
+    fireEvent.click(within(categories).getByRole("button", { name: "Objet à partir d’un fichier" }));
+    expect(screen.getByRole("region", { name: "Commandes Insérer" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
+  });
+
   it("ouvre un panneau autonome pour les notes de bas de page", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
@@ -634,13 +678,41 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Pages");
   });
 
+  it("garde les fenêtres en haut et ouvre un corps verticalement défilant pour chaque panneau", () => {
+    renderDock();
+    const panelIds = ["fit", "text", "paragraph", "image", "insert", "menu", "improve", "scan"];
+    for (const id of panelIds) {
+      const trigger = document.querySelector<HTMLButtonElement>(`[data-dock-panel="${id}"]`);
+      expect(trigger, `déclencheur ${id}`).not.toBeNull();
+      fireEvent.click(trigger!);
+      const panel = document.querySelector<HTMLElement>(`.writer-dock-open-panel[data-open-panel="${id}"]`);
+      expect(panel, `fenêtre ${id}`).not.toBeNull();
+      const scrollBody = panel!.querySelector<HTMLElement>(".writer-dock-open-panel-body");
+      expect(scrollBody).not.toBeNull();
+      expect(scrollBody).toHaveAttribute("tabindex", "0");
+      expect(scrollBody).toHaveAttribute("data-testid", "writer-dock-panel-scroll-region");
+    }
+
+    const menuTrigger = document.querySelector<HTMLButtonElement>('[data-dock-panel="menu"]');
+    fireEvent.click(menuTrigger!);
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    const tabs = within(menu).getByRole("tablist", { name: "Rubriques du Menu" });
+    expect(within(tabs).getAllByRole("tab")).toHaveLength(5);
+    expect(within(tabs).getByRole("tab", { name: "Accueil" })).toBeInTheDocument();
+    expect(within(tabs).getByRole("tab", { name: "Insérer" })).toBeInTheDocument();
+    expect(within(tabs).getByRole("tab", { name: "Révision" })).toBeInTheDocument();
+    expect(within(menu).getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
+  });
+
   it("affiche le ruban Révision dans le Menu à cinq rubriques", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
     fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
     expect(within(panel).getByRole("region", { name: "Commandes Révision" })).toBeInTheDocument();
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    const reviewRibbons = within(panel).getAllByTestId("mock-ribbon");
+    expect(reviewRibbons.map(item => item.textContent)).toEqual(["Révision", "Révision linguistique"]);
+    expect(reviewRibbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
   });
 
   it("ouvre des rubriques autonomes pour Formes, Table des matières, En-tête et Pied de page", () => {
