@@ -30,15 +30,16 @@ export function WriterTableCornerControls({ editor, hostRef }: {
     };
     const observer = new ResizeObserver(update);
     observer.observe(editor.view.dom);
-    editor.on("selectionUpdate", update);
-    editor.on("transaction", update);
+    const eventEditor = editor as Editor & { on?: (event: string, callback: () => void) => void; off?: (event: string, callback: () => void) => void };
+    eventEditor.on?.("selectionUpdate", update);
+    eventEditor.on?.("transaction", update);
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
     update();
     return () => {
       observer.disconnect();
-      editor.off("selectionUpdate", update);
-      editor.off("transaction", update);
+      eventEditor.off?.("selectionUpdate", update);
+      eventEditor.off?.("transaction", update);
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
