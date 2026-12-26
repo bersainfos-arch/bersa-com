@@ -1814,11 +1814,7 @@ export function EditorRibbon({
         )}
         {activeMenu === "Références" && (
           <div className="flex flex-wrap items-center gap-1">
-            {btn(<BookOpen className="w-4 h-4" />, "Insérer la table des matières", handleInsertTOC)}
-            {btn(<BookOpen className="w-4 h-4" />, "Actualiser la table", () => {
-              refreshToc(editor, true);
-              toast.success("Table des matières actualisée.");
-            })}
+
             {btn(<FileText className="w-4 h-4" />, "Note de bas de page", note)}
             {btn(<BookmarkIcon className="w-4 h-4" />, "Créer un signet", addBookmark)}
             <label className="writer-select-row">
