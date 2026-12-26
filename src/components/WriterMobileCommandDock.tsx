@@ -659,7 +659,12 @@ export function WriterMobileCommandDock({
               <div className="writer-menu-home-sections">
                 {ribbon("Accueil", true, "Presse-papiers")}
                 {ribbon("Accueil", true, "Police")}
+                {ribbon("Accueil", true, "Mise en forme du texte")}
                 {ribbon("Paragraphe", true, null)}
+                {ribbon("Accueil", true, "Titres")}
+                {ribbon("Accueil", true, "Couleur et surlignage")}
+                {ribbon("Accueil", true, "Modifier la casse")}
+                {ribbon("Accueil", true, "Reproduire la mise en forme")}
                 {ribbon("Mise en page", true, null)}
               </div>
             ) : ribbon(menuGroup, true, null)}
