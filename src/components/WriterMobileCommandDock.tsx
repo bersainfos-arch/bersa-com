@@ -353,7 +353,7 @@ export function WriterMobileCommandDock({
       ["Pied de page", "Pied de page", "PanelBottom"],
       ["Textes", "Textes", "Type"],
       ["Équation et symboles", "Équation et symboles", "Sigma"],
-      ["Commentaires", "Révision", "MessageSquare"],
+      ["Commentaires", "Commentaire", "MessageSquare"],
     ],
     "Afficher": [
       ["Recherche et remplacement", "Afficher", "Search"],
