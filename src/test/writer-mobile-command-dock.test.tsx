@@ -726,15 +726,16 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
 });
 
-describe("navigation des sous-rubriques vers le Menu", () => {
-  it("sélectionne l’onglet Révision (et non un onglet inexistant) depuis Commentaires", () => {
+describe("navigation des sous-rubriques Insérer", () => {
+  it("conserve le contexte Insérer et affiche les commandes Révision de la sous-rubrique Commentaires", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Commentaires" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Nouveau commentaire" }));
 
-    expect(screen.getByRole("tab", { name: "Révision" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("region", { name: "Commandes Révision" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Panneau Insérer" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Contenu de la sous-rubrique Nouveau commentaire" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Nouveau commentaire");
   });
 });
