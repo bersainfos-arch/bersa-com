@@ -93,6 +93,51 @@ describe("objets vectoriels et zones de texte natifs ProseMirror", () => {
     reopened.destroy();
   });
 
+  it("fait pivoter ensemble le contour, l’image et le texte d’une forme", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterShape],
+      content: { type: "doc", content: [{ type: "writerPage", content: [
+        { type: "writerShape", attrs: {
+          shape: "Rectangle arrondi", width: 300, height: 180, rotation: 35,
+          shapeId: "test-shape-rotation", text: "Schéma", imageSrc: "data:image/png;base64,aGVsbG8=",
+        } },
+      ] }] },
+    });
+
+    const shape = editor.view.dom.querySelector("svg[data-bersa-vector-shape]");
+    const group = shape?.querySelector(":scope > g");
+    const clip = shape?.querySelector("clipPath");
+    expect(group?.getAttribute("transform")).toBe("rotate(35 80 50)");
+    expect(clip?.getAttribute("transform")).toBe("rotate(35 80 50)");
+    expect(group?.querySelector("image")?.getAttribute("clip-path")).toContain("bersa-shape-clip-test-shape-rotation");
+    expect(group?.querySelector("text")?.textContent).toBe("Schéma");
+    const reopened = new Editor({
+      element: document.createElement("div"),
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterShape],
+      content: editor.getHTML(),
+    });
+    expect(reopened.getJSON().content?.[0]?.content?.[0]).toMatchObject({
+      type: "writerShape",
+      attrs: { rotation: 35, text: "Schéma", imageSrc: "data:image/png;base64,aGVsbG8=", shapeId: "test-shape-rotation" },
+    });
+    reopened.destroy();
+  });
+
+  it("exporte le texte d’une forme dans le corps Word éditable", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "writerPage", content: [{
+        type: "writerShape",
+        attrs: { shape: "Rectangle", width: 240, height: 150, text: "Objectif & résultat" },
+      }] }],
+    });
+    const xml = new TextDecoder().decode(bytes);
+    expect(xml).toContain("<wps:txBody>");
+    expect(xml).toContain("Objectif &amp; résultat");
+    expect(xml).toContain("<a:t xml:space=\"preserve\">");
+  });
+
   it("exporte les formes natives comme objets vectoriels Word éditables", () => {
     const attrs = { shape: "Triangle", width: 320, height: 180, fill: "#ffcc00", stroke: "#123456", strokeWidth: 5 };
     const bytes = buildDocxBytes({
