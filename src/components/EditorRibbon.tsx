@@ -380,8 +380,8 @@ export function EditorRibbon({
     ok ? toast.success("Style sans interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
   };
   const row = (icon: React.ReactNode, label: string, action: () => void, active?: boolean) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-pressed={active} className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
-  const homeGroupByMenuLabel: Record<string, string> = {
-    "Police": "Police",
+  const homeGroupByMenuLabel: Record<string, string | string[]> = {
+    "Police": ["Police", "Mise en forme"],
     "Mise en forme du texte": "Mise en forme",
     "Titres": "Styles rapides",
     "Couleur et surlignage": "Couleurs",
@@ -399,7 +399,8 @@ export function EditorRibbon({
     // Dans le Menu central, chaque groupe n'affiche que ses commandes ciblées.
     // Les raccourcis de la barre inférieure conservent le ruban complet.
     if (activeMenu === "Accueil" && initialSubcategory && homeGroupByMenuLabel[initialSubcategory]) {
-      if (homeGroupByMenuLabel[initialSubcategory] !== title) return null;
+      const allowedGroups = homeGroupByMenuLabel[initialSubcategory];
+      if (Array.isArray(allowedGroups) ? !allowedGroups.includes(title) : allowedGroups !== title) return null;
     }
     if (activeMenu === "Paragraphe" && initialSubcategory && paragraphGroupsByMenuLabel[initialSubcategory]) {
       if (!paragraphGroupsByMenuLabel[initialSubcategory].includes(title)) return null;
