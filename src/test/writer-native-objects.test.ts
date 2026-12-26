@@ -110,6 +110,7 @@ describe("objets vectoriels et zones de texte natifs ProseMirror", () => {
     const clip = shape?.querySelector("clipPath");
     expect(group?.getAttribute("transform")).toBe("rotate(35 80 50)");
     expect(clip?.getAttribute("transform")).toBe("rotate(35 80 50)");
+    expect(clip?.getAttribute("clipPathUnits")).toBe("userSpaceOnUse");
     expect(group?.querySelector("image")?.getAttribute("clip-path")).toContain("bersa-shape-clip-test-shape-rotation");
     expect(group?.querySelector("text")?.textContent).toBe("Schéma");
     const reopened = new Editor({
