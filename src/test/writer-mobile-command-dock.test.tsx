@@ -622,13 +622,13 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Pages");
   });
 
-  it("expose les commandes du mode classique dans le ruban Révision", () => {
+  it("affiche le ruban Révision dans le Menu à cinq rubriques", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
     fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
-    expect(within(panel).getByRole("button", { name: "Afficher les commentaires" })).toBeInTheDocument();
-    expect(within(panel).getByRole("button", { name: "Suivi des modifications" })).toBeInTheDocument();
+    expect(within(panel).getByRole("region", { name: "Commandes Révision" })).toBeInTheDocument();
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Révision");
   });
 
   it("ouvre des rubriques autonomes pour Formes, Table des matières, En-tête et Pied de page", () => {
