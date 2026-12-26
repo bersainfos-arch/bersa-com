@@ -362,6 +362,13 @@ describe("barre mobile BERSA Writer", () => {
     }
   });
 
+  it("ouvre Menu directement sur Accueil sans hériter d’un ancien panneau Fichier", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("tab", { name: "Accueil" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Accueil");
+  });
+
   it("affiche les outils de Paragraphe et les commandes existantes du Clavier", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
