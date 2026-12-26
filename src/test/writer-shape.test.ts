@@ -91,6 +91,7 @@ describe("galerie vectorielle Writer", () => {
         shapePosition.value = pos;
         return false;
       }
+      return true;
     });
     expect(shapePosition.value).not.toBeNull();
     expect(editor.getHTML()).toContain('data-bersa-vector-shape="true"');
@@ -98,7 +99,7 @@ describe("galerie vectorielle Writer", () => {
     expect(editor.getHTML()).toContain('data-bersa-shape-id="shape-integration-test"');
     if (shapePosition.value !== null) {
       editor.commands.setNodeSelection(shapePosition.value);
-      expect(editor.state.selection.node.type.name).toBe("writerShape");
+      expect(editor.isActive("writerShape")).toBe(true);
     }
   });
 
