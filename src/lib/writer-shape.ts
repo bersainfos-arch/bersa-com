@@ -385,9 +385,11 @@ export const WriterShape = Node.create({
         textEditor.style.display = "none";
         updateAttrs({ text: value });
       });
-      dom.addEventListener("dblclick", event => {
-        if (!textEditor || (event.target instanceof HTMLElement && event.target.closest(".writer-shape-toolbar"))) return;
-        event.preventDefault();
+      let borderToolsOpen = false;
+      const beginTextEditing = () => {
+        if (!textEditor) return;
+        borderToolsOpen = false;
+        toolbar.style.display = "none";
         textEditor.style.display = "block";
         textEditor.focus();
         const selection = window.getSelection();
@@ -396,6 +398,28 @@ export const WriterShape = Node.create({
         range.collapse(false);
         selection?.removeAllRanges();
         selection?.addRange(range);
+      };
+      // Un toucher au milieu de la forme commence immédiatement la saisie.
+      // Les commandes de contour ne s'ouvrent que dans la bande périphérique.
+      dom.addEventListener("click", event => {
+        if (!(event.target instanceof Element) || event.target.closest(
+          ".writer-shape-toolbar,.writer-shape-text-editor,.writer-shape-resize-handle,.writer-shape-rotate-handle",
+        )) return;
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width || !rect.height) { beginTextEditing(); return; }
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const edgeX = Math.max(9, rect.width * 0.06);
+        const edgeY = Math.max(9, rect.height * 0.06);
+        const onBorder = x <= edgeX || x >= rect.width - edgeX || y <= edgeY || y >= rect.height - edgeY;
+        if (onBorder) {
+          borderToolsOpen = true;
+          if (textEditor) textEditor.style.display = "none";
+          toolbar.style.display = "flex";
+          syncToolbar();
+        } else {
+          beginTextEditing();
+        }
       });
       dom.append(textEditor);
       const specs = [
@@ -407,6 +431,7 @@ export const WriterShape = Node.create({
         const button = document.createElement("button");
         button.type = "button"; button.className = "writer-shape-resize-handle";
         button.setAttribute("aria-label", `Redimensionner la forme ${direction}`);
+        button.title = `Agrandir ou rétrécir la forme vers ${direction}`;
         button.style.cssText = `display:none;position:absolute;z-index:31;left:${left};top:${top};width:12px;height:12px;padding:0;transform:translate(-50%,-50%);border:2px solid #2563eb;border-radius:50%;background:#fff;touch-action:none;cursor:${cursor};`;
         button.addEventListener("pointerdown", event => {
           event.preventDefault(); event.stopPropagation();
@@ -469,9 +494,9 @@ export const WriterShape = Node.create({
         fillToggle.textContent = current.attrs["fill"] === "none" ? "Remplir" : "Transparent";
       };
       const show = (yes: boolean) => {
-        toolbar.style.display = yes ? "flex" : "none";
-          handles.forEach(h => h.style.display = yes ? "block" : "none");
-        if (yes) {
+        toolbar.style.display = yes && borderToolsOpen ? "flex" : "none";
+        handles.forEach(h => h.style.display = yes ? "block" : "none");
+        if (yes && borderToolsOpen) {
           const rect = dom.getBoundingClientRect();
           const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
           const toolbarWidth = Math.min(toolbar.scrollWidth || 360, Math.max(160, viewportWidth - 16));
@@ -489,7 +514,7 @@ export const WriterShape = Node.create({
         dom,
         update: next => { if (next.type !== current.type) return false; current = next; render(current); syncToolbar(); show(dom.classList.contains("ProseMirror-selectednode")); return true; },
         selectNode: () => { dom.classList.add("ProseMirror-selectednode"); show(true); },
-        deselectNode: () => { dom.classList.remove("ProseMirror-selectednode"); show(false); },
+        deselectNode: () => { borderToolsOpen = false; dom.classList.remove("ProseMirror-selectednode"); show(false); },
         stopEvent: event => event.target instanceof HTMLElement && !!event.target.closest(".writer-shape-toolbar,.writer-shape-text-editor,.writer-shape-resize-handle,.writer-shape-rotate-handle"),
         ignoreMutation: () => true,
         destroy: () => { destroyed = true; },
