@@ -395,10 +395,26 @@ export const WriterShape = Node.create({
       dom.append(rotateHandle);
       handles.push(rotateHandle);
       render(current);
+      const syncToolbar = () => {
+        const values: Record<string, string> = {
+          "Couleur du contour": color(current.attrs["stroke"], "#1e3a8a"),
+          "Couleur de remplissage": color(current.attrs["fill"], "#ffffff"),
+          "Épaisseur du contour": String(Math.max(1, Math.min(8, Number(current.attrs["strokeWidth"]) || 2))),
+          "Texte à l’intérieur de la forme": String(current.attrs["text"] || ""),
+          "Couleur du texte": color(current.attrs["textColor"], "#172033"),
+          "Taille du texte": String(Math.max(8, Math.min(32, Number(current.attrs["textSize"]) || 12))),
+          "Image à l’intérieur de la forme (URL HTTPS)": String(current.attrs["imageSrc"] || ""),
+        };
+        for (const [label, value] of Object.entries(values)) {
+          const input = toolbar.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
+          if (input && input.value !== value) input.value = value;
+        }
+      };
       const show = (yes: boolean) => { toolbar.style.display = yes ? "flex" : "none"; handles.forEach(h => h.style.display = yes ? "block" : "none"); };
+      syncToolbar();
       return {
         dom,
-        update: next => { if (next.type !== current.type) return false; current = next; render(current); show(dom.classList.contains("ProseMirror-selectednode")); return true; },
+        update: next => { if (next.type !== current.type) return false; current = next; render(current); syncToolbar(); show(dom.classList.contains("ProseMirror-selectednode")); return true; },
         selectNode: () => { dom.classList.add("ProseMirror-selectednode"); show(true); },
         deselectNode: () => { dom.classList.remove("ProseMirror-selectednode"); show(false); },
         stopEvent: event => event.target instanceof HTMLElement && !!event.target.closest(".writer-shape-toolbar,.writer-shape-resize-handle,.writer-shape-rotate-handle"),
