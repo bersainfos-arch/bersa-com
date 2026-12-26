@@ -180,11 +180,19 @@ export const WriterShape = Node.create({
       strokeWidth: { default: 4, parseHTML: el => Number(el.getAttribute("data-bersa-stroke-width")) || 4, renderHTML: a => ({ "data-bersa-stroke-width": String(a["strokeWidth"] || 4) }) },
       rotation: { default: 0, parseHTML: el => Number(el.getAttribute("data-bersa-rotation")) || 0, renderHTML: a => ({ "data-bersa-rotation": String(a["rotation"] || 0) }) },
       align: { default: "center", parseHTML: el => el.getAttribute("data-bersa-align") || "center", renderHTML: a => ({ "data-bersa-align": String(a["align"] || "center") }) },
+      text: { default: "", parseHTML: el => el.getAttribute("data-bersa-text") || "", renderHTML: a => ({ "data-bersa-text": String(a["text"] || "") }) },
+      imageSrc: { default: "", parseHTML: el => el.getAttribute("data-bersa-image-src") || "", renderHTML: a => ({ "data-bersa-image-src": String(a["imageSrc"] || "") }) },
+      shapeId: { default: "", parseHTML: el => el.getAttribute("data-bersa-shape-id") || "", renderHTML: a => ({ "data-bersa-shape-id": String(a["shapeId"] || "") }) },
     };
   },
   parseHTML() { return [{ tag: "svg[data-bersa-vector-shape]" }]; },
   renderHTML({ node, HTMLAttributes }) {
     const shape = writerShapeSvg(node.attrs as Record<string, unknown>);
+    const text = String(node.attrs["text"] || "").slice(0, 160);
+    const imageSrc = String(node.attrs["imageSrc"] || "");
+    const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
+    const shapeId = String(node.attrs["shapeId"] || "writer-shape");
+    const clipId = `bersa-shape-clip-${shapeId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
     return ["svg", mergeAttributes(HTMLAttributes, {
       xmlns: "http://www.w3.org/2000/svg",
       "data-bersa-vector-shape": "true",
@@ -193,7 +201,12 @@ export const WriterShape = Node.create({
       preserveAspectRatio: "xMidYMid meet",
       class: "writer-vector-shape",
       style: `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`,
-    }), ["g", { transform: `rotate(${shape.rotation} 80 50)` }, ["path", { d: shape.path, fill: shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }]]];
+    }),
+      ["defs", {}, ["clipPath", { id: clipId }, ["path", { d: shape.path }]]],
+      ...(safeImage ? [["image", { href: safeImage, x: 4, y: 4, width: 152, height: 92, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
+      ["g", { transform: `rotate(${shape.rotation} 80 50)` }, ["path", { d: shape.path, fill: shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }]],
+      ...(text ? [["text", { x: 80, y: 52, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": 12, "font-family": "Arial, sans-serif", fill: "#172033", "pointer-events": "none" }, text] as const] : []),
+    ];
   },
 });
 
