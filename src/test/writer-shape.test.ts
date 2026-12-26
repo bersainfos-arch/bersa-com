@@ -25,6 +25,40 @@ describe("galerie vectorielle Writer", () => {
     }
   });
 
+  it("préserve les attributs d’une forme après export HTML et réouverture", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Étoile à 5 branches", width: 360, height: 180, fill: "#fff2cc",
+        stroke: "#1e3a8a", strokeWidth: 6, rotation: 27, align: "right",
+        text: "Titre de forme", shapeId: "shape-roundtrip",
+      } }] },
+    });
+    const savedHtml = editor.getHTML();
+    expect(savedHtml).toContain('data-bersa-shape="Étoile à 5 branches"');
+    expect(savedHtml).toContain('data-bersa-fill="#fff2cc"');
+    expect(savedHtml).toContain('data-bersa-stroke-width="6"');
+    expect(savedHtml).toContain('data-bersa-rotation="27"');
+    expect(savedHtml).toContain('data-bersa-align="right"');
+    expect(savedHtml).toContain('data-bersa-text="Titre de forme"');
+    expect(savedHtml).toContain('data-bersa-shape-id="shape-roundtrip"');
+
+    const reopened = new Editor({ extensions: [StarterKit, WriterShape], content: savedHtml });
+    try {
+      let restored: Record<string, unknown> | null = null;
+      reopened.state.doc.descendants(node => {
+        if (node.type.name === "writerShape") restored = node.attrs as Record<string, unknown>;
+      });
+      expect(restored).toMatchObject({
+        shape: "Étoile à 5 branches", width: 360, height: 180, fill: "#fff2cc",
+        stroke: "#1e3a8a", strokeWidth: 6, rotation: 27, align: "right",
+        text: "Titre de forme", shapeId: "shape-roundtrip",
+      });
+    } finally {
+      reopened.destroy();
+    }
+  });
+
   it("protège les noms inconnus et les dimensions hors limites", () => {
     const shape = writerShapeSvg({ shape: "forme inconnue", width: 5000, height: 1 });
     expect(shape.name).toBe("Rectangle");
