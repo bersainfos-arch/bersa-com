@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
 import { WriterPaper } from "@/components/WriterPaper";
@@ -204,5 +205,13 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     expect(container.querySelector('[aria-label="Notes de bas de page de la page 1"]')).toHaveTextContent("Référence de la note");
     expect(container.querySelector(".writer-page-watermark")).toHaveTextContent("CONFIDENTIEL");
     expect(container.querySelector(".writer-internal-notes.separator-solid hr")).toBeInTheDocument();
+  });
+});
+
+describe("pagination imprimée des tableaux Writer", () => {
+  it("transfère la coupure de la ligne technique vers la première ligne de la page suivante", () => {
+    const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+    expect(styles).toMatch(/table tr\\.auto-table-page-gap \\+ tr:not\\(\\.auto-table-page-gap\\)[\\s\\S]*?break-before: page !important/);
+    expect(styles).toMatch(/\\.tableWrapper[\\s\\S]*?overflow: visible !important/);
   });
 });
