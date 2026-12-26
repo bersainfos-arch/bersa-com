@@ -152,6 +152,40 @@ describe("galerie vectorielle Writer", () => {
     expect(editor.getJSON().content?.[0]?.attrs?.["rotation"]).toBe(15);
   });
 
+  it("redimensionne la forme dans les huit directions", () => {
+    const cases = [
+      ["nw", 230, 130], ["n", 240, 130], ["ne", 250, 130], ["e", 250, 150],
+      ["se", 250, 170], ["s", 240, 170], ["sw", 230, 170], ["w", 230, 150],
+    ] as const;
+    for (const [direction, expectedWidth, expectedHeight] of cases) {
+      const instance = new Editor({
+        extensions: [StarterKit, WriterShape],
+        content: { type: "doc", content: [{ type: "writerShape", attrs: {
+          shape: "Rectangle", width: 240, height: 150, shapeId: `resize-${direction}`,
+        } }] },
+      });
+      try {
+        instance.commands.setNodeSelection(0);
+        const handle = instance.view.dom.querySelector<HTMLButtonElement>(
+          `[aria-label="Redimensionner la forme ${direction}"]`,
+        );
+        expect(handle).not.toBeNull();
+        handle?.dispatchEvent(new MouseEvent("pointerdown", {
+          bubbles: true, cancelable: true, clientX: 100, clientY: 100,
+        }));
+        window.dispatchEvent(new MouseEvent("pointermove", {
+          bubbles: true, clientX: 110, clientY: 120,
+        }));
+        window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+        const attrs = instance.getJSON().content?.[0]?.attrs;
+        expect(attrs?.["width"]).toBe(expectedWidth);
+        expect(attrs?.["height"]).toBe(expectedHeight);
+      } finally {
+        instance.destroy();
+      }
+    }
+  });
+
   it("affiche une image et un texte multiligne dans le contour sans masquer la photo", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
