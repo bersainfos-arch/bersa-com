@@ -378,7 +378,23 @@ export function EditorRibbon({
     ok ? toast.success("Style sans interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
   };
   const row = (icon: React.ReactNode, label: string, action: () => void, active?: boolean) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-pressed={active} className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
-  const group = (title: string, children: React.ReactNode) => <section className="writer-tool-group"><h4>{title}</h4><div className="writer-tool-surface">{children}</div></section>;
+  const homeGroupByMenuLabel: Record<string, string> = {
+    "Police et caractères": "Police",
+    "Mise en forme du texte": "Mise en forme",
+    "Styles et titres": "Styles rapides",
+    "Couleur et surlignage": "Couleurs",
+    "Presse-papiers": "Presse-papiers",
+    "Modifier la casse": "Modifier la casse",
+    "Reproduire la mise en forme": "Reproduire la mise en forme",
+  };
+  const group = (title: string, children: React.ReactNode) => {
+    // Dans le Menu central, chaque groupe Accueil affiche uniquement ses commandes.
+    // Les raccourcis de la barre inférieure conservent le ruban complet.
+    if (activeMenu === "Accueil" && initialSubcategory && homeGroupByMenuLabel[initialSubcategory]) {
+      if (homeGroupByMenuLabel[initialSubcategory] !== title) return null;
+    }
+    return <section className="writer-tool-group"><h4>{title}</h4><div className="writer-tool-surface">{children}</div></section>;
+  };
   // Les anciens groupes ne doivent plus créer de panneaux visuels :
   // leurs commandes deviennent directement des tuiles indépendantes dans la grille.
   const imageGroup = (_title: string, _icon: React.ReactNode, children: React.ReactNode) => <>{children}</>;
