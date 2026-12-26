@@ -9257,3 +9257,59 @@ img, video, canvas, iframe, table { max-width: 100%; }
     visibility: hidden !important;
   }
 }
+
+
+/* Commandes de tableau : quatre vrais boutons aux coins, sans libellés L+/L−/C+/C−. */
+.writer-paper-table-controls.writer-table-corner-controls {
+  position: absolute !important;
+  display: block !important;
+  inset: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+  overflow: visible !important;
+}
+.writer-table-corner-controls .writer-table-corner {
+  position: absolute !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 9px !important;
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  box-shadow: 0 2px 7px rgba(15, 23, 42, .22) !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+.writer-table-corner-controls .writer-table-corner svg {
+  width: 17px !important;
+  height: 17px !important;
+  stroke-width: 2.25;
+}
+.writer-table-corner-controls .writer-table-corner-top-left { top: -16px !important; left: -16px !important; }
+.writer-table-corner-controls .writer-table-corner-top-right { top: -16px !important; right: -16px !important; }
+.writer-table-corner-controls .writer-table-corner-bottom-left { bottom: -16px !important; left: -16px !important; }
+.writer-table-corner-controls .writer-table-corner-bottom-right { right: -16px !important; bottom: -16px !important; }
+.writer-table-corner-controls .writer-table-corner:active { background: hsl(var(--primary) / .16) !important; }
+@media (max-width: 420px) {
+  .writer-table-corner-controls .writer-table-corner {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 10px !important;
+  }
+  .writer-table-corner-controls .writer-table-corner-top-left { top: -17px !important; left: -17px !important; }
+  .writer-table-corner-controls .writer-table-corner-top-right { top: -17px !important; right: -17px !important; }
+  .writer-table-corner-controls .writer-table-corner-bottom-left { bottom: -17px !important; left: -17px !important; }
+  .writer-table-corner-controls .writer-table-corner-bottom-right { right: -17px !important; bottom: -17px !important; }
+}
