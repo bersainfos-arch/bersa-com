@@ -90,6 +90,14 @@ export const rejectTrackedInsertion = (editor: Editor, from: number, to: number)
   editor.view.dispatch(editor.state.tr.delete(from, to).setMeta("trackSkip", true));
   return true;
 };
+export const updateComment = (editor: Editor, from: number, to: number, text: string) => {
+  const type = editor.schema.marks["comment"];
+  const value = text.trim();
+  if (!type || to <= from || !value) return false;
+  const tr = editor.state.tr.removeMark(from, to, type).addMark(from, to, type.create({ text: value }));
+  editor.view.dispatch(tr);
+  return true;
+};
 export const removeComment = (editor: Editor, from: number, to: number) => {
   const type = editor.schema.marks["comment"]; if (type) editor.view.dispatch(editor.state.tr.removeMark(from, to, type));
 };
