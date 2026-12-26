@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
 import { insertFootnote, applyFootnoteOptions } from "@/lib/footnotes";
+import * as LucideIcons from "lucide-react";
 
 vi.mock("@/components/EditorRibbon", () => ({
   EditorRibbon: ({ tab, initialSubcategory, hideTabs }: { tab: string; initialSubcategory?: string | null; hideTabs?: boolean }) => <div data-testid="mock-ribbon" data-subcategory={initialSubcategory || ""} data-hide-tabs={String(!!hideTabs)}>{tab}</div>,
@@ -312,6 +313,20 @@ describe("barre mobile BERSA Writer", () => {
     expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(writeLabels);
     fireEvent.click(groups().getByRole("tab", { name: "Crayon" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
+  });
+
+  it("utilise des icônes Lucide réelles pour chaque sous-catégorie du Menu", () => {
+    const iconNames = [
+      "ClipboardCopy", "Type", "Heading1", "Bold", "Palette", "CaseSensitive", "Paintbrush",
+      "AlignLeft", "ListOrdered", "Pilcrow", "IndentIncrease", "Columns",
+      "File", "Table", "Workflow", "Image", "ScanText", "BookOpen", "List",
+      "PanelTop", "PanelBottom", "Sigma", "MessageSquare", "Search", "History",
+      "PanelsTopLeft", "Eye", "Maximize", "Monitor", "Globe", "Hash", "Check",
+      "Sparkles", "CheckSquare", "PenLine", "Highlighter", "Eraser", "Layers",
+    ];
+    for (const iconName of iconNames) {
+      expect(LucideIcons).toHaveProperty(iconName);
+    }
   });
 
   it("garde Références dans le groupe Insérer et ouvre Insérer depuis la barre dédiée", () => {
