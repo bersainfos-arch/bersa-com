@@ -91,6 +91,7 @@ export function WriterMobileCommandDock({
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Accueil");
   const [menuGroup, setMenuGroup] = useState("Fichier");
+  const [menuGroupLabel, setMenuGroupLabel] = useState("Format de police et styles");
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
   const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
   const [findValue, setFindValue] = useState("");
@@ -252,7 +253,7 @@ export function WriterMobileCommandDock({
         key={tab}
         editor={editor}
         tab={tab}
-        setTab={value => { setMenuGroup(value); setMenuTab(["Fichier", "Accueil", "Paragraphe", "Mise en page"].includes(value) ? "Accueil" : value === "Afficher" ? "Afficher" : ["Révision", "Révision linguistique"].includes(value) ? "Réviser" : value === "Écrire" ? "Écrire" : "Insérer"); }}
+        setTab={value => { setMenuGroup(value); setMenuGroupLabel(value); setMenuTab(["Fichier", "Accueil", "Paragraphe", "Mise en page"].includes(value) ? "Accueil" : value === "Afficher" ? "Afficher" : ["Révision", "Révision linguistique"].includes(value) ? "Réviser" : value === "Écrire" ? "Écrire" : "Insérer"); }}
         settings={settings}
         setSettings={setSettings}
         fitPaper={fitPaper}
@@ -688,7 +689,7 @@ export function WriterMobileCommandDock({
               <button type="button" role="tab" key={label} aria-selected={menuTab === label} className={menuTab === label ? "active" : ""} onClick={() => {
                 setMenuTab(label);
                 const firstGroup = menuGroups[label]?.[0];
-                if (firstGroup) setMenuGroup(firstGroup[1]);
+                if (firstGroup) { setMenuGroup(firstGroup[1]); setMenuGroupLabel(firstGroup[0]); }
               }}>
                 <Icon aria-hidden="true" /><span>{label}</span>
               </button>
@@ -697,7 +698,7 @@ export function WriterMobileCommandDock({
           <div className="writer-mobile-menu-groups" role="tablist" aria-label={`Groupes de la fenêtre ${menuTab}`}>
             {(menuGroups[menuTab] || []).map(([label, target, iconName]) => {
               const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || File;
-              return <button type="button" role="tab" key={`${menuTab}-${label}-${target}`} aria-selected={menuGroup === target} className={menuGroup === target ? "active" : ""} onClick={() => setMenuGroup(target)}>
+              return <button type="button" role="tab" key={`${menuTab}-${label}-${target}`} aria-selected={menuGroupLabel === label} className={menuGroupLabel === label ? "active" : ""} onClick={() => { setMenuGroup(target); setMenuGroupLabel(label); }}>
                 <Icon className="h-4 w-4" aria-hidden="true" /><span>{label}</span>
               </button>;
             })}
