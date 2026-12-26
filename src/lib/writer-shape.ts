@@ -461,7 +461,7 @@ export const WriterShape = Node.create({
       // Garantir que la poignée de rotation reste un enfant direct du NodeView.
       rotateHandle.classList.add("writer-shape-rotate-command");
       rotateHandle.setAttribute("aria-label", "Tourner la forme de 15 degrés");
-      if (rotateHandle.parentElement !== toolbar) toolbar.append(rotateHandle);
+      if (rotateHandle.parentElement !== dom) dom.insertBefore(rotateHandle, toolbar);
       return {
         dom,
         update: next => { if (next.type !== current.type) return false; current = next; render(current); syncToolbar(); show(dom.classList.contains("ProseMirror-selectednode")); return true; },
