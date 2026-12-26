@@ -179,7 +179,7 @@ export const WriterShape = Node.create({
       height: { default: 150, parseHTML: el => Number(el.getAttribute("height")) || 150, renderHTML: a => ({ height: String(a["height"] || 150) }) },
       fill: { default: "none", parseHTML: el => el.getAttribute("data-bersa-fill") || "none", renderHTML: a => ({ "data-bersa-fill": String(a["fill"] || "none") }) },
       stroke: { default: "#1e3a8a", parseHTML: el => el.getAttribute("data-bersa-stroke") || "#1e3a8a", renderHTML: a => ({ "data-bersa-stroke": String(a["stroke"] || "#1e3a8a") }) },
-      strokeWidth: { default: 2, parseHTML: el => Number(el.getAttribute("data-bersa-stroke-width")) || 4, renderHTML: a => ({ "data-bersa-stroke-width": String(a["strokeWidth"] || 4) }) },
+      strokeWidth: { default: 2, parseHTML: el => Number(el.getAttribute("data-bersa-stroke-width")) || 2, renderHTML: a => ({ "data-bersa-stroke-width": String(a["strokeWidth"] || 2) }) },
       rotation: { default: 0, parseHTML: el => Number(el.getAttribute("data-bersa-rotation")) || 0, renderHTML: a => ({ "data-bersa-rotation": String(a["rotation"] || 0) }) },
       align: { default: "center", parseHTML: el => el.getAttribute("data-bersa-align") || "center", renderHTML: a => ({ "data-bersa-align": String(a["align"] || "center") }) },
       text: { default: "", parseHTML: el => el.getAttribute("data-bersa-text") || "", renderHTML: a => ({ "data-bersa-text": String(a["text"] || "") }) },
@@ -287,6 +287,19 @@ export const WriterShape = Node.create({
       textInput.placeholder = "Texte dans la forme";
       const imageInput = addInput("Image à l’intérieur de la forme (URL HTTPS)", "url", String(node.attrs["imageSrc"] || ""), "120px", v => updateAttrs({ imageSrc: v }));
       imageInput.placeholder = "URL image HTTPS";
+      const rotateButton = document.createElement("button");
+      rotateButton.type = "button";
+      rotateButton.className = "writer-shape-rotate-command";
+      rotateButton.textContent = "↻";
+      rotateButton.title = "Tourner la forme de 15°";
+      rotateButton.setAttribute("aria-label", "Tourner la forme de 15 degrés");
+      rotateButton.style.cssText = "height:28px;min-width:30px;padding:0 6px;border:1px solid #94a3b8;border-radius:5px;background:#fff;color:#1d4ed8;font-size:17px;line-height:24px;";
+      rotateButton.addEventListener("pointerdown", e => e.stopPropagation());
+      rotateButton.addEventListener("click", e => {
+        e.preventDefault(); e.stopPropagation();
+        updateAttrs({ rotation: ((Number(current.attrs["rotation"]) || 0) + 15) % 360 });
+      });
+      toolbar.append(rotateButton);
       const fileInput = document.createElement("input");
       fileInput.type = "file";
       fileInput.accept = "image/png,image/jpeg,image/webp,image/gif";
@@ -360,7 +373,7 @@ export const WriterShape = Node.create({
         update: next => { if (next.type !== current.type) return false; current = next; render(current); show(dom.classList.contains("ProseMirror-selectednode")); return true; },
         selectNode: () => { dom.classList.add("ProseMirror-selectednode"); show(true); },
         deselectNode: () => { dom.classList.remove("ProseMirror-selectednode"); show(false); },
-        stopEvent: event => event.target instanceof HTMLElement && !!event.target.closest(".writer-shape-toolbar,.writer-shape-resize-handle"),
+        stopEvent: event => event.target instanceof HTMLElement && !!event.target.closest(".writer-shape-toolbar,.writer-shape-resize-handle,.writer-shape-rotate-handle"),
         ignoreMutation: () => true,
         destroy: () => { destroyed = true; },
       };
