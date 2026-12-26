@@ -151,7 +151,7 @@ export type WriterShapeName = string;
 
 export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
   const requested = String(attrs["shape"] || "Rectangle");
-  const name = WRITER_SHAPE_NAMES.includes(requested) ? requested : "Rectangle";
+  const name = WRITER_SHAPE_NAMES.includes(requested) || requested === "Dessin libre" ? requested : "Rectangle";
   const width = Math.max(24, Math.min(1200, Number(attrs["width"]) || 240));
   const height = Math.max(24, Math.min(1200, Number(attrs["height"]) || 150));
   const fill = typeof attrs["fill"] === "string" && /^#[0-9a-f]{6}$/i.test(attrs["fill"]) ? attrs["fill"] : "none";
@@ -161,8 +161,10 @@ export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
   const align = ["left", "center", "right"].includes(String(attrs["align"])) ? String(attrs["align"]) : "center";
   const line = name === "Ligne" || name === "Parenthèse gauche" || name === "Parenthèse droite" || name.startsWith("Accolade");
   const safeFill = line ? "none" : fill;
-  const markup = `<g transform="rotate(${rotation} 80 50)"><path d="${PATHS[name]}" fill="${safeFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-  return { name, width, height, fill: safeFill, stroke, strokeWidth, rotation, align, markup, path: PATHS[name] };
+  const customPath = typeof attrs["customPath"] === "string" && /^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\\s-]+$/.test(attrs["customPath"]) ? attrs["customPath"] : "";
+  const path = customPath || PATHS[name] || PATHS.Rectangle;
+  const markup = `<g transform="rotate(${rotation} 80 50)"><path d="${path}" fill="${safeFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  return { name, width, height, fill: safeFill, stroke, strokeWidth, rotation, align, markup, path };
 }
 
 /** Forme vectorielle native : un véritable nœud atomique dans le document ProseMirror. */
@@ -189,6 +191,7 @@ export const WriterShape = Node.create({
       textSize: { default: 12, parseHTML: el => Number(el.getAttribute("data-bersa-text-size")) || 12, renderHTML: a => ({ "data-bersa-text-size": String(a["textSize"] || 12) }) },
       imageSrc: { default: "", parseHTML: el => el.getAttribute("data-bersa-image-src") || "", renderHTML: a => ({ "data-bersa-image-src": String(a["imageSrc"] || "") }) },
       shapeId: { default: "", parseHTML: el => el.getAttribute("data-bersa-shape-id") || "", renderHTML: a => ({ "data-bersa-shape-id": String(a["shapeId"] || "") }) },
+      customPath: { default: "", parseHTML: el => el.getAttribute("data-bersa-custom-path") || "", renderHTML: a => ({ "data-bersa-custom-path": String(a["customPath"] || "") }) },
       offsetX: { default: 0, parseHTML: el => Number(el.getAttribute("data-bersa-offset-x")) || 0, renderHTML: a => ({ "data-bersa-offset-x": String(Number(a["offsetX"]) || 0) }) },
       offsetY: { default: 0, parseHTML: el => Number(el.getAttribute("data-bersa-offset-y")) || 0, renderHTML: a => ({ "data-bersa-offset-y": String(Number(a["offsetY"]) || 0) }) },
     };
