@@ -307,12 +307,25 @@ export const WriterShape = Node.create({
       };
       const color = (v: unknown, fallback: string) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
       addInput("Couleur du contour", "color", color(node.attrs["stroke"], "#1e3a8a"), "30px", v => updateAttrs({ stroke: v }));
-      addInput("Couleur de remplissage", "color", color(node.attrs["fill"], "#ffffff"), "30px", v => updateAttrs({ fill: v }));
-      addInput("Épaisseur du contour", "range", String(Math.max(1, Math.min(8, Number(node.attrs["strokeWidth"]) || 2))), "72px", v => updateAttrs({ strokeWidth: Number(v) }));
+      const fillInput = addInput("Couleur de remplissage", "color", color(node.attrs["fill"], "#ffffff"), "30px", v => updateAttrs({ fill: v }));
+      const fillToggle = document.createElement("button");
+      fillToggle.type = "button";
+      fillToggle.className = "writer-shape-fill-toggle";
+      fillToggle.setAttribute("aria-label", "Basculer le remplissage transparent");
+      fillToggle.style.cssText = "height:28px;padding:0 6px;border:1px solid #94a3b8;border-radius:5px;background:#fff;font-size:11px;white-space:nowrap;";
+      fillToggle.addEventListener("pointerdown", e => e.stopPropagation());
+      fillToggle.addEventListener("click", e => {
+        e.preventDefault(); e.stopPropagation();
+        updateAttrs({ fill: current.attrs["fill"] === "none" ? fillInput.value || "#ffffff" : "none" });
+      });
+      toolbar.append(fillToggle);
+      const strokeWidthInput = addInput("Épaisseur du contour", "range", String(Math.max(1, Math.min(12, Number(node.attrs["strokeWidth"]) || 2))), "72px", v => updateAttrs({ strokeWidth: Number(v) }));
+      strokeWidthInput.min = "1"; strokeWidthInput.max = "12"; strokeWidthInput.step = "1";
       const textInput = addInput("Texte à l’intérieur de la forme", "text", String(node.attrs["text"] || ""), "132px", v => updateAttrs({ text: v.slice(0,160) }));
       textInput.placeholder = "Texte dans la forme";
       addInput("Couleur du texte", "color", color(node.attrs["textColor"], "#172033"), "30px", v => updateAttrs({ textColor: v }));
-      addInput("Taille du texte", "range", String(Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12))), "72px", v => updateAttrs({ textSize: Number(v) }));
+      const textSizeInput = addInput("Taille du texte", "range", String(Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12))), "72px", v => updateAttrs({ textSize: Number(v) }));
+      textSizeInput.min = "8"; textSizeInput.max = "32"; textSizeInput.step = "1";
       const imageInput = addInput("Image à l’intérieur de la forme (URL HTTPS)", "url", String(node.attrs["imageSrc"] || ""), "120px", v => updateAttrs({ imageSrc: v }));
       imageInput.placeholder = "URL image HTTPS";
       const rotateButton = document.createElement("button");
@@ -409,6 +422,8 @@ export const WriterShape = Node.create({
           const input = toolbar.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
           if (input && input.value !== value) input.value = value;
         }
+        fillToggle.textContent = current.attrs["fill"] === "none" ? "Remplir" : "Transparent";
+        fillInput.disabled = current.attrs["fill"] === "none" && shapeIsLine(current.attrs["shape"]);
       };
       const show = (yes: boolean) => { toolbar.style.display = yes ? "flex" : "none"; handles.forEach(h => h.style.display = yes ? "block" : "none"); };
       syncToolbar();
