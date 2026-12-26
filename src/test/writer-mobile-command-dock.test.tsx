@@ -270,15 +270,19 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const windows = within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement);
-    for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) expect(windows.getByRole("button", { name: label })).toBeInTheDocument();
-    expect(windows.queryByRole("button", { name: "Fichier" })).not.toBeInTheDocument();
+    for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) expect(windows.getByRole("tab", { name: label })).toBeInTheDocument();
+    expect(windows.queryByRole("tab", { name: "Fichier" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Document" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Fichier");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-hide-tabs", "true");
     fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("tab", { name: "Tableaux" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
+    fireEvent.click(screen.getByRole("tab", { name: "Scanner" }));
+    expect(screen.getByRole("region", { name: "Panneau Scanner" })).toBeInTheDocument();
     fireEvent.click(windows.getByRole("tab", { name: "Écrire" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Améliorer" }));
+    expect(screen.getByRole("region", { name: "Panneau Améliorer" })).toHaveTextContent("Recherche et remplacement");
     fireEvent.click(screen.getByRole("tab", { name: "Stylet et surligneur" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
     fireEvent.click(windows.getByRole("tab", { name: "Réviser" }));
@@ -290,7 +294,7 @@ describe("barre mobile BERSA Writer", () => {
 
   it("garde Références dans le groupe Insérer et ouvre Insérer depuis la barre dédiée", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("tab", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     expect(screen.getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("tab", { name: "Insérer" }));
