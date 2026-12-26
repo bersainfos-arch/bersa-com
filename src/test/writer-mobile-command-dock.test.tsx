@@ -159,7 +159,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
     const tabs = within(panel).getAllByRole("tab");
-    expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Insérer", "Mise en page", "Révision", "Affichage"]);
+    expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]);
     expect(panel.querySelector(".writer-mobile-menu-groups")).not.toBeInTheDocument();
     expect(within(panel).getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
     const ribbons = within(panel).getAllByTestId("mock-ribbon");
@@ -175,14 +175,14 @@ describe("barre mobile BERSA Writer", () => {
     expect(ribbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
     fireEvent.click(within(panel).getByRole("tab", { name: "Insérer" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
-    fireEvent.click(within(panel).getByRole("tab", { name: "Mise en page" }));
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Mise en page");
-    fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
+    fireEvent.click(within(panel).getByRole("tab", { name: "Afficher" }));
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+    fireEvent.click(within(panel).getByRole("tab", { name: "Réviser" }));
     const reviewRibbons = within(panel).getAllByTestId("mock-ribbon");
     expect(reviewRibbons.map(item => item.textContent)).toEqual(["Révision", "Révision linguistique"]);
     expect(reviewRibbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
-    fireEvent.click(within(panel).getByRole("tab", { name: "Affichage" }));
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+    fireEvent.click(within(panel).getByRole("tab", { name: "Écrire" }));
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
   });
 
   it("garde les commandes de recherche accessibles dans l’onglet Affichage", () => {
