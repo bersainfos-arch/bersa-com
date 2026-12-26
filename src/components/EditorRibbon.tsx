@@ -1677,7 +1677,7 @@ export function EditorRibbon({
                   if (shapeFamily === "Organigrammes") return flow;
                   if (shapeFamily === "Bannières") return banner;
                   return line;
-                }).map(name => <Button key={name} type="button" variant="outline" className="h-auto min-h-[76px] min-w-0 flex-col gap-1 p-2" aria-label={`Insérer la forme ${name}`} title={name} onMouseDown={e => e.preventDefault()} onClick={() => { const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: name, width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 4 } }).run(); if (inserted) { const pos = Math.max(0, editor.state.selection.from - 1); if (editor.state.doc.nodeAt(pos)?.type.name === "writerShape") editor.commands.setNodeSelection(pos); toast.success(`Forme vectorielle « ${name} » insérée.`); } else toast.error("Impossible d’insérer cette forme ici."); }}>
+                }).map(name => <Button key={name} type="button" variant="outline" className="h-auto min-h-[76px] min-w-0 flex-col gap-1 p-2" aria-label={`Insérer la forme ${name}`} title={name} onMouseDown={e => e.preventDefault()} onClick={() => { const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: name, width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 4, shapeId: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "shape-" + Date.now() } }).run(); if (inserted) { const pos = Math.max(0, editor.state.selection.from - 1); if (editor.state.doc.nodeAt(pos)?.type.name === "writerShape") editor.commands.setNodeSelection(pos); toast.success(`Forme vectorielle « ${name} » insérée.`); } else toast.error("Impossible d’insérer cette forme ici."); }}>
                   <img src={shapeSrc(name)} alt="" aria-hidden="true" className="h-8 w-full object-contain" />
                   <span className="max-w-full truncate text-[10px]">{name}</span>
                 </Button>)}
@@ -1694,6 +1694,26 @@ export function EditorRibbon({
               <label className="flex items-center gap-1 text-xs">Hauteur <input aria-label="Hauteur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["height"] || 150)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { height: Math.max(24, Math.min(1200, Number(e.target.value) || 24)) }).run()} /></label>
               <label className="flex items-center gap-1 text-xs">Position <select aria-label="Alignement horizontal de la forme" className="h-8 rounded border bg-background px-1" value={String(editor.getAttributes("writerShape")["align"] || "center")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { align: e.target.value }).run()}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select></label>
               <label className="flex items-center gap-1 text-xs">Rotation <input aria-label="Rotation de la forme en degrés" type="number" min="0" max="359" className="h-8 w-14 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["rotation"] || 0)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { rotation: Math.max(0, Math.min(359, Number(e.target.value) || 0)) }).run()} /></label>
+              <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte dans la forme
+                <input aria-label="Texte à l’intérieur de la forme" type="text" maxLength={160} className="h-8 rounded border bg-background px-2" placeholder="Saisir un texte…" value={String(editor.getAttributes("writerShape")["text"] || "")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { text: e.target.value }).run()} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs">Image dans la forme
+                <input aria-label="Choisir une image à l’intérieur de la forme" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="max-w-[190px] text-[10px]" onChange={event => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 3 * 1024 * 1024) { toast.error("Image trop volumineuse : 3 Mo maximum."); event.target.value = ""; return; }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const value = typeof reader.result === "string" ? reader.result : "";
+                    if (!value.startsWith("data:image/")) { toast.error("Format d’image non pris en charge."); return; }
+                    editor.chain().focus().updateAttributes("writerShape", { imageSrc: value, shapeId: String(editor.getAttributes("writerShape")["shapeId"] || "shape-" + Date.now()) }).run();
+                    toast.success("Image intégrée à la forme.");
+                  };
+                  reader.onerror = () => toast.error("Lecture de l’image impossible.");
+                  reader.readAsDataURL(file);
+                }} />
+              </label>
+              {String(editor.getAttributes("writerShape")["imageSrc"] || "") && <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { editor.chain().focus().updateAttributes("writerShape", { imageSrc: "" }).run(); toast.success("Image retirée de la forme."); }}>Retirer l’image</Button>}
               <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteSelection().run(); if (ok) toast.success("Forme supprimée."); }}>Supprimer la forme</Button>
             </section>
           </div>
