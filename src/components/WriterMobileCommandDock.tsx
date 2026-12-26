@@ -365,6 +365,7 @@ export function WriterMobileCommandDock({
       ["Textes", "Textes", "Type"],
       ["Équation et symboles", "Équation et symboles", "Sigma"],
       ["Commentaires", "Commentaire", "MessageSquare"],
+      ["Outils de dessin", "Écrire", "PenLine"],
     ],
     "Afficher": [
       ["Recherche et remplacement", "Afficher", "Search"],
@@ -698,16 +699,15 @@ export function WriterMobileCommandDock({
         <div className="writer-mobile-menu-panel flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Nouvelle interface du Menu">
           <div className="writer-mobile-menu-shortcuts flex min-w-0 flex-row flex-nowrap gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-lg bg-muted/60" role="tablist" aria-label="Fenêtres principales du Menu" style={{ flex: "0 0 auto" }}>
             {([
-              ["Accueil", Type],
-              ["Insérer", Plus],
-              ["Afficher", Eye],
-              ["Réviser", CheckSquare],
-              ["Écrire", PenLine],
-            ] as const).map(([label, Icon]) => (
-              <button type="button" role="tab" key={label} aria-selected={menuTab === label} className={menuTab === label ? "active" : ""} onClick={() => {
-                setMenuTab(label);
+              ["Accueil", "Accueil", Type],
+              ["Insertion", "Insérer", Plus],
+              ["Affichage", "Afficher", Eye],
+              ["Révision", "Réviser", CheckSquare],
+            ] as const).map(([label, groupKey, Icon]) => (
+              <button type="button" role="tab" key={groupKey} aria-selected={menuTab === groupKey} className={menuTab === groupKey ? "active" : ""} onClick={() => {
+                setMenuTab(groupKey);
                 if (menuGroupsScrollRef.current) menuGroupsScrollRef.current.scrollTop = 0;
-                const firstGroup = menuGroups[label]?.[0];
+                const firstGroup = menuGroups[groupKey]?.[0];
                 if (firstGroup) { setMenuGroup(firstGroup[1]); setMenuGroupLabel(firstGroup[0]); setInsertSubcategory(null); }
               }}>
                 <Icon aria-hidden="true" /><span>{label}</span>
