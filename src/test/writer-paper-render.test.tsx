@@ -157,6 +157,9 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain("writer-table-corner-top-right");
     expect(controls).toContain("writer-table-corner-bottom-left");
     expect(controls).toContain("writer-table-corner-bottom-right");
+    expect(controls).toContain("const overlayHost = tableHost?.parentElement ?? tableHost;");
+    expect(controls).toContain("overlayHost.append(host);");
+    expect(controls).not.toContain("tableHost.append(host);");
     expect(controls).toContain("Ajouter une ligne au début du tableau");
     expect(controls).toContain("Ajouter une colonne à droite du tableau");
     expect(controls).toContain("Supprimer la dernière ligne du tableau");
