@@ -642,7 +642,9 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
     fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
     expect(within(panel).getByRole("region", { name: "Commandes Révision" })).toBeInTheDocument();
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    const reviewRibbons = within(panel).getAllByTestId("mock-ribbon");
+    expect(reviewRibbons.map(item => item.textContent)).toEqual(["Révision", "Révision linguistique"]);
+    expect(reviewRibbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
   });
 
   it("ouvre des rubriques autonomes pour Formes, Table des matières, En-tête et Pied de page", () => {
