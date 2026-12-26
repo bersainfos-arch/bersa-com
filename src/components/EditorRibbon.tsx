@@ -7,7 +7,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, IndentIncrease, IndentDecrease, AlignVerticalSpaceAround, ListX,
   Eraser, Table as TableIcon, Image as ImageIcon, Link2, Search, Replace, Printer, Download,
   Save, Sparkles, Sliders, Type, FileText, Layout, BookOpen, CheckSquare, Eye,
-  Plus, Trash2, Columns, Combine, Split, ZoomIn, ZoomOut, File as FileIcon, FilePlus, FilePlus2, Columns2, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, PanelBottom, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Pilcrow, Sigma, Stamp, RectangleVertical, Square, Crop, Palette, Maximize, RotateCcw, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ArrowLeftRight, TextCursorInput, MoveHorizontal, ArrowDownToLine, Rows3, SquareDashed, PaintBucket, Grid3X3, Globe, Workflow, Monitor
+  Plus, Trash2, Columns, Combine, Split, ZoomIn, ZoomOut, File as FileIcon, FilePlus, FilePlus2, Columns2, FolderOpen, HelpCircle, Paintbrush, ClipboardPaste, Highlighter, WrapText, ScanText, Bookmark as BookmarkIcon, Calendar, Hash, Paperclip as PaperclipIcon, PanelTop, PanelBottom, RectangleHorizontal, CaseSensitive, Minus, X, Signature, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Pilcrow, Sigma, Stamp, RectangleVertical, Square, Crop, Palette, Maximize, PenLine, RotateCcw, RotateCw, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ArrowLeftRight, TextCursorInput, MoveHorizontal, ArrowDownToLine, Rows3, SquareDashed, PaintBucket, Grid3X3, Globe, Workflow, Monitor
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -140,6 +140,8 @@ export function EditorRibbon({
   const [tocTitleLevel, setTocTitleLevel] = useState("3");
   const [tocSettingsOpen, setTocSettingsOpen] = useState(false);
   const [shapeFamily, setShapeFamily] = useState("Toutes");
+  const [inkColor, setInkColor] = useState("#facc15");
+  const [inkWidth, setInkWidth] = useState("2");
   const [tableBorderColor, setTableBorderColor] = useState("#1e293b");
   const [tableBorderWidth, setTableBorderWidth] = useState("1");
   const [tableBorderStyle, setTableBorderStyle] = useState<"solid" | "dashed" | "dotted" | "double">("solid");
@@ -1830,8 +1832,8 @@ export function EditorRibbon({
           </div>
         )}
 
-        {/* Écrire : outils de rédaction, contrôle linguistique et lecture. */}
-        {activeMenu === "Écrire" && (
+        {/* Réviser : langue, lecture et statistiques du document. */}
+        {activeMenu === "Révision" && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Outils d’écriture">
             {btn(<Hash className="w-4 h-4" />, "Nombre de mots", () => {
               const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
@@ -1883,6 +1885,43 @@ export function EditorRibbon({
           </div>
         )}
 
+        {/* Écrire : stylet vectoriel, surligneur, couleurs et épaisseur. */}
+        {activeMenu === "Écrire" && (
+          <div className="flex flex-col gap-3 p-2" role="group" aria-label="Outils Écrire">
+            <section className="flex flex-wrap items-center gap-2">
+              <strong className="w-full text-xs">Stylet</strong>
+              {btn(<PenLine className="w-4 h-4" />, "Insérer un trait sur le papier", () => {
+                const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+                const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: "Ligne", width: 180, height: 32, fill: "none", stroke: inkColor, strokeWidth: Number(inkWidth), shapeId } }).run();
+                inserted ? toast.success("Trait de stylet inséré sur la feuille. Vous pouvez le sélectionner et le redimensionner.") : toast.error("Impossible d’insérer le trait à cet emplacement.");
+              })}
+              {btn(<Highlighter className="w-4 h-4" />, "Surligner le texte sélectionné", () => {
+                if (editor.state.selection.empty) { toast.info("Sélectionnez d’abord le texte à surligner."); return; }
+                editor.chain().focus().setHighlight({ color: inkColor }).run();
+              })}
+              {btn(<Eraser className="w-4 h-4" />, "Effacer le surlignage sélectionné", () => {
+                if (editor.state.selection.empty) { toast.info("Sélectionnez d’abord le texte surligné."); return; }
+                editor.chain().focus().unsetHighlight().run();
+              })}
+            </section>
+            <section className="flex flex-wrap items-center gap-2 border-t pt-3">
+              <strong className="w-full text-xs">Couleurs du stylet et du surligneur</strong>
+              {[["#facc15", "Jaune"], ["#f9a8d4", "Rose"], ["#fde68a", "Jaune clair"], ["#93c5fd", "Bleu"], ["#94a3b8", "Gris"]].map(([color, label]) => (
+                <button key={color} type="button" aria-label={`Couleur ${label}`} title={label} onMouseDown={event => event.preventDefault()} onClick={() => setInkColor(color)} className={`h-8 w-8 rounded-full border ${inkColor === color ? "ring-2 ring-primary ring-offset-2" : "border-slate-300"}`} style={{ backgroundColor: color }} />
+              ))}
+              <label className="flex items-center gap-2 text-xs">Couleur personnalisée
+                <input aria-label="Couleur personnalisée du stylet" type="color" value={inkColor} onChange={event => setInkColor(event.target.value)} className="h-8 w-9 rounded border border-input bg-background" />
+              </label>
+            </section>
+            <section className="flex flex-wrap items-center gap-2 border-t pt-3">
+              <strong className="w-full text-xs">Épaisseur du trait</strong>
+              <select aria-label="Épaisseur du stylet" className="h-9 min-w-[120px] rounded-md border border-input bg-background px-2 text-xs" value={inkWidth} onChange={event => setInkWidth(event.target.value)}>
+                {["1", "2", "3", "4", "6", "8"].map(value => <option key={value} value={value}>{value} px</option>)}
+              </select>
+              <span className="text-[10px] text-muted-foreground">La couleur et l’épaisseur sont appliquées aux nouveaux traits. Le surligneur utilise la couleur choisie.</span>
+            </section>
+          </div>
+        )}
         {/* 7. AFFICHER */}
         {activeMenu === "Afficher" && (
           <div className="flex flex-wrap items-center gap-1">
