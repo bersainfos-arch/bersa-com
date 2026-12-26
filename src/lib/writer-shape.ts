@@ -350,8 +350,6 @@ export const WriterShape = Node.create({
       });
       toolbar.append(fileInput);
       dom.append(toolbar);
-      // Réinsérer après la barre pour garantir que le bouton reste dans le DOM du NodeView.
-      dom.append(rotateButton);
       textEditor = document.createElement("div");
       textEditor.className = "writer-shape-text-editor";
       textEditor.contentEditable = "true";
