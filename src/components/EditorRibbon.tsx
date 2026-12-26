@@ -1913,7 +1913,7 @@ export function EditorRibbon({
             {showSubcategory("Suivi des modifications") && btn(<Type className="w-4 h-4" />, "Afficher les marques de paragraphe", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
             {showSubcategory("Suivi des modifications") && btn(<CheckSquare className="w-4 h-4" />, "Tout accepter", () => { const n = acceptAll(editor); toast.success(`${n} ajout(s) accepté(s)`); })}
             {showSubcategory("Suivi des modifications") && btn(<Trash2 className="w-4 h-4 text-destructive" />, "Tout refuser", () => { const n = rejectAll(editor); toast.success(`${n} ajout(s) retiré(s)`); })}
-            {btn(<Signature className="w-4 h-4" />, "Modifier le nom d'utilisateur", () => { const v = window.prompt("Nom affiché dans vos commentaires :", localStorage.getItem("bersa_review_author") || ""); if (v === null) return; localStorage.setItem("bersa_review_author", v.trim()); toast.success(v.trim() ? `Nom enregistré : ${v.trim()}` : "Nom retiré"); })}
+            {showSubcategory("Suivi des modifications") && btn(<Signature className="w-4 h-4" />, "Modifier le nom d'utilisateur", () => { const v = window.prompt("Nom affiché dans vos commentaires :", localStorage.getItem("bersa_review_author") || ""); if (v === null) return; localStorage.setItem("bersa_review_author", v.trim()); toast.success(v.trim() ? `Nom enregistré : ${v.trim()}` : "Nom retiré"); })}
           </div>
         )}
 
@@ -1921,7 +1921,7 @@ export function EditorRibbon({
         {activeMenu === "Écrire" && (
           <div className="flex flex-col gap-3 p-2" role="group" aria-label="Outils Écrire">
             <section className="flex flex-wrap items-center gap-2">
-              <strong className="w-full text-xs">Stylet</strong>
+              <strong className="w-full text-xs">{initialSubcategory || "Stylet"}</strong>
               {showSubcategory("Dessin manuscrit") && btn(<PenLine className="w-4 h-4" />, "Dessin libre au doigt ou au stylet", () => { inkDrawingPoints.current = []; setInkDrawingPath(""); setInkDrawingOpen(true); })}
               {showSubcategory("Stylet", "Crayon") && btn(<PenLine className="w-4 h-4" />, "Insérer un trait sur le papier", () => {
                 const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}-${Math.random().toString(36).slice(2)}`;
