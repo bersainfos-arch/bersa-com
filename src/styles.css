@@ -1212,7 +1212,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor :is(.writer-page-node, .a4-page) p[style*="line-height"] { line-height: revert-layer; }
 .writer-note-row { font-weight: normal; }
 .writer-internal-bottom { transition: none; }
-.writer-main-toolbar > div { max-width: 100%; }
+
 .home-editor :is(.writer-paper-desk, .a4-desk) { overflow-anchor: none; scroll-behavior: auto; }
 .writer-margin-layer, .writer-page-margins, .writer-internal-notes { transition: none; overflow-anchor: none; }
 .writer-internal-header:not(:placeholder-shown) { border-bottom-color: var(--paper-border) !important; opacity: 1; }
