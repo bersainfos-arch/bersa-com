@@ -143,6 +143,7 @@ export function EditorRibbon({
   const [inkColor, setInkColor] = useState("#facc15");
   const [inkWidth, setInkWidth] = useState("2");
   const [inkDrawingOpen, setInkDrawingOpen] = useState(false);
+  const [inkToolMode, setInkToolMode] = useState<"stylet" | "crayon" | "manuscrit">("manuscrit");
   const [inkDrawingPath, setInkDrawingPath] = useState("");
   const inkDrawingPoints = useRef<Array<[number, number]>>([]);
   const [tableBorderColor, setTableBorderColor] = useState("#1e293b");
@@ -419,12 +420,11 @@ export function EditorRibbon({
       else { await document.documentElement.requestFullscreen(); setIsFull(true); }
     } catch { toast.error("Plein écran non disponible sur cet appareil"); }
   };
-  const insertInkStroke = (mode: "stylet" | "crayon") => {
-    const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const stroke = mode === "crayon" ? "#64748b" : inkColor;
-    const strokeWidth = mode === "crayon" ? Math.max(1, Number(inkWidth) * 0.65) : Number(inkWidth);
-    const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: "Ligne", width: 180, height: 32, fill: "none", stroke, strokeWidth, shapeId } }).run();
-    inserted ? toast.success(mode === "crayon" ? "Trait au crayon inséré sur la feuille." : "Trait au stylet inséré sur la feuille.") : toast.error("Impossible d’insérer le trait à cet emplacement.");
+  const openInkDrawing = (mode: "stylet" | "crayon" | "manuscrit") => {
+    setInkToolMode(mode);
+    inkDrawingPoints.current = [];
+    setInkDrawingPath("");
+    setInkDrawingOpen(true);
   };
   const tracking = isTracking(editor);
   const pagesCount = Number(editor.view.dom.dataset["pages"]) || 1;
@@ -1952,9 +1952,9 @@ export function EditorRibbon({
           <div className="flex flex-col gap-3 p-2" role="group" aria-label="Outils Écrire">
             <section className="flex flex-wrap items-center gap-2">
               <strong className="w-full text-xs">{initialSubcategory || "Stylet"}</strong>
-              {showSubcategory("Dessin manuscrit") && btn(<PenLine className="w-4 h-4" />, "Dessin libre au doigt ou au stylet", () => { inkDrawingPoints.current = []; setInkDrawingPath(""); setInkDrawingOpen(true); })}
-              {showSubcategory("Stylet") && btn(<PenLine className="w-4 h-4" />, "Insérer un trait au stylet", () => insertInkStroke("stylet"))}
-              {showSubcategory("Crayon") && btn(<PenLine className="w-4 h-4" />, "Insérer un trait au crayon", () => insertInkStroke("crayon"))}
+              {showSubcategory("Dessin manuscrit") && btn(<PenLine className="w-4 h-4" />, "Dessin libre au doigt ou au stylet", () => openInkDrawing("manuscrit"))}
+              {showSubcategory("Stylet") && btn(<PenLine className="w-4 h-4" />, "Tracer au stylet sur la feuille", () => openInkDrawing("stylet"))}
+              {showSubcategory("Crayon") && btn(<PenLine className="w-4 h-4" />, "Tracer au crayon sur la feuille", () => openInkDrawing("crayon"))}
               {showSubcategory("Surligneur") && btn(<Highlighter className="w-4 h-4" />, "Surligner le texte sélectionné", () => {
                 if (editor.state.selection.empty) { toast.info("Sélectionnez d’abord le texte à surligner."); return; }
                 editor.chain().focus().setHighlight({ color: inkColor }).run();
@@ -1995,18 +1995,18 @@ export function EditorRibbon({
                   </div>}
             </section>}
             {inkDrawingOpen && (
-              <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="Dessin libre">
+              <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label={inkToolMode === "stylet" ? "Stylet" : inkToolMode === "crayon" ? "Crayon" : "Dessin manuscrit"}>
                 <div className="flex w-full max-w-[520px] flex-col gap-3 rounded-xl border bg-background p-3 shadow-xl">
-                  <div className="flex items-center justify-between gap-2"><strong className="text-sm">Dessin libre</strong><button type="button" className="rounded border px-3 py-1 text-xs" onClick={() => setInkDrawingOpen(false)}>Fermer</button></div>
-                  <p className="text-xs text-muted-foreground">Dessinez dans la zone avec le doigt ou un stylet. Le tracé sera inséré comme objet vectoriel modifiable.</p>
+                  <div className="flex items-center justify-between gap-2"><strong className="text-sm">{inkToolMode === "stylet" ? "Stylet" : inkToolMode === "crayon" ? "Crayon" : "Dessin manuscrit"}</strong><button type="button" className="rounded border px-3 py-1 text-xs" onClick={() => setInkDrawingOpen(false)}>Fermer</button></div>
+                  <p className="text-xs text-muted-foreground">Tracez avec le doigt ou un stylet. Le dessin sera ajouté sur la feuille comme objet vectoriel que vous pourrez ensuite sélectionner et modifier.</p>
                   <svg viewBox="0 0 320 180" className="w-full rounded-lg border bg-white" style={{ touchAction: "none", aspectRatio: "16 / 9" }} aria-label="Surface de dessin tactile"
                     onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); const x = Math.max(0, Math.min(320, (event.clientX - rect.left) * 320 / rect.width)); const y = Math.max(0, Math.min(180, (event.clientY - rect.top) * 180 / rect.height)); inkDrawingPoints.current = [[x, y]]; setInkDrawingPath(`M ${x.toFixed(1)} ${y.toFixed(1)}`); }}
                     onPointerMove={event => { if (!(event.buttons & 1) && event.pointerType !== "touch" && event.pointerType !== "pen") return; if (!inkDrawingPoints.current.length) return; const rect = event.currentTarget.getBoundingClientRect(); const x = Math.max(0, Math.min(320, (event.clientX - rect.left) * 320 / rect.width)); const y = Math.max(0, Math.min(180, (event.clientY - rect.top) * 180 / rect.height)); inkDrawingPoints.current.push([x, y]); setInkDrawingPath(`M ${inkDrawingPoints.current.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join(" L ")}`); }}
                     onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
                     onPointerCancel={() => { inkDrawingPoints.current = []; setInkDrawingPath(""); }}>
-                    <path d={inkDrawingPath} fill="none" stroke={inkColor} strokeWidth={Number(inkWidth) * 1.5} strokeLinecap="round" strokeLinejoin="round" />
+                    <path d={inkDrawingPath} fill="none" stroke={inkToolMode === "crayon" ? "#64748b" : inkColor} strokeWidth={(inkToolMode === "crayon" ? Math.max(1, Number(inkWidth) * 0.65) : Number(inkWidth)) * 1.5} strokeDasharray={inkToolMode === "crayon" ? "2 1" : undefined} strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => { inkDrawingPoints.current = []; setInkDrawingPath(""); }}>Effacer le tracé</Button><Button type="button" disabled={!inkDrawingPath} onClick={() => { const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}`; const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: "Dessin libre", customPath: inkDrawingPoints.current.map(([px, py]) => `${(px / 2).toFixed(1)} ${(py * 100 / 180).toFixed(1)}`).reduce((path, point, index) => `${path}${index ? " L " : "M "}${point}`, ""), width: 320, height: 180, fill: "none", stroke: inkColor, strokeWidth: Number(inkWidth), shapeId } }).run(); if (inserted) { setInkDrawingOpen(false); setInkDrawingPath(""); inkDrawingPoints.current = []; toast.success("Dessin vectoriel inséré sur la feuille."); } else toast.error("Impossible d’insérer ce dessin à cet emplacement."); }}>Insérer sur la feuille</Button></div>
+                  <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => { inkDrawingPoints.current = []; setInkDrawingPath(""); }}>Effacer le tracé</Button><Button type="button" disabled={!inkDrawingPath} onClick={() => { const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}`; const stroke = inkToolMode === "crayon" ? "#64748b" : inkColor; const strokeWidth = inkToolMode === "crayon" ? Math.max(1, Number(inkWidth) * 0.65) : Number(inkWidth); const shape = inkToolMode === "stylet" ? "Dessin au stylet" : inkToolMode === "crayon" ? "Dessin au crayon" : "Dessin manuscrit"; const customPath = inkDrawingPoints.current.map(([px, py]) => `${(px / 2).toFixed(1)} ${(py * 100 / 180).toFixed(1)}`).reduce((path, point, index) => `${path}${index ? " L " : "M "}${point}`, ""); const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape, customPath, width: 320, height: 180, fill: "none", stroke, strokeWidth, shapeId } }).run(); if (inserted) { setInkDrawingOpen(false); setInkDrawingPath(""); inkDrawingPoints.current = []; toast.success("Dessin inséré sur la feuille."); } else toast.error("Impossible d’insérer ce dessin à cet emplacement."); }}>Insérer sur la feuille</Button></div>
                 </div>
               </div>
             )}
