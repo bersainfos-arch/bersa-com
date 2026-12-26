@@ -31,7 +31,8 @@ describe("galerie vectorielle Writer", () => {
       content: { type: "doc", content: [{ type: "writerShape", attrs: {
         shape: "Étoile à 5 branches", width: 360, height: 180, fill: "#fff2cc",
         stroke: "#1e3a8a", strokeWidth: 6, rotation: 27, align: "right",
-        text: "Titre de forme", shapeId: "shape-roundtrip",
+        text: "Titre de forme", textColor: "#b91c1c", textSize: 18,
+        imageSrc: "https://example.com/shape-photo.png", shapeId: "shape-roundtrip",
       } }] },
     });
     const savedHtml = editor.getHTML();
@@ -41,6 +42,9 @@ describe("galerie vectorielle Writer", () => {
     expect(savedHtml).toContain('data-bersa-rotation="27"');
     expect(savedHtml).toContain('data-bersa-align="right"');
     expect(savedHtml).toContain('data-bersa-text="Titre de forme"');
+    expect(savedHtml).toContain('data-bersa-text-color="#b91c1c"');
+    expect(savedHtml).toContain('data-bersa-text-size="18"');
+    expect(savedHtml).toContain('data-bersa-image-src="https://example.com/shape-photo.png"');
     expect(savedHtml).toContain('data-bersa-shape-id="shape-roundtrip"');
 
     const reopened = new Editor({ extensions: [StarterKit, WriterShape], content: savedHtml });
@@ -52,7 +56,8 @@ describe("galerie vectorielle Writer", () => {
       expect(restored).toMatchObject({
         shape: "Étoile à 5 branches", width: 360, height: 180, fill: "#fff2cc",
         stroke: "#1e3a8a", strokeWidth: 6, rotation: 27, align: "right",
-        text: "Titre de forme", shapeId: "shape-roundtrip",
+        text: "Titre de forme", textColor: "#b91c1c", textSize: 18,
+        imageSrc: "https://example.com/shape-photo.png", shapeId: "shape-roundtrip",
       });
     } finally {
       reopened.destroy();
