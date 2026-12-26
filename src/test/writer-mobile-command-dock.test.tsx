@@ -429,17 +429,18 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
   });
 
-  it("associe une vraie icône à chacune des cinq fenêtres principales du Menu", () => {
+  it("associe une icône à chacun des quatre onglets français du Menu", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
-    for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) {
+    for (const label of ["Accueil", "Insertion", "Affichage", "Révision"]) {
       const button = within(shortcuts as HTMLElement).getByRole("tab", { name: label });
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
+    expect(within(shortcuts as HTMLElement).getAllByRole("tab")).toHaveLength(4);
     const groups = document.querySelector(".writer-mobile-menu-groups");
-    for (const label of ["Presse-papiers", "Police", "Titres", "Reproduire la mise en forme", "Alignement", "Colonnes"]) {
+    for (const label of ["Presse-papiers", "Police", "Titres", "Rechercher et remplacer", "Tabulations avancées", "Mise en page"]) {
       expect(within(groups as HTMLElement).getByRole("tab", { name: label }).querySelector("svg")).toBeInTheDocument();
     }
   });
