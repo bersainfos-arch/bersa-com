@@ -1758,17 +1758,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Writer mobile header: retour + commandes groupées, sans bandeau de titre. */
-.home-editor .writer-toolbar-left { gap: 2px; }
-.home-editor .writer-toolbar-left > button:first-child { margin-right: 2px; }
-.home-editor .writer-main-toolbar { border: 0; box-shadow: none; }
 .home-editor .writer-bottom-dock { z-index: 75; }
 .home-editor :is(.writer-paper-desk, .a4-desk) { scroll-margin-top: 2px; }
 @media (max-width: 480px) {
-  .home-editor .writer-toolbar-left { gap: 1px; }
-  .home-editor .writer-toolbar-left > button:first-child { width: 36px; height: 40px; }
-  .home-editor .writer-toolbar-left > div button { width: 42px; height: 44px; }
-  .home-editor .writer-inline-main-menu { width: 40px; height: 40px; }
   .home-editor .writer-bottom-dock { padding-bottom: max(5px, env(safe-area-inset-bottom)); }
 }
 
