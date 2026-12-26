@@ -274,14 +274,14 @@ describe("barre mobile BERSA Writer", () => {
     expect(windows.queryByRole("tab", { name: "Fichier" })).not.toBeInTheDocument();
 
     const groups = () => within(document.querySelector(".writer-mobile-menu-groups") as HTMLElement);
-    const expectedOrder = ["Presse-papiers", "Police", "Titres", "Mise en forme du texte", "Couleur et surlignage", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes, puces et numérotation", "Espacement des paragraphes", "Retraits et disposition", "Colonnes"];
+    const expectedOrder = ["Presse-papiers", "Police", "Titres", "Mise en forme du texte", "Couleur et surlignage", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes et numérotation", "Espacement", "Retraits et disposition", "Colonnes"];
     const actualOrder = Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim());
     expect(actualOrder).toEqual(expectedOrder);
     expect(groups().getByRole("tab", { name: "Presse-papiers" })).toHaveAttribute("aria-selected", "true");
     for (const label of expectedOrder) expect(groups().getByRole("tab", { name: label })).toBeInTheDocument();
-    fireEvent.click(groups().getByRole("tab", { name: "Police et caractères" }));
+    fireEvent.click(groups().getByRole("tab", { name: "Police" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Accueil");
-    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Police et caractères");
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Police");
     fireEvent.click(groups().getByRole("tab", { name: "Alignement" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Alignement");
@@ -289,7 +289,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(groups().getByRole("tab", { name: "Tableaux" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
-    fireEvent.click(groups().getByRole("tab", { name: "Scanner un texte" }));
+    fireEvent.click(groups().getByRole("tab", { name: "Scanner" }));
     expect(screen.getByRole("region", { name: "Panneau Scanner" })).toBeInTheDocument();
 
     fireEvent.click(windows.getByRole("tab", { name: "Afficher" }));
@@ -312,7 +312,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("tab", { name: "Insérer" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Notes de bas de page et signets" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Notes de bas de page" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
   });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
     const { editor } = renderDock();
