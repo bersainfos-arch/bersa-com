@@ -287,6 +287,25 @@ export const WriterShape = Node.create({
       textInput.placeholder = "Texte dans la forme";
       const imageInput = addInput("Image à l’intérieur de la forme (URL HTTPS)", "url", String(node.attrs["imageSrc"] || ""), "120px", v => updateAttrs({ imageSrc: v }));
       imageInput.placeholder = "URL image HTTPS";
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/png,image/jpeg,image/webp,image/gif";
+      fileInput.setAttribute("aria-label", "Choisir une image depuis le téléphone");
+      fileInput.title = "Choisir une image depuis le téléphone";
+      fileInput.style.cssText = "width:112px;height:28px;font-size:11px;";
+      fileInput.addEventListener("pointerdown", e => e.stopPropagation());
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files?.[0];
+        if (!file || file.size > 4 * 1024 * 1024) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string" && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(reader.result)) {
+            updateAttrs({ imageSrc: reader.result });
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+      toolbar.append(fileInput);
       dom.append(toolbar);
       const specs = [
         ["nw","0%","0%","nwse-resize"],["n","50%","0%","ns-resize"],["ne","100%","0%","nesw-resize"],
@@ -311,6 +330,29 @@ export const WriterShape = Node.create({
         });
         dom.append(button); return button;
       });
+      const rotateHandle = document.createElement("button");
+      rotateHandle.type = "button";
+      rotateHandle.className = "writer-shape-rotate-handle";
+      rotateHandle.setAttribute("aria-label", "Faire pivoter la forme");
+      rotateHandle.title = "Faire pivoter";
+      rotateHandle.textContent = "↻";
+      rotateHandle.style.cssText = "display:none;position:absolute;z-index:32;left:50%;top:-20px;width:22px;height:22px;padding:0;transform:translateX(-50%);border:1px solid #2563eb;border-radius:50%;background:#fff;color:#1d4ed8;font-size:16px;line-height:20px;touch-action:none;";
+      rotateHandle.addEventListener("pointerdown", event => {
+        event.preventDefault(); event.stopPropagation();
+        const rect = dom.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+        const initialAngle = Math.atan2(event.clientY - cy, event.clientX - cx);
+        const baseRotation = Number(current.attrs["rotation"]) || 0;
+        const move = (e: PointerEvent) => {
+          const angle = Math.atan2(e.clientY - cy, e.clientX - cx);
+          const degrees = Math.round(baseRotation + (angle - initialAngle) * 180 / Math.PI);
+          updateAttrs({ rotation: (degrees % 360 + 360) % 360 });
+        };
+        const finish = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", finish); window.removeEventListener("pointercancel", finish); };
+        window.addEventListener("pointermove", move); window.addEventListener("pointerup", finish, { once: true }); window.addEventListener("pointercancel", finish, { once: true });
+      });
+      dom.append(rotateHandle);
+      handles.push(rotateHandle);
       render(current);
       const show = (yes: boolean) => { toolbar.style.display = yes ? "flex" : "none"; handles.forEach(h => h.style.display = yes ? "block" : "none"); };
       return {
