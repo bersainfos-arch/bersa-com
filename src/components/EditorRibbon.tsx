@@ -114,7 +114,7 @@ export function EditorRibbon({
     };
     setShapeFamily(familyBySubcategory[initialSubcategory] || "Toutes");
   }, [tab, initialSubcategory]);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Révision linguistique", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Colonnes", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Révision linguistique", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -1599,7 +1599,14 @@ export function EditorRibbon({
           </div>
         )}
         {/* 4. MISE EN PAGE */}
-        {activeMenu === "Mise en page" && (
+                {activeMenu === "Colonnes" && (
+          <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Colonnes">
+            <strong className="w-full text-xs">Disposition des colonnes du document</strong>
+            {[1, 2, 3].map(count => <Button key={count} type="button" size="sm" variant={(settings.columns || 1) === count ? "secondary" : "outline"} aria-pressed={(settings.columns || 1) === count} onClick={() => setSettings(current => ({ ...current, columns: count }))}><Columns className="mr-1 h-4 w-4" />{count} colonne{count > 1 ? "s" : ""}</Button>)}
+            <p className="w-full text-xs text-muted-foreground">Le choix s’applique à la mise en page du document et peut être modifié à tout moment.</p>
+          </div>
+        )}
+{activeMenu === "Mise en page" && (
           <div className="flex flex-nowrap items-center gap-1">
             {fitPaper && btn(<Layout className="w-4 h-4" />, "Ajuster à l’écran", fitPaper)}
             <label className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -1844,16 +1851,16 @@ export function EditorRibbon({
         {activeMenu === "Références" && (
           <div className="flex flex-wrap items-center gap-1">
 
-            {btn(<FileText className="w-4 h-4" />, "Note de bas de page", note)}
-            {btn(<BookmarkIcon className="w-4 h-4" />, "Créer un signet", addBookmark)}
-            <label className="writer-select-row">
+            {showSubcategory("Notes de bas de page") && btn(<FileText className="w-4 h-4" />, "Note de bas de page", note)}
+            {showSubcategory("Navigation") && btn(<BookmarkIcon className="w-4 h-4" />, "Créer un signet", addBookmark)}
+            {showSubcategory("Navigation") && <label className="writer-select-row">
               <BookmarkIcon />
               <span>Atteindre un signet</span>
               <select aria-label="Atteindre un signet" value="" onChange={e => { if (e.target.value) goBookmark(e.target.value); }}>
                 <option value="">Choisir…</option>
                 {bookmarks.map(name => <option key={name} value={name}>{name}</option>)}
               </select>
-            </label>
+            </label>}
           </div>
         )}
 
@@ -1894,7 +1901,7 @@ export function EditorRibbon({
               editor.chain().focus().setMark("comment", { text: author ? `${author} : ${text}` : text }).run(); force(x => x + 1); toast.success("Commentaire ajouté");
             })}
             {showSubcategory("Commentaires") && btn(<Eye className="w-4 h-4" />, "Afficher les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
-            {comments.length > 0 && (
+            {showSubcategory("Commentaires") && comments.length > 0 && (
               <select aria-label="Commentaires" className="h-8 px-1 text-xs rounded-md border border-input bg-background max-w-[160px]" value="" onChange={e => { const c = comments[Number(e.target.value)]; if (!c) return; if (window.confirm(`« ${c.text} »\n\nSupprimer ce commentaire ?`)) { removeComment(editor, c.from, c.to); force(x => x + 1); } else editor.chain().focus().setTextSelection({ from: c.from, to: c.to }).run(); }}>
                 <option value="">Commentaires ({comments.length})</option>
                 {comments.map((c, i) => <option key={i} value={i}>{c.text.slice(0, 40)}</option>)}
@@ -1902,10 +1909,10 @@ export function EditorRibbon({
             )}
             <div className="h-5 w-[1px] bg-border mx-1" />
             {showSubcategory("Suivi des modifications") && btn(<CheckSquare className="w-4 h-4 text-emerald-600" />, "Suivi des modifications", () => { setTracking(editor, !tracking); force(x => x + 1); toast.success(tracking ? "Suivi désactivé" : "Suivi activé : vos ajouts apparaissent en vert"); }, tracking)}
-            {btn(<Eye className="w-4 h-4" />, "Afficher les révisions", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
-            {btn(<Type className="w-4 h-4" />, "Afficher les marques de paragraphe", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
-            {btn(<CheckSquare className="w-4 h-4" />, "Tout accepter", () => { const n = acceptAll(editor); toast.success(`${n} ajout(s) accepté(s)`); })}
-            {btn(<Trash2 className="w-4 h-4 text-destructive" />, "Tout refuser", () => { const n = rejectAll(editor); toast.success(`${n} ajout(s) retiré(s)`); })}
+            {showSubcategory("Suivi des modifications") && btn(<Eye className="w-4 h-4" />, "Afficher les révisions", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
+            {showSubcategory("Suivi des modifications") && btn(<Type className="w-4 h-4" />, "Afficher les marques de paragraphe", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
+            {showSubcategory("Suivi des modifications") && btn(<CheckSquare className="w-4 h-4" />, "Tout accepter", () => { const n = acceptAll(editor); toast.success(`${n} ajout(s) accepté(s)`); })}
+            {showSubcategory("Suivi des modifications") && btn(<Trash2 className="w-4 h-4 text-destructive" />, "Tout refuser", () => { const n = rejectAll(editor); toast.success(`${n} ajout(s) retiré(s)`); })}
             {btn(<Signature className="w-4 h-4" />, "Modifier le nom d'utilisateur", () => { const v = window.prompt("Nom affiché dans vos commentaires :", localStorage.getItem("bersa_review_author") || ""); if (v === null) return; localStorage.setItem("bersa_review_author", v.trim()); toast.success(v.trim() ? `Nom enregistré : ${v.trim()}` : "Nom retiré"); })}
           </div>
         )}
@@ -1915,22 +1922,22 @@ export function EditorRibbon({
           <div className="flex flex-col gap-3 p-2" role="group" aria-label="Outils Écrire">
             <section className="flex flex-wrap items-center gap-2">
               <strong className="w-full text-xs">Stylet</strong>
-              {btn(<PenLine className="w-4 h-4" />, "Dessin libre au doigt ou au stylet", () => { inkDrawingPoints.current = []; setInkDrawingPath(""); setInkDrawingOpen(true); })}
-              {btn(<PenLine className="w-4 h-4" />, "Insérer un trait sur le papier", () => {
+              {showSubcategory("Dessin manuscrit") && btn(<PenLine className="w-4 h-4" />, "Dessin libre au doigt ou au stylet", () => { inkDrawingPoints.current = []; setInkDrawingPath(""); setInkDrawingOpen(true); })}
+              {showSubcategory("Stylet", "Crayon") && btn(<PenLine className="w-4 h-4" />, "Insérer un trait sur le papier", () => {
                 const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}-${Math.random().toString(36).slice(2)}`;
                 const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: "Ligne", width: 180, height: 32, fill: "none", stroke: inkColor, strokeWidth: Number(inkWidth), shapeId } }).run();
                 inserted ? toast.success("Trait de stylet inséré sur la feuille. Vous pouvez le sélectionner et le redimensionner.") : toast.error("Impossible d’insérer le trait à cet emplacement.");
               })}
-              {btn(<Highlighter className="w-4 h-4" />, "Surligner le texte sélectionné", () => {
+              {showSubcategory("Surligneur") && btn(<Highlighter className="w-4 h-4" />, "Surligner le texte sélectionné", () => {
                 if (editor.state.selection.empty) { toast.info("Sélectionnez d’abord le texte à surligner."); return; }
                 editor.chain().focus().setHighlight({ color: inkColor }).run();
               })}
-              {btn(<Eraser className="w-4 h-4" />, "Effacer le surlignage sélectionné", () => {
+              {showSubcategory("Gomme") && btn(<Eraser className="w-4 h-4" />, "Effacer le surlignage sélectionné", () => {
                 if (editor.state.selection.empty) { toast.info("Sélectionnez d’abord le texte surligné."); return; }
                 editor.chain().focus().unsetHighlight().run();
               })}
             </section>
-            <section className="flex flex-wrap items-center gap-2 border-t pt-3">
+            {showSubcategory("Couleurs et épaisseurs") && <section className="flex flex-wrap items-center gap-2 border-t pt-3">
               <strong className="w-full text-xs">Couleurs du stylet et du surligneur</strong>
               {([["#facc15", "Jaune"], ["#f9a8d4", "Rose"], ["#fde68a", "Jaune clair"], ["#93c5fd", "Bleu"], ["#94a3b8", "Gris"]] as const).map(([color, label]) => (
                 <button key={color} type="button" aria-label={`Couleur ${label}`} title={label} onMouseDown={event => event.preventDefault()} onClick={() => setInkColor(color)} className={`h-8 w-8 rounded-full border ${inkColor === color ? "ring-2 ring-primary ring-offset-2" : "border-slate-300"}`} style={{ backgroundColor: color }} />
@@ -1938,14 +1945,15 @@ export function EditorRibbon({
               <label className="flex items-center gap-2 text-xs">Couleur personnalisée
                 <input aria-label="Couleur personnalisée du stylet" type="color" value={inkColor} onChange={event => setInkColor(event.target.value)} className="h-8 w-9 rounded border border-input bg-background" />
               </label>
-            </section>
-            <section className="flex flex-wrap items-center gap-2 border-t pt-3">
+            </section>}
+            {showSubcategory("Couleurs et épaisseurs") && <section className="flex flex-wrap items-center gap-2 border-t pt-3">
               <strong className="w-full text-xs">Épaisseur du trait</strong>
               <select aria-label="Épaisseur du stylet" className="h-9 min-w-[120px] rounded-md border border-input bg-background px-2 text-xs" value={inkWidth} onChange={event => setInkWidth(event.target.value)}>
                 {["1", "2", "3", "4", "6", "8"].map(value => <option key={value} value={value}>{value} px</option>)}
               </select>
               <span className="text-[10px] text-muted-foreground">La couleur et l’épaisseur sont appliquées aux nouveaux traits. Le surligneur utilise la couleur choisie.</span>
-            </section>
+            </section>}
+            {showSubcategory("Gestion des dessins") && <section className="flex flex-wrap items-center gap-2 border-t pt-3"><strong className="w-full text-xs">Gestion des dessins</strong><p className="text-xs text-muted-foreground">Sélectionnez un dessin directement sur la feuille pour le déplacer ou le redimensionner.</p>{btn(<Trash2 className="w-4 h-4" />, "Supprimer le dessin sélectionné", () => { if (!(editor.state.selection instanceof NodeSelection) || editor.state.selection.node.type.name !== "writerShape") { toast.info("Sélectionnez d’abord un dessin sur la feuille."); return; } editor.chain().focus().deleteSelection().run(); toast.success("Dessin supprimé."); })}</section>}
             {inkDrawingOpen && (
               <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="Dessin libre">
                 <div className="flex w-full max-w-[520px] flex-col gap-3 rounded-xl border bg-background p-3 shadow-xl">
