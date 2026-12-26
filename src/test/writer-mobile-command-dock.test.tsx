@@ -515,7 +515,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
   it("réserve les actions directes de notes à la rubrique Notes de bas de page", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
-    const insertPanel = screen.getByRole("region", { name: "Rubriques Insérer" });
+    const insertPanel = screen.getByRole("region", { name: "Panneau Insérer" });
     fireEvent.click(within(insertPanel).getByRole("button", { name: "Pages" }));
     expect(insertFootnote).not.toHaveBeenCalled();
     fireEvent.click(within(insertPanel).getByRole("button", { name: "Ouvrir la sous-rubrique Page de garde" }));
