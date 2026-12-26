@@ -110,6 +110,7 @@ describe("galerie vectorielle Writer", () => {
     const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
     expect(wrapper).not.toBeNull();
     expect(wrapper?.querySelectorAll(".writer-shape-resize-handle")).toHaveLength(8);
+    console.log("WRITER_SHAPE_NODEVIEW_DOM", wrapper?.outerHTML);
     expect(wrapper?.querySelector(".writer-shape-rotate-command")).toBeInTheDocument();
     expect(wrapper?.querySelector('[aria-label="Tourner la forme de 15 degrés"]')).toBeInTheDocument();
     expect(wrapper?.querySelector('[aria-label="Écrire dans la forme"]')).toBeInTheDocument();
