@@ -134,6 +134,31 @@ describe("galerie vectorielle Writer", () => {
     expect(wrapper?.querySelector('[aria-label="Image à l’intérieur de la forme (URL HTTPS)"]')).not.toBeNull();
   });
 
+  it("propose des boutons dédiés pour ajouter un texte ou une image depuis les réglages", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", width: 240, height: 150, text: "", imageSrc: "",
+      } }] },
+    });
+    const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
+    const toolbar = wrapper?.querySelector<HTMLElement>(".writer-shape-toolbar");
+    const addText = wrapper?.querySelector<HTMLButtonElement>('[aria-label="Ajouter un texte"]');
+    const addImage = wrapper?.querySelector<HTMLButtonElement>('[aria-label="Ajouter une image"]');
+    const textEditor = wrapper?.querySelector<HTMLElement>('[aria-label="Écrire dans la forme"]');
+    const fileInput = wrapper?.querySelector<HTMLInputElement>('[aria-label="Choisir une image depuis le téléphone"]');
+    expect(addText).not.toBeNull();
+    expect(addImage).not.toBeNull();
+    expect(fileInput?.style.display).toBe("none");
+    if (toolbar) toolbar.style.display = "flex";
+    addText?.click();
+    expect(textEditor?.style.display).toBe("block");
+    if (toolbar) toolbar.style.display = "flex";
+    const openFilePicker = vi.spyOn(fileInput!, "click");
+    addImage?.click();
+    expect(openFilePicker).toHaveBeenCalledTimes(1);
+  });
+
   it("permet de saisir du texte dans la forme et de la tourner par incréments", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
