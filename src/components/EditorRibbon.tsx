@@ -80,6 +80,7 @@ export function EditorRibbon({
   openVersions,
   cloudState,
   initialSubcategory,
+  hideTabs = false,
 }: {
   editor: Editor | null;
   tab: string;
@@ -96,6 +97,7 @@ export function EditorRibbon({
   openVersions: () => void;
   cloudState: string;
   initialSubcategory?: string | null;
+  hideTabs?: boolean;
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
@@ -112,7 +114,7 @@ export function EditorRibbon({
     };
     setShapeFamily(familyBySubcategory[initialSubcategory] || "Toutes");
   }, [tab, initialSubcategory]);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -552,7 +554,7 @@ export function EditorRibbon({
   });
   const selectedImagePosition = editor.state.selection instanceof NodeSelection ? String(editor.state.selection.from) : "";
   const tableActive = editor.isActive("table");
-  const menus: Array<[string, any]> = [["Accueil", Type], ["Paragraphe", Pilcrow], ["Insérer", Plus], ["Mise en page", Layout], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Image", ImageIcon], ["Références", BookOpen], ["Révision", CheckSquare], ["Afficher", Eye], ["Fichier", FileText]];
+  const menus: Array<[string, any]> = [["Accueil", Type], ["Paragraphe", Pilcrow], ["Insérer", Plus], ["Mise en page", Layout], ...(tableActive ? [["Tableau", TableIcon] as [string, any]] : []), ["Image", ImageIcon], ["Références", BookOpen], ["Révision", CheckSquare], ["Écrire", Type], ["Afficher", Eye], ["Fichier", FileText]];
   const moreMenus: Array<[string, any]> = [];
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 11;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
@@ -979,6 +981,7 @@ export function EditorRibbon({
       <input type="file" ref={cameraInputRef} accept="image/*" capture="environment" tabIndex={-1} className="fixed left-0 top-0 h-px w-px opacity-0" onChange={handleImageUpload} />
       <input type="file" ref={replaceImageInputRef} accept="image/*" className="hidden" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (!file || !editor.isActive("image")) { toast.info("Sélectionnez une image à remplacer."); return; } if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) { toast.error("Fichier image invalide ou supérieur à 12 Mo."); return; } const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") updateSelectedImage({ src: reader.result, writerOriginalSrc: "" }, "Image remplacée en conservant sa position."); else toast.error("Lecture de l’image impossible."); }; reader.onerror = () => toast.error("Lecture de l’image impossible."); reader.readAsDataURL(file); }} />
 
+      {!hideTabs && (
       {/* Onglets principaux du Ruban WPS / Word */}
       <div className="writer-ribbon-tabs flex flex-nowrap items-center gap-0.5 px-1.5 pt-0.5 border-b border-border/60 overflow-x-auto scrollbar-none">
         {menus.map(([m, Icon]) => (
@@ -996,7 +999,7 @@ export function EditorRibbon({
 
 
       </div>
-      
+      )}
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
       <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""} ${activeMenu === "Image" ? "writer-tool-panel-image" : ""} ${activeMenu === "Formes" ? "writer-tool-panel-shapes" : ""}`}>
     
