@@ -9159,3 +9159,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @media print {
   .writer-table-corner-controls { display: none !important; }
 }
+
+.home-editor .writer-insert-subcategory-panel > .no-print {
+  background: #fff !important;
+  color: #172033 !important;
+  border-color: #e2e8f0 !important;
+}
+.writer-table-corner-top-left,
+.writer-table-corner-bottom-left { max-width: 48%; }
+.writer-table-corner-top-right,
+.writer-table-corner-bottom-right { max-width: 48%; }
+@media (max-width: 420px) {
+  .writer-table-corner button { min-height: 30px; padding: 4px 5px; font-size: 9px; }
+}
