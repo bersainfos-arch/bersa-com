@@ -574,8 +574,13 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     ];
     for (const label of labels) {
       fireEvent.click(within(categories).getByRole("button", { name: label }));
-      const subcategories = within(panel).getByRole("group", { name: `Sous-rubriques ${label}` });
-      expect(within(subcategories).getAllByRole("button").length, label).toBeGreaterThan(0);
+      if (["Formes", "Table des matières", "En-tête", "Pied de page"].includes(label)) {
+        const autonomousPanel = within(panel).getByRole("region", { name: `Fonctionnalités ${label}` });
+        expect(within(autonomousPanel).getAllByRole("button").length, label).toBeGreaterThan(0);
+      } else {
+        const subcategories = within(panel).getByRole("group", { name: `Sous-rubriques ${label}` });
+        expect(within(subcategories).getAllByRole("button").length, label).toBeGreaterThan(0);
+      }
       fireEvent.click(within(panel).getByRole("button", { name: "Retour" }));
     }
     fireEvent.click(within(categories).getByRole("button", { name: "Objet à partir d’un fichier" }));
