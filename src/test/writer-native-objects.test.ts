@@ -139,6 +139,20 @@ describe("objets vectoriels et zones de texte natifs ProseMirror", () => {
     expect(xml).toContain("<a:t xml:space=\"preserve\">");
   });
 
+  it("embarque l’image d’une forme dans le remplissage vectoriel Word", () => {
+    const imageSrc = "data:image/png;base64,aGVsbG8=";
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "writerPage", content: [{
+        type: "writerShape",
+        attrs: { shape: "Rectangle arrondi", width: 240, height: 150, imageSrc },
+      }] }],
+    }, {}, [{ id: "rIdImg1", name: imageSrc, data: new Uint8Array([1, 2, 3]), ext: "png", w: 10, h: 10 }]);
+    const archive = new TextDecoder().decode(bytes);
+    expect(archive).toContain('<a:blip r:embed="rIdImg1"/>');
+    expect(archive).toContain('Target="media/rIdImg1.png"');
+    expect(archive).toContain("word/media/rIdImg1.png");
+  });
   it("exporte les formes natives comme objets vectoriels Word éditables", () => {
     const attrs = { shape: "Triangle", width: 320, height: 180, fill: "#ffcc00", stroke: "#123456", strokeWidth: 5 };
     const bytes = buildDocxBytes({
