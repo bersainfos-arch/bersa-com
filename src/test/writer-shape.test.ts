@@ -115,6 +115,9 @@ describe("galerie vectorielle Writer", () => {
     expect(wrapper?.querySelector(".writer-shape-toolbar")).toBeInTheDocument();
     expect(wrapper?.querySelector('[aria-label="Couleur du contour"]')).toBeInTheDocument();
     expect(wrapper?.querySelector('[aria-label="Couleur de remplissage"]')).toBeInTheDocument();
+    expect(wrapper?.querySelector('[aria-label="Basculer le remplissage transparent"]')).toHaveTextContent("Remplir");
+    expect(wrapper?.querySelector<HTMLInputElement>('[aria-label="Épaisseur du contour"]')?.max).toBe("12");
+    expect(wrapper?.querySelector<HTMLInputElement>('[aria-label="Taille du texte"]')?.min).toBe("8");
     expect(wrapper?.querySelector('[aria-label="Texte à l’intérieur de la forme"]')).toBeInTheDocument();
     expect(wrapper?.querySelector('[aria-label="Image à l’intérieur de la forme (URL HTTPS)"]')).toBeInTheDocument();
   });
