@@ -514,11 +514,12 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 
   it("réserve les actions directes de notes à la rubrique Notes de bas de page", () => {
     renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    insertFootnote.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer", exact: true }));
     const insertPanel = screen.getByRole("region", { name: "Panneau Insérer" });
-    fireEvent.click(within(insertPanel).getByRole("button", { name: "Pages" }));
+    fireEvent.click(within(insertPanel).getByRole("button", { name: "Pages", exact: true }));
     expect(insertFootnote).not.toHaveBeenCalled();
-    fireEvent.click(within(insertPanel).getByRole("button", { name: "Ouvrir la sous-rubrique Page de garde" }));
+    fireEvent.click(within(insertPanel).getByRole("button", { name: "Ouvrir la sous-rubrique Page de garde", exact: true }));
     expect(insertFootnote).not.toHaveBeenCalled();
   });
 
