@@ -9462,7 +9462,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts button.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--primary); }
 .writer-mobile-menu-panel-approved .writer-mobile-menu-content { flex: 1 1 auto; min-height: 0; max-height: min(62dvh, 620px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .writer-mobile-menu-panel-approved .writer-dock-menu-ribbon { max-height: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
-.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon > .writer-tool-panel { display: block; width: 100%; height: auto; min-height: 0; max-height: none; padding: 0; overflow: visible; background: transparent; }
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel { display: block; width: 100%; height: auto; min-height: 0; max-height: none; padding: 0; overflow: visible; background: transparent; }
 .writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-home-tools,
 .writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-insert-tools { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 8px; width: 100%; min-width: 0; }
 .writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel-text > .writer-home-tools.writer-text-tools { display: flex; flex-direction: column; grid-template-columns: none; align-items: stretch; width: 100%; }
