@@ -225,5 +225,9 @@ describe("pagination imprimée des tableaux Writer", () => {
     expect(printRules).toContain(".writer-margin-layer {");
     expect(printRules).toContain("zoom: 1 !important;");
     expect(printRules).toContain("top: var(--writer-page-print-top, 0px) !important;");
+    expect(printRules).toContain(".view-multiple > .writer-paper-host");
+    expect(printRules).toContain("visibility: visible !important;");
+    expect(printRules).toContain(".view-multiple > .writer-multipage-preview");
+    expect(printRules).toContain("display: none !important;");
   });
 });

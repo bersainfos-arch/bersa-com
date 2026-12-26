@@ -9246,3 +9246,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
     top: var(--writer-page-print-top, 0px) !important;
   }
 }
+
+/* BERSA Writer — l'impression doit toujours utiliser le document original.
+   L'aperçu multipage n'est qu'une grille de miniatures interactive : il ne
+   remplace jamais les feuilles réelles dans le flux destiné à l'imprimante. */
+@media print {
+  .home-editor .bersa-writer-workspace.view-multiple > .writer-paper-host {
+    visibility: visible !important;
+  }
+  .home-editor .bersa-writer-workspace.view-multiple > .writer-multipage-preview {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
