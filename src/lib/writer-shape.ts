@@ -161,7 +161,9 @@ export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
   const align = ["left", "center", "right"].includes(String(attrs["align"])) ? String(attrs["align"]) : "center";
   const line = name === "Ligne" || name === "Parenthèse gauche" || name === "Parenthèse droite" || name.startsWith("Accolade");
   const safeFill = line ? "none" : fill;
-  const customPath = typeof attrs["customPath"] === "string" && /^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\\s-]+$/.test(attrs["customPath"]) ? attrs["customPath"] : "";
+  const customPathValue = typeof attrs["customPath"] === "string" ? attrs["customPath"] : "";
+  const compactPath = customPathValue.replaceAll(" ", "");
+  const customPath = compactPath && /^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,-]+$/.test(compactPath) ? customPathValue : "";
   const path = customPath || PATHS[name] || PATHS["Rectangle"];
   const markup = `<g transform="rotate(${rotation} 80 50)"><path d="${path}" fill="${safeFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   return { name, width, height, fill: safeFill, stroke, strokeWidth, rotation, align, markup, path };
