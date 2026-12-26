@@ -2021,6 +2021,7 @@ export function EditorRibbon({
             </>}
           </div>
         )}
+      </div>
       {cropDialogOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setCropDialogOpen(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="writer-crop-dialog-title" className="w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-xl">
