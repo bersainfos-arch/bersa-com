@@ -202,7 +202,7 @@ export const WriterShape = Node.create({
       class: "writer-vector-shape",
       style: `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`,
     }),
-      ["defs", {}, ["clipPath", { id: clipId, transform: `rotate(${shape.rotation} 80 50)` }, ["path", { d: shape.path }]]],
+      ["defs", {}, ["clipPath", { id: clipId, clipPathUnits: "userSpaceOnUse", transform: `rotate(${shape.rotation} 80 50)` }, ["path", { d: shape.path }]]],
       ["g", { transform: `rotate(${shape.rotation} 80 50)` },
         ...(safeImage ? [["image", { href: safeImage, x: 4, y: 4, width: 152, height: 92, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
         ["path", { d: shape.path, fill: shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }],
