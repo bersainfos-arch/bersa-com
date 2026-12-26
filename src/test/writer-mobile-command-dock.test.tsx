@@ -662,6 +662,32 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Pages");
   });
 
+  it("garde les fenêtres en haut et ouvre un corps verticalement défilant pour chaque panneau", () => {
+    renderDock();
+    const panelIds = ["fit", "text", "paragraph", "image", "insert", "menu", "improve", "scan"];
+    for (const id of panelIds) {
+      const trigger = document.querySelector<HTMLButtonElement>(`[data-dock-panel="${id}"]`);
+      expect(trigger, `déclencheur ${id}`).not.toBeNull();
+      fireEvent.click(trigger!);
+      const panel = document.querySelector<HTMLElement>(`.writer-dock-open-panel[data-open-panel="${id}"]`);
+      expect(panel, `fenêtre ${id}`).not.toBeNull();
+      const scrollBody = panel!.querySelector<HTMLElement>(".writer-dock-open-panel-body");
+      expect(scrollBody).not.toBeNull();
+      expect(scrollBody).toHaveAttribute("tabindex", "0");
+      expect(scrollBody).toHaveAttribute("data-testid", "writer-dock-panel-scroll-region");
+    }
+
+    const menuTrigger = document.querySelector<HTMLButtonElement>('[data-dock-panel="menu"]');
+    fireEvent.click(menuTrigger!);
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    const tabs = within(menu).getByRole("tablist", { name: "Rubriques du Menu" });
+    expect(within(tabs).getAllByRole("tab")).toHaveLength(5);
+    expect(within(tabs).getByRole("tab", { name: "Accueil" })).toBeInTheDocument();
+    expect(within(tabs).getByRole("tab", { name: "Insérer" })).toBeInTheDocument();
+    expect(within(tabs).getByRole("tab", { name: "Révision" })).toBeInTheDocument();
+    expect(within(menu).getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
+  });
+
   it("affiche le ruban Révision dans le Menu à cinq rubriques", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
