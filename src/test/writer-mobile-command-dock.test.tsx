@@ -299,7 +299,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(windows.getByRole("tab", { name: "Afficher" }));
     const viewLabels = ["Recherche et remplacement", "Navigation", "Progression", "Arrière-plan", "Confort visuel", "Zoom", "Modes d’affichage", "Maquette et structure"];
     expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(viewLabels);
-    fireEvent.click(groups().getByRole("tab", { name: "Zoom et ajustement" }));
+    fireEvent.click(groups().getByRole("tab", { name: "Zoom" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
 
     fireEvent.click(windows.getByRole("tab", { name: "Réviser" }));
