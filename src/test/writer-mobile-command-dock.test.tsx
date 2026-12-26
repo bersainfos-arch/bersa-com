@@ -91,7 +91,7 @@ function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = 
     />,
   );
   if (closeInitialPanel && !overrides["openAssistantPanel"] && !overrides["assistantChatOpen"]) {
-    const menuTrigger = rendered.container.querySelector<HTMLButtonElement>('[data-dock-panel="menu"]');
+    const menuTrigger = document.body.querySelector<HTMLButtonElement>('[data-dock-panel="menu"]');
     if (menuTrigger) fireEvent.click(menuTrigger);
   }
   return { editor, setSettings, fitPaper, container: rendered.container };
