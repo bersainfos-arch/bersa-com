@@ -348,7 +348,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
 
     fireEvent.click(windows.getByRole("tab", { name: "Révision" }));
-    const reviewLabels = ["Traduction et langue", "Statistiques", "Lecture vocale", "Orthographe et grammaire", "Amélioration du texte", "Commentaires", "Suivi des modifications"];
+    const reviewLabels = ["Traduction et langue", "Statistiques", "Lecture vocale", "Orthographe et grammaire", "Amélioration du texte", "Commentaires", "Suivi des modifications", "Mode classique"];
     expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(reviewLabels);
     fireEvent.click(groups().getByRole("tab", { name: "Amélioration du texte" }));
     expect(screen.getByRole("region", { name: "Panneau Amélioration du texte" })).toBeInTheDocument();
