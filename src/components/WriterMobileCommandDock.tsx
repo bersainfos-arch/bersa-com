@@ -359,7 +359,7 @@ export function WriterMobileCommandDock({
     ],
     "Réviser": [
       ["Traduction et langue", "Révision linguistique", "Globe"],
-      ["Nombre de mots et statistiques", "Révision linguistique", "HashIcon"],
+      ["Nombre de mots et statistiques", "Révision linguistique", "Hash"],
       ["Lecture vocale", "Révision linguistique", "BookOpen"],
       ["Orthographe et grammaire", "Révision linguistique", "Check"],
       ["Commentaires", "Révision", "MessageSquare"],
@@ -697,7 +697,7 @@ export function WriterMobileCommandDock({
           <div className="writer-mobile-menu-groups" role="tablist" aria-label={`Groupes de la fenêtre ${menuTab}`}>
             {(menuGroups[menuTab] || []).map(([label, target, iconName]) => {
               const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || File;
-              return <button type="button" role="tab" key={`${menuTab}-${target}`} aria-selected={menuGroup === target} className={menuGroup === target ? "active" : ""} onClick={() => setMenuGroup(target)}>
+              return <button type="button" role="tab" key={`${menuTab}-${label}-${target}`} aria-selected={menuGroup === target} className={menuGroup === target ? "active" : ""} onClick={() => setMenuGroup(target)}>
                 <Icon className="h-4 w-4" aria-hidden="true" /><span>{label}</span>
               </button>;
             })}
