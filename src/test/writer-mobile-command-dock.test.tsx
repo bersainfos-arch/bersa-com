@@ -5,7 +5,7 @@ import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
 import { insertFootnote, applyFootnoteOptions } from "@/lib/footnotes";
 
 vi.mock("@/components/EditorRibbon", () => ({
-  EditorRibbon: ({ tab, initialSubcategory }: { tab: string; initialSubcategory?: string | null }) => <div data-testid="mock-ribbon" data-subcategory={initialSubcategory || ""}>{tab}</div>,
+  EditorRibbon: ({ tab, initialSubcategory, hideTabs }: { tab: string; initialSubcategory?: string | null; hideTabs?: boolean }) => <div data-testid="mock-ribbon" data-subcategory={initialSubcategory || ""} data-hide-tabs={String(!!hideTabs)}>{tab}</div>,
 }));
 vi.mock("@/lib/writer-commands", () => ({
   changeIndent: vi.fn(() => true),
@@ -266,28 +266,34 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
 
-  it("ouvre Menu et donne accès aux catégories documentaires", () => {
+  it("organise Menu en cinq fenêtres et donne accès aux groupes documentaires existants", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Fichier" }));
+    const windows = within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement);
+    for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) expect(windows.getByRole("button", { name: label })).toBeInTheDocument();
+    expect(windows.queryByRole("button", { name: "Fichier" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Document" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Fichier");
-    fireEvent.click(screen.getByRole("button", { name: "Tableau" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-hide-tabs", "true");
+    fireEvent.click(windows.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
-    expect(screen.queryByRole("button", { name: "Accueil" })).not.toBeInTheDocument();
-    expect(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Insérer" })).toBeInTheDocument();
+    fireEvent.click(windows.getByRole("button", { name: "Écrire" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rédaction et vérification" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
   });
 
-  it("garde Insérer et Références dans Menu et ouvre le panneau Insérer depuis la barre", () => {
+  it("garde Références dans le groupe Insérer et ouvre Insérer depuis la barre dédiée", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     expect(screen.getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Références" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
   });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
     const { editor } = renderDock();
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Améliorer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText("Pages")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Rechercher dans le document" }), { target: { value: "Bonjour" } });
@@ -327,14 +333,18 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
   });
 
-  it("associe une icône fonctionnelle distincte à chaque rubrique du Menu", () => {
+  it("associe une vraie icône à chacune des cinq fenêtres principales du Menu", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
-    for (const label of ["Fichier", "Insérer", "Références", "Mise en page", "Révision", "Afficher", "Tableau", "Scanner", "Améliorer"]) {
+    for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) {
       const button = within(shortcuts as HTMLElement).getByRole("button", { name: label });
       expect(button.querySelector("svg")).toBeInTheDocument();
+    }
+    const groups = document.querySelector(".writer-mobile-menu-groups");
+    for (const label of ["Document", "Police et styles", "Paragraphe", "Mise en page"]) {
+      expect(within(groups as HTMLElement).getByRole("button", { name: label }).querySelector("svg")).toBeInTheDocument();
     }
   });
 
@@ -342,8 +352,7 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Paragraphe" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("button", { name: "Améliorer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Améliorer" }));
     expect(screen.getByText("Mots").parentElement?.querySelector("svg")).toBeInTheDocument();
     const keyboardButton = screen.getByRole("button", { name: "Clavier" });
     vi.useFakeTimers();
