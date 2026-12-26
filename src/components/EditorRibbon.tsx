@@ -1828,9 +1828,9 @@ export function EditorRibbon({
           </div>
         )}
 
-        {/* Révision et contrôle du document */}
-        {activeMenu === "Révision" && (
-          <div className="flex flex-nowrap items-center gap-1">
+        {/* Écrire : outils de rédaction, contrôle linguistique et lecture. */}
+        {activeMenu === "Écrire" && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Outils d’écriture">
             {btn(<Hash className="w-4 h-4" />, "Nombre de mots", () => {
               const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
               const words = (text.match(/[\p{L}\p{N}'’-]+/gu) || []).length;
@@ -1852,7 +1852,12 @@ export function EditorRibbon({
               <option value="">Traducteur…</option>
               {["anglais", "français", "lingala", "swahili", "espagnol", "portugais", "allemand", "arabe"].map(l => <option key={l} value={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</option>)}
             </select>}
-            <div className="h-5 w-[1px] bg-border mx-1" />
+
+          </div>
+        )}
+        {/* Révision et contrôle du document */}
+        {activeMenu === "Révision" && (
+          <div className="flex flex-nowrap items-center gap-1">
             {btn(<Plus className="w-4 h-4 text-amber-500" />, "Insérer un commentaire", () => {
               if (editor.state.selection.empty) { toast.info("Sélectionnez d'abord le passage à commenter."); return; }
               const text = window.prompt("Votre commentaire :"); if (!text) return;
