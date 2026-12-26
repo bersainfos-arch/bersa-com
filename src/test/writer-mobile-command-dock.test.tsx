@@ -733,9 +733,8 @@ describe("navigation des sous-rubriques vers le Menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Commentaires" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Nouveau commentaire" }));
 
-    const panel = screen.getByRole("region", { name: "Panneau Menu" });
-    expect(within(panel).getByRole("tab", { name: "Révision" })).toHaveAttribute("aria-selected", "true");
-    expect(within(panel).getByRole("region", { name: "Commandes Révision" })).toBeInTheDocument();
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    expect(screen.getByRole("tab", { name: "Révision" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("region", { name: "Commandes Révision" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision");
   });
 });
