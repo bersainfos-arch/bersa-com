@@ -171,6 +171,9 @@ describe("commandes du tableau aux quatre coins", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-top-left");
     expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-bottom-right");
+    expect(styles).toContain(".writer-table-controls-host {");
+    expect(styles).toContain("inset: 0 !important;");
+    expect(styles).toContain(".writer-table-corner-controls { display: none !important; }");
     expect(styles).toContain(".writer-tool-panel-table");
   });
 });
