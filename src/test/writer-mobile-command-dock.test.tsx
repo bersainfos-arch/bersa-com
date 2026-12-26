@@ -266,30 +266,36 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
 
-  it("organise Menu en cinq fenêtres et donne accès aux groupes documentaires existants", () => {
+  it("organise Menu en cinq fenêtres dans l’ordre demandé et relie les groupes aux panneaux Writer existants", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const windows = within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement);
     for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) expect(windows.getByRole("tab", { name: label })).toBeInTheDocument();
     expect(windows.queryByRole("tab", { name: "Fichier" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Document" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Fichier");
-    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-hide-tabs", "true");
+
+    const groups = () => within(document.querySelector(".writer-mobile-menu-groups") as HTMLElement);
+    expect(groups().getByRole("tab", { name: "Format de police et styles" })).toBeInTheDocument();
+    fireEvent.click(groups().getByRole("tab", { name: "Alignement et retraits" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
+
     fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Tableaux" }));
+    fireEvent.click(groups().getByRole("tab", { name: "Tableaux" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
-    fireEvent.click(screen.getByRole("tab", { name: "Scanner" }));
+    fireEvent.click(groups().getByRole("tab", { name: "Scanner un texte" }));
     expect(screen.getByRole("region", { name: "Panneau Scanner" })).toBeInTheDocument();
-    fireEvent.click(windows.getByRole("tab", { name: "Écrire" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Améliorer" }));
-    expect(screen.getByRole("region", { name: "Panneau Améliorer" })).toHaveTextContent("Recherche et remplacement");
-    fireEvent.click(screen.getByRole("tab", { name: "Stylet et surligneur" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
+
+    fireEvent.click(windows.getByRole("tab", { name: "Afficher" }));
+    expect(groups().getByRole("tab", { name: "Recherche et remplacement" })).toBeInTheDocument();
+    fireEvent.click(groups().getByRole("tab", { name: "Zoom et ajustement" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+
     fireEvent.click(windows.getByRole("tab", { name: "Réviser" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Langue et lecture" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision linguistique");
-    fireEvent.click(screen.getByRole("tab", { name: "Commentaires et suivi" }));
+    fireEvent.click(groups().getByRole("tab", { name: "Commentaires" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+
+    fireEvent.click(windows.getByRole("tab", { name: "Écrire" }));
+    fireEvent.click(groups().getByRole("tab", { name: "Crayon et stylets" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
   });
 
   it("garde Références dans le groupe Insérer et ouvre Insérer depuis la barre dédiée", () => {
@@ -298,7 +304,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("tab", { name: "Insérer" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Notes et signets" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Notes de bas de page et signets" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
   });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
     const { editor } = renderDock();
