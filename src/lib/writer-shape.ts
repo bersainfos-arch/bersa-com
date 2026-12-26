@@ -200,6 +200,7 @@ export const WriterShape = Node.create({
       dom.append(svg);
       let current = node;
       let destroyed = false;
+      let textEditor: HTMLDivElement | null = null;
       const nodeViewId = ++writerShapeNodeViewSequence;
       const updateAttrs = (patch: Record<string, unknown>) => {
         if (destroyed || editor.isDestroyed) return;
@@ -210,6 +211,7 @@ export const WriterShape = Node.create({
         const attrs = value.attrs as Record<string, unknown>;
         const shape = writerShapeSvg(attrs);
         const text = String(attrs["text"] || "").slice(0, 160);
+        if (textEditor && document.activeElement !== textEditor) textEditor.textContent = text;
         const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
         const textSize = Math.max(8, Math.min(32, Number(attrs["textSize"]) || 12));
         const imageSrc = String(attrs["imageSrc"] || "");
@@ -361,6 +363,35 @@ export const WriterShape = Node.create({
       });
       toolbar.append(fileInput);
       dom.append(toolbar);
+      textEditor = document.createElement("div");
+      textEditor.className = "writer-shape-text-editor";
+      textEditor.contentEditable = "true";
+      textEditor.setAttribute("role", "textbox");
+      textEditor.setAttribute("aria-label", "Écrire dans la forme");
+      textEditor.setAttribute("aria-multiline", "true");
+      textEditor.textContent = String(node.attrs["text"] || "");
+      textEditor.style.cssText = "display:none;position:absolute;z-index:29;left:12%;top:12%;width:76%;height:76%;overflow:auto;box-sizing:border-box;padding:4px;border:1px dashed #64748b;border-radius:4px;background:rgba(255,255,255,.72);color:#172033;font:12px/1.3 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;outline:none;";
+      textEditor.addEventListener("pointerdown", event => event.stopPropagation());
+      textEditor.addEventListener("dblclick", event => event.stopPropagation());
+      textEditor.addEventListener("blur", () => {
+        if (!textEditor) return;
+        const value = (textEditor.innerText || textEditor.textContent || "").slice(0, 160);
+        textEditor.style.display = "none";
+        updateAttrs({ text: value });
+      });
+      dom.addEventListener("dblclick", event => {
+        if (!textEditor || (event.target instanceof HTMLElement && event.target.closest(".writer-shape-toolbar"))) return;
+        event.preventDefault();
+        textEditor.style.display = "block";
+        textEditor.focus();
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(textEditor);
+        range.collapse(false);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      });
+      dom.append(textEditor);
       const specs = [
         ["nw","0%","0%","nwse-resize"],["n","50%","0%","ns-resize"],["ne","100%","0%","nesw-resize"],
         ["e","100%","50%","ew-resize"],["se","100%","100%","nwse-resize"],["s","50%","100%","ns-resize"],
@@ -442,7 +473,7 @@ export const WriterShape = Node.create({
         update: next => { if (next.type !== current.type) return false; current = next; render(current); syncToolbar(); show(dom.classList.contains("ProseMirror-selectednode")); return true; },
         selectNode: () => { dom.classList.add("ProseMirror-selectednode"); show(true); },
         deselectNode: () => { dom.classList.remove("ProseMirror-selectednode"); show(false); },
-        stopEvent: event => event.target instanceof HTMLElement && !!event.target.closest(".writer-shape-toolbar,.writer-shape-resize-handle,.writer-shape-rotate-handle"),
+        stopEvent: event => event.target instanceof HTMLElement && !!event.target.closest(".writer-shape-toolbar,.writer-shape-text-editor,.writer-shape-resize-handle,.writer-shape-rotate-handle"),
         ignoreMutation: () => true,
         destroy: () => { destroyed = true; },
       };
