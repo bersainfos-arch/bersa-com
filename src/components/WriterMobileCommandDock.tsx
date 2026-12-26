@@ -91,7 +91,7 @@ export function WriterMobileCommandDock({
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Accueil");
   const [menuGroup, setMenuGroup] = useState("Accueil");
-  const [menuGroupLabel, setMenuGroupLabel] = useState("Format de police et styles");
+  const [menuGroupLabel, setMenuGroupLabel] = useState("Police et caractères");
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
   const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
   const [findValue, setFindValue] = useState("");
@@ -265,7 +265,7 @@ export function WriterMobileCommandDock({
         saveVersion={saveVersion}
         openVersions={openVersions}
         cloudState={cloudState}
-        initialSubcategory={insertSubcategory}
+        initialSubcategory={panel === "menu" ? menuGroupLabel : insertSubcategory}
         hideTabs={hideTabs}
       />
     </div>
