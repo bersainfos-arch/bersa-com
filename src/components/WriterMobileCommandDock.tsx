@@ -626,7 +626,7 @@ export function WriterMobileCommandDock({
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Sous-rubriques ${insertCategory}`}>
                     {!insertSubcategory && (insertSubcategories[insertCategory] || []).map(([label,iconName]) => {
                       const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Sparkles;
-                      return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); const target = subcategoryTab[insertCategory] || "Insérer"; setMenuTab(target === "Révision" ? "Révision" : "Insérer"); setMenuGroup(target); }}>
+                      return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); const target = subcategoryTab[insertCategory] || "Insérer"; setMenuTab(target === "Révision" ? "Révision" : "Insérer"); setMenuGroup(target); setPanel("menu"); }}>
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span>
                       </button>;
                     })}
