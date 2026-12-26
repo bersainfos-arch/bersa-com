@@ -364,7 +364,7 @@ describe("barre mobile BERSA Writer", () => {
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
     const groups = document.querySelector(".writer-mobile-menu-groups");
-    for (const label of ["Police et caractères", "Titres", "Reproduire la mise en forme", "Alignement", "Colonnes"]) {
+    for (const label of ["Presse-papiers", "Police", "Titres", "Reproduire la mise en forme", "Alignement", "Colonnes"]) {
       expect(within(groups as HTMLElement).getByRole("tab", { name: label }).querySelector("svg")).toBeInTheDocument();
     }
   });
