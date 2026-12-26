@@ -313,7 +313,7 @@ export function WriterMobileCommandDock({
     "Table des matières": [["Automatique","List"],["Personnalisée","ListOrdered"],["Actualiser","RefreshCw"],["Paramètres","Settings2"],["Niveaux de titres","ListTree"],["Supprimer","Trash2"]],
     "Tableaux": [["Insérer","Table"],["Dessiner","PencilRuler"],["Lignes","Rows3"],["Colonnes","Columns3"],["Fusionner","Combine"],["Fractionner","Split"],["Styles","Palette"],["Bordures et couleurs","Paintbrush"],["Convertir","ArrowLeftRight"],["Alignement","AlignLeft"],["Supprimer","Trash2"]],
     "Formes": [["Formes géométriques","Shapes"],["Étoiles","Star"],["Flèches","ArrowUpRight"],["Bulles","MessageSquare"],["Organigrammes","Workflow"],["Bannières","Flag"],["Dessin libre","Pencil"],["Remplissage","Palette"],["Contour","Square"],["Taille et position","Move"],["Organiser","Layers"]],
-    "Illustration": [["Images","ImagePlus"],["Appareil photo","Camera"],["Images en ligne","Globe"],["Icônes","Shapes"],["SmartArt","LayoutTemplate"],["Graphiques","ChartColumn"],["Capture d’écran","Monitor"],["Rogner","Crop"],["Ajuster l’image","SlidersHorizontal"]],
+    "Illustrations": [["Images","ImagePlus"],["Appareil photo","Camera"],["Images en ligne","Globe"],["Icônes","Shapes"],["SmartArt","LayoutTemplate"],["Graphiques","ChartColumn"],["Capture d’écran","Monitor"],["Rogner","Crop"],["Ajuster l’image","SlidersHorizontal"]],
     "Notes de bas de page": [["Insérer une note","Footprints"],["Numérotation","ListOrdered"],["Note précédente","ArrowLeft"],["Note suivante","ArrowRight"],["Options des notes","Settings"],["Convertir en note de fin","Repeat"],["Séparateur","SeparatorHorizontal"],["Supprimer une note","Trash2"]],
     "En-tête": [["Insérer","PanelTop"],["Modèles","GalleryHorizontal"],["Alignement","AlignLeft"],["Position","Ruler"],["Première page différente","FileCheck"],["Pages paires et impaires","Files"],["Lier aux sections","Link"],["Délier","Unlink"],["Supprimer","Trash2"]],
     "Pied de page": [["Insérer","PanelBottom"],["Modèles","GalleryHorizontal"],["Alignement","AlignLeft"],["Position","Ruler"],["Numéro de page","Hash"],["Format des numéros","ListOrdered"],["Première page différente","FileCheck"],["Pages paires et impaires","Files"],["Lier aux sections","Link"],["Supprimer","Trash2"]],
@@ -351,7 +351,7 @@ export function WriterMobileCommandDock({
       ["En-tête", "En-tête", "PanelTop"],
       ["Pied de page", "Pied de page", "PanelBottom"],
       ["Textes", "Textes", "Type"],
-      ["Équations et symboles", "Équation et symboles", "Sigma"],
+      ["Équation et symboles", "Équation et symboles", "Sigma"],
       ["Commentaires", "Révision", "MessageSquare"],
     ],
     "Afficher": [
@@ -383,7 +383,7 @@ export function WriterMobileCommandDock({
       ["Gestion des dessins", "Écrire", "Layers"],
     ],
   };
-  const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
+  const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustrations":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
     const inserted = insertWriterStyledTable(editor, style);
     inserted ? toast.success("Modèle de tableau inséré et mis en forme. Remplacez les intitulés et les données.")
