@@ -9277,6 +9277,23 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
+/* Hôte des commandes de tableau : couvre le papier pour ancrer les quatre coins sans découpage. */
+.writer-table-controls-host {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  z-index: 45 !important;
+}
+@media print {
+  .writer-table-controls-host,
+  .writer-paper-table-controls,
+  .writer-table-corner-controls { display: none !important; }
+}
+
 /* Commandes de tableau : quatre vrais boutons aux coins, sans libellés L+/L−/C+/C−. */
 .writer-paper-table-controls.writer-table-corner-controls {
   position: absolute !important;
