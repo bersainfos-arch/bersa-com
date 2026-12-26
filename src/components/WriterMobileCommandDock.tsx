@@ -89,7 +89,8 @@ export function WriterMobileCommandDock({
   onPanelVisibilityChange?: (isOpen: boolean) => void;
 }) {
   const [panel, setPanel] = useState<DockPanel>(null);
-  const [menuTab, setMenuTab] = useState("Fichier");
+  const [menuTab, setMenuTab] = useState("Accueil");
+  const [menuGroup, setMenuGroup] = useState("Fichier");
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
   const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
   const [findValue, setFindValue] = useState("");
@@ -251,7 +252,7 @@ export function WriterMobileCommandDock({
         key={tab}
         editor={editor}
         tab={tab}
-        setTab={value => { setMenuTab(value); }}
+        setTab={value => { setMenuGroup(value); }}
         settings={settings}
         setSettings={setSettings}
         fitPaper={fitPaper}
@@ -318,6 +319,31 @@ export function WriterMobileCommandDock({
     "Équation et symboles": [["Équation","Sigma"],["Fractions","Divide"],["Racines","Radical"],["Exposants et indices","Superscript"],["Intégrales","Sigma"],["Sommes","Sigma"],["Limites","ChartNoAxesCombined"],["Matrices","Grid3x3"],["Lettres grecques","Omega"],["Symboles spéciaux","Code"]],
     "Commentaires": [["Nouveau commentaire","MessageSquarePlus"],["Précédent","ArrowLeft"],["Suivant","ArrowRight"],["Afficher les commentaires","MessagesSquare"],["Résoudre","CheckCheck"],["Supprimer","Trash2"]],
     "Objet à partir d’un fichier": [["Insérer un objet","Paperclip"]],
+  };
+  const menuGroups: Record<string, Array<[string, string, string]>> = {
+    "Accueil": [
+      ["Document", "Fichier", "FileText"],
+      ["Police et styles", "Accueil", "Type"],
+      ["Paragraphe", "Paragraphe", "Pilcrow"],
+      ["Mise en page", "Mise en page", "Layout"],
+    ],
+    "Insérer": [
+      ["Éléments", "Insérer", "Plus"],
+      ["Pages", "Pages", "File"],
+      ["Tableaux", "Tableau", "Table"],
+      ["Formes", "Formes", "Workflow"],
+      ["Images", "Image", "Image"],
+      ["Références", "Références", "BookOpen"],
+      ["Table des matières", "Table des matières", "List"],
+      ["En-tête", "En-tête", "PanelTop"],
+      ["Pied de page", "Pied de page", "PanelBottom"],
+      ["Textes", "Textes", "Type"],
+      ["Équations et symboles", "Équation et symboles", "Sigma"],
+      ["Zone de texte", "Zone de texte", "TextCursor"],
+    ],
+    "Afficher": [["Affichage", "Afficher", "Eye"]],
+    "Réviser": [["Révision et commentaires", "Révision", "CheckSquare"]],
+    "Écrire": [["Rédaction et vérification", "Écrire", "PenLine"]],
   };
   const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
@@ -495,7 +521,7 @@ export function WriterMobileCommandDock({
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Sous-rubriques Notes de bas de page">
                 {(insertSubcategories["Notes de bas de page"] || []).map(([label,iconName]) => {
                   const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Footprints;
-                  return <button key={label} type="button" className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); if (insertCategory === "Notes de bas de page") runFootnoteSubcategory(label); else { setMenuTab(subcategoryTab[insertCategory] || "Insérer"); setPanel("menu"); } }}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span></button>;
+                  return <button key={label} type="button" className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); if (insertCategory === "Notes de bas de page") runFootnoteSubcategory(label); else { setMenuTab("Insérer"); setMenuGroup(subcategoryTab[insertCategory] || "Insérer"); setPanel("menu"); } }}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span></button>;
                 })}
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -576,7 +602,7 @@ export function WriterMobileCommandDock({
                       event.stopPropagation();
                       setInsertCategory(label);
                       setInsertSubcategory(label === "Objet à partir d’un fichier" ? "Insérer un objet" : null);
-                      if (label === "Objet à partir d’un fichier") { setMenuTab("Textes"); setPanel("menu"); }
+                      if (label === "Objet à partir d’un fichier") { setMenuTab("Insérer"); setMenuGroup("Textes"); setPanel("menu"); }
                     }}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
@@ -620,24 +646,32 @@ export function WriterMobileCommandDock({
       )}
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel">
-          <div className="writer-mobile-menu-shortcuts">
+          <div className="writer-mobile-menu-shortcuts" role="tablist" aria-label="Fenêtres principales du Menu">
             {([
-              ["Fichier", "Fichier", File],
-              ["Insérer", "Insérer", Plus],
-              ["Références", "Références", BookOpen],
-              ["Mise en page", "Mise en page", Columns2],
-              ["Révision", "Révision", CheckSquare],
-              ["Afficher", "Afficher", Eye],
-              ["Tableau", "Tableau", TableIcon],
-            ] as const).map(([label, target, Icon]) => (
-              <button type="button" key={label} className={menuTab === target ? "active" : ""} onClick={() => setMenuTab(target)}>
+              ["Accueil", Type],
+              ["Insérer", Plus],
+              ["Afficher", Eye],
+              ["Réviser", CheckSquare],
+              ["Écrire", TextCursor],
+            ] as const).map(([label, Icon]) => (
+              <button type="button" role="tab" key={label} aria-selected={menuTab === label} className={menuTab === label ? "active" : ""} onClick={() => {
+                setMenuTab(label);
+                const firstGroup = menuGroups[label]?.[0];
+                if (firstGroup) setMenuGroup(firstGroup[1]);
+              }}>
                 <Icon aria-hidden="true" /><span>{label}</span>
               </button>
             ))}
-            <button type="button" onClick={() => setPanel("scan")}><ScanText className="writer-dock-unified-icon" aria-hidden="true" /><span>Scanner</span></button>
-            <button type="button" onClick={() => setPanel("improve")}><Sparkles className="writer-dock-unified-icon" aria-hidden="true" /><span>Améliorer</span></button>
           </div>
-          {ribbon(menuTab)}
+          <div className="writer-mobile-menu-groups" role="tablist" aria-label={`Groupes de la fenêtre ${menuTab}`}>
+            {(menuGroups[menuTab] || []).map(([label, target, iconName]) => {
+              const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || File;
+              return <button type="button" role="tab" key={`${menuTab}-${target}`} aria-selected={menuGroup === target} className={menuGroup === target ? "active" : ""} onClick={() => setMenuGroup(target)}>
+                <Icon className="h-4 w-4" aria-hidden="true" /><span>{label}</span>
+              </button>;
+            })}
+          </div>
+          {ribbon(menuGroup, true)}
         </div>
       )}
       {panel === "improve" && morePanel}
