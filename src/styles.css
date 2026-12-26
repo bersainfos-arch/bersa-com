@@ -9473,3 +9473,59 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-mobile-menu-panel-approved .writer-dock-menu-ribbon[data-menu-subcategory="Police"] .writer-tool-group:nth-child(2) h4 { display: none; }
 .writer-mobile-menu-panel-approved .writer-menu-home-sections { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-ribbon { margin: 0; }
+
+
+/* Ajustement final du Menu approuvé : rubriques et commandes défilent dans leur propre axe. */
+.writer-mobile-menu-panel-approved {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100vw - 12px));
+  max-width: calc(100vw - 12px);
+  min-width: 0;
+  max-height: min(72dvh, 720px);
+  box-sizing: border-box;
+  gap: 8px;
+  padding: 8px;
+  overflow: hidden;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts::-webkit-scrollbar { display: none; }
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] {
+  flex: 0 0 auto;
+  min-width: max-content;
+  scroll-snap-align: start;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+  padding: 2px 2px max(12px, env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 480px) {
+  .writer-mobile-menu-panel-approved { width: calc(100vw - 8px); max-width: calc(100vw - 8px); max-height: min(76dvh, 680px); }
+  .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts { gap: 5px; padding: 6px 2px; }
+  .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] { min-height: 40px; padding-inline: 10px; font-size: 11px; }
+}
