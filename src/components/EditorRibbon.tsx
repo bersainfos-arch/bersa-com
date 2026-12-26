@@ -114,7 +114,7 @@ export function EditorRibbon({
     };
     setShapeFamily(familyBySubcategory[initialSubcategory] || "Toutes");
   }, [tab, initialSubcategory]);
-  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Colonnes", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Révision linguistique", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
+  const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Colonnes", "Commentaire", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Révision linguistique", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
@@ -432,6 +432,15 @@ export function EditorRibbon({
   const bookmarks = Array.from(new Set(Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).map(el => el.dataset["bookmark"] || "").filter(Boolean)));
   const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3"));
   const comments = listComments(editor);
+  const insertComment = () => {
+    if (editor.state.selection.empty) { toast.info("Sélectionnez d'abord le passage à commenter."); return; }
+    const text = window.prompt("Votre commentaire :");
+    if (!text) return;
+    const author = localStorage.getItem("bersa_review_author");
+    const inserted = editor.chain().focus().setMark("comment", { text: author ? `${author} : ${text}` : text }).run();
+    if (inserted) { force(x => x + 1); toast.success("Commentaire ajouté."); }
+    else toast.error("Impossible d’ajouter le commentaire.");
+  };
 
   const btn = (icon: any, label: string, onClick: () => void, active = false, title?: string) => (
     <Button
@@ -1871,6 +1880,12 @@ export function EditorRibbon({
           </div>
         )}
 
+        {activeMenu === "Commentaire" && (
+          <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Insertion d’un commentaire">
+            {btn(<Plus className="w-4 h-4 text-amber-500" />, "Insérer un commentaire", insertComment)}
+            <p className="w-full text-xs text-muted-foreground">Sélectionnez d’abord le passage du document à commenter.</p>
+          </div>
+        )}
         {/* Réviser : langue, lecture et statistiques du document. */}
         {activeMenu === "Révision linguistique" && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Langue, lecture et statistiques">
@@ -1901,12 +1916,7 @@ export function EditorRibbon({
         {/* Révision et contrôle du document */}
         {activeMenu === "Révision" && (
           <div className="flex flex-wrap items-center gap-1 border-t pt-3" role="group" aria-label="Commentaires et suivi des modifications">
-            {showSubcategory("Commentaires") && btn(<Plus className="w-4 h-4 text-amber-500" />, "Insérer un commentaire", () => {
-              if (editor.state.selection.empty) { toast.info("Sélectionnez d'abord le passage à commenter."); return; }
-              const text = window.prompt("Votre commentaire :"); if (!text) return;
-              const author = localStorage.getItem("bersa_review_author");
-              editor.chain().focus().setMark("comment", { text: author ? `${author} : ${text}` : text }).run(); force(x => x + 1); toast.success("Commentaire ajouté");
-            })}
+            {showSubcategory("Commentaires") && btn(<Plus className="w-4 h-4 text-amber-500" />, "Insérer un commentaire", insertComment)}
             {showSubcategory("Commentaires") && btn(<Eye className="w-4 h-4" />, "Afficher les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
             {showSubcategory("Commentaires") && comments.length > 0 && (
               <select aria-label="Commentaires" className="h-8 px-1 text-xs rounded-md border border-input bg-background max-w-[160px]" value="" onChange={e => { const c = comments[Number(e.target.value)]; if (!c) return; if (window.confirm(`« ${c.text} »\n\nSupprimer ce commentaire ?`)) { removeComment(editor, c.from, c.to); force(x => x + 1); } else editor.chain().focus().setTextSelection({ from: c.from, to: c.to }).run(); }}>
