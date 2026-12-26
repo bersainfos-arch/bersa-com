@@ -308,6 +308,17 @@ export function WriterMobileCommandDock({
     </div>
   );
 
+  const improveMenuPanel = (
+    <div className="writer-mobile-panel-content" aria-label="Amélioration du texte">
+      {assistantPanel || (
+        <div className="flex flex-col gap-2 p-2">
+          <p className="text-xs text-muted-foreground">Sélectionnez un passage ou placez le curseur dans le document pour améliorer votre rédaction.</p>
+          <Button type="button" size="sm" onClick={correct}><Sparkles className="mr-1 h-4 w-4" />Améliorer le texte</Button>
+        </div>
+      )}
+    </div>
+  );
+
   const scanPanel = <WriterDocumentScanner editor={editor} />;
   const insertSubcategories: Record<string, Array<[string, string]>> = {
     "Pages": [["Page de garde","FilePlus"],["Page vierge","File"],["Saut de page","FilePlus2"],["Saut de section","Columns2"],["Disposition des pages","Files"],["Dupliquer une page","Copy"]],
@@ -714,7 +725,7 @@ export function WriterMobileCommandDock({
           {menuGroup === "Scanner"
             ? <div role="region" aria-label="Panneau Scanner">{scanPanel}</div>
             : menuGroup === "Améliorer"
-              ? <div role="region" aria-label="Panneau Améliorer">{morePanel}</div>
+              ? <div role="region" aria-label="Panneau Amélioration du texte">{improveMenuPanel}</div>
               : ribbon(menuGroup, true)}
         </div>
       )}
