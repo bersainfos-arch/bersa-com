@@ -363,6 +363,7 @@ export function WriterMobileCommandDock({
       ["Nombre de mots et statistiques", "Révision linguistique", "Hash"],
       ["Lecture vocale", "Révision linguistique", "BookOpen"],
       ["Orthographe et grammaire", "Révision linguistique", "Check"],
+      ["Amélioration du texte", "Améliorer", "Sparkles"],
       ["Commentaires", "Révision", "MessageSquare"],
       ["Suivi des modifications", "Révision", "CheckSquare"],
       ["Révisions et identité", "Révision", "Eye"],
