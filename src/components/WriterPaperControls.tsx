@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Rows3, Columns3, Trash2 } from "lucide-react";
+import { Rows3, Columns3, Trash2 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { expandWriterTableGrid, findWriterTableCellOrigin } from "../lib/writer-table-overlay";
 
@@ -84,10 +84,6 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       return;
     }
 
-    const row = activeCell.parentElement instanceof HTMLTableRowElement
-      ? Math.max(0, domRows.indexOf(activeCell.parentElement))
-      : 0;
-    const column = Math.max(0, grid[Math.max(0, row)]?.indexOf(activeCell) ?? 0);
     const hostRect = host.getBoundingClientRect();
     const tableRect = tableElement.getBoundingClientRect();
     // Les quatre commandes sont ancrées aux quatre coins du tableau,
@@ -149,9 +145,9 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       aria-label="Commandes aux quatre coins du tableau"
     >
       <button className="writer-table-corner writer-table-corner-top-left" type="button" aria-label="Ajouter une ligne au début du tableau" title="Ajouter une ligne au début" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, 0)) editor.chain().focus().addRowBefore().run(); }}><Rows3 aria-hidden="true" /></button>
-      <button className="writer-table-corner writer-table-corner-top-right" type="button" aria-label="Ajouter une colonne à droite du tableau" title="Ajouter une colonne à droite" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.columns - 1, true)) editor.chain().focus().addColumnAfter().run(); }}><Plus aria-hidden="true" /></button>
+      <button className="writer-table-corner writer-table-corner-top-right" type="button" aria-label="Ajouter une colonne à droite du tableau" title="Ajouter une colonne à droite" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.columns - 1, true)) editor.chain().focus().addColumnAfter().run(); }}><Columns3 aria-hidden="true" /></button>
       <button className="writer-table-corner writer-table-corner-bottom-left" type="button" aria-label="Supprimer la dernière ligne du tableau" title="Supprimer la dernière ligne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.rows - 1, 0)) editor.chain().focus().deleteRow().run(); }}><Trash2 aria-hidden="true" /></button>
-      <button className="writer-table-corner writer-table-corner-bottom-right" type="button" aria-label="Supprimer la dernière colonne du tableau" title="Supprimer la dernière colonne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.columns - 1, true)) editor.chain().focus().deleteColumn().run(); }}><Columns3 aria-hidden="true" /></button>
+      <button className="writer-table-corner writer-table-corner-bottom-right" type="button" aria-label="Supprimer la dernière colonne du tableau" title="Supprimer la dernière colonne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.columns - 1, true)) editor.chain().focus().deleteColumn().run(); }}><Trash2 aria-hidden="true" /></button>
     </div>,
     portalTarget,
   );
