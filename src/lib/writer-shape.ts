@@ -314,7 +314,11 @@ export const WriterShape = Node.create({
       };
       const color = (v: unknown, fallback: string) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
       addInput("Couleur du contour", "color", color(node.attrs["stroke"], "#1e3a8a"), "30px", v => updateAttrs({ stroke: v }));
-      const fillInput = addInput("Couleur de remplissage", "color", color(node.attrs["fill"], "#ffffff"), "30px", v => updateAttrs({ fill: v }));
+      let lastFillColor = color(node.attrs["fill"], "#ffffff");
+      const fillInput = addInput("Couleur de remplissage", "color", lastFillColor, "30px", v => {
+        lastFillColor = v;
+        updateAttrs({ fill: v });
+      });
       const fillToggle = document.createElement("button");
       fillToggle.type = "button";
       fillToggle.className = "writer-shape-fill-toggle";
@@ -323,7 +327,12 @@ export const WriterShape = Node.create({
       fillToggle.addEventListener("pointerdown", e => e.stopPropagation());
       fillToggle.addEventListener("click", e => {
         e.preventDefault(); e.stopPropagation();
-        updateAttrs({ fill: current.attrs["fill"] === "none" ? fillInput.value || "#ffffff" : "none" });
+        if (current.attrs["fill"] === "none") {
+          updateAttrs({ fill: lastFillColor });
+        } else {
+          lastFillColor = color(current.attrs["fill"], lastFillColor);
+          updateAttrs({ fill: "none" });
+        }
       });
       toolbar.append(fillToggle);
       const strokeWidthInput = addInput("Épaisseur du contour", "range", String(Math.max(1, Math.min(12, Number(node.attrs["strokeWidth"]) || 2))), "72px", v => updateAttrs({ strokeWidth: Number(v) }));
