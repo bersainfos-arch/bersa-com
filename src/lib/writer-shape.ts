@@ -336,13 +336,13 @@ export const WriterShape = Node.create({
       rotateButton.textContent = "↻";
       rotateButton.title = "Tourner la forme de 15°";
       rotateButton.setAttribute("aria-label", "Tourner la forme de 15 degrés");
-      rotateButton.style.cssText = "height:28px;min-width:30px;padding:0 6px;border:1px solid #94a3b8;border-radius:5px;background:#fff;color:#1d4ed8;font-size:17px;line-height:24px;";
+      rotateButton.style.cssText = "display:none;position:absolute;z-index:32;right:0;top:-32px;height:28px;min-width:30px;padding:0 6px;border:1px solid #94a3b8;border-radius:7px;background:#fff;color:#1d4ed8;font-size:17px;line-height:24px;touch-action:manipulation;";
       rotateButton.addEventListener("pointerdown", e => e.stopPropagation());
       rotateButton.addEventListener("click", e => {
         e.preventDefault(); e.stopPropagation();
         updateAttrs({ rotation: ((Number(current.attrs["rotation"]) || 0) + 15) % 360 });
       });
-      toolbar.append(rotateButton);
+      dom.append(rotateButton);
       const fileInput = document.createElement("input");
       fileInput.type = "file";
       fileInput.accept = "image/png,image/jpeg,image/webp,image/gif";
@@ -457,6 +457,7 @@ export const WriterShape = Node.create({
       };
       const show = (yes: boolean) => {
         toolbar.style.display = yes ? "flex" : "none";
+        rotateButton.style.display = yes ? "block" : "none";
         handles.forEach(h => h.style.display = yes ? "block" : "none");
         if (yes) {
           const rect = dom.getBoundingClientRect();
