@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WRITER_SHAPE_NAMES, WriterShape, writerShapeSvg, moveWriterShape } from "@/lib/writer-shape";
