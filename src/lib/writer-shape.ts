@@ -443,14 +443,20 @@ export const WriterShape = Node.create({
           const x = event.clientX, y = event.clientY;
           const w = Number(current.attrs["width"]) || 240, h = Number(current.attrs["height"]) || 150;
           const offsetX = Number(current.attrs["offsetX"]) || 0, offsetY = Number(current.attrs["offsetY"]) || 0;
+          // Les gestes sont mesurés en pixels écran ; les attributs restent en unités document.
+          const bounds = dom.getBoundingClientRect();
+          const scaleX = Math.max(0.1, bounds.width / Math.max(1, w));
+          const scaleY = Math.max(0.1, bounds.height / Math.max(1, h));
           const move = (e: PointerEvent) => {
             e.preventDefault();
+            const deltaX = (e.clientX - x) / scaleX;
+            const deltaY = (e.clientY - y) / scaleY;
             updateAttrs({
-              width: Math.round(Math.max(24,Math.min(1200,w + (direction.includes("e") ? e.clientX-x : direction.includes("w") ? x-e.clientX : 0)))),
-              height: Math.round(Math.max(24,Math.min(1200,h + (direction.includes("s") ? e.clientY-y : direction.includes("n") ? y-e.clientY : 0)))),
+              width: Math.round(Math.max(24,Math.min(1200,w + (direction.includes("e") ? deltaX : direction.includes("w") ? -deltaX : 0)))),
+              height: Math.round(Math.max(24,Math.min(1200,h + (direction.includes("s") ? deltaY : direction.includes("n") ? -deltaY : 0)))),
               // Pour les poignées ouest/nord, le bord opposé reste fixe.
-              offsetX: Math.round(Math.max(-1200, Math.min(1200, offsetX + (direction.includes("w") ? e.clientX-x : 0)))),
-              offsetY: Math.round(Math.max(-1200, Math.min(1200, offsetY + (direction.includes("n") ? e.clientY-y : 0)))),
+              offsetX: Math.round(Math.max(-1200, Math.min(1200, offsetX + (direction.includes("w") ? deltaX : 0)))),
+              offsetY: Math.round(Math.max(-1200, Math.min(1200, offsetY + (direction.includes("n") ? deltaY : 0)))),
             });
           };
           const finish = () => { window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",finish); window.removeEventListener("pointercancel",finish); };
