@@ -9205,3 +9205,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
     display: table-header-group;
   }
 }
+
+.writer-paper-host {
+  position: relative;
+  min-width: 0;
+}
