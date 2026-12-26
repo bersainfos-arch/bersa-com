@@ -211,7 +211,10 @@ describe("éléments du document destinés à la feuille imprimée", () => {
 describe("pagination imprimée des tableaux Writer", () => {
   it("transfère la coupure de la ligne technique vers la première ligne de la page suivante", () => {
     const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-    expect(styles).toMatch(/table tr\\.auto-table-page-gap \\+ tr:not\\(\\.auto-table-page-gap\\)[\\s\\S]*?break-before: page !important/);
-    expect(styles).toMatch(/\\.tableWrapper[\\s\\S]*?overflow: visible !important/);
+    const printRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — pagination imprimée des tableaux."));
+    expect(printRules).toContain("table tr.auto-table-page-gap + tr:not(.auto-table-page-gap)");
+    expect(printRules).toContain("break-before: page !important;");
+    expect(printRules).toContain(".writer-editor-content .tableWrapper");
+    expect(printRules).toContain("overflow: visible !important;");
   });
 });
