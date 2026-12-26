@@ -274,9 +274,10 @@ describe("barre mobile BERSA Writer", () => {
     expect(windows.queryByRole("tab", { name: "Fichier" })).not.toBeInTheDocument();
 
     const groups = () => within(document.querySelector(".writer-mobile-menu-groups") as HTMLElement);
-    const expectedOrder = ["Presse-papiers", "Police et caractères", "Titres", "Mise en forme du texte", "Couleur et surlignage", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes, puces et numérotation", "Espacement des paragraphes", "Retraits et disposition", "Colonnes"];
+    const expectedOrder = ["Presse-papiers", "Police", "Titres", "Mise en forme du texte", "Couleur et surlignage", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes, puces et numérotation", "Espacement des paragraphes", "Retraits et disposition", "Colonnes"];
     const actualOrder = Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim());
     expect(actualOrder).toEqual(expectedOrder);
+    expect(groups().getByRole("tab", { name: "Presse-papiers" })).toHaveAttribute("aria-selected", "true");
     for (const label of expectedOrder) expect(groups().getByRole("tab", { name: label })).toBeInTheDocument();
     fireEvent.click(groups().getByRole("tab", { name: "Police et caractères" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Accueil");
