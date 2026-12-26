@@ -69,7 +69,7 @@ const settings = {
   spellcheck: true, spellcheckLanguage: "fr-FR",
 } as const;
 
-function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = {}) {
+function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = {}, closeInitialPanel = true) {
   const setSettings = vi.fn();
   const fitPaper = vi.fn();
   const rendered = render(
@@ -90,12 +90,21 @@ function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = 
       {...overrides}
     />,
   );
+  if (closeInitialPanel) fireEvent.click(screen.getByRole("button", { name: "Menu" }));
   return { editor, setSettings, fitPaper, container: rendered.container };
 }
 
 describe("barre mobile BERSA Writer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("affiche immédiatement le panneau Menu sur la rubrique Accueil", () => {
+    renderDock(makeEditor(), {}, false);
+    expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Accueil" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("garde sept commandes visibles et fixes/scrollables selon l’organisation convenue", () => {
@@ -581,7 +590,10 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
         const subcategories = within(panel).getByRole("group", { name: `Sous-rubriques ${label}` });
         expect(within(subcategories).getAllByRole("button").length, label).toBeGreaterThan(0);
       }
-      fireEvent.click(within(panel).getByRole("button", { name: "Retour" }));
+      const returnButton = within(panel).queryByRole("button", { name: "Retour" })
+        ?? within(panel).queryByRole("button", { name: "Toutes les rubriques" });
+      expect(returnButton, `retour depuis ${label}`).not.toBeNull();
+      fireEvent.click(returnButton!);
     }
     const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
     fireEvent.click(within(categories).getByRole("button", { name: "Objet à partir d’un fichier" }));
