@@ -5,6 +5,7 @@ import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves } from "@/lib/writer-layout";
 import { calculateWriterNoteOverlapReserve, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
+import { WriterTableCornerControls } from "./WriterTableCornerControls";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
   if (!el) return; 
@@ -222,6 +223,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
 
   return <div ref={host} className="writer-paper-host">
     {children}
+    <WriterTableCornerControls editor={editor} hostRef={host} />
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt" } as React.CSSProperties}>
       {Array.from({ length: layout.pages }, (_, index) => {
         const notes = footnotes.filter(fn => pageOf(fn.number) === index);
