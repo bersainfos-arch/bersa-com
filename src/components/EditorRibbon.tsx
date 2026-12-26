@@ -432,6 +432,20 @@ export function EditorRibbon({
   const bookmarks = Array.from(new Set(Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).map(el => el.dataset["bookmark"] || "").filter(Boolean)));
   const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3"));
   const comments = listComments(editor);
+  const writerShapeItems: Array<{ pos: number; shape: string; shapeId: string }> = [];
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === "writerShape") {
+      writerShapeItems.push({
+        pos,
+        shape: String(node.attrs["shape"] || "Dessin"),
+        shapeId: String(node.attrs["shapeId"] || ""),
+      });
+    }
+  });
+  const selectWriterShape = (pos: number, shape: string) => {
+    const selected = editor.chain().focus().setNodeSelection(pos).run();
+    selected ? toast.success(`${shape} sélectionné sur la feuille.`) : toast.error("Impossible de sélectionner ce dessin.");
+  };
   const insertComment = () => {
     if (editor.state.selection.empty) { toast.info("Sélectionnez d'abord le passage à commenter."); return; }
     const text = window.prompt("Votre commentaire :");
@@ -1967,7 +1981,19 @@ export function EditorRibbon({
               </select>
               <span className="text-[10px] text-muted-foreground">La couleur et l’épaisseur sont appliquées aux nouveaux traits. Le surligneur utilise la couleur choisie.</span>
             </section>}
-            {showSubcategory("Gestion des dessins") && <section className="flex flex-wrap items-center gap-2 border-t pt-3"><strong className="w-full text-xs">Gestion des dessins</strong><p className="text-xs text-muted-foreground">Touchez un dessin sur la feuille pour afficher ses poignées de déplacement, rotation et redimensionnement. Utilisez Gomme pour le supprimer.</p></section>}
+            {showSubcategory("Gestion des dessins") && <section className="flex flex-col gap-2 border-t pt-3" aria-label="Gestion des dessins du document">
+              <strong className="w-full text-xs">Gestion des dessins · {writerShapeItems.length}</strong>
+              <p className="text-xs text-muted-foreground">Choisissez un dessin pour le sélectionner directement sur la feuille. Ses poignées permettent ensuite de le déplacer, le redimensionner ou le faire pivoter.</p>
+              {writerShapeItems.length === 0
+                ? <p className="rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">Aucun dessin vectoriel dans ce document.</p>
+                : <div className="grid grid-cols-2 gap-2" role="list" aria-label="Dessins présents dans le document">
+                    {writerShapeItems.map((item, index) => (
+                      <Button key={item.shapeId || `${item.shape}-${item.pos}`} type="button" size="sm" variant="outline" className="min-w-0 justify-start text-xs" onClick={() => selectWriterShape(item.pos, item.shape)}>
+                        <PenLine className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{index + 1}. {item.shape}</span>
+                      </Button>
+                    ))}
+                  </div>}
+            </section>}
             {inkDrawingOpen && (
               <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label="Dessin libre">
                 <div className="flex w-full max-w-[520px] flex-col gap-3 rounded-xl border bg-background p-3 shadow-xl">
