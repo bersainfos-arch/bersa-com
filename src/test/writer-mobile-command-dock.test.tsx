@@ -277,8 +277,12 @@ describe("barre mobile BERSA Writer", () => {
     for (const label of ["Police et caractères", "Mise en forme du texte", "Styles et titres", "Couleur et surlignage", "Presse-papiers", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes, puces et numérotation", "Espacement des paragraphes", "Retraits et disposition", "Colonnes et mise en page"]) {
       expect(groups().getByRole("tab", { name: label })).toBeInTheDocument();
     }
+    fireEvent.click(groups().getByRole("tab", { name: "Police et caractères" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Accueil");
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Police et caractères");
     fireEvent.click(groups().getByRole("tab", { name: "Alignement" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Alignement");
 
     fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
     fireEvent.click(groups().getByRole("tab", { name: "Tableaux" }));
