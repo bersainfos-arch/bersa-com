@@ -225,6 +225,10 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain("writer-table-corner-bottom-right");
     expect(controls).toContain("const editorHost = editor.view.dom.parentElement;");
     expect(controls).toContain("editor.view.dom.addEventListener(\"pointerup\", refresh);");
+    expect(controls).toContain('target?.closest<HTMLTableCellElement>("td,th")');
+    expect(controls).toContain('dispatchMouse("mousedown", cell, event)');
+    expect(controls).toContain('window.addEventListener("pointermove", onPointerMove, { capture: true, passive: false })');
+    expect(controls).toContain('closest<HTMLElement>(".writer-paper-host")');
     expect(controls).toContain("if (!editor || !portalTarget || !anchor) return null;");
     expect(controls).toContain("overlayHost.append(host);");
     expect(controls).not.toContain("tableHost.append(host);");
@@ -240,6 +244,9 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-top-left");
     expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-bottom-right");
     expect(styles).toContain(".writer-table-controls-host {");
+    expect(styles).toContain(".home-editor .writer-editor-content .column-resize-handle");
+    expect(styles).toContain("touch-action: none !important;");
+    expect(styles).toContain(".home-editor .writer-editor-content .column-resize-handle::after");
     expect(styles).toContain("inset: 0 !important;");
     expect(styles).toContain(".writer-table-corner-controls { display: none !important; }");
     expect(styles).toContain(".writer-tool-panel-table");
