@@ -683,8 +683,8 @@ export function WriterMobileCommandDock({
         </div>
       )}
       {panel === "menu" && (
-        <div className="writer-mobile-menu-panel">
-          <div className="writer-mobile-menu-shortcuts" role="tablist" aria-label="Fenêtres principales du Menu">
+        <div className="writer-mobile-menu-panel flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Nouvelle interface du Menu">
+          <div className="writer-mobile-menu-shortcuts grid grid-cols-5 gap-1 rounded-lg bg-muted/60 p-1" role="tablist" aria-label="Fenêtres principales du Menu" style={{ flex: "0 0 auto" }}>
             {([
               ["Accueil", Type],
               ["Insérer", Plus],
@@ -701,11 +701,11 @@ export function WriterMobileCommandDock({
               </button>
             ))}
           </div>
-          <div className="writer-mobile-menu-groups" role="tablist" aria-label={`Groupes de la fenêtre ${menuTab}`}>
+          <div className="writer-mobile-menu-groups grid grid-cols-2 gap-2 overflow-y-auto overscroll-contain pr-1" role="tablist" aria-label={`Sous-catégories de ${menuTab}`} style={{ maxHeight: "min(34vh, 260px)", alignContent: "start" }}>
             {(menuGroups[menuTab] || []).map(([label, target, iconName]) => {
               const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || File;
-              return <button type="button" role="tab" key={`${menuTab}-${label}-${target}`} aria-selected={menuGroupLabel === label} className={menuGroupLabel === label ? "active" : ""} onClick={() => { setMenuGroup(target); setMenuGroupLabel(label); setInsertSubcategory(null); }}>
-                <Icon className="h-4 w-4" aria-hidden="true" /><span>{label}</span>
+              return <button type="button" role="tab" key={`${menuTab}-${label}-${target}`} aria-selected={menuGroupLabel === label} className={menuGroupLabel === label ? "active border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-muted"} style={{ display: "flex", minWidth: 0, minHeight: 48, alignItems: "center", gap: 9, borderWidth: 1, borderStyle: "solid", borderRadius: 10, padding: "8px 10px", textAlign: "left", fontSize: 12, lineHeight: 1.25 }} onClick={() => { setMenuGroup(target); setMenuGroupLabel(label); setInsertSubcategory(null); }}>
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0">{label}</span>
               </button>;
             })}
           </div>
