@@ -142,6 +142,40 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
   });
 
+  it("complète le bas du panneau Accueil avec les outils avancés sans créer un cinquième onglet", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    for (const label of [
+      "Rechercher et remplacer",
+      "Orthographe et grammaire",
+      "Traduction et langue",
+      "Statistiques du document",
+      "Tabulations avancées",
+      "Espacement des paragraphes",
+      "Mise en colonnes",
+      "Mise en page",
+    ]) {
+      expect(within(panel).getByRole("tab", { name: label })).toBeInTheDocument();
+    }
+    expect(within(panel).getByRole("tab", { name: "Insertion" })).toBeInTheDocument();
+    expect(within(panel).getAllByRole("tab", { name: /^(Accueil|Insertion|Affichage|Révision)$/ })).toHaveLength(4);
+  });
+
+  it("ouvre les commandes de recherche depuis le bas du panneau Accueil", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Rechercher et remplacer" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+  });
+
+  it("ouvre les réglages avancés de paragraphe depuis le bas du panneau Accueil", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Tabulations avancées" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
+  });
+
   it("conserve les trois icônes exigées", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
@@ -267,56 +301,53 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Image");
   });
 
-  it("organise Menu en cinq fenêtres dans l’ordre demandé et relie les groupes aux panneaux Writer existants", () => {
+  it("organise Menu en quatre onglets français et relie les groupes aux panneaux Writer existants", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const windows = within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement);
     const windowsScroller = document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement;
     expect(windowsScroller).toHaveClass("flex-row", "flex-nowrap", "overflow-x-auto", "overscroll-x-contain", "touch-pan-x");
     expect(windowsScroller.style.maxHeight).toBe("");
-    for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) expect(windows.getByRole("tab", { name: label })).toBeInTheDocument();
+    for (const label of ["Accueil", "Insertion", "Affichage", "Révision"]) expect(windows.getByRole("tab", { name: label })).toBeInTheDocument();
+    expect(windows.getAllByRole("tab")).toHaveLength(4);
+    expect(windows.queryByRole("tab", { name: "Écrire" })).not.toBeInTheDocument();
     expect(windows.queryByRole("tab", { name: "Fichier" })).not.toBeInTheDocument();
 
     const groups = () => within(document.querySelector(".writer-mobile-menu-groups") as HTMLElement);
     const groupsScroller = document.querySelector(".writer-mobile-menu-groups") as HTMLElement;
     expect(groupsScroller).toHaveClass("overflow-y-auto", "overscroll-contain", "touch-pan-y");
     expect(groupsScroller.style.maxHeight).toBe("min(34vh, 260px)");
-    const expectedOrder = ["Presse-papiers", "Police", "Titres", "Mise en forme du texte", "Couleur et surlignage", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes et numérotation", "Espacement", "Retraits et disposition", "Colonnes"];
-    const actualOrder = Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim());
-    expect(actualOrder).toEqual(expectedOrder);
+    const expectedOrder = ["Presse-papiers", "Police", "Titres", "Mise en forme du texte", "Couleur et surlignage", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes et numérotation", "Espacement", "Retraits et disposition", "Colonnes", "Rechercher et remplacer", "Orthographe et grammaire", "Traduction et langue", "Statistiques du document", "Tabulations avancées", "Espacement des paragraphes", "Mise en colonnes", "Mise en page"];
+    expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(expectedOrder);
     expect(groups().getByRole("tab", { name: "Presse-papiers" })).toHaveAttribute("aria-selected", "true");
-    for (const label of expectedOrder) expect(groups().getByRole("tab", { name: label })).toBeInTheDocument();
     fireEvent.click(groups().getByRole("tab", { name: "Police" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Accueil");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Police");
     fireEvent.click(groups().getByRole("tab", { name: "Alignement" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Alignement");
-    fireEvent.click(groups().getByRole("tab", { name: "Colonnes" }));
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Colonnes");
-    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Colonnes");
+    fireEvent.click(groups().getByRole("tab", { name: "Tabulations avancées" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Paragraphe");
 
     groupsScroller.scrollTop = 180;
-    fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
+    fireEvent.click(windows.getByRole("tab", { name: "Insertion" }));
     expect(groupsScroller.scrollTop).toBe(0);
-    const insertLabels = ["Pages et sauts", "Tableaux", "Formes", "Illustrations", "Scanner", "Notes de bas de page", "Table des matières", "En-tête", "Pied de page", "Textes", "Équation et symboles", "Commentaires"];
+    const insertLabels = ["Pages et sauts", "Tableaux", "Formes", "Illustrations", "Scanner", "Notes de bas de page", "Table des matières", "En-tête", "Pied de page", "Textes", "Équation et symboles", "Commentaires", "Outils de dessin"];
     expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(insertLabels);
-    expect(groups().queryByRole("tab", { name: "Insertion rapide" })).not.toBeInTheDocument();
     fireEvent.click(groups().getByRole("tab", { name: "Tableaux" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Tableau");
     fireEvent.click(groups().getByRole("tab", { name: "Scanner" }));
     expect(screen.getByRole("region", { name: "Panneau Scanner" })).toBeInTheDocument();
     fireEvent.click(groups().getByRole("tab", { name: "Commentaires" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Commentaire");
-    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Commentaires");
 
-    fireEvent.click(windows.getByRole("tab", { name: "Afficher" }));
+    fireEvent.click(windows.getByRole("tab", { name: "Affichage" }));
     const viewLabels = ["Recherche et remplacement", "Navigation", "Progression", "Arrière-plan", "Confort visuel", "Zoom", "Modes d’affichage", "Maquette et structure"];
     expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(viewLabels);
     fireEvent.click(groups().getByRole("tab", { name: "Zoom" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
 
-    fireEvent.click(windows.getByRole("tab", { name: "Réviser" }));
+    fireEvent.click(windows.getByRole("tab", { name: "Révision" }));
     const reviewLabels = ["Traduction et langue", "Statistiques", "Lecture vocale", "Orthographe et grammaire", "Amélioration du texte", "Commentaires", "Suivi des modifications"];
     expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(reviewLabels);
     fireEvent.click(groups().getByRole("tab", { name: "Amélioration du texte" }));
@@ -324,11 +355,10 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByRole("button", { name: "Améliorer le texte" })).toBeInTheDocument();
     fireEvent.click(groups().getByRole("tab", { name: "Commentaires" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision");
-
-    fireEvent.click(windows.getByRole("tab", { name: "Écrire" }));
-    const writeLabels = ["Stylet", "Crayon", "Surligneur", "Gomme", "Couleurs et épaisseurs", "Dessin manuscrit", "Gestion des dessins"];
-    expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(writeLabels);
-    fireEvent.click(groups().getByRole("tab", { name: "Crayon" }));
+    fireEvent.click(groups().getByRole("tab", { name: "Suivi des modifications" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    fireEvent.click(windows.getByRole("tab", { name: "Insertion" }));
+    fireEvent.click(groups().getByRole("tab", { name: "Outils de dessin" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
   });
 
@@ -351,7 +381,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     expect(screen.getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("tab", { name: "Insérer" }));
+    fireEvent.click(within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement).getByRole("tab", { name: "Insertion" }));
     fireEvent.click(screen.getByRole("tab", { name: "Notes de bas de page" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Références");
   });  it("affiche les statistiques, lance la recherche et remplace le texte dans Améliorer", () => {
@@ -395,17 +425,18 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
   });
 
-  it("associe une vraie icône à chacune des cinq fenêtres principales du Menu", () => {
+  it("associe une icône à chacun des quatre onglets français du Menu", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
-    for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) {
+    for (const label of ["Accueil", "Insertion", "Affichage", "Révision"]) {
       const button = within(shortcuts as HTMLElement).getByRole("tab", { name: label });
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
+    expect(within(shortcuts as HTMLElement).getAllByRole("tab")).toHaveLength(4);
     const groups = document.querySelector(".writer-mobile-menu-groups");
-    for (const label of ["Presse-papiers", "Police", "Titres", "Reproduire la mise en forme", "Alignement", "Colonnes"]) {
+    for (const label of ["Presse-papiers", "Police", "Titres", "Rechercher et remplacer", "Tabulations avancées", "Mise en page"]) {
       expect(within(groups as HTMLElement).getByRole("tab", { name: label }).querySelector("svg")).toBeInTheDocument();
     }
   });
@@ -413,7 +444,7 @@ describe("barre mobile BERSA Writer", () => {
   it("relie Amélioration du texte à l’outil Améliorer existant dans Réviser", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Réviser" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Révision" }));
     fireEvent.click(screen.getByRole("tab", { name: "Amélioration du texte" }));
     expect(screen.getByRole("region", { name: "Panneau Amélioration du texte" })).toBeInTheDocument();
   });
