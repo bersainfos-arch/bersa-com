@@ -574,7 +574,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     ];
     for (const label of labels) {
       fireEvent.click(within(categories).getByRole("button", { name: label }));
-      if (["Formes", "Table des matières", "En-tête", "Pied de page"].includes(label)) {
+      if (["Formes", "En-tête", "Pied de page"].includes(label)) {
         const autonomousPanel = within(panel).getByRole("region", { name: `Fonctionnalités ${label}` });
         expect(within(autonomousPanel).getAllByRole("button").length, label).toBeGreaterThan(0);
       } else {
