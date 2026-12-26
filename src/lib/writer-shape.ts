@@ -231,7 +231,7 @@ export const WriterShape = Node.create({
         svg.setAttribute("preserveAspectRatio", "none");
         svg.setAttribute("role", "img");
         svg.setAttribute("class", "writer-vector-shape");
-        svg.setAttribute("style", `display:block;width:min(100%, ${shape.width}px);height:${shape.height}px;overflow:visible;pointer-events:none;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`);
+        svg.setAttribute("style", `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;pointer-events:none;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`);
         const defs = document.createElementNS(ns, "defs");
         const clip = document.createElementNS(ns, "clipPath");
         clip.setAttribute("id", clipId);
@@ -424,7 +424,18 @@ export const WriterShape = Node.create({
         }
         fillToggle.textContent = current.attrs["fill"] === "none" ? "Remplir" : "Transparent";
       };
-      const show = (yes: boolean) => { toolbar.style.display = yes ? "flex" : "none"; handles.forEach(h => h.style.display = yes ? "block" : "none"); };
+      const show = (yes: boolean) => {
+        toolbar.style.display = yes ? "flex" : "none";
+        handles.forEach(h => h.style.display = yes ? "block" : "none");
+        if (yes) {
+          const rect = dom.getBoundingClientRect();
+          const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+          const toolbarWidth = Math.min(toolbar.scrollWidth || 360, Math.max(160, viewportWidth - 16));
+          const leftOffset = Math.max(8 - rect.left, Math.min(0, viewportWidth - 8 - rect.left - toolbarWidth));
+          toolbar.style.maxWidth = "calc(100vw - 16px)";
+          toolbar.style.left = `${leftOffset}px`;
+        }
+      };
       syncToolbar();
       return {
         dom,
