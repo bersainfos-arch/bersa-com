@@ -233,7 +233,7 @@ export const WriterShape = Node.create({
         // Le cadre du NodeView et le SVG partagent exactement la même largeur :
         // les huit poignées restent ainsi alignées sur le contour réellement visible,
         // même lorsque la feuille réduit la forme à la largeur disponible.
-        dom.style.width = `min(${shape.width}px, 100%)`;
+        dom.style.width = `${shape.width}px`;
         dom.style.maxWidth = "100%";
         svg.setAttribute("xmlns", ns);
         svg.setAttribute("aria-label", shape.name);
