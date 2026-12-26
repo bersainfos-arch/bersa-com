@@ -185,6 +185,91 @@ export const WriterShape = Node.create({
       shapeId: { default: "", parseHTML: el => el.getAttribute("data-bersa-shape-id") || "", renderHTML: a => ({ "data-bersa-shape-id": String(a["shapeId"] || "") }) },
     };
   },
+  addNodeView() {
+    return ({ node }) => {
+      // Le rendu HTML de ProseMirror peut créer un élément SVG dans le mauvais
+      // namespace via createElement("svg"). Le NodeView force explicitement
+      // le namespace SVG pour que les formes soient réellement peintes à l'écran.
+      const namespace = "http://www.w3.org/2000/svg";
+      const dom = document.createElementNS(namespace, "svg");
+      let current = node;
+      const render = (value: typeof node) => {
+        const shape = writerShapeSvg(value.attrs as Record<string, unknown>);
+        const attrs = value.attrs as Record<string, unknown>;
+        const text = String(attrs["text"] || "").slice(0, 160);
+        const imageSrc = String(attrs["imageSrc"] || "");
+        const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
+        const shapeId = String(attrs["shapeId"] || "writer-shape").replace(/[^a-zA-Z0-9_-]/g, "");
+        const clipId = `bersa-shape-clip-${shapeId}`;
+        dom.replaceChildren();
+        dom.setAttribute("xmlns", namespace);
+        dom.setAttribute("data-bersa-vector-shape", "true");
+        dom.setAttribute("data-bersa-shape", shape.name);
+        dom.setAttribute("data-bersa-shape-id", String(attrs["shapeId"] || ""));
+        dom.setAttribute("aria-label", shape.name);
+        dom.setAttribute("viewBox", "0 0 160 100");
+        dom.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        dom.setAttribute("role", "img");
+        dom.setAttribute("class", "writer-vector-shape");
+        dom.setAttribute("style", `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`);
+        const defs = document.createElementNS(namespace, "defs");
+        const clip = document.createElementNS(namespace, "clipPath");
+        clip.setAttribute("id", clipId);
+        clip.setAttribute("clipPathUnits", "userSpaceOnUse");
+        clip.setAttribute("transform", `rotate(${shape.rotation} 80 50)`);
+        const clipPath = document.createElementNS(namespace, "path");
+        clipPath.setAttribute("d", shape.path);
+        clip.append(clipPath);
+        defs.append(clip);
+        dom.append(defs);
+        const group = document.createElementNS(namespace, "g");
+        group.setAttribute("transform", `rotate(${shape.rotation} 80 50)`);
+        if (safeImage) {
+          const image = document.createElementNS(namespace, "image");
+          image.setAttribute("href", safeImage);
+          image.setAttribute("x", "4"); image.setAttribute("y", "4");
+          image.setAttribute("width", "152"); image.setAttribute("height", "92");
+          image.setAttribute("preserveAspectRatio", "xMidYMid slice");
+          image.setAttribute("clip-path", `url(#${clipId})`);
+          group.append(image);
+        }
+        const path = document.createElementNS(namespace, "path");
+        path.setAttribute("d", shape.path);
+        path.setAttribute("fill", shape.fill);
+        path.setAttribute("stroke", shape.stroke);
+        path.setAttribute("stroke-width", String(shape.strokeWidth));
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        group.append(path);
+        if (text) {
+          const label = document.createElementNS(namespace, "text");
+          label.setAttribute("x", "80"); label.setAttribute("y", "52");
+          label.setAttribute("text-anchor", "middle");
+          label.setAttribute("dominant-baseline", "middle");
+          label.setAttribute("font-size", "12");
+          label.setAttribute("font-family", "Arial, sans-serif");
+          label.setAttribute("fill", "#172033");
+          label.setAttribute("pointer-events", "none");
+          label.textContent = text;
+          group.append(label);
+        }
+        dom.append(group);
+      };
+      render(current);
+      return {
+        dom,
+        update: nextNode => {
+          if (nextNode.type !== current.type) return false;
+          current = nextNode;
+          render(current);
+          return true;
+        },
+        selectNode: () => dom.classList.add("ProseMirror-selectednode"),
+        deselectNode: () => dom.classList.remove("ProseMirror-selectednode"),
+        ignoreMutation: () => true,
+      };
+    };
+  },
   parseHTML() { return [{ tag: "svg[data-bersa-vector-shape]" }]; },
   renderHTML({ node, HTMLAttributes }) {
     const shape = writerShapeSvg(node.attrs as Record<string, unknown>);
