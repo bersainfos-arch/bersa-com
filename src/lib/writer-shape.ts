@@ -423,33 +423,36 @@ export const WriterShape = Node.create({
       });
       dom.append(textEditor);
       const specs = [
-        ["nw","0%","0%","nwse-resize","translate(-100%,-100%)"],
-        ["n","50%","0%","ns-resize","translate(-50%,-100%)"],
-        ["ne","100%","0%","nesw-resize","translate(0%,-100%)"],
-        ["e","100%","50%","ew-resize","translate(0%,-50%)"],
-        ["se","100%","100%","nwse-resize","translate(0%,0%)"],
-        ["s","50%","100%","ns-resize","translate(-50%,0%)"],
-        ["sw","0%","100%","nesw-resize","translate(-100%,0%)"],
-        ["w","0%","50%","ew-resize","translate(-100%,-50%)"],
+        ["nw","0%","0%","nwse-resize","translate(-50%,-50%)"],
+        ["n","50%","0%","ns-resize","translate(-50%,-50%)"],
+        ["ne","100%","0%","nesw-resize","translate(-50%,-50%)"],
+        ["e","100%","50%","ew-resize","translate(-50%,-50%)"],
+        ["se","100%","100%","nwse-resize","translate(-50%,-50%)"],
+        ["s","50%","100%","ns-resize","translate(-50%,-50%)"],
+        ["sw","0%","100%","nesw-resize","translate(-50%,-50%)"],
+        ["w","0%","50%","ew-resize","translate(-50%,-50%)"],
       ] as const;
       const handles = specs.map(([direction,left,top,cursor,handleTransform]) => {
         const button = document.createElement("button");
         button.type = "button"; button.className = "writer-shape-resize-handle";
         button.setAttribute("aria-label", `Redimensionner la forme ${direction}`);
         button.title = `Agrandir ou rétrécir la forme vers ${direction}`;
-        button.style.cssText = `display:none;position:absolute;z-index:31;left:${left};top:${top};width:12px;height:12px;padding:0;transform:${handleTransform};border:2px solid #2563eb;border-radius:50%;background:#fff;touch-action:none;cursor:${cursor};`;
+        button.style.cssText = `display:none;position:absolute;z-index:31;left:${left};top:${top};width:22px;height:22px;min-width:22px;min-height:22px;padding:0;transform:${handleTransform};border:2px solid #2563eb;border-radius:50%;background:#fff;touch-action:none;cursor:${cursor};`;
         button.addEventListener("pointerdown", event => {
           event.preventDefault(); event.stopPropagation();
           const x = event.clientX, y = event.clientY;
           const w = Number(current.attrs["width"]) || 240, h = Number(current.attrs["height"]) || 150;
           const offsetX = Number(current.attrs["offsetX"]) || 0, offsetY = Number(current.attrs["offsetY"]) || 0;
-          const move = (e: PointerEvent) => updateAttrs({
-            width: Math.round(Math.max(24,Math.min(1200,w + (direction.includes("e") ? e.clientX-x : direction.includes("w") ? x-e.clientX : 0)))),
-            height: Math.round(Math.max(24,Math.min(1200,h + (direction.includes("s") ? e.clientY-y : direction.includes("n") ? y-e.clientY : 0)))),
-            // Pour les poignées ouest/nord, le bord opposé reste fixe.
-            offsetX: Math.round(Math.max(-1200, Math.min(1200, offsetX + (direction.includes("w") ? e.clientX-x : 0)))),
-            offsetY: Math.round(Math.max(-1200, Math.min(1200, offsetY + (direction.includes("n") ? e.clientY-y : 0)))),
-          });
+          const move = (e: PointerEvent) => {
+            e.preventDefault();
+            updateAttrs({
+              width: Math.round(Math.max(24,Math.min(1200,w + (direction.includes("e") ? e.clientX-x : direction.includes("w") ? x-e.clientX : 0)))),
+              height: Math.round(Math.max(24,Math.min(1200,h + (direction.includes("s") ? e.clientY-y : direction.includes("n") ? y-e.clientY : 0)))),
+              // Pour les poignées ouest/nord, le bord opposé reste fixe.
+              offsetX: Math.round(Math.max(-1200, Math.min(1200, offsetX + (direction.includes("w") ? e.clientX-x : 0)))),
+              offsetY: Math.round(Math.max(-1200, Math.min(1200, offsetY + (direction.includes("n") ? e.clientY-y : 0)))),
+            });
+          };
           const finish = () => { window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",finish); window.removeEventListener("pointercancel",finish); };
           window.addEventListener("pointermove",move); window.addEventListener("pointerup",finish,{once:true}); window.addEventListener("pointercancel",finish,{once:true});
         });
