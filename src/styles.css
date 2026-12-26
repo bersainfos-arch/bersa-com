@@ -9529,3 +9529,49 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts { gap: 5px; padding: 6px 2px; }
   .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] { min-height: 40px; padding-inline: 10px; font-size: 11px; }
 }
+
+
+/* Priorité au Menu approuvé dans le portail du dock : un seul conteneur fixe,
+   onglets en défilement horizontal et commandes en défilement vertical. */
+.writer-dock-open-panel-body > .writer-mobile-menu-panel-approved,
+html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-approved {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: min(72dvh, 720px) !important;
+  overflow: hidden !important;
+  touch-action: auto !important;
+}
+.writer-dock-open-panel-body > .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts,
+html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  touch-action: pan-x !important;
+  overscroll-behavior-x: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.writer-dock-open-panel-body > .writer-mobile-menu-panel-approved > .writer-mobile-menu-content,
+html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  touch-action: pan-y !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+@media screen and (max-height: 520px) {
+  .writer-dock-open-panel-body > .writer-mobile-menu-panel-approved,
+  html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-approved {
+    max-height: min(68dvh, 420px) !important;
+  }
+}
