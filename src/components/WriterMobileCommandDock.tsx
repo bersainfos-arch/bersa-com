@@ -254,7 +254,7 @@ export function WriterMobileCommandDock({
         key={tab}
         editor={editor}
         tab={tab}
-        setTab={value => { setMenuGroup(value); setMenuGroupLabel(value); setMenuTab(["Fichier", "Accueil", "Paragraphe", "Mise en page"].includes(value) ? "Accueil" : value === "Afficher" ? "Afficher" : ["Révision", "Révision linguistique"].includes(value) ? "Réviser" : value === "Écrire" ? "Écrire" : "Insérer"); }}
+        setTab={value => { setMenuGroup(value); setMenuGroupLabel(value); setMenuTab(["Fichier", "Accueil", "Paragraphe", "Mise en page", "Colonnes"].includes(value) ? "Accueil" : value === "Afficher" ? "Afficher" : ["Révision", "Révision linguistique"].includes(value) ? "Réviser" : value === "Écrire" ? "Écrire" : "Insérer"); }}
         settings={settings}
         setSettings={setSettings}
         fitPaper={fitPaper}
@@ -339,7 +339,7 @@ export function WriterMobileCommandDock({
       ["Listes et numérotation", "Paragraphe", "ListOrdered"],
       ["Espacement", "Paragraphe", "Pilcrow"],
       ["Retraits et disposition", "Paragraphe", "IndentIncrease"],
-      ["Colonnes", "Mise en page", "Columns2"],
+      ["Colonnes", "Colonnes", "Columns2"],
     ],
     "Insérer": [
       ["Pages et sauts", "Pages", "File"],
