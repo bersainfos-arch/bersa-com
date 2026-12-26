@@ -387,11 +387,20 @@ export function EditorRibbon({
     "Modifier la casse": "Modifier la casse",
     "Reproduire la mise en forme": "Reproduire la mise en forme",
   };
+  const paragraphGroupsByMenuLabel: Record<string, string[]> = {
+    "Alignement": ["Alignement"],
+    "Listes, puces et numérotation": ["Listes et numérotation"],
+    "Espacement des paragraphes": ["Espacement"],
+    "Retraits et disposition": ["Retraits", "Tabulations", "Direction du texte", "Pagination et continuité", "Bordures et fond"],
+  };
   const group = (title: string, children: React.ReactNode) => {
-    // Dans le Menu central, chaque groupe Accueil affiche uniquement ses commandes.
+    // Dans le Menu central, chaque groupe n'affiche que ses commandes ciblées.
     // Les raccourcis de la barre inférieure conservent le ruban complet.
     if (activeMenu === "Accueil" && initialSubcategory && homeGroupByMenuLabel[initialSubcategory]) {
       if (homeGroupByMenuLabel[initialSubcategory] !== title) return null;
+    }
+    if (activeMenu === "Paragraphe" && initialSubcategory && paragraphGroupsByMenuLabel[initialSubcategory]) {
+      if (!paragraphGroupsByMenuLabel[initialSubcategory].includes(title)) return null;
     }
     return <section className="writer-tool-group"><h4>{title}</h4><div className="writer-tool-surface">{children}</div></section>;
   };
