@@ -295,9 +295,16 @@ describe("galerie vectorielle Writer", () => {
     expect(svg?.querySelector("text")?.getAttribute("font-size")).toBe("18");
 
     const exported = editor.getHTML();
-    expect(exported).toContain('width="160" height="100"');
-    expect(exported).toContain('clipPathUnits="userSpaceOnUse"');
-    expect(exported).not.toContain('clipPathUnits="userSpaceOnUse" transform="rotate(35');
+    const exportedSvg = new DOMParser().parseFromString(exported, "text/html").querySelector("svg.writer-vector-shape");
+    const exportedClip = exportedSvg?.querySelector("clipPath");
+    const exportedGroup = exportedSvg?.querySelector("g");
+    const exportedImage = exportedGroup?.querySelector("image");
+    expect(exportedImage?.getAttribute("width")).toBe("160");
+    expect(exportedImage?.getAttribute("height")).toBe("100");
+    expect(exportedClip?.getAttribute("clipPathUnits")).toBe("userSpaceOnUse");
+    expect(exportedClip?.hasAttribute("transform")).toBe(false);
+    expect(exportedGroup?.getAttribute("transform")).toBe("rotate(35 80 50)");
+    expect(exportedImage?.getAttribute("clip-path")).toBe(`url(#${exportedClip?.getAttribute("id")})`);
   });
 
   it("attribue un masque distinct aux images de formes copiées à l’export", () => {
