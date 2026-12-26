@@ -92,6 +92,7 @@ export function WriterMobileCommandDock({
   const [menuTab, setMenuTab] = useState("Accueil");
   const [menuGroup, setMenuGroup] = useState("Accueil");
   const [menuGroupLabel, setMenuGroupLabel] = useState("Presse-papiers");
+  const menuGroupsScrollRef = useRef<HTMLDivElement>(null);
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
   const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
   const [findValue, setFindValue] = useState("");
@@ -694,6 +695,7 @@ export function WriterMobileCommandDock({
             ] as const).map(([label, Icon]) => (
               <button type="button" role="tab" key={label} aria-selected={menuTab === label} className={menuTab === label ? "active" : ""} onClick={() => {
                 setMenuTab(label);
+                if (menuGroupsScrollRef.current) menuGroupsScrollRef.current.scrollTop = 0;
                 const firstGroup = menuGroups[label]?.[0];
                 if (firstGroup) { setMenuGroup(firstGroup[1]); setMenuGroupLabel(firstGroup[0]); setInsertSubcategory(null); }
               }}>
@@ -701,7 +703,7 @@ export function WriterMobileCommandDock({
               </button>
             ))}
           </div>
-          <div className="writer-mobile-menu-groups grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto overscroll-contain pr-1" role="tablist" aria-label={`Sous-catégories de ${menuTab}`} style={{ maxHeight: "min(34vh, 260px)", alignContent: "start", flex: "0 1 auto" }}>
+          <div ref={menuGroupsScrollRef} className="writer-mobile-menu-groups grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto overscroll-contain touch-pan-y pr-1" role="tablist" aria-label={`Sous-catégories de ${menuTab}`} style={{ maxHeight: "min(34vh, 260px)", alignContent: "start", flex: "0 1 auto" }}>
             {(menuGroups[menuTab] || []).map(([label, target, iconName]) => {
               const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || File;
               return <button type="button" role="tab" key={`${menuTab}-${label}-${target}`} aria-selected={menuGroupLabel === label} className={menuGroupLabel === label ? "active border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-muted"} style={{ display: "flex", minWidth: 0, minHeight: 48, alignItems: "center", gap: 9, borderWidth: 1, borderStyle: "solid", borderRadius: 10, padding: "8px 10px", textAlign: "left", fontSize: 12, lineHeight: 1.25 }} onClick={() => { setMenuGroup(target); setMenuGroupLabel(label); setInsertSubcategory(null); }}>
