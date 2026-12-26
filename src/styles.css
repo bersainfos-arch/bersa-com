@@ -9650,3 +9650,41 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   max-height: none !important;
   overflow: hidden !important;
 }
+
+
+/* Menu Writer validé : trois onglets visibles, les deux autres accessibles par balayage horizontal.
+   Le contenu de chaque rubrique reste dans sa zone de défilement vertical indépendante. */
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-wrap: nowrap !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts::-webkit-scrollbar {
+  display: none;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > button {
+  flex: 0 0 calc((100% - 8px) / 3) !important;
+  width: calc((100% - 8px) / 3) !important;
+  min-width: calc((100% - 8px) / 3) !important;
+  max-width: calc((100% - 8px) / 3) !important;
+  justify-content: center;
+  white-space: nowrap;
+}
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
