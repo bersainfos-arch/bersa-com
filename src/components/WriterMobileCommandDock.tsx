@@ -570,7 +570,7 @@ export function WriterMobileCommandDock({
                     className="flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card p-3 text-center transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={label}
                     aria-pressed={insertCategory === label}
-                    onClick={() => { setInsertCategory(label); setInsertSubcategory(null); }}
+                    onClick={event => { event.stopPropagation(); setInsertCategory(label); setInsertSubcategory(null); }}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                     <strong className="text-sm leading-tight">{label}</strong>
