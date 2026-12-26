@@ -272,7 +272,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const windows = within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement);
     const windowsScroller = document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement;
-    expect(windowsScroller).toHaveClass("flex-col", "overflow-y-auto");
+    expect(windowsScroller).toHaveClass("flex-col", "overflow-y-auto", "touch-pan-y");
     expect(windowsScroller.style.maxHeight).toBe("min(18vh, 150px)");
     for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) expect(windows.getByRole("tab", { name: label })).toBeInTheDocument();
     expect(windows.queryByRole("tab", { name: "Fichier" })).not.toBeInTheDocument();
