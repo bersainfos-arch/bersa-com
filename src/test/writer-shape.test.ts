@@ -275,6 +275,23 @@ describe("galerie vectorielle Writer", () => {
     expect(exported).not.toContain('clipPathUnits="userSpaceOnUse" transform="rotate(35');
   });
 
+  it("attribue un masque distinct aux images de formes copiées à l’export", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [
+        { type: "writerShape", attrs: { shape: "Triangle", shapeId: "copie-identique", imageSrc: "https://example.com/a.png" } },
+        { type: "writerShape", attrs: { shape: "Étoile", shapeId: "copie-identique", imageSrc: "https://example.com/b.png" } },
+      ] },
+    });
+    const exported = new DOMParser().parseFromString(editor.getHTML(), "text/html");
+    const shapes = Array.from(exported.querySelectorAll("svg.writer-vector-shape"));
+    const clipIds = shapes.map(shape => shape.querySelector("clipPath")?.getAttribute("id"));
+    const imageClipRefs = shapes.map(shape => shape.querySelector("image")?.getAttribute("clip-path"));
+    expect(shapes).toHaveLength(2);
+    expect(new Set(clipIds).size).toBe(2);
+    expect(imageClipRefs).toEqual(clipIds.map(id => `url(#${id})`));
+  });
+
   it("applique et conserve le remplissage, l’épaisseur et la mise en forme du texte", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
