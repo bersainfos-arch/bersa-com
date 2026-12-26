@@ -11,7 +11,6 @@ import {
   PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
   FilePlus, Image as ImageIcon, Workflow, PanelTop,
   Type, Sigma, Footprints, MessageSquare, Bookmark as BookmarkIcon, FilePlus2, Trash2,
-  ArrowLeft, ArrowRight, Settings, Repeat, SeparatorHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
@@ -604,17 +603,6 @@ export function WriterMobileCommandDock({
                   </div>
                   {insertSubcategory && <section className="writer-insert-subcategory-panel mt-2 flex flex-col gap-2" aria-label={`Contenu de la sous-rubrique ${insertSubcategory}`}>
                     <div className="border-b border-border pb-1 text-xs font-semibold">{insertSubcategory}</div>
-                    {insertCategory === "Notes de bas de page" && (
-                      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Actions des notes de bas de page">
-                        {(["Insérer une note", "Note précédente", "Note suivante", "Numérotation", "Options des notes", "Convertir en note de fin", "Séparateur", "Supprimer une note"] as const).map((label, index) => {
-                          const icons = [Footprints, ArrowLeft, ArrowRight, ListOrdered, Settings, Repeat, SeparatorHorizontal, Trash2];
-                          const Icon = icons[index] || Footprints;
-                          return <Button key={label} type="button" size="sm" variant="outline" className="min-h-10 justify-start gap-2 whitespace-normal text-left" onClick={() => runFootnoteSubcategory(label)}>
-                            <Icon className="h-4 w-4 shrink-0" /><span>{label}</span>
-                          </Button>;
-                        })}
-                      </div>
-                    )}
                     {ribbon(subcategoryTab[insertCategory] || "Insérer")}
                   </section>}
                 </section>
