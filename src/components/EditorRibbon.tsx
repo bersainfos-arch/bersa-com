@@ -407,6 +407,7 @@ export function EditorRibbon({
   // Les anciens groupes ne doivent plus créer de panneaux visuels :
   // leurs commandes deviennent directement des tuiles indépendantes dans la grille.
   const imageGroup = (_title: string, _icon: React.ReactNode, children: React.ReactNode) => <>{children}</>;
+  const showSubcategory = (...labels: string[]) => !initialSubcategory || labels.includes(initialSubcategory);
   const paragraphAttrs = () => {
     const blockType = editor.state.selection.$from.parent.type.name;
     return editor.getAttributes(blockType === "heading" ? "heading" : "paragraph");
@@ -1859,13 +1860,13 @@ export function EditorRibbon({
         {/* Réviser : langue, lecture et statistiques du document. */}
         {activeMenu === "Révision linguistique" && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Langue, lecture et statistiques">
-            {btn(<Hash className="w-4 h-4" />, "Nombre de mots", () => {
+            {showSubcategory("Statistiques") && btn(<Hash className="w-4 h-4" />, "Nombre de mots", () => {
               const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
               const words = (text.match(/[\p{L}\p{N}'’-]+/gu) || []).length;
               const paras = editor.state.selection.empty ? editor.state.doc.childCount : text.split(/\n+/).filter(Boolean).length;
               toast.info(`${words} mots · ${text.replace(/\s/g, "").length} caractères (sans espaces) · ${text.length} avec espaces · ${paras} paragraphes · ${pagesCount} page(s)`, { duration: 8000 });
             })}
-            {btn(<BookOpen className="w-4 h-4" />, speaking ? "Arrêter la lecture" : "Lecture vocale", () => {
+            {showSubcategory("Lecture vocale") && btn(<BookOpen className="w-4 h-4" />, speaking ? "Arrêter la lecture" : "Lecture vocale", () => {
               if (!("speechSynthesis" in window)) { toast.error("La lecture vocale n'est pas disponible sur cet appareil."); return; }
               if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
               const text = editor.state.selection.empty ? editor.getText() : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
@@ -1873,10 +1874,10 @@ export function EditorRibbon({
               const u = new SpeechSynthesisUtterance(text.slice(0, 30000)); u.lang = "fr-FR"; u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false);
               window.speechSynthesis.speak(u); setSpeaking(true);
             }, speaking)}
-            {btn(<CheckSquare className="w-4 h-4" />, settings.spellcheck === false ? "Orthographe désactivée" : "Vérification orthographique", () => { const on = settings.spellcheck === false; editor.view.dom.setAttribute("spellcheck", String(on)); setSettings(s => ({ ...s, spellcheck: on })); toast.success(on ? "Les fautes sont soulignées sur le papier" : "Soulignement des fautes désactivé"); }, settings.spellcheck !== false)}
-            <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-[11px]"><span>Langue</span><select aria-label="Langue de vérification orthographique" className="max-w-[112px] bg-background" value={settings.spellcheckLanguage || "fr-FR"} onChange={e => { const language = e.target.value; editor.view.dom.setAttribute("lang", language); setSettings(s => ({ ...s, spellcheckLanguage: language })); toast.success(`Langue de correction : ${language}`); }}><option value="fr-FR">Français</option><option value="en-US">English</option><option value="sw">Kiswahili</option><option value="ln">Lingála</option><option value="pt-PT">Português</option><option value="es-ES">Español</option></select></label>
-            {btn(<Sparkles className="w-4 h-4 text-gold" />, "Correction & style BERSA", correct)}
-            {translate && <select aria-label="Traducteur" value="" onChange={e => { const v = e.target.value; if (v) translate(v); }} className="shrink-0 h-7 px-1 text-[11px] rounded-md border border-input bg-background">
+            {showSubcategory("Orthographe et grammaire") && btn(<CheckSquare className="w-4 h-4" />, settings.spellcheck === false ? "Orthographe désactivée" : "Vérification orthographique", () => { const on = settings.spellcheck === false; editor.view.dom.setAttribute("spellcheck", String(on)); setSettings(s => ({ ...s, spellcheck: on })); toast.success(on ? "Les fautes sont soulignées sur le papier" : "Soulignement des fautes désactivé"); }, settings.spellcheck !== false)}
+            {showSubcategory("Traduction et langue") && <label className="flex h-8 items-center gap-1 rounded-md border border-input px-2 text-[11px]"><span>Langue</span><select aria-label="Langue de vérification orthographique" className="max-w-[112px] bg-background" value={settings.spellcheckLanguage || "fr-FR"} onChange={e => { const language = e.target.value; editor.view.dom.setAttribute("lang", language); setSettings(s => ({ ...s, spellcheckLanguage: language })); toast.success(`Langue de correction : ${language}`); }}><option value="fr-FR">Français</option><option value="en-US">English</option><option value="sw">Kiswahili</option><option value="ln">Lingála</option><option value="pt-PT">Português</option><option value="es-ES">Español</option></select></label>}
+            {showSubcategory("Amélioration du texte") && btn(<Sparkles className="w-4 h-4 text-gold" />, "Correction & style BERSA", correct)}
+            {showSubcategory("Traduction et langue") && translate && <select aria-label="Traducteur" value="" onChange={e => { const v = e.target.value; if (v) translate(v); }} className="shrink-0 h-7 px-1 text-[11px] rounded-md border border-input bg-background">
               <option value="">Traducteur…</option>
               {["anglais", "français", "lingala", "swahili", "espagnol", "portugais", "allemand", "arabe"].map(l => <option key={l} value={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</option>)}
             </select>}
@@ -1886,13 +1887,13 @@ export function EditorRibbon({
         {/* Révision et contrôle du document */}
         {activeMenu === "Révision" && (
           <div className="flex flex-wrap items-center gap-1 border-t pt-3" role="group" aria-label="Commentaires et suivi des modifications">
-            {btn(<Plus className="w-4 h-4 text-amber-500" />, "Insérer un commentaire", () => {
+            {showSubcategory("Commentaires") && btn(<Plus className="w-4 h-4 text-amber-500" />, "Insérer un commentaire", () => {
               if (editor.state.selection.empty) { toast.info("Sélectionnez d'abord le passage à commenter."); return; }
               const text = window.prompt("Votre commentaire :"); if (!text) return;
               const author = localStorage.getItem("bersa_review_author");
               editor.chain().focus().setMark("comment", { text: author ? `${author} : ${text}` : text }).run(); force(x => x + 1); toast.success("Commentaire ajouté");
             })}
-            {btn(<Eye className="w-4 h-4" />, "Afficher les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
+            {showSubcategory("Commentaires") && btn(<Eye className="w-4 h-4" />, "Afficher les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
             {comments.length > 0 && (
               <select aria-label="Commentaires" className="h-8 px-1 text-xs rounded-md border border-input bg-background max-w-[160px]" value="" onChange={e => { const c = comments[Number(e.target.value)]; if (!c) return; if (window.confirm(`« ${c.text} »\n\nSupprimer ce commentaire ?`)) { removeComment(editor, c.from, c.to); force(x => x + 1); } else editor.chain().focus().setTextSelection({ from: c.from, to: c.to }).run(); }}>
                 <option value="">Commentaires ({comments.length})</option>
@@ -1900,7 +1901,7 @@ export function EditorRibbon({
               </select>
             )}
             <div className="h-5 w-[1px] bg-border mx-1" />
-            {btn(<CheckSquare className="w-4 h-4 text-emerald-600" />, "Suivi des modifications", () => { setTracking(editor, !tracking); force(x => x + 1); toast.success(tracking ? "Suivi désactivé" : "Suivi activé : vos ajouts apparaissent en vert"); }, tracking)}
+            {showSubcategory("Suivi des modifications") && btn(<CheckSquare className="w-4 h-4 text-emerald-600" />, "Suivi des modifications", () => { setTracking(editor, !tracking); force(x => x + 1); toast.success(tracking ? "Suivi désactivé" : "Suivi activé : vos ajouts apparaissent en vert"); }, tracking)}
             {btn(<Eye className="w-4 h-4" />, "Afficher les révisions", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
             {btn(<Type className="w-4 h-4" />, "Afficher les marques de paragraphe", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
             {btn(<CheckSquare className="w-4 h-4" />, "Tout accepter", () => { const n = acceptAll(editor); toast.success(`${n} ajout(s) accepté(s)`); })}
@@ -1965,49 +1966,53 @@ export function EditorRibbon({
         )}
         {/* 7. AFFICHER */}
         {activeMenu === "Afficher" && (
-          <div className="flex flex-wrap items-center gap-1">
-            {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(o => !o), findOpen)}
-            {findOpen && <>
-              <Input aria-label="Texte à rechercher" placeholder="Rechercher" value={findText} onChange={e => { setFindText(e.target.value); setActiveFindIndex(-1); }} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
-              <span aria-live="polite" className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{findText ? (findMatches.length ? Math.min(activeFindIndex + 1, findMatches.length) : 0) : 0}/{findMatches.length}</span>
-              <Button type="button" size="icon" variant="outline" aria-label="Occurrence précédente" title="Occurrence précédente" className="h-8 w-8 shrink-0" disabled={!findText || !findMatches.length} onClick={() => handleFindNavigate(-1)}><ChevronLeft className="h-4 w-4" /></Button>
-              <Button type="button" size="icon" variant="outline" aria-label="Occurrence suivante" title="Occurrence suivante" className="h-8 w-8 shrink-0" disabled={!findText || !findTextMatches(editor, findText).length} onClick={() => handleFindNavigate(1)}><ChevronRight className="h-4 w-4" /></Button>
-              <Input aria-label="Texte de remplacement" placeholder="Remplacer par" value={replaceText} onChange={e => setReplaceText(e.target.value)} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
-              <Button type="button" size="sm" variant="secondary" className="h-8 shrink-0 text-xs" onClick={handleFindReplace}><Replace className="mr-1 h-3 w-3" />Tout remplacer</Button>
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Outils d’affichage du document">
+            {showSubcategory("Recherche et remplacement") && <>
+              {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(o => !o), findOpen)}
+              {findOpen && <>
+                <Input aria-label="Texte à rechercher" placeholder="Rechercher" value={findText} onChange={e => { setFindText(e.target.value); setActiveFindIndex(-1); }} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
+                <span aria-live="polite" className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{findText ? (findMatches.length ? Math.min(activeFindIndex + 1, findMatches.length) : 0) : 0}/{findMatches.length}</span>
+                <Button type="button" size="icon" variant="outline" aria-label="Occurrence précédente" title="Occurrence précédente" className="h-8 w-8 shrink-0" disabled={!findText || !findMatches.length} onClick={() => handleFindNavigate(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+                <Button type="button" size="icon" variant="outline" aria-label="Occurrence suivante" title="Occurrence suivante" className="h-8 w-8 shrink-0" disabled={!findText || !findTextMatches(editor, findText).length} onClick={() => handleFindNavigate(1)}><ChevronRight className="h-4 w-4" /></Button>
+                <Input aria-label="Texte de remplacement" placeholder="Remplacer par" value={replaceText} onChange={e => setReplaceText(e.target.value)} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
+                <Button type="button" size="sm" variant="secondary" className="h-8 shrink-0 text-xs" onClick={handleFindReplace}><Replace className="mr-1 h-3 w-3" />Tout remplacer</Button>
+              </>}
             </>}
-            {btn(<Eye className="w-4 h-4" />, "Mode nuit", () => setSettings(s => ({ ...s, nightMode: !s.nightMode, eyeCare: false })), !!settings.nightMode)}
-            {btn(<Eye className="w-4 h-4 text-amber-600" />, "Protection des yeux", () => setSettings(s => ({ ...s, eyeCare: !s.eyeCare, nightMode: false })), !!settings.eyeCare)}
-            <select aria-label="Mode d’affichage du document" value={settings.viewMode} onChange={e => setSettings(s => ({ ...s, viewMode: e.target.value as PageSettings["viewMode"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs"><option value="page">Page d’impression</option><option value="lecture">Lecture mobile</option></select>
-            
-            <div className="h-5 w-[1px] bg-border mx-1" />
-            <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">Lecture
+            {showSubcategory("Confort visuel") && <>
+              {btn(<Eye className="w-4 h-4" />, "Mode nuit", () => setSettings(s => ({ ...s, nightMode: !s.nightMode, eyeCare: false })), !!settings.nightMode)}
+              {btn(<Eye className="w-4 h-4 text-amber-600" />, "Protection des yeux", () => setSettings(s => ({ ...s, eyeCare: !s.eyeCare, nightMode: false })), !!settings.eyeCare)}
+            </>}
+            {showSubcategory("Modes d’affichage") && <select aria-label="Mode d’affichage du document" value={settings.viewMode} onChange={e => setSettings(s => ({ ...s, viewMode: e.target.value as PageSettings["viewMode"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs"><option value="page">Page d’impression</option><option value="lecture">Lecture mobile</option></select>}
+            {showSubcategory("Progression") && <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">Lecture
               <input type="range" min={1} max={Math.max(1, pagesCount)} value={Math.min(readPage, pagesCount)} aria-label="Progression de la lecture" className="w-20" onChange={e => { const n = Number(e.target.value); setReadPage(n); goToPage(n); }} />
               <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground">{Math.min(readPage, pagesCount)}</span>/{pagesCount}
-            </label>
-            <div className="h-5 w-[1px] bg-border mx-1" />
-            <span className="shrink-0 text-xs text-muted-foreground">Fond</span>
-            {[["#ffffff", "Aucun (blanc)"], ["#1f2937", "Noir"], ["#9ca3af", "Gris"], ["#bfdbfe", "Bleu"], ["#fed7aa", "Pêche"], ["#fef3c7", "Crème"]].map(([c, n]) => (
-              <button key={c} type="button" aria-label={`Arrière-plan ${n}`} title={n} onClick={() => setSettings(s => ({ ...s, pageColor: c }))} className={`h-6 w-6 shrink-0 rounded-full border ${(settings.pageColor || "#ffffff") === c ? "ring-2 ring-primary" : "border-border"}`} style={{ background: c }} />
-            ))}
-            <div className="h-5 w-[1px] bg-border mx-1" />
-            <select aria-label="Marges" value={settings.margin} onChange={e => setSettings(s => ({ ...s, margin: e.target.value as PageSettings["margin"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs"><option value="Normales">Marges normales</option><option value="Étroites">Marges étroites</option><option value="Larges">Marges larges</option></select>
-            <select aria-label="Taille du papier" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs">{["A4", "A5", "B5", "Letter", "Legal", "A3"].map(f => <option key={f} value={f}>Papier {f}</option>)}</select>
-            <select aria-label="Orientation" value={settings.orientation} onChange={e => setSettings(s => ({ ...s, orientation: e.target.value as PageSettings["orientation"] }))} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs"><option value="Portrait">Portrait</option><option value="Paysage">Paysage</option></select>
-            <div className="h-5 w-[1px] bg-border mx-1" />
-            <select aria-label="Signets" value="" onChange={e => { if (e.target.value) goBookmark(e.target.value); }} className="h-8 shrink-0 max-w-[120px] rounded-md border border-input bg-background px-1 text-xs"><option value="">Signets ({bookmarks.length})</option>{bookmarks.map(b => <option key={b} value={b}>{b}</option>)}</select>
-            <select aria-label="Maquette du document" value="" onChange={e => { const el = headingEls[Number(e.target.value)]; el?.scrollIntoView({ block: "start", behavior: "smooth" }); }} className="h-8 shrink-0 max-w-[140px] rounded-md border border-input bg-background px-1 text-xs"><option value="">Maquette ({headingEls.length})</option>{headingEls.map((h, i) => <option key={i} value={i}>{"— ".repeat(Number(h.tagName[1]) - 1)}{(h.textContent || "").slice(0, 40)}</option>)}</select>
-            <select aria-label="Vignettes des pages" value="" onChange={e => { if (e.target.value) goToPage(Number(e.target.value)); }} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs"><option value="">Vignettes</option>{Array.from({ length: pagesCount }, (_, i) => <option key={i} value={i + 1}>Page {i + 1}</option>)}</select>
-            <div className="h-5 w-[1px] bg-border mx-1" />
-            {iconOnly(<ZoomOut />, () => setSettings(s => ({ ...s, zoom: `${Math.max(20, (parseFloat(s.zoom) || 100) - 10)}%` })), false, "Réduire")}
-            <span className="shrink-0 text-xs font-semibold">{Math.round(parseFloat(settings.zoom) || 100)}%</span>
-            {iconOnly(<ZoomIn />, () => setSettings(s => ({ ...s, zoom: `${Math.min(400, (parseFloat(s.zoom) || 100) + 10)}%` })), false, "Agrandir")}
-            {btn(<Layout className="w-4 h-4" />, "Règle", () => setSettings(s => ({ ...s, ruler: !s.ruler })), settings.ruler)}
-            {btn(<ListOrdered className="w-4 h-4" />, "Numéros de ligne dans Word", () => setSettings(s => ({ ...s, lineNumbers: !s.lineNumbers })), settings.lineNumbers)}
-            {btn(<ZoomIn className="w-4 h-4" />, isFull ? "Quitter le plein écran" : "Plein écran", toggleFull, isFull)}
+            </label>}
+            {showSubcategory("Arrière-plan") && <>
+              <span className="shrink-0 text-xs text-muted-foreground">Fond</span>
+              {[["#ffffff", "Aucun (blanc)"], ["#1f2937", "Noir"], ["#9ca3af", "Gris"], ["#bfdbfe", "Bleu"], ["#fed7aa", "Pêche"], ["#fef3c7", "Crème"]].map(([c, n]) => (
+                <button key={c} type="button" aria-label={`Arrière-plan ${n}`} title={n} onClick={() => setSettings(s => ({ ...s, pageColor: c }))} className={`h-6 w-6 shrink-0 rounded-full border ${(settings.pageColor || "#ffffff") === c ? "ring-2 ring-primary" : "border-border"}`} style={{ background: c }} />
+              ))}
+            </>}
+            {showSubcategory("Navigation") && <>
+              <label className="writer-select-row"><BookmarkIcon /><span>Atteindre un signet</span><select aria-label="Signets" value="" onChange={e => { if (e.target.value) goBookmark(e.target.value); }}><option value="">Signets ({bookmarks.length})</option>{bookmarks.map(b => <option key={b} value={b}>{b}</option>)}</select></label>
+              <select aria-label="Maquette du document" value="" onChange={e => { const el = headingEls[Number(e.target.value)]; el?.scrollIntoView({ block: "start", behavior: "smooth" }); }} className="h-8 shrink-0 max-w-[140px] rounded-md border border-input bg-background px-1 text-xs"><option value="">Maquette ({headingEls.length})</option>{headingEls.map((h, i) => <option key={i} value={i}>{"— ".repeat(Number(h.tagName[1]) - 1)}{(h.textContent || "").slice(0, 40)}</option>)}</select>
+              <select aria-label="Vignettes des pages" value="" onChange={e => { if (e.target.value) goToPage(Number(e.target.value)); }} className="h-8 shrink-0 rounded-md border border-input bg-background px-1 text-xs"><option value="">Vignettes</option>{Array.from({ length: pagesCount }, (_, i) => <option key={i} value={i + 1}>Page {i + 1}</option>)}</select>
+            </>}
+            {showSubcategory("Zoom") && <>
+              {iconOnly(<ZoomOut />, () => setSettings(s => ({ ...s, zoom: `${Math.max(20, (parseFloat(s.zoom) || 100) - 10)}%` })), false, "Réduire")}
+              <span className="shrink-0 text-xs font-semibold">{Math.round(parseFloat(settings.zoom) || 100)}%</span>
+              {iconOnly(<ZoomIn />, () => setSettings(s => ({ ...s, zoom: `${Math.min(400, (parseFloat(s.zoom) || 100) + 10)}%` })), false, "Agrandir")}
+            </>}
+            {showSubcategory("Maquette et structure") && <>
+              <label className="flex shrink-0 items-center gap-1 text-xs">Marges<select aria-label="Marges" value={settings.margin} onChange={e => setSettings(s => ({ ...s, margin: e.target.value as PageSettings["margin"] }))} className="h-8 rounded-md border border-input bg-background px-1"><option value="Normales">Normales</option><option value="Étroites">Étroites</option><option value="Larges">Larges</option></select></label>
+              <select aria-label="Taille du papier" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs">{["A4", "A5", "B5", "Letter", "Legal", "A3"].map(f => <option key={f} value={f}>Papier {f}</option>)}</select>
+              <select aria-label="Orientation" value={settings.orientation} onChange={e => setSettings(s => ({ ...s, orientation: e.target.value as PageSettings["orientation"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs"><option value="Portrait">Portrait</option><option value="Paysage">Paysage</option></select>
+              {btn(<Layout className="w-4 h-4" />, "Règle", () => setSettings(s => ({ ...s, ruler: !s.ruler })), settings.ruler)}
+              {btn(<ListOrdered className="w-4 h-4" />, "Numéros de ligne dans Word", () => setSettings(s => ({ ...s, lineNumbers: !s.lineNumbers })), settings.lineNumbers)}
+              {btn(<ZoomIn className="w-4 h-4" />, isFull ? "Quitter le plein écran" : "Plein écran", toggleFull, isFull)}
+            </>}
           </div>
         )}
-
-      </div>
       {cropDialogOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setCropDialogOpen(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="writer-crop-dialog-title" className="w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-xl">
