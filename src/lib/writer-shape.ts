@@ -191,7 +191,9 @@ export const WriterShape = Node.create({
       // namespace via createElement("svg"). Le NodeView force explicitement
       // le namespace SVG pour que les formes soient réellement peintes à l'écran.
       const namespace = "http://www.w3.org/2000/svg";
-      const dom = document.createElementNS(namespace, "svg");
+      const dom = document.createElement("div");
+      const svg = document.createElementNS(namespace, "svg");
+      dom.append(svg);
       let current = node;
       const render = (value: typeof node) => {
         const shape = writerShapeSvg(value.attrs as Record<string, unknown>);
@@ -201,27 +203,27 @@ export const WriterShape = Node.create({
         const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
         const shapeId = String(attrs["shapeId"] || "writer-shape").replace(/[^a-zA-Z0-9_-]/g, "");
         const clipId = `bersa-shape-clip-${shapeId}`;
-        dom.replaceChildren();
-        dom.setAttribute("xmlns", namespace);
+        svg.replaceChildren();
+        svg.setAttribute("xmlns", namespace);
         dom.setAttribute("data-bersa-vector-shape", "true");
         dom.setAttribute("data-bersa-shape", shape.name);
         dom.setAttribute("data-bersa-shape-id", String(attrs["shapeId"] || ""));
         dom.setAttribute("aria-label", shape.name);
-        dom.setAttribute("viewBox", "0 0 160 100");
-        dom.setAttribute("preserveAspectRatio", "xMidYMid meet");
-        dom.setAttribute("role", "img");
-        dom.setAttribute("class", "writer-vector-shape");
-        dom.setAttribute("style", `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`);
+        svg.setAttribute("viewBox", "0 0 160 100");
+        svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("class", "writer-vector-shape");
+        svg.setAttribute("style", `display:block;width:min(100%, ${shape.width}px);height:auto;aspect-ratio:${shape.width}/${shape.height};overflow:visible;margin-left:${shape.align === "right" ? "auto" : "0"};margin-right:${shape.align === "left" ? "auto" : shape.align === "center" ? "auto" : "0"};`);
         const defs = document.createElementNS(namespace, "defs");
         const clip = document.createElementNS(namespace, "clipPath");
         clip.setAttribute("id", clipId);
         clip.setAttribute("clipPathUnits", "userSpaceOnUse");
         clip.setAttribute("transform", `rotate(${shape.rotation} 80 50)`);
         const clipPath = document.createElementNS(namespace, "path");
-        clipPath.setAttribute("d", shape.path);
+        clipPath.setAttribute("d", shape.path || "");
         clip.append(clipPath);
         defs.append(clip);
-        dom.append(defs);
+        svg.append(defs);
         const group = document.createElementNS(namespace, "g");
         group.setAttribute("transform", `rotate(${shape.rotation} 80 50)`);
         if (safeImage) {
@@ -234,7 +236,7 @@ export const WriterShape = Node.create({
           group.append(image);
         }
         const path = document.createElementNS(namespace, "path");
-        path.setAttribute("d", shape.path);
+        path.setAttribute("d", shape.path || "");
         path.setAttribute("fill", shape.fill);
         path.setAttribute("stroke", shape.stroke);
         path.setAttribute("stroke-width", String(shape.strokeWidth));
@@ -253,7 +255,7 @@ export const WriterShape = Node.create({
           label.textContent = text;
           group.append(label);
         }
-        dom.append(group);
+        svg.append(group);
       };
       render(current);
       return {
