@@ -288,7 +288,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Alignement");
 
     fireEvent.click(windows.getByRole("tab", { name: "Insérer" }));
-    const insertLabels = ["Pages et sauts", "Tableaux", "Formes", "Illustrations", "Scanner", "Notes de bas de page", "Table des matières", "En-tête", "Pied de page", "Textes", "Équations et symboles", "Commentaires"];
+    const insertLabels = ["Pages et sauts", "Tableaux", "Formes", "Illustrations", "Scanner", "Notes de bas de page", "Table des matières", "En-tête", "Pied de page", "Textes", "Équation et symboles", "Commentaires"];
     expect(Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim())).toEqual(insertLabels);
     expect(groups().queryByRole("tab", { name: "Insertion rapide" })).not.toBeInTheDocument();
     fireEvent.click(groups().getByRole("tab", { name: "Tableaux" }));
