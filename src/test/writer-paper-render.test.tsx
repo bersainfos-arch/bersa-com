@@ -229,6 +229,7 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain('dispatchMouse("mousedown", cell, event, edgeX)');
     expect(controls).toContain("const edgeX = rect.right - 1;");
     expect(controls).toContain("startX: event.clientX, edgeX");
+    expect(controls).toContain("if (touchColumnResize) return;");
     expect(controls).toContain("touchColumnResize.edgeX + (event.clientX - touchColumnResize.startX)");
     expect(controls).toContain('window.addEventListener("pointermove", onPointerMove, { capture: true, passive: false })');
     expect(controls).toContain('closest<HTMLElement>(".writer-paper-host")');
