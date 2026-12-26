@@ -415,7 +415,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("tab", { name: "Réviser" }));
     fireEvent.click(screen.getByRole("tab", { name: "Amélioration du texte" }));
-    expect(screen.getByRole("region", { name: "Panneau Améliorer" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Panneau Amélioration du texte" })).toBeInTheDocument();
   });
 
   it("ouvre Menu directement sur Accueil sans hériter d’un ancien panneau Fichier", () => {
