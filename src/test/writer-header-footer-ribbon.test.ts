@@ -29,6 +29,8 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
 
   it("relie les sous-catégories Afficher, Réviser et Écrire à leurs commandes propres", () => {
     expect(ribbon).toContain("const showSubcategory = (...labels: string[]) => !initialSubcategory || labels.includes(initialSubcategory);");
+    expect(ribbon).toContain('{activeMenu === "Commentaire" && (');
+    expect(ribbon).toContain("aria-label=\"Insertion d’un commentaire\"");
     for (const label of [
       "Recherche et remplacement", "Navigation", "Progression", "Arrière-plan",
       "Confort visuel", "Zoom", "Modes d’affichage", "Maquette et structure",
