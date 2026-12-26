@@ -270,9 +270,12 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
         const cx = Math.min(rawWidth * 9525, maxW);
         const cy = Math.max(1, Math.round(rawHeight * 9525 * cx / (rawWidth * 9525)));
         const fillValue = String(n.attrs?.fill || "none");
-        const fill = /^#[0-9a-f]{6}$/i.test(fillValue)
-          ? `<a:solidFill><a:srgbClr val="${fillValue.slice(1).toUpperCase()}"/></a:solidFill>`
-          : "<a:noFill/>";
+        const shapeImage = ctx.imgs.find(image => image.name === n.attrs?.imageSrc);
+        const fill = shapeImage
+          ? `<a:blipFill><a:blip r:embed="${shapeImage.id}"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`
+          : /^#[0-9a-f]{6}$/i.test(fillValue)
+            ? `<a:solidFill><a:srgbClr val="${fillValue.slice(1).toUpperCase()}"/></a:solidFill>`
+            : "<a:noFill/>";
         const strokeValue = String(n.attrs?.stroke || "#1e3a8a");
         const stroke = /^#[0-9a-f]{6}$/i.test(strokeValue) ? strokeValue.slice(1).toUpperCase() : "1E3A8A";
         const strokeWidth = Math.round(Math.max(1, Math.min(24, Number(n.attrs?.strokeWidth) || 4)) * 9525);
@@ -364,7 +367,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; list?
   }).join("");
 }
 
-function collectImages(n: JNode, out: string[]) { if (n.type === "image" && n.attrs?.src) out.push(n.attrs.src); n.content?.forEach(c => collectImages(c, out)); }
+function collectImages(n: JNode, out: string[]) { if (n.type === "image" && n.attrs?.src) out.push(n.attrs.src); if (n.type === "writerShape" && n.attrs?.imageSrc) out.push(n.attrs.imageSrc); n.content?.forEach(c => collectImages(c, out)); }
 
 async function loadImage(src: string, idx: number): Promise<Img | null> {
   try {
