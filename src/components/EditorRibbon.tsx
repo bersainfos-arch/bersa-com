@@ -17,7 +17,7 @@ import { changeIndent, findTextMatches, replaceAllText } from "@/lib/writer-comm
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
-import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, listTrackedInsertions, acceptTrackedInsertion, rejectTrackedInsertion } from "@/lib/review-marks";
+import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, acceptTrackedInsertion, rejectTrackedInsertion } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
 import { moveWriterShape } from "@/lib/writer-shape";
@@ -1958,6 +1958,16 @@ export function EditorRibbon({
                     <button type="button" className="min-w-0 flex-1 text-left text-xs" onClick={() => { editor.chain().focus().setTextSelection({ from: comment.from, to: comment.to }).scrollIntoView().run(); }}>
                       <span className="block font-semibold">Commentaire {index + 1}</span><span className="block truncate text-muted-foreground">{comment.text || "Commentaire sans texte"}</span>
                     </button>
+                    <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => {
+                      const separator = comment.text.indexOf(" : ");
+                      const author = separator > 0 ? comment.text.slice(0, separator).trim() : "";
+                      const currentText = separator > 0 ? comment.text.slice(separator + 3) : comment.text;
+                      const nextText = window.prompt("Modifier le commentaire :", currentText);
+                      if (nextText === null) return;
+                      if (!nextText.trim()) { toast.info("Le commentaire ne peut pas être vide."); return; }
+                      const value = author ? `${author} : ${nextText.trim()}` : nextText.trim();
+                      if (updateComment(editor, comment.from, comment.to, value)) { force(x => x + 1); toast.success("Commentaire modifié."); }
+                    }}>Modifier</Button>
                     <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => { removeComment(editor, comment.from, comment.to); force(x => x + 1); }}>Supprimer</Button>
                   </div>
                 ))}
