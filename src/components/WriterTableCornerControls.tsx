@@ -52,27 +52,23 @@ export function WriterTableCornerControls({ editor, hostRef }: {
       {label}
     </button>
   );
-  const run = (command: () => boolean) => () => editor.chain().focus().command(({ tr, dispatch, state }) => {
-    if (dispatch) dispatch(tr);
-    return true;
-  }).run() && command();
 
   return <div className="writer-table-corner-controls no-print" role="toolbar" aria-label="Commandes du tableau"
     style={{ top: anchor.top, left: anchor.left, width: anchor.width, height: anchor.height }}>
     <div className="writer-table-corner writer-table-corner-top-left">
-      {action("＋ Ligne avant", run(() => editor.chain().focus().addRowBefore().run()))}
-      {action("＋ Colonne avant", run(() => editor.chain().focus().addColumnBefore().run()))}
+      {action("＋ Ligne avant", () => editor.chain().focus().addRowBefore().run())}
+      {action("＋ Colonne avant", () => editor.chain().focus().addColumnBefore().run())}
     </div>
     <div className="writer-table-corner writer-table-corner-top-right">
-      {action("Supprimer le tableau", run(() => editor.chain().focus().deleteTable().run()))}
+      {action("Supprimer le tableau", () => editor.chain().focus().deleteTable().run())}
     </div>
     <div className="writer-table-corner writer-table-corner-bottom-left">
-      {action("− Ligne", run(() => editor.chain().focus().deleteRow().run()))}
-      {action("− Colonne", run(() => editor.chain().focus().deleteColumn().run()))}
+      {action("− Ligne", () => editor.chain().focus().deleteRow().run())}
+      {action("− Colonne", () => editor.chain().focus().deleteColumn().run())}
     </div>
     <div className="writer-table-corner writer-table-corner-bottom-right">
-      {action("＋ Ligne après", run(() => editor.chain().focus().addRowAfter().run()))}
-      {action("＋ Colonne après", run(() => editor.chain().focus().addColumnAfter().run()))}
+      {action("＋ Ligne après", () => editor.chain().focus().addRowAfter().run())}
+      {action("＋ Colonne après", () => editor.chain().focus().addColumnAfter().run())}
     </div>
   </div>;
 }
