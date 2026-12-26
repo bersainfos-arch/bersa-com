@@ -393,6 +393,7 @@ export function WriterMobileCommandDock({
       ["Amélioration du texte", "Améliorer", "Sparkles"],
       ["Commentaires", "Révision", "MessageSquare"],
       ["Suivi des modifications", "Révision", "CheckSquare"],
+      ["Mode classique", "Révision", "PanelsTopLeft"],
     ],
     "Écrire": [
       ["Stylet", "Écrire", "PenLine"],
