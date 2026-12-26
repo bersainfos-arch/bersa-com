@@ -131,6 +131,16 @@ describe("barre mobile BERSA Writer", () => {
     }
   });
 
+  it("ajoute en dernière position la rubrique Objet à partir d’un fichier et ouvre l’outil d’insertion existant", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    const panel = screen.getByRole("region", { name: "Rubriques Insérer" });
+    const categoryButtons = within(panel).getAllByRole("button");
+    expect(categoryButtons[categoryButtons.length - 1]).toHaveAccessibleName("Objet à partir d’un fichier");
+    fireEvent.click(within(panel).getByRole("button", { name: "Objet à partir d’un fichier" }));
+    expect(screen.getByText("Textes")).toBeInTheDocument();
+  });
+
   it("conserve les trois icônes exigées", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
