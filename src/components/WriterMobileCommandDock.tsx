@@ -383,7 +383,7 @@ export function WriterMobileCommandDock({
       ["Gestion des dessins", "Écrire", "Layers"],
     ],
   };
-  const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustrations":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
+  const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Illustrations":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
     const inserted = insertWriterStyledTable(editor, style);
     inserted ? toast.success("Modèle de tableau inséré et mis en forme. Remplacez les intitulés et les données.")
@@ -684,7 +684,7 @@ export function WriterMobileCommandDock({
       )}
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Nouvelle interface du Menu">
-          <div className="writer-mobile-menu-shortcuts grid grid-cols-5 gap-1 rounded-lg bg-muted/60 p-1" role="tablist" aria-label="Fenêtres principales du Menu" style={{ flex: "0 0 auto" }}>
+          <div className="writer-mobile-menu-shortcuts flex max-h-[min(18vh,150px)] min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain rounded-lg bg-muted/60 p-1 pr-1" role="tablist" aria-label="Fenêtres principales du Menu" style={{ flex: "0 1 auto" }}>
             {([
               ["Accueil", Type],
               ["Insérer", Plus],
@@ -701,7 +701,7 @@ export function WriterMobileCommandDock({
               </button>
             ))}
           </div>
-          <div className="writer-mobile-menu-groups grid grid-cols-2 gap-2 overflow-y-auto overscroll-contain pr-1" role="tablist" aria-label={`Sous-catégories de ${menuTab}`} style={{ maxHeight: "min(34vh, 260px)", alignContent: "start" }}>
+          <div className="writer-mobile-menu-groups grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto overscroll-contain pr-1" role="tablist" aria-label={`Sous-catégories de ${menuTab}`} style={{ maxHeight: "min(34vh, 260px)", alignContent: "start", flex: "0 1 auto" }}>
             {(menuGroups[menuTab] || []).map(([label, target, iconName]) => {
               const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || File;
               return <button type="button" role="tab" key={`${menuTab}-${label}-${target}`} aria-selected={menuGroupLabel === label} className={menuGroupLabel === label ? "active border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-muted"} style={{ display: "flex", minWidth: 0, minHeight: 48, alignItems: "center", gap: 9, borderWidth: 1, borderStyle: "solid", borderRadius: 10, padding: "8px 10px", textAlign: "left", fontSize: 12, lineHeight: 1.25 }} onClick={() => { setMenuGroup(target); setMenuGroupLabel(label); setInsertSubcategory(null); }}>
