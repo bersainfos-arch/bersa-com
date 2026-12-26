@@ -119,6 +119,23 @@ describe("galerie vectorielle Writer", () => {
     expect(wrapper?.querySelector('[aria-label="Image à l’intérieur de la forme (URL HTTPS)"]')).toBeInTheDocument();
   });
 
+  it("affiche une image et un texte multiligne dans le contour sans masquer la photo", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle arrondi", width: 280, height: 160, fill: "#fff2cc",
+        stroke: "#2563eb", imageSrc: "https://example.com/photo.png",
+        text: "Titre\\nDeuxième ligne", textColor: "#b91c1c", textSize: 18,
+      } }] },
+    });
+    const svg = editor.view.dom.querySelector("svg.writer-vector-shape");
+    expect(svg?.querySelector("image")?.getAttribute("href")).toBe("https://example.com/photo.png");
+    expect(svg?.querySelector("g > path")?.getAttribute("fill")).toBe("none");
+    expect(svg?.querySelectorAll("text tspan")).toHaveLength(2);
+    expect(svg?.querySelector("text")?.getAttribute("fill")).toBe("#b91c1c");
+    expect(svg?.querySelector("text")?.getAttribute("font-size")).toBe("18");
+  });
+
   it("utilise un contour fin par défaut pour les formes insérées", () => {
     expect(writerShapeSvg({}).strokeWidth).toBe(2);
   });
