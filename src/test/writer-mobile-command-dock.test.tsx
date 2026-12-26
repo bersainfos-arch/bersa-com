@@ -151,9 +151,15 @@ describe("barre mobile BERSA Writer", () => {
     expect(panel.querySelector(".writer-mobile-menu-groups")).not.toBeInTheDocument();
     expect(within(panel).getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
     const ribbons = within(panel).getAllByTestId("mock-ribbon");
-    expect(ribbons.map(item => item.textContent)).toEqual(["Accueil", "Accueil", "Paragraphe", "Mise en page"]);
-    expect(ribbons[0]).toHaveAttribute("data-subcategory", "Presse-papiers");
-    expect(ribbons[1]).toHaveAttribute("data-subcategory", "Police");
+    expect(ribbons.map(item => item.textContent)).toEqual([
+      "Accueil", "Accueil", "Accueil", "Paragraphe", "Accueil",
+      "Accueil", "Accueil", "Accueil", "Mise en page",
+    ]);
+    expect(ribbons.map(item => item.getAttribute("data-subcategory"))).toEqual([
+      "Presse-papiers", "Police", "Mise en forme du texte", "",
+      "Titres", "Couleur et surlignage", "Modifier la casse",
+      "Reproduire la mise en forme", "",
+    ]);
     expect(ribbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
     fireEvent.click(within(panel).getByRole("tab", { name: "Insérer" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
