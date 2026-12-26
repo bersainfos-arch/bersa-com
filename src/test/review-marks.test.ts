@@ -8,7 +8,7 @@ import {
 
 function makeTrackedEditor() {
   const trackedMark = { type: { name: "trackedInsert" }, attrs: {} };
-  const node = { isText: true, nodeSize: 5, text: "salut", marks: [trackedMark] };
+  const textNode = { isText: true, nodeSize: 5, text: "salut", marks: [trackedMark] };
   const tr = {
     removeMark: vi.fn(),
     delete: vi.fn(),
@@ -22,7 +22,7 @@ function makeTrackedEditor() {
     schema: { marks: { trackedInsert: {} } },
     state: {
       doc: {
-        descendants: (callback: (node: typeof node, pos: number) => void) => callback(node, 3),
+        descendants: (callback: (visitedNode: typeof textNode, pos: number) => void) => callback(textNode, 3),
       },
       tr,
     },
