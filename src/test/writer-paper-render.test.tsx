@@ -178,10 +178,13 @@ describe("éléments du document destinés à la feuille imprimée", () => {
             pageNumberFormat: "arabic",
             pageNumberAlign: "right",
             differentFirstPage: true,
+            differentOddEvenPages: true,
             firstHeaderText: "Couverture",
             headerText: "Rapport BERSA",
+            evenHeaderText: "Pages paires",
             firstFooterText: "Document de présentation",
             footerText: "BERSA Writer",
+            evenFooterText: "Pied pair",
             watermark: "CONFIDENTIEL",
           }}
           setSettings={vi.fn() as never}
@@ -195,8 +198,8 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(2));
     const headers = Array.from(container.querySelectorAll<HTMLTextAreaElement>(".writer-internal-header"));
     const footers = Array.from(container.querySelectorAll<HTMLTextAreaElement>(".writer-footer-row textarea"));
-    expect(headers.map(field => field.value)).toEqual(["Couverture", "Rapport BERSA"]);
-    expect(footers.map(field => field.value)).toEqual(["Document de présentation", "BERSA Writer"]);
+    expect(headers.map(field => field.value)).toEqual(["Couverture", "Pages paires"]);
+    expect(footers.map(field => field.value)).toEqual(["Document de présentation", "Pied pair"]);
     expect(Array.from(container.querySelectorAll(".writer-page-number")).map(node => node.textContent)).toEqual(["1", "2"]);
     expect(container.querySelector('[aria-label="Notes de bas de page de la page 1"]')).toHaveTextContent("Référence de la note");
     expect(container.querySelector(".writer-page-watermark")).toHaveTextContent("CONFIDENTIEL");
