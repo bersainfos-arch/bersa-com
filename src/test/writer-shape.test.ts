@@ -215,6 +215,49 @@ describe("galerie vectorielle Writer", () => {
     expect(svg?.querySelector("text")?.getAttribute("font-size")).toBe("18");
   });
 
+  it("applique et conserve le remplissage, l’épaisseur et la mise en forme du texte", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", width: 240, height: 150, fill: "none", strokeWidth: 2,
+        text: "Avant", textColor: "#172033", textSize: 12, shapeId: "shape-format-controls",
+      } }] },
+    });
+    editor.commands.setNodeSelection(0);
+    const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
+    expect(wrapper).not.toBeNull();
+
+    const change = (label: string, value: string) => {
+      const input = wrapper?.querySelector<HTMLInputElement>(`[aria-label="${label}"]`);
+      expect(input).not.toBeNull();
+      if (input) {
+        input.value = value;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    };
+
+    change("Couleur de remplissage", "#fff2cc");
+    expect(editor.getJSON().content?.[0]?.attrs?.["fill"]).toBe("#fff2cc");
+    const toggle = wrapper?.querySelector<HTMLButtonElement>('[aria-label="Basculer le remplissage transparent"]');
+    expect(toggle).not.toBeNull();
+    toggle?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(editor.getJSON().content?.[0]?.attrs?.["fill"]).toBe("none");
+    toggle?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(editor.getJSON().content?.[0]?.attrs?.["fill"]).toBe("#fff2cc");
+
+    change("Épaisseur du contour", "5");
+    change("Couleur du texte", "#b91c1c");
+    change("Taille du texte", "20");
+    change("Texte à l’intérieur de la forme", "Titre validé");
+    expect(editor.getJSON().content?.[0]?.attrs).toMatchObject({
+      strokeWidth: 5, textColor: "#b91c1c", textSize: 20, text: "Titre validé",
+    });
+    const svg = editor.view.dom.querySelector("svg.writer-vector-shape");
+    expect(svg?.querySelector("path")?.getAttribute("fill")).toBe("#fff2cc");
+    expect(svg?.querySelector("text")?.getAttribute("fill")).toBe("#b91c1c");
+    expect(svg?.querySelector("text")?.getAttribute("font-size")).toBe("20");
+  });
+
   it("utilise un contour fin par défaut pour les formes insérées", () => {
     expect(writerShapeSvg({}).strokeWidth).toBe(2);
   });
