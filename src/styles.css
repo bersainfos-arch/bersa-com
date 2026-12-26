@@ -9210,3 +9210,26 @@ img, video, canvas, iframe, table { max-width: 100%; }
   position: relative;
   min-width: 0;
 }
+
+/* BERSA Writer — pagination imprimée des tableaux.
+   Les séparateurs AutoPages sont des lignes techniques insérées juste avant
+   la première ligne de la page suivante. On masque la ligne vide, mais on
+   reporte explicitement sa coupure sur la ligne de contenu qui la suit.
+   Le conteneur de défilement horizontal est neutralisé uniquement à l'impression. */
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content .tableWrapper {
+    max-width: none !important;
+    overflow: visible !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-editor-content table tr.auto-table-page-gap {
+    display: none !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-editor-content table tr.auto-table-page-gap + tr:not(.auto-table-page-gap) {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-editor-content table tr:not(.auto-table-page-gap) {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
