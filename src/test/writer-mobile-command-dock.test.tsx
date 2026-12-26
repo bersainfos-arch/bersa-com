@@ -583,6 +583,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
       }
       fireEvent.click(within(panel).getByRole("button", { name: "Retour" }));
     }
+    const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
     fireEvent.click(within(categories).getByRole("button", { name: "Objet à partir d’un fichier" }));
     expect(screen.getByRole("region", { name: "Menu BERSA Writer" })).toBeInTheDocument();
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
