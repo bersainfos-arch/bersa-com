@@ -667,6 +667,11 @@ export function WriterMobileCommandDock({
                 {ribbon("Accueil", true, "Reproduire la mise en forme")}
                 {ribbon("Mise en page", true, null)}
               </div>
+            ) : menuTab === "Révision" ? (
+              <div className="writer-menu-review-sections">
+                {ribbon("Révision", true, null)}
+                {ribbon("Révision linguistique", true, null)}
+              </div>
             ) : ribbon(menuGroup, true, null)}
           </div>
         </div>
