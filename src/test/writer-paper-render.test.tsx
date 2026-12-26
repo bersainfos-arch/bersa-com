@@ -30,6 +30,7 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
     table.innerHTML = "<tbody><tr><td>Cellule A</td><td>Cellule B</td></tr><tr><td>Cellule C</td><td>Cellule D</td></tr></tbody>";
     tableWrapper.append(table);
     editorRoot.append(tableWrapper);
+    document.body.append(editorRoot);
     const cell = table.querySelector("td")!;
     const chain = {
       focus: vi.fn().mockReturnThis(),
