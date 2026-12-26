@@ -601,7 +601,7 @@ export function WriterMobileCommandDock({
                       </button>;
                     })}
                   </div>
-                  {insertSubcategory && <section className="mt-2 flex flex-col gap-2" aria-label={`Contenu de la sous-rubrique ${insertSubcategory}`}>
+                  {insertSubcategory && <section className="writer-insert-subcategory-panel mt-2 flex flex-col gap-2" aria-label={`Contenu de la sous-rubrique ${insertSubcategory}`}>
                     <div className="border-b border-border pb-1 text-xs font-semibold">{insertSubcategory}</div>
                     {ribbon(subcategoryTab[insertCategory] || "Insérer")}
                   </section>}
