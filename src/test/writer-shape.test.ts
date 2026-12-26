@@ -38,6 +38,36 @@ describe("galerie vectorielle Writer", () => {
     expect(shape.align).toBe("right");
   });
 
+  it("insère une forme comme vrai nœud du document et la conserve dans le HTML", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Avant" }] }] },
+    });
+    editor.commands.setTextSelection(3);
+    const shapeId = "shape-integration-test";
+    const inserted = editor.chain().focus().insertContent({
+      type: "writerShape",
+      attrs: { shape: "Triangle", width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 4, shapeId },
+    }).run();
+
+    expect(inserted).toBe(true);
+    const shapePosition: { value: number | null } = { value: null };
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "writerShape" && node.attrs["shapeId"] === shapeId) {
+        shapePosition.value = pos;
+        return false;
+      }
+    });
+    expect(shapePosition.value).not.toBeNull();
+    expect(editor.getHTML()).toContain('data-bersa-vector-shape="true"');
+    expect(editor.getHTML()).toContain('data-bersa-shape="Triangle"');
+    expect(editor.getHTML()).toContain('data-bersa-shape-id="shape-integration-test"');
+    if (shapePosition.value !== null) {
+      editor.commands.setNodeSelection(shapePosition.value);
+      expect(editor.state.selection.node.type.name).toBe("writerShape");
+    }
+  });
+
   it("réorganise une forme sélectionnée vers le haut et le bas du document", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
