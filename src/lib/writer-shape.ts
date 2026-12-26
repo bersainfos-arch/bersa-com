@@ -2,6 +2,8 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import { Fragment } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
 
+let writerShapeExportClipSequence = 0;
+
 const PATHS: Record<string, string> = {
   Rectangle: "M4 4H156V96H4Z",
   "Rectangle arrondi": "M20 4H140Q156 4 156 20V80Q156 96 140 96H20Q4 96 4 80V20Q4 4 20 4Z",
@@ -546,7 +548,7 @@ export const WriterShape = Node.create({
     const shapeId = String(node.attrs["shapeId"] || "writer-shape");
     const offsetX = Math.max(-1200, Math.min(1200, Number(node.attrs["offsetX"]) || 0));
     const offsetY = Math.max(-1200, Math.min(1200, Number(node.attrs["offsetY"]) || 0));
-    const clipId = `bersa-shape-clip-${shapeId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    const clipId = `bersa-shape-clip-${shapeId.replace(/[^a-zA-Z0-9_-]/g, "")}-${++writerShapeExportClipSequence}`;
     return ["svg", mergeAttributes(HTMLAttributes, {
       xmlns: "http://www.w3.org/2000/svg",
       "data-bersa-vector-shape": "true",
