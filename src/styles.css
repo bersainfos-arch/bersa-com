@@ -9414,18 +9414,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
 }
 
-/* Menu Writer : cinq fenêtres principales et groupes secondaires tactiles, dans le style des panneaux existants. */
-.writer-mobile-menu-shortcuts { display:flex; align-items:stretch; gap:4px; padding:8px 8px 6px; border-bottom:1px solid #e2e8f0; background:#fff; }
-.writer-mobile-menu-shortcuts button { display:inline-flex; flex:1 1 0; min-width:0; min-height:42px; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:4px 3px; border:1px solid transparent; border-radius:8px; background:#f8fafc; color:#475569; font-size:10px; font-weight:700; }
-.writer-mobile-menu-shortcuts button svg { width:17px; height:17px; flex:0 0 17px; }
-.writer-mobile-menu-shortcuts button.active { border-color:#cbd9ff; background:#e8efff; color:#1d4ed8; }
-.writer-mobile-menu-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:7px; padding:9px 9px 10px; border-bottom:1px solid #e2e8f0; background:#fff; }
-.writer-mobile-menu-groups button { display:flex; width:100%; min-width:0; min-height:42px; align-items:center; justify-content:flex-start; gap:8px; padding:7px 9px; border:1px solid #e2e8f0; border-radius:9px; background:#f8fafc; color:#475569; font-size:11px; font-weight:650; line-height:1.25; text-align:left; white-space:normal; }
-.writer-mobile-menu-groups button.active { border-color:#b8cbff; background:#edf2ff; color:#1d4ed8; }
-.writer-mobile-menu-groups button svg { flex:0 0 16px; }
-.writer-mobile-menu-panel .writer-dock-ribbon { max-height:32dvh; box-shadow:none; }
-@media (max-width:360px) { .writer-mobile-menu-shortcuts { gap:2px; padding-inline:5px; } .writer-mobile-menu-shortcuts button { font-size:9px; } .writer-mobile-menu-groups { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; padding-inline:6px; } .writer-mobile-menu-groups button { min-height:40px; padding-inline:7px; font-size:10px; } }
-
 
 /* Menu Writer : disposition compacte à quatre onglets, inspirée du ruban mobile WPS.
    Les commandes et panneaux EditorRibbon restent inchangés ; seule leur présentation est harmonisée. */
