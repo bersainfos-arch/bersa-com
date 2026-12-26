@@ -39,8 +39,8 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
       "Gomme", "Couleurs et épaisseurs", "Dessin manuscrit", "Gestion des dessins",
       "Notes de bas de page",
     ]) {
-      const expression = label === "Commentaires"
-        ? 'showSubcategory("Commentaires", "Mode classique")'
+      const expression = ["Commentaires", "Suivi des modifications"].includes(label)
+        ? `showSubcategory("${label}", "Mode classique")`
         : `showSubcategory("${label}")`;
       expect(ribbon).toContain(expression);
     }
