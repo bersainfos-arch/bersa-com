@@ -205,6 +205,12 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     expect(container.querySelector('[aria-label="Notes de bas de page de la page 1"]')).toHaveTextContent("Référence de la note");
     expect(container.querySelector(".writer-page-watermark")).toHaveTextContent("CONFIDENTIEL");
     expect(container.querySelector(".writer-internal-notes.separator-solid hr")).toBeInTheDocument();
+    const marginLayer = container.querySelector<HTMLElement>(".writer-margin-layer");
+    const marginPages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
+    const physicalPageHeight = Number.parseFloat(marginLayer?.style.getPropertyValue("--writer-page-height") || "0");
+    expect(physicalPageHeight).toBeGreaterThan(0);
+    expect(Number.parseFloat(marginPages[1]?.style.getPropertyValue("--writer-page-print-top") || "0"))
+      .toBeCloseTo(physicalPageHeight, 4);
   });
 });
 
@@ -216,5 +222,8 @@ describe("pagination imprimée des tableaux Writer", () => {
     expect(printRules).toContain("break-before: page !important;");
     expect(printRules).toContain(".writer-editor-content .tableWrapper");
     expect(printRules).toContain("overflow: visible !important;");
+    expect(printRules).toContain(".writer-margin-layer {");
+    expect(printRules).toContain("zoom: 1 !important;");
+    expect(printRules).toContain("top: var(--writer-page-print-top, 0px) !important;");
   });
 });

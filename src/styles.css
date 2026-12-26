@@ -9233,3 +9233,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
     page-break-inside: avoid !important;
   }
 }
+
+/* BERSA Writer — alignement exact des couches de marge à l'impression.
+   À l'écran, les calques suivent l'interstice de 16 px entre les feuilles.
+   À l'impression, les pages s'enchaînent sans cet interstice : leur calque
+   doit suivre la hauteur physique seule et ne doit pas conserver le zoom écran. */
+@media print {
+  .home-editor .bersa-writer-workspace .writer-margin-layer {
+    zoom: 1 !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-margin-layer .writer-page-margins {
+    top: var(--writer-page-print-top, 0px) !important;
+  }
+}
