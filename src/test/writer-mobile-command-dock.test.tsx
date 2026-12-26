@@ -725,3 +725,17 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
   });
 
 });
+
+describe("navigation des sous-rubriques vers le Menu", () => {
+  it("sélectionne l’onglet Révision (et non un onglet inexistant) depuis Commentaires", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Commentaires" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Nouveau commentaire" }));
+
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    expect(within(panel).getByRole("tab", { name: "Révision" })).toHaveAttribute("aria-selected", "true");
+    expect(within(panel).getByRole("region", { name: "Commandes Révision" })).toBeInTheDocument();
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+  });
+});
