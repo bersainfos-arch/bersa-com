@@ -562,6 +562,27 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(categories).toHaveClass("grid-cols-2");
   });
 
+  it("fournit des sous-rubriques utilisables pour chaque catégorie d’insertion", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    const panel = screen.getByRole("region", { name: "Panneau Insérer" });
+    const categories = within(panel).getByRole("group", { name: "Catégories d’insertion" });
+    const labels = [
+      "Pages", "Table des matières", "Tableaux", "Formes", "Illustration",
+      "Notes de bas de page", "En-tête", "Pied de page", "Textes",
+      "Équation et symboles", "Commentaires",
+    ];
+    for (const label of labels) {
+      fireEvent.click(within(categories).getByRole("button", { name: label }));
+      const subcategories = within(panel).getByRole("group", { name: `Sous-rubriques ${label}` });
+      expect(within(subcategories).getAllByRole("button").length, label).toBeGreaterThan(0);
+      fireEvent.click(within(panel).getByRole("button", { name: "Retour" }));
+    }
+    fireEvent.click(within(categories).getByRole("button", { name: "Objet à partir d’un fichier" }));
+    expect(screen.getByRole("region", { name: "Menu BERSA Writer" })).toBeInTheDocument();
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
+  });
+
   it("ouvre un panneau autonome pour les notes de bas de page", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
