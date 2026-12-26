@@ -419,6 +419,13 @@ export function EditorRibbon({
       else { await document.documentElement.requestFullscreen(); setIsFull(true); }
     } catch { toast.error("Plein écran non disponible sur cet appareil"); }
   };
+  const insertInkStroke = (mode: "stylet" | "crayon") => {
+    const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const stroke = mode === "crayon" ? "#64748b" : inkColor;
+    const strokeWidth = mode === "crayon" ? Math.max(1, Number(inkWidth) * 0.65) : Number(inkWidth);
+    const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: "Ligne", width: 180, height: 32, fill: "none", stroke, strokeWidth, shapeId } }).run();
+    inserted ? toast.success(mode === "crayon" ? "Trait au crayon inséré sur la feuille." : "Trait au stylet inséré sur la feuille.") : toast.error("Impossible d’insérer le trait à cet emplacement.");
+  };
   const tracking = isTracking(editor);
   const pagesCount = Number(editor.view.dom.dataset["pages"]) || 1;
   const goToPage = (n: number) => { const sheet = editor.view.dom; const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride; const top = sheet.getBoundingClientRect().top + window.scrollY + (n - 1) * stride; const desk = sheet.closest(".writer-paper-desk"); if (desk && desk.scrollHeight > desk.clientHeight) desk.scrollTo({ top: desk.scrollTop + sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (n - 1) * stride, behavior: "smooth" }); else window.scrollTo({ top, behavior: "smooth" }); };
@@ -1923,18 +1930,16 @@ export function EditorRibbon({
             <section className="flex flex-wrap items-center gap-2">
               <strong className="w-full text-xs">{initialSubcategory || "Stylet"}</strong>
               {showSubcategory("Dessin manuscrit") && btn(<PenLine className="w-4 h-4" />, "Dessin libre au doigt ou au stylet", () => { inkDrawingPoints.current = []; setInkDrawingPath(""); setInkDrawingOpen(true); })}
-              {showSubcategory("Stylet", "Crayon") && btn(<PenLine className="w-4 h-4" />, "Insérer un trait sur le papier", () => {
-                const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-                const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: "Ligne", width: 180, height: 32, fill: "none", stroke: inkColor, strokeWidth: Number(inkWidth), shapeId } }).run();
-                inserted ? toast.success("Trait de stylet inséré sur la feuille. Vous pouvez le sélectionner et le redimensionner.") : toast.error("Impossible d’insérer le trait à cet emplacement.");
-              })}
+              {showSubcategory("Stylet") && btn(<PenLine className="w-4 h-4" />, "Insérer un trait au stylet", () => insertInkStroke("stylet"))}
+              {showSubcategory("Crayon") && btn(<PenLine className="w-4 h-4" />, "Insérer un trait au crayon", () => insertInkStroke("crayon"))}
               {showSubcategory("Surligneur") && btn(<Highlighter className="w-4 h-4" />, "Surligner le texte sélectionné", () => {
                 if (editor.state.selection.empty) { toast.info("Sélectionnez d’abord le texte à surligner."); return; }
                 editor.chain().focus().setHighlight({ color: inkColor }).run();
               })}
-              {showSubcategory("Gomme") && btn(<Eraser className="w-4 h-4" />, "Effacer le surlignage sélectionné", () => {
-                if (editor.state.selection.empty) { toast.info("Sélectionnez d’abord le texte surligné."); return; }
-                editor.chain().focus().unsetHighlight().run();
+              {showSubcategory("Gomme") && btn(<Eraser className="w-4 h-4" />, "Effacer le trait ou dessin sélectionné", () => {
+                if (!(editor.state.selection instanceof NodeSelection) || editor.state.selection.node.type.name !== "writerShape") { toast.info("Sélectionnez d’abord un trait ou un dessin sur la feuille."); return; }
+                const removed = editor.chain().focus().deleteSelection().run();
+                removed ? toast.success("Trait ou dessin effacé.") : toast.error("Impossible d’effacer ce dessin.");
               })}
             </section>
             {showSubcategory("Couleurs et épaisseurs") && <section className="flex flex-wrap items-center gap-2 border-t pt-3">
