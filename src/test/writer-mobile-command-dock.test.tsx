@@ -271,10 +271,16 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const windows = within(document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement);
+    const windowsScroller = document.querySelector(".writer-mobile-menu-shortcuts") as HTMLElement;
+    expect(windowsScroller).toHaveClass("flex-col", "overflow-y-auto");
+    expect(windowsScroller.style.maxHeight).toBe("min(18vh, 150px)");
     for (const label of ["Accueil", "Insérer", "Afficher", "Réviser", "Écrire"]) expect(windows.getByRole("tab", { name: label })).toBeInTheDocument();
     expect(windows.queryByRole("tab", { name: "Fichier" })).not.toBeInTheDocument();
 
     const groups = () => within(document.querySelector(".writer-mobile-menu-groups") as HTMLElement);
+    const groupsScroller = document.querySelector(".writer-mobile-menu-groups") as HTMLElement;
+    expect(groupsScroller).toHaveClass("overflow-y-auto", "overscroll-contain");
+    expect(groupsScroller.style.maxHeight).toBe("min(34vh, 260px)");
     const expectedOrder = ["Presse-papiers", "Police", "Titres", "Mise en forme du texte", "Couleur et surlignage", "Modifier la casse", "Reproduire la mise en forme", "Alignement", "Listes et numérotation", "Espacement", "Retraits et disposition", "Colonnes"];
     const actualOrder = Array.from(groups().getAllByRole("tab")).map(tab => tab.textContent?.trim());
     expect(actualOrder).toEqual(expectedOrder);
