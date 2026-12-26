@@ -427,7 +427,6 @@ export const WriterShape = Node.create({
         const finish = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", finish); window.removeEventListener("pointercancel", finish); };
         window.addEventListener("pointermove", move); window.addEventListener("pointerup", finish, { once: true }); window.addEventListener("pointercancel", finish, { once: true });
       });
-      dom.append(rotateHandle);
       handles.push(rotateHandle);
       render(current);
       const syncToolbar = () => {
@@ -462,7 +461,7 @@ export const WriterShape = Node.create({
       // Garantir que la poignée de rotation reste un enfant direct du NodeView.
       rotateHandle.classList.add("writer-shape-rotate-command");
       rotateHandle.setAttribute("aria-label", "Tourner la forme de 15 degrés");
-      if (rotateHandle.parentElement !== dom) dom.append(rotateHandle);
+      if (rotateHandle.parentElement !== toolbar) toolbar.append(rotateHandle);
       return {
         dom,
         update: next => { if (next.type !== current.type) return false; current = next; render(current); syncToolbar(); show(dom.classList.contains("ProseMirror-selectednode")); return true; },
