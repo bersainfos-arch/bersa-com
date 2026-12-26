@@ -214,6 +214,33 @@ describe("galerie vectorielle Writer", () => {
     }
   });
 
+  it("compense le zoom du papier pendant le redimensionnement tactile", () => {
+    const instance = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", width: 240, height: 150, shapeId: "resize-zoom",
+      } }] },
+    });
+    try {
+      instance.commands.setNodeSelection(0);
+      const wrapper = instance.view.dom.querySelector<HTMLElement>(".writer-shape-node");
+      const handle = instance.view.dom.querySelector<HTMLButtonElement>('[aria-label="Redimensionner la forme e"]');
+      expect(wrapper).not.toBeNull();
+      expect(handle).not.toBeNull();
+      if (!wrapper || !handle) return;
+      Object.defineProperty(wrapper, "getBoundingClientRect", { configurable: true, value: () => ({
+        x: 0, y: 0, left: 0, top: 0, right: 480, bottom: 300, width: 480, height: 300,
+        toJSON: () => ({}),
+      } as DOMRect) });
+      handle.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true, clientX: 100, clientY: 100 }));
+      window.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientX: 120, clientY: 120 }));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+      expect(instance.getJSON().content?.[0]?.attrs).toMatchObject({ width: 250, height: 150 });
+    } finally {
+      instance.destroy();
+    }
+  });
+
   it("affiche une image et un texte multiligne dans le contour sans masquer la photo", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
