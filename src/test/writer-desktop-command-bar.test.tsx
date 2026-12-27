@@ -51,7 +51,8 @@ describe("barre compacte de bureau BERSA Writer", () => {
     const bar = container.querySelector(".writer-desktop-command-bar");
     expect(bar).toBeInTheDocument();
     expect(bar).toHaveClass("sticky", "top-0", "h-7", "shrink-0");
-    expect(bar).toHaveClass("hidden", "md:flex");
+    expect(bar).toHaveClass("flex");
+    expect(bar).not.toHaveClass("hidden");
     expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rétablir" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Brouillons ouverts et zoom" })).toHaveTextContent("100");
