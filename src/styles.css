@@ -10211,3 +10211,113 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-surface .writer-home-columns-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
 .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-surface .writer-home-heading-gallery { margin-top:3px !important; padding-top:3px !important; }
 @media(max-width:380px) { .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-surface .writer-home-command-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-surface .writer-home-columns-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; } }
+
+
+/* Menu Writer — architecture commune inspirée du panneau Texte.
+   Chaque onglet conserve ses commandes, mais partage les mêmes groupes,
+   rangées compactes, cartes blanches et défilement vertical. */
+.writer-menu-window-surface {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: #fff;
+  color: #172033;
+}
+.writer-menu-window-surface .writer-dock-ribbon {
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.writer-menu-window-surface .writer-tool-panel {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+}
+.writer-menu-window-surface .writer-home-tools:not(.writer-text-tools),
+.writer-menu-window-surface .writer-paragraph-tools {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+}
+.writer-menu-window-surface .writer-tool-group {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+}
+.writer-menu-window-surface .writer-tool-group h4 {
+  display: block;
+  margin: 0 0 2px;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.writer-menu-window-surface .writer-tool-surface,
+.writer-menu-window-surface .writer-tool-line {
+  display: flex;
+  min-width: 0;
+  height: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.writer-menu-window-surface .writer-tool-row {
+  min-width: 0;
+  min-height: 34px;
+  max-width: 100%;
+  height: auto;
+  flex: 0 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.writer-menu-window-surface .writer-mobile-panel-content,
+.writer-menu-window-surface > [aria-label="Protection du document"],
+.writer-menu-window-surface > [aria-label="Aide BERSA Writer"] {
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.writer-menu-window-surface > [aria-label="Outils du document"] section,
+.writer-menu-window-surface > [aria-label="Protection du document"] section,
+.writer-menu-window-surface > [aria-label="Aide BERSA Writer"] section {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+}
+@media (max-width: 420px) {
+  .writer-menu-window-surface .writer-home-tools:not(.writer-text-tools),
+  .writer-menu-window-surface .writer-paragraph-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
