@@ -204,10 +204,19 @@ const escapeSourceHtml = (value: string) => value.replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[char] || char));
 
-export const formatApa = (s: Source) => `${escapeSourceHtml(s.author)} (${escapeSourceHtml(s.year)}). <em>${escapeSourceHtml(s.title)}</em>.${s.publisher ? ` ${escapeSourceHtml(s.publisher)}.` : ""}`;
-export const citation = (s: Source) => `(${s.author.split(",")[0]}, ${s.year})`;
-export const bibliographyHtml = (list: Source[]) =>
-  `<h2>Bibliographie</h2>${[...list].sort((a, b) => a.author.localeCompare(b.author)).map(s => `<p style="padding-left:1.27cm;text-indent:-1.27cm">${formatApa(s)}</p>`).join("")}`;
+export type CitationStyle = "apa" | "mla" | "chicago";
+export const formatSource = (s: Source, style: CitationStyle = "apa") => {
+  const author = escapeSourceHtml(s.author), year = escapeSourceHtml(s.year), title = escapeSourceHtml(s.title), publisher = escapeSourceHtml(s.publisher);
+  if (style === "mla") return `${author}. <em>${title}</em>.${publisher ? ` ${publisher},` : ""} ${year}.`;
+  if (style === "chicago") return `${author}. <em>${title}</em>.${publisher ? ` ${publisher},` : ""} ${year}.`;
+  return `${author} (${year}). <em>${title}</em>.${publisher ? ` ${publisher}.` : ""}`;
+};
+export const citation = (s: Source, style: CitationStyle = "apa") => {
+  const surname = s.author.split(",")[0]?.trim() || s.author.trim();
+  return style === "mla" ? `(${surname})` : style === "chicago" ? `(${surname} ${s.year})` : `(${surname}, ${s.year})`;
+};
+export const bibliographyHtml = (list: Source[], style: CitationStyle = "apa") =>
+  `<h2>Bibliographie</h2>${[...list].sort((a, b) => a.author.localeCompare(b.author, "fr")).map(s => `<p style="padding-left:1.27cm;text-indent:-1.27cm">${formatSource(s, style)}</p>`).join("")}`;
 
 /** Formes simples insérées comme images SVG. */
 export const SHAPES: Record<string, string> = Object.fromEntries(

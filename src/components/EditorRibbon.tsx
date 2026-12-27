@@ -17,7 +17,7 @@ import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMat
 import { insertFootnote, collectFootnotes, applyFootnoteOptions, deleteFootnote } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
-import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion, type Source, parseSources, citation, bibliographyHtml } from "@/lib/review-marks";
+import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion, type Source, type CitationStyle, parseSources, citation, bibliographyHtml } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { WRITER_PAPER_FORMATS, writerPaperLabel, type WriterFitMode, type WriterPaperFormat } from "@/lib/writer-viewport";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
@@ -156,6 +156,7 @@ export function EditorRibbon({
   const [tocTitleLevel, setTocTitleLevel] = useState("3");
   const [tocSettingsOpen, setTocSettingsOpen] = useState(false);
   const [sources, setSources] = useState<Source[]>(() => { try { return typeof window === "undefined" ? [] : parseSources(window.localStorage.getItem("bersa_writer_sources_v1")); } catch { return []; } });
+  const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa");
   const [sourceFormOpen, setSourceFormOpen] = useState(false);
   const [sourceDraft, setSourceDraft] = useState({ author: "", year: String(new Date().getFullYear()), title: "", publisher: "" });
   const [shapeFamily, setShapeFamily] = useState("Toutes");
@@ -276,13 +277,13 @@ export function EditorRibbon({
     toast.success("Source bibliographique enregistrée sur cet appareil.");
   };
   const insertSourceCitation = (source: Source) => {
-    const inserted = editor.chain().focus().insertContent(citation(source)).run();
+    const inserted = editor.chain().focus().insertContent(citation(source, citationStyle)).run();
     inserted ? toast.success("Citation insérée.") : toast.error("Impossible d’insérer cette citation.");
   };
   const insertSourceBibliography = () => {
     if (!sources.length) { toast.info("Ajoutez d’abord une source bibliographique."); return; }
-    const inserted = editor.chain().focus().insertContent(bibliographyHtml(sources)).run();
-    inserted ? toast.success("Bibliographie APA insérée.") : toast.error("Impossible d’insérer la bibliographie.");
+    const inserted = editor.chain().focus().insertContent(bibliographyHtml(sources, citationStyle)).run();
+    inserted ? toast.success("Bibliographie ${citationStyle.toUpperCase()} insérée.") : toast.error("Impossible d’insérer la bibliographie.");
   };
   const insertSimpleChart = () => {
     const labelsInput = window.prompt("Noms des catégories, séparés par des virgules :", "A, B, C");
@@ -2237,7 +2238,10 @@ export function EditorRibbon({
                 </article>)}
               </div> : <p className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">Aucune source. Ajoutez une notice pour insérer des citations dans le texte.</p>}
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" size="sm" variant="secondary" disabled={!sources.length} onMouseDown={event => event.preventDefault()} onClick={insertSourceBibliography}>Insérer la bibliographie APA</Button>
+                <label className="flex items-center gap-1 text-[11px]">Style
+                  <select aria-label="Style bibliographique" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={citationStyle} onChange={event => setCitationStyle(event.target.value as CitationStyle)}><option value="apa">APA 7e édition</option><option value="mla">MLA 9e édition</option><option value="chicago">Chicago auteur-date</option></select>
+                </label>
+                <Button type="button" size="sm" variant="secondary" disabled={!sources.length} onMouseDown={event => event.preventDefault()} onClick={insertSourceBibliography}>Insérer la bibliographie {citationStyle.toUpperCase()}</Button>
                 <span className="text-[10px] text-muted-foreground">Les notices sont conservées localement sur cet appareil.</span>
               </div>
             </section>
