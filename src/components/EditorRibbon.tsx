@@ -19,7 +19,7 @@ import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import"
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, acceptTrackedInsertion, rejectTrackedInsertion } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
-import type { WriterFitMode } from "@/lib/writer-viewport";
+import { WRITER_PAPER_FORMATS, writerPaperLabel, type WriterFitMode, type WriterPaperFormat } from "@/lib/writer-viewport";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
 import { moveWriterShape } from "@/lib/writer-shape";
 import { cropWriterImageToAspect, estimateWriterBackgroundColor } from "@/lib/writer-image-model";
@@ -28,7 +28,7 @@ import { duplicateSelectedWriterImage, insertWriterImageCaption } from "@/lib/wr
 export type PageSettings = {
   margin: "Normales" | "Étroites" | "Larges";
   orientation: "Portrait" | "Paysage";
-  format: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal";
+  format: WriterPaperFormat;
   pageColor?: string | undefined;
   pageNumbers?: boolean;
   pageNumberAlign?: "left" | "center" | "right" | undefined;
@@ -1710,12 +1710,7 @@ export function EditorRibbon({
 
             <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Format :</span>
             <select aria-label="Format du papier" className="h-8 px-1 text-xs rounded-md border border-input bg-background" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))}>
-              <option value="A4">A4 (21 × 29,7 cm)</option>
-              <option value="A5">A5 (14,8 × 21 cm)</option>
-              <option value="B5">B5 (17,6 × 25 cm)</option>
-              <option value="Letter">Lettre US (21,6 × 27,9 cm)</option>
-              <option value="A3">A3 (29,7 × 42 cm)</option>
-              <option value="Legal">Legal (21,6 × 35,6 cm)</option>
+              {WRITER_PAPER_FORMATS.map(format => <option key={format} value={format}>{writerPaperLabel(format)}</option>)}
             </select>
             <Button type="button" size="sm" variant={settings.margin === "Larges" ? "secondary" : "ghost"} aria-label="Marges larges 3,5 cm" title="Marges larges · 3,5 cm" className="h-8 gap-1 px-2 text-xs" onClick={() => setSettings(s => ({ ...s, margin: "Larges" }))}><PanelTop className="h-4 w-4" /><span>3,5 cm</span></Button>
             <div className="h-5 w-[1px] bg-border mx-1" />
@@ -2143,7 +2138,7 @@ export function EditorRibbon({
             </>}
             {showSubcategory("Maquette et structure") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Maquette et structure</span>
               <label className="flex shrink-0 items-center gap-1 text-xs"><PanelTop className="h-4 w-4" /><span>Marges</span><select aria-label="Marges" value={settings.margin} onChange={e => setSettings(s => ({ ...s, margin: e.target.value as PageSettings["margin"] }))} className="h-8 rounded-md border border-input bg-background px-1"><option value="Normales">Normales</option><option value="Étroites">Étroites</option><option value="Larges">Larges</option></select></label>
-              <label className="writer-select-row"><FileText className="h-4 w-4" /><span>Format</span><select aria-label="Taille du papier" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs">{["A4", "A5", "B5", "Letter", "Legal", "A3"].map(f => <option key={f} value={f}>Papier {f}</option>)}</select></label>
+              <label className="writer-select-row"><FileText className="h-4 w-4" /><span>Format</span><select aria-label="Taille du papier" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs">{WRITER_PAPER_FORMATS.map(f => <option key={f} value={f}>Papier {writerPaperLabel(f)}</option>)}</select></label>
               <label className="writer-select-row"><RectangleHorizontal className="h-4 w-4" /><span>Orientation</span><select aria-label="Orientation" value={settings.orientation} onChange={e => setSettings(s => ({ ...s, orientation: e.target.value as PageSettings["orientation"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs"><option value="Portrait">Portrait</option><option value="Paysage">Paysage</option></select></label>
               {btn(<Layout className="w-4 h-4" />, "Règle", () => setSettings(s => ({ ...s, ruler: !s.ruler })), settings.ruler)}
               {btn(<ListOrdered className="w-4 h-4" />, "Numéros de ligne à l’export DOCX", () => setSettings(s => ({ ...s, lineNumbers: !s.lineNumbers })), settings.lineNumbers)}
