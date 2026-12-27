@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 const ribbon = readFileSync("src/components/EditorRibbon.tsx", "utf8");
 const home = readFileSync("src/components/HomeEditor.tsx", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
+const pageNode = readFileSync("src/lib/writer-page-node.ts", "utf8");
+const layout = readFileSync("src/lib/writer-layout.ts", "utf8");
+const pdf = readFileSync("src/lib/pdf-export.ts", "utf8");
 
 describe("BERSA Writer — colonnes du document", () => {
   it("permet de choisir de 1 à 12 colonnes dans le panneau dédié", () => {
@@ -22,14 +25,20 @@ describe("BERSA Writer — colonnes du document", () => {
   });
 
   it("rend le nombre de colonnes choisi sur les pages du document", () => {
-    expect(styles).toContain('column-count: var(--writer-column-count, 1) !important');
+    expect(styles).toContain('> .writer-page-node-content {');
+    expect(styles).toContain('column-count: var(--writer-column-count, 2) !important');
     expect(styles).toContain('column-gap: var(--writer-column-gap, 24px) !important');
     expect(styles).toContain('column-rule: var(--writer-column-rule, none) !important');
+    expect(styles).not.toContain('column-count: var(--writer-column-count, 1) !important');
   });
 
   it("conserve la configuration des colonnes dans les données de mise en page", () => {
     expect(home).toContain('columns: settings.columns');
     expect(home).toContain('columnGap: settings.columnGap');
     expect(home).toContain('columnSeparator: settings.columnSeparator');
+    expect(pageNode).toContain('"columnGap", "columnSeparator"');
+    expect(layout).toContain("columnGap?: number | undefined; columnSeparator?: boolean | undefined;");
+    expect(pdf).toContain("Math.min(12, Math.floor(Number(columns) || 1))");
+    expect(pdf).toContain("columnSeparator?: boolean | undefined;");
   });
 });
