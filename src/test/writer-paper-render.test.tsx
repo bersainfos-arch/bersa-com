@@ -265,6 +265,13 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain('from "lucide-react"');
     expect(controls).toContain("<Plus aria-hidden=\"true\" />");
     expect(controls).toContain("<Minus aria-hidden=\"true\" />");
+    const ribbon = readFileSync("src/components/EditorRibbon.tsx", "utf8");
+    expect(ribbon).not.toContain("Ligne + après");
+    expect(ribbon).not.toContain("Ligne + avant");
+    expect(ribbon).not.toContain("Colonne + après");
+    expect(ribbon).not.toContain("Colonne + avant");
+    expect(ribbon).not.toContain('"Ligne −"');
+    expect(ribbon).not.toContain('"Colonne −"');
     expect(controls).not.toContain(">L+</button>");
     expect(controls).not.toContain(">L−</button>");
     expect(controls).not.toContain(">C+</button>");
