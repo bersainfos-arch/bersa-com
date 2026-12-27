@@ -157,6 +157,9 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    expect(panel).toHaveAttribute("data-open-panel", "menu");
+    expect(panel.querySelector(":scope > .writer-dock-open-panel-header")).toBeInTheDocument();
+    expect(panel.querySelector(":scope > .writer-dock-open-panel-body")).toBeInTheDocument();
     const tabs = within(panel).getAllByRole("tab");
     expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide"]);
     expect(tabs.every(tab => tab.querySelector("svg, img") === null)).toBe(true);
