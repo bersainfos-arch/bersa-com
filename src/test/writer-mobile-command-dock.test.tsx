@@ -783,6 +783,12 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
         }
       }
     }
+
+    fireEvent.click(within(menu).getByRole("tab", { name: "Insertion" }));
+    expect(within(menu).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Insérer", "Image"]);
+
+    fireEvent.click(within(menu).getByRole("tab", { name: "Mise en page" }));
+    expect(within(menu).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Mise en page", "Paragraphe"]);
   });
 
   it("affiche le ruban Révision dans le Menu à cinq rubriques", () => {
