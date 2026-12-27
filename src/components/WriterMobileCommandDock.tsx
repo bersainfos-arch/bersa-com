@@ -919,7 +919,7 @@ export function WriterMobileCommandDock({
                     {menuTabOptions
                       .filter(([label]) => label !== "Aide")
                       .filter(([label, groupKey]) => {
-                        const searchable = {
+                        const searchable: Record<string, string> = {
                           "Accueil": "police taille couleur surlignage paragraphe liste numérotation format accueil",
                           "Fichier": "ouvrir créer enregistrer exporter docx pdf imprimer partager document",
                           "Insertion": "tableau image forme page note pied de page en-tête équation symbole commentaire",
@@ -940,7 +940,7 @@ export function WriterMobileCommandDock({
                       ))}
                   </div>
                   {helpSearch.trim() && !menuTabOptions.some(([label, groupKey]) => {
-                    const searchable = {
+                    const searchable: Record<string, string> = {
                       "Accueil": "police taille couleur surlignage paragraphe liste numérotation format accueil",
                       "Fichier": "ouvrir créer enregistrer exporter docx pdf imprimer partager document",
                       "Insertion": "tableau image forme page note pied de page en-tête équation symbole commentaire",
