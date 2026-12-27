@@ -197,18 +197,18 @@ describe("barre mobile BERSA Writer", () => {
     const aide = within(panel).getByRole("tab", { name: "Aide" });
     const content = within(panel).getByRole("region", { name: "Commandes Accueil" });
 
-    expect(accueil).toHaveAttribute("tabIndex", "0");
-    expect(fichier).toHaveAttribute("tabIndex", "-1");
+    expect(accueil).toHaveAttribute("tabindex", "0");
+    expect(fichier).toHaveAttribute("tabindex", "-1");
     expect(content).toHaveAttribute("id", "writer-menu-content");
-    expect(content).toHaveAttribute("aria-labelledby", accueil.id);
+    expect(content).toHaveAttribute("aria-describedby", accueil.id);
     expect(accueil).toHaveAttribute("aria-controls", content.id);
 
     accueil.focus();
     fireEvent.keyDown(accueil, { key: "ArrowRight" });
     expect(fichier).toHaveAttribute("aria-selected", "true");
-    expect(fichier).toHaveAttribute("tabIndex", "0");
+    expect(fichier).toHaveAttribute("tabindex", "0");
     expect(document.activeElement).toBe(fichier);
-    expect(within(panel).getByRole("region", { name: "Commandes Fichier" })).toHaveAttribute("aria-labelledby", fichier.id);
+    expect(within(panel).getByRole("region", { name: "Commandes Fichier" })).toHaveAttribute("aria-describedby", fichier.id);
 
     fireEvent.keyDown(fichier, { key: "ArrowLeft" });
     expect(accueil).toHaveAttribute("aria-selected", "true");
