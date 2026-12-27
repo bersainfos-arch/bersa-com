@@ -3420,6 +3420,34 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @media print { .writer-image-node-controls { display: none !important; } }
 
 
+.writer-image-node-resize {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2563eb;
+  box-shadow: 0 1px 4px rgba(0,0,0,.3);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: nwse-resize;
+}
+.writer-image-node-resize::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+}
+
+@media print { .writer-image-node-controls { display: none !important; } }
+
+
 /* BERSA Writer — suppression de la bande vide inférieure sur mobile.
    Le zoom du papier reste entièrement contrôlé par le réglage utilisateur.
    Le compteur est retiré du flux (pas simplement rendu invisible) et le dock
