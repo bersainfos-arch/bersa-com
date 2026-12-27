@@ -11724,4 +11724,19 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     border: 0 !important;
     box-shadow: none !important;
   }
+
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child {
+    padding-bottom: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child .writer-home-heading-gallery {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2) {
+    padding-top: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2) > h4 {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
 }
