@@ -101,6 +101,11 @@ describe("barre mobile BERSA Writer", () => {
     vi.clearAllMocks();
   });
 
+  it("ouvre la barre Texte lorsqu’une commande Format la demande", async () => {
+    renderDock(makeEditor(), { openTextPanelRequest: 1 });
+    expect(await screen.findByRole("region", { name: "Panneau Texte" })).toBeInTheDocument();
+  });
+
   it("ouvre directement Accueil au premier appui sur Menu", () => {
     renderDock(makeEditor());
     expect(screen.queryByRole("region", { name: "Panneau Menu" })).not.toBeInTheDocument();
@@ -164,7 +169,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(panel.querySelector(":scope > .writer-dock-open-panel-body")).toBeInTheDocument();
     const tabs = within(panel).getAllByRole("tab");
     expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide"]);
-    expect(tabs.every(tab => tab.querySelector("svg.lucide, img") !== null)).toBe(true);
+    expect(tabs.every(tab => tab.querySelector("svg.lucide, img") === null)).toBe(true);
     expect(tabs[3]).toHaveAttribute("title", "Affichage");
     expect(tabs[3]).toHaveAttribute("aria-label", "Affichage");
     expect(tabs.every(tab => tab.getAttribute("aria-label") === tab.textContent?.trim())).toBe(true);
