@@ -729,14 +729,13 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(currentPanel).queryByLabelText("Panneau Tableau")).not.toBeInTheDocument();
   });
 
-  it("affiche quatre modèles de tableau et déclenche réellement l’insertion", () => {
+  it("affiche la grille de dimensions WPS et insère réellement le tableau choisi", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
-    for (const name of ["Professionnel bleu", "Élégant vert", "Moderne violet", "Épuré gris"]) {
-      expect(screen.getByRole("button", { name: new RegExp(name) })).toBeInTheDocument();
-    }
-    fireEvent.click(screen.getByRole("button", { name: /Professionnel bleu/ }));
+    expect(screen.getByRole("group", { name: "Grille de sélection des dimensions du tableau" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Insérer un tableau de 4 lignes et 3 colonnes" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer un tableau de 4 lignes et 3 colonnes" }));
     expect(editor.chain).toHaveBeenCalled();
     expect(chain.insertTable).toHaveBeenCalledWith({ rows: 4, cols: 3, withHeaderRow: true });
   });
