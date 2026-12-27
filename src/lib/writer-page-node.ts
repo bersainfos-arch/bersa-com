@@ -16,6 +16,7 @@ import { Plugin } from "@tiptap/pm/state";
 const WRITER_PAGE_LAYOUT_KEYS = [
   "margin", "orientation", "format", "pageColor", "pageBorder", "columns",
   "headerText", "footerText", "firstHeaderText", "firstFooterText",
+  "differentOddEvenPages", "evenHeaderText", "evenFooterText",
   "headerAlign", "footerAlign", "headerDistance", "footerDistance",
   "pageNumbers", "differentFirstPage", "pageNumberAlign", "pageNumberPosition", "pageNumberFormat",
   "watermark", "lineSpacing", "fontFamily", "fontSize", "lineNumbers",
