@@ -255,6 +255,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(panel).getByRole("heading", { name: "Guide d’orientation BERSA Writer" })).toBeInTheDocument();
     expect(within(panel).getByText("Démarrer en 4 étapes")).toBeInTheDocument();
     expect(within(panel).getByRole("group", { name: "Accès direct aux rubriques du Menu" })).toBeInTheDocument();
+    expect(within(panel).getByRole("group", { name: "Accès rapide aux barres de l’éditeur" })).toBeInTheDocument();
     expect(within(panel).getByText("Retrouver rapidement une fonction")).toBeInTheDocument();
     expect(within(panel).getByText("Gestes utiles sur téléphone")).toBeInTheDocument();
     expect(within(panel).getByText("Fichier et gestion du document")).toBeInTheDocument();
@@ -264,6 +265,30 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(panel).getByText("Outils et sécurité")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("button", { name: "Fichier" }));
     expect(within(panel).getByRole("region", { name: "Commandes Fichier" })).toBeInTheDocument();
+  });
+
+  it("ouvre chaque barre principale depuis les accès rapides du guide Aide", () => {
+    const quickAccess = [
+      ["Texte", "text"],
+      ["Paragraphe", "paragraph"],
+      ["Image", "image"],
+      ["Améliorer", "improve"],
+      ["Scanner", "scan"],
+      ["Insérer", "insert"],
+      ["Ajuster", "fit"],
+      ["Clavier", "keyboard"],
+    ] as const;
+
+    for (const [label, panelId] of quickAccess) {
+      const { unmount } = renderDock();
+      fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+      const menu = screen.getByRole("region", { name: "Panneau Menu" });
+      fireEvent.click(within(menu).getByRole("tab", { name: "Aide" }));
+      const shortcuts = within(menu).getByRole("group", { name: "Accès rapide aux barres de l’éditeur" });
+      fireEvent.click(within(shortcuts).getByRole("button", { name: label }));
+      expect(document.querySelector(`.writer-dock-open-panel[data-open-panel="${panelId}"]`)).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("navigue entre les occurrences et remplace uniquement l’occurrence active", () => {
