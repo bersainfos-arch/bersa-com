@@ -697,8 +697,8 @@ export function WriterMobileCommandDock({
                   <div className="writer-mobile-stat-grid">
                     <div><HashIcon /><strong>{countWriterWords(editor.getText())}</strong><span>Mots</span></div>
                     <div><TextCursorInput /><strong>{Array.from(editor.getText()).length}</strong><span>Caractères</span></div>
-                    <div><CaseSensitive /><strong>{Array.from(editor.getText().replace(/[\\s]/g, "")).length}</strong><span>Sans espaces</span></div>
-                    <div><ListOrdered /><strong>{editor.getText().split(/[\\n]+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
+                    <div><CaseSensitive /><strong>{Array.from(editor.getText().replace(/[\s]/g, "")).length}</strong><span>Sans espaces</span></div>
+                    <div><ListOrdered /><strong>{editor.getText().split(/[\n]+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
                     <div><File /><strong>{Number(editor.view.dom.dataset["pages"]) || 1}</strong><span>Pages</span></div>
                   </div>
                 </section>
