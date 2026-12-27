@@ -40,6 +40,7 @@ function SharedWriterDocument() {
     if (!documentData || documentData.permission !== "edit" || !contentRef.current) return;
     setSaving(true);
     setSaved(false);
+    setError("");
     try {
       const content = sanitizeDocumentHtml(contentRef.current.innerHTML);
       const response = await fetch("/api/writer-share?token=" + encodeURIComponent(token), {
