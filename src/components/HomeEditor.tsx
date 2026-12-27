@@ -76,6 +76,7 @@ import { AutoPages } from "@/lib/editor-pagination";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import type { PageSettings } from "@/components/EditorRibbon";
+import { DEFAULT_WRITER_PAGE_SETTINGS } from "@/lib/writer-defaults";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
 import { WriterSelectionTools } from "@/components/WriterSelectionTools";
 import { supabase } from "@/integrations/supabase/client";
@@ -244,14 +245,6 @@ function withWriterSourcePath(html: string, sourcePath: string) {
 
 const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
 const emptyWriterDocument = { type: "doc", content: [{ type: "writerPage", attrs: { pageId: "writer-page-1" }, content: [{ type: "paragraph" }] }] };
-const DEFAULT_WRITER_PAGE_SETTINGS: PageSettings = {
-  margin: "Normales", orientation: "Portrait", format: "A4", zoom: "100%", ruler: false,
-  watermark: "", lineNumbers: false, viewMode: "page", headerText: "",
-  footerText: "", pageNumbers: true, pageNumberPosition: "footer", pageNumberAlign: "right",
-  pageNumberFormat: "arabic", headerDistance: "1.25cm", footerDistance: "1.25cm",
-  headerAlign: "center", footerAlign: "left", lineSpacing: "1.15",
-  fontFamily: "Aptos", fontSize: "11pt", spellcheck: true, spellcheckLanguage: "fr-FR",
-};
 
 // Les anciens documents sans ces propriétés gardent leur présentation historique.
 // Ces valeurs ne s'appliquent qu'à la restauration d'un document existant.
