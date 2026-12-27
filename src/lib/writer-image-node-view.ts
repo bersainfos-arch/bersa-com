@@ -633,7 +633,11 @@ export function createWriterImageNodeView(
   makeAction("Réinitialiser", "Annuler le rognage", () => clear.click(), true);
   makeAction("Miroir H", "Retourner horizontalement", () => dispatchAttrs({ writerFlipH: !node.attrs["writerFlipH"] }), true);
   makeAction("Miroir V", "Retourner verticalement", () => dispatchAttrs({ writerFlipV: !node.attrs["writerFlipV"] }), true);
-  toolBar.append(replaceInput);
+  rotateButton.hidden = true;
+  cropButton.hidden = true;
+  fillPage.hidden = true;
+  clear.hidden = true;
+  toolBar.append(replaceInput, rotateButton, cropButton, fillPage, clear);
   const rotationHandle = document.createElement("button");
   rotationHandle.type = "button";
   rotationHandle.className = "writer-image-node-rotate";
