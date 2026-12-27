@@ -80,7 +80,7 @@ describe("BERSA Writer — Menu Accueil", () => {
 
   it("supprime précisément l'espace entre Styles de titres et Surlignage sans réduire les cibles tactiles", () => {
     const terminal = styles.slice(styles.lastIndexOf("/* Jonction Styles de titres → Surlignage"));
-    expect(terminal).toContain("> .writer-tool-group:first-child");
+    expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group:first-child");
     expect(terminal).toContain(".writer-home-heading-gallery");
     expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group:nth-child(2)");
     expect(terminal).toContain("padding-bottom: 0 !important");
