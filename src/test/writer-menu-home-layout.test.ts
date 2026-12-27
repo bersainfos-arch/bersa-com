@@ -70,7 +70,7 @@ describe("BERSA Writer — Menu Accueil", () => {
 
   it("regroupe les règles mobiles du Menu Accueil dans un seul bloc sans changer la cascade", () => {
     const consolidated = styles.slice(styles.lastIndexOf("/* BERSA Writer — Menu > Accueil : règles mobiles consolidées."));
-    expect(consolidated.match(/@media screen and \\(max-width: 768px\\)/g)).toHaveLength(1);
+    expect(consolidated.match(/@media screen and \(max-width: 768px\)/g)).toHaveLength(1);
     expect(consolidated).toContain("grid-auto-rows: minmax(44px, auto) !important");
     expect(consolidated).toContain("min-height: 44px !important");
     expect(consolidated).toContain("overflow-y: auto !important");
