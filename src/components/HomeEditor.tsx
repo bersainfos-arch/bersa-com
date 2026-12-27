@@ -640,18 +640,20 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           lastCloud.current = importedFingerprint;
           if (data.user) {
             localStorage.removeItem("bersa_current_draft_" + data.user.id);
-            const { data: saved, error } = await supabase.from("user_docs").insert({ title: importedCloudTitle, content: savedHtml, category: importedCloudCategory, word_count: countWriterWords(editor.getText()), user_id: data.user.id }).select("id").single();
+            const { data: saved, error } = await supabase.from("user_docs").insert({ title: importedCloudTitle, content: savedHtml, category: importedCloudCategory, word_count: countWriterWords(editor.getText()), user_id: data.user.id }).select("id,updated_at").single();
             if (error || !saved) { lastCloud.current = ""; toast.error("Fichier ouvert, mais non enregistré en ligne."); }
-            else { setCloudId(saved.id); lastCloud.current = importedFingerprint; toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
+            else { setCloudId(saved.id); cloudIdRef.current = saved.id; cloudUpdatedAtRef.current = saved.updated_at; lastCloud.current = importedFingerprint; toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
           } else lastCloud.current = "";
         } else if (id) {
-          const { data, error } = await supabase.from("user_docs").select("content,title,category").eq("id", id).single();
+          const { data, error } = await supabase.from("user_docs").select("content,title,category,updated_at").eq("id", id).single();
           if (error || !data) throw new Error("Document indisponible.");
           if (!cancelled) {
             const sourcePath = data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "";
             loadWithLayout(data.content);
             setDocFileName(data.title);
             setCloudId(id);
+            cloudIdRef.current = id;
+            cloudUpdatedAtRef.current = data.updated_at;
             try { localStorage.removeItem("bersa_writer_active_local_draft_id"); } catch {}
             setSourceFilePath(sourcePath);
             lastCloud.current = "";
@@ -1186,6 +1188,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       lastCloud.current = "";
       setDocFileName(data.title.replace(/\.docx?$/i, "").replace(/\.(pdf|txt)$/i, ""));
       setCloudId(id);
+      cloudIdRef.current = id;
+      cloudUpdatedAtRef.current = data.updated_at;
       try { localStorage.removeItem("bersa_writer_active_local_draft_id"); } catch {}
       setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "");
       setIsAcademicGenerated(data.category === "academic");
