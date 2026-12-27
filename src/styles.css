@@ -11148,6 +11148,6 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     column-count: var(--writer-column-count, 2) !important;
     column-gap: var(--writer-column-gap, 24px) !important;
     column-rule: var(--writer-column-rule, none) !important;
-    column-fill: auto !important;
+    column-fill: balance !important;
   }
 }
