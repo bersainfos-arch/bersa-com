@@ -92,7 +92,11 @@ export const Route = createFileRoute("/api/writer-share")({
         if (!active) return jsonError("Ce lien de partage est invalide, expiré ou révoqué.", 404);
         if (active.share.permission !== "edit") return jsonError("Ce lien autorise uniquement la lecture.", 403);
         let body: unknown;
-        try { body = await request.json(); } catch { return jsonError("Contenu de sauvegarde invalide.", 400); }
+        try {
+          const rawBody = await request.text();
+          if (rawBody.length > 3_000_000) return jsonError("Le document dépasse la taille autorisée.", 413);
+          body = JSON.parse(rawBody);
+        } catch { return jsonError("Contenu de sauvegarde invalide.", 400); }
         const input = body as { title?: unknown; content?: unknown };
         if (typeof input.title !== "string" || typeof input.content !== "string" || input.content.length > 2_500_000) {
           return jsonError("Le titre ou le contenu du document est invalide.", 400);
