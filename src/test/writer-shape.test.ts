@@ -189,7 +189,7 @@ describe("galerie vectorielle Writer", () => {
     expect(wrapper.querySelector<HTMLButtonElement>('[aria-label="Redimensionner la forme se"]')?.style.display).toBe("block");
   });
 
-  it("propose des boutons dédiés pour ajouter un texte ou une image depuis les réglages", () => {
+  it("permet d’ajouter du texte ou une image avec les commandes principales sans doublons", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
       content: { type: "doc", content: [{ type: "writerShape", attrs: {
@@ -198,12 +198,13 @@ describe("galerie vectorielle Writer", () => {
     });
     const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
     const toolbar = wrapper?.querySelector<HTMLElement>(".writer-shape-toolbar");
-    const addText = wrapper?.querySelector<HTMLButtonElement>('[aria-label="Ajouter un texte"]');
-    const addImage = wrapper?.querySelector<HTMLButtonElement>('[aria-label="Ajouter une image"]');
+    const addText = wrapper?.querySelector<HTMLButtonElement>('[aria-label="Modifier le texte dans la forme"]');
+    const addImage = wrapper?.querySelector<HTMLButtonElement>('[aria-label="Ajouter ou remplacer l’image dans la forme"]');
     const textEditor = wrapper?.querySelector<HTMLElement>('[aria-label="Écrire dans la forme"]');
     const fileInput = wrapper?.querySelector<HTMLInputElement>('[aria-label="Choisir une image depuis le téléphone"]');
     expect(addText).not.toBeNull();
     expect(addImage).not.toBeNull();
+    expect(wrapper?.querySelectorAll('[aria-label="Ajouter un texte"],[aria-label="Ajouter une image"]')).toHaveLength(0);
     expect(fileInput?.style.display).toBe("none");
     if (toolbar) toolbar.style.display = "flex";
     addText?.click();
