@@ -60,7 +60,7 @@ export function cycleMultilevelListStyle(editor: Editor): boolean {
     if (!created) return false;
     return editor.chain().focus().updateAttributes("orderedList", { writerListStyle: "a" }).run();
   }
-  const current = String(editor.getAttributes("orderedList")["type"] || "1");
+  const current = String(editor.getAttributes("orderedList")["writerListStyle"] || "1");
   const next = current === "1" ? "a" : current === "a" ? "i" : "1";
   return editor.chain().focus().updateAttributes("orderedList", { writerListStyle: next }).run();
 }
