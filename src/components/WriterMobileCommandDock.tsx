@@ -446,82 +446,9 @@ export function WriterMobileCommandDock({
     </div>
   );
 
-  return createPortal(
-    <div className="home-editor writer-mobile-dock-portal" style={{ display: "contents" }}>
-    {!assistantChatOpen && panel && panel !== "keyboard" && (
-        <section className="writer-dock-open-panel" data-open-panel={panel} role="region" aria-label={`Panneau ${({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}`}>
-          <header className="writer-dock-open-panel-header">
-            <strong>{({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}</strong>
-            <button type="button" aria-label="Fermer le panneau" title="Fermer" onClick={() => setPanel(null)}><X size={20} /></button>
-          </header>
-          <div
-            className="writer-dock-open-panel-body"
-            data-testid="writer-dock-panel-scroll-region"
-            tabIndex={0}
-            role="region"
-            aria-label={panel === "text" ? "Commandes du panneau Texte" : panel === "improve" ? "Contenu défilant du panneau Améliorer" : `Contenu défilant du panneau ${panel}`}
-          >
-      {panel === "fit" && (
-        <div className="writer-mobile-panel-content writer-fit-panel" aria-label="Ajuster à l’écran">
-          <section className="writer-fit-group" aria-label="Ajustement">
-            <h4>Ajustement</h4>
-            <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" className={fitActive && fitMode === "page" ? "selected" : ""} aria-pressed={fitActive && fitMode === "page"} onClick={() => fitPaper("page")}><Scan /><span>Ajuster à la page</span>{fitActive && fitMode === "page" && <small><Check size={12} /> Actif</small>}</button>
-              <button type="button" className={fitActive && fitMode === "auto" ? "selected" : ""} aria-pressed={fitActive && fitMode === "auto"} onClick={() => fitPaper("auto")}><Scaling /><span>Ajustement auto</span>{fitActive && fitMode === "auto" && <small><Check size={12} /> Actif</small>}</button>
-              <button type="button" className={fitActive && fitMode === "width" ? "selected" : ""} aria-pressed={fitActive && fitMode === "width"} onClick={() => fitPaper("width")}><ArrowLeftRight /><span>Ajuster largeur</span>{fitActive && fitMode === "width" && <small><Check size={12} /> Actif</small>}</button>
-            </div>
-          </section>
-          <section className="writer-fit-group" aria-label="Zoom">
-            <h4>Zoom</h4>
-            <div className="writer-fit-value-card" aria-live="polite">
-              <span>Grossissement actuel</span><strong>{Math.round(parseFloat(settings.zoom) || 100)}%</strong>
-              <small>Limites : 20% à 400%</small>
-            </div>
-            <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" disabled={(parseFloat(settings.zoom) || 100) <= 20} onClick={() => updateZoom(-10)}><ZoomOut /><span>Réduire</span></button>
-              <button type="button" disabled={(parseFloat(settings.zoom) || 100) >= 400} onClick={() => updateZoom(10)}><ZoomIn /><span>Agrandir</span></button>
-              <button type="button" className="writer-fit-precision" onClick={() => { const input = document.getElementById("writer-fit-zoom-value"); input?.focus(); }}><SlidersHorizontal /><span>Zoom précis</span></button>
-            </div>
-            <label className="writer-fit-number-field" htmlFor="writer-fit-zoom-value">Valeur exacte (%)
-              <div><input id="writer-fit-zoom-value" type="number" inputMode="numeric" min="20" max="400" step="1" value={zoomInput} onChange={e => setZoomInput(e.target.value)} onBlur={commitZoomInput} onKeyDown={e => { if (e.key === "Enter") { commitZoomInput(); e.currentTarget.blur(); } }} /><button type="button" onClick={commitZoomInput}>Appliquer</button></div>
-            </label>
-            <label className="writer-mobile-zoom-slider">Réglage rapide · {Math.round(parseFloat(settings.zoom) || 100)}%
-              <input type="range" min="20" max="400" step="5" value={Math.round(parseFloat(settings.zoom) || 100)} onChange={e => setZoom(Number(e.target.value))} />
-            </label>
-          </section>
-          <section className="writer-fit-group" aria-label="Présentation">
-            <h4>Présentation</h4>
-            <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" className={settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 100 ? "selected" : ""} aria-pressed={settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 100} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" }))}><File /><span>Une page</span>{settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 100 && <small><Check size={12} /> Actif</small>}</button>
-              <button type="button" className={settings.viewMode === "multiple" ? "selected" : ""} aria-pressed={settings.viewMode === "multiple"} onClick={() => setSettings(s => ({ ...s, viewMode: "multiple", zoom: "100%" }))}><PanelsTopLeft /><span>Plusieurs pages</span>{settings.viewMode === "multiple" && <small><Check size={12} /> Actif</small>}</button>
-              <button type="button" className={settings.viewMode === "lecture" ? "selected" : ""} aria-pressed={settings.viewMode === "lecture"} onClick={() => setSettings(s => ({ ...s, viewMode: "lecture" }))}><BookOpen /><span>Mode lecture</span>{settings.viewMode === "lecture" && <small><Check size={12} /> Actif</small>}</button>
-            </div>
-          </section>
-          <section className="writer-fit-group" aria-label="Écran">
-            <h4>Écran</h4>
-            <div className="writer-fit-tool-grid writer-fit-two">
-              <button type="button" disabled={!document.fullscreenEnabled} className={isFullscreen ? "selected" : ""} aria-pressed={isFullscreen} onClick={() => { if (!document.fullscreenElement) void toggleDocumentFullscreen(); }}><Maximize /><span>Plein écran</span>{isFullscreen && <small><Check size={12} /> Actif</small>}</button>
-              <button type="button" disabled={!document.fullscreenElement} onClick={() => { if (document.fullscreenElement) void toggleDocumentFullscreen(); }}><Minimize /><span>Quitter plein écran</span></button>
-            </div>
-          </section>
-          <section className="writer-fit-group" aria-label="Navigation">
-            <h4>Navigation</h4>
-            <div className="writer-fit-page-status" aria-live="polite"><span>Page affichée</span><strong>{fitCurrentPage} <small>/ {totalPages}</small></strong></div>
-            <div className="writer-fit-tool-grid writer-fit-three">
-              <button type="button" disabled={fitCurrentPage <= 1} onClick={() => goToPage(Math.max(1, currentPageRef.current - 1))}><CircleChevronLeft /><span>Page précédente</span></button>
-              <button type="button" onClick={() => { setPageInput(String(fitCurrentPage)); document.getElementById("writer-fit-page-value")?.focus(); }}><FileSearch /><span>Atteindre une page</span></button>
-              <button type="button" disabled={fitCurrentPage >= totalPages} onClick={() => goToPage(Math.min(totalPages, currentPageRef.current + 1))}><CircleChevronRight /><span>Page suivante</span></button>
-            </div>
-            <label className="writer-fit-number-field" htmlFor="writer-fit-page-value">Numéro de page
-              <div><input id="writer-fit-page-value" type="number" inputMode="numeric" min="1" max={totalPages} step="1" value={pageInput} onChange={e => setPageInput(e.target.value)} onBlur={() => { if (pageInput === "") setPageInput(String(fitCurrentPage)); }} onKeyDown={e => { if (e.key === "Enter") { commitPageInput(); e.currentTarget.blur(); } }} /><button type="button" onClick={commitPageInput}>Aller</button></div>
-            </label>
-          </section>
-        </div>
-      )}
-      {panel === "text" && ribbon("Accueil")}
-      {panel === "paragraph" && paragraphPanel}
-      {panel === "image" && ribbon("Image")}
-      {panel === "insert" && (
+  // Un seul arbre de commandes pour la barre inférieure Insérer et l’onglet Menu > Insertion.
+  // Les deux accès partagent ainsi catégories, sous-panneaux, état et gestionnaires d’actions.
+  const insertPanel = (
         <div className="writer-mobile-panel-content writer-insert-panel" aria-label="Rubriques Insérer">
           {insertCategory === "Notes de bas de page" ? (
             <section className="writer-fit-group" aria-label="Panneau autonome Notes de bas de page">
@@ -654,7 +581,84 @@ export function WriterMobileCommandDock({
             </>
           )}
         </div>
+  );
+
+  return createPortal(
+    <div className="home-editor writer-mobile-dock-portal" style={{ display: "contents" }}>
+    {!assistantChatOpen && panel && panel !== "keyboard" && (
+        <section className="writer-dock-open-panel" data-open-panel={panel} role="region" aria-label={`Panneau ${({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}`}>
+          <header className="writer-dock-open-panel-header">
+            <strong>{({ fit: "Ajuster à l’écran", text: "Texte", paragraph: "Paragraphe", image: "Image", insert: "Insérer", menu: "Menu", improve: "Améliorer", scan: "Scanner" } as Record<string, string>)[panel] || panel}</strong>
+            <button type="button" aria-label="Fermer le panneau" title="Fermer" onClick={() => setPanel(null)}><X size={20} /></button>
+          </header>
+          <div
+            className="writer-dock-open-panel-body"
+            data-testid="writer-dock-panel-scroll-region"
+            tabIndex={0}
+            role="region"
+            aria-label={panel === "text" ? "Commandes du panneau Texte" : panel === "improve" ? "Contenu défilant du panneau Améliorer" : `Contenu défilant du panneau ${panel}`}
+          >
+      {panel === "fit" && (
+        <div className="writer-mobile-panel-content writer-fit-panel" aria-label="Ajuster à l’écran">
+          <section className="writer-fit-group" aria-label="Ajustement">
+            <h4>Ajustement</h4>
+            <div className="writer-fit-tool-grid writer-fit-three">
+              <button type="button" className={fitActive && fitMode === "page" ? "selected" : ""} aria-pressed={fitActive && fitMode === "page"} onClick={() => fitPaper("page")}><Scan /><span>Ajuster à la page</span>{fitActive && fitMode === "page" && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" className={fitActive && fitMode === "auto" ? "selected" : ""} aria-pressed={fitActive && fitMode === "auto"} onClick={() => fitPaper("auto")}><Scaling /><span>Ajustement auto</span>{fitActive && fitMode === "auto" && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" className={fitActive && fitMode === "width" ? "selected" : ""} aria-pressed={fitActive && fitMode === "width"} onClick={() => fitPaper("width")}><ArrowLeftRight /><span>Ajuster largeur</span>{fitActive && fitMode === "width" && <small><Check size={12} /> Actif</small>}</button>
+            </div>
+          </section>
+          <section className="writer-fit-group" aria-label="Zoom">
+            <h4>Zoom</h4>
+            <div className="writer-fit-value-card" aria-live="polite">
+              <span>Grossissement actuel</span><strong>{Math.round(parseFloat(settings.zoom) || 100)}%</strong>
+              <small>Limites : 20% à 400%</small>
+            </div>
+            <div className="writer-fit-tool-grid writer-fit-three">
+              <button type="button" disabled={(parseFloat(settings.zoom) || 100) <= 20} onClick={() => updateZoom(-10)}><ZoomOut /><span>Réduire</span></button>
+              <button type="button" disabled={(parseFloat(settings.zoom) || 100) >= 400} onClick={() => updateZoom(10)}><ZoomIn /><span>Agrandir</span></button>
+              <button type="button" className="writer-fit-precision" onClick={() => { const input = document.getElementById("writer-fit-zoom-value"); input?.focus(); }}><SlidersHorizontal /><span>Zoom précis</span></button>
+            </div>
+            <label className="writer-fit-number-field" htmlFor="writer-fit-zoom-value">Valeur exacte (%)
+              <div><input id="writer-fit-zoom-value" type="number" inputMode="numeric" min="20" max="400" step="1" value={zoomInput} onChange={e => setZoomInput(e.target.value)} onBlur={commitZoomInput} onKeyDown={e => { if (e.key === "Enter") { commitZoomInput(); e.currentTarget.blur(); } }} /><button type="button" onClick={commitZoomInput}>Appliquer</button></div>
+            </label>
+            <label className="writer-mobile-zoom-slider">Réglage rapide · {Math.round(parseFloat(settings.zoom) || 100)}%
+              <input type="range" min="20" max="400" step="5" value={Math.round(parseFloat(settings.zoom) || 100)} onChange={e => setZoom(Number(e.target.value))} />
+            </label>
+          </section>
+          <section className="writer-fit-group" aria-label="Présentation">
+            <h4>Présentation</h4>
+            <div className="writer-fit-tool-grid writer-fit-three">
+              <button type="button" className={settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 100 ? "selected" : ""} aria-pressed={settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 100} onClick={() => setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" }))}><File /><span>Une page</span>{settings.viewMode === "page" && Math.round(parseFloat(settings.zoom) || 100) === 100 && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" className={settings.viewMode === "multiple" ? "selected" : ""} aria-pressed={settings.viewMode === "multiple"} onClick={() => setSettings(s => ({ ...s, viewMode: "multiple", zoom: "100%" }))}><PanelsTopLeft /><span>Plusieurs pages</span>{settings.viewMode === "multiple" && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" className={settings.viewMode === "lecture" ? "selected" : ""} aria-pressed={settings.viewMode === "lecture"} onClick={() => setSettings(s => ({ ...s, viewMode: "lecture" }))}><BookOpen /><span>Mode lecture</span>{settings.viewMode === "lecture" && <small><Check size={12} /> Actif</small>}</button>
+            </div>
+          </section>
+          <section className="writer-fit-group" aria-label="Écran">
+            <h4>Écran</h4>
+            <div className="writer-fit-tool-grid writer-fit-two">
+              <button type="button" disabled={!document.fullscreenEnabled} className={isFullscreen ? "selected" : ""} aria-pressed={isFullscreen} onClick={() => { if (!document.fullscreenElement) void toggleDocumentFullscreen(); }}><Maximize /><span>Plein écran</span>{isFullscreen && <small><Check size={12} /> Actif</small>}</button>
+              <button type="button" disabled={!document.fullscreenElement} onClick={() => { if (document.fullscreenElement) void toggleDocumentFullscreen(); }}><Minimize /><span>Quitter plein écran</span></button>
+            </div>
+          </section>
+          <section className="writer-fit-group" aria-label="Navigation">
+            <h4>Navigation</h4>
+            <div className="writer-fit-page-status" aria-live="polite"><span>Page affichée</span><strong>{fitCurrentPage} <small>/ {totalPages}</small></strong></div>
+            <div className="writer-fit-tool-grid writer-fit-three">
+              <button type="button" disabled={fitCurrentPage <= 1} onClick={() => goToPage(Math.max(1, currentPageRef.current - 1))}><CircleChevronLeft /><span>Page précédente</span></button>
+              <button type="button" onClick={() => { setPageInput(String(fitCurrentPage)); document.getElementById("writer-fit-page-value")?.focus(); }}><FileSearch /><span>Atteindre une page</span></button>
+              <button type="button" disabled={fitCurrentPage >= totalPages} onClick={() => goToPage(Math.min(totalPages, currentPageRef.current + 1))}><CircleChevronRight /><span>Page suivante</span></button>
+            </div>
+            <label className="writer-fit-number-field" htmlFor="writer-fit-page-value">Numéro de page
+              <div><input id="writer-fit-page-value" type="number" inputMode="numeric" min="1" max={totalPages} step="1" value={pageInput} onChange={e => setPageInput(e.target.value)} onBlur={() => { if (pageInput === "") setPageInput(String(fitCurrentPage)); }} onKeyDown={e => { if (e.key === "Enter") { commitPageInput(); e.currentTarget.blur(); } }} /><button type="button" onClick={commitPageInput}>Aller</button></div>
+            </label>
+          </section>
+        </div>
       )}
+      {panel === "text" && ribbon("Accueil")}
+      {panel === "paragraph" && paragraphPanel}
+      {panel === "image" && ribbon("Image")}
+      {panel === "insert" && insertPanel}
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel writer-mobile-menu-panel-approved flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Menu BERSA Writer">
           <div className="writer-mobile-menu-shortcuts flex min-w-0 flex-row flex-nowrap gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-lg bg-muted/60" role="tablist" aria-label="Rubriques du Menu" style={{ flex: "0 0 auto" }}>
@@ -717,9 +721,8 @@ export function WriterMobileCommandDock({
                 {ribbon("Fichier", true, null, true)}
               </div>
             ) : menuTab === "Insertion" ? (
-              <div className="writer-menu-insert-sections writer-menu-ribbon-sections writer-menu-standard-sections flex flex-col gap-3">
-                {ribbon("Insérer", true, null, true)}
-                {ribbon("Image", true, null, true)}
+              <div className="writer-menu-insert-sections writer-menu-ribbon-sections writer-menu-standard-sections">
+                {insertPanel}
               </div>
             ) : menuTab === "Mise en page" ? (
               <div className="writer-menu-layout-sections writer-menu-ribbon-sections writer-menu-standard-sections flex flex-col gap-3">
