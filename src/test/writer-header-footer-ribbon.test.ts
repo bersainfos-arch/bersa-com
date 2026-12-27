@@ -37,7 +37,6 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
       "Traduction et langue", "Statistiques", "Lecture vocale", "Orthographe et grammaire",
       "Stylet", "Crayon", "Surligneur",
       "Gomme", "Couleurs et épaisseurs", "Dessin manuscrit", "Gestion des dessins",
-      "Notes de bas de page",
     ]) {
       expect(ribbon).toContain(`showSubcategory("${label}")`);
     }
@@ -143,9 +142,9 @@ describe("panneau Menu > Références", () => {
     for (const icon of ["FileText", "Plus", "ArrowLeft", "ArrowRight", "Hash", "Trash2"]) {
       expect(references).toContain(`<${icon} className=`);
     }
-    expect(references).toContain("collectFootnotes(editor)");
-    expect(references).toContain("applyFootnoteOptions(editor");
-    expect(references).toContain("deleteFootnote(editor");
+    expect(ribbon).toContain("const footnotes = collectFootnotes(editor)");
+    expect(ribbon).toContain("applyFootnoteOptions(editor");
+    expect(ribbon).toContain("deleteFootnote(editor");
     expect(references).toContain("window.confirm");
   });
 
