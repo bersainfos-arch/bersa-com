@@ -31,6 +31,7 @@ export const WRITER_PAPER_DIMENSIONS_MM: Record<WriterPaperFormat, [number, numb
   A4: [210, 297],
   A5: [148, 210],
   A6: [105, 148],
+  A3: [297, 420],
   B4: [257, 364],
   B5: [182, 257],
   B4ISO: [250, 353],
@@ -42,16 +43,15 @@ export const WRITER_PAPER_DIMENSIONS_MM: Record<WriterPaperFormat, [number, numb
   Folio: [215.9, 330.2],
   Quarto: [215, 275],
   "10x14": [254, 355.6],
-  A3: [297, 420],
 };
 // Dimensions Word Open XML en twips (1/1440 pouce), arrondies à l'entier Word le plus proche.
 export const WRITER_PAPER_DIMENSIONS_TWIPS: Record<WriterPaperFormat, [number, number]> = {
-  A4: [11906, 16838], A5: [8391, 11906], A6: [5953, 8391],
+  A4: [11906, 16838], A5: [8391, 11906], A6: [5953, 8391], A3: [16838, 23811],
   B4: [14570, 20636], B5: [10318, 14570], B4ISO: [14173, 20013],
   Letter: [12240, 15840], Legal: [12240, 20160],
   Executive: [10440, 15120], Statement: [7920, 12240],
   Tabloid: [15840, 24480], Folio: [12240, 18720],
-  Quarto: [12189, 15591], "10x14": [14400, 20160], A3: [16838, 23811],
+  Quarto: [12189, 15591], "10x14": [14400, 20160],
 };
 export const WRITER_PAPER_FORMATS = Object.keys(WRITER_PAPER_DIMENSIONS_MM) as WriterPaperFormat[];
 export function writerPaperLabel(format: WriterPaperFormat): string {
