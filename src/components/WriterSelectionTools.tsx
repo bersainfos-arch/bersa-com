@@ -339,7 +339,7 @@ export function WriterSelectionTools({
       )}
       {range && menuPoint && (
         <div ref={menuRef} className="writer-selection-menu" data-layout="two-rows" role="toolbar" aria-label="Commandes du texte sélectionné"
-          style={{ left: menuLeft, top: menuTop, maxHeight: menuMaxHeight }}>
+          style={{ left: menuLeft, top: menuTop, maxHeight: menuMaxHeight, overflowY: "auto", overflowX: "hidden" }}>
           <div className="writer-selection-primary">
             <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Presse-papiers et sélection">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
