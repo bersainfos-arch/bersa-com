@@ -212,3 +212,27 @@ describe("BERSA Writer — correction finale Accueil et Fichier", () => {
     expect(terminal).toContain("min-height: 56px !important");
   });
 });
+
+
+describe("BERSA Writer — flux mobile Menu verrouillé", () => {
+  it("borne le panneau et réserve le défilement vertical au contenu sous les onglets", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* BERSA Writer — verrouillage final du flux Menu mobile."));
+    expect(terminal).toContain('height: min(58dvh, 520px) !important');
+    expect(terminal).toContain('flex: 1 1 0% !important');
+    expect(terminal).toContain('height: 0 !important');
+    expect(terminal).toContain('flex: 0 0 38px !important');
+    expect(terminal).toContain('#writer-menu-content');
+    expect(terminal).toContain('overflow-y: auto !important');
+    expect(terminal).toContain('overflow-x: hidden !important');
+    expect(terminal).toContain('touch-action: pan-y !important');
+  });
+
+  it("garde Accueil et Fichier dans le flux naturel sans étirement vertical", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* BERSA Writer — verrouillage final du flux Menu mobile."));
+    expect(terminal).toContain('.writer-menu-home-sections');
+    expect(terminal).toContain('.writer-menu-file-sections');
+    expect(terminal).toContain('flex: 0 0 auto !important');
+    expect(terminal).toContain('grid-auto-rows: min-content !important');
+    expect(terminal).toContain('align-self: start !important');
+  });
+});
