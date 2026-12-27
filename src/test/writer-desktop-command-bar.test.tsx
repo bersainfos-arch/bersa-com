@@ -1,0 +1,103 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { Editor } from "@tiptap/react";
+import { WriterDesktopCommandBar } from "@/components/WriterDesktopCommandBar";
+
+function makeEditor() {
+  const chain: any = {};
+  chain.focus = vi.fn(() => chain);
+  chain.undo = vi.fn(() => chain);
+  chain.redo = vi.fn(() => chain);
+  chain.run = vi.fn(() => true);
+  return {
+    can: vi.fn(() => ({ undo: () => true, redo: () => true })),
+    chain: vi.fn(() => chain),
+  } as unknown as Editor;
+}
+
+function renderBar(overrides: Record<string, unknown> = {}) {
+  const editor = makeEditor();
+  const actions = {
+    onZoomChange: vi.fn(),
+    onRefreshDrafts: vi.fn(),
+    onOpenDraft: vi.fn(),
+    onSave: vi.fn(),
+    onSaveAs: vi.fn(),
+    onNew: vi.fn(),
+    onOpenFile: vi.fn(),
+    onRename: vi.fn(),
+    onShare: vi.fn(),
+    onExportPdf: vi.fn(),
+    onVersions: vi.fn(),
+    onProperties: vi.fn(),
+  };
+  const result = render(
+    <WriterDesktopCommandBar
+      editor={editor}
+      zoom="100%"
+      drafts={[]}
+      {...actions}
+      {...overrides}
+    />,
+  );
+  return { ...result, editor, actions };
+}
+
+describe("barre compacte de bureau BERSA Writer", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("conserve la rangée compacte et la rend collante pendant le défilement du papier", () => {
+    const { container } = renderBar();
+    const bar = container.querySelector(".writer-desktop-command-bar");
+    expect(bar).toBeInTheDocument();
+    expect(bar).toHaveClass("sticky", "top-0", "h-7", "shrink-0");
+    expect(bar).toHaveClass("hidden", "md:flex");
+    expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rétablir" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Brouillons ouverts et zoom" })).toHaveTextContent("100");
+    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Menu Fichier" })).toBeInTheDocument();
+  });
+
+  it("relie Annuler et Rétablir aux commandes de l’éditeur", () => {
+    const { editor } = renderBar();
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(editor.chain).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Rétablir" }));
+    expect(editor.chain).toHaveBeenCalledTimes(2);
+  });
+
+  it("ouvre la liste des brouillons, permet de régler le zoom et de rouvrir un document", () => {
+    const onOpenDraft = vi.fn();
+    const onRefreshDrafts = vi.fn();
+    renderBar({
+      drafts: [{ id: "local:doc-1", title: "Rapport.docx", updatedAt: "2026-12-27T10:00:00.000Z", wordCount: 125 }],
+      onOpenDraft,
+      onRefreshDrafts,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Brouillons ouverts et zoom" }));
+    expect(onRefreshDrafts).toHaveBeenCalledOnce();
+    const panel = screen.getByText("Brouillons et documents").parentElement?.parentElement;
+    expect(panel).toBeInTheDocument();
+    expect(within(panel as HTMLElement).getByRole("button", { name: /Rapport\.docx/ })).toBeInTheDocument();
+    fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: /Rapport\.docx/ }));
+    expect(onOpenDraft).toHaveBeenCalledWith("local:doc-1");
+  });
+
+  it("ouvre le menu latéral défilant et relie les commandes Fichier", () => {
+    const { actions } = renderBar();
+    fireEvent.click(screen.getByRole("button", { name: "Menu Fichier" }));
+    const menu = screen.getByRole("dialog", { name: "Menu Fichier" });
+    expect(menu).toBeInTheDocument();
+    expect(menu.querySelector(".overflow-y-auto")).toBeInTheDocument();
+    for (const label of [
+      "Enregistrer", "Nouveau document", "Ouvrir un fichier", "Renommer",
+      "Enregistrer sous…", "Exporter en PDF", "Partager",
+      "Envoyer à (Email / WhatsApp)", "Historique des versions", "Propriétés", "Imprimer",
+    ]) {
+      expect(within(menu).getByRole("button", { name: new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })).toBeInTheDocument();
+    }
+    fireEvent.click(within(menu).getByRole("button", { name: "Exporter en PDF" }));
+    expect(actions.onExportPdf).toHaveBeenCalledOnce();
+  });
+});
