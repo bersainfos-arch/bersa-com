@@ -76,9 +76,11 @@ export const Route = createFileRoute("/api/writer-share")({
           .select("id,title,content,category,updated_at,word_count")
           .eq("id", active.share.document_id).maybeSingle();
         if (error || !document) return jsonError("Le document partagé n’est plus disponible.", 404);
+        const safeContent = await sanitizeSharedHtml(document.content);
+        if (safeContent === null) return jsonError("La sécurisation du contenu n’est pas disponible sur ce serveur.", 503);
         return Response.json({
           title: document.title,
-          content: document.content,
+          content: safeContent,
           category: document.category,
           updatedAt: document.updated_at,
           wordCount: document.word_count,
