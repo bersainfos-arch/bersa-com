@@ -458,7 +458,59 @@ export function EditorRibbon({
     const ok = setParagraphLayout(editor, { paragraphLine: "1", paragraphSpacing: "0pt", paragraphBefore: "0pt" });
     ok ? toast.success("Style sans interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
   };
-  const row = (icon: React.ReactNode, label: string, action: () => void, active?: boolean) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-pressed={active} className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
+  const imageSubcategoryByCommand: Record<string, string> = {
+  "Image depuis la galerie": "Images",
+  "Images en ligne": "Images en ligne",
+  "Icônes": "Icônes",
+  "SmartArt · processus": "SmartArt",
+  "Graphiques": "Graphiques",
+  "Capture d’écran": "Capture d’écran",
+  "Prendre une photo": "Appareil photo",
+  "Remplacer l’image sélectionnée": "Images",
+  "Dupliquer l’image": "Images",
+  "Ajouter une légende": "Images",
+  "Rogner librement": "Rogner",
+  "Rognage manuel en %": "Rogner",
+  "Proportions 1:1, 4:3, 16:9, 3:2": "Rogner",
+  "Réinitialiser le rognage": "Rogner",
+  "Largeur et hauteur exactes": "Ajuster l’image",
+  "Conserver les proportions": "Ajuster l’image",
+  "Adapter à la largeur de la page": "Ajuster l’image",
+  "Taille originale": "Ajuster l’image",
+  "Pivoter à gauche de 90°": "Ajuster l’image",
+  "Pivoter à droite de 90°": "Ajuster l’image",
+  "Miroir horizontal": "Ajuster l’image",
+  "Miroir vertical": "Ajuster l’image",
+  "Redresser / orientation initiale": "Ajuster l’image",
+  "Devant les autres images": "Ajuster l’image",
+  "Derrière les autres images": "Ajuster l’image",
+  "Aligner à gauche": "Ajuster l’image",
+  "Centrer": "Ajuster l’image",
+  "Aligner à droite": "Ajuster l’image",
+  "Grouper plusieurs images": "Ajuster l’image",
+  "Délier les retouches": "Ajuster l’image",
+  "Distribuer horizontalement": "Ajuster l’image",
+  "Appliquer une mosaïque": "Ajuster l’image",
+  "Mosaïque sur une zone": "Ajuster l’image",
+  "Supprimer un fond uni (local)": "Ajuster l’image",
+  "Effacer une zone (manuel)": "Ajuster l’image",
+  "Renforcer la netteté": "Ajuster l’image",
+  "Restaurer l’image originale": "Ajuster l’image",
+  "Réinitialiser les retouches": "Ajuster l’image",
+  "Titre de l’image (infobulle)": "Ajuster l’image",
+  "Texte alternatif (accessibilité)": "Ajuster l’image",
+  "Ajouter / modifier un texte sur l’image": "Ajuster l’image",
+  "Extraire le texte (OCR)": "Images",
+  "Enregistrer l’image": "Images",
+  "Informations de l’image": "Images",
+  "Supprimer l’image": "Images",
+  "Réinitialiser toutes les modifications": "Ajuster l’image"
+};
+  const row = (icon: React.ReactNode, label: string, action: () => void, active?: boolean) => {
+    if (activeMenu === "Image" && initialSubcategory && imageSubcategoryByCommand[label] !== initialSubcategory) return null;
+    return <Button type="button" variant={active ? "secondary" : "ghost"} aria-pressed={active} className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
+  };
+  const imageControl = (subcategory: string, content: React.ReactNode) => !initialSubcategory || initialSubcategory === subcategory ? content : null;
   const homeGroupByMenuLabel: Record<string, string | string[]> = {
     "Police": "Police",
     "Mise en forme du texte": "Mise en forme",
@@ -1545,7 +1597,7 @@ export function EditorRibbon({
         {activeMenu === "Image" && (
           <div className="writer-image-tools" role="toolbar" aria-label="Panneau Image BERSA Writer">
 
-              <label className="writer-select-row"><ImageIcon /><span>Sélectionner une image</span><select aria-label="Sélection indépendante d’une image" value={selectedImagePosition} onChange={event => {
+              {imageControl("Images", <label className="writer-select-row"><ImageIcon /><span>Sélectionner une image</span><select aria-label="Sélection indépendante d’une image" value={selectedImagePosition} onChange={event => {
                 const position = Number(event.target.value);
                 const target = editor.state.doc.nodeAt(position);
                 if (!Number.isSafeInteger(position) || target?.type.name !== "image") return;
@@ -1553,7 +1605,7 @@ export function EditorRibbon({
                 editor.view.focus();
                 setActiveMenu("Image");
                 toast.success("Image sélectionnée indépendamment du texte.");
-              }}><option value="">Choisir une image…</option>{documentImages.map(image => <option key={image.pos} value={image.pos}>{image.label}</option>)}</select></label>
+              }}><option value="">Choisir une image…</option>{documentImages.map(image => <option key={image.pos} value={image.pos}>{image.label}</option>)}</select></label>)}
               {row(<ImageIcon />, "Image depuis la galerie", () => fileInputRef.current?.click())}
               {row(<Globe />, "Images en ligne", insertOnlineImage)}
               {row(<Grid3X3 />, "Icônes", insertWriterIcon)}
@@ -1636,8 +1688,8 @@ export function EditorRibbon({
               {row(<FlipVertical />, "Miroir vertical", () => updateSelectedImage({ writerFlipV: !editor.getAttributes("image")["writerFlipV"] }, "Miroir vertical modifié."))}
               {row(<RotateCcw />, "Redresser / orientation initiale", () => updateSelectedImage({ writerRotation: 0, writerFlipH: false, writerFlipV: false }, "Orientation initiale restaurée."))}
               
-              <label className="writer-select-row"><WrapText /><span>Habillage du texte</span><select aria-label="Habillage du texte autour de l’image" value={String(editor.getAttributes("image")["writerWrap"] || "inline")} onChange={e => updateSelectedImage({ writerWrap: e.target.value }, "Habillage du texte modifié.")}><option value="inline">Aligné sur le texte</option><option value="square">Carré</option><option value="top-bottom">Haut et bas</option></select></label>
-              <label className="writer-select-row"><MoveHorizontal /><span>Position</span><select aria-label="Position de l’image" value={String(editor.getAttributes("image")["writerPosition"] || "inline")} onChange={e => {
+              {imageControl("Ajuster l’image", <label className="writer-select-row"><WrapText /><span>Habillage du texte</span><select aria-label="Habillage du texte autour de l’image" value={String(editor.getAttributes("image")["writerWrap"] || "inline")} onChange={e => updateSelectedImage({ writerWrap: e.target.value }, "Habillage du texte modifié.")}><option value="inline">Aligné sur le texte</option><option value="square">Carré</option><option value="top-bottom">Haut et bas</option></select></label>)}
+              {imageControl("Ajuster l’image", <label className="writer-select-row"><MoveHorizontal /><span>Position</span><select aria-label="Position de l’image" value={String(editor.getAttributes("image")["writerPosition"] || "inline")} onChange={e => {
                 const value = e.target.value;
                 if (value === "custom") {
                   const current = Number(editor.getAttributes("image")["writerOffsetX"]) || 0;
@@ -1647,7 +1699,7 @@ export function EditorRibbon({
                   if (!Number.isFinite(offset) || offset < -1000 || offset > 1000) { toast.error("Décalage invalide."); return; }
                   updateSelectedImage({ writerPosition: "custom", writerOffsetX: Math.round(offset) }, "Position personnalisée appliquée.");
                 } else updateSelectedImage({ writerPosition: value, writerOffsetX: 0 }, "Position de l’image modifiée.");
-              }}><option value="inline">Dans le texte</option><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option><option value="custom">Personnalisée</option></select></label>
+              }}><option value="inline">Dans le texte</option><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option><option value="custom">Personnalisée</option></select></label>)}
               {row(<ArrowUp />, "Devant les autres images", () => updateSelectedImage({ writerLayer: "front" }, "Image placée au premier plan."))}
               {row(<ArrowDown />, "Derrière les autres images", () => updateSelectedImage({ writerLayer: "back" }, "Image placée à l’arrière-plan."))}
               {row(<AlignLeft />, "Aligner à gauche", () => updateSelectedImage({ writerPosition: "left" }, "Image alignée à gauche."))}
@@ -1657,18 +1709,18 @@ export function EditorRibbon({
               {row(<Combine />, "Délier les retouches", ungroupImages)}
               {row(<AlignJustify />, "Distribuer horizontalement", distributeImages)}
               
-              <label className="writer-select-row"><Square /><span>Forme de la photo</span><select aria-label="Forme de la photo" value={String(editor.getAttributes("image")["writerShape"] || "original")} onChange={event => { const shape = event.target.value; updateSelectedImage({ writerShape: shape, ...(shape === "rounded" ? { writerCornerRadius: Number(editor.getAttributes("image")["writerCornerRadius"]) || 14 } : shape === "original" ? { writerCornerRadius: 0 } : {}) }, "Forme de la photo modifiée."); }}><option value="original">Rectangle original</option><option value="rounded">Coins arrondis</option><option value="circle">Cercle</option><option value="oval">Ovale</option><option value="square">Carré</option></select></label>
-              <label className="writer-color-control"><Paintbrush /><span>Bordure</span><input aria-label="Couleur de bordure de l’image" type="color" value={String(editor.getAttributes("image")["writerBorderColor"] || "#3976c6")} onChange={e => updateSelectedImage({ writerBorderColor: e.target.value }, "Couleur de bordure appliquée.")}/></label>
+              {imageControl("Ajuster l’image", <label className="writer-select-row"><Square /><span>Forme de la photo</span><select aria-label="Forme de la photo" value={String(editor.getAttributes("image")["writerShape"] || "original")} onChange={event => { const shape = event.target.value; updateSelectedImage({ writerShape: shape, ...(shape === "rounded" ? { writerCornerRadius: Number(editor.getAttributes("image")["writerCornerRadius"]) || 14 } : shape === "original" ? { writerCornerRadius: 0 } : {}) }, "Forme de la photo modifiée."); }}><option value="original">Rectangle original</option><option value="rounded">Coins arrondis</option><option value="circle">Cercle</option><option value="oval">Ovale</option><option value="square">Carré</option></select></label>)}
+              {imageControl("Ajuster l’image", <label className="writer-color-control"><Paintbrush /><span>Bordure</span><input aria-label="Couleur de bordure de l’image" type="color" value={String(editor.getAttributes("image")["writerBorderColor"] || "#3976c6")} onChange={e => updateSelectedImage({ writerBorderColor: e.target.value }, "Couleur de bordure appliquée.")}/></label>)}
               {imageRange(<Square />, "Épaisseur bordure", "writerBorderWidth", 0, 20, 1, " px", 0)}
               {imageRange(<Square />, "Arrondi des coins", "writerCornerRadius", 0, 100, 1, " px", 0)}
-              <label className="writer-select-row"><Square /><span>Type de bordure</span><select aria-label="Type de bordure" value={String(editor.getAttributes("image")["writerBorderStyle"] || "solid")} onChange={e => updateSelectedImage({ writerBorderStyle: e.target.value }, "Style de bordure appliqué.")}><option value="solid">Continue</option><option value="dashed">Tirets</option><option value="dotted">Pointillée</option><option value="double">Double</option></select></label>
-              <label className="writer-select-row"><Palette /><span>Ombre</span><select aria-label="Ombre de l’image" value={String(editor.getAttributes("image")["writerShadow"] || "none")} onChange={e => updateSelectedImage({ writerShadow: e.target.value }, "Ombre modifiée.")}><option value="none">Aucune</option><option value="soft">Douce</option><option value="medium">Moyenne</option><option value="strong">Forte</option></select></label>
-              <label className="writer-select-row"><Sparkles /><span>Halo lumineux</span><select aria-label="Halo lumineux" value={String(editor.getAttributes("image")["writerGlow"] || "none")} onChange={e => updateSelectedImage({ writerGlow: e.target.value }, "Halo lumineux modifié.")}><option value="none">Aucun</option><option value="soft">Doux</option><option value="blue">Bleu</option><option value="gold">Doré</option></select></label>
-              <label className="writer-select-row"><Layers /><span>Reflet miroir</span><select aria-label="Reflet miroir de l’image" value={String(Boolean(editor.getAttributes("image")["writerReflection"]))} onChange={event => updateSelectedImage({ writerReflection: event.target.value === "true" }, "Reflet miroir modifié.")}><option value="false">Désactivé</option><option value="true">Activé</option></select></label>
+              {imageControl("Ajuster l’image", <label className="writer-select-row"><Square /><span>Type de bordure</span><select aria-label="Type de bordure" value={String(editor.getAttributes("image")["writerBorderStyle"] || "solid")} onChange={e => updateSelectedImage({ writerBorderStyle: e.target.value }, "Style de bordure appliqué.")}><option value="solid">Continue</option><option value="dashed">Tirets</option><option value="dotted">Pointillée</option><option value="double">Double</option></select></label>)}
+              {imageControl("Ajuster l’image", <label className="writer-select-row"><Palette /><span>Ombre</span><select aria-label="Ombre de l’image" value={String(editor.getAttributes("image")["writerShadow"] || "none")} onChange={e => updateSelectedImage({ writerShadow: e.target.value }, "Ombre modifiée.")}><option value="none">Aucune</option><option value="soft">Douce</option><option value="medium">Moyenne</option><option value="strong">Forte</option></select></label>)}
+              {imageControl("Ajuster l’image", <label className="writer-select-row"><Sparkles /><span>Halo lumineux</span><select aria-label="Halo lumineux" value={String(editor.getAttributes("image")["writerGlow"] || "none")} onChange={e => updateSelectedImage({ writerGlow: e.target.value }, "Halo lumineux modifié.")}><option value="none">Aucun</option><option value="soft">Doux</option><option value="blue">Bleu</option><option value="gold">Doré</option></select></label>)}
+              {imageControl("Ajuster l’image", <label className="writer-select-row"><Layers /><span>Reflet miroir</span><select aria-label="Reflet miroir de l’image" value={String(Boolean(editor.getAttributes("image")["writerReflection"]))} onChange={event => updateSelectedImage({ writerReflection: event.target.value === "true" }, "Reflet miroir modifié.")}><option value="false">Désactivé</option><option value="true">Activé</option></select></label>)}
               {imageRange(<Sliders />, "Bords doux", "writerSoftEdges", 0, 45, 1, "%", 0)}
               {imageRange(<Sliders />, "Opacité", "writerOpacity", 0, 100, 1, "%", 100)}
               
-              <label className="writer-select-row"><Palette /><span>Filtres photo</span><select aria-label="Filtre photographique" value={String(editor.getAttributes("image")["writerFilter"] || "none")} onChange={e => updateSelectedImage({ writerFilter: e.target.value }, "Filtre appliqué.")}><option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option></select></label>
+              {imageControl("Ajuster l’image", <label className="writer-select-row"><Palette /><span>Filtres photo</span><select aria-label="Filtre photographique" value={String(editor.getAttributes("image")["writerFilter"] || "none")} onChange={e => updateSelectedImage({ writerFilter: e.target.value }, "Filtre appliqué.")}><option value="none">Originale</option><option value="grayscale">Noir et blanc</option><option value="sepia">Sépia</option><option value="vivid">Vive</option><option value="warm">Chaude</option><option value="cool">Froide</option></select></label>)}
               {row(<ScanText />, "Appliquer une mosaïque", () => void processSelectedImage("mosaic"))}
               {row(<ScanText />, "Mosaïque sur une zone", () => void processSelectedImage("mosaicRegion"))}
               {row(<Eraser />, "Supprimer un fond uni (local)", () => void processSelectedImage("background"))}
@@ -1698,8 +1750,8 @@ export function EditorRibbon({
                 updateSelectedImage({ alt: value.trim() }, value.trim() ? "Texte alternatif enregistré." : "Texte alternatif supprimé.");
               })}
               {row(<Type />, "Ajouter / modifier un texte sur l’image", () => { if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; } const current = String(editor.getAttributes("image")["writerOverlayText"] || ""); const value = window.prompt("Texte à afficher sur l’image (laisser vide pour retirer) :", current); if (value === null) return; updateSelectedImage({ writerOverlayText: value.trim() }, value.trim() ? "Texte superposé ajouté." : "Texte superposé retiré."); })}
-              <label className="writer-color-control"><Paintbrush /><span>Couleur du texte superposé</span><input aria-label="Couleur du texte superposé" type="color" value={String(editor.getAttributes("image")["writerOverlayColor"] || "#ffffff")} onChange={event => updateSelectedImage({ writerOverlayColor: event.target.value }, "Couleur du texte superposé modifiée.")}/></label>
-              <label className="writer-select-row"><Square /><span>Annotation graphique</span><select aria-label="Forme d’annotation" value={String(editor.getAttributes("image")["writerOverlayShape"] || "none")} onChange={event => updateSelectedImage({ writerOverlayShape: event.target.value }, "Annotation graphique modifiée.")}><option value="none">Aucune</option><option value="arrow">Flèche</option><option value="line">Ligne</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option></select></label>
+              {imageControl("Ajuster l’image", <label className="writer-color-control"><Paintbrush /><span>Couleur du texte superposé</span><input aria-label="Couleur du texte superposé" type="color" value={String(editor.getAttributes("image")["writerOverlayColor"] || "#ffffff")} onChange={event => updateSelectedImage({ writerOverlayColor: event.target.value }, "Couleur du texte superposé modifiée.")}/></label>)}
+              {imageControl("Ajuster l’image", <label className="writer-select-row"><Square /><span>Annotation graphique</span><select aria-label="Forme d’annotation" value={String(editor.getAttributes("image")["writerOverlayShape"] || "none")} onChange={event => updateSelectedImage({ writerOverlayShape: event.target.value }, "Annotation graphique modifiée.")}><option value="none">Aucune</option><option value="arrow">Flèche</option><option value="line">Ligne</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option></select></label>)}
                                                                                                                                             {row(<ScanText />, "Extraire le texte (OCR)", () => { const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node.is-selected img"); if (!image || !image.complete || !image.naturalWidth) { toast.error("Image sélectionnée non disponible."); return; } try { const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas indisponible."); context.drawImage(image, 0, 0); canvas.toBlob(blob => { canvas.width = 1; canvas.height = 1; if (blob) void scanFile(new File([blob], "image-document.png", { type: "image/png" })); else toast.error("Cette image ne peut pas être lue localement."); }, "image/png"); } catch { toast.error("OCR local impossible sur cette image distante. Importez le fichier dans le document."); } })}
               {row(<Download />, "Enregistrer l’image", () => {
                 if (!editor.isActive("image")) { toast.info("Sélectionnez d’abord une image."); return; }
