@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, collectBookmarks, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks, shouldStartNewPageBeforeBlock } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -9,6 +9,20 @@ import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
 const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, Bookmark, Footnote], content: "<p>Bonjour Bersa</p>" });
+
+describe("signets du document", () => {
+  it("collecte les noms depuis le document, sans dépendre du DOM rendu", () => {
+    const instance = make();
+    instance.commands.setContent('<p><span data-bookmark="Introduction">Début</span> et <span data-bookmark="Conclusion">fin</span></p>');
+    expect(collectBookmarks(instance)).toEqual(["Introduction", "Conclusion"]);
+  });
+
+  it("ignore les noms vides et déduplique les occurrences", () => {
+    const instance = make();
+    instance.commands.setContent('<p><span data-bookmark="Sommaire">A</span><span data-bookmark="Sommaire">B</span><span data-bookmark="">C</span></p>');
+    expect(collectBookmarks(instance)).toEqual(["Sommaire"]);
+  });
+});
 
 describe("commandes de nettoyage des paragraphes", () => {
   it("supprime les espaces initiaux répartis entre plusieurs fragments formatés", () => {
