@@ -381,7 +381,7 @@ describe("éléments du document destinés à la feuille imprimée", () => {
       .toBeCloseTo(physicalPageHeight, 4);
   });
 
-  it("positionne le numéro de page dans l'en-tête sans le laisser dans le flux du texte", () => {
+  it("respecte le format romain du numéro de page dans l'en-tête sans le laisser dans le flux du texte", () => {
     const { container } = render(
       <WriterPaper
         editor={null}
@@ -403,7 +403,7 @@ describe("éléments du document destinés à la feuille imprimée", () => {
 
     const number = container.querySelector<HTMLElement>(".writer-header-page-number");
     const header = container.querySelector<HTMLTextAreaElement>(".writer-internal-header");
-    expect(number).toHaveTextContent("1");
+    expect(number).toHaveTextContent("i");
     expect(number?.style.position).toBe("absolute");
     expect(number?.style.display).toBe("block");
     expect(number?.style.pointerEvents).toBe("none");
