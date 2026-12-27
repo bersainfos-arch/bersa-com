@@ -1789,6 +1789,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             openTextPanel={() => setTextPanelRequest(value => value + 1)}
           />
           <WriterMobileCommandDock
+            documentKey={cloudId || docFileName}
             editor={editor}
             settings={settings}
             setSettings={update => {

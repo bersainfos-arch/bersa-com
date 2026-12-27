@@ -70,10 +70,11 @@ function ParagraphToolbarIcon() {
 }
 
 export function WriterMobileCommandDock({
-  editor, settings, setSettings, fitPaper, fitMode = "auto", fitActive = false, attach, correct, translate,
+  documentKey, editor, settings, setSettings, fitPaper, fitMode = "auto", fitActive = false, attach, correct, translate,
   exportPdf, exportDocument, saveVersion, openVersions, cloudState,
   keyboardOffset, assistantPanel, openAssistantPanel, openTextPanelRequest = 0, assistantChatOpen, onPanelVisibilityChange,
 }: {
+  documentKey: string;
   editor: Editor | null;
   settings: PageSettings;
   setSettings: React.Dispatch<React.SetStateAction<PageSettings>>;
@@ -306,6 +307,7 @@ export function WriterMobileCommandDock({
     <div className={`writer-dock-ribbon ${panel === "menu" ? "writer-dock-menu-ribbon" : ""}`} data-menu-subcategory={subcategory || ""} aria-label={`Panneau ${tab}`}>
       <EditorRibbon
         key={tab}
+        documentKey={documentKey}
         editor={editor}
         tab={tab}
         setTab={value => { setMenuGroup(value); setMenuTab(value === "Afficher" ? "Affichage" : value === "Révision" ? "Révision" : value); }}

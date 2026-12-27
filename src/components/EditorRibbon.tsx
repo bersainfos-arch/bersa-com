@@ -68,6 +68,7 @@ export type PageSettings = {
 };
 
 export function EditorRibbon({
+  documentKey,
   editor,
   tab,
   setTab,
@@ -86,6 +87,7 @@ export function EditorRibbon({
   hideTabs = false,
   menuPresentation = false,
 }: {
+  documentKey: string;
   editor: Editor | null;
   tab: string;
   setTab: (tab: string) => void;
@@ -155,7 +157,14 @@ export function EditorRibbon({
   const [tocMaxLevel, setTocMaxLevel] = useState("6");
   const [tocTitleLevel, setTocTitleLevel] = useState("3");
   const [tocSettingsOpen, setTocSettingsOpen] = useState(false);
-  const [sources, setSources] = useState<Source[]>(() => { try { return typeof window === "undefined" ? [] : parseSources(window.localStorage.getItem("bersa_writer_sources_v1")); } catch { return []; } });
+  const sourceStorageKey = `bersa_writer_sources_v1:${encodeURIComponent(documentKey || "document")}`;
+  const sourceStorageKeyRef = useRef(sourceStorageKey);
+  const [sources, setSources] = useState<Source[]>(() => {
+    try {
+      if (typeof window === "undefined") return [];
+      return parseSources(window.localStorage.getItem(sourceStorageKey) ?? window.localStorage.getItem("bersa_writer_sources_v1"));
+    } catch { return []; }
+  });
   const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa");
   const [sourceFormOpen, setSourceFormOpen] = useState(false);
   const [sourceDraft, setSourceDraft] = useState({ author: "", year: String(new Date().getFullYear()), title: "", publisher: "", url: "", doi: "" });
@@ -177,8 +186,23 @@ export function EditorRibbon({
   const replaceImageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    try { if (typeof window !== "undefined") window.localStorage.setItem("bersa_writer_sources_v1", JSON.stringify(sources)); } catch { /* Stockage local indisponible : les sources restent utilisables pendant la session. */ }
-  }, [sources]);
+    if (typeof window === "undefined" || sourceStorageKeyRef.current === sourceStorageKey) return;
+    const previousKey = sourceStorageKeyRef.current;
+    sourceStorageKeyRef.current = sourceStorageKey;
+    try {
+      // Lorsqu'un brouillon reçoit son identifiant cloud, transférer ses sources
+      // depuis sa clé provisoire vers sa clé définitive, sans effacer l'ancien jeu.
+      const nextStored = window.localStorage.getItem(sourceStorageKey);
+      const previousStored = window.localStorage.getItem(previousKey);
+      const legacyStored = window.localStorage.getItem("bersa_writer_sources_v1");
+      setSources(parseSources(nextStored ?? previousStored ?? legacyStored));
+    } catch { setSources([]); }
+  }, [sourceStorageKey]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || sourceStorageKeyRef.current !== sourceStorageKey) return;
+    try { window.localStorage.setItem(sourceStorageKey, JSON.stringify(sources)); } catch { /* Les sources restent disponibles pendant la session si le stockage est indisponible. */ }
+  }, [sources, sourceStorageKey]);
 
   useEffect(() => {
     if (!editor) return;
