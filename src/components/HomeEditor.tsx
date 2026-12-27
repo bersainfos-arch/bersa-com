@@ -1131,7 +1131,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (error || !data) throw error || new Error("Document introuvable.");
       documentGeneration.current += 1;
       lastCloud.current = "";
-      setDocFileName(data.title.replace(/\\.docx?$/i, "").replace(/\\.(pdf|txt)$/i, ""));
+      setDocFileName(data.title.replace(/\.docx?$/i, "").replace(/\.(pdf|txt)$/i, ""));
       setCloudId(id);
       try { localStorage.removeItem("bersa_writer_active_local_draft_id"); } catch {}
       setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "");
@@ -1153,10 +1153,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const id = storedActiveId || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "local-" + Date.now());
       const now = new Date().toISOString();
       const index: string[] = JSON.parse(localStorage.getItem("bersa_writer_drafts_index") || "[]");
+      const previousRaw = localStorage.getItem("bersa_writer_draft_" + id);
+      const previousDraft = previousRaw ? JSON.parse(previousRaw) as { createdAt?: string } : null;
       const draft = {
         title: docFileName,
         content: attachLayout(editor.getHTML(), layoutOf()),
-        createdAt: index.includes(id) ? undefined : now,
+        createdAt: previousDraft?.createdAt || now,
         updatedAt: now,
         wordCount: countWriterWords(editor.getText()),
         category: isAcademicGenerated ? "academic" : "general",
@@ -2413,7 +2415,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               <div className="writer-status-popover" role="region" aria-label="Détails de la page et du texte">
                 <strong>Document</strong>
                 <span>Page {currentPage} sur {totalPages}</span>
-                <span>{countWriterWords(editor?.getText() ?? "")} mots</span>
+                <span>{countWriterWords(editor?.getText() ?? "")} mots</span><span className="writer-status-separator">·</span><span>Taille : {formatDocumentSize(new Blob([editor?.getHTML() || ""]).size)}</span>
                 <span>{editor?.getText().length || 0} caractères</span>
               </div>
             )}
