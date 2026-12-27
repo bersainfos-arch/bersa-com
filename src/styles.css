@@ -10409,3 +10409,14 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.writer-menu-window-surface .writer-tool-panel[data-writer-surface="menu"] > div:not(.writer-home-ribbon) > section {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+}
+.writer-menu-window-surface .writer-tool-panel[data-writer-surface="menu"] button {
+  max-width: 100%;
+}
