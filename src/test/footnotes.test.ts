@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { applyFootnoteOptions, collectFootnotes, Footnote, formatFootnoteNumber, insertFootnote } from "@/lib/footnotes";
+import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, updateFootnote } from "@/lib/footnotes";
 import { restoreMammothFootnotes } from "@/lib/document-import";
 
 let editor: Editor | undefined;
@@ -33,6 +33,26 @@ describe("options de notes de bas de page", () => {
     ]);
     expect(e.getHTML()).toContain('data-fn-format="roman"');
     expect(e.getHTML()).toContain('data-fn-separator="dotted"');
+  });
+
+  it("supprime une note et renumérote les notes restantes", () => {
+    const e = makeEditor();
+    insertFootnote(e, "Première note");
+    insertFootnote(e, "Deuxième note");
+    const [first, second] = collectFootnotes(e);
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    deleteFootnote(e, first!.pos);
+    expect(collectFootnotes(e).map(note => [note.number, note.note])).toEqual([[1, "Deuxième note"]]);
+  });
+
+  it("ignore une position obsolète au lieu de modifier ou supprimer un autre nœud", () => {
+    const e = makeEditor();
+    const before = e.getJSON();
+    updateFootnote(e, 1, "Ne pas écraser le paragraphe");
+    deleteFootnote(e, 1);
+    expect(e.getJSON()).toEqual(before);
+    expect(e.getText()).toContain("Texte de départ");
   });
 
   it("refuse de modifier les options lorsqu'aucune note n'existe", () => {
