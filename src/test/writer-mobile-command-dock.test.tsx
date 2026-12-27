@@ -166,7 +166,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(ribbons).toHaveLength(1);
     expect(ribbons[0]).toHaveTextContent("Accueil");
     expect(ribbons[0]).toHaveAttribute("data-hide-tabs", "true");
-    expect(within(panel).getByText("writer-menu-home-sections", { selector: "div" })).toBeTruthy();
+    expect(panel.querySelector(".writer-menu-home-sections")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("tab", { name: "Insérer" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
     fireEvent.click(within(panel).getByRole("tab", { name: "Afficher" }));
