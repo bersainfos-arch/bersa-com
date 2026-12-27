@@ -24,6 +24,19 @@ export const ParagraphIndent = Extension.create({
   },
 });
 
+/** Applique un style de numérotation utilisable dans une liste à plusieurs niveaux.
+ * Les niveaux imbriqués restent pilotés séparément par sinkListItem/liftListItem. */
+export function cycleMultilevelListStyle(editor: Editor): boolean {
+  if (!editor.isActive("orderedList")) {
+    const created = editor.chain().focus().toggleOrderedList().run();
+    if (!created) return false;
+    return editor.chain().focus().updateAttributes("orderedList", { type: "a" }).run();
+  }
+  const current = String(editor.getAttributes("orderedList").type || "1");
+  const next = current === "1" ? "a" : current === "a" ? "i" : "1";
+  return editor.chain().focus().updateAttributes("orderedList", { type: next }).run();
+}
+
 export function changeIndent(editor: Editor, delta: 1 | -1) {
   if (editor.isActive("listItem")) {
     return delta > 0 ? editor.chain().focus().sinkListItem("listItem").run() : editor.chain().focus().liftListItem("listItem").run();
