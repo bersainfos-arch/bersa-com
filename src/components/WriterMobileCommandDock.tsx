@@ -882,27 +882,64 @@ export function WriterMobileCommandDock({
                 </section>
               </div>
             ) : menuTab === "Aide" ? (
-              <div className="writer-menu-standard-sections flex flex-col gap-3 p-3" aria-label="Aide BERSA Writer">
+              <div className="writer-menu-standard-sections flex flex-col gap-3 p-2" aria-label="Aide BERSA Writer">
                 <section className="flex items-start gap-3 rounded-lg border border-border p-3">
-                  <CircleHelp className="mt-0.5 h-5 w-5 shrink-0" />
-                  <div className="flex flex-col gap-1">
-                    <h3 className="text-sm font-semibold">Bien utiliser BERSA Writer</h3>
-                    <p className="text-xs text-muted-foreground">Choisissez une fenêtre dans la barre horizontale. Faites glisser les onglets vers la gauche ou la droite pour afficher les rubriques suivantes.</p>
+                  <CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <h3 className="text-sm font-semibold">Guide d’orientation BERSA Writer</h3>
+                    <p className="text-xs text-muted-foreground">Ce guide vous indique où trouver les commandes et comment réaliser les opérations courantes. Touchez une rubrique pour ouvrir directement sa fenêtre.</p>
                   </div>
                 </section>
                 <section className="flex flex-col gap-2">
-                  <h3 className="flex items-center gap-2 text-sm font-semibold"><BookOpen className="h-4 w-4" aria-hidden="true" />Navigation et rédaction</h3>
-                  <p className="text-xs text-muted-foreground">Le contenu de chaque fenêtre défile verticalement. Touchez le document pour placer le curseur, sélectionnez un passage pour appliquer les commandes de texte et utilisez Insérer pour ajouter des éléments au document.</p>
-                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Raccourcis d’aide">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><BookOpen className="h-4 w-4" aria-hidden="true" />Démarrer en 4 étapes</h3>
+                  <ol className="list-decimal space-y-1.5 pl-5 text-xs text-muted-foreground">
+                    <li>Ouvrez un document existant ou créez-en un depuis l’écran d’accueil.</li>
+                    <li>Touchez la page pour placer le curseur, puis saisissez votre texte avec le clavier.</li>
+                    <li>Sélectionnez un passage pour le mettre en forme ; utilisez les barres Texte et Paragraphe pour régler son apparence.</li>
+                    <li>Enregistrez votre travail, puis exportez-le en DOCX ou PDF depuis Fichier.</li>
+                  </ol>
+                </section>
+                <section className="flex flex-col gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><PanelsTopLeft className="h-4 w-4" aria-hidden="true" />Toutes les fenêtres du Menu</h3>
+                  <p className="text-xs text-muted-foreground">La rangée des onglets se fait défiler horizontalement ; le panneau de commandes défile verticalement. Les rubriques ci-dessous ouvrent leur fenêtre correspondante.</p>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Accès direct aux rubriques du Menu">
+                    {menuTabOptions.filter(([label]) => label !== "Aide").map(([label, groupKey, Icon]) => (
+                      <Button key={label} type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => { setMenuTab(label); setMenuGroup(groupKey); setInsertSubcategory(null); }}>
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{label}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+                <section className="flex flex-col gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><Type className="h-4 w-4" aria-hidden="true" />Retrouver rapidement une fonction</h3>
+                  <div className="space-y-2 text-xs">
+                    <div><strong>Texte et paragraphes</strong><p className="text-muted-foreground">Utilisez Texte pour la police, la taille, les styles, la couleur et le surlignage ; Paragraphe pour l’alignement, les retraits, les listes et l’espacement.</p></div>
+                    <div><strong>Ajouter du contenu</strong><p className="text-muted-foreground">Insérer permet d’ajouter des pages, tableaux, images, formes, notes de bas de page, en-têtes, pieds de page, équations et commentaires.</p></div>
+                    <div><strong>Images et numérisation</strong><p className="text-muted-foreground">Sélectionnez une image pour régler sa taille, sa position et son habillage. Scanner sert à capturer et nettoyer un document papier.</p></div>
+                    <div><strong>Révision et références</strong><p className="text-muted-foreground">Révision aide à relire et gérer les modifications ; Références regroupe les notes, citations et outils de référence disponibles.</p></div>
+                    <div><strong>Présentation de la page</strong><p className="text-muted-foreground">Mise en page règle le format papier, l’orientation, les marges et les colonnes ; Affichage règle la lecture et la présentation à l’écran.</p></div>
+                    <div><strong>Assistance à la rédaction</strong><p className="text-muted-foreground">Améliorer propose les outils d’aide à la correction, à la reformulation et à la traduction. Écrire donne accès aux outils de rédaction et de dessin.</p></div>
+                    <div><strong>Outils et sécurité</strong><p className="text-muted-foreground">Outils contient la recherche, le remplacement et les statistiques. Protection verrouille temporairement la saisie sur cet appareil ; ce n’est pas un chiffrement du fichier.</p></div>
+                  </div>
+                </section>
+                <section className="flex flex-col gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4" aria-hidden="true" />Gestes utiles sur téléphone</h3>
+                  <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                    <li>Faites défiler les onglets du Menu latéralement pour voir toutes les fenêtres.</li>
+                    <li>Faites défiler le panneau vers le haut ou le bas pour atteindre les commandes.</li>
+                    <li>Touchez la page pour placer le curseur ; sélectionnez du texte pour afficher les actions contextuelles.</li>
+                    <li>Utilisez Ajuster pour adapter la page à l’écran et Clavier pour revenir à la saisie.</li>
+                  </ul>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Raccourcis de l’éditeur">
                     <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => { setMenuTab("Accueil"); setMenuGroup("Accueil"); }}><Type className="h-4 w-4 shrink-0" aria-hidden="true" />Accueil</Button>
                     <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => { setPanel("insert"); setInsertCategory(null); setInsertSubcategory(null); }}><Plus className="h-4 w-4 shrink-0" aria-hidden="true" />Insérer</Button>
                     <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => setPanel("fit")}><Maximize className="h-4 w-4 shrink-0" aria-hidden="true" />Ajuster</Button>
                     <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => setPanel("keyboard")}><Keyboard className="h-4 w-4 shrink-0" aria-hidden="true" />Clavier</Button>
                   </div>
                 </section>
-                <section className="flex flex-col gap-1">
-                  <h3 className="flex items-center gap-2 text-sm font-semibold"><CircleHelp className="h-4 w-4" aria-hidden="true" />À propos</h3>
-                  <p className="text-xs text-muted-foreground">BERSA Writer — Berceau du Savoir.</p>
+                <section className="rounded-md border border-border p-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><Info className="h-4 w-4" aria-hidden="true" />À propos et limites</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">BERSA Writer — Berceau du Savoir. Les commandes visibles peuvent dépendre du type de document, de la sélection et des fonctions disponibles dans votre version. Pensez à enregistrer avant une opération importante. Le verrouillage de Protection est local et temporaire ; il ne remplace pas un mot de passe ni les droits de partage.</p>
                 </section>
               </div>
             ) : (
