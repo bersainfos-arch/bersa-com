@@ -263,9 +263,11 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/writer': typeof ApiWriterRoute
+  '/api/writer-share': typeof ApiWriterShareRoute
   '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
   '/lecteur/$id': typeof LecteurIdRoute
+  '/partage/$token': typeof PartageTokenRoute
   '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
 }
@@ -296,9 +298,11 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/writer': typeof ApiWriterRoute
+  '/api/writer-share': typeof ApiWriterShareRoute
   '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
   '/lecteur/$id': typeof LecteurIdRoute
+  '/partage/$token': typeof PartageTokenRoute
   '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
 }
@@ -364,9 +368,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/api/transcribe'
     | '/api/writer'
+    | '/api/writer-share'
     | '/api/bersa-ai/$action'
     | '/editeur/$id'
     | '/lecteur/$id'
+    | '/partage/$token'
     | '/facture/$id'
     | '/~oauth/initiate'
   id:
@@ -396,9 +402,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/api/transcribe'
     | '/api/writer'
+    | '/api/writer-share'
     | '/api/bersa-ai/$action'
     | '/editeur/$id'
     | '/lecteur/$id'
+    | '/partage/$token'
     | '/facture/$id'
     | '/~oauth/initiate'
   fileRoutesById: FileRoutesById
