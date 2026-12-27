@@ -13,8 +13,8 @@ describe("BERSA Writer — colonnes du document", () => {
     expect(ribbon).toContain('aria-label="Nombre de colonnes"');
     expect(ribbon).toContain('min={1} max={12}');
     expect(ribbon).toContain('value>=1&&value<=12');
-    expect(ribbon).toContain('/^\\d+$/');
-    expect(ribbon).toContain('/^\\d+(?:\\.\\d+)?$/');
+    expect(ribbon).toContain("Number.isInteger(value)&&value>=1&&value<=12");
+    expect(ribbon).toContain("Number.isFinite(gap)&&gap>=8&&gap<=72");
   });
 
   it("applique immédiatement l'espacement et le séparateur", () => {
