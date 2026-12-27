@@ -252,7 +252,13 @@ describe("barre mobile BERSA Writer", () => {
     expect((editor as any).setEditable).toHaveBeenLastCalledWith(true);
     expect(within(panel).getByTestId("writer-protection-state")).toHaveTextContent("Ouvert");
     fireEvent.click(within(panel).getByRole("tab", { name: "Aide" }));
-    expect(within(panel).getByRole("heading", { name: "Bien utiliser BERSA Writer" })).toBeInTheDocument();
+    expect(within(panel).getByRole("heading", { name: "Guide d’orientation BERSA Writer" })).toBeInTheDocument();
+    expect(within(panel).getByText("Démarrer en 4 étapes")).toBeInTheDocument();
+    expect(within(panel).getByRole("group", { name: "Accès direct aux rubriques du Menu" })).toBeInTheDocument();
+    expect(within(panel).getByText("Retrouver rapidement une fonction")).toBeInTheDocument();
+    expect(within(panel).getByText("Gestes utiles sur téléphone")).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Fichier" }));
+    expect(within(panel).getByRole("region", { name: "Commandes Fichier" })).toBeInTheDocument();
   });
 
   it("navigue entre les occurrences et remplace uniquement l’occurrence active", () => {
