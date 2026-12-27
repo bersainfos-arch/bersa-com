@@ -483,8 +483,10 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const hasFirstFooter = !!opts.differentFirstPage && hasFooter;
   const hasEvenHeader = !!opts.differentOddEvenPages && hasHeader;
   const hasEvenFooter = !!opts.differentOddEvenPages && hasFooter;
-  const columns = Math.max(1, Math.min(12, Math.floor(opts.columns ?? 1)));
-  const columnSpace = Math.max(120, Math.min(1080, Math.round((opts.columnGap ?? 24) * 15)));
+  const requestedColumns = Number(opts.columns ?? 1);
+  const columns = Math.max(1, Math.min(12, Number.isFinite(requestedColumns) ? Math.floor(requestedColumns) : 1));
+  const requestedColumnGap = Number(opts.columnGap ?? 24);
+  const columnSpace = Math.max(120, Math.min(1080, Math.round((Number.isFinite(requestedColumnGap) ? requestedColumnGap : 24) * 15)));
   const columnSeparator = opts.columnSeparator ? ' w:sep="1"' : "";
   const lineNumbers = opts.lineNumbers ? '<w:lnNumType w:countBy="1" w:restart="continuous" w:distance="360"/>' : "";
   const pageBorderColor = writerInkForColor(opts.pageColor || "#ffffff") === "#f8fafc" ? "F8FAFC" : "1E3A8A";
