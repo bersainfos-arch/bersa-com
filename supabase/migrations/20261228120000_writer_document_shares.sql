@@ -27,7 +27,12 @@ create policy "Writer share owners can create" on public.writer_document_shares
   );
 drop policy if exists "Writer share owners can update" on public.writer_document_shares;
 create policy "Writer share owners can update" on public.writer_document_shares
-  for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+  for update to authenticated
+  using (owner_id = auth.uid())
+  with check (
+    owner_id = auth.uid()
+    and exists (select 1 from public.user_docs d where d.id = document_id and d.user_id = auth.uid())
+  );
 drop policy if exists "Writer share owners can delete" on public.writer_document_shares;
 create policy "Writer share owners can delete" on public.writer_document_shares
   for delete to authenticated using (owner_id = auth.uid());
