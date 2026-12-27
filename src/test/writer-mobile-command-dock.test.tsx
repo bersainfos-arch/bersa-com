@@ -733,6 +733,9 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
+    expect(screen.queryByRole("group", { name: "Grille de sélection des dimensions du tableau" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer" }));
+    expect(screen.getByRole("region", { name: "Contenu de la sous-rubrique Insérer" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Grille de sélection des dimensions du tableau" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Insérer un tableau de 4 lignes et 3 colonnes" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Insérer un tableau de 4 lignes et 3 colonnes" }));
