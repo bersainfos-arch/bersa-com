@@ -10,6 +10,8 @@ vi.mock("sonner", () => ({
 const chain = {
   focus: vi.fn(),
   setTextAlign: vi.fn(),
+  setTextSelection: vi.fn(),
+  scrollIntoView: vi.fn(),
   undo: vi.fn(),
   redo: vi.fn(),
   deleteSelection: vi.fn(),
@@ -17,6 +19,8 @@ const chain = {
 };
 chain.focus.mockImplementation(() => chain);
 chain.setTextAlign.mockImplementation(() => chain);
+chain.setTextSelection.mockImplementation(() => chain);
+chain.scrollIntoView.mockImplementation(() => chain);
 chain.undo.mockImplementation(() => chain);
 chain.redo.mockImplementation(() => chain);
 chain.deleteSelection.mockImplementation(() => chain);
@@ -66,6 +70,16 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(editor.view.dom.style.getPropertyValue("-webkit-touch-callout")).toBe("none");
     expect(fireEvent.contextMenu(editor.view.dom)).toBe(false);
     expect(screen.getByRole("toolbar", { name: "Commandes du texte sélectionné" })).toBeInTheDocument();
+  });
+
+  it("affiche un curseur tactile précis lorsque le point d'insertion est actif", async () => {
+    const editor = makeEditor();
+    (editor.state.selection as { empty: boolean }).empty = true;
+    render(<WriterSelectionTools editor={editor} />);
+    const handle = await screen.findByRole("button", { name: "Déplacer le curseur d’écriture" });
+    expect(handle).toBeInTheDocument();
+    expect(handle.querySelector("span")).toHaveStyle({ background: "#1677ff" });
+    expect(screen.queryByRole("toolbar", { name: "Commandes du texte sélectionné" })).not.toBeInTheDocument();
   });
 
   it("affiche uniquement deux rangées indépendantes et supprime l'ancien troisième rang", async () => {
