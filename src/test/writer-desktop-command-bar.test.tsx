@@ -27,6 +27,7 @@ function renderBar(overrides: Record<string, unknown> = {}) {
     onOpenFile: vi.fn(),
     onRename: vi.fn(),
     onShare: vi.fn(),
+    onShareLink: vi.fn(),
     onExportPdf: vi.fn(),
     onVersions: vi.fn(),
     onProperties: vi.fn(),
@@ -83,6 +84,22 @@ describe("barre compacte de bureau BERSA Writer", () => {
     expect(within(panel as HTMLElement).getByRole("button", { name: /Rapport\.docx/ })).toBeInTheDocument();
     fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: /Rapport\.docx/ }));
     expect(onOpenDraft).toHaveBeenCalledWith("local:doc-1");
+  });
+
+
+  it("distingue le lien sécurisé du partage natif Android", () => {
+    const { actions } = renderBar();
+    fireEvent.click(screen.getByRole("button", { name: "Menu Fichier" }));
+    let menu = screen.getByRole("dialog", { name: "Menu Fichier" });
+    fireEvent.click(within(menu).getByRole("button", { name: "Partager" }));
+    expect(actions.onShareLink).toHaveBeenCalledOnce();
+    expect(actions.onShare).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Menu Fichier" }));
+    menu = screen.getByRole("dialog", { name: "Menu Fichier" });
+    fireEvent.click(within(menu).getByRole("button", { name: "Envoyer à (Email / WhatsApp)" }));
+    expect(actions.onShare).toHaveBeenCalledOnce();
+    expect(actions.onShareLink).toHaveBeenCalledOnce();
   });
 
   it("ouvre le menu latéral défilant et relie les commandes Fichier", () => {
