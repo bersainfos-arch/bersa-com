@@ -12284,3 +12284,38 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     border: 0 !important;
   }
 }
+
+
+/* Déplacement vertical d'une ligne : commandes compactes dans la marge du tableau. */
+.writer-table-row-move {
+  position: absolute !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+.writer-table-row-move button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 25px !important;
+  min-width: 25px !important;
+  height: 23px !important;
+  min-height: 23px !important;
+  padding: 0 !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 6px !important;
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  box-shadow: 0 1px 4px rgba(15,23,42,.16) !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
+.writer-table-row-move button:disabled { opacity: .35 !important; }
+.writer-table-row-move svg { width: 14px !important; height: 14px !important; stroke-width: 2.25; }
+@media (max-width: 420px) {
+  .writer-table-row-move { left: -16px !important; }
+  .writer-table-row-move button { width: 23px !important; min-width: 23px !important; height: 22px !important; min-height: 22px !important; }
+}
+@media print { .writer-table-row-move { display: none !important; } }
