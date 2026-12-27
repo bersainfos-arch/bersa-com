@@ -77,6 +77,29 @@ describe("fidélité de la pagination Word à l'import", () => {
   });
 });
 
+describe("export des sections Word", () => {
+  it("réécrit les dimensions, marges, colonnes et le type de saut de section", async () => {
+    const sectionDocument = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Première section" }] },
+        { type: "pageBreak", attrs: { sectionBreak: true, sectionLayout: JSON.stringify({
+          type: "oddPage", width: "12240", height: "15840", top: "720", right: "900",
+          bottom: "720", left: "900", header: "360", footer: "360", gutter: "0",
+          columns: "2", columnSpace: "360", columnSeparator: "1",
+        }) } },
+        { type: "paragraph", content: [{ type: "text", text: "Section suivante" }] },
+      ],
+    };
+    const zip = await JSZip.loadAsync(buildDocxBytes(sectionDocument));
+    const xml = await zip.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:type w:val="oddPage"/>');
+    expect(xml).toContain('<w:pgSz w:w="12240" w:h="15840"/>');
+    expect(xml).toContain('w:top="720" w:right="900" w:bottom="720" w:left="900"');
+    expect(xml).toContain('<w:cols w:num="2" w:space="360" w:sep="1"/>');
+  });
+});
+
 describe("interopérabilité OpenDocument", () => {
   it("importe un ODT en conservant titres, texte accentué, liens, listes et tableaux", async () => {
     const zip = new JSZip();

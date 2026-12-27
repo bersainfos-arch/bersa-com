@@ -102,10 +102,15 @@ const PageBreak = Node.create({
         parseHTML: element => element.getAttribute("data-section-break") === "true",
         renderHTML: attributes => attributes["sectionBreak"] ? { "data-section-break": "true" } : {},
       },
+      sectionLayout: {
+        default: null,
+        parseHTML: element => element.getAttribute("data-section-layout"),
+        renderHTML: attributes => attributes["sectionLayout"] ? { "data-section-layout": attributes["sectionLayout"] } : {},
+      },
     };
   },
   parseHTML: () => [{ tag: "div.page-break" }],
-  renderHTML: ({ node }) => ["div", { class: node.attrs["sectionBreak"] ? "page-break section-break" : "page-break", ...(node.attrs["sectionBreak"] ? { "data-section-break": "true" } : {}) }],
+  renderHTML: ({ node }) => ["div", { class: node.attrs["sectionBreak"] ? "page-break section-break" : "page-break", ...(node.attrs["sectionBreak"] ? { "data-section-break": "true" } : {}), ...(node.attrs["sectionLayout"] ? { "data-section-layout": node.attrs["sectionLayout"] } : {}) }],
 });
 const WriterImage = Image.extend({
   addNodeView() {

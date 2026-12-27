@@ -239,12 +239,10 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
       rels.set(id, resolvePackageTarget("word/document.xml", target));
     }
   });
-  // Les paramètres globaux de Writer doivent commencer par la première section
-  // du document. Prendre le dernier sectPr écrasait le format, l'orientation et
-  // les marges de toutes les pages précédentes lorsqu'un fichier Word changeait
-  // de section en cours de route.
+  // Le sectPr final du corps décrit la dernière section Word. Les sections
+  // précédentes sont conservées sur leurs marqueurs de saut dans restoreDocxPageBreaks.
   const sectionNodes = Array.from(documentDoc.getElementsByTagNameNS("*", "sectPr"));
-  const section = sectionNodes[0];
+  const section = sectionNodes[sectionNodes.length - 1];
   const readMarginText = async (kind: "header" | "footer", pageType: "default" | "first" | "even" = "default") => {
     const refNode = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || [])
       .find(node => (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === pageType);
@@ -420,13 +418,15 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   let cursor = 0;
   let lastMatchedTarget: HTMLElement | null = null;
   let pendingSectionBreak = false;
+  let pendingSectionLayout: string | undefined;
 
-  const addBreak = (paragraph: HTMLElement, position: "before" | "after", section = false) => {
+  const addBreak = (paragraph: HTMLElement, position: "before" | "after", section = false, sectionLayout?: string) => {
     const sibling = position === "before" ? paragraph.previousElementSibling : paragraph.nextElementSibling;
     if (sibling?.classList.contains("page-break")) {
       if (section) {
         sibling.classList.add("section-break");
         sibling.setAttribute("data-section-break", "true");
+        if (sectionLayout) sibling.setAttribute("data-section-layout", sectionLayout);
       }
       return;
     }
@@ -434,6 +434,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     marker.className = section ? "page-break section-break" : "page-break";
     marker.setAttribute("data-imported-page-break", "true");
     if (section) marker.setAttribute("data-section-break", "true");
+    if (sectionLayout) marker.setAttribute("data-section-layout", sectionLayout);
     paragraph.insertAdjacentElement(position === "before" ? "beforebegin" : "afterend", marker);
   };
 
@@ -442,16 +443,30 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     const pageBreakBefore = Boolean(properties?.getElementsByTagNameNS("*", "pageBreakBefore").length);
     const sectionProperties = properties?.getElementsByTagNameNS("*", "sectPr")[0];
     const sectionType = sectionProperties?.getElementsByTagNameNS("*", "type")[0];
-    const sectionBreak = Boolean(sectionProperties) &&
-      (sectionType?.getAttributeNS("*", "val") || sectionType?.getAttribute("w:val") || "nextPage") !== "continuous";
+    const sectionTypeValue = sectionType?.getAttributeNS("*", "val") || sectionType?.getAttribute("w:val") || "nextPage";
+    const sectionBreak = Boolean(sectionProperties) && sectionTypeValue !== "continuous";
+    const sectionLayout = sectionProperties ? (() => {
+      const read = (node: Element | undefined, name: string) => node?.getAttributeNS("*", name) || node?.getAttribute("w:" + name) || "";
+      const pageSize = sectionProperties.getElementsByTagNameNS("*", "pgSz")[0];
+      const margins = sectionProperties.getElementsByTagNameNS("*", "pgMar")[0];
+      const columns = sectionProperties.getElementsByTagNameNS("*", "cols")[0];
+      return JSON.stringify({
+        type: ["nextPage", "oddPage", "evenPage"].includes(sectionTypeValue) ? sectionTypeValue : "nextPage",
+        width: read(pageSize, "w"), height: read(pageSize, "h"), orientation: read(pageSize, "orient"),
+        top: read(margins, "top"), right: read(margins, "right"), bottom: read(margins, "bottom"), left: read(margins, "left"),
+        header: read(margins, "header"), footer: read(margins, "footer"), gutter: read(margins, "gutter"),
+        columns: read(columns, "num"), columnSpace: read(columns, "space"), columnSeparator: read(columns, "sep"),
+        titlePage: Boolean(sectionProperties.getElementsByTagNameNS("*", "titlePg").length),
+      });
+    })() : undefined;
     const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""));
 
     // Un saut de section Word peut être porté par un paragraphe OOXML vide.
     // On le rattache à la dernière ligne reconnue, ou à la prochaine si c'est le premier bloc.
     if (!text) {
       if (sectionBreak) {
-        if (lastMatchedTarget) addBreak(lastMatchedTarget, "after", true);
-        else pendingSectionBreak = true;
+        if (lastMatchedTarget) addBreak(lastMatchedTarget, "after", true, sectionLayout);
+        else { pendingSectionBreak = true; pendingSectionLayout = sectionLayout; }
       }
       continue;
     }
@@ -483,11 +498,12 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     // fige une ancienne mise en page et provoque des pages blanches après changement
     // de format, de police ou d'éditeur. Seuls les sauts explicites sont restaurés.
     if (pendingSectionBreak) {
-      addBreak(target, "before", true);
+      addBreak(target, "before", true, pendingSectionLayout);
       pendingSectionBreak = false;
+      pendingSectionLayout = undefined;
     }
     if (pageBreakBefore) addBreak(target, "before");
-    if (explicitBreak || sectionBreak) addBreak(target, "after", sectionBreak);
+    if (explicitBreak || sectionBreak) addBreak(target, "after", sectionBreak, sectionBreak ? sectionLayout : undefined);
   }
 
   return doc.body.innerHTML;
