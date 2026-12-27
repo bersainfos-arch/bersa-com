@@ -12,6 +12,7 @@ import { WriterLayout, setParagraphLayout } from "./writer-layout";
 
 const homeSource = readFileSync("src/components/HomeEditor.tsx", "utf8");
 const paperStyles = readFileSync("src/styles.css", "utf8");
+const pdfStyles = readFileSync("src/lib/pdf-export.ts", "utf8");
 const ribbonSource = readFileSync("src/components/EditorRibbon.tsx", "utf8");
 
 function makeEditor() {
@@ -43,6 +44,12 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
     expect(paperStyles).toContain("font-family: var(--writer-font-family, Aptos)");
     expect(paperStyles).toContain("font-size: var(--writer-font-size, 11pt)");
     expect(paperStyles).toContain("line-height: var(--writer-line, 1.15)");
+    expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h4");
+    expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h5");
+    expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h6");
+    expect(pdfStyles).toContain(".bersa-pdf-export h4");
+    expect(pdfStyles).toContain(".bersa-pdf-export h5");
+    expect(pdfStyles).toContain(".bersa-pdf-export h6");
     expect(ribbonSource).toContain('group("Format de police"');
     expect(ribbonSource).toContain('group("Surlignage"');
     expect(ribbonSource).toContain('group("Paragraphe"');
