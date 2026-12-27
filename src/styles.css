@@ -11155,3 +11155,43 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     column-fill: balance !important;
   }
 }
+
+
+/* Accueil — suppression de l'espace excessif entre la galerie Styles de titres et Surlignage.
+   La galerie garde ses tuiles tactiles ; seules les marges/paddings verticaux vides sont réduits. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child {
+    padding-bottom: 1px !important;
+    margin-bottom: 0 !important;
+    gap: 1px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-tool-surface {
+    display: contents !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-heading-gallery {
+    margin: 1px 0 0 !important;
+    padding: 2px 0 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-heading-gallery > h5 {
+    margin: 0 0 2px !important;
+    padding: 0 !important;
+    line-height: 1.1 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) {
+    padding-top: 1px !important;
+    margin-top: 0 !important;
+    gap: 1px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) > h4 {
+    margin-top: 0 !important;
+    margin-bottom: 2px !important;
+    padding-top: 0 !important;
+  }
+}
