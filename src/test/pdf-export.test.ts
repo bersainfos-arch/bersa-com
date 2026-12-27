@@ -168,7 +168,7 @@ describe("mesures des colonnes PDF Writer", () => {
   it("respecte les colonnes simples, doubles et triples du papier", () => {
     expect(pdfColumnGeometry(794, 96, 1)).toEqual({ count: 1, gap: 24, width: 602 });
     expect(pdfColumnGeometry(794, 96, 2)).toEqual({ count: 2, gap: 24, width: 289 });
-    expect(pdfColumnGeometry(794, 96, 3).width).toBeCloseTo(187.333, 3);
+    expect(pdfColumnGeometry(794, 96, 3).width).toBeCloseTo(184.667, 3);
   });
   it("prend en charge jusqu'à douze colonnes et borne leur espacement", () => {
     expect(pdfColumnGeometry(794, 96, 8, 32).count).toBe(8);
