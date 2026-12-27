@@ -2038,7 +2038,7 @@ export function EditorRibbon({
                 {btn(<CheckSquare className="h-4 w-4" />, tracking ? "Désactiver le suivi" : "Activer le suivi", () => {
                   setTracking(editor, !tracking);
                   force(x => x + 1);
-                  toast.success(tracking ? "Suivi des modifications désactivé." : "Suivi activé : les nouveaux ajouts seront marqués.");
+                  toast.success(tracking ? "Suivi des modifications désactivé." : "Suivi activé : les ajouts et suppressions de texte seront marqués.");
                 }, tracking)}
               </div>
               <div className="flex flex-wrap items-center gap-1">
@@ -2049,14 +2049,14 @@ export function EditorRibbon({
                   if (!window.confirm(`Accepter les ${trackedInsertions.length} ajout(s) suivi(s) ?`)) return;
                   const count = acceptAll(editor);
                   force(x => x + 1);
-                  toast.success(`${count} ajout(s) accepté(s).`);
+                  toast.success(`${count} modification(s) acceptée(s).`);
                 })}
                 {btn(<Trash2 className="h-4 w-4" />, "Tout refuser", () => {
                   if (!trackedInsertions.length) { toast.info("Aucun ajout suivi à refuser."); return; }
                   if (!window.confirm(`Refuser les ${trackedInsertions.length} ajout(s) suivi(s) et retirer leur texte ?`)) return;
                   const count = rejectAll(editor);
                   force(x => x + 1);
-                  toast.success(`${count} ajout(s) refusé(s).`);
+                  toast.success(`${count} modification(s) refusée(s).`);
                 })}
               </div>
               {trackedInsertions.length > 0 ? (
