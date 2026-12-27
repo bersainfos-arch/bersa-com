@@ -112,7 +112,7 @@ export function WriterShareManager({ open, onOpenChange, documentId, documentTit
               </div>
             )}
           </div>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">Toute personne possédant le lien peut accéder au document selon le droit choisi. Vous pouvez révoquer un lien à tout moment. Un lien révoqué ne fonctionne plus.</p>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">Toute personne possédant le lien peut accéder au document selon le droit choisi. Vous pouvez révoquer un lien à tout moment. Le lien complet n’est affiché qu’à sa création : si vous le perdez, créez-en un nouveau puis révoquez l’ancien.</p>
         </div>
       </DialogContent>
     </Dialog>
