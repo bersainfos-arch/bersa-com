@@ -73,7 +73,8 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(consolidated.match(/@media screen and \(max-width: 768px\)/g)).toHaveLength(1);
     expect(consolidated).toContain("grid-auto-rows: minmax(44px, auto) !important");
     expect(consolidated).toContain("min-height: 44px !important");
-    expect(consolidated).toContain("overflow-y: auto !important");
+    expect(styles).toContain("#writer-menu-content");
+    expect(styles).toContain("overflow-y: auto !important");
   });
 
 });
