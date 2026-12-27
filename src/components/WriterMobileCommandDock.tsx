@@ -599,7 +599,7 @@ export function WriterMobileCommandDock({
                       <span>Maximum : 10 × 8</span>
                     </div>
                   </div>}
-                    {ribbon(subcategoryTab[insertCategory] || "Insérer")}
+                    {ribbon(subcategoryTab[insertCategory] || "Insérer", false, insertSubcategory, true)}
                   </section>}
                 </section>
               )}
