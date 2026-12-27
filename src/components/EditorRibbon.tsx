@@ -2249,6 +2249,9 @@ export function EditorRibbon({
               <p className="text-xs text-muted-foreground">Tracez avec le doigt ou un stylet. Le dessin sera ajouté sur la feuille comme objet vectoriel que vous pourrez ensuite sélectionner et modifier.</p>
               <svg viewBox="0 0 320 180" className="w-full rounded-lg border bg-white" style={{ touchAction: "none", aspectRatio: "16 / 9" }} aria-label="Surface de dessin tactile"
                 onPointerDown={event => {
+                  // Un seul pointeur peut piloter le tracé à la fois : un second doigt
+                  // ne doit ni voler la capture ni démarrer un segment parasite.
+                  if (inkDrawingPointerId.current !== null) return;
                   event.preventDefault();
                   event.currentTarget.setPointerCapture(event.pointerId);
                   inkDrawingPointerId.current = event.pointerId;
@@ -2273,7 +2276,11 @@ export function EditorRibbon({
                   if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
                 }}
                 onPointerCancel={event => {
-                  if (inkDrawingPointerId.current === event.pointerId) inkDrawingPointerId.current = null;
+                  if (inkDrawingPointerId.current !== event.pointerId) return;
+                  inkDrawingPointerId.current = null;
+                  if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                    event.currentTarget.releasePointerCapture(event.pointerId);
+                  }
                 }}>
                 <path d={inkDrawingPath} fill="none" stroke={inkToolMode === "crayon" ? "#64748b" : inkColor} strokeWidth={(inkToolMode === "crayon" ? Math.max(1, Number(inkWidth) * 0.65) : Number(inkWidth)) * 1.5} strokeDasharray={inkToolMode === "crayon" ? "2 1" : undefined} strokeLinecap="round" strokeLinejoin="round" />
               </svg>
