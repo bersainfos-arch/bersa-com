@@ -125,6 +125,23 @@ describe("export Word réel", () => {
     expect(archive).toContain('<w:pgMar w:top="1440"');
     expect(archive).toContain('<w:spacing w:after="160" w:line="276"');
   });
+  it("exporte jusqu'à 12 colonnes avec espacement et séparateur configurables", () => {
+    const archive = new TextDecoder().decode(buildDocxBytes(doc, {
+      columns: 8,
+      columnGap: 32,
+      columnSeparator: true,
+    }));
+    expect(archive).toContain('<w:cols w:num="8" w:space="480" w:sep="1"/>');
+  });
+
+  it("borne les réglages DOCX de colonnes aux valeurs prises en charge", () => {
+    const archive = new TextDecoder().decode(buildDocxBytes(doc, {
+      columns: 99,
+      columnGap: 500,
+    }));
+    expect(archive).toContain('<w:cols w:num="12" w:space="1080"/>');
+  });
+
   it("le fichier se relit comme un document Word avec titre, gras, liste et tableau", async () => {
     const bytes = buildDocxBytes(doc);
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
