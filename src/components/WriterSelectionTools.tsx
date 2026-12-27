@@ -68,7 +68,6 @@ export function WriterSelectionTools({
       return;
     }
     if (selection.empty) {
-      setFormatOpen(false);
       setRange(null);
       setMenuPoint(null);
       if (editor.isFocused) {
@@ -121,7 +120,7 @@ export function WriterSelectionTools({
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [range, formatOpen]);
+  }, [range]);
 
   const selectedText = () => {
     if (!editor || !range) return "";
