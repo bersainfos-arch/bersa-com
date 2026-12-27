@@ -65,6 +65,25 @@ describe("export DOCX BERSA", () => {
     expect(rels).toContain('Target="headerFirst.xml"');
     expect(rels).toContain('Target="footerFirst.xml"');
   });
+  it("exporte les en-têtes et pieds distincts des pages paires dans Word", async () => {
+    const bytes = buildDocxBytes(sample, {
+      headerText: "En-tête impair",
+      footerText: "Pied impair",
+      evenHeaderText: "En-tête pair",
+      evenFooterText: "Pied pair",
+      differentOddEvenPages: true,
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const section = await archive.file("word/document.xml")!.async("string");
+    const evenHeader = await archive.file("word/headerEven.xml")!.async("string");
+    const evenFooter = await archive.file("word/footerEven.xml")!.async("string");
+    const settings = await archive.file("word/settings.xml")!.async("string");
+    expect(section).toContain('<w:headerReference w:type="even" r:id="rIdEvenHeader"/>');
+    expect(section).toContain('<w:footerReference w:type="even" r:id="rIdEvenFooter"/>');
+    expect(evenHeader).toContain("En-tête pair");
+    expect(evenFooter).toContain("Pied pair");
+    expect(settings).toContain("<w:evenAndOddHeaders/>");
+  });
   it("préserve les retours à la ligne des en-têtes, pieds et notes Word", async () => {
     const note = "Note première ligne\nNote deuxième ligne";
     const bytes = buildDocxBytes({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Corps" }, { type: "footnote", attrs: { number: 1, note } }] }] }, { headerText: "En-tête ligne 1\nEn-tête ligne 2", footerText: "Pied ligne 1\nPied ligne 2" });
