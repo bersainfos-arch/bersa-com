@@ -6,6 +6,11 @@ import {
   listTrackedInsertions,
   rejectTrackedInsertion,
   updateComment,
+  listTrackedDeletions,
+  acceptTrackedDeletion,
+  rejectTrackedDeletion,
+  acceptAllTrackedDeletions,
+  rejectAllTrackedDeletions,
 } from "@/lib/review-marks";
 
 function makeTrackedEditor() {
@@ -132,5 +137,70 @@ describe("groupement des plages de révision", () => {
       { from: 2, to: 3, text: "Second" },
       { from: 5, to: 6, text: "Second" },
     ]);
+  });
+});
+
+
+describe("suppressions suivies Writer", () => {
+  it("énumère le texte supprimé conservé comme révision", () => {
+    const editor = editorWithSegments([
+      { pos: 4, text: "ancien", markName: "trackedDelete" },
+    ]);
+    expect(listTrackedDeletions(editor)).toEqual([
+      { from: 4, to: 10, text: "ancien" },
+    ]);
+  });
+
+  it("accepte une suppression en retirant sa marque et garde le texte absent du flux normal", () => {
+    const tr = { removeMark: vi.fn(), setMeta: vi.fn() };
+    tr.removeMark.mockReturnValue(tr);
+    tr.setMeta.mockReturnValue(tr);
+    const dispatch = vi.fn();
+    const type = {};
+    const editor = {
+      schema: { marks: { trackedDelete: type } },
+      state: { tr, doc: { content: { size: 20 } } },
+      view: { dispatch },
+    } as unknown as Editor;
+    expect(acceptTrackedDeletion(editor, 4, 10)).toBe(true);
+    expect(tr.removeMark).toHaveBeenCalledWith(4, 10, type);
+    expect(dispatch).toHaveBeenCalledWith(tr);
+  });
+
+  it("refuse une suppression en retirant la révision et restaurant le texte", () => {
+    const tr = { delete: vi.fn(), setMeta: vi.fn() };
+    tr.delete.mockReturnValue(tr);
+    tr.setMeta.mockReturnValue(tr);
+    const dispatch = vi.fn();
+    const editor = {
+      schema: { marks: { trackedDelete: {} } },
+      state: { tr },
+      view: { dispatch },
+    } as unknown as Editor;
+    expect(rejectTrackedDeletion(editor, 4, 10)).toBe(true);
+    expect(tr.delete).toHaveBeenCalledWith(4, 10);
+    expect(dispatch).toHaveBeenCalledWith(tr);
+  });
+
+  it("accepte ou refuse toutes les suppressions en une transaction", () => {
+    const ranges = [
+      { pos: 2, text: "A", markName: "trackedDelete" },
+      { pos: 7, text: "BC", markName: "trackedDelete" },
+    ];
+    const editor = editorWithSegments(ranges);
+    const tr = { removeMark: vi.fn(), delete: vi.fn(), setMeta: vi.fn() };
+    tr.removeMark.mockReturnValue(tr);
+    tr.delete.mockReturnValue(tr);
+    tr.setMeta.mockReturnValue(tr);
+    const dispatch = vi.fn();
+    Object.assign(editor.state, { tr, doc: { content: { size: 20 }, descendants: (callback: (node: unknown, pos: number) => void) => {
+      for (const item of ranges) callback({ isText: true, text: item.text, nodeSize: item.text.length, marks: [{ type: { name: item.markName }, attrs: {} }] }, item.pos);
+    } } });
+    Object.assign(editor, { view: { dispatch }, schema: { marks: { trackedDelete: {} } } });
+    expect(acceptAllTrackedDeletions(editor)).toBe(2);
+    expect(tr.removeMark).toHaveBeenCalledWith(0, 20, editor.schema.marks["trackedDelete"]);
+    expect(rejectAllTrackedDeletions(editor)).toBe(2);
+    expect(tr.delete).toHaveBeenCalledWith(7, 9);
+    expect(tr.delete).toHaveBeenCalledWith(2, 3);
   });
 });
