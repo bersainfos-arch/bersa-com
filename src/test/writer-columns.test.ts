@@ -26,6 +26,17 @@ describe("BERSA Writer — colonnes du document", () => {
     expect(home).toContain('"--writer-column-rule"');
   });
 
+  it("propose des réglages directs et adaptés au téléphone dans Accueil", () => {
+    const start = ribbon.indexOf('{group("Colonne"');
+    const end = ribbon.indexOf('          </div>)}', start);
+    const homeColumns = ribbon.slice(start, end);
+    expect(homeColumns).toContain('aria-label="Nombre de colonnes du papier"');
+    expect(homeColumns).toContain('aria-label="Espacement entre colonnes du papier"');
+    expect(homeColumns).toContain('type="number" min="1" max="12"');
+    expect(homeColumns).not.toContain("window.prompt");
+    expect(styles).toContain(".writer-home-select input[type=number]");
+  });
+
   it("rend le nombre de colonnes choisi sur les pages du document", () => {
     expect(styles).toContain('> .writer-page-node-content {');
     expect(styles).toContain('column-count: var(--writer-column-count, 2) !important');
