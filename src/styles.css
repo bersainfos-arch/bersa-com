@@ -12129,3 +12129,11 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     border: 0 !important;
   }
 }
+
+
+/* BERSA Writer — barre Insérer ancrée et visuellement distincte du papier. */
+.writer-bottom-dock-bar { position: relative; isolation: isolate; background: #f7f8fb !important; border: 1px solid #e8ebf1 !important; box-shadow: 0 4px 18px rgba(15,23,42,.14) !important; }
+.writer-bottom-dock-bar .writer-dock-fixed[data-dock-panel="insert"] { position: relative; }
+
+/* Panneau Fichier compact, aligné à droite. */
+.writer-desktop-command-bar [role="dialog"][aria-label="Menu Fichier"] { transform-origin: top right; }
