@@ -162,7 +162,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(panel.querySelector(":scope > .writer-dock-open-panel-body")).toBeInTheDocument();
     const tabs = within(panel).getAllByRole("tab");
     expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide"]);
-    expect(tabs.every(tab => tab.querySelector("svg, img") === null)).toBe(true);
+    expect(tabs.every(tab => tab.querySelector("svg.lucide, img") !== null)).toBe(true);
     expect(tabs[3]).toHaveAttribute("title", "Affichage");
     expect(tabs[3]).toHaveAttribute("aria-label", "Affichage");
     expect(tabs.every(tab => tab.getAttribute("aria-label") === tab.textContent?.trim())).toBe(true);
@@ -470,7 +470,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(shortcuts).toBeInTheDocument();
     for (const label of ["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide"]) {
       const button = within(shortcuts as HTMLElement).getByRole("tab", { name: label });
-      expect(button.querySelector("svg, img")).toBeNull();
+      expect(button.querySelector("svg.lucide, img")).toBeInTheDocument();
     }
     expect(within(shortcuts as HTMLElement).getAllByRole("tab")).toHaveLength(11);
     expect(shortcuts).toHaveClass("writer-mobile-menu-shortcuts");
