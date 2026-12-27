@@ -24,6 +24,12 @@ import { insertWriterStyledTable } from "@/lib/writer-table";
 import { toast } from "sonner";
 import * as LucideIcons from "lucide-react";
 
+function getInsertIcon(iconName: string) {
+  const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>>)[iconName];
+  if (!Icon) throw new Error(`Icône Lucide introuvable pour la commande d’insertion : ${iconName}`);
+  return Icon;
+}
+
 type DockPanel = "fit" | "text" | "paragraph" | "image" | "menu" | "insert" | "improve" | "scan" | "keyboard" | null;
 
 
@@ -525,7 +531,7 @@ export function WriterMobileCommandDock({
               </div>
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Sous-rubriques Notes de bas de page">
                 {(insertSubcategories["Notes de bas de page"] || []).map(([label,iconName]) => {
-                  const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Footprints;
+                  const Icon = getInsertIcon(iconName);
                   return <button key={label} type="button" className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); if (insertCategory === "Notes de bas de page") runFootnoteSubcategory(label); else { const target = subcategoryTab[insertCategory] || "Insérer"; setMenuTab(target === "Révision" ? "Révision" : "Insérer"); setMenuGroup(target); setPanel("menu"); } }}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span></button>;
                 })}
               </div>
@@ -633,7 +639,7 @@ export function WriterMobileCommandDock({
                   </div>}
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Sous-rubriques ${insertCategory}`}>
                     {!insertSubcategory && (insertSubcategories[insertCategory] || []).map(([label,iconName]) => {
-                      const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{className?:string}>>)[iconName] || Sparkles;
+                      const Icon = getInsertIcon(iconName);
                       return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); }}>
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span>
                       </button>;
