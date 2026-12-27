@@ -34,9 +34,11 @@ import { Route as RedactionRouteImport } from './routes/redaction'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiWriterRouteImport } from './routes/api/writer'
+import { Route as ApiWriterShareRouteImport } from './routes/api/writer-share'
 import { Route as ApiBersaAiActionRouteImport } from './routes/api/bersa-ai.$action'
 import { Route as EditeurIdRouteImport } from './routes/editeur.$id'
 import { Route as LecteurIdRouteImport } from './routes/lecteur.$id'
+import { Route as PartageTokenRouteImport } from './routes/partage.$token'
 import { Route as FactureIdRouteImport } from './routes/facture.$id'
 import { Route as Char126oauthInitiateRouteImport } from './routes/~oauth.initiate'
 
@@ -165,6 +167,11 @@ const ApiWriterRoute = ApiWriterRouteImport.update({
   path: '/api/writer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWriterShareRoute = ApiWriterShareRouteImport.update({
+  id: '/api/writer-share',
+  path: '/api/writer-share',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBersaAiActionRoute = ApiBersaAiActionRouteImport.update({
   id: '/api/bersa-ai/$action',
   path: '/api/bersa-ai/$action',
@@ -178,6 +185,11 @@ const EditeurIdRoute = EditeurIdRouteImport.update({
 const LecteurIdRoute = LecteurIdRouteImport.update({
   id: '/lecteur/$id',
   path: '/lecteur/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartageTokenRoute = PartageTokenRouteImport.update({
+  id: '/partage/$token',
+  path: '/partage/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FactureIdRoute = FactureIdRouteImport.update({
@@ -217,9 +229,11 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/writer': typeof ApiWriterRoute
+  '/api/writer-share': typeof ApiWriterShareRoute
   '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
   '/lecteur/$id': typeof LecteurIdRoute
+  '/partage/$token': typeof PartageTokenRoute
   '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
 }
@@ -316,9 +330,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/api/transcribe'
     | '/api/writer'
+    | '/api/writer-share'
     | '/api/bersa-ai/$action'
     | '/editeur/$id'
     | '/lecteur/$id'
+    | '/partage/$token'
     | '/facture/$id'
     | '/~oauth/initiate'
   fileRoutesByTo: FileRoutesByTo
@@ -413,9 +429,11 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiWriterRoute: typeof ApiWriterRoute
+  ApiWriterShareRoute: typeof ApiWriterShareRoute
   ApiBersaAiActionRoute: typeof ApiBersaAiActionRoute
   EditeurIdRoute: typeof EditeurIdRoute
   LecteurIdRoute: typeof LecteurIdRoute
+  PartageTokenRoute: typeof PartageTokenRoute
   FactureIdRoute: typeof FactureIdRoute
   Char126oauthInitiateRoute: typeof Char126oauthInitiateRoute
 }
@@ -597,6 +615,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWriterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/writer-share': {
+      id: '/api/writer-share'
+      path: '/api/writer-share'
+      fullPath: '/api/writer-share'
+      preLoaderRoute: typeof ApiWriterShareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/bersa-ai/$action': {
       id: '/api/bersa-ai/$action'
       path: '/api/bersa-ai/$action'
@@ -616,6 +641,13 @@ declare module '@tanstack/react-router' {
       path: '/lecteur/$id'
       fullPath: '/lecteur/$id'
       preLoaderRoute: typeof LecteurIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partage/$token': {
+      id: '/partage/$token'
+      path: '/partage/$token'
+      fullPath: '/partage/$token'
+      preLoaderRoute: typeof PartageTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/facture/$id': {
@@ -661,9 +693,11 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiWriterRoute: ApiWriterRoute,
+  ApiWriterShareRoute: ApiWriterShareRoute,
   ApiBersaAiActionRoute: ApiBersaAiActionRoute,
   EditeurIdRoute: EditeurIdRoute,
   LecteurIdRoute: LecteurIdRoute,
+  PartageTokenRoute: PartageTokenRoute,
   FactureIdRoute: FactureIdRoute,
   Char126oauthInitiateRoute: Char126oauthInitiateRoute,
 }
