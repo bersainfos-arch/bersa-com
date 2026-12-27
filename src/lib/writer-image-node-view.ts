@@ -565,15 +565,28 @@ export function createWriterImageNodeView(
     reader.readAsDataURL(file);
   });
   const makeAction = (label: string, title: string, action: () => void, secondary = false) => {
+    const icons: Record<string, string> = {
+      "Rogner": "✂", "Tourner": "↻", "Remplacer": "▧", "Supprimer": "×",
+      "Habillage": "☷", "Taille": "↔", "Forme": "◯", "Plus": "⋯",
+      "Pleine page": "▣", "Réinitialiser": "↺", "Miroir H": "⇋", "Miroir V": "⇵",
+    };
     const button = document.createElement("button");
-    button.type = "button"; button.textContent = label; button.title = title;
+    button.type = "button"; button.title = title;
     button.setAttribute("aria-label", title);
+    const icon = document.createElement("span");
+    icon.textContent = icons[label] || "•";
+    icon.setAttribute("aria-hidden", "true");
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    button.append(icon, caption);
     if (secondary) button.dataset["secondary"] = "true";
     button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
     button.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); action(); });
     toolBar.append(button);
     return button;
   };
+  makeAction("Rogner", "Rogner la photo", () => cropButton.click());
+  makeAction("Tourner", "Tourner la photo de 90 degrés", () => rotate(90));
   makeAction("Remplacer", "Remplacer la photo", () => replaceInput.click());
   makeAction("Supprimer", "Supprimer la photo du document", () => {
     const pos = getPos();
@@ -586,19 +599,40 @@ export function createWriterImageNodeView(
     const current = String(node.attrs["writerWrap"] || "inline");
     dispatchAttrs({ writerWrap: wraps[(wraps.indexOf(current as typeof wraps[number]) + 1) % wraps.length] });
   }, true);
+  const widthRange = document.createElement("input");
+  widthRange.type = "range"; widthRange.min = "40"; widthRange.max = "2000"; widthRange.step = "10";
+  widthRange.value = String(Math.max(40, Number(node.attrs["width"]) || image.naturalWidth || image.clientWidth || 300));
+  widthRange.setAttribute("aria-label", "Taille et largeur de la photo");
+  widthRange.title = "Faire glisser pour redimensionner la photo";
+  widthRange.dataset["secondary"] = "true"; widthRange.hidden = true;
+  widthRange.addEventListener("pointerdown", event => event.stopPropagation());
+  widthRange.addEventListener("input", () => {
+    const width = Number(widthRange.value);
+    const baseWidth = Math.max(1, Number(node.attrs["width"]) || image.naturalWidth || image.clientWidth || width);
+    const baseHeight = Math.max(1, Number(node.attrs["height"]) || image.naturalHeight || image.clientHeight || width);
+    dispatchAttrs({ width, height: Math.max(1, Math.round(width * baseHeight / baseWidth)) });
+  });
+  toolBar.append(widthRange);
+  makeAction("Taille", "Ajuster la taille de la photo", () => {
+    const expanded = toolBar.dataset["expanded"] === "true";
+    toolBar.dataset["expanded"] = String(!expanded);
+    widthRange.hidden = expanded;
+    if (!expanded) widthRange.focus();
+  });
   const shapes = ["original", "square", "circle", "oval"] as const;
   makeAction("Forme", "Changer la forme de la photo", () => {
     const current = String(node.attrs["writerShape"] || "original");
     dispatchAttrs({ writerShape: shapes[(shapes.indexOf(current as typeof shapes[number]) + 1) % shapes.length] });
   }, true);
-  makeAction("Miroir H", "Retourner horizontalement", () => dispatchAttrs({ writerFlipH: !node.attrs["writerFlipH"] }), true);
-  makeAction("Miroir V", "Retourner verticalement", () => dispatchAttrs({ writerFlipV: !node.attrs["writerFlipV"] }), true);
   makeAction("Plus", "Afficher ou masquer les réglages supplémentaires", () => {
     const expanded = toolBar.dataset["expanded"] === "true";
     toolBar.dataset["expanded"] = String(!expanded);
     toolBar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = expanded; });
   });
-  toolBar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = true; });
+  makeAction("Pleine page", "Ajuster la photo à toute la largeur utile du papier", () => fillPage.click(), true);
+  makeAction("Réinitialiser", "Annuler le rognage", () => clear.click(), true);
+  makeAction("Miroir H", "Retourner horizontalement", () => dispatchAttrs({ writerFlipH: !node.attrs["writerFlipH"] }), true);
+  makeAction("Miroir V", "Retourner verticalement", () => dispatchAttrs({ writerFlipV: !node.attrs["writerFlipV"] }), true);
   toolBar.append(replaceInput, rotateButton, cropButton, fillPage, clear);
   const rotationHandle = document.createElement("button");
   rotationHandle.type = "button";
