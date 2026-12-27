@@ -579,7 +579,7 @@ export function createWriterImageNodeView(
     const caption = document.createElement("span");
     caption.textContent = label;
     button.append(icon, caption);
-    if (secondary) button.dataset["secondary"] = "true";
+    if (secondary) { button.dataset["secondary"] = "true"; button.hidden = true; }
     button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
     button.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); action(); });
     toolBar.append(button);
