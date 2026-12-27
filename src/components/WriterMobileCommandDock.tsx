@@ -556,7 +556,18 @@ export function WriterMobileCommandDock({
                     <strong>{insertCategory}</strong>
                     <div className="flex items-center gap-1"><Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Retour</Button>{insertSubcategory && <Button type="button" size="sm" variant="secondary" onClick={() => setInsertSubcategory(null)}>Sous-catégories</Button>}</div>
                   </div>
-                  {insertCategory === "Tableaux" && <div className="rounded-xl border border-border bg-card p-3" aria-label="Insérer un tableau">
+
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Sous-rubriques ${insertCategory}`}>
+                    {!insertSubcategory && (insertSubcategories[insertCategory] || []).map(([label,iconName]) => {
+                      const Icon = getInsertIcon(iconName);
+                      return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); }}>
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span>
+                      </button>;
+                    })}
+                  </div>
+                  {insertSubcategory && <section className="writer-insert-subcategory-panel mt-2 flex flex-col gap-2" aria-label={`Contenu de la sous-rubrique ${insertSubcategory}`}>
+                    <div className="border-b border-border pb-1 text-xs font-semibold">{insertSubcategory}</div>
+                    {insertCategory === "Tableaux" && insertSubcategory === "Insérer" && {insertCategory === "Tableaux" && <div className="rounded-xl border border-border bg-card p-3" aria-label="Insérer un tableau">
                     <div className="flex items-center justify-between gap-2">
                       <strong className="text-sm">Insérer un tableau</strong>
                       <span className="rounded-md bg-muted px-2 py-1 text-xs font-semibold tabular-nums" aria-live="polite">{tableGridRows} × {tableGridCols}</span>
@@ -587,17 +598,7 @@ export function WriterMobileCommandDock({
                       <span>Aperçu de la taille sélectionnée</span>
                       <span>Maximum : 10 × 8</span>
                     </div>
-                  </div>}
-                  <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Sous-rubriques ${insertCategory}`}>
-                    {!insertSubcategory && (insertSubcategories[insertCategory] || []).map(([label,iconName]) => {
-                      const Icon = getInsertIcon(iconName);
-                      return <button key={label} type="button" className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 text-left text-xs hover:bg-accent" aria-label={`Ouvrir la sous-rubrique ${label}`} onClick={() => { setInsertSubcategory(label); }}>
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{label}</span>
-                      </button>;
-                    })}
-                  </div>
-                  {insertSubcategory && <section className="writer-insert-subcategory-panel mt-2 flex flex-col gap-2" aria-label={`Contenu de la sous-rubrique ${insertSubcategory}`}>
-                    <div className="border-b border-border pb-1 text-xs font-semibold">{insertSubcategory}</div>
+                  </div>}}
                     {ribbon(subcategoryTab[insertCategory] || "Insérer")}
                   </section>}
                 </section>
