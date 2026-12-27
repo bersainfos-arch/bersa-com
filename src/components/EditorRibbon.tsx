@@ -1736,48 +1736,73 @@ export function EditorRibbon({
           </div>
         )}
 {activeMenu === "Mise en page" && (
-          <div className="flex flex-nowrap items-center gap-1">
-            {fitPaper && btn(<Layout className="w-4 h-4" />, "Ajuster à l’écran", fitPaper)}
-            <label className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground">
-              <FileText className="h-4 w-4" />
-              <span>Modèle</span>
-              <select aria-label="Choisir un modèle de page" className="h-8 max-w-[150px] rounded-md border border-input bg-background px-1 text-xs text-foreground" value="" onChange={e => { applyPageTemplate(e.target.value); e.currentTarget.value = ""; }}>
-                <option value="" disabled>Choisir…</option>
-                <option value="standard">Document standard</option>
-                <option value="report">Rapport professionnel</option>
-                <option value="thesis">Mémoire / recherche</option>
-                <option value="letter">Lettre</option>
-                <option value="landscape">Paysage</option>
-                <option value="booklet">Petit format A5</option>
-              </select>
-            </label>
-            <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Marges :</span>
-            <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "ghost"} aria-label="Marges normales 2,54 cm" title="Marges normales · 2,54 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>2,54 cm</span></Button>
-            <Button type="button" size="sm" variant={settings.margin === "Étroites" ? "secondary" : "ghost"} aria-label="Marges étroites 1,27 cm" title="Marges étroites · 1,27 cm" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, margin: "Étroites" }))}><PanelTop className="h-4 w-4" /><span>1,27 cm</span></Button>
+          <div className={menuPresentation ? "writer-menu-layout-panel flex flex-col gap-3 p-2" : "flex flex-wrap items-center gap-2"}>
+            <section className="flex flex-wrap items-center gap-2" aria-label="Modèles et affichage de page">
+              {menuPresentation && <div className="flex w-full items-center gap-2 text-xs font-semibold text-muted-foreground"><FileText className="h-4 w-4" /> Modèles et affichage</div>}
+              {fitPaper && btn(<Maximize className="w-4 h-4" />, "Ajuster à l’écran", fitPaper)}
+              <label className="flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-border px-2 text-xs font-medium">
+                <FileText className="h-4 w-4" />
+                <span>Modèle</span>
+                <select aria-label="Choisir un modèle de page" className="h-8 max-w-[160px] rounded-md border border-input bg-background px-2 text-xs text-foreground" value="" onChange={e => { applyPageTemplate(e.target.value); e.currentTarget.value = ""; }}>
+                  <option value="" disabled>Choisir…</option>
+                  <option value="standard">Document standard</option>
+                  <option value="report">Rapport professionnel</option>
+                  <option value="thesis">Mémoire / recherche</option>
+                  <option value="letter">Lettre</option>
+                  <option value="landscape">Paysage</option>
+                  <option value="booklet">Petit format A5</option>
+                </select>
+              </label>
+            </section>
 
-            <div className="h-5 w-[1px] bg-border mx-1" />
+            <section className="flex flex-wrap items-center gap-2" aria-label="Format et orientation du papier">
+              {menuPresentation && <div className="flex w-full items-center gap-2 text-xs font-semibold text-muted-foreground"><PanelsTopLeft className="h-4 w-4" /> Papier et orientation</div>}
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <FileText className="h-4 w-4" />
+                <span>Format du papier</span>
+                <select aria-label="Format du papier" className="h-8 max-w-[145px] rounded-md border border-input bg-background px-2 text-xs" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))}>
+                  {WRITER_PAPER_FORMATS.map(format => <option key={format} value={format}>{writerPaperLabel(format)}</option>)}
+                </select>
+              </label>
+              <Button type="button" size="sm" variant={settings.orientation === "Portrait" ? "secondary" : "outline"} aria-pressed={settings.orientation === "Portrait"} aria-label="Orientation portrait" title="Portrait" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, orientation: "Portrait" }))}><RectangleVertical className="h-4 w-4" /><span>Portrait</span></Button>
+              <Button type="button" size="sm" variant={settings.orientation === "Paysage" ? "secondary" : "outline"} aria-pressed={settings.orientation === "Paysage"} aria-label="Orientation paysage" title="Paysage" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, orientation: "Paysage" }))}><RectangleHorizontal className="h-4 w-4" /><span>Paysage</span></Button>
+            </section>
 
-            <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Orientation :</span>
-            <Button type="button" size="sm" variant={settings.orientation === "Portrait" ? "secondary" : "ghost"} aria-label="Orientation portrait A4" title="Portrait · A4" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, orientation: "Portrait" }))}><RectangleVertical className="h-4 w-4" /><span className="hidden min-[420px]:inline">Portrait</span></Button>
-            <Button type="button" size="sm" variant={settings.orientation === "Paysage" ? "secondary" : "ghost"} aria-label="Orientation paysage" title="Paysage" className="h-8 gap-1 px-2 text-xs font-medium" onClick={() => setSettings((s) => ({ ...s, orientation: "Paysage" }))}><RectangleHorizontal className="h-4 w-4" /><span className="hidden min-[420px]:inline">Paysage</span></Button>
+            <section className="flex flex-wrap items-center gap-2" aria-label="Marges et colonnes">
+              {menuPresentation && <div className="flex w-full items-center gap-2 text-xs font-semibold text-muted-foreground"><PanelTop className="h-4 w-4" /> Marges et colonnes</div>}
+              <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "outline"} aria-pressed={settings.margin === "Normales"} aria-label="Marges normales 2,54 cm" title="Marges normales · 2,54 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>Normales · 2,54 cm</span></Button>
+              <Button type="button" size="sm" variant={settings.margin === "Étroites" ? "secondary" : "outline"} aria-pressed={settings.margin === "Étroites"} aria-label="Marges étroites 1,27 cm" title="Marges étroites · 1,27 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Étroites" }))}><PanelTop className="h-4 w-4" /><span>Étroites · 1,27 cm</span></Button>
+              <Button type="button" size="sm" variant={settings.margin === "Larges" ? "secondary" : "outline"} aria-pressed={settings.margin === "Larges"} aria-label="Marges larges 3,5 cm" title="Marges larges · 3,5 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Larges" }))}><PanelTop className="h-4 w-4" /><span>Larges · 3,5 cm</span></Button>
+              <div className="flex items-center gap-1 rounded-md border border-border p-1" role="group" aria-label="Nombre de colonnes">
+                <span className="px-1 text-xs text-muted-foreground">Colonnes</span>
+                {[1, 2, 3].map(n => <Button key={n} type="button" size="sm" variant={(settings.columns || 1) === n ? "secondary" : "ghost"} aria-label={`${n} colonne${n > 1 ? "s" : ""}`} aria-pressed={(settings.columns || 1) === n} className="h-8 min-w-9 px-2" onClick={() => setSettings(s => ({ ...s, columns: n }))}><Columns className="h-4 w-4" /><span>{n}</span></Button>)}
+              </div>
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <span>Espacement</span>
+                <input aria-label="Espacement entre les colonnes" type="number" min={8} max={72} step={1} className="h-8 w-16 rounded border border-input bg-background px-2 text-xs" value={settings.columnGap ?? 24} onChange={event => { const value = Number(event.target.value); if (Number.isFinite(value) && value >= 8 && value <= 72) setSettings(current => ({ ...current, columnGap: value })); }} />
+                <span>px</span>
+              </label>
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <input aria-label="Afficher un séparateur entre les colonnes" type="checkbox" checked={!!settings.columnSeparator} onChange={event => setSettings(current => ({ ...current, columnSeparator: event.target.checked }))} />
+                <Split className="h-4 w-4" />
+                <span>Séparateur</span>
+              </label>
+            </section>
 
-            <div className="h-5 w-[1px] bg-border mx-1" />
-
-            <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Format :</span>
-            <select aria-label="Format du papier" className="h-8 px-1 text-xs rounded-md border border-input bg-background" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))}>
-              {WRITER_PAPER_FORMATS.map(format => <option key={format} value={format}>{writerPaperLabel(format)}</option>)}
-            </select>
-            <Button type="button" size="sm" variant={settings.margin === "Larges" ? "secondary" : "ghost"} aria-label="Marges larges 3,5 cm" title="Marges larges · 3,5 cm" className="h-8 gap-1 px-2 text-xs" onClick={() => setSettings(s => ({ ...s, margin: "Larges" }))}><PanelTop className="h-4 w-4" /><span>3,5 cm</span></Button>
-            <div className="h-5 w-[1px] bg-border mx-1" />
-            <span className="hidden min-[420px]:inline text-xs text-muted-foreground font-medium">Colonnes :</span>
-            {[1, 2, 3].map(n => <Button key={n} type="button" size="sm" variant={(settings.columns || 1) === n ? "secondary" : "ghost"} className="h-8 w-8 text-xs" onClick={() => setSettings(s => ({ ...s, columns: n }))}>{n}</Button>)}
-            <Button type="button" size="sm" variant={settings.pageBorder ? "secondary" : "ghost"} aria-label="Bordure de page" title="Bordure de page" className="h-8 gap-1 px-2 text-xs" onClick={() => setSettings(s => ({ ...s, pageBorder: !s.pageBorder }))}><Square className="h-4 w-4" /><span className="hidden min-[420px]:inline">Bordure</span></Button>
-            <Button type="button" size="sm" variant={settings.watermark ? "secondary" : "ghost"} aria-label="Filigrane" title="Filigrane" className="h-8 gap-1 px-2 text-xs" onClick={() => { const value = window.prompt("Texte du filigrane :", settings.watermark); if (value !== null) setSettings(s => ({ ...s, watermark: value.trim() })); }}><Stamp className="h-4 w-4" /><span className="hidden min-[420px]:inline">Filigrane</span></Button>
-            <label className="flex items-center gap-1 text-xs text-muted-foreground">Couleur de page<input aria-label="Couleur de page" type="color" className="h-7 w-8 rounded border border-input" value={settings.pageColor || "#ffffff"} onChange={e => setSettings(s => ({ ...s, pageColor: e.target.value }))} /></label>
-
+            <section className="flex flex-wrap items-center gap-2" aria-label="Décoration de la page">
+              {menuPresentation && <div className="flex w-full items-center gap-2 text-xs font-semibold text-muted-foreground"><Palette className="h-4 w-4" /> Apparence de la page</div>}
+              <Button type="button" size="sm" variant={settings.pageBorder ? "secondary" : "outline"} aria-pressed={!!settings.pageBorder} aria-label="Bordure de page" title="Activer ou désactiver la bordure de page" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, pageBorder: !s.pageBorder }))}><Square className="h-4 w-4" /><span>Bordure</span></Button>
+              <Button type="button" size="sm" variant={settings.watermark ? "secondary" : "outline"} aria-label="Filigrane" title="Configurer le filigrane" className="h-10 gap-2 px-3" onClick={() => { const value = window.prompt("Texte du filigrane :", settings.watermark); if (value !== null) setSettings(s => ({ ...s, watermark: value.trim() })); }}><Stamp className="h-4 w-4" /><span>Filigrane</span></Button>
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <Palette className="h-4 w-4" />
+                <span>Couleur de page</span>
+                <input aria-label="Couleur de page" type="color" className="h-8 w-9 rounded border border-input" value={settings.pageColor || "#ffffff"} onChange={e => setSettings(s => ({ ...s, pageColor: e.target.value }))} />
+              </label>
+            </section>
           </div>
         )}
 
+        
         {activeMenu === "Textes" && (
           <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Textes">
             {row(<RectangleHorizontal />, "Zone de texte", () => { const added = editor.chain().focus().insertContent({ type: "writerTextBox", attrs: { width: "100%", borderColor: "#64748b", background: "#ffffff" }, content: [{ type: "paragraph" }] }).run(); added ? toast.success("Zone de texte ajoutée.") : toast.error("Insertion impossible."); })}
