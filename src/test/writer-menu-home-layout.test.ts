@@ -91,14 +91,24 @@ describe("BERSA Writer — Menu Accueil", () => {
 
 
 
-  it("donne une vraie surface blanche cohérente à chaque rubrique du Menu Accueil", () => {
-    const terminal = styles.slice(styles.lastIndexOf("/* Menu Accueil : toutes les rubriques partagent une vraie surface blanche uniforme. */"));
-    expect(terminal).toContain("> .writer-tool-group");
+  it("regroupe les cinq rubriques dans un seul panneau blanc continu", () => {
+    const start = ribbon.indexOf('{activeMenu === "Accueil" && <div className="writer-home-ribbon writer-home-ribbon-approved">');
+    const end = ribbon.indexOf('{activeMenu === "Paragraphe"', start);
+    const home = ribbon.slice(start, end);
+    expect(home).toContain('<div className="writer-home-single-surface">');
+    expect(home).toContain('group("Format de police"');
+    expect(home).toContain('group("Surlignage"');
+    expect(home).toContain('group("Paragraphe"');
+    expect(home).toContain('group("Numérotation"');
+    expect(home).toContain('group("Colonne"');
+    const terminal = styles.slice(styles.lastIndexOf("/* Menu Accueil : un seul conteneur blanc continu"));
+    expect(terminal).toContain("> .writer-home-single-surface");
     expect(terminal).toContain("background: #fff !important");
     expect(terminal).toContain("border: 1px solid #e2e8f0 !important");
-    expect(terminal).toContain("border-radius: 9px !important");
-    expect(terminal).toContain("box-shadow: 0 1px 2px rgb(15 23 42 / 4%) !important");
-    expect(terminal).toContain("> .writer-tool-group + .writer-tool-group");
+    expect(terminal).toContain("border-radius: 10px !important");
+    expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group");
+    expect(terminal).toContain("background: transparent !important");
+    expect(terminal).toContain("border-bottom: 1px solid #edf0f4 !important");
     expect(styles).toContain("grid-auto-rows: minmax(44px, auto) !important");
     expect(styles).toContain("min-height: 44px !important");
   });
