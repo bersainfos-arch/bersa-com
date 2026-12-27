@@ -151,7 +151,11 @@ export type WriterShapeName = string;
 
 export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
   const requested = String(attrs["shape"] || "Rectangle");
-  const name = WRITER_SHAPE_NAMES.includes(requested) || requested === "Dessin libre" ? requested : "Rectangle";
+  const customPathValue = typeof attrs["customPath"] === "string" ? attrs["customPath"] : "";
+  const compactPath = customPathValue.replaceAll(" ", "");
+  const customPath = compactPath && /^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,-]+$/.test(compactPath) ? customPathValue : "";
+  const isFreehandDrawing = ["Dessin libre", "Dessin manuscrit", "Dessin au stylet", "Dessin au crayon"].includes(requested) && Boolean(customPath);
+  const name = WRITER_SHAPE_NAMES.includes(requested) || isFreehandDrawing ? requested : "Rectangle";
   const width = Math.max(24, Math.min(1200, Number(attrs["width"]) || 240));
   const height = Math.max(24, Math.min(1200, Number(attrs["height"]) || 150));
   const fill = typeof attrs["fill"] === "string" && /^#[0-9a-f]{6}$/i.test(attrs["fill"]) ? attrs["fill"] : "none";
@@ -161,9 +165,6 @@ export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
   const align = ["left", "center", "right"].includes(String(attrs["align"])) ? String(attrs["align"]) : "center";
   const line = name === "Ligne" || name === "Parenthèse gauche" || name === "Parenthèse droite" || name.startsWith("Accolade");
   const safeFill = line ? "none" : fill;
-  const customPathValue = typeof attrs["customPath"] === "string" ? attrs["customPath"] : "";
-  const compactPath = customPathValue.replaceAll(" ", "");
-  const customPath = compactPath && /^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,-]+$/.test(compactPath) ? customPathValue : "";
   const path = customPath || PATHS[name] || PATHS["Rectangle"];
   const markup = `<g transform="rotate(${rotation} 80 50)"><path d="${path}" fill="${safeFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   return { name, width, height, fill: safeFill, stroke, strokeWidth, rotation, align, markup, path };

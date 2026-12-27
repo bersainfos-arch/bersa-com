@@ -308,3 +308,22 @@ describe("BERSA Writer — présentation stabilisée du Menu Accueil", () => {
     expect(styles).toContain("overflow-y: auto !important");
   });
 });
+
+describe("BERSA Writer — insertion des formes", () => {
+  it("ouvre le véritable canevas de dessin libre depuis Insérer > Formes", () => {
+    expect(ribbon).toContain('if (initialSubcategory === "Dessin libre") {');
+    expect(ribbon).toContain('setInkToolMode("manuscrit")');
+    expect(ribbon).toContain('setInkDrawingOpen(true)');
+    expect(ribbon).toContain('aria-label="Surface de dessin tactile"');
+    expect(ribbon).toContain('type: "writerShape"');
+    expect(ribbon).toContain('const shape = inkToolMode === "stylet" ? "Dessin au stylet" : inkToolMode === "crayon" ? "Dessin au crayon" : "Dessin manuscrit";');
+    expect(ribbon).toContain('attrs: { shape, customPath, width: 320, height: 180, fill: "none", stroke, strokeWidth, shapeId }');
+    const writingStart = ribbon.indexOf('{activeMenu === "Écrire" && (');
+    const drawingDialog = ribbon.indexOf('{inkDrawingOpen && (');
+    const displayStart = ribbon.indexOf('{/* 7. AFFICHER */}');
+    expect(writingStart).toBeGreaterThanOrEqual(0);
+    expect(drawingDialog).toBeGreaterThan(writingStart);
+    expect(displayStart).toBeGreaterThan(drawingDialog);
+    expect(ribbon.slice(writingStart, drawingDialog)).not.toContain('{inkDrawingOpen && (');
+  });
+});
