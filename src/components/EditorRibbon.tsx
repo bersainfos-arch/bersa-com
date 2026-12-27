@@ -242,12 +242,13 @@ export function EditorRibbon({
     else toast.error("Impossible d’ajouter le signet à cette sélection.");
   };
   const goBookmark = (name: string) => {
-    let target: { from: number; to: number } | null = null;
+    const targets: Array<{ from: number; to: number }> = [];
     editor.state.doc.descendants((node, pos) => {
-      if (target || !node.isText) return;
+      if (targets.length || !node.isText) return;
       const mark = node.marks.find(item => item.type.name === "bookmark" && item.attrs["name"] === name);
-      if (mark) target = { from: pos, to: pos + node.nodeSize };
+      if (mark) targets.push({ from: pos, to: pos + node.nodeSize });
     });
+    const target = targets[0];
     if (!target) { toast.info("Ce signet n’est plus présent dans le document."); force(x => x + 1); return; }
     editor.chain().focus().setTextSelection(target).scrollIntoView().run();
   };
@@ -2006,7 +2007,7 @@ export function EditorRibbon({
               ) : <p className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">Aucune note. Placez le curseur à l’endroit voulu puis insérez une note.</p>}
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex flex-col gap-1 text-[11px]">Numérotation
-                  <select aria-label="Format de numérotation des notes" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={String(editor.state.doc.nodeAt(footnotes[0]?.pos ?? -1)?.attrs["numberFormat"] || "arabic")} disabled={!footnotes.length} onChange={e => {
+                  <select aria-label="Format de numérotation des notes" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={footnotes.length ? String(editor.state.doc.nodeAt(footnotes[0]!.pos)?.attrs["numberFormat"] || "arabic") : "arabic"} disabled={!footnotes.length} onChange={e => {
                     const ok = applyFootnoteOptions(editor, { numberFormat: e.target.value as "arabic" | "roman" | "letters" });
                     ok ? toast.success("Numérotation des notes mise à jour.") : toast.info("Insérez d’abord une note.");
                     force(x => x + 1);
