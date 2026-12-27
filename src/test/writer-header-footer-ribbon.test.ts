@@ -52,6 +52,8 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     expect(ribbon).toContain("if (inkDrawingPointerId.current !== null) return;");
     expect(ribbon).toContain("if (event.currentTarget.hasPointerCapture(event.pointerId)) {");
     expect(ribbon).toContain("event.currentTarget.releasePointerCapture(event.pointerId);");
+    expect(ribbon).toContain("// Un geste interrompu ne doit pas laisser un trait partiel dans le dessin.");
+    expect(ribbon).toContain("inkDrawingPoints.current.pop();");
     expect(ribbon).toContain("inkDrawingPoints.current.push([[x, y]])");
     expect(ribbon).toContain("inkDrawingPoints.current.map(segment => segment.map");
     expect(ribbon).toContain("inkDrawingPointerId.current = null");
