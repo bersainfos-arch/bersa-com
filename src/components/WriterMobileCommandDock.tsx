@@ -10,7 +10,7 @@ import {
   Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
   PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
   FilePlus, Image as ImageIcon, Workflow, PanelTop,
-  Type, Sigma, Footprints, MessageSquare, Bookmark as BookmarkIcon, FilePlus2, Trash2, Paperclip as PaperclipIcon, PenLine,
+  Type, Sigma, Footprints, MessageSquare, Bookmark as BookmarkIcon, FilePlus2, Trash2, Paperclip as PaperclipIcon, PenLine, ShieldCheck, CircleHelp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
@@ -95,6 +95,7 @@ export function WriterMobileCommandDock({
   const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
+  const [documentLocked, setDocumentLocked] = useState(false);
   const [scanBusy, setScanBusy] = useState(false);
   const [scanText, setScanText] = useState("");
   const [fitCurrentPage, setFitCurrentPage] = useState(1);
@@ -346,6 +347,9 @@ export function WriterMobileCommandDock({
     ["Références", "Références", BookOpen],
     ["Mise en page", "Mise en page", PanelsTopLeft],
     ["Écrire", "Écrire", PenLine],
+    ["Outils", "Outils", SlidersHorizontal],
+    ["Protection", "Protection", ShieldCheck],
+    ["Aide", "Aide", CircleHelp],
   ] as const;
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
     const inserted = insertWriterStyledTable(editor, style);
