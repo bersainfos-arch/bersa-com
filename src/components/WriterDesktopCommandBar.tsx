@@ -42,7 +42,7 @@ export function WriterDesktopCommandBar(props: Props) {
   );
 
   return (
-    <div className="writer-desktop-command-bar no-print relative mx-auto hidden h-7 md:flex w-full max-w-[1120px] items-center justify-between gap-2 px-1" aria-label="Commandes rapides du document">
+    <div className="writer-desktop-command-bar no-print sticky top-0 z-40 relative mx-auto hidden h-7 shrink-0 md:flex w-full max-w-[1120px] items-center justify-between gap-2 px-1" aria-label="Commandes rapides du document">
       <div className="flex shrink-0 items-center gap-1">
         <button type="button" aria-label="Annuler" title="Annuler" disabled={!props.editor?.can().undo()} onClick={() => props.editor?.chain().focus().undo().run()} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200 disabled:opacity-35">
           <Undo2 className="h-4 w-4" />
@@ -57,7 +57,7 @@ export function WriterDesktopCommandBar(props: Props) {
           {zoomValue}
         </button>
         {draftsOpen && (
-          <div className="absolute left-0 top-7 z-[90] w-[min(21rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white p-3 text-slate-900 shadow-xl">
+          <div className="absolute left-0 top-7 z-[90] w-[min(21rem,calc(100vw-2rem))] max-h-[min(70vh,32rem)] overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-3 text-slate-900 shadow-xl">
             <div className="mb-2 flex items-center justify-between gap-2">
               <strong className="text-sm">Brouillons et documents</strong>
               <button type="button" aria-label="Fermer" onClick={() => setDraftsOpen(false)} className="rounded p-1 hover:bg-slate-100"><X className="h-4 w-4" /></button>
@@ -68,7 +68,7 @@ export function WriterDesktopCommandBar(props: Props) {
               <ZoomIn className="h-4 w-4 text-slate-500" />
               <span className="w-10 text-right text-xs tabular-nums">{zoomValue}%</span>
             </div>
-            <div className="max-h-64 space-y-1 overflow-y-auto">
+            <div className="max-h-[min(52vh,24rem)] space-y-1 overflow-y-auto overscroll-contain">
               {props.draftsLoading ? <p className="py-3 text-center text-xs text-slate-500">Chargement des documents…</p> : props.drafts.length ? props.drafts.map(draft => (
                 <button type="button" key={draft.id} onClick={() => { setDraftsOpen(false); props.onOpenDraft(draft.id); }} className="flex w-full flex-col rounded-md px-2.5 py-2 text-left hover:bg-blue-50">
                   <span className="w-full truncate text-sm font-medium">{draft.title}</span>
@@ -95,7 +95,7 @@ export function WriterDesktopCommandBar(props: Props) {
                 <strong className="text-sm font-semibold text-slate-900">Fichier</strong>
                 <button type="button" aria-label="Fermer le menu Fichier" onClick={() => setFileMenuOpen(false)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button>
               </div>
-              <div className="flex-1 overflow-y-auto p-2">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
                 {menuAction("Enregistrer", Save, props.onSave)}
                 {menuAction("Nouveau document", FilePlus, props.onNew)}
                 {menuAction("Ouvrir un fichier", FolderOpen, props.onOpenFile)}
