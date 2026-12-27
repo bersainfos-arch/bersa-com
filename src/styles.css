@@ -10050,3 +10050,41 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-tile { min-height: 52px !important; padding: 4px 1px !important; }
   .writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-tile > span { font-size: 9px !important; }
 }
+
+
+/* BERSA Writer — panneau Accueil du Menu : reproduction fidèle du visuel approuvé. */
+.writer-home-ribbon-approved { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:7px !important; width:100% !important; min-width:0 !important; }
+.writer-home-ribbon-approved > .writer-tool-group { display:flex !important; flex-direction:column !important; align-items:stretch !important; width:100% !important; min-width:0 !important; margin:0 !important; padding:7px 3px 9px !important; border:0 !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
+.writer-home-ribbon-approved > .writer-tool-group > h4 { width:100% !important; margin:0 0 7px !important; padding:0 3px 5px !important; border:0 !important; color:var(--foreground) !important; text-align:right !important; font-size:12px !important; font-weight:750 !important; line-height:1.25 !important; }
+.writer-home-ribbon-approved .writer-home-font-row { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:8px !important; align-items:stretch !important; margin-bottom:7px !important; }
+.writer-home-ribbon-approved .writer-home-font-select { display:flex !important; min-width:0 !important; min-height:64px !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:4px !important; padding:5px !important; font-size:10px !important; }
+.writer-home-ribbon-approved .writer-home-font-select > svg { width:19px !important; height:19px !important; }
+.writer-home-ribbon-approved .writer-home-font-select select { width:100% !important; min-width:0 !important; max-width:100% !important; height:30px !important; padding:2px 4px !important; border:1px solid var(--border) !important; border-radius:6px !important; background:var(--background) !important; color:var(--foreground) !important; font-size:11px !important; }
+.writer-home-ribbon-approved .writer-home-size-row { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(54px,.9fr) minmax(0,1fr) !important; align-items:stretch !important; gap:3px !important; min-width:0 !important; }
+.writer-home-ribbon-approved .writer-home-size-row .writer-home-tile { min-height:64px !important; }
+.writer-home-ribbon-approved .writer-home-size-value { display:flex !important; min-width:0 !important; flex-direction:column !important; justify-content:center !important; align-items:center !important; gap:4px !important; font-size:10px !important; }
+.writer-home-ribbon-approved .writer-home-size-value input { width:100% !important; min-width:0 !important; height:30px !important; border:1px solid var(--border) !important; border-radius:6px !important; background:var(--background) !important; color:var(--foreground) !important; text-align:center !important; font-size:14px !important; font-weight:650 !important; }
+.writer-home-ribbon-approved .writer-home-command-grid { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; align-items:stretch !important; gap:4px 3px !important; width:100% !important; min-width:0 !important; }
+.writer-home-ribbon-approved .writer-home-tile { display:flex !important; min-width:0 !important; min-height:56px !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:4px !important; padding:5px 2px !important; border:0 !important; border-radius:6px !important; background:transparent !important; box-shadow:none !important; color:var(--foreground) !important; white-space:normal !important; }
+.writer-home-ribbon-approved .writer-home-tile > svg { width:19px !important; height:19px !important; flex:none !important; }
+.writer-home-ribbon-approved .writer-home-tile > span:not(.writer-home-style-a) { max-width:100% !important; overflow-wrap:anywhere !important; text-align:center !important; font-size:10px !important; line-height:1.15 !important; }
+.writer-home-ribbon-approved .writer-home-heading-gallery { margin-top:7px !important; padding-top:7px !important; border-top:1px solid var(--border) !important; }
+.writer-home-ribbon-approved .writer-home-heading-gallery > h5 { margin:0 0 5px !important; color:var(--foreground) !important; text-align:right !important; font-size:11px !important; font-weight:700 !important; }
+.writer-home-ribbon-approved .writer-home-style-a { display:inline-flex !important; min-width:22px !important; height:25px !important; align-items:center !important; justify-content:center !important; font-family:Georgia,serif !important; font-size:22px !important; line-height:1 !important; }
+.writer-home-ribbon-approved .writer-home-style-normal { font-weight:400 !important; }
+.writer-home-ribbon-approved .writer-home-style-1 { font-size:27px !important; font-weight:800 !important; }
+.writer-home-ribbon-approved .writer-home-style-2 { font-size:24px !important; font-weight:750 !important; }
+.writer-home-ribbon-approved .writer-home-style-3 { font-size:22px !important; font-weight:700 !important; }
+.writer-home-ribbon-approved .writer-home-style-4 { font-size:21px !important; font-weight:600 !important; font-style:italic !important; }
+.writer-home-ribbon-approved .writer-home-style-5 { font-size:19px !important; font-weight:600 !important; }
+.writer-home-ribbon-approved .writer-home-style-6 { font-size:18px !important; font-weight:700 !important; }
+.writer-home-ribbon-approved .writer-home-style-subtitle { font-size:20px !important; font-weight:400 !important; font-style:italic !important; }
+.writer-home-ribbon-approved .writer-home-columns-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+.writer-home-ribbon-approved .writer-home-column-glyph { display:block !important; width:42px !important; height:38px !important; flex:none !important; }
+@media(max-width:380px) {
+ .writer-home-ribbon-approved .writer-home-command-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:3px 2px !important; }
+ .writer-home-ribbon-approved .writer-home-columns-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+ .writer-home-ribbon-approved .writer-home-tile { min-height:52px !important; padding:4px 1px !important; }
+ .writer-home-ribbon-approved .writer-home-tile > span:not(.writer-home-style-a) { font-size:9px !important; }
+ .writer-home-ribbon-approved .writer-home-font-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:5px !important; }
+}
