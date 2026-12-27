@@ -265,7 +265,7 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Occurrence suivante" }));
     expect((editor as any).chain).toHaveBeenCalled();
     expect(chain.setTextSelection).toHaveBeenCalledWith({ from: 1, to: 4 });
-    fireEvent.click(within(panel).getByRole("button", { name: "Remplacer", exact: true }));
+    fireEvent.click(within(panel).getByRole("button", { name: /^Remplacer$/ }));
     expect(chain.insertContentAt).toHaveBeenCalledWith({ from: 1, to: 4 }, "univers");
   });
 
