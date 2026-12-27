@@ -169,3 +169,20 @@ describe("panneau Menu > Références", () => {
     expect(references).toContain("bookmarks.map(name");
   });
 });
+
+
+describe("BERSA Writer — Menu Mise en page", () => {
+  it("organise les réglages en rubriques tactiles avec icônes Lucide et états actifs", () => {
+    const layoutStart = ribbon.indexOf('{activeMenu === "Mise en page" && (');
+    const layoutEnd = ribbon.indexOf('{activeMenu === "Textes" && (', layoutStart);
+    expect(layoutStart).toBeGreaterThanOrEqual(0);
+    expect(layoutEnd).toBeGreaterThan(layoutStart);
+    const panel = ribbon.slice(layoutStart, layoutEnd);
+    for (const label of ["Modèles et affichage", "Papier et orientation", "Marges et colonnes", "Apparence de la page", "Format du papier", "Espacement entre les colonnes", "Afficher un séparateur entre les colonnes", "Bordure de page", "Filigrane", "Couleur de page"]) expect(panel).toContain(label);
+    expect(panel).toContain('aria-pressed={settings.orientation === "Portrait"}');
+    expect(panel).toContain('aria-pressed={settings.orientation === "Paysage"}');
+    expect(panel).toContain('aria-pressed={!!settings.pageBorder}');
+    expect(panel).toContain('writer-menu-layout-panel');
+    expect(panel).toContain('<Columns className="h-4 w-4" />');
+  });
+});
