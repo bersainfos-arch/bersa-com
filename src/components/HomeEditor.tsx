@@ -340,6 +340,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [preparingDocument, setPreparingDocument] = useState(false);
   const [documentRevision, setDocumentRevision] = useState(0);
   const [cloudId, setCloudId] = useState<string | null>(null);
+  const cloudIdRef = useRef<string | null>(null);
+  useEffect(() => { cloudIdRef.current = cloudId; }, [cloudId]);
   const [cloudState, setCloudState] = useState("");
   const [sourceFilePath, setSourceFilePath] = useState("");
   const [versions, setVersions] = useState<Array<{ id: string; title: string; created_at: string }> | null>(null);
@@ -1010,6 +1012,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         }
         lastCloud.current = fingerprint;
         setCloudId(res.data.id);
+        cloudIdRef.current = res.data.id;
         if (!disposed) setCloudState("Enregistré en ligne à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
         return true;
       } catch {
@@ -1711,7 +1714,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     onShare: async () => {
       if (!editor || !(await verifyStandardAccess("exporter"))) return;
       const savedOnline = cloudSaveNow.current ? await cloudSaveNow.current() : false;
-      if (!savedOnline || !cloudId) {
+      if (!savedOnline || !cloudIdRef.current) {
         toast.info("Attendez la fin de l’enregistrement en ligne, puis réessayez de partager le document.");
         return;
       }
