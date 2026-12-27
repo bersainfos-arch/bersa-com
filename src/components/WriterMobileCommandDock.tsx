@@ -931,11 +931,15 @@ export function WriterMobileCommandDock({
                     <li>Touchez la page pour placer le curseur ; sélectionnez du texte pour afficher les actions contextuelles.</li>
                     <li>Utilisez Ajuster pour adapter la page à l’écran et Clavier pour revenir à la saisie.</li>
                   </ul>
-                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Raccourcis de l’éditeur">
-                    <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => { setMenuTab("Accueil"); setMenuGroup("Accueil"); }}><Type className="h-4 w-4 shrink-0" aria-hidden="true" />Accueil</Button>
-                    <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => { setPanel("insert"); setInsertCategory(null); setInsertSubcategory(null); }}><Plus className="h-4 w-4 shrink-0" aria-hidden="true" />Insérer</Button>
-                    <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => setPanel("fit")}><Maximize className="h-4 w-4 shrink-0" aria-hidden="true" />Ajuster</Button>
-                    <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => setPanel("keyboard")}><Keyboard className="h-4 w-4 shrink-0" aria-hidden="true" />Clavier</Button>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Accès rapide aux barres de l’éditeur">
+                    <Button type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => setPanel("text")}><TextCursor className="h-4 w-4 shrink-0" aria-hidden="true" />Texte</Button>
+                    <Button type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => setPanel("paragraph")}><ListOrdered className="h-4 w-4 shrink-0" aria-hidden="true" />Paragraphe</Button>
+                    <Button type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => setPanel("image")}><ImageIcon className="h-4 w-4 shrink-0" aria-hidden="true" />Image</Button>
+                    <Button type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => setPanel("improve")}><Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />Améliorer</Button>
+                    <Button type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => setPanel("scan")}><Scan className="h-4 w-4 shrink-0" aria-hidden="true" />Scanner</Button>
+                    <Button type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => { setPanel("insert"); setInsertCategory(null); setInsertSubcategory(null); }}><Plus className="h-4 w-4 shrink-0" aria-hidden="true" />Insérer</Button>
+                    <Button type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => setPanel("fit")}><Maximize className="h-4 w-4 shrink-0" aria-hidden="true" />Ajuster</Button>
+                    <Button type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => setPanel("keyboard")}><Keyboard className="h-4 w-4 shrink-0" aria-hidden="true" />Clavier</Button>
                   </div>
                 </section>
                 <section className="rounded-md border border-border p-2">
