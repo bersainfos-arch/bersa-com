@@ -157,9 +157,9 @@ describe("formats de papier Office et dimensions canoniques", () => {
     expect(WRITER_PAPER_DIMENSIONS_TWIPS.Tabloid).toEqual([15840, 24480]);
   });
   it("affiche les dimensions du papier en centimètres dans le sélecteur", () => {
-    expect(writerPaperLabel("A4")).toBe("A4 (21,0 × 29,7 cm)");
-    expect(writerPaperLabel("B4")).toBe("B4 JIS (25,7 × 36,4 cm)");
-    expect(writerPaperLabel("Tabloid")).toBe("Tabloid (27,9 × 43,2 cm)");
+    expect(writerPaperLabel("A4")).toBe("A4 (210 × 297 mm)");
+    expect(writerPaperLabel("B4")).toBe("B4 JIS (257 × 364 mm)");
+    expect(writerPaperLabel("Tabloid")).toBe("Tabloid (279,4 × 431,8 mm)");
     for (const format of WRITER_PAPER_FORMATS) {
       const [widthMm, heightMm] = WRITER_PAPER_DIMENSIONS_MM[format];
       const [widthTwips, heightTwips] = WRITER_PAPER_DIMENSIONS_TWIPS[format];
