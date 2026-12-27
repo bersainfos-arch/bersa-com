@@ -41,11 +41,10 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(compact).toContain("padding-top: 1px !important");
   });
 
-  
   it("ne réserve aucune hauteur aux rubriques et zones réellement vides sur mobile", () => {
     const compact = styles.slice(styles.lastIndexOf("/* BERSA Writer — Menu > Accueil : aucune rubrique"));
     expect(compact).toContain(".writer-tool-group:empty");
-    expect(compact).toContain(".writer-tool-surface:empty");
+    expect(compact).toContain(".writer-tool-group:has(> .writer-tool-surface:empty)");
     expect(compact).toContain(".writer-home-command-grid:empty");
     expect(compact).toContain("height: 0 !important");
     expect(compact).toContain("padding-bottom: 0 !important");
