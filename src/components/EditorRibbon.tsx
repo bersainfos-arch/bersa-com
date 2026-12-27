@@ -1152,8 +1152,8 @@ export function EditorRibbon({
           </div>)}
           {group("Numérotation", <div className="writer-home-command-grid">
             {homeTile(<List />,"Puces",()=>editor.chain().focus().toggleBulletList().run(),editor.isActive("bulletList"))}
-            {homeTile(<ListOrdered />,"Numéros",()=>toggleNumberedList(editor),editor.isActive("orderedList")&&!["a","i"].includes(String(editor.getAttributes("orderedList")["writerListStyle"]||"1")))}
-            {homeTile(<Layers />,"Liste multiniveau",()=>{const ok=cycleMultilevelListStyle(editor);ok?toast.success("Style de liste multiniveau appliqué."):toast.info("Placez le curseur dans une liste ou sélectionnez un paragraphe.");},editor.isActive("orderedList")&&["a","i"].includes(String(editor.getAttributes("orderedList")["writerListStyle"]||"1")))}
+            {homeTile(<ListOrdered />,"Numéros",()=>toggleNumberedList(editor),editor.isActive("orderedList")&&!["a","i"].includes(String(editor.getAttributes("orderedList")["type"]||"1")))}
+            {homeTile(<Layers />,"Liste multiniveau",()=>{const ok=cycleMultilevelListStyle(editor);ok?toast.success("Style de liste multiniveau appliqué."):toast.info("Placez le curseur dans une liste ou sélectionnez un paragraphe.");},editor.isActive("orderedList")&&["a","i"].includes(String(editor.getAttributes("orderedList")["type"]||"1")))}
             {homeTile(<IndentDecrease />,"Diminuer le niveau",()=>{if(!editor.isActive("listItem")){toast.info("Placez le curseur dans un élément de liste.");return;}const ok=changeIndent(editor,-1);ok?toast.success("Niveau de liste diminué."):toast.info("Aucun niveau inférieur à retirer.");},editor.isActive("listItem"))}
             {homeTile(<IndentIncrease />,"Augmenter le niveau",()=>{if(!editor.isActive("listItem")){toast.info("Placez le curseur dans un élément de liste.");return;}const ok=changeIndent(editor,1);ok?toast.success("Niveau de liste augmenté."):toast.info("Cet élément ne peut pas être imbriqué davantage.");},editor.isActive("listItem"))}
           </div>)}
