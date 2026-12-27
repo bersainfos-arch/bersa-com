@@ -1811,6 +1811,14 @@ export function EditorRibbon({
                 </select>
               </label>
               <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <span>Alignement</span>
+                <select aria-label="Alignement des numéros de page" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={settings.pageNumberAlign || "center"} onChange={event => setSettings(current => ({ ...current, pageNumberAlign: event.target.value as "left" | "center" | "right" }))}>
+                  <option value="left">Gauche</option>
+                  <option value="center">Centre</option>
+                  <option value="right">Droite</option>
+                </select>
+              </label>
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
                 <input aria-label="Première page différente" type="checkbox" checked={!!settings.differentFirstPage} onChange={event => setSettings(current => ({ ...current, differentFirstPage: event.target.checked }))} />
                 <FileText className="h-4 w-4" />
                 <span>Première page différente</span>
