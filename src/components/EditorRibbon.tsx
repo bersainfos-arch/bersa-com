@@ -2278,6 +2278,9 @@ export function EditorRibbon({
                 onPointerCancel={event => {
                   if (inkDrawingPointerId.current !== event.pointerId) return;
                   inkDrawingPointerId.current = null;
+                  // Un geste interrompu ne doit pas laisser un trait partiel dans le dessin.
+                  inkDrawingPoints.current.pop();
+                  setInkDrawingPath(inkDrawingPoints.current.map(segment => `M ${segment.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join(" L ")}`).join(" "));
                   if (event.currentTarget.hasPointerCapture(event.pointerId)) {
                     event.currentTarget.releasePointerCapture(event.pointerId);
                   }
