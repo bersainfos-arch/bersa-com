@@ -2279,7 +2279,18 @@ export function EditorRibbon({
                   setInkDrawingPath(inkDrawingPoints.current.map(points => `M ${points.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join(" L ")}`).join(" "));
                 }}
                 onPointerUp={event => {
-                  if (inkDrawingPointerId.current === event.pointerId) inkDrawingPointerId.current = null;
+                  if (inkDrawingPointerId.current !== event.pointerId) return;
+                  // Inclure la position finale, même si aucun dernier pointermove n’a été émis.
+                  const segment = inkDrawingPoints.current[inkDrawingPoints.current.length - 1];
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  const x = Math.max(0, Math.min(320, (event.clientX - rect.left) * 320 / rect.width));
+                  const y = Math.max(0, Math.min(180, (event.clientY - rect.top) * 180 / rect.height));
+                  const last = segment?.[segment.length - 1];
+                  if (segment && (!last || Math.abs(last[0] - x) > 0.1 || Math.abs(last[1] - y) > 0.1)) {
+                    segment.push([x, y]);
+                    setInkDrawingPath(inkDrawingPoints.current.map(points => `M ${points.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join(" L ")}`).join(" "));
+                  }
+                  inkDrawingPointerId.current = null;
                   if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
                 }}
                 onPointerCancel={event => {
