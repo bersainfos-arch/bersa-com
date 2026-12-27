@@ -494,6 +494,7 @@ export function EditorRibbon({
   const showSubcategory = (...labels: string[]) => !initialSubcategory || labels.includes(initialSubcategory);
   const shapeFamilyBySubcategory: Record<string, string> = { "Formes géométriques": "Géométriques", "Étoiles": "Étoiles", "Flèches": "Flèches", "Bulles": "Bulles", "Organigrammes": "Organigrammes", "Bannières": "Bannières" };
   useEffect(() => { const family = shapeFamilyBySubcategory[initialSubcategory || ""]; if (family) setShapeFamily(family); else if (!initialSubcategory) setShapeFamily("Toutes"); }, [initialSubcategory]);
+  const activeShapeFamily = shapeFamily;
   const paragraphAttrs = () => {
     const blockType = editor.state.selection.$from.parent.type.name;
     return editor.getAttributes(blockType === "heading" ? "heading" : "paragraph");
