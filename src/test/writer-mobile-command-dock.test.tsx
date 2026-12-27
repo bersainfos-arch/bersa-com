@@ -6,7 +6,7 @@ import { insertFootnote, applyFootnoteOptions } from "@/lib/footnotes";
 import * as LucideIcons from "lucide-react";
 
 vi.mock("@/components/EditorRibbon", () => ({
-  EditorRibbon: ({ tab, initialSubcategory, hideTabs }: { tab: string; initialSubcategory?: string | null; hideTabs?: boolean }) => <div data-testid="mock-ribbon" data-subcategory={initialSubcategory || ""} data-hide-tabs={String(!!hideTabs)}>{tab}</div>,
+  EditorRibbon: ({ tab, initialSubcategory, hideTabs, menuPresentation }: { tab: string; initialSubcategory?: string | null; hideTabs?: boolean; menuPresentation?: boolean }) => <div data-testid="mock-ribbon" data-subcategory={initialSubcategory || ""} data-hide-tabs={String(!!hideTabs)} data-menu-presentation={String(!!menuPresentation)}>{tab}</div>,
 }));
 vi.mock("@/lib/writer-commands", () => ({
   changeIndent: vi.fn(() => true),
@@ -716,20 +716,24 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(menu).getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
   });
 
-  it("applique la même architecture de panneau que Texte aux onze fenêtres du Menu", () => {
+  it("applique l'architecture Texte et le mode Menu à toutes les fenêtres", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const menu = screen.getByRole("region", { name: "Panneau Menu" });
-    const content = within(menu).getByRole("region", { name: "Commandes Accueil" });
-    expect(content).toHaveClass("writer-menu-window-surface");
 
     for (const label of [
       "Accueil", "Fichier", "Insertion", "Affichage", "Révision",
       "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide",
     ]) {
       fireEvent.click(within(menu).getByRole("tab", { name: label }));
+      const content = within(menu).getByRole("region", { name: `Commandes ${label}` });
       expect(content).toHaveClass("writer-menu-window-surface");
       expect(content).toHaveAttribute("tabindex", "0");
+      if (["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire"].includes(label)) {
+        const ribbons = within(content).getAllByTestId("mock-ribbon");
+        expect(ribbons.length).toBeGreaterThan(0);
+        for (const ribbon of ribbons) expect(ribbon).toHaveAttribute("data-menu-presentation", "true");
+      }
     }
   });
 
