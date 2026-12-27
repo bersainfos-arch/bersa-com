@@ -780,12 +780,17 @@ export function WriterMobileCommandDock({
                   </div>
                 </section>
                 <section className="flex flex-col gap-2">
-                  <h3 className="text-sm font-semibold">Navigation et rédaction</h3>
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><BookOpen className="h-4 w-4" aria-hidden="true" />Navigation et rédaction</h3>
                   <p className="text-xs text-muted-foreground">Le contenu de chaque fenêtre défile verticalement. Touchez le document pour placer le curseur, sélectionnez un passage pour appliquer les commandes de texte et utilisez Insérer pour ajouter des éléments au document.</p>
-                  <p className="text-xs text-muted-foreground">Utilisez Ajuster à l’écran pour adapter la page et Clavier pour afficher ou masquer le clavier de rédaction.</p>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Raccourcis d’aide">
+                    <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => { setMenuTab("Accueil"); setMenuGroup("Accueil"); }}><Type className="h-4 w-4 shrink-0" aria-hidden="true" />Accueil</Button>
+                    <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => { setPanel("insert"); setInsertCategory(null); setInsertSubcategory(null); }}><Plus className="h-4 w-4 shrink-0" aria-hidden="true" />Insérer</Button>
+                    <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => setPanel("fit")}><Maximize className="h-4 w-4 shrink-0" aria-hidden="true" />Ajuster</Button>
+                    <Button type="button" variant="outline" size="sm" className="justify-start gap-2" onClick={() => setPanel("keyboard")}><Keyboard className="h-4 w-4 shrink-0" aria-hidden="true" />Clavier</Button>
+                  </div>
                 </section>
                 <section className="flex flex-col gap-1">
-                  <h3 className="text-sm font-semibold">À propos</h3>
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><CircleHelp className="h-4 w-4" aria-hidden="true" />À propos</h3>
                   <p className="text-xs text-muted-foreground">BERSA Writer — Berceau du Savoir.</p>
                 </section>
               </div>
