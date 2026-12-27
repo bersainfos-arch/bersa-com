@@ -117,6 +117,9 @@ describe("panneau Menu > Révision modernisé", () => {
     expect(review).toContain("acceptTrackedInsertion(editor");
     expect(review).toContain("rejectTrackedInsertion(editor");
     expect(review).toContain("window.confirm");
-    expect(review).toContain("ne présente pas encore les suppressions comme des révisions distinctes");
+    expect(review).toContain("Les suppressions simples dans un même paragraphe sont conservées en texte barré.");
+    expect(ribbon).toContain("const trackedDeletions = listTrackedDeletions(editor)");
+    expect(review).toContain("acceptTrackedDeletion(editor");
+    expect(review).toContain("rejectTrackedDeletion(editor");
   });
 });

@@ -48,6 +48,8 @@ export function estimateMarginTextLines(value: string | undefined, maxChars: num
   }, 0);
 }
 
+let nextRevisionId = 1;
+
 const enc = new TextEncoder();
 
 let CRC: Uint32Array | null = null;
@@ -148,9 +150,16 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     }
     const href = safeHyperlink(link);
     if (href) pr += '<w:color w:val="1D4ED8"/><w:u w:val="single"/>';
-    const run = `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(n.text)}</w:t></w:r>`;
+    const isDeleted = n.marks?.some(mark => mark.type === "trackedDelete") ?? false;
+    const isInserted = n.marks?.some(mark => mark.type === "trackedInsert") ?? false;
+    const textTag = isDeleted ? "w:delText" : "w:t";
+    const run = `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<${textTag} xml:space="preserve">${esc(n.text)}</${textTag}></w:r>`;
+    const revisionId = nextRevisionId++;
+    const revision = isDeleted
+      ? `<w:del w:id="${revisionId}" w:author="BERSA Writer">${run}</w:del>`
+      : isInserted ? `<w:ins w:id="${revisionId}" w:author="BERSA Writer">${run}</w:ins>` : run;
     const relation = links.find(item => item.href === href);
-    const content = relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
+    const content = relation && !isDeleted ? `<w:hyperlink r:id="${relation.id}" w:history="1">${revision}</w:hyperlink>` : revision;
     const comment = comments.get(n);
     return comment ? `<w:commentRangeStart w:id="${comment.id}"/>${content}<w:commentRangeEnd w:id="${comment.id}"/><w:r><w:commentReference w:id="${comment.id}"/></w:r>` : content;
   }).join("");
