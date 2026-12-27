@@ -19,7 +19,6 @@ type Props = {
   onOpenDraft: (id: string) => void;
   onSave: () => void;
   onSaveAs: () => void;
-  onSave: () => void;
   onNew: () => void;
   onOpenFile: () => void;
   onRename: () => void;
