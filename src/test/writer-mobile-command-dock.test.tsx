@@ -267,6 +267,24 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(panel).getByRole("region", { name: "Commandes Fichier" })).toBeInTheDocument();
   });
 
+  it("recherche une fonction dans l’aide et filtre les fenêtres correspondantes", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(menu).getByRole("tab", { name: "Aide" }));
+
+    const search = within(menu).getByRole("searchbox", { name: "Rechercher une fonction dans l’aide" });
+    fireEvent.change(search, { target: { value: "tableau" } });
+    const shortcuts = within(menu).getByRole("group", { name: "Accès direct aux rubriques du Menu" });
+    expect(within(shortcuts).getByRole("button", { name: "Insertion" })).toBeInTheDocument();
+    expect(within(shortcuts).queryByRole("button", { name: "Protection" })).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "mot-inexistant" } });
+    expect(within(menu).getByRole("status")).toHaveTextContent("Aucune rubrique ne correspond");
+    fireEvent.click(within(menu).getByRole("button", { name: "Effacer" }));
+    expect(within(shortcuts).getByRole("button", { name: "Protection" })).toBeInTheDocument();
+  });
+
   it("ouvre chaque barre principale depuis les accès rapides du guide Aide", () => {
     const quickAccess = [
       ["Texte", "Texte"],
