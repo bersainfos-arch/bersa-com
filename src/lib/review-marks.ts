@@ -137,6 +137,22 @@ export const rejectTrackedDeletion = (editor: Editor, from: number, to: number) 
   editor.view.dispatch(editor.state.tr.delete(from, to).setMeta("trackSkip", true));
   return true;
 };
+export const acceptAllTrackedDeletions = (editor: Editor) => {
+  const type = editor.schema.marks["trackedDelete"];
+  if (!type) return 0;
+  const ranges = rangesOf(editor, "trackedDelete");
+  if (!ranges.length) return 0;
+  editor.view.dispatch(editor.state.tr.removeMark(0, editor.state.doc.content.size, type).setMeta("trackSkip", true));
+  return ranges.length;
+};
+export const rejectAllTrackedDeletions = (editor: Editor) => {
+  const ranges = rangesOf(editor, "trackedDelete");
+  if (!ranges.length) return 0;
+  const tr = editor.state.tr.setMeta("trackSkip", true);
+  for (const range of [...ranges].reverse()) tr.delete(range.from, range.to);
+  editor.view.dispatch(tr);
+  return ranges.length;
+};
 export const acceptTrackedInsertion = (editor: Editor, from: number, to: number) => {
   const type = editor.schema.marks["trackedInsert"];
   if (!type) return false;
