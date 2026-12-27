@@ -97,8 +97,8 @@ export const Route = createFileRoute("/api/writer-share")({
           if (rawBody.length > 3_000_000) return jsonError("Le document dépasse la taille autorisée.", 413);
           body = JSON.parse(rawBody);
         } catch { return jsonError("Contenu de sauvegarde invalide.", 400); }
-        const input = body as { title?: unknown; content?: unknown };
-        if (typeof input.title !== "string" || typeof input.content !== "string" || input.content.length > 2_500_000) {
+        const input = body as { title?: unknown; content?: unknown; baseUpdatedAt?: unknown };
+        if (typeof input.title !== "string" || typeof input.content !== "string" || typeof input.baseUpdatedAt !== "string" || !Number.isFinite(Date.parse(input.baseUpdatedAt)) || input.content.length > 2_500_000) {
           return jsonError("Le titre ou le contenu du document est invalide.", 400);
         }
         const title = input.title.trim().slice(0, 200) || "Sans titre";
@@ -106,14 +106,16 @@ export const Route = createFileRoute("/api/writer-share")({
         if (content === null) return jsonError("La sécurisation du contenu n’est pas disponible sur ce serveur.", 503);
         const plainText = content.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/g, "'");
         const wordCount = plainText.trim() ? plainText.trim().split(/\s+/).length : 0;
-        const { error } = await active.supabaseAdmin.from("user_docs").update({
+        const updatedAt = new Date().toISOString();
+        const { data: updated, error } = await active.supabaseAdmin.from("user_docs").update({
           title,
           content,
           word_count: wordCount,
-          updated_at: new Date().toISOString(),
-        }).eq("id", active.share.document_id);
+          updated_at: updatedAt,
+        }).eq("id", active.share.document_id).eq("updated_at", input.baseUpdatedAt).select("updated_at").maybeSingle();
         if (error) return jsonError("La sauvegarde du document partagé a échoué.", 500);
-        return Response.json({ success: true, updatedAt: new Date().toISOString(), wordCount }, { headers: noStore });
+        if (!updated) return jsonError("Le document a été modifié ailleurs depuis son ouverture. Rechargez-le avant de réessayer.", 409);
+        return Response.json({ success: true, updatedAt: updated.updated_at, wordCount }, { headers: noStore });
       },
     },
   },
