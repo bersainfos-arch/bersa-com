@@ -18,7 +18,7 @@ describe("BERSA Writer — Menu Afficher", () => {
     expect(dock).toContain('setMenuGroup(groupKey)');
     expect(dock).toContain('ribbon(menuGroup, true, null, true)');
     expect(ribbon).toContain('{activeMenu === "Afficher" && (');
-    for (const command of ["Rechercher et remplacer", "Mode nuit", "Protection des yeux", "Page d’impression", "Plusieurs pages", "Lecture mobile", "Progression", "Arrière-plan", "Volet de navigation", "Atteindre un signet", "Vignettes des pages", "Réduire", "Agrandir", "100 %", "Ajuster à la page", "Ajuster à la largeur", "Marges", "Taille du papier", "Orientation", "Règle", "Numéros de ligne", "Marques de mise en forme", "Commentaires", "Marques de révision", "Plein écran"]) {
+    for (const command of ["Rechercher et remplacer", "Mode nuit", "Protection des yeux", "Page d’impression", "Plusieurs pages", "Lecture mobile", "Progression", "Arrière-plan", "Volet de navigation", "Atteindre un signet", "Vignettes des pages", "Réduire", "Agrandir", "100 %", "Ajuster à la page", "Ajuster à la largeur", "Marges", "Taille du papier", "Orientation", "Règle", "Numéros de ligne à l’export DOCX", "Marques de mise en forme", "Commentaires", "Marques de révision", "Plein écran"]) {
       expect(ribbon).toContain(command);
     }
   });
