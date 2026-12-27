@@ -40,6 +40,36 @@ describe("galerie vectorielle Writer", () => {
       expect(freehand.path).toBe("M 4 8 L 80 50 L 156 92");
     }
   });
+  it("conserve plusieurs traits disjoints d’un dessin manuscrit après export et réouverture", () => {
+    const customPath = "M 4 8 L 20 24 L 36 40 M 72 12 L 90 30 M 120 60 L 150 92";
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Dessin manuscrit", customPath, width: 320, height: 180,
+        stroke: "#0f766e", strokeWidth: 3, shapeId: "multi-stroke-roundtrip",
+      } }] },
+    });
+    const initial = editor.getJSON().content?.[0]?.attrs;
+    expect(initial?.["customPath"]).toBe(customPath);
+    const svg = editor.view.dom.querySelector("svg.writer-vector-shape");
+    expect(svg?.querySelector("path")?.getAttribute("d")).toBe(customPath);
+
+    const savedHtml = editor.getHTML();
+    expect(savedHtml).toContain('data-bersa-custom-path="M 4 8 L 20 24 L 36 40 M 72 12 L 90 30 M 120 60 L 150 92"');
+    const reopened = new Editor({ extensions: [StarterKit, WriterShape], content: savedHtml });
+    try {
+      const restored = reopened.getJSON().content?.[0]?.attrs;
+      expect(restored).toMatchObject({
+        shape: "Dessin manuscrit", customPath, width: 320, height: 180,
+        stroke: "#0f766e", strokeWidth: 3, shapeId: "multi-stroke-roundtrip",
+      });
+      const restoredSvg = reopened.view.dom.querySelector("svg.writer-vector-shape");
+      expect(restoredSvg?.querySelector("path")?.getAttribute("d")).toBe(customPath);
+    } finally {
+      reopened.destroy();
+    }
+  });
+
   it("préserve les attributs d’une forme après export HTML et réouverture", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
