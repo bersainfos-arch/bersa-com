@@ -143,6 +143,28 @@ describe("galerie vectorielle Writer", () => {
     expect(wrapper?.querySelector('[aria-label="Image à l’intérieur de la forme (URL HTTPS)"]')).not.toBeNull();
   });
 
+  it("affiche les huit commandes contextuelles de forme dans l’ordre validé et réserve les réglages à Plus", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", width: 240, height: 150, shapeId: "shape-contextual-toolbar",
+      } }] },
+    });
+    const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node")!;
+    const toolbar = wrapper.querySelector<HTMLElement>(".writer-shape-toolbar")!;
+    const visible = Array.from(toolbar.querySelectorAll<HTMLButtonElement>("button"))
+      .filter(button => !button.hidden)
+      .map(button => button.textContent?.trim());
+    expect(visible.slice(0, 8)).toEqual([
+      "▧Remplissage", "◫Contour", "━Épaisseur", "↻Rotation",
+      "TtTexte", "▣Image", "↔Position", "⋯Plus",
+    ]);
+    expect(visible).toHaveLength(8);
+    toolbar.querySelector<HTMLButtonElement>('[aria-label="Afficher ou masquer les réglages supplémentaires"]')?.click();
+    expect(toolbar.querySelector<HTMLInputElement>('[aria-label="Épaisseur du contour"]')?.hidden).toBe(false);
+    expect(toolbar.querySelector<HTMLInputElement>('[aria-label="Texte à l’intérieur de la forme"]')?.hidden).toBe(false);
+  });
+
   it("rend les poignées visibles dès le toucher du contour sur mobile", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
