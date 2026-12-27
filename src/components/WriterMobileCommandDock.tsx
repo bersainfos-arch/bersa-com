@@ -339,9 +339,12 @@ export function WriterMobileCommandDock({
   const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Illustrations":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
   const menuTabOptions = [
     ["Accueil", "Accueil", Type],
-    ["Insérer", "Insérer", Plus],
-    ["Afficher", "Afficher", Eye],
-    ["Réviser", "Révision", CheckSquare],
+    ["Fichier", "Fichier", File],
+    ["Insertion", "Insérer", Plus],
+    ["Affichage", "Afficher", Eye],
+    ["Révision", "Révision", CheckSquare],
+    ["Références", "Références", BookOpen],
+    ["Mise en page", "Mise en page", PanelsTopLeft],
     ["Écrire", "Écrire", PenLine],
   ] as const;
   const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
@@ -655,7 +658,7 @@ export function WriterMobileCommandDock({
               </button>
             ))}
           </div>
-          <div className="writer-mobile-menu-content min-h-0 overflow-y-auto overscroll-contain touch-pan-y" role="region" aria-label={`Commandes ${menuTab === "Réviser" ? "Révision" : menuTab}`} tabIndex={0}>
+          <div className="writer-mobile-menu-content min-h-0 overflow-y-auto overscroll-contain touch-pan-y" role="region" aria-label={`Commandes ${menuTab === "Révision" ? "Révision" : menuTab}`} tabIndex={0}>
             {menuTab === "Accueil" ? (
               <div className="writer-menu-home-sections">
                 {ribbon("Accueil", true, null, true)}
