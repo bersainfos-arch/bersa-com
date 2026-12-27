@@ -5,6 +5,32 @@ const dock = readFileSync("src/components/WriterMobileCommandDock.tsx", "utf8");
 const ribbon = readFileSync("src/components/EditorRibbon.tsx", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
 
+describe("BERSA Writer — Menu Afficher", () => {
+  it("affiche la véritable icône Lucide de chaque onglet du Menu", () => {
+    expect(dock).toContain('menuTabOptions.map(([label, groupKey, TabIcon], index) => (');
+    expect(dock).toContain('<TabIcon className="h-4 w-4 shrink-0" aria-hidden="true" />');
+    expect(dock).toContain('["Affichage", "Afficher", Eye]');
+  });
+
+  it("relie l’onglet Affichage au panneau Afficher et à ses commandes", () => {
+    expect(dock).toContain('setMenuGroup(groupKey)');
+    expect(dock).toContain('ribbon(menuGroup, true, null, true)');
+    expect(ribbon).toContain('{activeMenu === "Afficher" && (');
+    for (const command of ["Rechercher et remplacer", "Mode nuit", "Protection des yeux", "Mode d’affichage du document", "Progression", "Arrière-plan", "Atteindre un signet", "Vignettes", "Réduire", "Agrandir", "Marges", "Taille du papier", "Orientation", "Règle", "Numéros de ligne dans Word", "Plein écran"]) {
+      expect(ribbon).toContain(command);
+    }
+  });
+
+  it("relie les réglages d’affichage à l’espace de travail réel", () => {
+    const homeEditor = readFileSync("src/components/HomeEditor.tsx", "utf8");
+    expect(homeEditor).toContain('view-${settings.viewMode}');
+    expect(homeEditor).toContain('writer-night');
+    expect(homeEditor).toContain('writer-eye-care');
+    expect(homeEditor).toContain('settings.ruler &&');
+    expect(homeEditor).toContain('settings.pageColor');
+  });
+});
+
 describe("BERSA Writer — Menu Accueil", () => {
   it("relie les styles mobiles à la vraie classe rendue par le panneau Accueil", () => {
     expect(dock).toContain('className="writer-menu-home-sections writer-menu-ribbon-sections"');
