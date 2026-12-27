@@ -150,16 +150,26 @@ describe("ajustement du papier sur les formats et orientations", () => {
 
 describe("formats de papier Office et dimensions canoniques", () => {
   it("expose les formats bureautiques avec dimensions physiques et Word exactes", () => {
-    expect(WRITER_PAPER_FORMATS).toEqual(["A4", "A5", "A6", "B4", "B5", "Letter", "Legal", "Executive", "Statement", "Tabloid", "A3"]);
+    expect(WRITER_PAPER_FORMATS).toEqual(["A4", "A5", "A6", "A3", "B4", "B5", "B4ISO", "Letter", "Legal", "Executive", "Statement", "Tabloid", "Folio", "Quarto", "10x14"]);
     expect(WRITER_PAPER_DIMENSIONS_MM.A6).toEqual([105, 148]);
     expect(WRITER_PAPER_DIMENSIONS_MM.B4).toEqual([257, 364]);
+    expect(WRITER_PAPER_DIMENSIONS_MM.B5).toEqual([182, 257]);
+    expect(WRITER_PAPER_DIMENSIONS_MM.B4ISO).toEqual([250, 353]);
+    expect(WRITER_PAPER_DIMENSIONS_MM.Folio).toEqual([215.9, 330.2]);
+    expect(WRITER_PAPER_DIMENSIONS_MM.Quarto).toEqual([215, 275]);
+    expect(WRITER_PAPER_DIMENSIONS_MM["10x14"]).toEqual([254, 355.6]);
     expect(WRITER_PAPER_DIMENSIONS_TWIPS.Executive).toEqual([10440, 15120]);
     expect(WRITER_PAPER_DIMENSIONS_TWIPS.Tabloid).toEqual([15840, 24480]);
   });
-  it("affiche les dimensions du papier en centimètres dans le sélecteur", () => {
+  it("affiche les dimensions physiques exactes en millimètres et les noms français", () => {
     expect(writerPaperLabel("A4")).toBe("A4 (210 × 297 mm)");
     expect(writerPaperLabel("B4")).toBe("B4 JIS (257 × 364 mm)");
-    expect(writerPaperLabel("Tabloid")).toBe("Tabloid (279,4 × 431,8 mm)");
+    expect(writerPaperLabel("B5")).toBe("B5 JIS (182 × 257 mm)");
+    expect(writerPaperLabel("B4ISO")).toBe("B4 ISO (250 × 353 mm)");
+    expect(writerPaperLabel("Folio")).toBe("Folio US (215,9 × 330,2 mm)");
+    expect(writerPaperLabel("Letter")).toBe("Lettre US (215,9 × 279,4 mm)");
+    expect(writerPaperLabel("Legal")).toBe("Légal US (215,9 × 355,6 mm)");
+    expect(writerPaperLabel("Tabloid")).toBe("Tabloïd US (279,4 × 431,8 mm)");
     for (const format of WRITER_PAPER_FORMATS) {
       const [widthMm, heightMm] = WRITER_PAPER_DIMENSIONS_MM[format];
       const [widthTwips, heightTwips] = WRITER_PAPER_DIMENSIONS_TWIPS[format];

@@ -810,12 +810,17 @@ describe("importation des commentaires Word", () => {
 
 
 describe("formats papier Office à l'import et à l'export", () => {
-  it.each(["A4", "A5", "A6", "B4", "B5", "Letter", "Legal", "Executive", "Statement", "Tabloid", "A3"] as const)(
+  it.each(["A4", "A5", "A6", "A3", "B4", "B5", "B4ISO", "Letter", "Legal", "Executive", "Statement", "Tabloid", "Folio", "Quarto", "10x14"] as const)(
     "conserve le format %s dans les métadonnées DOCX", async format => {
       const bytes = buildDocxBytes(doc, { format });
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       const layout = await readDocxLayout(buffer);
       expect(layout?.format).toBe(format);
+      if (format === "B5") {
+        const zip = await JSZip.loadAsync(bytes);
+        const xml = await zip.file("word/document.xml")!.async("string");
+        expect(xml).toContain('w:w="10318" w:h="14570"');
+      }
     },
   );
 });
