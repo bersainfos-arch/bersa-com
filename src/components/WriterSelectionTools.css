@@ -56,7 +56,7 @@
 }
 .writer-selection-caret-handle:focus-visible{outline:2px solid #1677ff;outline-offset:2px;border-radius:12px}
 @media(prefers-reduced-motion:reduce){.writer-selection-caret-handle span{animation:none}}
-.writer-custom-caret-active{caret-color:transparent!important}
+.writer-custom-caret-active{caret-color:transparent!important;-webkit-touch-callout:none}
 @keyframes writer-caret-blink{to{visibility:hidden}}
 .writer-selection-loupe{
   position:fixed;z-index:72;max-width:240px;min-width:112px;min-height:48px;
