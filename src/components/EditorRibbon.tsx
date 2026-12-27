@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
 import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMatches, replaceAllText } from "@/lib/writer-commands";
-import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
+import { insertFootnote, collectFootnotes, applyFootnoteOptions, deleteFootnote } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion } from "@/lib/review-marks";
@@ -216,21 +216,48 @@ export function EditorRibbon({
   };
   const note = () => {
     const position = editor.state.selection.from;
+    const beforeCount = collectFootnotes(editor).length;
     insertFootnote(editor, "");
-    const inserted = collectFootnotes(editor).find(item => item.pos === position);
+    const after = collectFootnotes(editor);
+    if (after.length <= beforeCount) { toast.error("La note n’a pas pu être insérée à cet emplacement."); return; }
+    const inserted = after.reduce((best, item) => Math.abs(item.pos - position) < Math.abs(best.pos - position) ? item : best, after[0]!);
     toast.success("Note de bas de page ajoutée. Saisissez son contenu.");
-    setTimeout(() => { const el = document.querySelector<HTMLTextAreaElement>(`[data-fn-input="${inserted?.number}"]`); el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true }); }, 350);
+    setTimeout(() => { const el = document.querySelector<HTMLTextAreaElement>(`[data-fn-input="${inserted.number}"]`); el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true }); }, 350);
   };
   const editMargin = (part: "header" | "footer") => {
     document.querySelector<HTMLTextAreaElement>(part === "header" ? ".writer-internal-header" : ".writer-footer-row textarea")?.focus();
     document.querySelector(part === "header" ? ".writer-internal-header" : ".writer-footer-row textarea")?.scrollIntoView({ block: "center" });
   };
   const addBookmark = () => {
-    if (editor.state.selection.empty) { toast.info("Sélectionnez le texte du signet"); return; }
+    if (editor.state.selection.empty) { toast.info("Sélectionnez d’abord le texte à marquer."); return; }
     const name = window.prompt("Nom du signet :");
-    if (name?.trim()) { const added = editor.chain().focus().setMark("bookmark", { name: name.trim() }).run(); if (added) toast.success(`Signet « ${name.trim()} » ajouté.`); else toast.error("Impossible d’ajouter le signet à cette sélection."); }
+    const normalized = name?.trim();
+    if (!normalized) return;
+    if (bookmarks.some(existing => existing.toLocaleLowerCase("fr-FR") === normalized.toLocaleLowerCase("fr-FR"))) {
+      toast.info("Ce nom de signet existe déjà. Choisissez un nom différent.");
+      return;
+    }
+    const added = editor.chain().focus().setMark("bookmark", { name: normalized }).run();
+    if (added) { force(x => x + 1); toast.success(`Signet « ${normalized} » ajouté.`); }
+    else toast.error("Impossible d’ajouter le signet à cette sélection.");
   };
-  const goBookmark = (name: string) => { Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).find(el => el.dataset["bookmark"] === name)?.scrollIntoView({ block: "center", behavior: "smooth" }); };
+  const goBookmark = (name: string) => {
+    let target: { from: number; to: number } | null = null;
+    editor.state.doc.descendants((node, pos) => {
+      if (target || !node.isText) return;
+      const mark = node.marks.find(item => item.type.name === "bookmark" && item.attrs["name"] === name);
+      if (mark) target = { from: pos, to: pos + node.nodeSize };
+    });
+    if (!target) { toast.info("Ce signet n’est plus présent dans le document."); force(x => x + 1); return; }
+    editor.chain().focus().setTextSelection(target).scrollIntoView().run();
+  };
+  const removeSelectedBookmark = () => {
+    if (editor.state.selection.empty) { toast.info("Sélectionnez le passage portant le signet à supprimer."); return; }
+    if (!editor.isActive("bookmark")) { toast.info("La sélection ne contient aucun signet."); return; }
+    const removed = editor.chain().focus().unsetMark("bookmark").run();
+    removed ? toast.success("Signet supprimé sans effacer le texte.") : toast.error("Impossible de supprimer ce signet.");
+    force(x => x + 1);
+  };
 
   const insertSimpleChart = () => {
     const labelsInput = window.prompt("Noms des catégories, séparés par des virgules :", "A, B, C");
@@ -462,6 +489,7 @@ export function EditorRibbon({
   const pagesCount = Number(editor.view.dom.dataset["pages"]) || 1;
   const goToPage = (n: number) => { const sheet = editor.view.dom; const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride; const top = sheet.getBoundingClientRect().top + window.scrollY + (n - 1) * stride; const desk = sheet.closest(".writer-paper-desk"); if (desk && desk.scrollHeight > desk.clientHeight) desk.scrollTo({ top: desk.scrollTop + sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (n - 1) * stride, behavior: "smooth" }); else window.scrollTo({ top, behavior: "smooth" }); };
   const bookmarks = Array.from(new Set(Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).map(el => el.dataset["bookmark"] || "").filter(Boolean)));
+  const footnotes = collectFootnotes(editor);
   const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"));
   const comments = listComments(editor);
   const trackedInsertions = listTrackedInsertions(editor);
@@ -1937,18 +1965,80 @@ export function EditorRibbon({
           </div>
         )}
         {activeMenu === "Références" && (
-          <div className="flex flex-wrap items-center gap-1">
-
-            {showSubcategory("Notes de bas de page") && btn(<FileText className="w-4 h-4" />, "Note de bas de page", note)}
-            {showSubcategory("Navigation") && btn(<BookmarkIcon className="w-4 h-4" />, "Créer un signet", addBookmark)}
-            {showSubcategory("Navigation") && <label className="writer-select-row">
-              <BookmarkIcon />
-              <span>Atteindre un signet</span>
-              <select aria-label="Atteindre un signet" value="" onChange={e => { if (e.target.value) goBookmark(e.target.value); }}>
-                <option value="">Choisir…</option>
-                {bookmarks.map(name => <option key={name} value={name}>{name}</option>)}
-              </select>
-            </label>}
+          <div className="flex w-full flex-col gap-3 border-t pt-3" role="group" aria-label="Références du document">
+            <section className="flex flex-col gap-2" aria-label="Notes de bas de page">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="flex items-center gap-2 text-xs"><FileText className="h-4 w-4" />Notes de bas de page <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{footnotes.length}</span></strong>
+                <div className="flex flex-wrap items-center gap-1">
+                  {btn(<Plus className="h-4 w-4" />, "Insérer une note", note)}
+                  {btn(<ArrowLeft className="h-4 w-4" />, "Note précédente", () => {
+                    if (!footnotes.length) { toast.info("Aucune note dans ce document."); return; }
+                    const pos = editor.state.selection.from;
+                    const index = footnotes.reduce((best, item, i) => Math.abs(item.pos - pos) < Math.abs(footnotes[best]!.pos - pos) ? i : best, 0);
+                    const target = footnotes[Math.max(0, index - 1)]!;
+                    editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
+                  })}
+                  {btn(<ArrowRight className="h-4 w-4" />, "Note suivante", () => {
+                    if (!footnotes.length) { toast.info("Aucune note dans ce document."); return; }
+                    const pos = editor.state.selection.from;
+                    const index = footnotes.reduce((best, item, i) => Math.abs(item.pos - pos) < Math.abs(footnotes[best]!.pos - pos) ? i : best, 0);
+                    const target = footnotes[Math.min(footnotes.length - 1, index + 1)]!;
+                    editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
+                  })}
+                </div>
+              </div>
+              {footnotes.length ? (
+                <div className="flex max-h-28 flex-col gap-1 overflow-y-auto" aria-label="Liste des notes de bas de page">
+                  {footnotes.map(item => (
+                    <div key={item.pos} className="flex min-w-0 items-center gap-1 rounded-md border border-border px-2 py-1">
+                      <Button type="button" variant="ghost" size="sm" className="min-w-0 flex-1 justify-start gap-2 px-1 text-left text-xs" aria-label={`Aller à la note ${item.displayNumber}`} onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().setNodeSelection(item.pos).scrollIntoView().run()}>
+                        <Hash className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Note {item.displayNumber} · {item.note || "Contenu à compléter"}</span>
+                      </Button>
+                      <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-destructive" aria-label={`Supprimer la note ${item.displayNumber}`} onClick={() => {
+                        if (!window.confirm(`Supprimer la note de bas de page ${item.displayNumber} ?`)) return;
+                        deleteFootnote(editor, item.pos);
+                        force(x => x + 1);
+                        toast.success("Note supprimée.");
+                      }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">Aucune note. Placez le curseur à l’endroit voulu puis insérez une note.</p>}
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1 text-[11px]">Numérotation
+                  <select aria-label="Format de numérotation des notes" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={String(editor.state.doc.nodeAt(footnotes[0]?.pos ?? -1)?.attrs["numberFormat"] || "arabic")} disabled={!footnotes.length} onChange={e => {
+                    const ok = applyFootnoteOptions(editor, { numberFormat: e.target.value as "arabic" | "roman" | "letters" });
+                    ok ? toast.success("Numérotation des notes mise à jour.") : toast.info("Insérez d’abord une note.");
+                    force(x => x + 1);
+                  }}><option value="arabic">1, 2, 3</option><option value="roman">i, ii, iii</option><option value="letters">a, b, c</option></select>
+                </label>
+                <label className="flex flex-col gap-1 text-[11px]">Séparateur
+                  <select aria-label="Style du séparateur des notes" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={footnotes[0]?.separatorStyle || "solid"} disabled={!footnotes.length} onChange={e => {
+                    const ok = applyFootnoteOptions(editor, { separatorStyle: e.target.value as "solid" | "dotted" | "double" | "none" });
+                    ok ? toast.success("Séparateur des notes mis à jour.") : toast.info("Insérez d’abord une note.");
+                    force(x => x + 1);
+                  }}><option value="solid">Trait continu</option><option value="dotted">Pointillé</option><option value="double">Double trait</option><option value="none">Aucun</option></select>
+                </label>
+              </div>
+            </section>
+            <section className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Signets du document">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="flex items-center gap-2 text-xs"><BookmarkIcon className="h-4 w-4" />Signets <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{bookmarks.length}</span></strong>
+                <div className="flex flex-wrap items-center gap-1">
+                  {btn(<BookmarkIcon className="h-4 w-4" />, "Créer un signet", addBookmark)}
+                  {btn(<Trash2 className="h-4 w-4" />, "Supprimer le signet sélectionné", removeSelectedBookmark)}
+                </div>
+              </div>
+              {bookmarks.length ? (
+                <label className="flex min-w-0 items-center gap-2 rounded-md border border-input px-2 py-1 text-xs">
+                  <span className="shrink-0">Atteindre</span>
+                  <select aria-label="Atteindre un signet" className="min-w-0 flex-1 bg-background py-1" value="" onChange={e => { if (e.target.value) goBookmark(e.target.value); }}>
+                    <option value="">Choisir un signet…</option>
+                    {bookmarks.map(name => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                </label>
+              ) : <p className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">Aucun signet. Sélectionnez un passage pour en créer un.</p>}
+            </section>
           </div>
         )}
 
