@@ -558,7 +558,7 @@ export function createWriterImageNodeView(
     if (!file || file.size > 12 * 1024 * 1024) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string" && /^data:image\\/(png|jpeg|webp|gif);base64,/i.test(reader.result)) {
+      if (typeof reader.result === "string" && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(reader.result)) {
         dispatchAttrs({ src: reader.result, writerCrop: "0,0,0,0" });
       }
     };
