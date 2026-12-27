@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, collectBookmarks, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, collectBookmarks, findBookmarkRange, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks, shouldStartNewPageBeforeBlock } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -15,6 +15,22 @@ describe("signets du document", () => {
     const instance = make();
     instance.commands.setContent('<p><span data-bookmark="Introduction">Début</span> et <span data-bookmark="Conclusion">fin</span></p>');
     expect(collectBookmarks(instance)).toEqual(["Introduction", "Conclusion"]);
+  });
+
+  it("retrouve tout un signet réparti sur plusieurs fragments formatés", () => {
+    const instance = make();
+    instance.commands.setContent('<p><span data-bookmark="Chapitre">Début<strong> du titre</strong> fin</span></p>');
+    const range = findBookmarkRange(instance, "Chapitre");
+    expect(range).not.toBeNull();
+    expect(instance.state.doc.textBetween(range!.from, range!.to)).toBe("Début du titre fin");
+  });
+
+  it("ne fusionne pas deux passages séparés portant le même nom", () => {
+    const instance = make();
+    instance.commands.setContent('<p><span data-bookmark="Repère">Premier</span> sans signet <span data-bookmark="Repère">Second</span></p>');
+    const range = findBookmarkRange(instance, "Repère");
+    expect(range).not.toBeNull();
+    expect(instance.state.doc.textBetween(range!.from, range!.to)).toBe("Premier");
   });
 
   it("ignore les noms vides et déduplique les occurrences", () => {
