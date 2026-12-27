@@ -583,7 +583,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         }
         drawWatermark();
         drawFootnoteGroup(continuation);
-        drawPageMargins(renderedPageNumber, false);
+        drawPageMargins(renderedPageNumber);
       }
     }
     return pdf.output("blob");
