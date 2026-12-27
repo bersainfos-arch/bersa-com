@@ -22,16 +22,19 @@ const settings = {
 } satisfies PageSettings;
 
 describe("mode Lecture mobile de BERSA Writer", () => {
-  it("masque uniquement les repères visuels sans modifier les dimensions du papier", () => {
+  it("recompose la lecture mobile à l’écran et masque les repères sans modifier le document sauvegardé", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const mode = styles.slice(styles.indexOf(".home-editor .bersa-writer-workspace.view-lecture"));
+    const from = styles.indexOf("/* Modes de consultation du Writer");
+    const to = styles.indexOf("/* Papier multipage BERSA Writer", from);
+    expect(from).toBeGreaterThanOrEqual(0);
+    expect(to).toBeGreaterThan(from);
+    const mode = styles.slice(from, to);
+    expect(mode).toContain(".writer-paper-host");
+    expect(mode).toContain("width: 100% !important");
     expect(mode).toContain(".bersa-writer-ruler");
     expect(mode).toContain(".writer-margin-layer");
-    expect(mode).toContain("outline: none !important");
-    expect(mode).toContain("box-shadow: none !important");
-    expect(mode).not.toContain("width:");
-    expect(mode).not.toContain("min-height:");
-    expect(mode).not.toContain("zoom:");
+    expect(mode).toContain("display: none !important");
+    expect(mode).toContain("view-lecture");
   });
 });
 
