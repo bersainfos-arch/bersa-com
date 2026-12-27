@@ -6,9 +6,9 @@ const ribbon = readFileSync("src/components/EditorRibbon.tsx", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
 
 describe("BERSA Writer — Menu Afficher", () => {
-  it("affiche la véritable icône Lucide de chaque onglet du Menu", () => {
-    expect(dock).toContain('menuTabOptions.map(([label, groupKey, TabIcon], index) => (');
-    expect(dock).toContain('<TabIcon className="h-4 w-4 shrink-0" aria-hidden="true" />');
+  it("affiche les onglets du Menu par leurs seuls noms, sans icônes", () => {
+    expect(dock).toContain('menuTabOptions.map(([label, groupKey], index) => (');
+    expect(dock).not.toContain('<TabIcon className="h-4 w-4 shrink-0" aria-hidden="true" />');
     expect(dock).toContain('["Affichage", "Afficher", Eye]');
     expect(styles).toContain(".writer-mobile-menu-shortcuts button { display: inline-flex; align-items: center; justify-content: center; gap: 5px;");
     expect(styles).toContain("min-height: 36px");

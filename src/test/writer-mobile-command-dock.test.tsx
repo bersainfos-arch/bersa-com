@@ -580,7 +580,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(shortcuts).toBeInTheDocument();
     for (const label of ["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide"]) {
       const button = within(shortcuts as HTMLElement).getByRole("tab", { name: label });
-      expect(button.querySelector("svg.lucide, img")).toBeInTheDocument();
+      expect(button.querySelector("svg.lucide, img")).not.toBeInTheDocument();
     }
     expect(within(shortcuts as HTMLElement).getAllByRole("tab")).toHaveLength(11);
     expect(shortcuts).toHaveClass("writer-mobile-menu-shortcuts");

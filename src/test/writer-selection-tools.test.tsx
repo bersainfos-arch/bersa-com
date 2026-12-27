@@ -116,7 +116,7 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     const rows = menu?.querySelectorAll(".writer-selection-scroll-line");
     expect(rows).toHaveLength(2);
     const extras = screen.getByRole("group", { name: "Commandes supplémentaires" });
-    expect(within(extras).getByRole("group", { name: "Amélioration assistée" }).querySelectorAll('button[aria-label="Corriger"], button[aria-label="Reformuler"], button[aria-label="Résumer"], button[aria-label="Développer"], button[aria-label="Humaniser"]')).toHaveLength(5);
+    expect(within(extras).getByRole("region", { name: "Amélioration assistée" }).querySelectorAll('button[aria-label="Corriger"], button[aria-label="Reformuler"], button[aria-label="Résumer"], button[aria-label="Développer"], button[aria-label="Humaniser"]')).toHaveLength(5);
     expect(rows?.item(1)?.querySelectorAll('button[aria-label="Améliorer le style"], button[aria-label="Raccourcir"], button[aria-label="Changer le ton"], button[aria-label="Corriger la ponctuation"], button[aria-label="Améliorer la structure"], button[aria-label="Créer un plan"], button[aria-label="Clarifier"], button[aria-label="Développer les idées"]')).toHaveLength(0);
     expect(within(extras).getAllByRole("button", { name: "Traduire" })).toHaveLength(1);
     expect(within(extras).queryByRole("button", { name: "Changer le ton" })).not.toBeInTheDocument();
