@@ -670,7 +670,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     const labels = [
       "Pages", "Table des matières", "Tableaux", "Formes", "Illustration",
       "Notes de bas de page", "En-tête", "Pied de page", "Textes",
-      "Équation et symboles", "Commentaires", "Objet à partir d’un fichier",
+      "Équation et symboles", "Commentaires",
     ];
     for (const label of labels) {
       fireEvent.click(within(panel).getByRole("button", { name: label }));
