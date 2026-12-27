@@ -1129,7 +1129,7 @@ export function EditorRibbon({
                   <FolderOpen className="writer-file-icon" aria-hidden="true" /><span>Historique</span>
                 </Button>
               </div>
-              <p className="writer-file-status" role="status">{cloudState}</p>
+              {cloudState && <p className="writer-file-status" role="status">{cloudState}</p>}
             </section>
           </div>
         )}
