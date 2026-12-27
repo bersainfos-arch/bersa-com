@@ -136,13 +136,13 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(chain.run).toHaveBeenCalled();
   });
 
-  it("ouvre la barre Texte depuis Format lorsque le raccourci est fourni", async () => {
+  it("conserve le sous-panneau Format local même si un raccourci externe est fourni", async () => {
     const openTextPanel = vi.fn();
     render(<WriterSelectionTools editor={makeEditor()} openTextPanel={openTextPanel} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Format" })).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Format" }));
-    expect(openTextPanel).toHaveBeenCalledOnce();
-    expect(document.querySelector(".writer-selection-format")).not.toBeInTheDocument();
+    expect(openTextPanel).not.toHaveBeenCalled();
+    expect(document.querySelector(".writer-selection-format")).toBeInTheDocument();
   });
 
   it("n'ouvre le sous-panneau Format qu'après une action explicite", async () => {
