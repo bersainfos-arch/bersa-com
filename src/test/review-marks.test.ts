@@ -69,3 +69,67 @@ describe("révisions individuelles Writer", () => {
     expect(dispatch).toHaveBeenCalledWith(tr);
   });
 });
+
+
+function editorWithSegments(segments: Array<{
+  pos: number;
+  text: string;
+  markName: string;
+  attrs?: Record<string, unknown>;
+}>): Editor {
+  return {
+    state: {
+      doc: {
+        descendants: (callback: (node: unknown, pos: number) => void) => {
+          for (const segment of segments) {
+            callback({
+              isText: true,
+              text: segment.text,
+              nodeSize: segment.text.length,
+              marks: [{
+                type: { name: segment.markName },
+                attrs: segment.attrs ?? {},
+              }],
+            }, segment.pos);
+          }
+        },
+      },
+    },
+  } as unknown as Editor;
+}
+
+describe("groupement des plages de révision", () => {
+  it("regroupe les fragments d'un même ajout suivi et concatène le texte", () => {
+    const editor = editorWithSegments([
+      { pos: 1, text: "Bon", markName: "trackedInsert" },
+      { pos: 4, text: "jour", markName: "trackedInsert" },
+    ]);
+    expect(listTrackedInsertions(editor)).toEqual([
+      { from: 1, to: 8, text: "Bonjour" },
+    ]);
+  });
+
+  it("ne duplique pas le texte d'un commentaire réparti sur plusieurs fragments", () => {
+    const attrs = { text: "Auteur : commentaire" };
+    const editor = editorWithSegments([
+      { pos: 2, text: "un ", markName: "comment", attrs },
+      { pos: 5, text: "passage", markName: "comment", attrs },
+    ]);
+    expect(listComments(editor)).toEqual([
+      { from: 2, to: 12, text: "Auteur : commentaire" },
+    ]);
+  });
+
+  it("ne fusionne pas deux commentaires distincts ou des plages séparées", () => {
+    const editor = editorWithSegments([
+      { pos: 1, text: "A", markName: "comment", attrs: { text: "Premier" } },
+      { pos: 2, text: "B", markName: "comment", attrs: { text: "Second" } },
+      { pos: 5, text: "C", markName: "comment", attrs: { text: "Second" } },
+    ]);
+    expect(listComments(editor)).toEqual([
+      { from: 1, to: 2, text: "Premier" },
+      { from: 2, to: 3, text: "Second" },
+      { from: 5, to: 6, text: "Second" },
+    ]);
+  });
+});
