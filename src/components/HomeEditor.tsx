@@ -78,6 +78,7 @@ import { Button } from "@/components/ui/button";
 import type { PageSettings } from "@/components/EditorRibbon";
 import { DEFAULT_WRITER_PAGE_SETTINGS } from "@/lib/writer-defaults";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
+import { WriterDesktopCommandBar, type WriterOpenDraft } from "@/components/WriterDesktopCommandBar";
 import { WriterSelectionTools } from "@/components/WriterSelectionTools";
 import { supabase } from "@/integrations/supabase/client";
 import { useDailyQuota } from "@/components/QuotaMeter";
@@ -341,6 +342,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [cloudState, setCloudState] = useState("");
   const [sourceFilePath, setSourceFilePath] = useState("");
   const [versions, setVersions] = useState<Array<{ id: string; title: string; created_at: string }> | null>(null);
+  const [writerDrafts, setWriterDrafts] = useState<WriterOpenDraft[]>([]);
+  const [writerDraftsLoading, setWriterDraftsLoading] = useState(false);
+  const [showDocumentProperties, setShowDocumentProperties] = useState(false);
+  const [documentCreatedAt, setDocumentCreatedAt] = useState<string | null>(null);
+  const [documentModifiedAt, setDocumentModifiedAt] = useState<string | null>(null);
   const Frame = (embedded ? (({ children }: any) => <>{children}</>) : AppShell) as React.ComponentType<{
     children: ReactNode;
     minimal?: boolean;
@@ -1043,6 +1049,68 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   };
   const exportPdf = () => { void openSaveModal("pdf"); };
 
+  const refreshWriterDrafts = async () => {
+    setWriterDraftsLoading(true);
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) {
+        setWriterDrafts([]);
+        toast.info("Connectez-vous pour afficher les documents enregistrés dans votre espace.");
+        return;
+      }
+      const { data, error } = await supabase.from("user_docs")
+        .select("id,title,updated_at,word_count,category")
+        .eq("user_id", auth.user.id)
+        .neq("category", "version")
+        .order("updated_at", { ascending: false })
+        .limit(40);
+      if (error) throw error;
+      setWriterDrafts((data ?? []).map(item => ({
+        id: item.id,
+        title: item.title,
+        updatedAt: item.updated_at || new Date().toISOString(),
+        wordCount: Number(item.word_count) || 0,
+      })));
+    } catch {
+      toast.error("Impossible de charger les brouillons enregistrés.");
+    } finally {
+      setWriterDraftsLoading(false);
+    }
+  };
+
+  const openWriterDraft = async (id: string) => {
+    if (!editor || !id) return;
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) { toast.error("Connectez-vous pour ouvrir ce document."); return; }
+      const { data, error } = await supabase.from("user_docs")
+        .select("content,title,category,created_at,updated_at")
+        .eq("id", id)
+        .eq("user_id", auth.user.id)
+        .single();
+      if (error || !data) throw error || new Error("Document introuvable.");
+      documentGeneration.current += 1;
+      lastCloud.current = "";
+      setDocFileName(data.title.replace(/\\.docx?$/i, "").replace(/\\.(pdf|txt)$/i, ""));
+      setCloudId(id);
+      setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "");
+      setIsAcademicGenerated(data.category === "academic");
+      setDocumentCreatedAt(data.created_at || null);
+      setDocumentModifiedAt(data.updated_at || null);
+      loadWithLayout(data.content);
+      setCloudState("Document ouvert");
+      toast.success("Document ouvert dans BERSA Writer.");
+    } catch {
+      toast.error("Ce document n’a pas pu être ouvert.");
+    }
+  };
+
+  const formatDocumentSize = (bytes: number) => {
+    if (bytes < 1024) return bytes + " octets";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2).replace(".", ",") + " Ko";
+    return (bytes / (1024 * 1024)).toFixed(2).replace(".", ",") + " Mo";
+  };
+
   const handleOpenLocalFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const file = input.files?.[0];
@@ -1501,6 +1569,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, [editor, settings.format, settings.orientation]);
 
       const documentMenuActions = {
+    onSave: () => { void openSaveModal(); },
+    onSaveAs: () => { void openSaveModal(); },
+    onSaveAsWord: () => { void openSaveModal("docx"); },
+    onSaveAsPdf: () => { void openSaveModal("pdf"); },
+    onSaveAsTxt: () => { void openSaveModal("txt"); },
     onNewDoc: () => {
       if (!editor) return;
       if (confirm("Créer un nouveau document vierge ? Les modifications non enregistrées seront effacées.")) {
@@ -1726,6 +1799,26 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             }
           }}
         >
+          {!embedded && (
+            <WriterDesktopCommandBar
+              editor={editor}
+              zoom={settings.zoom}
+              onZoomChange={value => { setFitText(false); setSettings(current => ({ ...current, zoom: value + "%" })); }}
+              drafts={writerDrafts}
+              draftsLoading={writerDraftsLoading}
+              onRefreshDrafts={() => { void refreshWriterDrafts(); }}
+              onOpenDraft={id => { void openWriterDraft(id); }}
+              onSave={() => { void openSaveModal(); }}
+              onSaveAs={() => { void openSaveModal(); }}
+              onNew={documentMenuActions.onNewDoc!}
+              onOpenFile={documentMenuActions.onOpenFile!}
+              onRename={documentMenuActions.onRename!}
+              onShare={documentMenuActions.onShare!}
+              onExportPdf={() => { void openSaveModal("pdf"); }}
+              onVersions={() => { void openVersions(); }}
+              onProperties={() => setShowDocumentProperties(true)}
+            />
+          )}
           {settings.ruler && (
             <div className="bersa-writer-ruler no-print mx-auto mb-2" aria-hidden="true">
               {Array.from({ length: rulerCentimeterCount }).map((_, i) => (
@@ -2141,6 +2234,24 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </details>
         )}
        {/* Modale d'enregistrement avec proposition du dossier sur le téléphone */}
+        {showDocumentProperties && (
+          <div role="dialog" aria-modal="true" aria-label="Propriétés du document" className="no-print fixed inset-0 z-[95] flex items-center justify-center bg-foreground/50 p-4">
+            <section className="w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-xl">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-semibold">Propriétés du document</h3>
+                <button type="button" aria-label="Fermer" onClick={() => setShowDocumentProperties(false)} className="rounded p-1 hover:bg-muted"><X className="h-4 w-4" /></button>
+              </div>
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Nom</dt><dd className="max-w-[65%] truncate text-right font-medium">{withDocumentExtension(docFileName, "docx")}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Taille estimée</dt><dd className="font-medium">{formatDocumentSize(new Blob([editor?.getHTML() || ""]).size)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Nombre de mots</dt><dd className="font-medium">{countWriterWords(editor?.getText() || "")}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Date de création</dt><dd className="text-right font-medium">{documentCreatedAt ? new Date(documentCreatedAt).toLocaleString("fr-FR") : "Document actuel"}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Dernière modification</dt><dd className="text-right font-medium">{new Date(documentModifiedAt || Date.now()).toLocaleString("fr-FR")}</dd></div>
+              </dl>
+              <div className="mt-4 flex justify-end"><Button type="button" onClick={() => setShowDocumentProperties(false)}>Fermer</Button></div>
+            </section>
+          </div>
+        )}
         {showSaveModal && (
           <div role="dialog" aria-modal="true" aria-label="Enregistrer le document" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-4 backdrop-blur-xs">
             <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-4 shadow-2xl">
