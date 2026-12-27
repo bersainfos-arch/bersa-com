@@ -11579,3 +11579,80 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     gap: 0 !important;
   }
 }
+
+
+/* BERSA Writer — compactage final des rangées Menu Accueil : conserver 44 px tactiles. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 2px 2px 3px !important;
+    gap: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group > h4 {
+    margin: 0 0 2px !important;
+    padding: 0 2px 2px !important;
+    line-height: 1.1 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-font-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 3px !important;
+    margin: 0 0 2px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-font-select {
+    min-height: 44px !important;
+    gap: 2px !important;
+    padding: 2px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-font-select > svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-font-select select {
+    height: 26px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-size-row {
+    min-height: 44px !important;
+    align-items: stretch !important;
+    gap: 2px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-size-row .writer-home-tile,
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-tile {
+    min-height: 44px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 2px 1px !important;
+    gap: 2px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-size-value input {
+    height: 26px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-command-grid {
+    grid-auto-rows: minmax(44px, auto) !important;
+    align-content: start !important;
+    align-items: stretch !important;
+    gap: 2px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-home-heading-gallery {
+    margin: 2px 0 0 !important;
+    padding: 2px 0 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-heading-gallery > h5 {
+    margin: 0 0 2px !important;
+  }
+}
