@@ -673,7 +673,7 @@ export function WriterMobileCommandDock({
                 {ribbon("Révision linguistique", true, null, true)}
               </div>
             ) : menuTab === "Outils" ? (
-              <div className="writer-mobile-panel-content flex flex-col gap-3 p-2" aria-label="Outils du document">
+              <div className="writer-mobile-panel-content writer-menu-standard-sections flex flex-col gap-3 p-2" aria-label="Outils du document">
                 <section className="flex flex-col gap-2">
                   <h3 className="text-sm font-semibold">Recherche et remplacement</h3>
                   <input aria-label="Rechercher dans le document" placeholder="Rechercher un texte" value={findValue} onChange={e => setFindValue(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
@@ -704,7 +704,7 @@ export function WriterMobileCommandDock({
                 </section>
               </div>
             ) : menuTab === "Protection" ? (
-              <div className="flex flex-col gap-3 p-3" aria-label="Protection du document">
+              <div className="writer-menu-standard-sections flex flex-col gap-3 p-3" aria-label="Protection du document">
                 <section className="flex items-start gap-3 rounded-lg border border-border p-3">
                   <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
                   <div className="flex min-w-0 flex-col gap-1">
@@ -723,7 +723,7 @@ export function WriterMobileCommandDock({
                 <p className="text-xs text-muted-foreground">La protection réelle par mot de passe ou chiffrement devra être implémentée séparément côté stockage et export.</p>
               </div>
             ) : menuTab === "Aide" ? (
-              <div className="flex flex-col gap-3 p-3" aria-label="Aide BERSA Writer">
+              <div className="writer-menu-standard-sections flex flex-col gap-3 p-3" aria-label="Aide BERSA Writer">
                 <section className="flex items-start gap-3 rounded-lg border border-border p-3">
                   <CircleHelp className="mt-0.5 h-5 w-5 shrink-0" />
                   <div className="flex flex-col gap-1">
