@@ -160,7 +160,8 @@ export function EditorRibbon({
   const [inkDrawingOpen, setInkDrawingOpen] = useState(false);
   const [inkToolMode, setInkToolMode] = useState<"stylet" | "crayon" | "manuscrit">("manuscrit");
   const [inkDrawingPath, setInkDrawingPath] = useState("");
-  const inkDrawingPoints = useRef<Array<[number, number]>>([]);
+  const inkDrawingPoints = useRef<Array<Array<[number, number]>>>([]);
+  const inkDrawingPointerId = useRef<number | null>(null);
   const [tableBorderColor, setTableBorderColor] = useState("#1e293b");
   const [tableBorderWidth, setTableBorderWidth] = useState("1");
   const [tableBorderStyle, setTableBorderStyle] = useState<"solid" | "dashed" | "dotted" | "double">("solid");
@@ -452,6 +453,7 @@ export function EditorRibbon({
   const openInkDrawing = (mode: "stylet" | "crayon" | "manuscrit") => {
     setInkToolMode(mode);
     inkDrawingPoints.current = [];
+    inkDrawingPointerId.current = null;
     setInkDrawingPath("");
     setInkDrawingOpen(true);
   };
@@ -2154,13 +2156,36 @@ export function EditorRibbon({
               <div className="flex items-center justify-between gap-2"><strong className="text-sm">{inkToolMode === "stylet" ? "Stylet" : inkToolMode === "crayon" ? "Crayon" : "Dessin manuscrit"}</strong><button type="button" className="rounded border px-3 py-1 text-xs" onClick={() => setInkDrawingOpen(false)}>Fermer</button></div>
               <p className="text-xs text-muted-foreground">Tracez avec le doigt ou un stylet. Le dessin sera ajouté sur la feuille comme objet vectoriel que vous pourrez ensuite sélectionner et modifier.</p>
               <svg viewBox="0 0 320 180" className="w-full rounded-lg border bg-white" style={{ touchAction: "none", aspectRatio: "16 / 9" }} aria-label="Surface de dessin tactile"
-                onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); const x = Math.max(0, Math.min(320, (event.clientX - rect.left) * 320 / rect.width)); const y = Math.max(0, Math.min(180, (event.clientY - rect.top) * 180 / rect.height)); inkDrawingPoints.current = [[x, y]]; setInkDrawingPath(`M ${x.toFixed(1)} ${y.toFixed(1)}`); }}
-                onPointerMove={event => { if (!(event.buttons & 1) && event.pointerType !== "touch" && event.pointerType !== "pen") return; if (!inkDrawingPoints.current.length) return; const rect = event.currentTarget.getBoundingClientRect(); const x = Math.max(0, Math.min(320, (event.clientX - rect.left) * 320 / rect.width)); const y = Math.max(0, Math.min(180, (event.clientY - rect.top) * 180 / rect.height)); inkDrawingPoints.current.push([x, y]); setInkDrawingPath(`M ${inkDrawingPoints.current.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join(" L ")}`); }}
-                onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
-                onPointerCancel={() => { inkDrawingPoints.current = []; setInkDrawingPath(""); }}>
+                onPointerDown={event => {
+                  event.preventDefault();
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  inkDrawingPointerId.current = event.pointerId;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  const x = Math.max(0, Math.min(320, (event.clientX - rect.left) * 320 / rect.width));
+                  const y = Math.max(0, Math.min(180, (event.clientY - rect.top) * 180 / rect.height));
+                  inkDrawingPoints.current.push([[x, y]]);
+                  setInkDrawingPath(inkDrawingPoints.current.map(segment => `M ${segment.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join(" L ")}`).join(" "));
+                }}
+                onPointerMove={event => {
+                  if (inkDrawingPointerId.current !== event.pointerId) return;
+                  const segment = inkDrawingPoints.current[inkDrawingPoints.current.length - 1];
+                  if (!segment) return;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  const x = Math.max(0, Math.min(320, (event.clientX - rect.left) * 320 / rect.width));
+                  const y = Math.max(0, Math.min(180, (event.clientY - rect.top) * 180 / rect.height));
+                  segment.push([x, y]);
+                  setInkDrawingPath(inkDrawingPoints.current.map(points => `M ${points.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join(" L ")}`).join(" "));
+                }}
+                onPointerUp={event => {
+                  if (inkDrawingPointerId.current === event.pointerId) inkDrawingPointerId.current = null;
+                  if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+                }}
+                onPointerCancel={event => {
+                  if (inkDrawingPointerId.current === event.pointerId) inkDrawingPointerId.current = null;
+                }}>
                 <path d={inkDrawingPath} fill="none" stroke={inkToolMode === "crayon" ? "#64748b" : inkColor} strokeWidth={(inkToolMode === "crayon" ? Math.max(1, Number(inkWidth) * 0.65) : Number(inkWidth)) * 1.5} strokeDasharray={inkToolMode === "crayon" ? "2 1" : undefined} strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => { inkDrawingPoints.current = []; setInkDrawingPath(""); }}>Effacer le tracé</Button><Button type="button" disabled={!inkDrawingPath} onClick={() => { const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ink-${Date.now()}`; const stroke = inkToolMode === "crayon" ? "#64748b" : inkColor; const strokeWidth = inkToolMode === "crayon" ? Math.max(1, Number(inkWidth) * 0.65) : Number(inkWidth); const shape = inkToolMode === "stylet" ? "Dessin au stylet" : inkToolMode === "crayon" ? "Dessin au crayon" : "Dessin manuscrit"; const customPath = inkDrawingPoints.current.map(([px, py]) => `${(px / 2).toFixed(1)} ${(py * 100 / 180).toFixed(1)}`).reduce((path, point, index) => `${path}${index ? " L " : "M "}${point}`, ""); const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape, customPath, width: 320, height: 180, fill: "none", stroke, strokeWidth, shapeId } }).run(); if (inserted) { setInkDrawingOpen(false); setInkDrawingPath(""); inkDrawingPoints.current = []; toast.success("Dessin inséré sur la feuille."); } else toast.error("Impossible d’insérer ce dessin à cet emplacement."); }}>Insérer sur la feuille</Button></div>
+              const customPath = inkDrawingPoints.current.map(segment => segment.map(([px, py]) => `${(px / 2).toFixed(1)} ${(py * 100 / 180).toFixed(1)}`).reduce((path, point, index) => `${path}${index ? " L " : "M "}${point}`, "")).join(" ");
             </div>
           </div>
         )}
