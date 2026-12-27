@@ -45,7 +45,6 @@ export function WriterSelectionTools({
     if (!editor || editor.isDestroyed) return;
     const dom = editor.view.dom;
     const previousCaretColor = dom.style.caretColor;
-    const previousTouchCallout = dom.style.getPropertyValue("-webkit-touch-callout");
     const suppressNativeSelectionMenu = (event: Event) => {
       // Keep Android's text selection itself, but prevent the browser/WebView
       // context toolbar from appearing beside BERSA's own selection panel.
@@ -53,13 +52,10 @@ export function WriterSelectionTools({
       event.stopPropagation();
     };
     dom.style.caretColor = "transparent";
-    dom.style.setProperty("-webkit-touch-callout", "none");
     dom.classList.add("writer-custom-caret-active");
     dom.addEventListener("contextmenu", suppressNativeSelectionMenu, true);
     return () => {
       dom.style.caretColor = previousCaretColor;
-      if (previousTouchCallout) dom.style.setProperty("-webkit-touch-callout", previousTouchCallout);
-      else dom.style.removeProperty("-webkit-touch-callout");
       dom.removeEventListener("contextmenu", suppressNativeSelectionMenu, true);
       dom.classList.remove("writer-custom-caret-active");
     };
