@@ -812,6 +812,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     };
   }, []);
   const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, evenHeaderText: settings.evenHeaderText, evenFooterText: settings.evenFooterText, differentOddEvenPages: !!settings.differentOddEvenPages, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, pageNumberPosition: settings.pageNumberPosition, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, columnGap: settings.columnGap, columnSeparator: settings.columnSeparator, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, spellcheckLanguage: settings.spellcheckLanguage, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
+
+  // Synchronise chaque modification des réglages avec les attributs natifs de toutes les feuilles.
+  // Sans cette écriture, les anciens attributs pouvaient écraser les colonnes au prochain rechargement.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    persistWriterPageSettings(editor, settings);
+  }, [editor, settings]);
   const docxExportOptions = () => {
     const marginPx = writerMarginPixels(settings.margin);
     return {
