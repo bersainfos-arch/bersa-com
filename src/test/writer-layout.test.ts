@@ -260,11 +260,13 @@ describe("commandes Writer persistantes", () => {
     expect(pageGeometry(794, false, "A5").stride).toBeCloseTo(794 * 210 / 148 + 16, 3);
     expect(pageGeometry(1123, true, "A4").stride).toBeCloseTo(794 + 16, 0);
   });
-  it("respecte les dimensions physiques des onze formats en portrait et paysage", () => {
+  it("respecte les dimensions physiques des quinze formats en portrait et paysage", () => {
     const formats = ([
-      ["A4", 210, 297], ["A5", 148, 210], ["A6", 105, 148], ["B4", 257, 364], ["B5", 176, 250],
+      ["A4", 210, 297], ["A5", 148, 210], ["A6", 105, 148], ["A3", 297, 420],
+      ["B4", 257, 364], ["B5", 182, 257], ["B4ISO", 250, 353],
       ["Letter", 215.9, 279.4], ["Legal", 215.9, 355.6], ["Executive", 184.15, 266.7],
-      ["Statement", 139.7, 215.9], ["Tabloid", 279.4, 431.8], ["A3", 297, 420],
+      ["Statement", 139.7, 215.9], ["Tabloid", 279.4, 431.8], ["Folio", 215.9, 330.2],
+      ["Quarto", 215, 275], ["10x14", 254, 355.6],
     ] as const).map(([format, widthMm, heightMm]) => [format, widthMm * 96 / 25.4, heightMm * 96 / 25.4] as const);
     for (const [format, width, height] of formats) {
       expect(pageGeometry(width, false, format).height).toBeCloseTo(height, 0);
