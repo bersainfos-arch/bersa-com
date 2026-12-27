@@ -10716,3 +10716,48 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .writer-mobile-menu-panel-approved .writer-mobile-menu-content button {
   touch-action: manipulation;
 }
+
+
+/* Menu Writer — libérer réellement l'espace vertical du panneau sélectionné.
+   Les autres panneaux conservent leur hauteur compacte habituelle. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] {
+    top: max(6px, env(safe-area-inset-top)) !important;
+    bottom: calc(62px + env(safe-area-inset-bottom)) !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-dock-open-panel-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+    flex: 0 0 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+}
