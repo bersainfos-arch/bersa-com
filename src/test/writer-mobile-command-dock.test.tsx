@@ -188,6 +188,41 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
   });
 
+  it("permet de parcourir les onze fenêtres du Menu au clavier et relie correctement les onglets au contenu", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    const accueil = within(panel).getByRole("tab", { name: "Accueil" });
+    const fichier = within(panel).getByRole("tab", { name: "Fichier" });
+    const aide = within(panel).getByRole("tab", { name: "Aide" });
+    const content = within(panel).getByRole("region", { name: "Commandes Accueil" });
+
+    expect(accueil).toHaveAttribute("tabIndex", "0");
+    expect(fichier).toHaveAttribute("tabIndex", "-1");
+    expect(content).toHaveAttribute("id", "writer-menu-content");
+    expect(content).toHaveAttribute("aria-labelledby", accueil.id);
+    expect(accueil).toHaveAttribute("aria-controls", content.id);
+
+    accueil.focus();
+    fireEvent.keyDown(accueil, { key: "ArrowRight" });
+    expect(fichier).toHaveAttribute("aria-selected", "true");
+    expect(fichier).toHaveAttribute("tabIndex", "0");
+    expect(document.activeElement).toBe(fichier);
+    expect(within(panel).getByRole("region", { name: "Commandes Fichier" })).toHaveAttribute("aria-labelledby", fichier.id);
+
+    fireEvent.keyDown(fichier, { key: "ArrowLeft" });
+    expect(accueil).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(accueil);
+
+    fireEvent.keyDown(accueil, { key: "End" });
+    expect(aide).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(aide);
+
+    fireEvent.keyDown(aide, { key: "Home" });
+    expect(accueil).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(accueil);
+  });
+
   it("ouvre les fenêtres Outils, Protection et Aide dans le Menu horizontal", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
