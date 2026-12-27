@@ -10974,3 +10974,23 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     height: var(--writer-dock-open-panel-height) !important;
   }
 }
+
+
+/* Hauteur du Menu strictement synchronisée avec les panneaux des barres principales.
+   Aucun contenu interne ne peut agrandir le panneau : il défile dans sa propre zone. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] {
+    height: var(--writer-dock-open-panel-height) !important;
+    min-height: 170px !important;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-top)) !important;
+    box-sizing: border-box !important;
+    flex: 0 0 var(--writer-dock-open-panel-height) !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] > .writer-dock-open-panel-body,
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved,
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-content {
+    min-height: 0 !important;
+    max-height: none !important;
+    box-sizing: border-box !important;
+  }
+}
