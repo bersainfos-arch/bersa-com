@@ -11682,4 +11682,46 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     border: 0 !important;
     box-shadow: none !important;
   }
+
+  /* Menu Accueil : un seul conteneur blanc continu pour les cinq rubriques. */
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 2px 4px !important;
+    box-sizing: border-box !important;
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%) !important;
+    overflow: visible !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 4px 2px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid #edf0f4 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:last-child {
+    border-bottom: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > h4 {
+    margin: 0 0 3px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > .writer-tool-surface {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
 }
