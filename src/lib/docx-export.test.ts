@@ -20,8 +20,9 @@ describe("export DOCX BERSA", () => {
     expect(unsafeRels).not.toContain("javascript:");
   });
   it.each([
-    ["A4", 11906, 16838], ["A5", 8391, 11906], ["B5", 9978, 14173], ["Letter", 12240, 15840],
-    ["A3", 16838, 23811], ["Legal", 12240, 20160],
+    ["A4", 11906, 16838], ["A5", 8391, 11906], ["A6", 5953, 8391], ["B4", 14570, 20636], ["B5", 9978, 14173],
+    ["Letter", 12240, 15840], ["Legal", 12240, 20160], ["Executive", 10440, 15120], ["Statement", 7920, 12240],
+    ["Tabloid", 15840, 24480], ["A3", 16838, 23811],
   ] as const)("respecte les dimensions Word du papier %s", async (format, width, height) => {
     const bytes = buildDocxBytes(sample, { format });
     const archive = await JSZip.loadAsync(bytes);

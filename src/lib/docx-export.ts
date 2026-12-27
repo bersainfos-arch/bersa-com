@@ -1,10 +1,11 @@
+import { WRITER_PAPER_DIMENSIONS_TWIPS, type WriterPaperFormat } from "./writer-viewport";
 import { distanceToTwips, writerPageReserves, writerInkForColor } from "./writer-layout";
 
 // Real Office Open XML (.docx) writer: builds WordprocessingML from Tiptap JSON, including horizontal and vertical table merges
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
 export type JNode = { type: string; attrs?: any; content?: JNode[]; text?: string; marks?: { type: string; attrs?: any }[] };
-export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; differentOddEvenPages?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined };
+export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; differentOddEvenPages?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: WriterPaperFormat; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined };
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
 type LinkRef = { id: string; href: string };
 const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : "";
@@ -429,8 +430,7 @@ export function stripTrailingPageBreaks(doc: JNode): JNode {
 
 export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] = []): Uint8Array {
   doc = stripTrailingPageBreaks(doc);
-  const sizes: Record<string, [number, number]> = { A4: [11906, 16838], A5: [8391, 11906], B5: [9978, 14173], Letter: [12240, 15840], A3: [16838, 23811], Legal: [12240, 20160] };
-  const [baseWidth, baseHeight] = sizes[opts.format ?? "A4"] ?? sizes["A4"]!;
+  const [baseWidth, baseHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[opts.format ?? "A4"] ?? WRITER_PAPER_DIMENSIONS_TWIPS.A4;
   const [pw, ph] = opts.landscape ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
   const marginPx = (opts.marginCm ?? 2.54) * 96 / 2.54;
   const m = Math.round(marginPx * 15);

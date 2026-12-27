@@ -29,7 +29,7 @@ import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLin
 import { WriterPaper } from "@/components/WriterPaper";
 import { WriterMultipagePreview } from "@/components/WriterMultipagePreview";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
-import { writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, type WriterFitMode } from "@/lib/writer-viewport";
+import { WRITER_PAPER_FORMATS, writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, type WriterFitMode } from "@/lib/writer-viewport";
 import { toast } from "sonner";
 import { saveDeviceFile } from "@/lib/device-save";
 import { ArrowUp, Share2,
@@ -546,10 +546,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (typeof document === "undefined") return;
     const style = document.createElement("style");
     style.dataset["bersaWriterPrintPage"] = "true";
-    const format = ["A4", "A5", "B5", "Letter", "A3", "Legal"].includes(settings.format) ? settings.format : "A4";
-    const orientation = settings.orientation === "Paysage" ? "landscape" : "portrait";
-    const marginCm = (writerMarginPixels(settings.margin) / 37.8).toFixed(3);
-    style.textContent = `@page { size: ${format} ${orientation}; margin: 0; }`;
+    const format = WRITER_PAPER_FORMATS.includes(settings.format) ? settings.format : "A4";
+    const paper = writerPageSize(format, settings.orientation);
+    const widthMm = (paper.width * 25.4 / 96).toFixed(2);
+    const heightMm = (paper.height * 25.4 / 96).toFixed(2);
+    style.textContent = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; }`;
     document.head.appendChild(style);
     return () => style.remove();
   }, [settings.format, settings.orientation, settings.margin]);

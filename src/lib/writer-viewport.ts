@@ -20,24 +20,44 @@ export function displayZoomToScale(displayPercent: number, baseScale = MOBILE_BA
  * Calcul d'adaptation de la feuille à l'écran.
  * Conserve la compatibilité avec l'architecture A4 et les tests.
  */
-export type WriterPaperFormat = "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal";
+export type WriterPaperFormat = "A4" | "A5" | "A6" | "B4" | "B5" | "Letter" | "Legal" | "Executive" | "Statement" | "Tabloid" | "A3";
 // Dimensions normalisées depuis les dimensions physiques ISO/US, converties
 // en pixels CSS à 96 dpi. On conserve les fractions de pixel : arrondir chaque
 // format indépendamment déforme légèrement son rapport largeur/hauteur.
 const CSS_PX_PER_INCH = 96;
 const MM_PER_INCH = 25.4;
 const mmToCssPixels = (millimeters: number) => millimeters * CSS_PX_PER_INCH / MM_PER_INCH;
-const PAPER_MILLIMETERS: Record<WriterPaperFormat, [number, number]> = {
+export const WRITER_PAPER_DIMENSIONS_MM: Record<WriterPaperFormat, [number, number]> = {
   A4: [210, 297],
   A5: [148, 210],
+  A6: [105, 148],
+  B4: [257, 364],
   B5: [176, 250],
   Letter: [215.9, 279.4],
-  A3: [297, 420],
   Legal: [215.9, 355.6],
+  Executive: [184.15, 266.7],
+  Statement: [139.7, 215.9],
+  Tabloid: [279.4, 431.8],
+  A3: [297, 420],
 };
+// Dimensions Word Open XML en twips (1/1440 pouce), arrondies à l'entier Word le plus proche.
+export const WRITER_PAPER_DIMENSIONS_TWIPS: Record<WriterPaperFormat, [number, number]> = {
+  A4: [11906, 16838], A5: [8391, 11906], A6: [5953, 8391],
+  B4: [14570, 20636], B5: [9978, 14173],
+  Letter: [12240, 15840], Legal: [12240, 20160],
+  Executive: [10440, 15120], Statement: [7920, 12240],
+  Tabloid: [15840, 24480], A3: [16838, 23811],
+};
+export const WRITER_PAPER_FORMATS = Object.keys(WRITER_PAPER_DIMENSIONS_MM) as WriterPaperFormat[];
+export function writerPaperLabel(format: WriterPaperFormat): string {
+  const [width, height] = WRITER_PAPER_DIMENSIONS_MM[format];
+  const mm = (value: number) => String(value).replace(".", ",");
+  const name = format === "B4" ? "B4 JIS" : format === "B5" ? "B5 ISO" : format;
+  return `${name} (${mm(width)} × ${mm(height)} mm)`;
+}
 const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = Object.fromEntries(
-  Object.entries(PAPER_MILLIMETERS).map(([format, [width, height]]) => [
-    format, format === "Letter" ? [8.5 * CSS_PX_PER_INCH, 11 * CSS_PX_PER_INCH] : format === "Legal" ? [8.5 * CSS_PX_PER_INCH, 14 * CSS_PX_PER_INCH] : [mmToCssPixels(width), mmToCssPixels(height)],
+  Object.entries(WRITER_PAPER_DIMENSIONS_MM).map(([format, [width, height]]) => [
+    format, [mmToCssPixels(width), mmToCssPixels(height)],
   ]),
 ) as Record<WriterPaperFormat, [number, number]>;
 
