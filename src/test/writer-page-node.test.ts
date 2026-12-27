@@ -30,6 +30,39 @@ describe("restauration native des réglages de page Writer", () => {
     });
   });
 
+  it("persiste le nombre, l'espacement et le séparateur des colonnes sur les feuilles", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Papier" }] }],
+        }],
+      },
+    });
+    try {
+      expect(persistWriterPageSettings(instance, {
+        columns: 8,
+        columnGap: 32,
+        columnSeparator: true,
+      })).toBe(true);
+      expect(instance.state.doc.firstChild?.attrs["pageSettings"]).toMatchObject({
+        columns: 8,
+        columnGap: 32,
+        columnSeparator: true,
+      });
+      expect(extractWriterPageSettingsFromHtml(instance.getHTML())).toMatchObject({
+        columns: 8,
+        columnGap: 32,
+        columnSeparator: true,
+      });
+    } finally {
+      instance.destroy();
+    }
+  });
+
   it("ignore une première feuille mal formée et récupère la suivante", () => {
     const html = '<section data-writer-page="" data-page-settings="{&quot;broken&quot;:"></section>'
       + '<section data-writer-page="" data-page-settings="{&quot;headerText&quot;:&quot;Récupéré&quot;}"></section>';
