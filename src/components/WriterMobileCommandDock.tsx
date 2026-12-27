@@ -107,6 +107,8 @@ export function WriterMobileCommandDock({
   const [documentLocked, setDocumentLocked] = useState(false);
   const documentLockedRef = useRef(false);
   const originalEditableRef = useRef<boolean | null>(null);
+  const documentLockedStateRef = useRef(documentLocked);
+  documentLockedStateRef.current = documentLocked;
   const [scanBusy, setScanBusy] = useState(false);
   const [scanText, setScanText] = useState("");
   const [fitCurrentPage, setFitCurrentPage] = useState(1);
@@ -132,7 +134,7 @@ export function WriterMobileCommandDock({
   useEffect(() => {
     const activeEditor = editor;
     if (!activeEditor) return;
-    if (documentLocked) {
+    if (documentLockedStateRef.current) {
       originalEditableRef.current = activeEditor.isEditable;
       documentLockedRef.current = true;
       activeEditor.setEditable(false);
