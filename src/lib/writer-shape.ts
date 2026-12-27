@@ -394,7 +394,6 @@ export const WriterShape = Node.create({
       contextualAction("Remplissage", "Choisir la couleur de remplissage", () => { toolbar.dataset["expanded"] = "true"; toolbar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = false; }); fillInput.click(); });
       contextualAction("Contour", "Choisir la couleur du contour", () => { toolbar.dataset["expanded"] = "true"; toolbar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = false; }); toolbar.querySelector<HTMLInputElement>('input[aria-label="Couleur du contour"]')?.click(); });
       contextualAction("Épaisseur", "Régler l’épaisseur du contour", () => { toolbar.dataset["expanded"] = "true"; toolbar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = false; }); strokeWidthInput.focus(); });
-      contextualAction("Texte", "Modifier le texte dans la forme", beginTextEditing);
       contextualAction("Image", "Ajouter ou remplacer l’image dans la forme", () => fileInput.click());
       contextualAction("Rotation", "Tourner la forme de 15 degrés", () => updateAttrs({ rotation: (Number(current.attrs["rotation"]) || 0) + 15 }));
       contextualAction("Position", "Aligner la forme à gauche, au centre ou à droite", () => { const positions = ["left", "center", "right"]; const index = positions.indexOf(String(current.attrs["align"] || "center")); updateAttrs({ align: positions[(index + 1) % positions.length] }); });
@@ -434,6 +433,7 @@ export const WriterShape = Node.create({
         selection?.removeAllRanges();
         selection?.addRange(range);
       };
+      contextualAction("Texte", "Modifier le texte dans la forme", beginTextEditing);
       const addShapeAction = (label: string, action: () => void) => {
         const button = document.createElement("button");
         button.type = "button";
