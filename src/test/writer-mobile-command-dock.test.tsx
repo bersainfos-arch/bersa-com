@@ -982,7 +982,8 @@ describe("navigation des sous-rubriques Insérer", () => {
 
     expect(screen.getByRole("region", { name: "Panneau Insérer" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Contenu de la sous-rubrique Nouveau commentaire" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Commentaire");
+    expect(screen.getByTestId("mock-ribbon")).not.toHaveTextContent("Révision");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Nouveau commentaire");
   });
 });
