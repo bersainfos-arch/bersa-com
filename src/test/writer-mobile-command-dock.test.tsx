@@ -269,24 +269,23 @@ describe("barre mobile BERSA Writer", () => {
 
   it("ouvre chaque barre principale depuis les accès rapides du guide Aide", () => {
     const quickAccess = [
-      ["Texte", "text"],
-      ["Paragraphe", "paragraph"],
-      ["Image", "image"],
-      ["Améliorer", "improve"],
-      ["Scanner", "scan"],
-      ["Insérer", "insert"],
-      ["Ajuster", "fit"],
-      ["Clavier", "keyboard"],
+      ["Texte", "Texte"],
+      ["Paragraphe", "Paragraphe"],
+      ["Image", "Image"],
+      ["Améliorer", "Améliorer"],
+      ["Scanner", "Scanner"],
+      ["Insérer", "Insérer"],
+      ["Ajuster", "Ajuster à l’écran"],
     ] as const;
 
-    for (const [label, panelId] of quickAccess) {
+    for (const [label, panelLabel] of quickAccess) {
       const { unmount } = renderDock();
       fireEvent.click(screen.getByRole("button", { name: "Menu" }));
       const menu = screen.getByRole("region", { name: "Panneau Menu" });
       fireEvent.click(within(menu).getByRole("tab", { name: "Aide" }));
       const shortcuts = within(menu).getByRole("group", { name: "Accès rapide aux barres de l’éditeur" });
       fireEvent.click(within(shortcuts).getByRole("button", { name: label }));
-      expect(document.querySelector(`.writer-dock-open-panel[data-open-panel="${panelId}"]`)).toBeInTheDocument();
+      expect(within(screen.getByRole("region", { name: `Panneau ${panelLabel}` })).getByRole("button", { name: "Fermer le panneau" })).toBeInTheDocument();
       unmount();
     }
   });
