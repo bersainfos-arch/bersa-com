@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Editor } from "@tiptap/react";
 import {
   acceptTrackedInsertion,
+  listComments,
   listTrackedInsertions,
   rejectTrackedInsertion,
   updateComment,
