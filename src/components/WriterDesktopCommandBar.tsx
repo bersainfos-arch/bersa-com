@@ -81,7 +81,6 @@ export function WriterDesktopCommandBar(props: Props) {
       </div>
 
       <button type="button" onClick={props.onSave} className="flex h-7 items-center justify-center rounded bg-blue-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-        <Save className="mr-1.5 h-3.5 w-3.5" />
         Enregistrer
       </button>
 
