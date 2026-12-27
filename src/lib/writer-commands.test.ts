@@ -1,7 +1,7 @@
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
-import { ParagraphIndent, changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMatches, replaceAllText } from "./writer-commands";
+import { OrderedListStyle, ParagraphIndent, changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMatches, replaceAllText } from "./writer-commands";
 import { WriterLayout, setParagraphLayout } from "./writer-layout";
 
 describe("commandes de paragraphe BERSA Writer", () => {
@@ -74,7 +74,7 @@ describe("commandes de paragraphe BERSA Writer", () => {
   });
 
   it("crée et fait alterner les styles de numérotation multiniveau", () => {
-    const editor = new Editor({ extensions: [StarterKit], content: "<p>Élément principal</p>" });
+    const editor = new Editor({ extensions: [StarterKit, OrderedListStyle], content: "<p>Élément principal</p>" });
     try {
       editor.commands.setTextSelection(2);
       expect(cycleMultilevelListStyle(editor)).toBe(true);
@@ -87,7 +87,7 @@ describe("commandes de paragraphe BERSA Writer", () => {
   });
 
   it("reconvertit une liste multiniveau en numérotation décimale sans la supprimer", () => {
-    const editor = new Editor({ extensions: [StarterKit], content: "<ol type=\"a\"><li><p>Élément</p></li></ol>" });
+    const editor = new Editor({ extensions: [StarterKit, OrderedListStyle], content: "<ol type=\"a\"><li><p>Élément</p></li></ol>" });
     try {
       editor.commands.setTextSelection(3);
       expect(toggleNumberedList(editor)).toBe(true);
