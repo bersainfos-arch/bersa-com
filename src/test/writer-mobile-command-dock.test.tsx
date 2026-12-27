@@ -177,15 +177,17 @@ describe("barre mobile BERSA Writer", () => {
     expect(ribbons[0]).toHaveAttribute("data-hide-tabs", "true");
     expect(panel.querySelector(".writer-menu-home-sections")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("tab", { name: "Insertion" }));
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
+    expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Insérer", "Image"]);
     fireEvent.click(within(panel).getByRole("tab", { name: "Affichage" }));
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Afficher");
+    expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Afficher"]);
     fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
     const reviewRibbons = within(panel).getAllByTestId("mock-ribbon");
     expect(reviewRibbons.map(item => item.textContent)).toEqual(["Révision", "Révision linguistique"]);
     expect(reviewRibbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
+    fireEvent.click(within(panel).getByRole("tab", { name: "Mise en page" }));
+    expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Mise en page", "Paragraphe"]);
     fireEvent.click(within(panel).getByRole("tab", { name: "Écrire" }));
-    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
+    expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Écrire"]);
   });
 
   it("permet de parcourir les onze fenêtres du Menu au clavier et relie correctement les onglets au contenu", () => {
