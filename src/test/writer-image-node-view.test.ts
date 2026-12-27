@@ -66,6 +66,30 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(image.style.height).toBe("400px");
   });
 
+  it("affiche uniquement les huit commandes photo principales dans l’ordre validé", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo.png" } }] }] }],
+      },
+    });
+    let imagePosition = -1;
+    editor.state.doc.descendants((node, position) => { if (node.type.name === "image") imagePosition = position; });
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, imagePosition)));
+    const toolbar = editor.view.dom.querySelector<HTMLElement>(".writer-image-node-toolbar")!;
+    const labels = Array.from(toolbar.querySelectorAll<HTMLButtonElement>("button"))
+      .filter(button => !button.hidden)
+      .map(button => button.textContent?.trim());
+    expect(labels.slice(0, 8)).toEqual([
+      "✂Rogner", "↻Tourner", "▧Remplacer", "×Supprimer",
+      "☷Habillage", "↔Taille", "◯Forme", "⋯Plus",
+    ]);
+    expect(labels).toHaveLength(8);
+  });
+
   it("garde le cadre de sélection à la largeur intrinsèque de l’image en habillage flottant", () => {
     const element = document.createElement("div");
     editor = new Editor({
