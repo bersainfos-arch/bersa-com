@@ -97,13 +97,30 @@ export const setTracking = (editor: Editor, on: boolean) => editor.view.dispatch
 export const isTracking = (editor: Editor) => !!trackKey.getState(editor.state);
 
 const rangesOf = (editor: Editor, name: string) => {
-  const out: Array<{ from: number; to: number; text: string }> = [];
+  const out: Array<{ from: number; to: number; text: string; signature: string }> = [];
   editor.state.doc.descendants((node, pos) => {
     if (!node.isText) return;
-    const m = node.marks.find(x => x.type.name === name);
-    if (m) out.push({ from: pos, to: pos + node.nodeSize, text: String(m.attrs["text"] ?? node.text ?? "") });
+    const mark = node.marks.find(x => x.type.name === name);
+    if (!mark) return;
+    const signature = JSON.stringify(mark.attrs);
+    const previous = out[out.length - 1];
+    const isComment = name === "comment";
+    const segmentText = isComment
+      ? String(mark.attrs["text"] ?? "")
+      : String(node.text ?? "");
+    if (previous && previous.to === pos && previous.signature === signature) {
+      previous.to = pos + node.nodeSize;
+      if (!isComment) previous.text += segmentText;
+    } else {
+      out.push({
+        from: pos,
+        to: pos + node.nodeSize,
+        text: segmentText,
+        signature,
+      });
+    }
   });
-  return out;
+  return out.map(({ from, to, text }) => ({ from, to, text }));
 };
 
 export const acceptAll = (editor: Editor) => {
