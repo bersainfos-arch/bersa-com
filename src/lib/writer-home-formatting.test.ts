@@ -6,8 +6,13 @@ import Highlight from "@tiptap/extension-highlight";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { ParagraphIndent } from "./writer-commands";
 import { WriterLayout, setParagraphLayout } from "./writer-layout";
+
+const homeSource = readFileSync("src/components/HomeEditor.tsx", "utf8");
+const paperStyles = readFileSync("src/styles.css", "utf8");
+const ribbonSource = readFileSync("src/components/EditorRibbon.tsx", "utf8");
 
 function makeEditor() {
   return new Editor({
@@ -26,6 +31,24 @@ function makeEditor() {
 }
 
 describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
+  it("relie les commandes Accueil aux extensions et à la typographie du vrai papier", () => {
+    expect(homeSource).toContain("TextStyleKit");
+    expect(homeSource).toContain("TextAlign.configure");
+    expect(homeSource).toContain("Highlight.configure");
+    expect(homeSource).toContain("Subscript");
+    expect(homeSource).toContain("Superscript");
+    expect(homeSource).toContain("WriterLayout");
+    expect(homeSource).toContain("ParagraphIndent");
+    expect(paperStyles).toContain("font-family: var(--writer-font-family, Aptos)");
+    expect(paperStyles).toContain("font-size: var(--writer-font-size, 11pt)");
+    expect(paperStyles).toContain("line-height: var(--writer-line, 1.15)");
+    expect(ribbonSource).toContain('group("Format de police"');
+    expect(ribbonSource).toContain('group("Surlignage"');
+    expect(ribbonSource).toContain('group("Paragraphe"');
+    expect(ribbonSource).toContain('group("Numérotation"');
+    expect(ribbonSource).toContain('group("Colonne"');
+  });
+
   it("applique police, taille, couleur et styles au texte sélectionné", () => {
     const editor = makeEditor();
     try {
