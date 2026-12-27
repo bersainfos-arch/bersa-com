@@ -1736,6 +1736,18 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     },
     onShare: async () => {
       if (!editor || !(await verifyStandardAccess("exporter"))) return;
+      try {
+        const { buildDocx } = await import("@/lib/docx-export");
+        const blob = await buildDocx(editor.getJSON() as any, docxExportOptions());
+        const file = new File([blob], withDocumentExtension(docFileName, "docx"), { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+        if (navigator.canShare?.({ files: [file] })) { await navigator.share({ title: docFileName, files: [file] }); return; }
+        if (navigator.share) { await navigator.share({ title: docFileName, text: editor.getText().slice(0, 4000) }); return; }
+        await navigator.clipboard.writeText(editor.getText());
+        toast.info("Texte copié : collez-le dans l'application de votre choix.");
+      } catch (e) { if ((e as Error)?.name !== "AbortError") toast.error("Partage impossible sur cet appareil."); }
+    },
+    onShareLink: async () => {
+      if (!editor || !(await verifyStandardAccess("exporter"))) return;
       const savedOnline = cloudSaveNow.current ? await cloudSaveNow.current() : false;
       if (!savedOnline || !cloudIdRef.current) {
         toast.info("Attendez la fin de l’enregistrement en ligne, puis réessayez de partager le document.");
@@ -1947,6 +1959,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               onOpenFile={documentMenuActions.onOpenFile!}
               onRename={documentMenuActions.onRename!}
               onShare={documentMenuActions.onShare!}
+              onShareLink={documentMenuActions.onShareLink!}
               onExportPdf={() => { void openSaveModal("pdf"); }}
               onVersions={() => { void openVersions(); }}
               onProperties={() => setShowDocumentProperties(true)}
