@@ -10773,3 +10773,60 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     -webkit-overflow-scrolling: touch !important;
   }
 }
+
+
+/* Menu mobile — onglets plus compacts, quatrième onglet volontairement tronqué
+   pour rendre le défilement horizontal évident. Chaque onglet actif possède
+   une teinte dédiée afin d'identifier immédiatement la fenêtre ouverte. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+    min-height: 34px !important;
+    max-height: 34px !important;
+    flex-basis: 34px !important;
+    gap: 2px !important;
+    padding: 0 3px !important;
+    justify-content: flex-start !important;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 4px;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] {
+    min-width: 0 !important;
+    width: max-content !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    flex: 0 0 auto !important;
+    padding: 0 8px !important;
+    margin: 2px 0 !important;
+    border: 1px solid transparent !important;
+    border-bottom-width: 2px !important;
+    border-radius: 7px 7px 4px 4px !important;
+    font-size: 10px !important;
+    line-height: 1 !important;
+    font-weight: 650 !important;
+    scroll-snap-align: start;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"]:nth-child(4) {
+    width: 58px !important;
+    max-width: 58px !important;
+    overflow: hidden !important;
+    padding-inline: 5px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"]:nth-child(4) > span {
+    display: block !important;
+    max-width: 46px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(1) { color:#1d4ed8 !important; background:#dbeafe !important; border-color:#93c5fd !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(2) { color:#047857 !important; background:#d1fae5 !important; border-color:#6ee7b7 !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(3) { color:#6d28d9 !important; background:#ede9fe !important; border-color:#c4b5fd !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(4) { color:#0e7490 !important; background:#cffafe !important; border-color:#67e8f9 !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(5) { color:#be123c !important; background:#ffe4e6 !important; border-color:#fda4af !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(6) { color:#a16207 !important; background:#fef3c7 !important; border-color:#fcd34d !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(7) { color:#4338ca !important; background:#e0e7ff !important; border-color:#a5b4fc !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(8) { color:#0f766e !important; background:#ccfbf1 !important; border-color:#5eead4 !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(9) { color:#9a3412 !important; background:#ffedd5 !important; border-color:#fdba74 !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(10) { color:#475569 !important; background:#e2e8f0 !important; border-color:#cbd5e1 !important; }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"]:nth-child(11) { color:#7e22ce !important; background:#f3e8ff !important; border-color:#d8b4fe !important; }
+}
