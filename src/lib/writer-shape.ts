@@ -224,9 +224,13 @@ export const WriterShape = Node.create({
         const offsetY = Math.max(-1200, Math.min(1200, Number(attrs["offsetY"]) || 0));
         dom.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
         const text = String(attrs["text"] || "").slice(0, 160);
-        if (textEditor && document.activeElement !== textEditor) textEditor.textContent = text;
         const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
         const textSize = Math.max(8, Math.min(32, Number(attrs["textSize"]) || 12));
+        if (textEditor) {
+          if (document.activeElement !== textEditor) textEditor.textContent = text;
+          textEditor.style.color = textColor;
+          textEditor.style.fontSize = `${textSize}px`;
+        }
         const imageSrc = String(attrs["imageSrc"] || "");
         const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
         const shapeId = String(attrs["shapeId"] || "writer-shape").replace(/[^a-zA-Z0-9_-]/g, "");
@@ -427,7 +431,9 @@ export const WriterShape = Node.create({
       textEditor.setAttribute("aria-label", "Écrire dans la forme");
       textEditor.setAttribute("aria-multiline", "true");
       textEditor.textContent = String(node.attrs["text"] || "");
-      textEditor.style.cssText = `display:none;position:absolute;z-index:29;left:12%;top:12%;width:76%;height:76%;overflow:auto;box-sizing:border-box;padding:4px;border:0;border-radius:0;background:transparent;color:${textColor};font:${textSize}px/1.3 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;outline:none;box-shadow:none;`;
+      const initialTextColor = typeof current.attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(current.attrs["textColor"])) ? String(current.attrs["textColor"]) : "#172033";
+      const initialTextSize = Math.max(8, Math.min(32, Number(current.attrs["textSize"]) || 12));
+      textEditor.style.cssText = `display:none;position:absolute;z-index:29;left:12%;top:12%;width:76%;height:76%;overflow:auto;box-sizing:border-box;padding:4px;border:0;border-radius:0;background:transparent;color:${initialTextColor};font:${initialTextSize}px/1.3 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;outline:none;box-shadow:none;`;
       textEditor.addEventListener("pointerdown", event => event.stopPropagation());
       textEditor.addEventListener("dblclick", event => event.stopPropagation());
       textEditor.addEventListener("blur", () => {
