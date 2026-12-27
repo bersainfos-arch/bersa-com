@@ -11,6 +11,7 @@ import {
   PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
   FilePlus, Image as ImageIcon, Workflow, PanelTop,
   Type, Sigma, Footprints, MessageSquare, Bookmark as BookmarkIcon, FilePlus2, Trash2, Paperclip as PaperclipIcon, PenLine, ShieldCheck, CircleHelp,
+  Lock, Unlock, Info, CheckCircle2, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
@@ -102,7 +103,10 @@ export function WriterMobileCommandDock({
   const [tableGridCols, setTableGridCols] = useState(3);
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
+  const [findMatchIndex, setFindMatchIndex] = useState(0);
   const [documentLocked, setDocumentLocked] = useState(false);
+  const documentLockedRef = useRef(false);
+  const originalEditableRef = useRef<boolean | null>(null);
   const [scanBusy, setScanBusy] = useState(false);
   const [scanText, setScanText] = useState("");
   const [fitCurrentPage, setFitCurrentPage] = useState(1);
@@ -125,6 +129,20 @@ export function WriterMobileCommandDock({
   useEffect(() => {
     if (openAssistantPanel) setPanel("improve");
   }, [openAssistantPanel]);
+  useEffect(() => {
+    if (documentLocked) {
+      originalEditableRef.current = editor.isEditable;
+      documentLockedRef.current = true;
+      editor.setEditable(false);
+    }
+    return () => {
+      if (documentLockedRef.current) {
+        editor.setEditable(originalEditableRef.current ?? true);
+        documentLockedRef.current = false;
+        originalEditableRef.current = null;
+      }
+    };
+  }, [editor]);
   useEffect(() => {
     if (!editor || typeof editor.on !== "function" || typeof editor.off !== "function") return;
     const refreshStats = () => setStatsRevision(value => value + 1);
@@ -195,6 +213,27 @@ export function WriterMobileCommandDock({
   }, [editor]);
   if (!editor) return null;
 
+  const toolMatches = findValue ? findTextMatches(editor, findValue) : [];
+  const navigateToolMatch = (requestedIndex: number) => {
+    const matches = findTextMatches(editor, findValue);
+    if (!matches.length) { toast.info("Aucune occurrence trouvée."); return; }
+    const index = (requestedIndex + matches.length) % matches.length;
+    const match = matches[index];
+    if (!match) return;
+    setFindMatchIndex(index);
+    editor.chain().focus().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run();
+    toast.info(`Occurrence ${index + 1} sur ${matches.length}.`);
+  };
+  const replaceCurrentToolMatch = () => {
+    const matches = findTextMatches(editor, findValue);
+    if (!matches.length) { toast.info("Aucune occurrence à remplacer."); return; }
+    const index = Math.min(findMatchIndex, matches.length - 1);
+    const match = matches[index];
+    if (!match) return;
+    editor.chain().focus().insertContentAt({ from: match.from, to: match.to }, replaceValue).run();
+    setFindMatchIndex(Math.min(index, Math.max(0, matches.length - 2)));
+    toast.success("Occurrence remplacée.");
+  };
   const toggle = (next: Exclude<DockPanel, null>) => setPanel(current => current === next ? null : next);
   const updateZoom = (delta: number) => setSettings(s => ({ ...s, zoom: `${Math.max(20, Math.min(400, (parseFloat(s.zoom) || 100) + delta))}%` }));
   const setZoom = (value: number) => setSettings(s => ({ ...s, zoom: `${Math.max(20, Math.min(400, value))}%` }));
@@ -762,52 +801,81 @@ export function WriterMobileCommandDock({
             ) : menuTab === "Outils" ? (
               <div className="writer-mobile-panel-content writer-menu-standard-sections flex flex-col gap-3 p-2" aria-label="Outils du document">
                 <section className="flex flex-col gap-2">
-                  <h3 className="text-sm font-semibold">Recherche et remplacement</h3>
-                  <input aria-label="Rechercher dans le document" placeholder="Rechercher un texte" value={findValue} onChange={e => setFindValue(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                  <input aria-label="Remplacer par" placeholder="Remplacer par" value={replaceValue} onChange={e => setReplaceValue(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><Search className="h-4 w-4" aria-hidden="true" />Recherche et remplacement</h3>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <input aria-label="Rechercher dans le document" placeholder="Rechercher un texte" value={findValue} onChange={e => { setFindValue(e.target.value); setFindMatchIndex(0); }} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm" />
+                    <Button type="button" size="icon" variant="ghost" aria-label="Effacer la recherche" disabled={!findValue} onClick={() => { setFindValue(""); setFindMatchIndex(0); }}><X className="h-4 w-4" /></Button>
+                  </div>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Replace className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <input aria-label="Remplacer par" placeholder="Remplacer par" value={replaceValue} onChange={e => setReplaceValue(e.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm" />
+                    <Button type="button" size="icon" variant="ghost" aria-label="Effacer le remplacement" disabled={!replaceValue} onClick={() => setReplaceValue("")}><X className="h-4 w-4" /></Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground" aria-live="polite">
+                    {!findValue ? "Saisissez un texte pour rechercher dans le document." : toolMatches.length ? `${toolMatches.length} occurrence(s) trouvée(s) · ${Math.min(findMatchIndex + 1, toolMatches.length)}/${toolMatches.length}` : "Aucune occurrence trouvée."}
+                  </p>
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm" disabled={!findValue} onClick={() => {
-                      const matches = findTextMatches(editor, findValue);
-                      const first = matches[0];
-                      if (!first) { toast.info("Aucune occurrence trouvée."); return; }
-                      editor.chain().focus().setTextSelection({ from: first.from, to: first.to }).scrollIntoView().run();
-                      toast.success(`${matches.length} occurrence(s) trouvée(s).`);
-                    }}><Search className="mr-1 h-4 w-4" />Rechercher</Button>
-                    <Button type="button" size="sm" variant="secondary" disabled={!findValue} onClick={() => {
+                    <Button type="button" size="sm" disabled={!findValue || !toolMatches.length} onClick={() => navigateToolMatch(findMatchIndex)}><Search className="mr-1 h-4 w-4" />Rechercher</Button>
+                    <Button type="button" size="sm" variant="outline" disabled={!toolMatches.length} aria-label="Occurrence précédente" onClick={() => navigateToolMatch(findMatchIndex - 1)}><ChevronLeft className="mr-1 h-4 w-4" />Précédente</Button>
+                    <Button type="button" size="sm" variant="outline" disabled={!toolMatches.length} aria-label="Occurrence suivante" onClick={() => navigateToolMatch(findMatchIndex + 1)}><ChevronRight className="mr-1 h-4 w-4" />Suivante</Button>
+                    <Button type="button" size="sm" variant="secondary" disabled={!toolMatches.length} onClick={replaceCurrentToolMatch}><Replace className="mr-1 h-4 w-4" />Remplacer</Button>
+                    <Button type="button" size="sm" variant="secondary" disabled={!toolMatches.length} onClick={() => {
                       const count = replaceAllText(editor, findValue, replaceValue);
+                      setFindMatchIndex(0);
                       count ? toast.success(`${count} remplacement(s) effectué(s).`) : toast.info("Texte introuvable.");
-                    }}><Replace className="mr-1 h-4 w-4" />Tout remplacer</Button>
+                    }}><CheckCircle2 className="mr-1 h-4 w-4" />Tout remplacer</Button>
                   </div>
                 </section>
                 <section className="flex flex-col gap-2">
-                  <h3 className="text-sm font-semibold">Statistiques du document</h3>
-                  <div className="writer-mobile-stat-grid">
-                    <div><HashIcon /><strong>{countWriterWords(editor.getText())}</strong><span>Mots</span></div>
-                    <div><TextCursorInput /><strong>{Array.from(editor.getText()).length}</strong><span>Caractères</span></div>
-                    <div><CaseSensitive /><strong>{Array.from(editor.getText().replace(/[\s]/g, "")).length}</strong><span>Sans espaces</span></div>
-                    <div><ListOrdered /><strong>{editor.getText().split(/[\n]+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
-                    <div><File /><strong>{Number(editor.view.dom.dataset["pages"]) || 1}</strong><span>Pages</span></div>
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4" aria-hidden="true" />Statistiques du document</h3>
+                  <div className="writer-mobile-stat-grid" aria-label="Statistiques actualisées du document">
+                    <div><HashIcon aria-hidden="true" /><strong>{countWriterWords(editor.getText())}</strong><span>Mots</span></div>
+                    <div><TextCursorInput aria-hidden="true" /><strong>{Array.from(editor.getText()).length}</strong><span>Caractères</span></div>
+                    <div><CaseSensitive aria-hidden="true" /><strong>{Array.from(editor.getText().replace(/[\s]/g, "")).length}</strong><span>Sans espaces</span></div>
+                    <div><ListOrdered aria-hidden="true" /><strong>{editor.getText().split(/[\n]+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
+                    <div><File aria-hidden="true" /><strong>{Number(editor.view.dom.dataset["pages"]) || 1}</strong><span>Pages</span></div>
                   </div>
+                  <p className="text-xs text-muted-foreground">Les statistiques se mettent à jour à chaque modification du document.</p>
                 </section>
               </div>
             ) : menuTab === "Protection" ? (
-              <div className="writer-menu-standard-sections flex flex-col gap-3 p-3" aria-label="Protection du document">
-                <section className="flex items-start gap-3 rounded-lg border border-border p-3">
-                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <h3 className="text-sm font-semibold">Verrouillage de l’édition</h3>
-                    <p className="text-xs text-muted-foreground">Empêche temporairement les modifications dans l’éditeur sur cet appareil. Ce verrouillage d’interface n’est pas un chiffrement ni une protection par mot de passe.</p>
-                    <Button type="button" size="sm" variant={documentLocked ? "secondary" : "default"} className="mt-2 self-start" onClick={() => {
-                      const nextLocked = !documentLocked;
-                      editor.setEditable(!nextLocked);
-                      setDocumentLocked(nextLocked);
-                      toast.success(nextLocked ? "Édition verrouillée sur cet appareil." : "Édition autorisée.");
-                    }}>
-                      <ShieldCheck className="mr-1 h-4 w-4" />{documentLocked ? "Autoriser l’édition" : "Verrouiller l’édition"}
-                    </Button>
+              <div className="writer-mobile-panel-content writer-menu-standard-sections flex flex-col gap-3 p-2" aria-label="Protection du document">
+                <section className="flex flex-col gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="h-4 w-4" aria-hidden="true" />Verrouillage de l’édition</h3>
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-border p-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      {documentLocked ? <Lock className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <Unlock className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <strong className="text-sm">{documentLocked ? "Édition verrouillée" : "Édition autorisée"}</strong>
+                        <span className="text-xs text-muted-foreground" aria-live="polite">{documentLocked ? "La saisie directe dans la zone du document est bloquée." : "La saisie dans le document est autorisée."}</span>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full border px-2 py-1 text-xs" data-testid="writer-protection-state">{documentLocked ? "Verrouillé" : "Ouvert"}</span>
                   </div>
+                  <Button type="button" size="sm" variant={documentLocked ? "secondary" : "default"} className="self-start" aria-pressed={documentLocked} onClick={() => {
+                    const nextLocked = !documentLocked;
+                    if (nextLocked) {
+                      originalEditableRef.current = editor.isEditable;
+                      documentLockedRef.current = true;
+                      editor.setEditable(false);
+                    } else {
+                      editor.setEditable(originalEditableRef.current ?? true);
+                      originalEditableRef.current = null;
+                      documentLockedRef.current = false;
+                    }
+                    setDocumentLocked(nextLocked);
+                    toast.success(nextLocked ? "Édition verrouillée sur cet appareil." : "Édition autorisée.");
+                  }}>
+                    {documentLocked ? <Unlock className="mr-1 h-4 w-4" aria-hidden="true" /> : <Lock className="mr-1 h-4 w-4" aria-hidden="true" />}
+                    {documentLocked ? "Autoriser l’édition" : "Verrouiller l’édition"}
+                  </Button>
                 </section>
-                <p className="text-xs text-muted-foreground">La protection réelle par mot de passe ou chiffrement devra être implémentée séparément côté stockage et export.</p>
+                <section className="flex flex-col gap-1 rounded-md border border-border p-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><Info className="h-4 w-4" aria-hidden="true" />Limites de cette protection</h3>
+                  <p className="text-xs text-muted-foreground">Ce verrouillage local bloque la saisie directe dans l’éditeur sur cet appareil. Il ne protège pas le fichier par mot de passe, ne chiffre pas son contenu et ne remplace pas les droits d’accès au stockage ou au partage.</p>
+                  <p className="text-xs text-muted-foreground">Le verrouillage est automatiquement levé lorsque l’éditeur est démonté ou remplacé.</p>
+                </section>
               </div>
             ) : menuTab === "Aide" ? (
               <div className="writer-menu-standard-sections flex flex-col gap-3 p-3" aria-label="Aide BERSA Writer">
