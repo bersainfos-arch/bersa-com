@@ -1159,8 +1159,8 @@ export function EditorRibbon({
           </div>)}
           {group("Colonne", <div className="writer-home-command-grid writer-home-columns-grid">
             {[1,2,3].map(count=>homeTile(columnGlyph(count),count===1?"Une colonne":count===2?"Deux colonnes":"Trois colonnes",()=>setSettings(v=>({...v,columns:count})),(settings.columns||1)===count))}
-            {homeTile(columnGlyph(4),"Plus de colonnes",()=>{const value=window.prompt("Nombre de colonnes (2 à 12) :",String(settings.columns||4));if(value===null)return;const count=Number(value);if(!/^\d+$/.test(value)||!Number.isInteger(count)||count<2||count>12){toast.error("Le nombre de colonnes doit être un entier entre 2 et 12.");return;}setSettings(v=>({...v,columns:count}));},(settings.columns||1)>3)}
-            {homeTile(<AlignVerticalSpaceAround />,"Espacement",()=>{const value=window.prompt("Espace entre les colonnes (8 à 72 px) :",String(settings.columnGap??24));if(value===null)return;const gap=Number(value);if(!/^\d+(?:\.\d+)?$/.test(value)||!Number.isFinite(gap)||gap<8||gap>72){toast.error("L’espace entre les colonnes doit être compris entre 8 et 72 px.");return;}setSettings(v=>({...v,columnGap:gap}));})}
+            <label className="writer-home-select"><Columns /><span>Nombre de colonnes</span><input aria-label="Nombre de colonnes du papier" type="number" min="1" max="12" step="1" value={settings.columns||1} onChange={e=>{const value=Number(e.target.value);if(Number.isInteger(value)&&value>=1&&value<=12)setSettings(v=>({...v,columns:value}));}} /></label>
+            <label className="writer-home-select"><AlignVerticalSpaceAround /><span>Espacement (px)</span><input aria-label="Espacement entre colonnes du papier" type="number" min="8" max="72" step="1" value={settings.columnGap??24} onChange={e=>{const gap=Number(e.target.value);if(Number.isFinite(gap)&&gap>=8&&gap<=72)setSettings(v=>({...v,columnGap:gap}));}} /></label>
             {homeTile(<Split />,"Séparateur",()=>setSettings(v=>({...v,columnSeparator:!v.columnSeparator})),!!settings.columnSeparator)}
           </div>)}
         </div>}
