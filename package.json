@@ -123,7 +123,8 @@
     "tw-animate-css": "^1.3.4",
     "vaul": "^1.1.2",
     "vite-tsconfig-paths": "^6.0.2",
-    "zod": "^4.6.6"
+    "zod": "^4.6.6",
+    "@tiptap/extension-ordered-list": "^3.31.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
