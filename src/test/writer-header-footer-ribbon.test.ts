@@ -152,9 +152,9 @@ describe("panneau Menu > Références", () => {
     for (const label of ["Signets", "Créer un signet", "Supprimer le signet sélectionné", "Atteindre"]) {
       expect(references).toContain(label);
     }
-    expect(references).toContain("setMark(\"bookmark\"");
-    expect(references).toContain("unsetMark(\"bookmark\")");
-    expect(references).toContain("setTextSelection(target).scrollIntoView()");
+    expect(ribbon).toContain("setMark(\"bookmark\"");
+    expect(ribbon).toContain("unsetMark(\"bookmark\")");
+    expect(ribbon).toContain("setTextSelection(target).scrollIntoView()");
     expect(references).toContain("bookmarks.map(name");
   });
 });
