@@ -27,20 +27,20 @@ async function sanitizeSharedHtml(html: string): Promise<string | null> {
       element(element: any) {
         const tag = String(element.tagName).toLowerCase();
         if (!allowedTags.has(tag)) { element.removeAndKeepContent(); return; }
-        for (const attribute of element.attributes as Array<{ name: string; value: string }>) {
-          const name = attribute.name.toLowerCase();
-          const value = attribute.value;
+        const attributes = Array.from(element.attributes as Iterable<[string, string]>);
+        for (const [attributeName, value] of attributes) {
+          const name = attributeName.toLowerCase();
           const isBersaData = /^data-(?:bersa|writer|page|section)-[a-z0-9-]+$/.test(name);
           if ((!allowedAttributes.has(name) && !isBersaData) || name.startsWith("on")) {
-            element.removeAttribute(attribute.name);
+            element.removeAttribute(attributeName);
             continue;
           }
           if (name === "style") {
             const clean = safeStyle(value);
             if (clean) element.setAttribute("style", clean); else element.removeAttribute("style");
           }
-          if (name === "href" && !/^(https?:\/\/|mailto:|#)/i.test(value)) element.removeAttribute("href");
-          if (name === "src" && !/^(https:\/\/|data:image\/(?:png|jpeg|webp|gif);base64,)/i.test(value)) element.removeAttribute("src");
+          if (name === "href" && !/^(https?:\/\/|mailto:|#)/i.test(value)) element.removeAttribute(attributeName);
+          if (name === "src" && !/^(https:\/\/|data:image\/(?:png|jpeg|webp|gif);base64,)/i.test(value)) element.removeAttribute(attributeName);
         }
       },
     });
