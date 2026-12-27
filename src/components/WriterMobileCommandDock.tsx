@@ -671,7 +671,7 @@ export function WriterMobileCommandDock({
                   setInsertSubcategory(null);
                 }}
                 onKeyDown={event => {
-                  const currentIndex = Number(event.currentTarget.dataset.menuTabIndex);
+                  const currentIndex = Number(event.currentTarget.dataset["menuTabIndex"]);
                   let nextIndex = currentIndex;
                   if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % menuTabOptions.length;
                   else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + menuTabOptions.length) % menuTabOptions.length;
