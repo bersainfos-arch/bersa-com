@@ -663,7 +663,7 @@ export function WriterMobileCommandDock({
               <div className="writer-menu-home-sections">
                 {ribbon("Accueil", true, null, true)}
               </div>
-            ) : menuTab === "Réviser" ? (
+            ) : menuTab === "Révision" ? (
               <div className="writer-menu-review-sections">
                 {ribbon("Révision", true, null)}
                 {ribbon("Révision linguistique", true, null)}
