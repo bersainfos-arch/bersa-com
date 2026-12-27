@@ -807,3 +807,15 @@ describe("importation des commentaires Word", () => {
     expect(marker?.textContent).toBe("Passage à relire");
   });
 });
+
+
+describe("formats papier Office à l'import et à l'export", () => {
+  it.each(["A4", "A5", "A6", "B4", "B5", "Letter", "Legal", "Executive", "Statement", "Tabloid", "A3"] as const)(
+    "conserve le format %s dans les métadonnées DOCX", async format => {
+      const bytes = buildDocxBytes(doc, { format });
+      const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+      const layout = await readDocxLayout(buffer);
+      expect(layout?.format).toBe(format);
+    },
+  );
+});
