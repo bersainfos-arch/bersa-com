@@ -32,6 +32,19 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
     editorRoot.append(tableWrapper);
     document.body.append(editorRoot);
     const cell = table.querySelector("td")!;
+    // Simule des coordonnées viewport réelles : l'ancien test ne vérifiait
+    // que la présence des boutons, pas leur ancrage géométrique au tableau.
+    vi.spyOn(table, "getBoundingClientRect").mockReturnValue({
+      x: 80, y: 120, top: 120, left: 80, right: 400, bottom: 280,
+      width: 320, height: 160, toJSON: () => ({}),
+    } as DOMRect);
+    Array.from(table.rows).forEach((row, index) => {
+      vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
+        x: 80, y: 120 + index * 80, top: 120 + index * 80,
+        left: 80, right: 400, bottom: 200 + index * 80,
+        width: 320, height: 80, toJSON: () => ({}),
+      } as DOMRect);
+    });
     const chain = {
       focus: vi.fn().mockReturnThis(),
       setTextSelection: vi.fn().mockReturnThis(),
@@ -69,6 +82,12 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
       document.querySelector('[aria-label="Commandes aux quatre coins du tableau"]'),
     );
     expect(controls).not.toBeNull();
+    // Les coordonnées CSS du calque doivent reprendre exactement le rectangle
+    // viewport du tableau, sans conversion depuis un parent transformé.
+    expect((controls as HTMLElement).style.top).toBe("120px");
+    expect((controls as HTMLElement).style.left).toBe("80px");
+    expect((controls as HTMLElement).style.width).toBe("320px");
+    expect((controls as HTMLElement).style.height).toBe("160px");
     expect(controls?.querySelector('[aria-label="Ajouter une ligne au début du tableau"]')).not.toBeNull();
     expect(controls?.querySelector('[aria-label="Ajouter une colonne à droite du tableau"]')).not.toBeNull();
     expect(controls?.querySelector('[aria-label="Supprimer la dernière ligne du tableau"]')).not.toBeNull();
