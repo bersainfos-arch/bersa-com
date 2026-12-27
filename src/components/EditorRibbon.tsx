@@ -1751,7 +1751,7 @@ export function EditorRibbon({
                 <option value="none">Aucun</option>
                 {(["footer", "header"] as const).flatMap(position => (["left", "center", "right"] as const).flatMap(align => (["arabic", "roman"] as const).map(format => <option key={`${position}-${align}-${format}`} value={`${position}-${align}-${format}`}>{position === "header" ? "En-tête" : "Pied"} · {align === "left" ? "Gauche" : align === "center" ? "Centre" : "Droite"} · {format === "arabic" ? "1, 2, 3" : "i, ii, iii"}</option>)))}
               </select>
-            </label>
+            </label>}
           </div>
         )}
         {/* 4. MISE EN PAGE */}
@@ -1900,8 +1900,8 @@ export function EditorRibbon({
             {showSubcategory("Sommes") && row(<Sigma />, "Somme", () => { const expression = window.prompt("Expression à sommer :", "aₙ"); if (expression !== null) editor.chain().focus().insertContent(`∑ ${expression}`).run(); })}
             {showSubcategory("Limites") && row(<Sigma />, "Limite", () => { const expression = window.prompt("Expression de la limite :", "f(x)"); if (expression !== null) editor.chain().focus().insertContent(`lim ${expression}`).run(); })}
             {showSubcategory("Matrices") && row(<Grid3X3 />, "Matrice 2 × 2", () => { const values = window.prompt("Valeurs de la matrice (a,b;c,d) :", "a,b;c,d"); if (!values) return; const rows = values.split(";").map(row => row.split(",").map(value => value.trim())); if (rows.length !== 2 || rows.some(row => row.length !== 2)) { toast.error("Saisissez quatre valeurs sous la forme a,b;c,d."); return; } editor.chain().focus().insertContent([{ type: "paragraph", content: [{ type: "text", text: `⎡ ${rows[0]?.[0]}  ${rows[0]?.[1]} ⎤` }] }, { type: "paragraph", content: [{ type: "text", text: `⎣ ${rows[1]?.[0]}  ${rows[1]?.[1]} ⎦` }] }]).run(); })}
-            {showSubcategory("Lettres grecques") && <label className="writer-select-row"><Type /><span>Lettres grecques</span><select aria-label="Lettres grecques" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">α β Ω</option>{["α","β","γ","δ","ε","θ","λ","μ","π","ρ","σ","τ","φ","χ","ψ","ω","Γ","Δ","Θ","Λ","Π","Σ","Φ","Ψ","Ω"].map(value => <option key={value}>{value}</option>)}</select></label>
-            {showSubcategory("Symboles spéciaux") && <label className="writer-select-row"><Type /><span>Symboles spéciaux</span><select aria-label="Symboles spéciaux" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">Choisir…</option>{["±","×","÷","≈","≠","≤","≥","∞","∂","∇","∈","∉","∩","∪","→","↔","°","§","©","®","™"].map(value => <option key={value}>{value}</option>)}</select></label>
+            {showSubcategory("Lettres grecques") && <label className="writer-select-row"><Type /><span>Lettres grecques</span><select aria-label="Lettres grecques" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">α β Ω</option>{["α","β","γ","δ","ε","θ","λ","μ","π","ρ","σ","τ","φ","χ","ψ","ω","Γ","Δ","Θ","Λ","Π","Σ","Φ","Ψ","Ω"].map(value => <option key={value}>{value}</option>)}</select></label>}
+            {showSubcategory("Symboles spéciaux") && <label className="writer-select-row"><Type /><span>Symboles spéciaux</span><select aria-label="Symboles spéciaux" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">Choisir…</option>{["±","×","÷","≈","≠","≤","≥","∞","∂","∇","∈","∉","∩","∪","→","↔","°","§","©","®","™"].map(value => <option key={value}>{value}</option>)}</select></label>}
           </div>
         )}
         {activeMenu === "Formes" && (
@@ -2016,60 +2016,72 @@ export function EditorRibbon({
         )}
         {activeMenu === "En-tête" && (
           <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Outils autonomes de l’en-tête">
-            {showSubcategory("Insérer") && <Button type="button" size="sm" variant="outline" onClick={() => editMargin("header")}><PanelTop className="h-4 w-4" /> Accéder à l’en-tête</Button>}
-            {showSubcategory("Insérer") && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte de l’en-tête
-              <Input aria-label="Texte de l’en-tête" value={settings.headerText || ""} onChange={e => setSettings(s => ({ ...s, headerText: e.target.value }))} placeholder="Saisir le texte de l’en-tête" />
-            </label>
+            {showSubcategory("Insérer") && <>
+              <Button type="button" size="sm" variant="outline" onClick={() => editMargin("header")}><PanelTop className="h-4 w-4" /> Accéder à l’en-tête</Button>
+              <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte de l’en-tête
+                <Input aria-label="Texte de l’en-tête" value={settings.headerText || ""} onChange={e => setSettings(s => ({ ...s, headerText: e.target.value }))} placeholder="Saisir le texte de l’en-tête" />
+              </label>
+            </>}
             {showSubcategory("Alignement") && <label className="flex flex-col gap-1 text-xs">Alignement
               <select aria-label="Alignement de l’en-tête" className="h-9 rounded-md border border-input bg-background px-2" value={settings.headerAlign || "center"} onChange={e => setSettings(s => ({ ...s, headerAlign: e.target.value as "left" | "center" | "right" }))}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select>
-            </label>
+            </label>}
             {showSubcategory("Position") && <label className="flex flex-col gap-1 text-xs">Distance du bord
               <select aria-label="Distance de l’en-tête depuis le bord" className="h-9 rounded-md border border-input bg-background px-2" value={settings.headerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, headerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select>
-            </label>
-            {showSubcategory("Première page différente") && <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
-            {showSubcategory("Pages paires et impaires") && <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
+            </label>}
+            {showSubcategory("Première page différente") && <>
+              <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
+              {settings.differentFirstPage && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">En-tête de première page
+                <Input aria-label="En-tête de première page" value={settings.firstHeaderText || ""} onChange={e => setSettings(s => ({ ...s, firstHeaderText: e.target.value }))} placeholder="Texte spécifique à la première page" />
+              </label>}
+            </>}
+            {showSubcategory("Pages paires et impaires") && <>
+              <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
+              {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">En-tête des pages paires
+                <Input aria-label="En-tête des pages paires" value={settings.evenHeaderText ?? settings.headerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenHeaderText: e.target.value }))} placeholder="Texte des pages paires" />
+              </label>}
+            </>}
             {showSubcategory("Modèles") && <div className="flex flex-wrap items-center gap-1">
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, headerText: "Titre du document", headerAlign: "center" }))}>Modèle · Titre centré</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, headerText: "BERCEAU DU SAVOIR", headerAlign: "left" }))}>Modèle · Institution</Button>
-            {showSubcategory("Supprimer") && <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, headerText: "", firstHeaderText: "", evenHeaderText: "" }))}>Supprimer l’en-tête</Button>}
             </div>}
-            {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">En-tête des pages paires
-              <Input aria-label="En-tête des pages paires" value={settings.evenHeaderText ?? settings.headerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenHeaderText: e.target.value }))} placeholder="Texte des pages paires" />
-            </label>}
-            {settings.differentFirstPage && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">En-tête de première page
-              <Input aria-label="En-tête de première page" value={settings.firstHeaderText || ""} onChange={e => setSettings(s => ({ ...s, firstHeaderText: e.target.value }))} placeholder="Texte spécifique à la première page" />
-            </label>}
+            {showSubcategory("Supprimer") && <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, headerText: "", firstHeaderText: "", evenHeaderText: "" }))}>Supprimer l’en-tête</Button>}
           </div>
         )}
         {activeMenu === "Pied de page" && (
           <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Outils autonomes du pied de page">
-            {showSubcategory("Insérer") && <Button type="button" size="sm" variant="outline" onClick={() => editMargin("footer")}><PanelBottom className="h-4 w-4" /> Accéder au pied de page</Button>}
-            {showSubcategory("Insérer") && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte du pied de page
-              <Input aria-label="Texte du pied de page" value={settings.footerText || ""} onChange={e => setSettings(s => ({ ...s, footerText: e.target.value }))} placeholder="Saisir le texte du pied de page" />
-            </label>
+            {showSubcategory("Insérer") && <>
+              <Button type="button" size="sm" variant="outline" onClick={() => editMargin("footer")}><PanelBottom className="h-4 w-4" /> Accéder au pied de page</Button>
+              <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte du pied de page
+                <Input aria-label="Texte du pied de page" value={settings.footerText || ""} onChange={e => setSettings(s => ({ ...s, footerText: e.target.value }))} placeholder="Saisir le texte du pied de page" />
+              </label>
+            </>}
             {showSubcategory("Alignement") && <label className="flex flex-col gap-1 text-xs">Alignement
               <select aria-label="Alignement du pied de page" className="h-9 rounded-md border border-input bg-background px-2" value={settings.footerAlign || "center"} onChange={e => setSettings(s => ({ ...s, footerAlign: e.target.value as "left" | "center" | "right" }))}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select>
-            </label>
+            </label>}
             {showSubcategory("Position") && <label className="flex flex-col gap-1 text-xs">Distance du bord
               <select aria-label="Distance du pied depuis le bord" className="h-9 rounded-md border border-input bg-background px-2" value={settings.footerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, footerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select>
-            </label>
-            {showSubcategory("Première page différente") && <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
-            {showSubcategory("Pages paires et impaires") && <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
-            {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de page des pages paires
-              <Input aria-label="Pied de page des pages paires" value={settings.evenFooterText ?? settings.footerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenFooterText: e.target.value }))} placeholder="Texte des pages paires" />
             </label>}
+            {showSubcategory("Première page différente") && <>
+              <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
+              {settings.differentFirstPage && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de première page
+                <Input aria-label="Pied de première page" value={settings.firstFooterText || ""} onChange={e => setSettings(s => ({ ...s, firstFooterText: e.target.value }))} placeholder="Texte spécifique à la première page" />
+              </label>}
+            </>}
+            {showSubcategory("Pages paires et impaires") && <>
+              <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
+              {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de page des pages paires
+                <Input aria-label="Pied de page des pages paires" value={settings.evenFooterText ?? settings.footerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenFooterText: e.target.value }))} placeholder="Texte des pages paires" />
+              </label>}
+            </>}
             {showSubcategory("Modèles") && <div className="flex flex-wrap items-center gap-1">
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "© " + new Date().getFullYear() + " · BERSA", footerAlign: "center" }))}>Modèle · Copyright</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "Document confidentiel", footerAlign: "right" }))}>Modèle · Confidentiel</Button>
-              {showSubcategory("Supprimer") && <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, footerText: "", firstFooterText: "", evenFooterText: "" }))}>Supprimer le pied de page</Button>}
             </div>}
-            {showSubcategory("Numéro de page") && <Button type="button" size="sm" variant={settings.pageNumbers ? "secondary" : "outline"} aria-pressed={Boolean(settings.pageNumbers)} onClick={() => setSettings(s => ({ ...s, pageNumbers: !s.pageNumbers, pageNumberPosition: "footer" }))}>Numéros de page</Button>
+            {showSubcategory("Numéro de page") && <Button type="button" size="sm" variant={settings.pageNumbers ? "secondary" : "outline"} aria-pressed={Boolean(settings.pageNumbers)} onClick={() => setSettings(s => ({ ...s, pageNumbers: !s.pageNumbers, pageNumberPosition: "footer" }))}>Numéros de page</Button>}
             {showSubcategory("Format des numéros") && <label className="flex flex-col gap-1 text-xs">Format des numéros
               <select aria-label="Format des numéros de page" className="h-9 rounded-md border border-input bg-background px-2" value={settings.pageNumberFormat || "arabic"} onChange={e => setSettings(s => ({ ...s, pageNumberFormat: e.target.value as "arabic" | "roman" }))}><option value="arabic">1, 2, 3</option><option value="roman">i, ii, iii</option></select>
-            </label>
-            {settings.differentFirstPage && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de première page
-              <Input aria-label="Pied de première page" value={settings.firstFooterText || ""} onChange={e => setSettings(s => ({ ...s, firstFooterText: e.target.value }))} placeholder="Texte spécifique à la première page" />
             </label>}
+            {showSubcategory("Supprimer") && <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, footerText: "", firstFooterText: "", evenFooterText: "" }))}>Supprimer le pied de page</Button>}
           </div>
         )}
         {activeMenu === "Références" && (
