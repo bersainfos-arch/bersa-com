@@ -577,7 +577,6 @@ export function WriterMobileCommandDock({
               {!insertCategory && <div className="grid grid-cols-2 gap-2" role="group" aria-label="Catégories d’insertion">
                 {([
                   ["Pages", FilePlus, "Couverture · Page vierge · Sauts"],
-                  ["Table des matières", BookOpen, "Créer · Actualiser · Naviguer"],
                   ["Tableaux", TableIcon, "Créer · Lignes · Colonnes"],
                   ["Formes", Workflow, "Insérer · Modifier · Dimensionner"],
                   ["Illustration", ImageIcon, "Images · Graphiques · Captures"],
@@ -587,6 +586,7 @@ export function WriterMobileCommandDock({
                   ["Textes", Type, "Zone · WordArt · Lettrine"],
                   ["Équation et symboles", Sigma, "Formules · Fractions · Caractères"],
                   ["Commentaires", MessageSquare, "Ajouter · Parcourir · Supprimer"],
+                  ["Table des matières", BookOpen, "Créer · Actualiser · Naviguer"],
                   ["Objet à partir d’un fichier", PaperclipIcon, "Insérer un document comme objet"],
                 ] as const).map(([label, Icon, detail]) => (
                   <button
