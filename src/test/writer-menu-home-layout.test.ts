@@ -10,6 +10,8 @@ describe("BERSA Writer — Menu Afficher", () => {
     expect(dock).toContain('menuTabOptions.map(([label, groupKey, TabIcon], index) => (');
     expect(dock).toContain('<TabIcon className="h-4 w-4 shrink-0" aria-hidden="true" />');
     expect(dock).toContain('["Affichage", "Afficher", Eye]');
+    expect(styles).toContain(".writer-mobile-menu-shortcuts button { display: inline-flex; align-items: center; justify-content: center; gap: 5px;");
+    expect(styles).toContain("min-height: 36px");
   });
 
   it("relie l’onglet Affichage au panneau Afficher et à ses commandes", () => {
