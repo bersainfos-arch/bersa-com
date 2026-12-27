@@ -122,7 +122,7 @@ export function EditorRibbon({
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
   const [classicReviewOpen, setClassicReviewOpen] = useState(false);
-  const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false });
+  const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false, smallCaps: false, doubleStrike: false, letterSpacing: "" });
   const [fontSizeDraft, setFontSizeDraft] = useState("11");
   const [scanning, setScanning] = useState(false);
   const scanInput = useRef<HTMLInputElement>(null);
@@ -296,6 +296,9 @@ export function EditorRibbon({
       bold: editor.isActive("bold"),
       italic: editor.isActive("italic"),
       underline: editor.isActive("underline"),
+      smallCaps: !!editor.getAttributes("writerCharacterFormat")["smallCaps"],
+      doubleStrike: !!editor.getAttributes("writerCharacterFormat")["doubleStrike"],
+      letterSpacing: String(editor.getAttributes("writerCharacterFormat")["letterSpacing"] || ""),
     });
     setStyleEditorOpen(true);
   };
@@ -310,10 +313,18 @@ export function EditorRibbon({
     if (styleDraft.italic) chain.setItalic(); else chain.unsetItalic();
     if (styleDraft.underline) chain.setUnderline(); else chain.unsetUnderline();
     const applied = chain.run();
-    if (!applied) { toast.error("Le style n’a pas pu être appliqué."); return; }
+    const hasCharacterEffects = styleDraft.smallCaps || styleDraft.doubleStrike || !!styleDraft.letterSpacing;
+    const effectsApplied = hasCharacterEffects
+      ? updateWriterCharacterFormat(editor, {
+          smallCaps: styleDraft.smallCaps,
+          doubleStrike: styleDraft.doubleStrike,
+          letterSpacing: styleDraft.letterSpacing || null,
+        })
+      : editor.chain().focus().unsetMark("writerCharacterFormat").run();
+    if (!applied && !effectsApplied) { toast.error("Le style n’a pas pu être appliqué."); return; }
     setSettings(current => ({ ...current, fontFamily: styleDraft.fontFamily, fontSize: size + "pt" }));
     setStyleEditorOpen(false);
-    toast.success("Style personnalisé appliqué au texte sélectionné.");
+    toast.success("Style et effets appliqués au texte sélectionné.");
   };
   const copySelection = async () => {
     const { from, to, empty } = editor.state.selection;
@@ -2163,6 +2174,53 @@ export function EditorRibbon({
             <div className="mt-4 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setConfirmImageDelete(false)}>Annuler</Button>
               <Button type="button" variant="destructive" onClick={() => { setConfirmImageDelete(false); const ok = editor.chain().focus().deleteSelection().run(); ok ? toast.success("Image supprimée.") : toast.error("Suppression impossible."); }}>Supprimer</Button>
+            </div>
+          </section>
+        </div>
+      )}
+      {styleEditorOpen && (
+        <div className="fixed inset-0 z-[114] flex items-center justify-center bg-black/45 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setStyleEditorOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="writer-style-dialog-title" className="w-full max-w-sm max-h-[85dvh] overflow-y-auto rounded-xl border border-border bg-background p-4 shadow-xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 id="writer-style-dialog-title" className="text-base font-semibold">Effets et format avancé</h3>
+              <Button type="button" size="icon" variant="ghost" aria-label="Fermer" onClick={() => setStyleEditorOpen(false)}><X className="h-4 w-4" /></Button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="col-span-2 text-sm font-medium">Police
+                <select aria-label="Police des effets" className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={styleDraft.fontFamily} onChange={e => setStyleDraft(v => ({ ...v, fontFamily: e.target.value }))}>
+                  {["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(font => <option key={font} value={font === "Dieudonné Djoma" ? "'Dieudonné Djoma', Georgia, serif" : font}>{font}</option>)}
+                </select>
+              </label>
+              <label className="text-sm font-medium">Taille (pt)
+                <Input aria-label="Taille des effets" type="number" min="6" max="96" value={styleDraft.fontSize} onChange={e => setStyleDraft(v => ({ ...v, fontSize: e.target.value }))} className="mt-1 h-10" />
+              </label>
+              <label className="text-sm font-medium">Couleur
+                <input aria-label="Couleur des effets" type="color" value={styleDraft.color} onChange={e => setStyleDraft(v => ({ ...v, color: e.target.value }))} className="mt-1 h-10 w-full rounded-md border border-input bg-background p-1" />
+              </label>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
+              {([
+                ["bold", "Gras"],
+                ["italic", "Italique"],
+                ["underline", "Souligné"],
+                ["smallCaps", "Petites capitales"],
+                ["doubleStrike", "Double barré"],
+              ] as const).map(([key, label]) => <label key={key} className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2">
+                <input type="checkbox" checked={styleDraft[key]} onChange={e => setStyleDraft(v => ({ ...v, [key]: e.target.checked }))} />
+                <span>{label}</span>
+              </label>)}
+            </div>
+            <label className="mt-3 block text-sm font-medium">Espacement des caractères
+              <select aria-label="Espacement des caractères" className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={styleDraft.letterSpacing} onChange={e => setStyleDraft(v => ({ ...v, letterSpacing: e.target.value }))}>
+                <option value="">Normal</option>
+                <option value="0.5px">Très léger</option>
+                <option value="1px">Moyen</option>
+                <option value="2px">Large</option>
+              </select>
+            </label>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setStyleEditorOpen(false)}>Annuler</Button>
+              <Button type="button" onClick={applyStyleDraft}>Appliquer</Button>
             </div>
           </section>
         </div>
