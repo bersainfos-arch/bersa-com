@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, isOpenXmlWordFileName, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, isOpenXmlWordFileName, readDocxLayout, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
 describe("contrat unique des formats importables dans Writer", () => {
@@ -25,6 +26,28 @@ describe("contrat unique des formats importables dans Writer", () => {
     }
     expect(isOpenXmlWordFileName("ancien.doc")).toBe(false);
     expect(isOpenXmlWordFileName("document.rtf")).toBe(false);
+  });
+});
+
+describe("préservation des en-têtes et pieds alternés importés", () => {
+  it("récupère les réglages des pages paires depuis un fichier DOCX", async () => {
+    const bytes = buildDocxBytes(
+      { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Corps" }] }] },
+      {
+        headerText: "En-tête impair",
+        footerText: "Pied impair",
+        evenHeaderText: "En-tête pair",
+        evenFooterText: "Pied pair",
+        differentOddEvenPages: true,
+      },
+    );
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const layout = await readDocxLayout(buffer);
+    expect(layout).toMatchObject({
+      differentOddEvenPages: true,
+      evenHeaderText: "En-tête pair",
+      evenFooterText: "Pied pair",
+    });
   });
 });
 
