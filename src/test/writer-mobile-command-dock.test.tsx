@@ -268,6 +268,18 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Accueil"]);
   });
 
+  it("relie la rubrique Commentaires de Menu > Insertion au panneau Commentaire et non à Révision", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(panel).getByRole("tab", { name: "Insertion" }));
+    const insertion = within(panel).getByRole("region", { name: "Commandes Insertion" });
+    fireEvent.click(within(insertion).getByRole("button", { name: "Commentaires" }));
+    fireEvent.click(within(insertion).getByRole("button", { name: "Ouvrir la sous-rubrique Nouveau commentaire" }));
+    expect(within(insertion).getByTestId("mock-ribbon")).toHaveTextContent("Commentaire");
+    expect(within(insertion).getByTestId("mock-ribbon")).not.toHaveTextContent("Révision");
+  });
+
   it("conserve les trois icônes exigées", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
