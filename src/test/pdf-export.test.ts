@@ -1,5 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText } from "@/lib/pdf-export";
+
+describe("en-têtes et pieds alternés dans les exports PDF", () => {
+  const options = {
+    headerText: "En-tête impair",
+    footerText: "Pied impair",
+    firstHeaderText: "Couverture",
+    firstFooterText: "Pied couverture",
+    evenHeaderText: "En-tête pair",
+    evenFooterText: "Pied pair",
+    differentFirstPage: true,
+    differentOddEvenPages: true,
+  };
+
+  it("choisit la couverture, les pages paires et les pages impaires sans décalage", () => {
+    expect(writerPdfMarginText(1, "header", options)).toBe("Couverture");
+    expect(writerPdfMarginText(1, "footer", options)).toBe("Pied couverture");
+    expect(writerPdfMarginText(2, "header", options)).toBe("En-tête pair");
+    expect(writerPdfMarginText(2, "footer", options)).toBe("Pied pair");
+    expect(writerPdfMarginText(3, "header", options)).toBe("En-tête impair");
+    expect(writerPdfMarginText(3, "footer", options)).toBe("Pied impair");
+  });
+
+  it("retombe sur les textes standards quand aucun texte pair distinct n'est défini", () => {
+    expect(writerPdfMarginText(2, "header", { ...options, evenHeaderText: undefined })).toBe("En-tête impair");
+    expect(writerPdfMarginText(2, "footer", { ...options, evenFooterText: undefined })).toBe("Pied impair");
+  });
+});
 
 describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
