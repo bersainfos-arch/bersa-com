@@ -54,6 +54,9 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     expect(ribbon).toContain("event.currentTarget.releasePointerCapture(event.pointerId);");
     expect(ribbon).toContain("// Un geste interrompu ne doit pas laisser un trait partiel dans le dessin.");
     expect(ribbon).toContain("inkDrawingPoints.current.pop();");
+    expect(ribbon).toContain("// Inclure la position finale, même si aucun dernier pointermove n’a été émis.");
+    expect(ribbon).toContain("event.clientX - rect.left");
+    expect(ribbon).toContain("event.clientY - rect.top");
     expect(ribbon).toContain("const closeInkDrawing = () => {");
     expect(ribbon).toContain("inkDrawingPointerId.current = null;");
     expect(ribbon).toContain("onClick={closeInkDrawing}>Fermer</button>");
