@@ -38,7 +38,7 @@ export const TrackChanges = Extension.create({
     return [new Plugin<boolean>({
       key: trackKey,
       state: { init: () => false, apply: (tr, v) => { const m = tr.getMeta(trackKey); return typeof m === "boolean" ? m : v; } },
-      appendTransaction: (trs, _old, state) => {
+      appendTransaction: (trs, oldState, state) => {
         if (!trackKey.getState(state)) return null;
         const type = state.schema.marks["trackedInsert"];
         const deletionType = state.schema.marks["trackedDelete"];
