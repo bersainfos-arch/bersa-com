@@ -445,25 +445,6 @@ export const WriterShape = Node.create({
         toolbar.dataset["expanded"] = String(!expanded);
         toolbar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = expanded; });
       });
-      const addShapeAction = (label: string, action: () => void) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = label;
-        button.setAttribute("aria-label", label);
-        button.style.cssText = "height:30px;padding:0 9px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#172033;font-size:12px;font-weight:600;white-space:nowrap;touch-action:manipulation;";
-        button.addEventListener("pointerdown", event => event.stopPropagation());
-        button.addEventListener("click", event => {
-          event.preventDefault();
-          event.stopPropagation();
-          action();
-        });
-        toolbar.append(button);
-        return button;
-      };
-      const addTextAction = addShapeAction("Ajouter un texte", beginTextEditing);
-      const addImageAction = addShapeAction("Ajouter une image", () => fileInput.click());
-      addTextAction.dataset["secondary"] = "true"; addTextAction.hidden = true;
-      addImageAction.dataset["secondary"] = "true"; addImageAction.hidden = true;
       // Un toucher au milieu de la forme commence immédiatement la saisie.
       // Les commandes de contour ne s'ouvrent que dans la bande périphérique.
       dom.addEventListener("click", event => {
