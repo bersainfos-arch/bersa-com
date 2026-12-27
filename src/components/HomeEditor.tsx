@@ -1700,7 +1700,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-ink" as string]: pageInk, 
             ["--writer-header-distance" as string]: settings.headerDistance || "1.25cm",
             ["--writer-footer-distance" as string]: settings.footerDistance || "1.25cm", 
-            ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale))
+            ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale)),
+            ["--writer-column-gap" as string]: `${Math.max(8, Math.min(72, settings.columnGap ?? 24))}px`,
+            ["--writer-column-rule" as string]: settings.columnSeparator ? "1px solid #cbd5e1" : "none"
           } as React.CSSProperties}
           className={`bersa-writer-workspace writer-paper-desk view-${settings.viewMode} margin-${settings.margin} orientation-${settings.orientation} format-${settings.format} zoom-${settings.zoom.replace("%", "")} cols-${settings.columns || 1}${settings.pageBorder ? " page-border" : ""}${settings.nightMode ? " writer-night" : ""}${settings.eyeCare ? " writer-eye-care" : ""}${settings.showComments === false ? " hide-comments" : ""}${settings.showRevisions === false ? " hide-revisions" : ""}${settings.showMarks ? " show-marks" : ""}`}
           onClick={e => {
