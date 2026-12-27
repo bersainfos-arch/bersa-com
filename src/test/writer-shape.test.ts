@@ -172,6 +172,8 @@ describe("galerie vectorielle Writer", () => {
     toolbar.querySelector<HTMLButtonElement>('[aria-label="Afficher ou masquer les réglages supplémentaires"]')?.click();
     expect(toolbar.querySelector<HTMLInputElement>('[aria-label="Épaisseur du contour"]')?.hidden).toBe(false);
     expect(toolbar.querySelector<HTMLInputElement>('[aria-label="Texte à l’intérieur de la forme"]')?.hidden).toBe(false);
+    toolbar.querySelector<HTMLButtonElement>('[aria-label="Supprimer définitivement la forme sélectionnée du document"]')?.click();
+    expect(editor.getJSON().content?.some(node => node.type === "writerShape")).toBe(false);
   });
 
   it("rend les poignées visibles dès le toucher du contour sur mobile", () => {
