@@ -923,6 +923,16 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Flèches");
   });
 
+  it("transmet la sous-rubrique Formes depuis Menu > Insertion au ruban spécialisé", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(menu).getByRole("tab", { name: "Insertion" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Formes" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Ouvrir la sous-rubrique Étoiles" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Étoiles");
+  });
+
   it("applique les options de numérotation et de séparateur des notes", () => {
     renderDock();
     const prompt = vi.spyOn(window, "prompt")
