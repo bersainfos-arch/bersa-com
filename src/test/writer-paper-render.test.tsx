@@ -73,7 +73,8 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
     expect(controls?.querySelector('[aria-label="Ajouter une colonne à droite du tableau"]')).not.toBeNull();
     expect(controls?.querySelector('[aria-label="Supprimer la dernière ligne du tableau"]')).not.toBeNull();
     expect(controls?.querySelector('[aria-label="Supprimer la dernière colonne du tableau"]')).not.toBeNull();
-    expect(controls?.querySelectorAll("button")).toHaveLength(4);
+    expect(controls?.querySelectorAll(".writer-table-corner")).toHaveLength(4);
+    expect(controls?.querySelectorAll(".writer-table-row-move button")).toHaveLength(4);
     fireEvent.click(controls!.querySelector('[aria-label="Ajouter une ligne au début du tableau"]')!);
     expect(chain.addRowBefore).toHaveBeenCalledOnce();
     fireEvent.click(controls!.querySelector('[aria-label="Ajouter une colonne à droite du tableau"]')!);
@@ -243,6 +244,13 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain("Ajouter une colonne à droite du tableau");
     expect(controls).toContain("Supprimer la dernière ligne du tableau");
     expect(controls).toContain("Supprimer la dernière colonne du tableau");
+    expect(controls).toContain('from "lucide-react"');
+    expect(controls).toContain("<Plus aria-hidden=\"true\" />");
+    expect(controls).toContain("<Minus aria-hidden=\"true\" />");
+    expect(controls).toContain("Déplacer la ligne");
+    expect(controls).toContain("moveTableRow");
+    expect(controls).toContain('type.name !== "tableRow"');
+    expect(controls).toContain("row.parentElement !== sibling.parentElement");
     expect(controls).not.toContain(">L+</button>");
     expect(controls).not.toContain(">L−</button>");
     expect(controls).not.toContain(">C+</button>");
