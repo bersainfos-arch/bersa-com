@@ -50,6 +50,9 @@ describe("restauration native des réglages de page Writer", () => {
       firstFooterText: "Pied de couverture",
       pageNumbers: true,
       pageNumberPosition: "header",
+      columns: 4,
+      columnGap: 32,
+      columnSeparator: true,
     };
     const instance = new Editor({
       element: document.createElement("div"),
