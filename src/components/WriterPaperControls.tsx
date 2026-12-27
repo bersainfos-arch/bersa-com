@@ -119,6 +119,16 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     editor.view.dom.addEventListener("pointerup", refresh);
     editor.view.dom.addEventListener("keyup", refresh);
 
+    // Le tableau peut changer de géométrie sans transaction ProseMirror
+    // (chargement d'image, police, réagencement responsive). Observer la feuille
+    // et la racine de l'éditeur évite que les commandes restent à l'ancienne place.
+    const geometryObserver = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => refresh())
+      : null;
+    geometryObserver?.observe(editor.view.dom);
+    const paperHost = editor.view.dom.closest<HTMLElement>(".writer-paper-host");
+    if (paperHost) geometryObserver?.observe(paperHost);
+
     // Le redimensionnement natif de ProseMirror écoute les événements souris.
     // Sur mobile, on relaie uniquement les gestes qui commencent près d'une
     // bordure de cellule en événements souris équivalents : la logique native
@@ -190,6 +200,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       editor.off("focus", refresh);
       editor.view.dom.removeEventListener("pointerup", refresh);
       editor.view.dom.removeEventListener("keyup", refresh);
+      geometryObserver?.disconnect();
       editor.view.dom.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("pointermove", onPointerMove, true);
       window.removeEventListener("pointerup", finishPointerResize, true);
