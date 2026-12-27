@@ -546,9 +546,60 @@ export function createWriterImageNodeView(
     render();
   });
   const clear = document.createElement("button");
-  clear.type = "button"; clear.textContent = "Annuler rognage"; clear.title = "Annuler le rognage";
+  clear.type = "button"; clear.textContent = "Réinitialiser"; clear.title = "Annuler le rognage";
   clear.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); reset(); });
-  toolBar.append(rotateButton, cropButton, fillPage, clear);
+  const replaceInput = document.createElement("input");
+  replaceInput.type = "file";
+  replaceInput.accept = "image/png,image/jpeg,image/webp,image/gif";
+  replaceInput.setAttribute("aria-label", "Choisir une photo de remplacement");
+  replaceInput.style.display = "none";
+  replaceInput.addEventListener("change", () => {
+    const file = replaceInput.files?.[0];
+    if (!file || file.size > 12 * 1024 * 1024) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string" && /^data:image\\/(png|jpeg|webp|gif);base64,/i.test(reader.result)) {
+        dispatchAttrs({ src: reader.result, writerCrop: "0,0,0,0" });
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+  const makeAction = (label: string, title: string, action: () => void, secondary = false) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.textContent = label; button.title = title;
+    button.setAttribute("aria-label", title);
+    if (secondary) button.dataset["secondary"] = "true";
+    button.addEventListener("pointerdown", event => { event.preventDefault(); event.stopPropagation(); });
+    button.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); action(); });
+    toolBar.append(button);
+    return button;
+  };
+  makeAction("Remplacer", "Remplacer la photo", () => replaceInput.click());
+  makeAction("Supprimer", "Supprimer la photo du document", () => {
+    const pos = getPos();
+    if (typeof pos === "number" && view.state.doc.nodeAt(pos)?.type.name === "image") {
+      view.dispatch(view.state.tr.delete(pos, pos + node.nodeSize));
+    }
+  });
+  const wraps = ["inline", "square", "tight", "through", "top-bottom"] as const;
+  makeAction("Habillage", "Changer l’habillage du texte", () => {
+    const current = String(node.attrs["writerWrap"] || "inline");
+    dispatchAttrs({ writerWrap: wraps[(wraps.indexOf(current as typeof wraps[number]) + 1) % wraps.length] });
+  }, true);
+  const shapes = ["original", "square", "circle", "oval"] as const;
+  makeAction("Forme", "Changer la forme de la photo", () => {
+    const current = String(node.attrs["writerShape"] || "original");
+    dispatchAttrs({ writerShape: shapes[(shapes.indexOf(current as typeof shapes[number]) + 1) % shapes.length] });
+  }, true);
+  makeAction("Miroir H", "Retourner horizontalement", () => dispatchAttrs({ writerFlipH: !node.attrs["writerFlipH"] }), true);
+  makeAction("Miroir V", "Retourner verticalement", () => dispatchAttrs({ writerFlipV: !node.attrs["writerFlipV"] }), true);
+  makeAction("Plus", "Afficher ou masquer les réglages supplémentaires", () => {
+    const expanded = toolBar.dataset["expanded"] === "true";
+    toolBar.dataset["expanded"] = String(!expanded);
+    toolBar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = expanded; });
+  });
+  toolBar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = true; });
+  toolBar.append(replaceInput, rotateButton, cropButton, fillPage, clear);
   const rotationHandle = document.createElement("button");
   rotationHandle.type = "button";
   rotationHandle.className = "writer-image-node-rotate";
