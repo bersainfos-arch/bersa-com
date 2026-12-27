@@ -21,6 +21,14 @@ export const InsertionMark = Mark.create({
   renderHTML({ HTMLAttributes }) { return ["ins", mergeAttributes(HTMLAttributes, { "data-track": "1", class: "bersa-track-ins" }), 0]; },
 });
 
+/** Texte supprimé conservé comme révision jusqu'à acceptation ou refus. */
+export const DeletionMark = Mark.create({
+  name: "trackedDelete",
+  inclusive: false,
+  parseHTML() { return [{ tag: "del[data-track-delete]" }]; },
+  renderHTML({ HTMLAttributes }) { return ["del", mergeAttributes(HTMLAttributes, { "data-track-delete": "1", class: "bersa-track-del" }), 0]; },
+});
+
 export const trackKey = new PluginKey<boolean>("bersaTrack");
 
 /** Quand le suivi est actif, tout texte tapé reçoit la marque « ajout ». */
@@ -33,6 +41,7 @@ export const TrackChanges = Extension.create({
       appendTransaction: (trs, _old, state) => {
         if (!trackKey.getState(state)) return null;
         const type = state.schema.marks["trackedInsert"];
+        const deletionType = state.schema.marks["trackedDelete"];
         if (!type) return null;
         const tr = state.tr; let changed = false;
         for (const t of trs) {
@@ -44,6 +53,25 @@ export const TrackChanges = Extension.create({
               if (to > from) { tr.addMark(from, to, type.create()); changed = true; }
             });
           });
+        }
+        // Conserver les suppressions simples (une seule étape, dans un même paragraphe).
+        // Les remplacements complexes/multi-étapes sont volontairement ignorés plutôt
+        // que de reconstruire une plage avec des positions incertaines.
+        if (deletionType && trs.length === 1) {
+          const t = trs[0];
+          if (t?.docChanged && !t.getMeta(trackKey) && !t.getMeta("trackSkip") && t.mapping.maps.length === 1) {
+            const map = t.mapping.maps[0];
+            if (map) map.forEach((oldFrom, oldTo, newFrom, newTo) => {
+              if (oldTo <= oldFrom || newTo !== newFrom) return;
+              const slice = oldState.doc.slice(oldFrom, oldTo);
+              const inlineTextOnly = slice.content.childCount > 0 && slice.content.content.every(node => node.isText);
+              if (!inlineTextOnly || !slice.content.size) return;
+              const position = state.doc.resolve(Math.max(0, Math.min(newFrom, state.doc.content.size))).pos;
+              tr.insert(position, slice.content);
+              tr.addMark(position, position + slice.content.size, deletionType.create());
+              changed = true;
+            });
+          }
         }
         if (!changed) return null;
         tr.setMeta("trackSkip", true).setMeta("addToHistory", true);
@@ -96,6 +124,19 @@ export const rejectAll = (editor: Editor) => {
 };
 export const listComments = (editor: Editor) => rangesOf(editor, "comment");
 export const listTrackedInsertions = (editor: Editor) => rangesOf(editor, "trackedInsert");
+export const listTrackedDeletions = (editor: Editor) => rangesOf(editor, "trackedDelete");
+export const acceptTrackedDeletion = (editor: Editor, from: number, to: number) => {
+  const type = editor.schema.marks["trackedDelete"];
+  if (!type || to <= from) return false;
+  editor.view.dispatch(editor.state.tr.removeMark(from, to, type).setMeta("trackSkip", true));
+  return true;
+};
+export const rejectTrackedDeletion = (editor: Editor, from: number, to: number) => {
+  const type = editor.schema.marks["trackedDelete"];
+  if (!type || to <= from) return false;
+  editor.view.dispatch(editor.state.tr.delete(from, to).setMeta("trackSkip", true));
+  return true;
+};
 export const acceptTrackedInsertion = (editor: Editor, from: number, to: number) => {
   const type = editor.schema.marks["trackedInsert"];
   if (!type) return false;
