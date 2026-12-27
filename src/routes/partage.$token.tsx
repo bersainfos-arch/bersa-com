@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/button";
 import { sanitizeDocumentHtml } from "@/lib/document-import";
 import { countWords } from "@/lib/docs";
 
-export const Route = createFileRoute("/partage/$token")({ component: SharedWriterDocument });
+export const Route = createFileRoute("/partage/$token")({
+  head: () => ({ meta: [{ name: "referrer", content: "no-referrer" }, { name: "robots", content: "noindex,nofollow" }] }),
+  component: SharedWriterDocument,
+});
 
 type SharedDocument = { title: string; content: string; category: string; updatedAt: string; wordCount: number; permission: "read" | "edit" };
 
