@@ -1,0 +1,116 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+const noStore = { "cache-control": "no-store, private", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
+const allowedTags = new Set(["p","div","span","strong","b","em","i","u","s","br","hr","ul","ol","li","h1","h2","h3","h4","h5","h6","table","thead","tbody","tfoot","tr","th","td","img","blockquote","pre","code","sup","sub","a"]);
+const allowedAttributes = new Set(["class","id","title","colspan","rowspan","scope","width","height","align","dir","lang","style","href","src","alt","loading"]);
+const safeStyleProperties = new Set(["color","background-color","font-family","font-size","font-weight","font-style","text-align","text-indent","text-decoration","line-height","letter-spacing","vertical-align","margin","margin-top","margin-right","margin-bottom","margin-left","padding","padding-top","padding-right","padding-bottom","padding-left","border","border-top","border-right","border-bottom","border-left","border-width","border-style","border-color","border-collapse","border-spacing","width","min-width","max-width","height","min-height","max-height","list-style","list-style-type","list-style-position","table-layout","object-fit","white-space"]);
+
+function safeStyle(value: string): string {
+  return value.split(";").flatMap((declaration) => {
+    const split = declaration.indexOf(":");
+    if (split < 1) return [];
+    const property = declaration.slice(0, split).trim().toLowerCase();
+    const cssValue = declaration.slice(split + 1).trim();
+    if (!safeStyleProperties.has(property) || !cssValue || /url\s*\(|expression\s*\(|javascript:|vbscript:|@import|behavior\s*:|-moz-binding|var\s*\(|[{}<>]/i.test(cssValue)) return [];
+    return [property + ":" + cssValue];
+  }).join(";");
+}
+
+async function sanitizeSharedHtml(html: string): Promise<string | null> {
+  const RuntimeHTMLRewriter = (globalThis as unknown as { HTMLRewriter?: new () => any }).HTMLRewriter;
+  if (!RuntimeHTMLRewriter) return null;
+  const rewriter = new RuntimeHTMLRewriter()
+    .on("script,style,iframe,object,embed,form,input,button,link,meta,base,applet,svg,math,template", {
+      element(element: any) { element.remove(); },
+    })
+    .on("*", {
+      element(element: any) {
+        const tag = String(element.tagName).toLowerCase();
+        if (!allowedTags.has(tag)) { element.removeAndKeepContent(); return; }
+        for (const attribute of element.attributes as Array<{ name: string; value: string }>) {
+          const name = attribute.name.toLowerCase();
+          const value = attribute.value;
+          const isBersaData = /^data-(?:bersa|writer|page|section)-[a-z0-9-]+$/.test(name);
+          if ((!allowedAttributes.has(name) && !isBersaData) || name.startsWith("on")) {
+            element.removeAttribute(attribute.name);
+            continue;
+          }
+          if (name === "style") {
+            const clean = safeStyle(value);
+            if (clean) element.setAttribute("style", clean); else element.removeAttribute("style");
+          }
+          if (name === "href" && !/^(https?:\/\/|mailto:)/i.test(value)) element.removeAttribute("href");
+          if (name === "src" && !/^(https:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(value)) element.removeAttribute("src");
+        }
+      },
+    });
+  const response = rewriter.transform(new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }));
+  return await response.text();
+}
+
+async function findActiveShare(token: string) {
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return null;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  const tokenHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: share, error } = await supabaseAdmin.from("writer_document_shares")
+    .select("id,document_id,permission,expires_at,revoked_at")
+    .eq("token_hash", tokenHash).maybeSingle();
+  if (error || !share || share.revoked_at || (share.expires_at && Date.parse(share.expires_at) <= Date.now())) return null;
+  return { share, supabaseAdmin };
+}
+
+function jsonError(message: string, status: number) {
+  return Response.json({ error: message }, { status, headers: noStore });
+}
+
+export const Route = createFileRoute("/api/writer-share")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const token = new URL(request.url).searchParams.get("token") ?? "";
+        const active = await findActiveShare(token);
+        if (!active) return jsonError("Ce lien de partage est invalide, expiré ou révoqué.", 404);
+        const { data: document, error } = await active.supabaseAdmin.from("user_docs")
+          .select("id,title,content,category,updated_at,word_count")
+          .eq("id", active.share.document_id).maybeSingle();
+        if (error || !document) return jsonError("Le document partagé n’est plus disponible.", 404);
+        return Response.json({
+          title: document.title,
+          content: document.content,
+          category: document.category,
+          updatedAt: document.updated_at,
+          wordCount: document.word_count,
+          permission: active.share.permission,
+        }, { headers: noStore });
+      },
+      PUT: async ({ request }) => {
+        const declaredLength = Number(request.headers.get("content-length") ?? 0);
+        if (declaredLength > 3_000_000) return jsonError("Le document dépasse la taille autorisée.", 413);
+        const token = new URL(request.url).searchParams.get("token") ?? "";
+        const active = await findActiveShare(token);
+        if (!active) return jsonError("Ce lien de partage est invalide, expiré ou révoqué.", 404);
+        if (active.share.permission !== "edit") return jsonError("Ce lien autorise uniquement la lecture.", 403);
+        let body: unknown;
+        try { body = await request.json(); } catch { return jsonError("Contenu de sauvegarde invalide.", 400); }
+        const input = body as { title?: unknown; content?: unknown };
+        if (typeof input.title !== "string" || typeof input.content !== "string" || input.content.length > 2_500_000) {
+          return jsonError("Le titre ou le contenu du document est invalide.", 400);
+        }
+        const title = input.title.trim().slice(0, 200) || "Sans titre";
+        const content = await sanitizeSharedHtml(input.content);
+        if (content === null) return jsonError("La sécurisation du contenu n’est pas disponible sur ce serveur.", 503);
+        const plainText = content.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/g, "'");
+        const wordCount = plainText.trim() ? plainText.trim().split(/\s+/).length : 0;
+        const { error } = await active.supabaseAdmin.from("user_docs").update({
+          title,
+          content,
+          word_count: wordCount,
+          updated_at: new Date().toISOString(),
+        }).eq("id", active.share.document_id);
+        if (error) return jsonError("La sauvegarde du document partagé a échoué.", 500);
+        return Response.json({ success: true, updatedAt: new Date().toISOString(), wordCount }, { headers: noStore });
+      },
+    },
+  },
+});
