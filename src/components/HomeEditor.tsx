@@ -341,7 +341,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [documentRevision, setDocumentRevision] = useState(0);
   const [cloudId, setCloudId] = useState<string | null>(null);
   const cloudIdRef = useRef<string | null>(null);
-  useEffect(() => { cloudIdRef.current = cloudId; }, [cloudId]);
+  const cloudUpdatedAtRef = useRef<string | null>(null);
+  useEffect(() => {
+    cloudIdRef.current = cloudId;
+    if (!cloudId) cloudUpdatedAtRef.current = null;
+  }, [cloudId]);
   const [cloudState, setCloudState] = useState("");
   const [sourceFilePath, setSourceFilePath] = useState("");
   const [versions, setVersions] = useState<Array<{ id: string; title: string; created_at: string }> | null>(null);
@@ -1003,17 +1007,26 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           word_count: countWriterWords(editor.getText()),
           updated_at: new Date().toISOString(),
         };
+        if (cloudId && !cloudUpdatedAtRef.current) {
+          const current = await supabase.from("user_docs").select("updated_at").eq("id", cloudId).eq("user_id", u.user.id).maybeSingle();
+          if (current.error || !current.data?.updated_at) {
+            if (!disposed) setCloudState("Document indisponible : rouvrez-le avant de continuer.");
+            return false;
+          }
+          cloudUpdatedAtRef.current = current.data.updated_at;
+        }
         const res = cloudId
-          ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).select("id").single()
-          : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id").single();
+          ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).eq("updated_at", cloudUpdatedAtRef.current).select("id,updated_at").single()
+          : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id,updated_at").single();
         if (generation !== documentGeneration.current) return false;
         if (res.error || !res.data) {
-          if (!disposed) setCloudState("Échec de l'enregistrement en ligne");
+          if (!disposed) setCloudState("Document modifié ailleurs : rouvrez-le pour récupérer la dernière version.");
           return false;
         }
         lastCloud.current = fingerprint;
         setCloudId(res.data.id);
         cloudIdRef.current = res.data.id;
+        cloudUpdatedAtRef.current = res.data.updated_at;
         if (!disposed) setCloudState("Enregistré en ligne à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
         return true;
       } catch {
