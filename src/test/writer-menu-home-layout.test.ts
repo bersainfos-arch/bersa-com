@@ -109,6 +109,8 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group");
     expect(terminal).toContain("background: transparent !important");
     expect(terminal).toContain("border-bottom: 1px solid #edf0f4 !important");
+    expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group:first-child");
+    expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group:nth-child(2)");
     expect(styles).toContain("grid-auto-rows: minmax(44px, auto) !important");
     expect(styles).toContain("min-height: 44px !important");
   });
