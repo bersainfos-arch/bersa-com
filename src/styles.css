@@ -2986,40 +2986,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Les commandes sont ancrées dans le conteneur du tableau sur la feuille. */
-.writer-paper-table-controls {
-  position: absolute;
-  z-index: 91;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 3px;
-  max-width: calc(100vw - 12px);
-  padding: 4px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 9px;
-  background: hsl(var(--background));
-  box-shadow: 0 3px 12px rgba(0,0,0,.18);
-}
-.writer-paper-table-controls button {
-  min-width: 34px;
-  min-height: 30px;
-  padding: 4px 7px;
-  border-radius: 6px;
-  color: hsl(var(--foreground));
-  background: hsl(var(--muted));
-  font-size: 11px;
-  font-weight: 650;
-  touch-action: manipulation;
-}
-.writer-paper-table-controls button:active { background: hsl(var(--primary) / .16); }
-@media (max-width: 420px) {
-  .writer-image-crop-handle { width: 18px; height: 18px; min-width: 18px; min-height: 18px; }
-  .writer-paper-table-controls { gap: 2px; padding: 2px; }
-  .writer-paper-table-controls button { min-height: 30px; min-width: 30px; width: 30px; padding: 0; font-size: 16px; line-height: 1; }
-}
+/* La feuille ne conserve que les commandes de tableau ancrées aux quatre coins. */
 @media print {
-  .writer-paper-image-handles, .writer-paper-table-controls { display: none !important; }
+  .writer-paper-image-handles { display: none !important; }
 }
 
 .writer-image-inline-tools {
@@ -3115,25 +3084,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Ajustements précis des commandes contextuelles et de l'alignement des notes. */
-.writer-paper-table-controls {
-  gap: 2px;
-  padding: 2px;
-  border-radius: 8px;
-}
-.writer-paper-table-controls button {
-  width: 30px;
-  min-width: 30px;
-  height: 30px;
-  min-height: 30px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  font-size: 16px;
-  line-height: 1;
-}
-.writer-table-row-controls { flex-direction: column; }
-.writer-table-column-controls { flex-direction: row; }
 .home-editor .writer-paper-host .writer-note-row {
   align-items: baseline !important;
   line-height: 1.15 !important;
