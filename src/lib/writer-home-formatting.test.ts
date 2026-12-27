@@ -55,6 +55,11 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
     expect(ribbonSource).toContain('group("Paragraphe"');
     expect(ribbonSource).toContain('group("Numérotation"');
     expect(ribbonSource).toContain('group("Colonne"');
+    expect(ribbonSource).toContain("styleEditorOpen &&");
+    expect(ribbonSource).toContain("updateWriterCharacterFormat(editor");
+    expect(ribbonSource).toContain("smallCaps");
+    expect(ribbonSource).toContain("doubleStrike");
+    expect(ribbonSource).toContain("letterSpacing");
   });
 
   it("applique police, taille, couleur et styles au texte sélectionné", () => {
