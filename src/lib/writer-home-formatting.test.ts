@@ -7,7 +7,7 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { ParagraphIndent } from "./writer-commands";
+import { OrderedListStyle, ParagraphIndent } from "./writer-commands";
 import { WriterLayout, setParagraphLayout } from "./writer-layout";
 
 const homeSource = readFileSync("src/components/HomeEditor.tsx", "utf8");
@@ -23,6 +23,7 @@ function makeEditor() {
       Highlight.configure({ multicolor: true }),
       Subscript,
       Superscript,
+      OrderedListStyle,
       ParagraphIndent,
       WriterLayout,
     ],
