@@ -1148,8 +1148,8 @@ export function EditorRibbon({
           </div>)}
           {group("Colonne", <div className="writer-home-command-grid writer-home-columns-grid">
             {[1,2,3].map(count=>homeTile(columnGlyph(count),count===1?"Une colonne":count===2?"Deux colonnes":"Trois colonnes",()=>setSettings(v=>({...v,columns:count})),(settings.columns||1)===count))}
-            {homeTile(columnGlyph(4),"Plus de colonnes",()=>{const value=window.prompt("Nombre de colonnes (2 à 12) :",String(settings.columns||4));if(value!==null&&/^\\d+$/.test(value)&&Number(value)>=2&&Number(value)<=12)setSettings(v=>({...v,columns:Number(value)}));},(settings.columns||1)>3)}
-            {homeTile(<AlignVerticalSpaceAround />,"Espacement",()=>{const value=window.prompt("Espace entre les colonnes (8 à 72 px) :",String(settings.columnGap??24));if(value!==null&&/^\\d+(?:\\.\\d+)?$/.test(value)&&Number(value)>=8&&Number(value)<=72)setSettings(v=>({...v,columnGap:Number(value)}));})}
+            {homeTile(columnGlyph(4),"Plus de colonnes",()=>{const value=window.prompt("Nombre de colonnes (2 à 12) :",String(settings.columns||4));if(value!==null&&/^\d+$/.test(value)&&Number(value)>=2&&Number(value)<=12)setSettings(v=>({...v,columns:Number(value)}));},(settings.columns||1)>3)}
+            {homeTile(<AlignVerticalSpaceAround />,"Espacement",()=>{const value=window.prompt("Espace entre les colonnes (8 à 72 px) :",String(settings.columnGap??24));if(value!==null&&/^\d+(?:\.\d+)?$/.test(value)&&Number(value)>=8&&Number(value)<=72)setSettings(v=>({...v,columnGap:Number(value)}));})}
             {homeTile(<Split />,"Séparateur",()=>setSettings(v=>({...v,columnSeparator:!v.columnSeparator})),!!settings.columnSeparator)}
           </div>)}
         </div>}
