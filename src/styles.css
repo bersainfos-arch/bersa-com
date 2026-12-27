@@ -11648,4 +11648,20 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-heading-gallery > h5 {
     margin: 0 0 2px !important;
   }
+
+  /* Jonction Styles de titres → Surlignage : supprimer uniquement le vide entre les deux groupes. */
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child {
+    padding-bottom: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-home-heading-gallery {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) {
+    padding-top: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) > h4 {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
 }
