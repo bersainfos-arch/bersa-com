@@ -62,17 +62,17 @@ describe("fidélité de la pagination Word à l'import", () => {
   });
 
   it("conserve la géométrie de la section intermédiaire et lit la section finale", async () => {
-    const zip = await JSZip.loadAsync(buildDocxBytes(doc, { format: "A4" }));
-    const documentXml = await zip.file("word/document.xml")!.async("string");
-    const firstParagraph = documentXml.indexOf("<w:p>");
-    const firstRun = documentXml.indexOf("<w:r>", firstParagraph);
-    const withFirstSection = documentXml.slice(0, firstRun) +
-      '<w:pPr><w:sectPr><w:type w:val="oddPage"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="900" w:bottom="720" w:left="900" w:header="360" w:footer="360" w:gutter="0"/><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr>' +
-      documentXml.slice(firstRun);
-    zip.file("word/document.xml", withFirstSection);
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:pPr><w:sectPr><w:type w:val="oddPage"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="900" w:bottom="720" w:left="900" w:header="360" w:footer="360" w:gutter="0"/><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr><w:r><w:t>Première section</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Section suivante</w:t></w:r></w:p>
+        <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>
+      </w:body></w:document>`);
+    zip.file("word/_rels/document.xml.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>');
     const bytes = await zip.generateAsync({ type: "arraybuffer" });
     const imported = await readDocxLayout(bytes);
-    const html = await restoreDocxPageBreaks("<p>Mémoire de fin d'études</p>", bytes);
+    const html = await restoreDocxPageBreaks("<p>Première section</p><p>Section suivante</p>", bytes);
     const marker = new DOMParser().parseFromString(html, "text/html").querySelector(".section-break");
     expect(imported?.format).toBe("A4");
     expect(marker?.getAttribute("data-section-layout")).toContain('"type":"oddPage"');
@@ -719,7 +719,7 @@ describe("sauts de section Writer", () => {
     });
     const archive = await JSZip.loadAsync(bytes);
     const xml = await archive.file("word/document.xml")!.async("string");
-    expect(xml).toContain('<w:sectPr><w:type w:val="nextPage"/></w:sectPr>');
+    expect(xml).toContain('<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="12240" w:h="15840"/>');
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     const restored = await restoreDocxPageBreaks(value, buffer);
