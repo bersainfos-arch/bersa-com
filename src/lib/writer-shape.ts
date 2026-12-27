@@ -375,6 +375,34 @@ export const WriterShape = Node.create({
         reader.readAsDataURL(file);
       });
       toolbar.append(fileInput);
+      const secondaryControls = [fillInput, strokeWidthInput, textInput, imageInput, fileInput,
+        ...Array.from(toolbar.querySelectorAll<HTMLInputElement>('input[aria-label="Couleur du contour"],input[aria-label="Couleur du texte"],input[aria-label="Taille du texte"]'))];
+      secondaryControls.forEach(control => { control.dataset["secondary"] = "true"; control.hidden = true; });
+      fillToggle.dataset["secondary"] = "true";
+      fillToggle.hidden = true;
+      const contextualAction = (label: string, title: string, action: () => void, secondary = false) => {
+        const button = document.createElement("button");
+        button.type = "button"; button.textContent = label; button.title = title;
+        button.setAttribute("aria-label", title);
+        button.style.cssText = "height:42px;min-width:0;padding:4px;border:1px solid #d5dbe5;border-radius:7px;background:#fff;color:#243247;font-size:10px;font-weight:600;white-space:normal;touch-action:manipulation;";
+        if (secondary) { button.dataset["secondary"] = "true"; button.hidden = true; }
+        button.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); });
+        button.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); action(); });
+        toolbar.append(button);
+        return button;
+      };
+      contextualAction("Remplissage", "Choisir la couleur de remplissage", () => fillInput.click());
+      contextualAction("Contour", "Choisir la couleur du contour", () => toolbar.querySelector<HTMLInputElement>('input[aria-label="Couleur du contour"]')?.click());
+      contextualAction("Épaisseur", "Régler l’épaisseur du contour", () => strokeWidthInput.focus());
+      contextualAction("Texte", "Modifier le texte dans la forme", beginTextEditing);
+      contextualAction("Image", "Ajouter ou remplacer l’image dans la forme", () => fileInput.click());
+      contextualAction("Rotation", "Tourner la forme de 15 degrés", () => updateAttrs({ rotation: (Number(current.attrs["rotation"]) || 0) + 15 }));
+      contextualAction("Position", "Basculer la forme devant ou derrière le texte", () => updateAttrs({ layer: current.attrs["layer"] === "back" ? "front" : "back" }));
+      contextualAction("Plus", "Afficher ou masquer les réglages supplémentaires", () => {
+        const expanded = toolbar.dataset["expanded"] === "true";
+        toolbar.dataset["expanded"] = String(!expanded);
+        toolbar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = expanded; });
+      });
       dom.append(toolbar);
       textEditor = document.createElement("div");
       textEditor.className = "writer-shape-text-editor";
@@ -421,8 +449,10 @@ export const WriterShape = Node.create({
         toolbar.append(button);
         return button;
       };
-      addShapeAction("Ajouter un texte", beginTextEditing);
-      addShapeAction("Ajouter une image", () => fileInput.click());
+      const addTextAction = addShapeAction("Ajouter un texte", beginTextEditing);
+      const addImageAction = addShapeAction("Ajouter une image", () => fileInput.click());
+      addTextAction.dataset["secondary"] = "true"; addTextAction.hidden = true;
+      addImageAction.dataset["secondary"] = "true"; addImageAction.hidden = true;
       // Un toucher au milieu de la forme commence immédiatement la saisie.
       // Les commandes de contour ne s'ouvrent que dans la bande périphérique.
       dom.addEventListener("click", event => {
@@ -446,7 +476,7 @@ export const WriterShape = Node.create({
           }
           borderToolsOpen = true;
           if (textEditor) textEditor.style.display = "none";
-          toolbar.style.display = "flex";
+          toolbar.style.display = "grid";
           syncToolbar();
           show(true);
         } else {
@@ -540,7 +570,7 @@ export const WriterShape = Node.create({
         fillToggle.textContent = current.attrs["fill"] === "none" ? "Remplir" : "Transparent";
       };
       const show = (yes: boolean) => {
-        toolbar.style.display = yes && borderToolsOpen ? "flex" : "none";
+        toolbar.style.display = yes && borderToolsOpen ? "grid" : "none";
         handles.forEach(h => h.style.display = yes ? "block" : "none");
         if (yes && borderToolsOpen) {
           const rect = dom.getBoundingClientRect();
