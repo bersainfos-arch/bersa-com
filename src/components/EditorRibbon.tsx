@@ -1116,7 +1116,7 @@ export function EditorRibbon({
               {homeTile(<Italic />,"Italique",()=>editor.chain().focus().toggleItalic().run(),editor.isActive("italic"))}
               {homeTile(<Underline />,"Souligner",()=>editor.chain().focus().toggleUnderline().run(),editor.isActive("underline"))}
               {homeTile(<Strikethrough />,"Barré",()=>editor.chain().focus().toggleStrike().run(),editor.isActive("strike"))}
-              {homeTile(<Palette />,"Couleur",()=>{const color=window.prompt("Couleur du texte (#RRGGBB) :","#202020");if(color&&/^#[0-9a-fA-F]{6}$/.test(color))editor.chain().focus().setColor(color).run();})}
+              {homeTile(<Palette />,"Couleur",()=>{const color=window.prompt("Couleur du texte (#RRGGBB) :","#202020");if(color===null)return;if(!/^#[0-9a-fA-F]{6}$/.test(color)){toast.error("Saisissez une couleur au format #RRGGBB.");return;}const ok=editor.chain().focus().setColor(color).run();ok?toast.success("Couleur du texte appliquée."):toast.info("Sélectionnez du texte ou placez le curseur.");})}
               {homeTile(<Sparkles />,"Effets",openStyleEditor)}
               {homeTile(<Subscript />,"Indice",()=>editor.chain().focus().toggleSubscript().run(),editor.isActive("subscript"))}
               {homeTile(<Superscript />,"Exposant",()=>editor.chain().focus().toggleSuperscript().run(),editor.isActive("superscript"))}
