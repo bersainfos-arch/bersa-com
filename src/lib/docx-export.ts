@@ -206,7 +206,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
       case "codeBlock": return (n.content?.[0]?.text ?? "").split("\n").map(l => `<w:p><w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/></w:rPr><w:t xml:space="preserve">${esc(l)}</w:t></w:r></w:p>`).join("");
       case "bulletList": case "orderedList": {
         const lvl = ctx.list ? Math.min(ctx.list.lvl + 1, 8) : 0;
-        const orderedType = String(n.attrs?.writerListStyle || n.attrs?.type || "1");
+        const orderedType = String(n.attrs?.type || "1");
         const orderedNum = ({ "1": 2, a: 3, i: 4, A: 5, I: 6 } as Record<string, number>)[orderedType] || 2;
         const num = n.type === "bulletList" ? 1 : orderedNum;
         return (n.content ?? []).map(li => blocks(li.content, { ...ctx, list: { num, lvl } })).join("");
