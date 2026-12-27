@@ -1,13 +1,16 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { Menu, Redo2, Undo2, Save, FilePlus, FolderOpen, Pencil, Share2, FileDown, History, Printer, Info, X, ZoomIn, ZoomOut } from "lucide-react";
+import { BackGlyph } from "@/components/BackGlyph";
 
 export type WriterOpenDraft = {
   id: string;
   title: string;
   updatedAt: string;
   wordCount: number;
+  previewText?: string;
 };
 
 type Props = {
@@ -31,10 +34,16 @@ type Props = {
 };
 
 export function WriterDesktopCommandBar(props: Props) {
+  const navigate = useNavigate();
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const zoomValue = Math.round(Number.parseFloat(props.zoom) || 100);
   const closePanels = () => { setDraftsOpen(false); setFileMenuOpen(false); };
+  const goBack = () => {
+    const index = Number(window.history.state?.__TSR_index ?? 0);
+    if (index > 0) window.history.back();
+    else void navigate({ to: "/", replace: true });
+  };
   const menuAction = (label: string, Icon: typeof Save, action: () => void) => (
     <button type="button" key={label} onClick={() => { closePanels(); action(); }} className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-100">
       <Icon className="h-4 w-4 shrink-0 text-slate-600" />
@@ -45,6 +54,9 @@ export function WriterDesktopCommandBar(props: Props) {
   return (
     <div className="writer-desktop-command-bar no-print sticky top-0 z-40 mx-auto flex h-7 w-full max-w-[1120px] shrink-0 items-center justify-between gap-2 px-1" aria-label="Commandes rapides du document">
       <div className="flex shrink-0 items-center gap-1">
+        <button type="button" aria-label="Retour" title="Retour" onClick={goBack} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200">
+          <BackGlyph className="h-4 w-4" />
+        </button>
         <button type="button" aria-label="Annuler" title="Annuler" disabled={!props.editor?.can().undo()} onClick={() => props.editor?.chain().focus().undo().run()} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200 disabled:opacity-35">
           <Undo2 className="h-4 w-4" />
         </button>
@@ -58,24 +70,34 @@ export function WriterDesktopCommandBar(props: Props) {
           {zoomValue}
         </button>
         {draftsOpen && (
-          <div className="absolute left-0 top-7 z-[90] w-[min(21rem,calc(100vw-2rem))] max-h-[min(70vh,32rem)] overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-3 text-slate-900 shadow-xl">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <strong className="text-sm">Brouillons et documents</strong>
-              <button type="button" aria-label="Fermer" onClick={() => setDraftsOpen(false)} className="rounded p-1 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+          <div className="absolute left-0 top-7 z-[90] flex max-h-[min(76dvh,38rem)] w-[min(25rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-[#f5f6f8] p-3 text-slate-900 shadow-2xl">
+            <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+              <strong className="text-sm">Documents ouverts</strong>
+              <button type="button" aria-label="Fermer" onClick={() => setDraftsOpen(false)} className="rounded p-1 hover:bg-slate-200"><X className="h-4 w-4" /></button>
             </div>
-            <div className="mb-3 flex items-center gap-2">
+            <div className="mb-3 flex shrink-0 items-center gap-2 rounded-lg bg-white px-2 py-1.5">
               <ZoomOut className="h-4 w-4 text-slate-500" />
               <input aria-label="Niveau de zoom" type="range" min="20" max="400" step="5" value={zoomValue} onChange={event => props.onZoomChange(Number(event.target.value))} className="min-w-0 flex-1 accent-blue-600" />
               <ZoomIn className="h-4 w-4 text-slate-500" />
               <span className="w-10 text-right text-xs tabular-nums">{zoomValue}%</span>
             </div>
-            <div className="max-h-[min(52vh,24rem)] space-y-1 overflow-y-auto overscroll-contain">
-              {props.draftsLoading ? <p className="py-3 text-center text-xs text-slate-500">Chargement des documents…</p> : props.drafts.length ? props.drafts.map(draft => (
-                <button type="button" key={draft.id} onClick={() => { setDraftsOpen(false); props.onOpenDraft(draft.id); }} className="flex w-full flex-col rounded-md px-2.5 py-2 text-left hover:bg-blue-50">
-                  <span className="w-full truncate text-sm font-medium">{draft.title}</span>
-                  <span className="mt-0.5 text-[11px] text-slate-500">{draft.wordCount} mots · Modifié le {new Date(draft.updatedAt).toLocaleString("fr-FR")}</span>
-                </button>
-              )) : <p className="py-3 text-center text-xs text-slate-500">Aucun document enregistré dans votre espace.</p>}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {props.draftsLoading ? <p className="py-6 text-center text-xs text-slate-500">Chargement des documents…</p> : props.drafts.length ? (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {props.drafts.map(draft => (
+                    <button type="button" key={draft.id} onClick={() => { setDraftsOpen(false); props.onOpenDraft(draft.id); }} className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-2 text-left shadow-sm transition hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                      <span className="mb-2 flex h-28 w-full flex-col overflow-hidden rounded-md border border-slate-100 bg-white p-2 text-[8px] leading-[1.35] text-slate-500 shadow-inner">
+                        <span className="mb-1 block truncate border-b border-slate-100 pb-1 text-[9px] font-bold text-slate-800">{draft.title}</span>
+                        <span className="line-clamp-6 break-words">{draft.previewText || "Document BERSA Writer"}</span>
+                        <span className="mt-auto flex flex-col gap-1 pt-1 opacity-60"><span className="h-px w-full bg-slate-200" /><span className="h-px w-4/5 bg-slate-200" /><span className="h-px w-3/5 bg-slate-200" /></span>
+                      </span>
+                      <span className="block w-full truncate text-xs font-semibold text-slate-800">{draft.title}</span>
+                      <span className="mt-1 block text-[10px] text-slate-500">{draft.wordCount} mots</span>
+                      <span className="mt-0.5 block text-[9px] text-slate-400">{new Date(draft.updatedAt).toLocaleDateString("fr-FR")}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : <p className="py-6 text-center text-xs text-slate-500">Aucun document enregistré dans votre espace.</p>}
             </div>
           </div>
         )}
@@ -91,12 +113,12 @@ export function WriterDesktopCommandBar(props: Props) {
         </button>
         {fileMenuOpen && typeof document !== "undefined" && createPortal(
           <div className="fixed inset-0 z-[100] bg-slate-950/20" role="presentation" onClick={() => setFileMenuOpen(false)}>
-            <aside role="dialog" aria-modal="true" aria-label="Menu Fichier" className="absolute inset-y-0 left-0 flex w-[min(19rem,86vw)] flex-col border-r border-slate-200 bg-white text-slate-900 shadow-2xl" onClick={event => event.stopPropagation()}>
-              <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 px-4">
+            <aside role="dialog" aria-modal="true" aria-label="Menu Fichier" className="absolute right-2 top-2 flex max-h-[min(72dvh,34rem)] w-[min(18rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-2xl" onClick={event => event.stopPropagation()}>
+              <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-200 px-3">
                 <strong className="text-sm font-semibold text-slate-900">Fichier</strong>
                 <button type="button" aria-label="Fermer le menu Fichier" onClick={() => setFileMenuOpen(false)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+              <div className="min-h-0 overflow-y-auto overscroll-contain p-2">
                 {menuAction("Enregistrer", Save, props.onSave)}
                 {menuAction("Nouveau document", FilePlus, props.onNew)}
                 {menuAction("Ouvrir un fichier", FolderOpen, props.onOpenFile)}
