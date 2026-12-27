@@ -224,16 +224,16 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           const number = Number(value);
           return Number.isFinite(number) && number >= 0 && number <= 31680 ? Math.round(number) : fallback;
         };
-        const width = safeTwips(section.width, 12240), height = safeTwips(section.height, 15840);
-        const type = ["nextPage", "oddPage", "evenPage"].includes(String(section.type)) ? String(section.type) : "nextPage";
-        const orientation = section.orientation === "landscape" || width > height ? ' w:orient="landscape"' : "";
+        const width = safeTwips(section["width"], 12240), height = safeTwips(section["height"], 15840);
+        const type = ["nextPage", "oddPage", "evenPage"].includes(String(section["type"])) ? String(section["type"]) : "nextPage";
+        const orientation = section["orientation"] === "landscape" || width > height ? ' w:orient="landscape"' : "";
         const margins = ["top", "right", "bottom", "left", "header", "footer", "gutter"].map(key =>
           `w:${key}="${safeTwips(section[key], key === "header" || key === "footer" ? 708 : key === "gutter" ? 0 : 1440)}"`,
         ).join(" ");
-        const columnCount = Math.max(1, Math.min(12, safeTwips(section.columns, 1)));
-        const columnSpace = safeTwips(section.columnSpace, 720);
-        const columns = columnCount > 1 ? `<w:cols w:num="${columnCount}" w:space="${columnSpace}"${section.columnSeparator === "1" ? ' w:sep="1"' : ""}/>` : "";
-        const titlePage = section.titlePage === true ? "<w:titlePg/>" : "";
+        const columnCount = Math.max(1, Math.min(12, safeTwips(section["columns"], 1)));
+        const columnSpace = safeTwips(section["columnSpace"], 720);
+        const columns = columnCount > 1 ? `<w:cols w:num="${columnCount}" w:space="${columnSpace}"${section["columnSeparator"] === "1" ? ' w:sep="1"' : ""}/>` : "";
+        const titlePage = section["titlePage"] === true ? "<w:titlePg/>" : "";
         return `<w:p><w:pPr><w:sectPr><w:type w:val="${type}"/><w:pgSz w:w="${width}" w:h="${height}"${orientation}/><w:pgMar ${margins}/>${columns}${titlePage}</w:sectPr></w:pPr></w:p>`;
       }
       case "writerShape": {
