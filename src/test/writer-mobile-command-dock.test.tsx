@@ -1029,7 +1029,7 @@ describe("Menu Outils et Protection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const menu = screen.getByRole("region", { name: "Panneau Menu" });
     fireEvent.click(within(menu).getByRole("tab", { name: "Outils" }));
-    expect(within(menu).getByRole("region", { name: "Outils du document" })).toBeInTheDocument();
+    expect(within(menu).getByRole("region", { name: "Commandes Outils" })).toBeInTheDocument();
     expect(within(menu).getByRole("textbox", { name: "Rechercher dans le document" })).toBeInTheDocument();
     expect(within(menu).getByRole("textbox", { name: "Remplacer par" })).toBeInTheDocument();
     expect(within(menu).getByText("Statistiques du document")).toBeInTheDocument();
@@ -1042,7 +1042,7 @@ describe("Menu Outils et Protection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const menu = screen.getByRole("region", { name: "Panneau Menu" });
     fireEvent.click(within(menu).getByRole("tab", { name: "Protection" }));
-    expect(within(menu).getByRole("region", { name: "Protection du document" })).toBeInTheDocument();
+    expect(within(menu).getByRole("region", { name: "Commandes Protection" })).toBeInTheDocument();
     expect(within(menu).getByTestId("writer-protection-state")).toHaveTextContent("Ouvert");
     fireEvent.click(within(menu).getByRole("button", { name: "Verrouiller l’édition" }));
     expect(editor.setEditable).toHaveBeenLastCalledWith(false);
