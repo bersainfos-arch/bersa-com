@@ -477,7 +477,7 @@ export function EditorRibbon({
       title={title || label}
     >
       {icon}
-      <span className="hidden sm:inline">{label}</span>
+      <span className={menuPresentation ? "inline" : "hidden sm:inline"}>{label}</span>
     </Button>
   );
 
