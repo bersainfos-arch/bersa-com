@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList, collectBookmarks } from "@/lib/writer-layout";
+import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList, collectBookmarks, findBookmarkRange } from "@/lib/writer-layout";
 import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes, applyFootnoteOptions, deleteFootnote } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
@@ -242,13 +242,7 @@ export function EditorRibbon({
     else toast.error("Impossible d’ajouter le signet à cette sélection.");
   };
   const goBookmark = (name: string) => {
-    const targets: Array<{ from: number; to: number }> = [];
-    editor.state.doc.descendants((node, pos) => {
-      if (targets.length || !node.isText) return;
-      const mark = node.marks.find(item => item.type.name === "bookmark" && item.attrs["name"] === name);
-      if (mark) targets.push({ from: pos, to: pos + node.nodeSize });
-    });
-    const target = targets[0];
+    const target = findBookmarkRange(editor, name);
     if (!target) { toast.info("Ce signet n’est plus présent dans le document."); force(x => x + 1); return; }
     editor.chain().focus().setTextSelection(target).scrollIntoView().run();
   };
