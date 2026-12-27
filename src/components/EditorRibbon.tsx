@@ -17,7 +17,7 @@ import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMat
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
-import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, acceptTrackedInsertion, rejectTrackedInsertion } from "@/lib/review-marks";
+import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, acceptTrackedInsertion, rejectTrackedInsertion, listTrackedDeletions, acceptTrackedDeletion, rejectTrackedDeletion, acceptAllTrackedDeletions, rejectAllTrackedDeletions } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { WRITER_PAPER_FORMATS, writerPaperLabel, type WriterFitMode, type WriterPaperFormat } from "@/lib/writer-viewport";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
@@ -462,6 +462,7 @@ export function EditorRibbon({
   const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"));
   const comments = listComments(editor);
   const trackedInsertions = listTrackedInsertions(editor);
+  const trackedDeletions = listTrackedDeletions(editor);
   const writerShapeItems: Array<{ pos: number; shape: string; shapeId: string }> = [];
   editor.state.doc.descendants((node, pos) => {
     if (node.type.name === "writerShape") {
@@ -2078,7 +2079,36 @@ export function EditorRibbon({
                   ))}
                 </div>
               ) : <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Aucun ajout suivi dans ce document. Activez le suivi avant de modifier le texte.</p>}
-              <p className="text-[10px] leading-relaxed text-muted-foreground">Les ajouts suivis peuvent être acceptés ou refusés individuellement ou ensemble. Le suivi actuel de BERSA Writer marque les ajouts ; il ne présente pas encore les suppressions comme des révisions distinctes.</p>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+                <strong className="flex items-center gap-2 text-xs"><Trash2 className="h-4 w-4" />Suppressions suivies <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{trackedDeletions.length}</span></strong>
+                <div className="flex flex-wrap items-center gap-1">
+                  {btn(<CheckSquare className="h-4 w-4" />, "Accepter les suppressions", () => {
+                    if (!trackedDeletions.length) { toast.info("Aucune suppression suivie à accepter."); return; }
+                    if (!window.confirm("Accepter les " + trackedDeletions.length + " suppression(s) suivie(s) ? Le texte barré sera définitivement retiré.")) return;
+                    const count = acceptAllTrackedDeletions(editor); force(x => x + 1); toast.success(count + " suppression(s) acceptée(s).");
+                  })}
+                  {btn(<RotateCcw className="h-4 w-4" />, "Refuser les suppressions", () => {
+                    if (!trackedDeletions.length) { toast.info("Aucune suppression suivie à refuser."); return; }
+                    if (!window.confirm("Refuser les " + trackedDeletions.length + " suppression(s) suivie(s) et restaurer leur texte ?")) return;
+                    const count = rejectAllTrackedDeletions(editor); force(x => x + 1); toast.success(count + " suppression(s) refusée(s), texte restauré.");
+                  })}
+                </div>
+              </div>
+              {trackedDeletions.length > 0 ? (
+                <div className="flex flex-col gap-2" aria-label="Liste des suppressions suivies">
+                  {trackedDeletions.map((revision, index) => (
+                    <article key={"deletion-" + revision.from + "-" + index} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2">
+                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setTextSelection({ from: revision.from, to: revision.to }).scrollIntoView().run()} aria-label={"Aller à la suppression " + (index + 1)}>
+                        <span className="mb-0.5 block font-semibold">Suppression suivie {index + 1}</span>
+                        <span className="block break-words text-muted-foreground line-through">{revision.text || "Texte supprimé"}</span>
+                      </button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" aria-label={"Accepter la suppression " + (index + 1)} title="Accepter" onClick={() => { if (acceptTrackedDeletion(editor, revision.from, revision.to)) { force(x => x + 1); toast.success("Suppression acceptée."); } }}><CheckSquare className="h-4 w-4" /></Button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" aria-label={"Refuser la suppression " + (index + 1)} title="Refuser et restaurer" onClick={() => { if (rejectTrackedDeletion(editor, revision.from, revision.to)) { force(x => x + 1); toast.success("Suppression refusée : texte restauré."); } }}><RotateCcw className="h-4 w-4" /></Button>
+                    </article>
+                  ))}
+                </div>
+              ) : <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Aucune suppression suivie. Activez le suivi puis supprimez un passage dans un paragraphe.</p>}
+              <p className="text-[10px] leading-relaxed text-muted-foreground">Les suppressions simples dans un même paragraphe sont conservées en texte barré. Les remplacements complexes ou opérations multi-étapes ne sont pas convertis automatiquement en suppressions suivies.</p>
             </section>
           </div>
         )}
