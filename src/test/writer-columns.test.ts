@@ -34,6 +34,11 @@ describe("BERSA Writer — colonnes du document", () => {
     expect(styles).not.toContain('column-count: var(--writer-column-count, 1) !important');
   });
 
+  it("synchronise les changements de réglages avec les attributs natifs des feuilles", () => {
+    expect(home).toContain("persistWriterPageSettings(editor, settings)");
+    expect(home).toContain("}, [editor, settings]);");
+  });
+
   it("conserve la configuration des colonnes dans les données de mise en page", () => {
     expect(home).toContain('columns: settings.columns');
     expect(home).toContain('columnGap: settings.columnGap');
