@@ -184,5 +184,14 @@ describe("BERSA Writer — Menu Mise en page", () => {
     expect(panel).toContain('aria-pressed={!!settings.pageBorder}');
     expect(panel).toContain('writer-menu-layout-panel');
     expect(panel).toContain('<Columns className="h-4 w-4" />');
+    expect(panel).toContain("Array.from({ length: 12 }");
+    expect(panel).toContain("Pagination et en-têtes");
+    expect(panel).toContain('aria-label="Afficher les numéros de page"');
+    expect(panel).toContain('aria-label="Position des numéros de page"');
+    expect(panel).toContain('aria-label="Format des numéros de page"');
+    expect(panel).toContain('aria-label="Première page différente"');
+    expect(panel).toContain('aria-label="Texte du filigrane"');
+    expect(panel).toContain('aria-label="Effacer le filigrane"');
+    expect(panel).not.toContain("window.prompt");
   });
 });
