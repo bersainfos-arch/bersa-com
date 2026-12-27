@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { Menu, Redo2, Undo2, Save, FilePlus, FolderOpen, Pencil, Share2, FileDown, History, Printer, Info, X, ZoomIn, ZoomOut } from "lucide-react";
 
@@ -87,21 +88,29 @@ export function WriterDesktopCommandBar(props: Props) {
         <button type="button" aria-label="Menu Fichier" title="Menu Fichier" aria-expanded={fileMenuOpen} onClick={() => { setFileMenuOpen(value => !value); setDraftsOpen(false); }} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200">
           <Menu className="h-[18px] w-[18px]" />
         </button>
-        {fileMenuOpen && (
-          <div className="absolute right-0 top-7 z-[90] w-[min(17rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl">
-            <div className="px-2.5 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Fichier</div>
-            {menuAction("Enregistrer", Save, props.onSave)}
-            {menuAction("Nouveau document", FilePlus, props.onNew)}
-            {menuAction("Ouvrir un fichier", FolderOpen, props.onOpenFile)}
-            {menuAction("Renommer", Pencil, props.onRename)}
-            {menuAction("Enregistrer sous…", Save, props.onSaveAs)}
-            {menuAction("Exporter en PDF", FileDown, props.onExportPdf)}
-            {menuAction("Partager", Share2, props.onShare)}
-            {menuAction("Envoyer à (Email / WhatsApp)", Share2, props.onShare)}
-            {menuAction("Historique des versions", History, props.onVersions)}
-            {menuAction("Propriétés", Info, props.onProperties)}
-            {menuAction("Imprimer", Printer, () => window.print())}
-          </div>
+        {fileMenuOpen && typeof document !== "undefined" && createPortal(
+          <div className="fixed inset-0 z-[100] bg-slate-950/20" role="presentation" onClick={() => setFileMenuOpen(false)}>
+            <aside role="dialog" aria-modal="true" aria-label="Menu Fichier" className="absolute inset-y-0 left-0 flex w-[min(19rem,86vw)] flex-col border-r border-slate-200 bg-white text-slate-900 shadow-2xl" onClick={event => event.stopPropagation()}>
+              <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 px-4">
+                <strong className="text-sm font-semibold text-slate-900">Fichier</strong>
+                <button type="button" aria-label="Fermer le menu Fichier" onClick={() => setFileMenuOpen(false)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-2">
+                {menuAction("Enregistrer", Save, props.onSave)}
+                {menuAction("Nouveau document", FilePlus, props.onNew)}
+                {menuAction("Ouvrir un fichier", FolderOpen, props.onOpenFile)}
+                {menuAction("Renommer", Pencil, props.onRename)}
+                {menuAction("Enregistrer sous…", Save, props.onSaveAs)}
+                {menuAction("Exporter en PDF", FileDown, props.onExportPdf)}
+                {menuAction("Partager", Share2, props.onShare)}
+                {menuAction("Envoyer à (Email / WhatsApp)", Share2, props.onShare)}
+                {menuAction("Historique des versions", History, props.onVersions)}
+                {menuAction("Propriétés", Info, props.onProperties)}
+                {menuAction("Imprimer", Printer, () => window.print())}
+              </div>
+            </aside>
+          </div>,
+          document.body
         )}
       </div>
     </div>
