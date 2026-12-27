@@ -308,3 +308,14 @@ describe("BERSA Writer — présentation stabilisée du Menu Accueil", () => {
     expect(styles).toContain("overflow-y: auto !important");
   });
 });
+
+describe("BERSA Writer — insertion des formes", () => {
+  it("ouvre le véritable canevas de dessin libre depuis Insérer > Formes", () => {
+    expect(ribbon).toContain('if (initialSubcategory === "Dessin libre") {');
+    expect(ribbon).toContain('setInkToolMode("manuscrit")');
+    expect(ribbon).toContain('setInkDrawingOpen(true)');
+    expect(ribbon).toContain('aria-label="Surface de dessin tactile"');
+    expect(ribbon).toContain('type: "writerShape"');
+    expect(ribbon).toContain('shape: "Dessin manuscrit"');
+  });
+});
