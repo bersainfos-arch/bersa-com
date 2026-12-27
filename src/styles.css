@@ -102,6 +102,9 @@
 :is(.writer-page-node, .a4-page):empty::before { content: attr(data-placeholder); color: var(--muted-foreground); }
 :is(.writer-page-node, .a4-page) h1, :is(.writer-page-node, .a4-page) h2, :is(.writer-page-node, .a4-page) h3 { font-family: inherit; font-weight: 700; margin: 0.8em 0 0.4em; }
 :is(.writer-page-node, .a4-page) h1 { font-size: 1.6em; } :is(.writer-page-node, .a4-page) h2 { font-size: 1.3em; } :is(.writer-page-node, .a4-page) h3 { font-size: 1.1em; }
+:is(.writer-page-node, .a4-page) h4 { font-size: 1em; font-weight: 700; margin: 0.8em 0 0.35em; }
+:is(.writer-page-node, .a4-page) h5 { font-size: 0.95em; font-weight: 700; margin: 0.7em 0 0.3em; }
+:is(.writer-page-node, .a4-page) h6 { font-size: 0.9em; font-weight: 700; font-style: italic; margin: 0.6em 0 0.25em; }
 :is(.writer-page-node, .a4-page) p { margin: 0 0 0.6em; }
 :is(.writer-page-node, .a4-page) ul { list-style: disc; padding-left: 1.5em; } :is(.writer-page-node, .a4-page) ol { list-style: decimal; padding-left: 1.5em; }
 :is(.writer-page-node, .a4-page) blockquote { border-left: 3px solid var(--gold); padding-left: 1em; font-style: italic; margin: 0.6em 0; }
