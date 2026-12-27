@@ -53,11 +53,12 @@ async function findActiveShare(token: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   const tokenHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: share, error } = await supabaseAdmin.from("writer_document_shares")
+  const admin = supabaseAdmin as any;
+  const { data: share, error } = await admin.from("writer_document_shares")
     .select("id,document_id,permission,expires_at,revoked_at")
     .eq("token_hash", tokenHash).maybeSingle();
   if (error || !share || share.revoked_at || (share.expires_at && Date.parse(share.expires_at) <= Date.now())) return null;
-  return { share, supabaseAdmin };
+  return { share, supabaseAdmin: admin };
 }
 
 function jsonError(message: string, status: number) {
