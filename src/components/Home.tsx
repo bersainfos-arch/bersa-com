@@ -159,12 +159,12 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
     async function loadUserDocs() {
       if (!user) { setFilesList([]); return; }
       const key = `bersa_recent_v3_${user.id}`;
-      try { const cached = JSON.parse(sessionStorage.getItem(key) || "[]") as RecentDoc[]; setFilesList(cached.map((item) => ({ ...item, type: getStoredDocumentFormat(item.title || "", item.content) }))); } catch {}
+      try { const cached = JSON.parse(sessionStorage.getItem(key) || "[]") as RecentDoc[]; setFilesList(cached.map((item) => ({ id: item.id, title: item.title, date: item.date, size: item.size, category: item.category, type: getStoredDocumentFormat(item.title || "") }))); } catch {}
 
       try {
         const { data } = await supabase
           .from("user_docs")
-          .select("id, title, category, content, updated_at")
+          .select("id, title, category, updated_at")
           .eq("user_id", user.id)
           .order("updated_at", { ascending: false });
 
@@ -177,9 +177,8 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               month: "short",
             }),
             size: doc.category === "cv" ? "Curriculum Vitae" : doc.category === "academic" ? "Document académique" : "Document texte",
-            content: doc.content,
             category: doc.category,
-            type: getStoredDocumentFormat(doc.title || "", doc.content),
+            type: getStoredDocumentFormat(doc.title || ""),
           }));
           setFilesList(mapped);
           sessionStorage.setItem(key, JSON.stringify(mapped));
