@@ -772,7 +772,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       window.removeEventListener("pagehide", flushLocalDraft);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [editor, settings]);
+  }, [editor, settings, docFileName, isAcademicGenerated]);
   
   // Zoom à deux doigts (et Ctrl + molette) sur le papier : le texte se ré-agence proportionnellement, sans flou.
   useEffect(() => {
@@ -2064,7 +2064,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                 <div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Historique des versions</h3><Button type="button" size="sm" variant="ghost" onClick={() => setVersions(null)}>Fermer</Button></div>
                 {versions.length === 0 ? <p className="text-sm text-muted-foreground">Aucune version enregistrée.</p> : (
                   <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
-                    {versions.map(v => <li key={v.id}><button type="button" className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted" onClick={() => void restoreVersion(v.id)}>{v.title}</button></li>)}
+                    {versions.map(v => <li key={v.id} className="rounded-md border border-border/60 px-2.5 py-2"><div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{v.title}</p><p className="mt-0.5 text-[11px] text-muted-foreground">{new Date(v.created_at).toLocaleString("fr-FR")}</p></div><Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => void restoreVersion(v.id)}>Restaurer</Button></div></li>)}
                   </ul>
                 )}
               </div>
