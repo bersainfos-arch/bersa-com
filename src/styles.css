@@ -11515,3 +11515,67 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     scroll-padding-bottom: 3px !important;
   }
 }
+
+
+/* Correctif terminal — espace entre Format de police et Surlignage dans Menu > Accueil. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    align-content: flex-start !important;
+    gap: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-self: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 2px 2px 3px !important;
+    gap: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child > .writer-tool-surface {
+    display: contents !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-home-heading-gallery {
+    display: block !important;
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 1px 0 0 !important;
+    padding: 2px 0 0 !important;
+    border-top: 1px solid var(--border) !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-home-command-grid {
+    display: grid !important;
+    flex: 0 0 auto !important;
+    grid-auto-rows: min-content !important;
+    align-content: start !important;
+    align-items: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 2px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) {
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 2px !important;
+    gap: 0 !important;
+  }
+}
