@@ -9455,10 +9455,37 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Menu Writer approuvé : cinq onglets et rubans verticaux, sans l'ancienne grille de sous-catégories. */
+/* Menu Writer approuvé : navigation horizontale entre fenêtres, contenu vertical dans chaque fenêtre. */
 .writer-mobile-menu-panel-approved { max-height: min(72dvh, 720px); overflow: hidden; }
-.writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts { flex: 0 0 auto; gap: 4px; padding: 7px; border-bottom: 1px solid var(--border); background: transparent; }
-.writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts button { min-height: 38px; padding: 0 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font-size: 11px; font-weight: 650; }
+.writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 5px;
+  padding: 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+.writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts::-webkit-scrollbar { display: none; }
+.writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts button {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 11px;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 650;
+}
 .writer-mobile-menu-panel-approved .writer-mobile-menu-shortcuts button.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--primary); }
 .writer-mobile-menu-panel-approved .writer-mobile-menu-content { flex: 1 1 auto; min-height: 0; max-height: min(62dvh, 620px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .writer-mobile-menu-panel-approved .writer-dock-menu-ribbon { max-height: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
