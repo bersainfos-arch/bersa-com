@@ -46,7 +46,7 @@ function SharedWriterDocument() {
       const response = await fetch("/api/writer-share?token=" + encodeURIComponent(token), {
         method: "PUT",
         headers: { "content-type": "application/json", "accept": "application/json" },
-        body: JSON.stringify({ title, content }),
+        body: JSON.stringify({ title, content, baseUpdatedAt: documentData.updatedAt }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "La sauvegarde a échoué.");
