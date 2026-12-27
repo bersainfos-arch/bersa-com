@@ -725,8 +725,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor :is(.writer-paper-desk, .a4-desk) { scroll-padding-bottom: 45vh; overflow-anchor: auto; }
 
 /* Colonnes, bordure, en-tête/pied, commentaires et suivi des modifications */
-.bersa-writer-workspace.cols-2 :is(.writer-page-node, .a4-page) { column-count: 2; column-gap: 24px; }
-.bersa-writer-workspace.cols-3 :is(.writer-page-node, .a4-page) { column-count: 3; column-gap: 20px; }
+.bersa-writer-workspace.cols-2 :is(.writer-page-node, .a4-page) { column-count: 2; column-gap: var(--writer-column-gap, 24px); column-rule: var(--writer-column-rule, none); }
+.bersa-writer-workspace.cols-3 :is(.writer-page-node, .a4-page) { column-count: 3; column-gap: var(--writer-column-gap, 20px); column-rule: var(--writer-column-rule, none); }
 .bersa-writer-workspace.page-border :is(.writer-page-node, .a4-page) { outline: 2px solid var(--primary); outline-offset: -28px; }
 .bersa-writer-workspace.format-A5 :is(.writer-page-node, .a4-page) { max-width: 559px; margin-inline: auto; }
 .bersa-writer-workspace.format-Letter :is(.writer-page-node, .a4-page) { max-width: 816px; margin-inline: auto; }
