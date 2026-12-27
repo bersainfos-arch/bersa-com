@@ -1,4 +1,5 @@
 import { Extension, type Editor } from "@tiptap/core";
+import OrderedList from "@tiptap/extension-ordered-list";
 
 /** Retrait réel de paragraphe (stocké dans le document, exporté avec lui). */
 export const ParagraphIndent = Extension.create({
@@ -24,30 +25,28 @@ export const ParagraphIndent = Extension.create({
   },
 });
 
-/** Attribut natif du type de numérotation HTML (1, a, i, A, I) conservé dans ProseMirror. */
-export const OrderedListStyle = Extension.create({
-  name: "orderedListStyle",
-  addGlobalAttributes() {
-    return [{
-      types: ["orderedList"],
-      attributes: {
-        writerListStyle: {
-          default: "1",
-          parseHTML: element => element.getAttribute("type") || "1",
-          renderHTML: attributes => attributes["writerListStyle"] && attributes["writerListStyle"] !== "1"
-            ? { type: attributes["writerListStyle"] }
-            : {},
-        },
+/** Variante native du nœud orderedList : conserve 1, a, i, A et I dans le document. */
+export const OrderedListStyle = OrderedList.extend({
+  name: "orderedList",
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      type: {
+        default: "1",
+        parseHTML: element => element.getAttribute("type") || "1",
+        renderHTML: attributes => attributes["type"] && attributes["type"] !== "1"
+          ? { type: attributes["type"] }
+          : {},
       },
-    }];
+    };
   },
 });
 
 /** Active/désactive une liste numérotée décimale, ou reconvertit une liste multiniveau en numérotation standard. */
 export function toggleNumberedList(editor: Editor): boolean {
   if (editor.isActive("orderedList")) {
-    const current = String(editor.getAttributes("orderedList")["writerListStyle"] || "1");
-    if (current !== "1") return editor.chain().focus().updateAttributes("orderedList", { writerListStyle: "1" }).run();
+    const current = String(editor.getAttributes("orderedList")["type"] || "1");
+    if (current !== "1") return editor.chain().focus().updateAttributes("orderedList", { type: "1" }).run();
   }
   return editor.chain().focus().toggleOrderedList().run();
 }
@@ -58,11 +57,11 @@ export function cycleMultilevelListStyle(editor: Editor): boolean {
   if (!editor.isActive("orderedList")) {
     const created = editor.chain().focus().toggleOrderedList().run();
     if (!created) return false;
-    return editor.chain().focus().updateAttributes("orderedList", { writerListStyle: "a" }).run();
+    return editor.chain().focus().updateAttributes("orderedList", { type: "a" }).run();
   }
   const current = String(editor.getAttributes("orderedList")["writerListStyle"] || "1");
   const next = current === "1" ? "a" : current === "a" ? "i" : "1";
-  return editor.chain().focus().updateAttributes("orderedList", { writerListStyle: next }).run();
+  return editor.chain().focus().updateAttributes("orderedList", { type: next }).run();
 }
 
 export function changeIndent(editor: Editor, delta: 1 | -1) {
