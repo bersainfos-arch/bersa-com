@@ -151,7 +151,8 @@ export type WriterShapeName = string;
 
 export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
   const requested = String(attrs["shape"] || "Rectangle");
-  const name = WRITER_SHAPE_NAMES.includes(requested) || requested === "Dessin libre" ? requested : "Rectangle";
+  const isFreehandDrawing = ["Dessin libre", "Dessin manuscrit", "Dessin au stylet", "Dessin au crayon"].includes(requested) && Boolean(customPath);
+  const name = WRITER_SHAPE_NAMES.includes(requested) || isFreehandDrawing ? requested : "Rectangle";
   const width = Math.max(24, Math.min(1200, Number(attrs["width"]) || 240));
   const height = Math.max(24, Math.min(1200, Number(attrs["height"]) || 150));
   const fill = typeof attrs["fill"] === "string" && /^#[0-9a-f]{6}$/i.test(attrs["fill"]) ? attrs["fill"] : "none";
