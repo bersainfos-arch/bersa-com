@@ -317,5 +317,12 @@ describe("BERSA Writer — insertion des formes", () => {
     expect(ribbon).toContain('aria-label="Surface de dessin tactile"');
     expect(ribbon).toContain('type: "writerShape"');
     expect(ribbon).toContain('shape: "Dessin manuscrit"');
+    const writingStart = ribbon.indexOf('{activeMenu === "Écrire" && (');
+    const drawingDialog = ribbon.indexOf('{inkDrawingOpen && (');
+    const displayStart = ribbon.indexOf('{/* 7. AFFICHER */}');
+    expect(writingStart).toBeGreaterThanOrEqual(0);
+    expect(drawingDialog).toBeGreaterThan(writingStart);
+    expect(displayStart).toBeGreaterThan(drawingDialog);
+    expect(ribbon.slice(writingStart, drawingDialog)).not.toContain('{inkDrawingOpen && (');
   });
 });
