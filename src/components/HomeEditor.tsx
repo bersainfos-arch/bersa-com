@@ -1017,8 +1017,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           }
           cloudUpdatedAtRef.current = current.data.updated_at;
         }
+        const expectedUpdatedAt = cloudUpdatedAtRef.current;
+        if (cloudId && !expectedUpdatedAt) {
+          if (!disposed) setCloudState("Révision du document indisponible : rouvrez-le avant de continuer.");
+          return false;
+        }
         const res = cloudId
-          ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).eq("updated_at", cloudUpdatedAtRef.current).select("id,updated_at").single()
+          ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).eq("updated_at", expectedUpdatedAt as string).select("id,updated_at").single()
           : await supabase.from("user_docs").insert({ ...row, user_id: u.user.id }).select("id,updated_at").single();
         if (generation !== documentGeneration.current) return false;
         if (res.error || !res.data) {
