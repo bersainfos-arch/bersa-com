@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+const dock = readFileSync("src/components/WriterMobileCommandDock.tsx", "utf8");
+const ribbon = readFileSync("src/components/EditorRibbon.tsx", "utf8");
+const styles = readFileSync("src/styles.css", "utf8");
+
+describe("BERSA Writer — Menu Accueil", () => {
+  it("relie les styles mobiles à la vraie classe rendue par le panneau Accueil", () => {
+    expect(dock).toContain('className="writer-menu-home-sections writer-menu-ribbon-sections"');
+    expect(styles).toContain('.writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved');
+    expect(styles).not.toContain(".writer-menu-home-surface");
+  });
+
+  it("conserve les cinq rubriques validées dans leur ordre", () => {
+    const start = ribbon.indexOf('{activeMenu === "Accueil" && <div className="writer-home-ribbon writer-home-ribbon-approved">');
+    const end = ribbon.indexOf('{activeMenu === "Paragraphe"', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const home = ribbon.slice(start, end);
+    const labels = ["Format de police", "Surlignage", "Paragraphe", "Numérotation", "Colonne"];
+    const positions = labels.map(label => home.indexOf(`group("${label}"`));
+    expect(positions.every(position => position >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it("garde le contenu complet défilant dans la fenêtre Menu sans agrandir celle-ci", () => {
+    const menuContent = styles.slice(styles.lastIndexOf("/* Accueil du Menu : la hauteur doit provenir uniquement des commandes."));
+    expect(menuContent).toContain('#writer-menu-content');
+    expect(menuContent).toContain("overflow-y: auto !important");
+    expect(menuContent).toContain("min-height: 0 !important");
+    expect(menuContent).toContain(".writer-home-ribbon-approved > .writer-tool-group");
+  });
+});
