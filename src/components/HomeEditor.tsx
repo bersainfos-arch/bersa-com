@@ -79,6 +79,7 @@ import type { PageSettings } from "@/components/EditorRibbon";
 import { DEFAULT_WRITER_PAGE_SETTINGS } from "@/lib/writer-defaults";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
 import { WriterDesktopCommandBar, type WriterOpenDraft } from "@/components/WriterDesktopCommandBar";
+import { WriterShareManager } from "@/components/WriterShareManager";
 import { WriterSelectionTools } from "@/components/WriterSelectionTools";
 import { supabase } from "@/integrations/supabase/client";
 import { useDailyQuota } from "@/components/QuotaMeter";
@@ -345,6 +346,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [writerDrafts, setWriterDrafts] = useState<WriterOpenDraft[]>([]);
   const [writerDraftsLoading, setWriterDraftsLoading] = useState(false);
   const [showDocumentProperties, setShowDocumentProperties] = useState(false);
+  const [showWriterShareManager, setShowWriterShareManager] = useState(false);
   const [documentCreatedAt, setDocumentCreatedAt] = useState<string | null>(null);
   const [documentModifiedAt, setDocumentModifiedAt] = useState<string | null>(null);
   const Frame = (embedded ? (({ children }: any) => <>{children}</>) : AppShell) as React.ComponentType<{
@@ -1708,15 +1710,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     },
     onShare: async () => {
       if (!editor || !(await verifyStandardAccess("exporter"))) return;
-      try {
-        const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, docxExportOptions());
-        const file = new File([blob], withDocumentExtension(docFileName, "docx"), { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-        if (navigator.canShare?.({ files: [file] })) { await navigator.share({ title: docFileName, files: [file] }); return; }
-        if (navigator.share) { await navigator.share({ title: docFileName, text: editor.getText().slice(0, 4000) }); return; }
-        await navigator.clipboard.writeText(editor.getText());
-        toast.info("Texte copié : collez-le dans l'application de votre choix.");
-      } catch (e) { if ((e as Error)?.name !== "AbortError") toast.error("Partage impossible sur cet appareil."); }
+      const savedOnline = cloudSaveNow.current ? await cloudSaveNow.current() : false;
+      if (!savedOnline || !cloudId) {
+        toast.info("Attendez la fin de l’enregistrement en ligne, puis réessayez de partager le document.");
+        return;
+      }
+      setShowWriterShareManager(true);
     },
     onDuplicate: async () => {
       if (!editor || !(await verifyStandardAccess("copier"))) return;
@@ -2475,6 +2474,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </div>
         </div>
       </section>
+      <WriterShareManager open={showWriterShareManager} onOpenChange={setShowWriterShareManager} documentId={cloudId} documentTitle={docFileName} />
       {showSubscriptionModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-card border border-border rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 text-center">
