@@ -283,7 +283,7 @@ export function EditorRibbon({
   const insertSourceBibliography = () => {
     if (!sources.length) { toast.info("Ajoutez d’abord une source bibliographique."); return; }
     const inserted = editor.chain().focus().insertContent(bibliographyHtml(sources, citationStyle)).run();
-    inserted ? toast.success("Bibliographie ${citationStyle.toUpperCase()} insérée.") : toast.error("Impossible d’insérer la bibliographie.");
+    inserted ? toast.success(`Bibliographie ${citationStyle.toUpperCase()} insérée.`) : toast.error("Impossible d’insérer la bibliographie.");
   };
   const insertSimpleChart = () => {
     const labelsInput = window.prompt("Noms des catégories, séparés par des virgules :", "A, B, C");
