@@ -24,6 +24,23 @@ export const ParagraphIndent = Extension.create({
   },
 });
 
+/** Attribut natif du type de numérotation HTML (1, a, i, A, I) conservé dans ProseMirror. */
+export const OrderedListStyle = Extension.create({
+  name: "orderedListStyle",
+  addGlobalAttributes() {
+    return [{
+      types: ["orderedList"],
+      attributes: {
+        type: {
+          default: null,
+          parseHTML: element => element.getAttribute("type"),
+          renderHTML: attributes => attributes["type"] ? { type: attributes["type"] } : {},
+        },
+      },
+    }];
+  },
+});
+
 /** Active/désactive une liste numérotée décimale, ou reconvertit une liste multiniveau en numérotation standard. */
 export function toggleNumberedList(editor: Editor): boolean {
   if (editor.isActive("orderedList")) {
