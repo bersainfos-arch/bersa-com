@@ -48,6 +48,7 @@ for (const key of ["focus", "undo", "redo", "setTextSelection", "scrollIntoView"
 function makeEditor() {
   return {
     chain: vi.fn(() => chain),
+    setEditable: vi.fn(),
     isActive: vi.fn(() => false),
     getText: vi.fn(() => "Bonjour monde\nDeuxième paragraphe"),
     getAttributes: vi.fn(() => ({})),
@@ -177,6 +178,22 @@ describe("barre mobile BERSA Writer", () => {
     expect(reviewRibbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
     fireEvent.click(within(panel).getByRole("tab", { name: "Écrire" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Écrire");
+  });
+
+  it("ouvre les fenêtres Outils, Protection et Aide dans le Menu horizontal", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(panel).getByRole("tab", { name: "Outils" }));
+    expect(within(panel).getByRole("heading", { name: "Recherche et remplacement" })).toBeInTheDocument();
+    expect(within(panel).getByRole("heading", { name: "Statistiques du document" })).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("tab", { name: "Protection" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Verrouiller l’édition" }));
+    expect((editor as any).setEditable).toHaveBeenCalledWith(false);
+    fireEvent.click(within(panel).getByRole("button", { name: "Autoriser l’édition" }));
+    expect((editor as any).setEditable).toHaveBeenCalledWith(true);
+    fireEvent.click(within(panel).getByRole("tab", { name: "Aide" }));
+    expect(within(panel).getByRole("heading", { name: "Bien utiliser BERSA Writer" })).toBeInTheDocument();
   });
 
   it("garde les commandes de recherche accessibles dans l’onglet Affichage", () => {
@@ -400,7 +417,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
   });
 
-  it("associe une icône Lucide à chacun des cinq onglets français du Menu", () => {
+  it("associe une icône Lucide aux onze fenêtres françaises du Menu", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
@@ -409,7 +426,7 @@ describe("barre mobile BERSA Writer", () => {
       const button = within(shortcuts as HTMLElement).getByRole("tab", { name: label });
       expect(button.querySelector("svg")).toBeInTheDocument();
     }
-    expect(within(shortcuts as HTMLElement).getAllByRole("tab")).toHaveLength(5);
+    expect(within(shortcuts as HTMLElement).getAllByRole("tab")).toHaveLength(11);
     expect(shortcuts).toHaveClass("writer-mobile-menu-shortcuts");
     expect(shortcuts).toHaveClass("overflow-x-auto");
     const commands = screen.getByRole("region", { name: "Commandes Accueil" });
