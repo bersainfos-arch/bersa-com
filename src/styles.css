@@ -10899,3 +10899,61 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     outline-offset: 2px;
   }
 }
+
+
+/* Correctif final Menu Writer : gabarit strictement commun et trois onglets visibles. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] {
+    height: min(46dvh, 420px) !important;
+    min-height: 170px !important;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-top)) !important;
+    top: auto !important;
+    bottom: calc(62px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+    display: flex !important;
+    flex: 0 0 34px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    gap: 2px !important;
+    padding: 0 3px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    justify-content: flex-start !important;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] {
+    box-sizing: border-box !important;
+    flex: 0 0 calc((100% - 4px) / 3) !important;
+    width: calc((100% - 4px) / 3) !important;
+    min-width: 0 !important;
+    max-width: calc((100% - 4px) / 3) !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    margin: 2px 0 !important;
+    padding: 0 4px !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    scroll-snap-align: start;
+  }
+
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] > span {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+  }
+
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"]:nth-child(4) > span {
+    max-width: 46px !important;
+    margin-inline: auto !important;
+  }
+}
