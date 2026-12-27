@@ -91,10 +91,6 @@ function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = 
       {...overrides}
     />,
   );
-  if (closeInitialPanel && !overrides["openAssistantPanel"] && !overrides["assistantChatOpen"]) {
-    const menuTrigger = document.body.querySelector<HTMLButtonElement>('[data-dock-panel="menu"]');
-    if (menuTrigger) fireEvent.click(menuTrigger);
-  }
   return { editor, setSettings, fitPaper, container: rendered.container };
 }
 
@@ -103,8 +99,10 @@ describe("barre mobile BERSA Writer", () => {
     vi.clearAllMocks();
   });
 
-  it("affiche immédiatement le panneau Menu sur la rubrique Accueil", () => {
-    renderDock(makeEditor(), {}, false);
+  it("ouvre directement Accueil au premier appui sur Menu", () => {
+    renderDock(makeEditor());
+    expect(screen.queryByRole("region", { name: "Panneau Menu" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     expect(screen.getByRole("region", { name: "Panneau Menu" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Accueil" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
