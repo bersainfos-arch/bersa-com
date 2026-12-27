@@ -11993,3 +11993,98 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     gap: 3px !important;
   }
 }
+
+
+/* BERSA Writer — verrouillage final du flux Menu mobile.
+   La fenêtre a une hauteur bornée ; les onglets restent fixes et le contenu
+   Accueil/Fichier occupe exactement l'espace restant avec son propre scroll. */
+@media (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] {
+    height: min(58dvh, 520px) !important;
+    min-height: 190px !important;
+    max-height: calc(100dvh - 74px - env(safe-area-inset-top)) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] > .writer-dock-open-panel-body {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+    flex: 0 0 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content {
+    display: block !important;
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 4px 5px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content > .writer-menu-home-sections,
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content > .writer-menu-file-sections {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-content: flex-start !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: visible !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-file-tools {
+    align-items: start !important;
+    align-content: start !important;
+    grid-auto-rows: min-content !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-file-group {
+    align-self: start !important;
+    justify-content: flex-start !important;
+    align-content: flex-start !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}
+@media (max-height: 520px) and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] {
+    height: min(64dvh, 390px) !important;
+    min-height: 150px !important;
+  }
+}
