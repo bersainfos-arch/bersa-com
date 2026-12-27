@@ -419,14 +419,15 @@ describe("barre mobile BERSA Writer", () => {
     expect(screen.getByText("Assistant BERSA — toutes les actions")).toBeInTheDocument();
   });
 
-  it("associe une icône Lucide aux onze fenêtres françaises du Menu", () => {
+  it("affiche les onze fenêtres par leurs seuls noms au-dessus d'un panneau commun", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    const shortcuts = document.querySelector(".writer-mobile-menu-shortcuts");
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    const shortcuts = panel.querySelector(".writer-mobile-menu-shortcuts");
     expect(shortcuts).toBeInTheDocument();
     for (const label of ["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide"]) {
       const button = within(shortcuts as HTMLElement).getByRole("tab", { name: label });
-      expect(button.querySelector("svg")).toBeInTheDocument();
+      expect(button.querySelector("svg, img")).toBeNull();
     }
     expect(within(shortcuts as HTMLElement).getAllByRole("tab")).toHaveLength(11);
     expect(shortcuts).toHaveClass("writer-mobile-menu-shortcuts");
@@ -435,6 +436,7 @@ describe("barre mobile BERSA Writer", () => {
     expect(commands).toHaveClass("writer-mobile-menu-content");
     expect(commands).toHaveAttribute("tabindex", "0");
     expect(commands).toHaveAttribute("aria-label", "Commandes Accueil");
+    expect(shortcuts!.compareDocumentPosition(commands) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("conserve l’accès à l’outil Améliorer depuis la barre mobile", () => {
