@@ -5,7 +5,7 @@ import type { Editor } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
 import {
   Copy, Scissors, ClipboardPaste, Bold, Italic, ListChecks,
-  Type, Highlighter, Search, Languages, SpellCheck, Underline, Strikethrough,
+  Type, Highlighter, Search, Languages, SpellCheck, X, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Trash2, History, Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,7 +23,6 @@ export function WriterSelectionTools({
   translate,
   improve,
   openHistory,
-  openTextPanel,
 }: {
   editor: Editor | null;
   keyboardOffset?: number;
@@ -37,6 +36,7 @@ export function WriterSelectionTools({
   const [caretPoint, setCaretPoint] = useState<Point | null>(null);
   const [menuPoint, setMenuPoint] = useState<Point | null>(null);
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [formatOpen, setFormatOpen] = useState(false);
   const [measuredMenuHeight, setMeasuredMenuHeight] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const [spellcheckOn, setSpellcheckOn] = useState(spellcheckEnabled);
@@ -61,6 +61,7 @@ export function WriterSelectionTools({
     // Une image sélectionnée est un objet, pas une plage de texte : ne jamais
     // ouvrir le menu Copier/Couper du texte sur une NodeSelection.
     if (selection instanceof NodeSelection) {
+      setFormatOpen(false);
       setRange(null);
       setMenuPoint(null);
       setCaretPoint(null);
@@ -68,6 +69,7 @@ export function WriterSelectionTools({
       return;
     }
     if (selection.empty) {
+      setFormatOpen(false);
       setRange(null);
       setMenuPoint(null);
       if (editor.isFocused) {
@@ -120,7 +122,7 @@ export function WriterSelectionTools({
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [range]);
+  }, [range, formatOpen]);
 
   const selectedText = () => {
     if (!editor || !range) return "";
@@ -299,9 +301,7 @@ export function WriterSelectionTools({
   const availableBottom = window.innerHeight - Math.max(0, keyboardOffset);
   // Le panneau s'ouvre toujours sous la sélection ; son contenu défile vers le bas.
   const menuTop = menuPoint ? Math.max(8, menuPoint.bottom + 8) : 8;
-  // Conserver le petit panneau compact : les commandes secondaires restent
-  // accessibles par défilement vertical au lieu d'agrandir le menu d'un seul coup.
-  const menuMaxHeight = Math.max(72, Math.min(156, availableBottom - menuTop - 8));
+  const menuMaxHeight = Math.max(72, availableBottom - menuTop - 8);
   const menuWidth = Math.min(320, Math.max(0, window.innerWidth - 24));
   const paragraphAlignment = String(editor.getAttributes("paragraph")["textAlign"] || "left");
   const ParagraphIcon = paragraphAlignment === "center" ? AlignCenter : paragraphAlignment === "right" ? AlignRight : paragraphAlignment === "justify" ? AlignJustify : AlignLeft;
@@ -339,44 +339,42 @@ export function WriterSelectionTools({
       )}
       {range && menuPoint && (
         <div ref={menuRef} className="writer-selection-menu" data-layout="two-rows" role="toolbar" aria-label="Commandes du texte sélectionné"
-          style={{ left: menuLeft, top: menuTop, maxHeight: menuMaxHeight, overflowY: "auto", overflowX: "hidden" }}>
+          style={{ left: menuLeft, top: menuTop, maxHeight: menuMaxHeight }}>
           <div className="writer-selection-primary">
-            <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Presse-papiers et sélection">
+            <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Sélection, presse-papiers et actions rapides">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void copy()} aria-label="Copier"><Copy/><span>Copier</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void cut()} aria-label="Couper"><Scissors/><span>Couper</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => void paste()} aria-label="Coller"><ClipboardPaste/><span>Coller</span></button>
               <button type="button" className="writer-selection-wide-label" onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-label="Tout sélectionner"><ListChecks/><span>Tout sélectionner</span></button>
-            </div>
-            <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Mise en forme rapide">
-              <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
-              <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={cycleParagraphAlignment} aria-label={"Paragraphe : " + paragraphAlignment} title={"Alignement : " + paragraphAlignment}><ParagraphIcon/><span>Paragraphe</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => openTextPanel ? openTextPanel() : toast.info("Ouvrez la barre Texte pour accéder aux formats avancés.")} aria-label="Format" title="Ouvrir les commandes Texte"><Type/><span>Format</span></button>
-            </div>
-          </div>
-          <div className="writer-selection-extra" role="group" aria-label="Commandes supplémentaires">
-            <section className="writer-selection-extra-group" aria-label="Historique et édition">
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={undo} aria-label="Annuler"><Undo2/><span>Annuler</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={redo} aria-label="Rétablir"><Redo2/><span>Rétablir</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => openHistory?.()} aria-label="Historique" disabled={!openHistory}><History/><span>Historique</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={deleteSelection} aria-label="Effacer la sélection"><Trash2/><span>Effacer</span></button>
-            </section>
-            <section className="writer-selection-extra-group" aria-label="Révision et recherche">
+              {contextualAssistantActions(true).filter(([id]) => id !== "translate").map(([id, label]) => (
+                <button key={id} type="button" disabled={!improve} onMouseDown={event => event.preventDefault()} onClick={() => runImprove(id)} aria-label={label}><Sparkles/><span>{label}</span></button>
+              ))}
+            </div>
+            <div className="writer-selection-primary-line writer-selection-scroll-line" aria-label="Mise en forme et actions complémentaires">
+              <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
+              <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { cycleParagraphAlignment(); setFormatOpen(false); }} aria-label={"Paragraphe : " + paragraphAlignment} title={"Alignement : " + paragraphAlignment}><ParagraphIcon/><span>Paragraphe</span></button>
+              <button type="button" className={formatOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => setFormatOpen(value => !value)} aria-label="Format" aria-expanded={formatOpen}><Type/><span>Format</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/><span>Surligner</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={search}><Search/><span>Recherche</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleSearch}><Search/><span>Google</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={openGoogleTranslate}><Languages/><span>Google Trad.</span></button>
               <button type="button" className={spellcheckOn ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleSpellcheck} aria-pressed={spellcheckOn}><SpellCheck/><span>Orthographe</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline/><span>Souligner</span></button>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough/><span>Barré</span></button>
-            </section>
-            <section className="writer-selection-extra-group" aria-label="Amélioration assistée">
-              {contextualAssistantActions(true).filter(([id]) => id !== "translate").map(([id, label]) => (
-                <button key={id} type="button" disabled={!improve} onMouseDown={event => event.preventDefault()} onClick={() => runImprove(id)} aria-label={label}><Sparkles/><span>{label}</span></button>
-              ))}
-            </section>
+            </div>
           </div>
+          {formatOpen && (
+            <div className="writer-selection-format">
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline/> Souligner</button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough/> Barré</button>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/> Surligner</button>
+              <button type="button" onClick={() => setFormatOpen(false)} aria-label="Fermer le format"><X/></button>
+            </div>
+          )}
         </div>
       )}
       <input ref={imageInput} className="writer-selection-file" type="file" accept="image/*" onChange={event => { handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} />

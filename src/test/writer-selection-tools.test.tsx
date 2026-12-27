@@ -75,8 +75,6 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(screen.getByRole("button", { name: "Tout sélectionner" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sélectionner le mot" })).not.toBeInTheDocument();
     expect(menu?.querySelectorAll(".writer-selection-scroll-line")).toHaveLength(2);
-    expect(Number.parseFloat((menu as HTMLElement).style.maxHeight)).toBeLessThanOrEqual(156);
-    expect((menu as HTMLElement).style.overflowY || getComputedStyle(menu as HTMLElement).overflowY).toBe("auto");
     const rows = Array.from(menu?.querySelectorAll(".writer-selection-scroll-line") || []);
     expect(rows.map(row => Array.from(row.querySelectorAll("button")).map(button => button.getAttribute("aria-label")))).toEqual([
       ["Copier", "Couper", "Coller", "Tout sélectionner"],
@@ -118,7 +116,7 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     const rows = menu?.querySelectorAll(".writer-selection-scroll-line");
     expect(rows).toHaveLength(2);
     const extras = screen.getByRole("group", { name: "Commandes supplémentaires" });
-    expect(within(extras).getByRole("region", { name: "Amélioration assistée" }).querySelectorAll('button[aria-label="Corriger"], button[aria-label="Reformuler"], button[aria-label="Résumer"], button[aria-label="Développer"], button[aria-label="Humaniser"]')).toHaveLength(5);
+    expect(within(extras).getByRole("group", { name: "Amélioration assistée" }).querySelectorAll('button[aria-label="Corriger"], button[aria-label="Reformuler"], button[aria-label="Résumer"], button[aria-label="Développer"], button[aria-label="Humaniser"]')).toHaveLength(5);
     expect(rows?.item(1)?.querySelectorAll('button[aria-label="Améliorer le style"], button[aria-label="Raccourcir"], button[aria-label="Changer le ton"], button[aria-label="Corriger la ponctuation"], button[aria-label="Améliorer la structure"], button[aria-label="Créer un plan"], button[aria-label="Clarifier"], button[aria-label="Développer les idées"]')).toHaveLength(0);
     expect(within(extras).getAllByRole("button", { name: "Traduire" })).toHaveLength(1);
     expect(within(extras).queryByRole("button", { name: "Changer le ton" })).not.toBeInTheDocument();
