@@ -1,3 +1,4 @@
+import { writerPageSize, type WriterPaperFormat } from "./writer-viewport";
 import { Extension, Mark, type Editor } from "@tiptap/core";
 
 export const WriterLayout = Extension.create({
@@ -110,12 +111,9 @@ export function changeCase(editor: Editor, mode: "upper" | "lower" | "sentence" 
   editor.view.dispatch(tr);
   return true;
 }
-export function pageGeometry(width: number, landscape = false, format: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal" = "A4") {
-  const dimensions: Record<string, [number, number]> = {
-    A4: [210, 297], A5: [148, 210], B5: [176, 250], Letter: [215.9, 279.4], A3: [297, 420], Legal: [215.9, 355.6],
-  };
-  const [paperWidth, paperHeight] = dimensions[format] ?? dimensions["A4"]!;
-  const height = width * (landscape ? paperWidth / paperHeight : paperHeight / paperWidth);
+export function pageGeometry(width: number, landscape = false, format: WriterPaperFormat = "A4") {
+  const paper = writerPageSize(format, landscape ? "Paysage" : "Portrait");
+  const height = width * paper.height / paper.width;
   return { height, stride: height + 16 };
 }
 /** Page layout (header/footer/numbering) saved alongside document HTML as a trailing comment. */
