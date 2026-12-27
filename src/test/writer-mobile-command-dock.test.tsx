@@ -729,14 +729,16 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(currentPanel).queryByLabelText("Panneau Tableau")).not.toBeInTheDocument();
   });
 
-  it("affiche quatre modèles de tableau et déclenche réellement l’insertion", () => {
+  it("affiche la grille de dimensions WPS et insère réellement le tableau choisi", () => {
     const { editor } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Tableaux" }));
-    for (const name of ["Professionnel bleu", "Élégant vert", "Moderne violet", "Épuré gris"]) {
-      expect(screen.getByRole("button", { name: new RegExp(name) })).toBeInTheDocument();
-    }
-    fireEvent.click(screen.getByRole("button", { name: /Professionnel bleu/ }));
+    expect(screen.queryByRole("group", { name: "Grille de sélection des dimensions du tableau" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Insérer" }));
+    expect(screen.getByRole("region", { name: "Contenu de la sous-rubrique Insérer" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Grille de sélection des dimensions du tableau" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Insérer un tableau de 4 lignes et 3 colonnes" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer un tableau de 4 lignes et 3 colonnes" }));
     expect(editor.chain).toHaveBeenCalled();
     expect(chain.insertTable).toHaveBeenCalledWith({ rows: 4, cols: 3, withHeaderRow: true });
   });
@@ -919,6 +921,29 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir la sous-rubrique Flèches" }));
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Formes");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Flèches");
+  });
+
+  it("affiche la grille WPS et insère le tableau depuis Menu > Insertion", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(menu).getByRole("tab", { name: "Insertion" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Tableaux" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Ouvrir la sous-rubrique Insérer" }));
+    expect(within(menu).getByRole("group", { name: "Grille de sélection des dimensions du tableau" })).toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole("button", { name: "Insérer un tableau de 5 lignes et 4 colonnes" }));
+    expect(editor.chain).toHaveBeenCalled();
+    expect(chain.insertTable).toHaveBeenCalledWith({ rows: 5, cols: 4, withHeaderRow: true });
+  });
+
+  it("transmet la sous-rubrique Formes depuis Menu > Insertion au ruban spécialisé", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(menu).getByRole("tab", { name: "Insertion" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Formes" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Ouvrir la sous-rubrique Étoiles" }));
+    expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Étoiles");
   });
 
   it("applique les options de numérotation et de séparateur des notes", () => {

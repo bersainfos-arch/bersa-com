@@ -20,7 +20,6 @@ import { countWriterWords } from "@/lib/writer-statistics";
 import { collectFootnotes, insertFootnote, updateFootnote, deleteFootnote, applyFootnoteOptions } from "@/lib/footnotes";
 import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
 import { pageGeometry } from "@/lib/writer-layout";
-import { insertWriterStyledTable } from "@/lib/writer-table";
 import { toast } from "sonner";
 import * as LucideIcons from "lucide-react";
 
@@ -99,6 +98,8 @@ export function WriterMobileCommandDock({
   const [menuGroup, setMenuGroup] = useState("Accueil");
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
   const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
+  const [tableGridRows, setTableGridRows] = useState(3);
+  const [tableGridCols, setTableGridCols] = useState(3);
   const [findValue, setFindValue] = useState("");
   const [replaceValue, setReplaceValue] = useState("");
   const [documentLocked, setDocumentLocked] = useState(false);
@@ -357,10 +358,10 @@ export function WriterMobileCommandDock({
     ["Protection", "Protection", ShieldCheck],
     ["Aide", "Aide", CircleHelp],
   ] as const;
-  const insertStyledTableTemplate = (style: "blue" | "green" | "violet" | "minimal") => {
-    const inserted = insertWriterStyledTable(editor, style);
-    inserted ? toast.success("Modèle de tableau inséré et mis en forme. Remplacez les intitulés et les données.")
-      : toast.error("Insertion impossible à cet emplacement.");
+  const insertTableFromGrid = (rows: number, cols: number) => {
+    const inserted = editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+    if (inserted) toast.success(`Tableau ${rows} × ${cols} inséré dans le document.`);
+    else toast.error("Insertion impossible à cet emplacement.");
   };
 
   const runFootnoteSubcategory = (label: string) => {
@@ -555,15 +556,7 @@ export function WriterMobileCommandDock({
                     <strong>{insertCategory}</strong>
                     <div className="flex items-center gap-1"><Button type="button" size="sm" variant="ghost" onClick={() => setInsertCategory(null)}>Retour</Button>{insertSubcategory && <Button type="button" size="sm" variant="secondary" onClick={() => setInsertSubcategory(null)}>Sous-catégories</Button>}</div>
                   </div>
-                  {insertCategory === "Tableaux" && <div className="rounded-xl border border-border p-3">
-                    <strong className="text-sm">Choisir un modèle de tableau</strong>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => insertStyledTableTemplate("blue")} className="rounded-lg border border-border p-2 text-left hover:bg-accent"><span className="mb-2 grid grid-cols-3 overflow-hidden rounded border"><span className="h-4 bg-blue-200"/><span className="h-4 bg-blue-200"/><span className="h-4 bg-blue-200"/>{Array.from({length:9},(_,i)=><span key={i} className={`h-4 ${i%3===0?"bg-blue-50":"bg-white"}`}/>)}</span><span className="block text-xs font-semibold">Professionnel bleu</span><span className="text-[10px] text-muted-foreground">4 lignes · 3 colonnes</span></button>
-                      <button type="button" onClick={() => insertStyledTableTemplate("green")} className="rounded-lg border border-border p-2 text-left hover:bg-accent"><span className="mb-2 grid grid-cols-3 overflow-hidden rounded border"><span className="h-4 bg-emerald-200"/><span className="h-4 bg-emerald-200"/><span className="h-4 bg-emerald-200"/>{Array.from({length:9},(_,i)=><span key={i} className={`h-4 ${i%3===0?"bg-emerald-50":"bg-white"}`}/>)}</span><span className="block text-xs font-semibold">Élégant vert</span><span className="text-[10px] text-muted-foreground">4 lignes · 3 colonnes</span></button>
-                      <button type="button" onClick={() => insertStyledTableTemplate("violet")} className="rounded-lg border border-border p-2 text-left hover:bg-accent"><span className="mb-2 grid grid-cols-3 overflow-hidden rounded border"><span className="h-4 bg-violet-200"/><span className="h-4 bg-violet-200"/><span className="h-4 bg-violet-200"/>{Array.from({length:9},(_,i)=><span key={i} className={`h-4 ${i%3===0?"bg-violet-50":"bg-white"}`}/>)}</span><span className="block text-xs font-semibold">Moderne violet</span><span className="text-[10px] text-muted-foreground">4 lignes · 3 colonnes</span></button>
-                      <button type="button" onClick={() => insertStyledTableTemplate("minimal")} className="rounded-lg border border-border p-2 text-left hover:bg-accent"><span className="mb-2 grid grid-cols-3 overflow-hidden rounded border"><span className="h-4 bg-slate-200"/><span className="h-4 bg-slate-200"/><span className="h-4 bg-slate-200"/>{Array.from({length:9},(_,i)=><span key={i} className={`h-4 ${i%3===0?"bg-slate-50":"bg-white"}`}/>)}</span><span className="block text-xs font-semibold">Épuré gris</span><span className="text-[10px] text-muted-foreground">4 lignes · 3 colonnes</span></button>
-                    </div>
-                  </div>}
+
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Sous-rubriques ${insertCategory}`}>
                     {!insertSubcategory && (insertSubcategories[insertCategory] || []).map(([label,iconName]) => {
                       const Icon = getInsertIcon(iconName);
@@ -574,7 +567,39 @@ export function WriterMobileCommandDock({
                   </div>
                   {insertSubcategory && <section className="writer-insert-subcategory-panel mt-2 flex flex-col gap-2" aria-label={`Contenu de la sous-rubrique ${insertSubcategory}`}>
                     <div className="border-b border-border pb-1 text-xs font-semibold">{insertSubcategory}</div>
-                    {ribbon(subcategoryTab[insertCategory] || "Insérer")}
+                    {insertCategory === "Tableaux" && insertSubcategory === "Insérer" && <div className="rounded-xl border border-border bg-card p-3" aria-label="Insérer un tableau">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-sm">Insérer un tableau</strong>
+                      <span className="rounded-md bg-muted px-2 py-1 text-xs font-semibold tabular-nums" aria-live="polite">{tableGridRows} × {tableGridCols}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">Touchez une case pour choisir le nombre de lignes et de colonnes.</p>
+                    <div className="mt-3 flex justify-center rounded-lg bg-muted/40 p-3">
+                      <div className="grid grid-cols-8 gap-1" role="group" aria-label="Grille de sélection des dimensions du tableau">
+                        {Array.from({ length: 80 }, (_, index) => {
+                          const rowIndex = Math.floor(index / 8);
+                          const colIndex = index % 8;
+                          const selected = rowIndex < tableGridRows && colIndex < tableGridCols;
+                          return <button
+                            key={index}
+                            type="button"
+                            className={`h-6 w-6 rounded-sm border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? "border-primary bg-primary/25" : "border-border bg-background hover:border-primary/60"}`}
+                            aria-label={`Insérer un tableau de ${rowIndex + 1} lignes et ${colIndex + 1} colonnes`}
+                            aria-pressed={tableGridRows === rowIndex + 1 && tableGridCols === colIndex + 1}
+                            title={`${rowIndex + 1} × ${colIndex + 1}`}
+                            onMouseDown={event => event.preventDefault()}
+                            onMouseEnter={() => { setTableGridRows(rowIndex + 1); setTableGridCols(colIndex + 1); }}
+                            onFocus={() => { setTableGridRows(rowIndex + 1); setTableGridCols(colIndex + 1); }}
+                            onClick={() => insertTableFromGrid(rowIndex + 1, colIndex + 1)}
+                          />
+                        })}
+                      </div>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>Aperçu de la taille sélectionnée</span>
+                      <span>Maximum : 10 × 8</span>
+                    </div>
+                  </div>}
+                    {ribbon(subcategoryTab[insertCategory] || "Insérer", false, insertSubcategory, true)}
                   </section>}
                 </section>
               )}

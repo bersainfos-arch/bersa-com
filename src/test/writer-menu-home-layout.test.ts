@@ -252,6 +252,17 @@ describe("BERSA Writer — unification des panneaux Insérer", () => {
     expect(menuInsertion).not.toContain('ribbon("Image"');
   });
 
+  it("présente le sélecteur de grille WPS pour créer un vrai tableau à la dimension choisie", () => {
+    expect(dock).toContain('aria-label="Insérer un tableau"');
+    expect(dock).toContain('Array.from({ length: 80 }');
+    expect(dock).toContain('grid grid-cols-8 gap-1');
+    expect(dock).toContain('insertTable({ rows, cols, withHeaderRow: true })');
+    expect(dock).toContain('aria-label={`Insérer un tableau de ${rowIndex + 1} lignes et ${colIndex + 1} colonnes`}');
+    expect(dock).not.toContain("Choisir un modèle de tableau");
+    expect(dock).not.toContain("Professionnel bleu");
+    expect(dock).not.toContain("Élégant vert");
+  });
+
   it("conserve les catégories, sous-catégories et panneaux fonctionnels dans le composant partagé", () => {
     const start = dock.indexOf("const insertPanel = (");
     const end = dock.indexOf("  return createPortal(", start);
@@ -262,9 +273,9 @@ describe("BERSA Writer — unification des panneaux Insérer", () => {
       "Pages", "Tableaux", "Formes", "Illustration", "Notes de bas de page",
       "En-tête", "Pied de page", "Textes", "Équation et symboles",
       "Commentaires", "Table des matières", "Objet à partir d’un fichier",
-      "insertStyledTableTemplate", "runFootnoteSubcategory",
+      "insertTableFromGrid", "Grille de sélection des dimensions du tableau", "runFootnoteSubcategory",
     ]) expect(shared).toContain(label);
-    expect(shared).toContain('ribbon(subcategoryTab[insertCategory] || "Insérer")');
+    expect(shared).toContain('ribbon(subcategoryTab[insertCategory] || "Insérer", false, insertSubcategory, true)');
   });
 });
 
