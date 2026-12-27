@@ -152,8 +152,8 @@ describe("suppressions suivies Writer", () => {
   });
 
   it("accepte une suppression en retirant sa marque et garde le texte absent du flux normal", () => {
-    const tr = { removeMark: vi.fn(), setMeta: vi.fn() };
-    tr.removeMark.mockReturnValue(tr);
+    const tr = { delete: vi.fn(), setMeta: vi.fn() };
+    tr.delete.mockReturnValue(tr);
     tr.setMeta.mockReturnValue(tr);
     const dispatch = vi.fn();
     const type = {};
@@ -163,22 +163,23 @@ describe("suppressions suivies Writer", () => {
       view: { dispatch },
     } as unknown as Editor;
     expect(acceptTrackedDeletion(editor, 4, 10)).toBe(true);
-    expect(tr.removeMark).toHaveBeenCalledWith(4, 10, type);
+    expect(tr.delete).toHaveBeenCalledWith(4, 10);
     expect(dispatch).toHaveBeenCalledWith(tr);
   });
 
   it("refuse une suppression en retirant la révision et restaurant le texte", () => {
-    const tr = { delete: vi.fn(), setMeta: vi.fn() };
-    tr.delete.mockReturnValue(tr);
+    const tr = { removeMark: vi.fn(), setMeta: vi.fn() };
+    tr.removeMark.mockReturnValue(tr);
     tr.setMeta.mockReturnValue(tr);
     const dispatch = vi.fn();
+    const type = {};
     const editor = {
-      schema: { marks: { trackedDelete: {} } },
+      schema: { marks: { trackedDelete: type } },
       state: { tr },
       view: { dispatch },
     } as unknown as Editor;
     expect(rejectTrackedDeletion(editor, 4, 10)).toBe(true);
-    expect(tr.delete).toHaveBeenCalledWith(4, 10);
+    expect(tr.removeMark).toHaveBeenCalledWith(4, 10, type);
     expect(dispatch).toHaveBeenCalledWith(tr);
   });
 
@@ -198,9 +199,9 @@ describe("suppressions suivies Writer", () => {
     } } });
     Object.assign(editor, { view: { dispatch }, schema: { marks: { trackedDelete: {} } } });
     expect(acceptAllTrackedDeletions(editor)).toBe(2);
-    expect(tr.removeMark).toHaveBeenCalledWith(0, 20, editor.schema.marks["trackedDelete"]);
-    expect(rejectAllTrackedDeletions(editor)).toBe(2);
     expect(tr.delete).toHaveBeenCalledWith(7, 9);
     expect(tr.delete).toHaveBeenCalledWith(2, 3);
+    expect(rejectAllTrackedDeletions(editor)).toBe(2);
+    expect(tr.removeMark).toHaveBeenCalledWith(0, 20, editor.schema.marks["trackedDelete"]);
   });
 });
