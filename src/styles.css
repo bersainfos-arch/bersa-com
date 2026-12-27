@@ -10081,8 +10081,8 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 
 /* BERSA Writer — panneau Accueil du Menu : reproduction fidèle du visuel approuvé. */
 .writer-home-ribbon-approved { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:7px !important; width:100% !important; min-width:0 !important; }
-.writer-home-ribbon-approved > .writer-tool-group { display:flex !important; flex-direction:column !important; align-items:stretch !important; width:100% !important; min-width:0 !important; margin:0 !important; padding:7px 3px 9px !important; border:0 !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
-.writer-home-ribbon-approved > .writer-tool-group > h4 { width:100% !important; margin:0 0 7px !important; padding:0 3px 5px !important; border:0 !important; color:var(--foreground) !important; text-align:right !important; font-size:12px !important; font-weight:750 !important; line-height:1.25 !important; }
+.writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group { display:flex !important; flex-direction:column !important; align-items:stretch !important; width:100% !important; min-width:0 !important; margin:0 !important; padding:7px 3px 9px !important; border:0 !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
+.writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > h4 { width:100% !important; margin:0 0 7px !important; padding:0 3px 5px !important; border:0 !important; color:var(--foreground) !important; text-align:right !important; font-size:12px !important; font-weight:750 !important; line-height:1.25 !important; }
 .writer-home-ribbon-approved .writer-home-font-row { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:8px !important; align-items:stretch !important; margin-bottom:7px !important; }
 .writer-home-ribbon-approved .writer-home-font-select { display:flex !important; min-width:0 !important; min-height:64px !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:4px !important; padding:5px !important; font-size:10px !important; }
 .writer-home-ribbon-approved .writer-home-font-select > svg { width:19px !important; height:19px !important; }
@@ -10140,10 +10140,10 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     gap: 2px !important;
     padding: 0 !important;
   }
-  .writer-dock-open-panel-body .writer-home-ribbon-approved > .writer-tool-group {
+  .writer-dock-open-panel-body .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
     padding: 3px 1px 4px !important;
   }
-  .writer-dock-open-panel-body .writer-home-ribbon-approved > .writer-tool-group > h4 {
+  .writer-dock-open-panel-body .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > h4 {
     margin: 0 0 3px !important;
     padding: 0 2px 2px !important;
     line-height: 1.1 !important;
@@ -10202,8 +10202,8 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 /* BERSA Writer — présentation dédiée dans Menu → Accueil, distincte du raccourci Texte. */
 .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections { display:block !important; width:100% !important; min-width:0 !important; max-width:100% !important; margin:0 !important; padding:0 !important; overflow:visible !important; background:transparent !important; border:0 !important; box-shadow:none !important; }
 .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:3px !important; width:100% !important; min-width:0 !important; padding:0 !important; }
-.writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved > .writer-tool-group { display:flex !important; flex-direction:column !important; align-items:stretch !important; width:100% !important; min-width:0 !important; margin:0 !important; padding:4px 2px 5px !important; gap:2px !important; border:0 !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
-.writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved > .writer-tool-group > h4 { display:block !important; width:100% !important; margin:0 0 3px !important; padding:0 2px 3px !important; text-align:right !important; font-size:11px !important; line-height:1.15 !important; font-weight:750 !important; }
+.writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group { display:flex !important; flex-direction:column !important; align-items:stretch !important; width:100% !important; min-width:0 !important; margin:0 !important; padding:4px 2px 5px !important; gap:2px !important; border:0 !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
+.writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > h4 { display:block !important; width:100% !important; margin:0 0 3px !important; padding:0 2px 3px !important; text-align:right !important; font-size:11px !important; line-height:1.15 !important; font-weight:750 !important; }
 .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved .writer-tool-surface { display:contents !important; gap:0 !important; padding:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important; }
 .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-font-row { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:4px !important; margin:0 0 4px !important; }
 .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-font-select, .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-size-row .writer-home-tile, .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-tile { min-height:46px !important; }
@@ -10956,7 +10956,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     gap: 0 !important;
     overflow: visible !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved > .writer-tool-group {
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
     flex: 0 0 auto !important;
     height: auto !important;
     min-height: 0 !important;
@@ -10965,7 +10965,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding: 4px 2px !important;
     gap: 2px !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved > .writer-tool-group:last-child {
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-menu-home-sections .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:last-child {
     padding-bottom: 2px !important;
     border-bottom: 0 !important;
   }
@@ -11028,7 +11028,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     gap: 0 !important;
     overflow: visible !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
     flex: 0 0 auto !important;
     height: auto !important;
     min-height: 0 !important;
@@ -11037,7 +11037,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding: 5px 2px !important;
     gap: 3px !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:last-child {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:last-child {
     margin-bottom: 0 !important;
     padding-bottom: 2px !important;
     border-bottom: 0 !important;
@@ -11087,12 +11087,12 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 /* Accueil — suppression de l'espace excessif entre la galerie Styles de titres et Surlignage.
    La galerie garde ses tuiles tactiles ; seules les marges/paddings verticaux vides sont réduits. */
 @media screen and (max-width: 768px) {
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child {
     padding-bottom: 1px !important;
     margin-bottom: 0 !important;
     gap: 1px !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-tool-surface {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child .writer-tool-surface {
     display: contents !important;
     min-height: 0 !important;
     height: auto !important;
@@ -11111,12 +11111,12 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding: 0 !important;
     line-height: 1.1 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2) {
     padding-top: 1px !important;
     margin-top: 0 !important;
     gap: 1px !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) > h4 {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2) > h4 {
     margin-top: 0 !important;
     margin-bottom: 2px !important;
     padding-top: 0 !important;
@@ -11395,7 +11395,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     gap: 4px !important;
     overflow: visible !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
     display: flex !important;
     flex: 0 0 auto !important;
     flex-direction: column !important;
@@ -11420,7 +11420,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     gap: 0 !important;
     align-content: flex-start !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
     flex: 0 0 auto !important;
     align-self: stretch !important;
     min-height: 0 !important;
@@ -11433,14 +11433,14 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     background: transparent !important;
     box-shadow: none !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group > h4 {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > h4 {
     flex: 0 0 auto !important;
     min-height: 0 !important;
     margin: 0 0 2px !important;
     padding: 0 2px 2px !important;
     line-height: 1.15 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group > .writer-tool-surface {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > .writer-tool-surface {
     display: contents !important;
     flex: 0 0 auto !important;
     min-height: 0 !important;
@@ -11478,7 +11478,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding: 2px 0 0 !important;
     gap: 2px !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:last-child {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:last-child {
     margin: 0 !important;
     padding-bottom: 2px !important;
     border-bottom: 0 !important;
@@ -11486,8 +11486,8 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 
 /* BERSA Writer — Menu > Accueil : aucune rubrique ou zone vide ne réserve de hauteur.
    Les tuiles gardent leur taille tactile ; seuls les conteneurs réellement vides disparaissent. */
-.writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:empty,
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:has(> .writer-tool-surface:empty),
+.writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:empty,
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:has(> .writer-tool-surface:empty),
   .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-command-grid:empty,
   .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-heading-gallery:empty,
   .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-font-row:empty {
@@ -11503,7 +11503,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding-bottom: 0 !important;
   }
 
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
     padding-top: 2px !important;
     padding-bottom: 3px !important;
     gap: 1px !important;
@@ -11523,7 +11523,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     align-content: flex-start !important;
     gap: 0 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child {
     display: flex !important;
     flex: 0 0 auto !important;
     flex-direction: column !important;
@@ -11534,7 +11534,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding: 2px 2px 3px !important;
     gap: 0 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child > .writer-tool-surface {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child > .writer-tool-surface {
     display: contents !important;
     flex: 0 0 auto !important;
     height: auto !important;
@@ -11543,7 +11543,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding: 0 !important;
     gap: 0 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-home-heading-gallery {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child .writer-home-heading-gallery {
     display: block !important;
     flex: 0 0 auto !important;
     align-self: stretch !important;
@@ -11553,7 +11553,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding: 2px 0 0 !important;
     border-top: 1px solid var(--border) !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-home-command-grid {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child .writer-home-command-grid {
     display: grid !important;
     flex: 0 0 auto !important;
     grid-auto-rows: min-content !important;
@@ -11565,7 +11565,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding: 0 !important;
     gap: 2px !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2) {
     flex: 0 0 auto !important;
     align-self: stretch !important;
     height: auto !important;
@@ -11583,7 +11583,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     justify-content: flex-start !important;
     gap: 0 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
     display: flex !important;
     flex: 0 0 auto !important;
     flex-direction: column !important;
@@ -11594,7 +11594,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding: 2px 2px 3px !important;
     gap: 0 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group > h4 {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > h4 {
     margin: 0 0 2px !important;
     padding: 0 2px 2px !important;
     line-height: 1.1 !important;
@@ -11641,7 +11641,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     margin: 0 !important;
     padding: 0 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-home-heading-gallery {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child .writer-home-heading-gallery {
     margin: 2px 0 0 !important;
     padding: 2px 0 0 !important;
   }
@@ -11650,17 +11650,17 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   }
 
   /* Jonction Styles de titres → Surlignage : supprimer uniquement le vide entre les deux groupes. */
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child {
     padding-bottom: 0 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:first-child .writer-home-heading-gallery {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child .writer-home-heading-gallery {
     margin-bottom: 0 !important;
     padding-bottom: 0 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2) {
     padding-top: 0 !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:nth-child(2) > h4 {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2) > h4 {
     margin-top: 0 !important;
     padding-top: 0 !important;
   }
