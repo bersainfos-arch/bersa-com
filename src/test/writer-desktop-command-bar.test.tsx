@@ -95,7 +95,7 @@ describe("barre compacte de bureau BERSA Writer", () => {
       "Enregistrer sous…", "Exporter en PDF", "Partager",
       "Envoyer à (Email / WhatsApp)", "Historique des versions", "Propriétés", "Imprimer",
     ]) {
-      expect(within(menu).getByRole("button", { name: label, exact: true })).toBeInTheDocument();
+      expect(within(menu).getByRole("button", { name: (name) => name === label })).toBeInTheDocument();
     }
     fireEvent.click(within(menu).getByRole("button", { name: "Exporter en PDF" }));
     expect(actions.onExportPdf).toHaveBeenCalledOnce();
