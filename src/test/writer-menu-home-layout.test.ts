@@ -31,4 +31,14 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(menuContent).toContain("min-height: 0 !important");
     expect(menuContent).toContain(".writer-home-ribbon-approved > .writer-tool-group");
   });
+
+  it("supprime le grand vide entre Styles de titres et Surlignage sur mobile", () => {
+    const compact = styles.slice(styles.lastIndexOf("/* Accueil — suppression de l'espace excessif"));
+    expect(compact).toContain(".writer-home-ribbon-approved > .writer-tool-group:first-child");
+    expect(compact).toContain(".writer-home-heading-gallery");
+    expect(compact).toContain(".writer-home-ribbon-approved > .writer-tool-group:nth-child(2)");
+    expect(compact).toContain("padding-bottom: 1px !important");
+    expect(compact).toContain("padding-top: 1px !important");
+  });
+
 });
