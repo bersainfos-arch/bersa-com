@@ -589,7 +589,10 @@ export function createWriterImageNodeView(
   makeAction("Tourner", "Tourner la photo de 90 degrés", () => rotate(90));
   makeAction("Remplacer", "Remplacer la photo", () => replaceInput.click());
   makeAction("Supprimer", "Supprimer la photo du document", () => {
-    const pos = getPos();
+    let pos = getPos();
+    if (typeof pos !== "number" && view.state.selection instanceof NodeSelection && view.state.selection.node.type.name === "image") {
+      pos = view.state.selection.from;
+    }
     if (typeof pos === "number" && view.state.doc.nodeAt(pos)?.type.name === "image") {
       view.dispatch(view.state.tr.delete(pos, pos + node.nodeSize));
     }
@@ -633,6 +636,14 @@ export function createWriterImageNodeView(
   makeAction("Réinitialiser", "Annuler le rognage", () => clear.click(), true);
   makeAction("Miroir H", "Retourner horizontalement", () => dispatchAttrs({ writerFlipH: !node.attrs["writerFlipH"] }), true);
   makeAction("Miroir V", "Retourner verticalement", () => dispatchAttrs({ writerFlipV: !node.attrs["writerFlipV"] }), true);
+  makeAction("Position", "Changer la position de la photo dans le paragraphe", () => {
+    const positions = ["inline", "left", "center", "right"] as const;
+    const current = String(node.attrs["writerPosition"] || "inline");
+    dispatchAttrs({ writerPosition: positions[(positions.indexOf(current as typeof positions[number]) + 1) % positions.length] });
+  }, true);
+  makeAction("Calque", "Placer la photo devant ou derrière le texte", () => {
+    dispatchAttrs({ writerLayer: node.attrs["writerLayer"] === "back" ? "front" : "back" });
+  }, true);
   rotateButton.hidden = true;
   cropButton.hidden = true;
   fillPage.hidden = true;
