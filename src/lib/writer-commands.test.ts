@@ -82,7 +82,7 @@ describe("commandes de paragraphe BERSA Writer", () => {
       expect(cycleMultilevelListStyle(editor)).toBe(true);
       expect(editor.getHTML()).toContain('<ol type="i">');
       expect(cycleMultilevelListStyle(editor)).toBe(true);
-      expect(editor.getHTML()).toContain("<ol>");
+      expect(editor.getHTML()).toContain('<ol type="1">');
     } finally { editor.destroy(); }
   });
 
