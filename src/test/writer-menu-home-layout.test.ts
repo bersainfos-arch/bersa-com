@@ -266,3 +266,33 @@ describe("BERSA Writer — unification des panneaux Insérer", () => {
     expect(shared).toContain('ribbon(subcategoryTab[insertCategory] || "Insérer")');
   });
 });
+
+
+describe("BERSA Writer — présentation stabilisée du Menu Accueil", () => {
+  it("impose une surface unique et continue pour les cinq rubriques", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* BERSA Writer — présentation stabilisée de Menu > Accueil."));
+    expect(terminal).toContain(".writer-home-ribbon-approved > .writer-home-single-surface");
+    expect(terminal).toContain("background: #fff !important");
+    expect(terminal).toContain("border-radius: 10px !important");
+    expect(terminal).toContain(".writer-home-single-surface > .writer-tool-group");
+    expect(terminal).toContain("border-bottom: 1px solid #edf0f4 !important");
+    expect(terminal).toContain(".writer-home-single-surface > .writer-tool-group:last-child");
+  });
+
+  it("aligne les commandes sur quatre colonnes et conserve des cibles tactiles de 44 px", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* BERSA Writer — présentation stabilisée de Menu > Accueil."));
+    expect(terminal).toContain("grid-template-columns: repeat(4, minmax(0, 1fr)) !important");
+    expect(terminal).toContain("grid-auto-rows: minmax(44px, auto) !important");
+    expect(terminal).toContain("min-height: 44px !important");
+    expect(terminal).toContain("overflow-wrap: anywhere !important");
+  });
+
+  it("garde les groupes dans le flux naturel et le contenu du menu défilant", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* BERSA Writer — présentation stabilisée de Menu > Accueil."));
+    expect(terminal).toContain("flex: 0 0 auto !important");
+    expect(terminal).toContain("height: auto !important");
+    expect(terminal).toContain(".writer-home-heading-gallery");
+    expect(styles).toContain("#writer-menu-content");
+    expect(styles).toContain("overflow-y: auto !important");
+  });
+});
