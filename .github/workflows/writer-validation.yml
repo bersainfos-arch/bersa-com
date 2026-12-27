@@ -80,3 +80,11 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: writer-validation-build-only
           SUPABASE_PUBLISHABLE_KEY: writer-validation-build-only
         run: bun run build
+
+      - name: Conserver le build BERSA Writer
+        uses: actions/upload-artifact@v4
+        with:
+          name: bersa-writer-build-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
