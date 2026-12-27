@@ -23,7 +23,6 @@ export function WriterSelectionTools({
   translate,
   improve,
   openHistory,
-  openTextPanel,
 }: {
   editor: Editor | null;
   keyboardOffset?: number;
@@ -359,7 +358,7 @@ export function WriterSelectionTools({
               <button type="button" className={editor.isActive("bold") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleBold} aria-label="Gras" aria-pressed={editor.isActive("bold")}><Bold/><span>Gras</span></button>
               <button type="button" className={editor.isActive("italic") ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={toggleItalic} aria-label="Italique" aria-pressed={editor.isActive("italic")}><Italic/><span>Italique</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { cycleParagraphAlignment(); setFormatOpen(false); }} aria-label={"Paragraphe : " + paragraphAlignment} title={"Alignement : " + paragraphAlignment}><ParagraphIcon/><span>Paragraphe</span></button>
-              <button type="button" className={formatOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => openTextPanel ? openTextPanel() : setFormatOpen(value => !value)} aria-label="Format" aria-expanded={formatOpen}><Type/><span>Format</span></button>
+              <button type="button" className={formatOpen ? "is-active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => setFormatOpen(value => !value)} aria-label="Format" aria-expanded={formatOpen}><Type/><span>Format</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={toggleHighlight}><Highlighter/><span>Surligner</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={search}><Search/><span>Recherche</span></button>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={doTranslate}><Languages/><span>Traduire</span></button>
