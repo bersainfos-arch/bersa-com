@@ -61,6 +61,8 @@ export type PageSettings = {
   fontFamily?: string;
   fontSize?: string;
   columns?: number;
+  columnGap?: number;
+  columnSeparator?: boolean;
   pageBorder?: boolean;
 };
 
@@ -1136,11 +1138,8 @@ export function EditorRibbon({
             {homeTile(<Columns />,"Une colonne",()=>setSettings(s=>({...s,columns:1})),(settings.columns||1)===1)}
             {homeTile(<Columns2 />,"Deux colonnes",()=>setSettings(s=>({...s,columns:2})),settings.columns===2)}
             {homeTile(<PanelsTopLeft />,"Trois colonnes",()=>setSettings(s=>({...s,columns:3})),settings.columns===3)}
-            {homeTile(<AlignLeft />,"Gauche",()=>setSettings(s=>({...s,columns:2,columnPreset:"left"} as PageSettings)))}
-            {homeTile(<AlignRight />,"Droite",()=>setSettings(s=>({...s,columns:2,columnPreset:"right"} as PageSettings)))}
-            {homeTile(<Hash />,"Nombre",()=>{const n=window.prompt("Nombre de colonnes (1 à 3) :",String(settings.columns||1));if(n&&/^[1-3]$/.test(n))setSettings(s=>({...s,columns:Number(n)}));})}
-            {homeTile(<Sliders />,"Largeur",()=>{toast.info("Réglage de largeur disponible dans Mise en page.");})}
-            {homeTile(<Split />,"Séparateur",()=>setSettings(s=>({...s,columnSeparator:!((s as PageSettings & {columnSeparator?:boolean}).columnSeparator)} as PageSettings)))}
+            {homeTile(<Sliders />,"Espacement",()=>{const value=window.prompt("Écart entre les colonnes (en pixels, de 8 à 72) :",String(settings.columnGap ?? 24));if(value!==null&&/^\d+(?:\.\d+)?$/.test(value)&&Number(value)>=8&&Number(value)<=72)setSettings(s=>({...s,columnGap:Number(value)}));})}
+            {homeTile(<Split />,"Séparateur",()=>setSettings(s=>({...s,columnSeparator:!s.columnSeparator})),Boolean(settings.columnSeparator))}
           </div>)}
         </div>}
         {activeMenu === "Paragraphe" && <div className="writer-home-tools writer-paragraph-tools">
