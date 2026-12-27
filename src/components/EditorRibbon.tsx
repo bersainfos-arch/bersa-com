@@ -1148,7 +1148,6 @@ export function EditorRibbon({
             {homeTile(<IndentDecrease />,"Diminuer retrait",()=>changeIndent(editor,-1))}
             {homeTile(<IndentIncrease />,"Augmenter retrait",()=>changeIndent(editor,1))}
             <label className="writer-home-select"><AlignVerticalSpaceAround /><span>Interligne</span><select aria-label="Interligne" value={paragraphAttrs()["paragraphLine"] || settings.lineSpacing || "1.15"} onChange={e=>{setSettings(v=>({...v,lineSpacing:e.target.value}));setParagraphLayout(editor,{paragraphLine:e.target.value});}}>{["1","1.15","1.5","2","2.5","3"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
-            {homeTile(<ArrowDown />,"Espacement",()=>{const value=window.prompt("Espacement après le paragraphe (0 à 144 pt) :","8");if(value===null)return;const amount=Number(value);if(!Number.isFinite(amount)||amount<0||amount>144){toast.error("L’espacement doit être compris entre 0 et 144 pt.");return;}const ok=setParagraphLayout(editor,{paragraphSpacing:amount+"pt"});ok?toast.success("Espacement du paragraphe appliqué."):toast.info("Placez le curseur dans un paragraphe.");})}
           </div>)}
           {group("Numérotation", <div className="writer-home-command-grid">
             {homeTile(<List />,"Puces",()=>editor.chain().focus().toggleBulletList().run(),editor.isActive("bulletList"))}
@@ -1182,16 +1181,6 @@ export function EditorRibbon({
               const ok = setParagraphLayout(editor, { paragraphLine: e.target.value });
               ok ? toast.success("Interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }}>{["1", "1.15", "1.5", "1.6", "2", "2.5", "3"].map(v => <option key={v} value={String(Number(v))}>{v}</option>)}{String(paragraphAttrs()["paragraphLine"] || "").endsWith("pt") && <option value={String(paragraphAttrs()["paragraphLine"])}>Personnalisé · {String(paragraphAttrs()["paragraphLine"])}</option>}</select></label>
-                        <label className="writer-select-row"><ArrowUp /><span>Avant (pt)</span><input className="writer-paragraph-number-input" aria-label="Espacement avant le paragraphe" type="number" min="0" max="144" step="0.5" value={String(Number.parseFloat(String(paragraphAttrs()["paragraphBefore"] ?? "0pt")) || 0)} onChange={e => {
-              const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 144) return;
-              const ok = setParagraphLayout(editor, { paragraphBefore: `${value}pt` });
-              ok ? toast.success("Espacement avant appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
-            }} /></label>
-                        <label className="writer-select-row"><ArrowDown /><span>Après (pt)</span><input className="writer-paragraph-number-input" aria-label="Espacement après le paragraphe" type="number" min="0" max="144" step="0.5" value={String(Number.parseFloat(String(paragraphAttrs()["paragraphSpacing"] ?? "8pt")) || 0)} onChange={e => {
-              const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 144) return;
-              const ok = setParagraphLayout(editor, { paragraphSpacing: `${value}pt` });
-              ok ? toast.success("Espacement après appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
-            }} /></label>
                         <label className="writer-select-row"><AlignVerticalSpaceAround /><span>Fixe (pt)</span><input className="writer-paragraph-number-input" aria-label="Hauteur fixe de l’interligne en points" type="number" min="6" max="120" step="0.5" placeholder="18" value={String(paragraphAttrs()["paragraphLine"] || "").endsWith("pt") ? String(Number.parseFloat(String(paragraphAttrs()["paragraphLine"]))) : ""} onChange={e => {
               if (!e.target.value) { setParagraphLayout(editor, { paragraphLine: null }); return; }
               const value = Number(e.target.value); if (!Number.isFinite(value) || value < 6 || value > 120) return;
