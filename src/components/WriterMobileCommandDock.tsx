@@ -664,11 +664,11 @@ export function WriterMobileCommandDock({
           </div>
           <div className="writer-mobile-menu-content writer-menu-window-surface min-h-0 overflow-y-auto overscroll-contain touch-pan-y" role="region" aria-label={`Commandes ${menuTab === "Révision" ? "Révision" : menuTab}`} tabIndex={0}>
             {menuTab === "Accueil" ? (
-              <div className="writer-menu-home-sections">
+              <div className="writer-menu-home-sections writer-menu-ribbon-sections">
                 {ribbon("Accueil", true, null, true)}
               </div>
             ) : menuTab === "Révision" ? (
-              <div className="writer-menu-review-sections">
+              <div className="writer-menu-review-sections writer-menu-ribbon-sections">
                 {ribbon("Révision", true, null, true)}
                 {ribbon("Révision linguistique", true, null, true)}
               </div>
