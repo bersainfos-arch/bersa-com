@@ -5,7 +5,7 @@ import {
   Maximize, Keyboard, KeyboardOff, TextCursor,
   ZoomIn, ZoomOut, Plus, ListOrdered,
   Search, Replace, Monitor, Smartphone, X,
-  Columns2, File, History, TextCursorInput,
+  Columns2, File, FileText, History, TextCursorInput,
   CaseSensitive, CheckSquare, Eye, Table as TableIcon, BookOpen,
   Hash as HashIcon, ScanText, Sparkles, Scaling, ArrowLeftRight, SlidersHorizontal,
   PanelsTopLeft, Minimize, CircleChevronLeft, CircleChevronRight, FileSearch, Scan, Check,
@@ -130,6 +130,7 @@ export function WriterMobileCommandDock({
     if (openAssistantPanel) setPanel("improve");
   }, [openAssistantPanel]);
   useEffect(() => {
+    if (!editor) return;
     if (documentLocked) {
       originalEditableRef.current = editor.isEditable;
       documentLockedRef.current = true;
