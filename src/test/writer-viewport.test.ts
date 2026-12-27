@@ -157,7 +157,7 @@ describe("formats de papier Office et dimensions canoniques", () => {
     expect(WRITER_PAPER_DIMENSIONS_TWIPS.Executive).toEqual([10440, 15120]);
     expect(WRITER_PAPER_DIMENSIONS_TWIPS.Tabloid).toEqual([15840, 24480]);
   });
-  it("affiche les dimensions du papier en centimètres dans le sélecteur", () => {
+  it("affiche les dimensions physiques exactes en millimètres et les noms français", () => {
     expect(writerPaperLabel("A4")).toBe("A4 (210 × 297 mm)");
     expect(writerPaperLabel("B4")).toBe("B4 JIS (257 × 364 mm)");
     expect(writerPaperLabel("B5")).toBe("B5 JIS (182 × 257 mm)");
