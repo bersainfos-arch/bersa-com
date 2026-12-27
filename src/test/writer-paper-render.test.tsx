@@ -21,6 +21,20 @@ const settings = {
   pageNumbers: false,
 } satisfies PageSettings;
 
+describe("mode Lecture mobile de BERSA Writer", () => {
+  it("masque uniquement les repères visuels sans modifier les dimensions du papier", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const mode = styles.slice(styles.indexOf(".home-editor .bersa-writer-workspace.view-lecture"));
+    expect(mode).toContain(".bersa-writer-ruler");
+    expect(mode).toContain(".writer-margin-layer");
+    expect(mode).toContain("outline: none !important");
+    expect(mode).toContain("box-shadow: none !important");
+    expect(mode).not.toContain("width:");
+    expect(mode).not.toContain("min-height:");
+    expect(mode).not.toContain("zoom:");
+  });
+});
+
 describe("commandes de tableau ancrées aux quatre coins", () => {
   it("monte réellement les quatre boutons accessibles autour du tableau sélectionné", async () => {
     const editorRoot = document.createElement("div");
