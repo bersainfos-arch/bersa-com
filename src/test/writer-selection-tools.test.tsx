@@ -75,6 +75,8 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     expect(screen.getByRole("button", { name: "Tout sélectionner" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sélectionner le mot" })).not.toBeInTheDocument();
     expect(menu?.querySelectorAll(".writer-selection-scroll-line")).toHaveLength(2);
+    expect(Number.parseFloat((menu as HTMLElement).style.maxHeight)).toBeLessThanOrEqual(156);
+    expect((menu as HTMLElement).style.overflowY || getComputedStyle(menu as HTMLElement).overflowY).toBe("auto");
     const rows = Array.from(menu?.querySelectorAll(".writer-selection-scroll-line") || []);
     expect(rows.map(row => Array.from(row.querySelectorAll("button")).map(button => button.getAttribute("aria-label")))).toEqual([
       ["Copier", "Couper", "Coller", "Tout sélectionner"],

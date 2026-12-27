@@ -299,7 +299,9 @@ export function WriterSelectionTools({
   const availableBottom = window.innerHeight - Math.max(0, keyboardOffset);
   // Le panneau s'ouvre toujours sous la sélection ; son contenu défile vers le bas.
   const menuTop = menuPoint ? Math.max(8, menuPoint.bottom + 8) : 8;
-  const menuMaxHeight = Math.max(72, availableBottom - menuTop - 8);
+  // Conserver le petit panneau compact : les commandes secondaires restent
+  // accessibles par défilement vertical au lieu d'agrandir le menu d'un seul coup.
+  const menuMaxHeight = Math.max(72, Math.min(156, availableBottom - menuTop - 8));
   const menuWidth = Math.min(320, Math.max(0, window.innerWidth - 24));
   const paragraphAlignment = String(editor.getAttributes("paragraph")["textAlign"] || "left");
   const ParagraphIcon = paragraphAlignment === "center" ? AlignCenter : paragraphAlignment === "right" ? AlignRight : paragraphAlignment === "justify" ? AlignJustify : AlignLeft;
