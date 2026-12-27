@@ -10023,3 +10023,30 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     font-size: 9px !important;
   }
 }
+
+
+/* BERSA Writer — Menu Accueil : verrouiller la présentation approuvée en cinq rangées ouvertes.
+   Cette règle finale neutralise les anciens ajustements mobiles qui recréaient des mini-cartes. */
+.writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-ribbon {
+  display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 5px !important; width: 100% !important; min-width: 0 !important; padding: 2px 0 !important;
+}
+.writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-ribbon > .writer-tool-group {
+  display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; margin: 0 !important; padding: 6px 2px 8px !important; gap: 0 !important; border: 0 !important; border-bottom: 1px solid var(--border) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+}
+.writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-ribbon > .writer-tool-group > h4 {
+  display: block !important; width: 100% !important; margin: 0 0 5px !important; padding: 0 2px 4px !important; border: 0 !important; text-align: right !important; font-size: 11px !important; font-weight: 750 !important; line-height: 1.2 !important; color: var(--foreground) !important;
+}
+.writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-command-grid {
+  display: grid !important; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)) !important; align-items: stretch !important; gap: 4px !important; width: 100% !important; min-width: 0 !important;
+}
+.writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-tile {
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important; min-width: 0 !important; min-height: 56px !important; margin: 0 !important; padding: 5px 2px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; white-space: normal !important;
+}
+.writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-tile > svg { width: 19px !important; height: 19px !important; flex: 0 0 auto !important; }
+.writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-tile > span { max-width: 100% !important; overflow-wrap: anywhere !important; text-align: center !important; font-size: 10px !important; line-height: 1.15 !important; }
+.writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-tool-surface { display: contents !important; gap: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+@media (max-width: 380px) {
+  .writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-command-grid { grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)) !important; gap: 3px !important; }
+  .writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-tile { min-height: 52px !important; padding: 4px 1px !important; }
+  .writer-dock-open-panel-body .writer-mobile-menu-panel-approved .writer-menu-home-sections .writer-dock-menu-ribbon .writer-home-tile > span { font-size: 9px !important; }
+}
