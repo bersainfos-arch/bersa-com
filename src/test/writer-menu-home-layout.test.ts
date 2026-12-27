@@ -99,7 +99,7 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(terminal).toContain("border-radius: 9px !important");
     expect(terminal).toContain("box-shadow: 0 1px 2px rgb(15 23 42 / 4%) !important");
     expect(terminal).toContain("> .writer-tool-group + .writer-tool-group");
-    expect(terminal).toContain("grid-auto-rows: minmax(44px, auto) !important");
-    expect(terminal).toContain("min-height: 44px !important");
+    expect(styles).toContain("grid-auto-rows: minmax(44px, auto) !important");
+    expect(styles).toContain("min-height: 44px !important");
   });
 });
