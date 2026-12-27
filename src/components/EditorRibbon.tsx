@@ -413,6 +413,7 @@ export function EditorRibbon({
   // leurs commandes deviennent directement des tuiles indépendantes dans la grille.
   const imageGroup = (_title: string, _icon: React.ReactNode, children: React.ReactNode) => <>{children}</>;
   const homeTile = (icon: React.ReactNode, label: string, action: () => void, active = false) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-label={label} aria-pressed={active} title={label} className="writer-home-tile" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span></Button>;
+  const columnGlyph = (count: number) => <svg viewBox="0 0 48 42" aria-hidden="true" className="writer-home-column-glyph"><rect x="6" y="3" width="36" height="36" rx="1" fill="none" stroke="currentColor" strokeWidth="1.5"/>{Array.from({length:count-1},(_,i)=><path key={i} d={`M ${6+36*(i+1)/count} 4 V38`} stroke="currentColor" strokeWidth="1.5"/>)}{Array.from({length:count},(_,i)=>{const w=36/count;const x=6+i*w+3;return <g key={i} stroke="currentColor" strokeWidth="1.25"><path d={`M ${x} 10 H ${x+w-6} M ${x} 16 H ${x+w-6} M ${x} 22 H ${x+w-6} M ${x} 28 H ${x+w-6}`}/></g>;})}</svg>;
   const showSubcategory = (...labels: string[]) => !initialSubcategory || labels.includes(initialSubcategory);
   const paragraphAttrs = () => {
     const blockType = editor.state.selection.$from.parent.type.name;
@@ -1087,59 +1088,65 @@ export function EditorRibbon({
           </div>
         )}
 
-        {activeMenu === "Accueil" && <div className="writer-home-ribbon">
-          {group("Format de police", <div className="writer-home-command-grid">
-            <label className="writer-home-select"><Type /><span>Police</span><select aria-label="Police" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e => { setSettings(s => ({ ...s, fontFamily: e.target.value })); editor.chain().focus().setFontFamily(e.target.value).run(); }}>{["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(f => <option key={f} value={f === "Dieudonné Djoma" ? "'Dieudonné Djoma', Georgia, serif" : f}>{f}</option>)}</select></label>
-            <label className="writer-home-select"><Type /><span>Taille</span><select aria-label="Taille de police" value={fontSizeDraft} onChange={e => { setFontSizeDraft(e.target.value); const n=Number(e.target.value); if(Number.isFinite(n)&&n>=6&&n<=96) { editor.chain().focus().setFontSize(n+"pt").run(); setSettings(s=>({...s,fontSize:n+"pt"})); } }}>{[8,9,10,11,12,14,16,18,20,22,24,26,28,32,36,48,72].map(n=><option key={n}>{n}</option>)}</select></label>
-            {homeTile(<ZoomIn />,"Agrandir",()=>stepSize(1))}
-            {homeTile(<ZoomOut />,"Réduire",()=>stepSize(-1))}
-            {homeTile(<Bold />,"Gras",()=>editor.chain().focus().toggleBold().run(),editor.isActive("bold"))}
-            {homeTile(<Italic />,"Italique",()=>editor.chain().focus().toggleItalic().run(),editor.isActive("italic"))}
-            {homeTile(<Underline />,"Souligné",()=>editor.chain().focus().toggleUnderline().run(),editor.isActive("underline"))}
-            {homeTile(<Strikethrough />,"Barré",()=>editor.chain().focus().toggleStrike().run(),editor.isActive("strike"))}
-            {homeTile(<Palette />,"Couleur",()=>{const color=window.prompt("Couleur du texte (hexadécimale) :","#202020");if(color&&/^#[0-9a-fA-F]{6}$/.test(color))editor.chain().focus().setColor(color).run();})}
-            {homeTile(<Paintbrush />,"Reproduire",copyFormat)}
-            {homeTile(<Superscript />,"Exposant",()=>editor.chain().focus().toggleSuperscript().run(),editor.isActive("superscript"))}
-            {homeTile(<Subscript />,"Indice",()=>editor.chain().focus().toggleSubscript().run(),editor.isActive("subscript"))}
-            {homeTile(<CaseSensitive />,"Casse",()=>{const choice=window.prompt("Casse : MAJUSCULES, minuscules ou Phrase","MAJUSCULES");if(choice==="MAJUSCULES")changeCase(editor,"upper");else if(choice==="minuscules")changeCase(editor,"lower");else if(choice==="Phrase")changeCase(editor,"sentence");})}
-            {homeTile(<Eraser />,"Effacer",()=>editor.chain().focus().unsetMark("textStyle").unsetMark("bold").unsetMark("italic").unsetMark("underline").unsetMark("strike").unsetMark("superscript").unsetMark("subscript").run())}
-            {homeTile(<Sparkles />,"Effets",openStyleEditor)}
-          </div>)}
+        {activeMenu === "Accueil" && <div className="writer-home-ribbon writer-home-ribbon-approved">
+          {group("Format de police", <>
+            <div className="writer-home-font-row">
+              <label className="writer-home-select writer-home-font-select"><Type /><span>Police sélectionnée</span><select aria-label="Police sélectionnée" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e=>{setSettings(v=>({...v,fontFamily:e.target.value}));editor.chain().focus().setFontFamily(e.target.value).run();}}>{["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(font=><option key={font} value={font==="Dieudonné Djoma"?"'Dieudonné Djoma', Georgia, serif":font}>{font}</option>)}</select></label>
+              <div className="writer-home-size-row">
+                {homeTile(<Minus />,"Réduire",()=>stepSize(-1))}
+                <label className="writer-home-size-value"><span>Taille</span><input aria-label="Taille de police" type="number" min="6" max="96" step="1" value={fontSizeDraft} onChange={e=>setFontSizeDraft(e.target.value)} onBlur={applyFontSizeDraft} onKeyDown={e=>{if(e.key==="Enter"){applyFontSizeDraft();(e.target as HTMLInputElement).blur();}}}/></label>
+                {homeTile(<Plus />,"Augmenter",()=>stepSize(1))}
+              </div>
+            </div>
+            <div className="writer-home-command-grid">
+              {homeTile(<Bold />,"Gras",()=>editor.chain().focus().toggleBold().run(),editor.isActive("bold"))}
+              {homeTile(<Italic />,"Italique",()=>editor.chain().focus().toggleItalic().run(),editor.isActive("italic"))}
+              {homeTile(<Underline />,"Souligner",()=>editor.chain().focus().toggleUnderline().run(),editor.isActive("underline"))}
+              {homeTile(<Strikethrough />,"Barré",()=>editor.chain().focus().toggleStrike().run(),editor.isActive("strike"))}
+              {homeTile(<Palette />,"Couleur",()=>{const color=window.prompt("Couleur du texte (#RRGGBB) :","#202020");if(color&&/^#[0-9a-fA-F]{6}$/.test(color))editor.chain().focus().setColor(color).run();})}
+              {homeTile(<Sparkles />,"Effets",openStyleEditor)}
+              {homeTile(<Subscript />,"Indice",()=>editor.chain().focus().toggleSubscript().run(),editor.isActive("subscript"))}
+              {homeTile(<Superscript />,"Exposant",()=>editor.chain().focus().toggleSuperscript().run(),editor.isActive("superscript"))}
+            </div>
+            <div className="writer-home-heading-gallery">
+              <h5>Styles de titres</h5>
+              <div className="writer-home-command-grid">
+                {homeTile(<span className="writer-home-style-a writer-home-style-normal">A</span>,"Normal",()=>editor.chain().focus().setParagraph().run(),editor.isActive("paragraph"))}
+                {homeTile(<span className="writer-home-style-a writer-home-style-1">A</span>,"Titre 1",()=>editor.chain().focus().toggleHeading({level:1}).run(),editor.isActive("heading",{level:1}))}
+                {homeTile(<span className="writer-home-style-a writer-home-style-2">A</span>,"Titre 2",()=>editor.chain().focus().toggleHeading({level:2}).run(),editor.isActive("heading",{level:2}))}
+                {homeTile(<span className="writer-home-style-a writer-home-style-3">A</span>,"Titre 3",()=>editor.chain().focus().toggleHeading({level:3}).run(),editor.isActive("heading",{level:3}))}
+                {homeTile(<span className="writer-home-style-a writer-home-style-4">A</span>,"Titre 4",()=>editor.chain().focus().toggleHeading({level:4}).run(),editor.isActive("heading",{level:4}))}
+                {homeTile(<span className="writer-home-style-a writer-home-style-5">A</span>,"Titre 5",()=>editor.chain().focus().toggleHeading({level:5}).run(),editor.isActive("heading",{level:5}))}
+                {homeTile(<span className="writer-home-style-a writer-home-style-6">A</span>,"Titre 6",()=>editor.chain().focus().toggleHeading({level:6}).run(),editor.isActive("heading",{level:6}))}
+                {homeTile(<span className="writer-home-style-a writer-home-style-subtitle">A</span>,"Sous-titre",()=>editor.chain().focus().setParagraph().setMark("textStyle",{fontSize:"13pt",color:"#64748b"}).run())}
+              </div>
+            </div>
+          </>)}
           {group("Surlignage", <div className="writer-home-command-grid">
-            <label className="writer-home-color"><Highlighter /><span>Surligner</span><input aria-label="Couleur de surlignage" type="color" value={String(editor.getAttributes("highlight")["color"] || "#fff176")} onChange={e=>editor.chain().focus().setHighlight({color:e.target.value}).run()} /></label>
-            <label className="writer-home-color"><Palette /><span>Couleur</span><input aria-label="Choisir la couleur de surlignage" type="color" value={String(editor.getAttributes("highlight")["color"] || "#fff176")} onChange={e=>editor.chain().focus().setHighlight({color:e.target.value}).run()} /></label>
-            {homeTile(<Paintbrush />,"Dernière couleur",()=>editor.chain().focus().setHighlight({color:"#fff176"}).run())}
-            {homeTile(<Eraser />,"Supprimer",()=>editor.chain().focus().unsetHighlight().run())}
+            {homeTile(<Highlighter />,"Surligner",()=>editor.chain().focus().setHighlight({color:"#fff176"}).run(),editor.isActive("highlight"))}
+            <label className="writer-home-color"><Palette /><span>Couleur de surlignage</span><input aria-label="Couleur de surlignage" type="color" value={String(editor.getAttributes("highlight")["color"] || "#fff176")} onChange={e=>editor.chain().focus().setHighlight({color:e.target.value}).run()}/></label>
+            {homeTile(<Eraser />,"Effacer",()=>editor.chain().focus().unsetHighlight().run())}
           </div>)}
           {group("Paragraphe", <div className="writer-home-command-grid">
             {homeTile(<AlignLeft />,"Gauche",()=>editor.chain().focus().setTextAlign("left").run(),editor.isActive({textAlign:"left"}))}
-            {homeTile(<AlignCenter />,"Milieu",()=>editor.chain().focus().setTextAlign("center").run(),editor.isActive({textAlign:"center"}))}
+            {homeTile(<AlignCenter />,"Centre",()=>editor.chain().focus().setTextAlign("center").run(),editor.isActive({textAlign:"center"}))}
             {homeTile(<AlignRight />,"Droite",()=>editor.chain().focus().setTextAlign("right").run(),editor.isActive({textAlign:"right"}))}
-            {homeTile(<AlignJustify />,"Plein",()=>editor.chain().focus().setTextAlign("justify").run(),editor.isActive({textAlign:"justify"}))}
-            {homeTile(<IndentDecrease />,"Retrait −",()=>changeIndent(editor,-1))}
-            {homeTile(<IndentIncrease />,"Retrait +",()=>changeIndent(editor,1))}
-            <label className="writer-home-select"><AlignVerticalSpaceAround /><span>Interligne</span><select aria-label="Interligne" value={paragraphAttrs()["paragraphLine"] || settings.lineSpacing || "1.15"} onChange={e=>{setSettings(s=>({...s,lineSpacing:e.target.value}));setParagraphLayout(editor,{paragraphLine:e.target.value});}}>{["1","1.15","1.5","2","2.5","3"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+            {homeTile(<AlignJustify />,"Justifier",()=>editor.chain().focus().setTextAlign("justify").run(),editor.isActive({textAlign:"justify"}))}
+            {homeTile(<IndentDecrease />,"Diminuer retrait",()=>changeIndent(editor,-1))}
+            {homeTile(<IndentIncrease />,"Augmenter retrait",()=>changeIndent(editor,1))}
+            <label className="writer-home-select"><AlignVerticalSpaceAround /><span>Interligne</span><select aria-label="Interligne" value={paragraphAttrs()["paragraphLine"] || settings.lineSpacing || "1.15"} onChange={e=>{setSettings(v=>({...v,lineSpacing:e.target.value}));setParagraphLayout(editor,{paragraphLine:e.target.value});}}>{["1","1.15","1.5","2","2.5","3"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
             {homeTile(<ArrowDown />,"Espacement",()=>{const value=window.prompt("Espacement après le paragraphe (pt) :","8");if(value!==null&&Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=144)setParagraphLayout(editor,{paragraphSpacing:Number(value)+"pt"});})}
-            {homeTile(<Pilcrow />,"Marques",()=>editor.commands.toggleList("bulletList","listItem"))}
-            {homeTile(<SquareDashed />,"Bordures",()=>{const current=Boolean(paragraphAttrs()["paragraphBorder"]);setParagraphLayout(editor,{paragraphBorder:!current});})}
-            {homeTile(<PaintBucket />,"Trame",()=>{const color=window.prompt("Couleur de fond du paragraphe (#RRGGBB) :","#fff2cc");if(color&&/^#[0-9a-fA-F]{6}$/.test(color))setParagraphLayout(editor,{paragraphBackground:color});})}
           </div>)}
           {group("Numérotation", <div className="writer-home-command-grid">
             {homeTile(<List />,"Puces",()=>editor.chain().focus().toggleBulletList().run(),editor.isActive("bulletList"))}
             {homeTile(<ListOrdered />,"Numéros",()=>editor.chain().focus().toggleOrderedList().run(),editor.isActive("orderedList"))}
-            {homeTile(<Layers />,"Multiniveau",()=>editor.chain().focus().toggleOrderedList().run(),editor.isActive("orderedList"))}
-            {homeTile(<ListOrdered />,"Nouveau niveau",()=>editor.chain().focus().sinkListItem("listItem").run())}
-            {homeTile(<IndentDecrease />,"Diminuer",()=>editor.chain().focus().liftListItem("listItem").run())}
-            {homeTile(<IndentIncrease />,"Augmenter",()=>editor.chain().focus().sinkListItem("listItem").run())}
-            {homeTile(<CheckSquare />,"Liste de contrôle",()=>{toast.info("Utilisez Puces ou Numéros pour créer une liste dans le document.");})}
-            {homeTile(<Sliders />,"Personnaliser",()=>{const start=window.prompt("Début de la numérotation :","1");if(start!==null&&/^\d+$/.test(start))editor.chain().focus().updateAttributes("orderedList",{start:Number(start)}).run();})}
+            {homeTile(<Layers />,"Liste multiniveau",()=>editor.chain().focus().toggleOrderedList().run(),editor.isActive("orderedList"))}
+            {homeTile(<IndentDecrease />,"Diminuer le niveau",()=>editor.chain().focus().liftListItem("listItem").run())}
+            {homeTile(<IndentIncrease />,"Augmenter le niveau",()=>editor.chain().focus().sinkListItem("listItem").run())}
           </div>)}
-          {group("Colonne", <div className="writer-home-command-grid">
-            {homeTile(<Columns />,"Une colonne",()=>setSettings(s=>({...s,columns:1})),(settings.columns||1)===1)}
-            {homeTile(<Columns2 />,"Deux colonnes",()=>setSettings(s=>({...s,columns:2})),settings.columns===2)}
-            {homeTile(<PanelsTopLeft />,"Trois colonnes",()=>setSettings(s=>({...s,columns:3})),settings.columns===3)}
-            {homeTile(<Sliders />,"Espacement",()=>{const value=window.prompt("Écart entre les colonnes (en pixels, de 8 à 72) :",String(settings.columnGap ?? 24));if(value!==null&&/^\d+(?:\.\d+)?$/.test(value)&&Number(value)>=8&&Number(value)<=72)setSettings(s=>({...s,columnGap:Number(value)}));})}
-            {homeTile(<Split />,"Séparateur",()=>setSettings(s=>({...s,columnSeparator:!s.columnSeparator})),Boolean(settings.columnSeparator))}
+          {group("Colonne", <div className="writer-home-command-grid writer-home-columns-grid">
+            {[1,2,3].map(count=>homeTile(columnGlyph(count),count===1?"Une colonne":count===2?"Deux colonnes":"Trois colonnes",()=>setSettings(v=>({...v,columns:count})),(settings.columns||1)===count))}
+            {homeTile(columnGlyph(4),"Plus de colonnes",()=>{const value=window.prompt("Nombre de colonnes (2 à 12) :",String(settings.columns||4));if(value!==null&&/^\\d+$/.test(value)&&Number(value)>=2&&Number(value)<=12)setSettings(v=>({...v,columns:Number(value)}));})}
           </div>)}
         </div>}
         {activeMenu === "Paragraphe" && <div className="writer-home-tools writer-paragraph-tools">
