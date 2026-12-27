@@ -1158,7 +1158,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText,
         headerAlign: settings.headerAlign, footerAlign: settings.footerAlign,
         headerDistance: settings.headerDistance, footerDistance: settings.footerDistance,
-        pageNumberAlign: settings.pageNumberAlign, pageNumberPosition: settings.pageNumberPosition, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
+        pageNumberAlign: settings.pageNumberAlign, pageNumberPosition: settings.pageNumberPosition, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, columnGap: settings.columnGap, columnSeparator: settings.columnSeparator, format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark });
     } else {
       blob = new Blob([editor.getText({ blockSeparator: "\n\n" })], { type: "text/plain;charset=utf-8" });
     }
