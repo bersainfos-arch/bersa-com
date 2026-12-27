@@ -702,12 +702,44 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     if (!editor) return;
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
     const persistLocalDraft = () => {
+      const now = new Date().toISOString();
+      // Si le document ouvert provient de la liste des brouillons locaux,
+      // mettre à jour cette entrée à chaque modification, sans attendre un
+      // nouveau clic sur Enregistrer. Cela conserve aussi sa mise en page A4.
+      try {
+        const activeLocalId = localStorage.getItem("bersa_writer_active_local_draft_id");
+        if (activeLocalId) {
+          const localKey = "bersa_writer_draft_" + activeLocalId;
+          const previousRaw = localStorage.getItem(localKey);
+          if (previousRaw) {
+            const previous = JSON.parse(previousRaw) as { createdAt?: string; [key: string]: unknown };
+            const updated = {
+              ...previous,
+              title: docFileName,
+              content: attachLayout(editor.getHTML(), layoutOf()),
+              createdAt: previous.createdAt || now,
+              updatedAt: now,
+              wordCount: countWriterWords(editor.getText()),
+              category: isAcademicGenerated ? "academic" : "general",
+            };
+            localStorage.setItem(localKey, JSON.stringify(updated));
+            const index = JSON.parse(localStorage.getItem("bersa_writer_drafts_index") || "[]") as string[];
+            if (!index.includes(activeLocalId)) {
+              index.unshift(activeLocalId);
+              localStorage.setItem("bersa_writer_drafts_index", JSON.stringify(index.slice(0, 40)));
+            }
+          }
+        }
+      } catch {
+        // L'échec du brouillon secondaire ne doit pas interrompre l'autosauvegarde principale.
+      }
       const uid = currentEditorUserId.current;
       if (!uid) return;
       try {
         const key = `bersa_current_draft_${uid}`;
         const json = serializeWriterDraft(editor.getJSON(), settings);
         if (json !== localStorage.getItem(key)) localStorage.setItem(key, json);
+        setDocumentModifiedAt(now);
         setSaveState("saved");
       } catch {
         // Le document reste ouvert ; un stockage local plein ou indisponible
