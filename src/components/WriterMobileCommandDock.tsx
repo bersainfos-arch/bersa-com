@@ -658,7 +658,7 @@ export function WriterMobileCommandDock({
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel writer-mobile-menu-panel-approved flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Menu BERSA Writer">
           <div className="writer-mobile-menu-shortcuts flex min-w-0 flex-row flex-nowrap gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-lg bg-muted/60" role="tablist" aria-label="Rubriques du Menu" style={{ flex: "0 0 auto" }}>
-            {menuTabOptions.map(([label, groupKey], index) => (
+            {menuTabOptions.map(([label, groupKey, TabIcon], index) => (
               <button
                 type="button"
                 role="tab"
@@ -695,6 +695,7 @@ export function WriterMobileCommandDock({
                     ?.focus();
                 }}
               >
+                <TabIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{label}</span>
               </button>
             ))}
