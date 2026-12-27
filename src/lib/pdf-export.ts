@@ -79,9 +79,9 @@ function splitParagraphToFit(paragraph: HTMLElement, maxHeight: number, width: n
 }
 
 /** Mesures des colonnes PDF, alignées sur les colonnes du papier Writer. */
-export function pdfColumnGeometry(pageWidth: number, marginPx: number, columns = 1) {
-  const count = Math.max(1, Math.min(3, Math.floor(Number(columns) || 1)));
-  const gap = count === 3 ? 20 : 24;
+export function pdfColumnGeometry(pageWidth: number, marginPx: number, columns = 1, columnGap = 24) {
+  const count = Math.max(1, Math.min(12, Math.floor(Number(columns) || 1)));
+  const gap = count === 1 ? 24 : Math.max(8, Math.min(72, Number.isFinite(Number(columnGap)) ? Number(columnGap) : 24));
   const usableWidth = Math.max(1, pageWidth - Math.max(0, marginPx) * 2 - gap * (count - 1));
   return { count, gap, width: Math.max(1, usableWidth / count) };
 }
@@ -283,7 +283,7 @@ export function writerPdfMarginText(
 }
 
 /** Paginate exported blocks and keep each note with its reference page. */
-export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
+export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: "A4" | "A5" | "B5" | "Letter" | "A3" | "Legal"; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
   const paperSizes: Record<string, [number, number, number, number]> = {
     A4: [794, 1123, 210, 297], A5: [559, 559 * 210 / 148, 148, 210], B5: [665, 945, 176, 250], Letter: [816, 1056, 215.9, 279.4],
@@ -292,7 +292,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   const [portraitWidth, portraitHeight, portraitWmm, portraitHmm] = paperSizes[opts.format ?? "A4"] ?? paperSizes["A4"]!;
   const width = opts.landscape ? portraitHeight : portraitWidth;
   const pageH = opts.landscape ? portraitWidth : portraitHeight;
-  const columns = pdfColumnGeometry(width, opts.marginPx, opts.columns);
+  const columns = pdfColumnGeometry(width, opts.marginPx, opts.columns, opts.columnGap);
   const wmm = opts.landscape ? portraitHmm : portraitWmm;
   const hmm = opts.landscape ? portraitWmm : portraitHmm;
   const host = document.createElement("div");
@@ -346,7 +346,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     const sheet = document.createElement("div");
     sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${opts.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? `outline:2px solid ${writerInkForColor(opts.pageColor || "#ffffff")};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
-    body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;`;
+    body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;${opts.columnSeparator ? 'column-rule:1px solid #cbd5e1;' : ''}`;
     const notes = document.createElement("div");
     // Ne jamais couper silencieusement une note longue : sa hauteur réelle
     // sera déduite de la capacité du corps avant le placement des blocs.
