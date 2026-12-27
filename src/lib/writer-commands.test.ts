@@ -91,7 +91,8 @@ describe("commandes de paragraphe BERSA Writer", () => {
     try {
       editor.commands.setTextSelection(17);
       expect(changeIndent(editor, 1)).toBe(true);
-      expect(editor.getJSON().content?.[0]?.content?.[0]?.content?.some(node => node.type === "orderedList")).toBe(true);
+      const parentItem = editor.getJSON().content?.[0]?.content?.[0] as { content?: Array<{ type?: string }> } | undefined;
+      expect(parentItem?.content?.some(node => node.type === "orderedList")).toBe(true);
       expect(changeIndent(editor, -1)).toBe(true);
     } finally { editor.destroy(); }
   });
