@@ -148,7 +148,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          bunx wrangler@4.135.0 versions upload --config wrangler.jsonc \
+          bunx wrangler@4.135.0 versions upload --config .output/server/wrangler.json \
             --tag "bersa-writer-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --message "BERSA Writer validated commit ${GITHUB_SHA}"
 
@@ -162,7 +162,7 @@ jobs:
         run: |
           set -euo pipefail
           secret_output="$(node --input-type=module -e 'process.stdout.write(JSON.stringify({SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY}))' \
-            | bunx wrangler@4.135.0 versions secret bulk --config wrangler.jsonc \
+            | bunx wrangler@4.135.0 versions secret bulk --config .output/server/wrangler.json \
               --message "BERSA Writer Supabase secrets for ${GITHUB_SHA}")"
           printf '%s\\n' "$secret_output"
           version_id="$(printf '%s\\n' "$secret_output" | sed -nE 's/.*Created version ([0-9a-f-]{36}).*/\\1/p' | tail -n 1)"
@@ -184,7 +184,7 @@ jobs:
             echo "::error::Identifiant de version Cloudflare manquant."
             exit 1
           fi
-          bunx wrangler@4.135.0 versions deploy --config wrangler.jsonc --version-id "$version_id" --yes
+          bunx wrangler@4.135.0 versions deploy --config .output/server/wrangler.json --version-id "$version_id" --yes
 
       - name: Vérifier l'accès à BERSA Writer après publication
         if: steps.credentials.outputs.available == 'true'
