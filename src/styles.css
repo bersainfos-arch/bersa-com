@@ -1720,7 +1720,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-mobile-zoom-slider input { width: 100%; accent-color: #315bd6; }
 .writer-mobile-zoom-value { min-width: 42px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
 .writer-mobile-menu-shortcuts { display: flex; gap: 5px; padding: 8px 8px 4px; overflow-x: auto; scrollbar-width: none; }
-.writer-mobile-menu-shortcuts button { flex: 0 0 auto; min-height: 32px; padding: 0 9px; border-radius: 7px; background: #f1f5f9; color: #475569; font-size: 10px; font-weight: 650; }
+.writer-mobile-menu-shortcuts button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; min-height: 36px; padding: 0 9px; border-radius: 7px; background: #f1f5f9; color: #475569; font-size: 10px; font-weight: 650; }
 .writer-mobile-menu-shortcuts button.active { background: #e8efff; color: #1d4ed8; }
 .writer-mobile-menu-shortcuts button:disabled { opacity: .45; }
 .writer-mobile-menu-panel .writer-dock-ribbon { max-height: 35dvh; box-shadow: none; }
