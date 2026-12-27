@@ -391,13 +391,13 @@ export const WriterShape = Node.create({
         toolbar.append(button);
         return button;
       };
-      contextualAction("Remplissage", "Choisir la couleur de remplissage", () => fillInput.click());
-      contextualAction("Contour", "Choisir la couleur du contour", () => toolbar.querySelector<HTMLInputElement>('input[aria-label="Couleur du contour"]')?.click());
-      contextualAction("Épaisseur", "Régler l’épaisseur du contour", () => strokeWidthInput.focus());
+      contextualAction("Remplissage", "Choisir la couleur de remplissage", () => { toolbar.dataset["expanded"] = "true"; toolbar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = false; }); fillInput.click(); });
+      contextualAction("Contour", "Choisir la couleur du contour", () => { toolbar.dataset["expanded"] = "true"; toolbar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = false; }); toolbar.querySelector<HTMLInputElement>('input[aria-label="Couleur du contour"]')?.click(); });
+      contextualAction("Épaisseur", "Régler l’épaisseur du contour", () => { toolbar.dataset["expanded"] = "true"; toolbar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = false; }); strokeWidthInput.focus(); });
       contextualAction("Texte", "Modifier le texte dans la forme", beginTextEditing);
       contextualAction("Image", "Ajouter ou remplacer l’image dans la forme", () => fileInput.click());
       contextualAction("Rotation", "Tourner la forme de 15 degrés", () => updateAttrs({ rotation: (Number(current.attrs["rotation"]) || 0) + 15 }));
-      contextualAction("Position", "Basculer la forme devant ou derrière le texte", () => updateAttrs({ layer: current.attrs["layer"] === "back" ? "front" : "back" }));
+      contextualAction("Position", "Aligner la forme à gauche, au centre ou à droite", () => { const positions = ["left", "center", "right"]; const index = positions.indexOf(String(current.attrs["align"] || "center")); updateAttrs({ align: positions[(index + 1) % positions.length] }); });
       contextualAction("Plus", "Afficher ou masquer les réglages supplémentaires", () => {
         const expanded = toolbar.dataset["expanded"] === "true";
         toolbar.dataset["expanded"] = String(!expanded);
