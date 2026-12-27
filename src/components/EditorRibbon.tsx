@@ -1137,7 +1137,7 @@ export function EditorRibbon({
             {homeTile(<IndentDecrease />,"Diminuer retrait",()=>changeIndent(editor,-1))}
             {homeTile(<IndentIncrease />,"Augmenter retrait",()=>changeIndent(editor,1))}
             <label className="writer-home-select"><AlignVerticalSpaceAround /><span>Interligne</span><select aria-label="Interligne" value={paragraphAttrs()["paragraphLine"] || settings.lineSpacing || "1.15"} onChange={e=>{setSettings(v=>({...v,lineSpacing:e.target.value}));setParagraphLayout(editor,{paragraphLine:e.target.value});}}>{["1","1.15","1.5","2","2.5","3"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
-            {homeTile(<ArrowDown />,"Espacement",()=>{const value=window.prompt("Espacement après le paragraphe (pt) :","8");if(value!==null&&Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=144)setParagraphLayout(editor,{paragraphSpacing:Number(value)+"pt"});})}
+            {homeTile(<ArrowDown />,"Espacement",()=>{const value=window.prompt("Espacement après le paragraphe (0 à 144 pt) :","8");if(value===null)return;const amount=Number(value);if(!Number.isFinite(amount)||amount<0||amount>144){toast.error("L’espacement doit être compris entre 0 et 144 pt.");return;}const ok=setParagraphLayout(editor,{paragraphSpacing:amount+"pt"});ok?toast.success("Espacement du paragraphe appliqué."):toast.info("Placez le curseur dans un paragraphe.");})}
           </div>)}
           {group("Numérotation", <div className="writer-home-command-grid">
             {homeTile(<List />,"Puces",()=>editor.chain().focus().toggleBulletList().run(),editor.isActive("bulletList"))}
@@ -1148,8 +1148,8 @@ export function EditorRibbon({
           </div>)}
           {group("Colonne", <div className="writer-home-command-grid writer-home-columns-grid">
             {[1,2,3].map(count=>homeTile(columnGlyph(count),count===1?"Une colonne":count===2?"Deux colonnes":"Trois colonnes",()=>setSettings(v=>({...v,columns:count})),(settings.columns||1)===count))}
-            {homeTile(columnGlyph(4),"Plus de colonnes",()=>{const value=window.prompt("Nombre de colonnes (2 à 12) :",String(settings.columns||4));if(value!==null&&/^\d+$/.test(value)&&Number(value)>=2&&Number(value)<=12)setSettings(v=>({...v,columns:Number(value)}));},(settings.columns||1)>3)}
-            {homeTile(<AlignVerticalSpaceAround />,"Espacement",()=>{const value=window.prompt("Espace entre les colonnes (8 à 72 px) :",String(settings.columnGap??24));if(value!==null&&/^\d+(?:\.\d+)?$/.test(value)&&Number(value)>=8&&Number(value)<=72)setSettings(v=>({...v,columnGap:Number(value)}));})}
+            {homeTile(columnGlyph(4),"Plus de colonnes",()=>{const value=window.prompt("Nombre de colonnes (2 à 12) :",String(settings.columns||4));if(value===null)return;const count=Number(value);if(!/^\d+$/.test(value)||!Number.isInteger(count)||count<2||count>12){toast.error("Le nombre de colonnes doit être un entier entre 2 et 12.");return;}setSettings(v=>({...v,columns:count}));},(settings.columns||1)>3)}
+            {homeTile(<AlignVerticalSpaceAround />,"Espacement",()=>{const value=window.prompt("Espace entre les colonnes (8 à 72 px) :",String(settings.columnGap??24));if(value===null)return;const gap=Number(value);if(!/^\d+(?:\.\d+)?$/.test(value)||!Number.isFinite(gap)||gap<8||gap>72){toast.error("L’espace entre les colonnes doit être compris entre 8 et 72 px.");return;}setSettings(v=>({...v,columnGap:gap}));})}
             {homeTile(<Split />,"Séparateur",()=>setSettings(v=>({...v,columnSeparator:!v.columnSeparator})),!!settings.columnSeparator)}
           </div>)}
         </div>}
