@@ -1,3 +1,4 @@
+import { WRITER_PAPER_FORMATS } from "./writer-viewport";
 import { Extension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
@@ -457,7 +458,7 @@ export const AutoPages = Extension.create({
             paddingBottom = pageInsets.bottom;
             const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
-            const format = (["A4", "A5", "B5", "Letter", "A3", "Legal"] as const).find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
+            const format = WRITER_PAPER_FORMATS.find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
             const landscape = !!paper?.classList.contains("orientation-Paysage");
             const width = parseFloat(rootStyle.getPropertyValue("--writer-page-width")) || pageNode.clientWidth || dom.clientWidth || 794;
             const pageHeight = parseFloat(rootStyle.getPropertyValue("--writer-page-height"))
