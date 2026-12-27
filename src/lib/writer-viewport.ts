@@ -20,7 +20,7 @@ export function displayZoomToScale(displayPercent: number, baseScale = MOBILE_BA
  * Calcul d'adaptation de la feuille à l'écran.
  * Conserve la compatibilité avec l'architecture A4 et les tests.
  */
-export type WriterPaperFormat = "A4" | "A5" | "A6" | "A3" | "B4" | "B5" | "B4ISO" | "Letter" | "Legal" | "Executive" | "Statement" | "Tabloid" | "Ledger" | "Folio" | "Quarto" | "10x14";
+export type WriterPaperFormat = "A4" | "A5" | "A6" | "A3" | "B4" | "B5" | "B4ISO" | "Letter" | "Legal" | "Executive" | "Statement" | "Tabloid" | "Folio" | "Quarto" | "10x14";
 // Dimensions normalisées depuis les dimensions physiques ISO/US, converties
 // en pixels CSS à 96 dpi. On conserve les fractions de pixel : arrondir chaque
 // format indépendamment déforme légèrement son rapport largeur/hauteur.
@@ -39,7 +39,6 @@ export const WRITER_PAPER_DIMENSIONS_MM: Record<WriterPaperFormat, [number, numb
   Executive: [184.15, 266.7],
   Statement: [139.7, 215.9],
   Tabloid: [279.4, 431.8],
-  Ledger: [431.8, 279.4],
   Folio: [215.9, 330.2],
   Quarto: [215, 275],
   "10x14": [254, 355.6],
@@ -51,7 +50,7 @@ export const WRITER_PAPER_DIMENSIONS_TWIPS: Record<WriterPaperFormat, [number, n
   B4: [14570, 20636], B5: [10318, 14570], B4ISO: [14173, 20013],
   Letter: [12240, 15840], Legal: [12240, 20160],
   Executive: [10440, 15120], Statement: [7920, 12240],
-  Tabloid: [15840, 24480], Ledger: [24480, 15840], Folio: [12240, 18720],
+  Tabloid: [15840, 24480], Folio: [12240, 18720],
   Quarto: [12189, 15591], "10x14": [14400, 20160], A3: [16838, 23811],
 };
 export const WRITER_PAPER_FORMATS = Object.keys(WRITER_PAPER_DIMENSIONS_MM) as WriterPaperFormat[];
@@ -61,7 +60,7 @@ export function writerPaperLabel(format: WriterPaperFormat): string {
   const names: Record<WriterPaperFormat, string> = {
     A4: "A4", A5: "A5", A6: "A6", A3: "A3", B4: "B4 JIS", B5: "B5 JIS", B4ISO: "B4 ISO",
     Letter: "Lettre US", Legal: "Légal US", Executive: "Exécutif US",
-    Statement: "Relevé US", Tabloid: "Tabloïd US", Ledger: "Registre US",
+    Statement: "Relevé US", Tabloid: "Tabloïd US",
     Folio: "Folio US", Quarto: "Quarto", "10x14": "10 × 14 pouces",
   };
   const name = names[format];
