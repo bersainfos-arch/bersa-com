@@ -61,19 +61,23 @@ describe("fidélité de la pagination Word à l'import", () => {
     expect(imported?.headerText).toBe("En-tête conservé");
   });
 
-  it("prend le format de la première section au lieu d'écraser tout le document avec la dernière", async () => {
+  it("conserve la géométrie de la section intermédiaire et lit la section finale", async () => {
     const zip = await JSZip.loadAsync(buildDocxBytes(doc, { format: "A4" }));
     const documentXml = await zip.file("word/document.xml")!.async("string");
     const firstParagraph = documentXml.indexOf("<w:p>");
     const firstRun = documentXml.indexOf("<w:r>", firstParagraph);
     const withFirstSection = documentXml.slice(0, firstRun) +
-      '<w:pPr><w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr></w:pPr>' +
+      '<w:pPr><w:sectPr><w:type w:val="oddPage"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="900" w:bottom="720" w:left="900" w:header="360" w:footer="360" w:gutter="0"/><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr>' +
       documentXml.slice(firstRun);
     zip.file("word/document.xml", withFirstSection);
     const bytes = await zip.generateAsync({ type: "arraybuffer" });
     const imported = await readDocxLayout(bytes);
-    expect(imported?.format).toBe("Letter");
-    expect(imported?.orientation).toBe("Portrait");
+    const html = await restoreDocxPageBreaks("<p>Mémoire de fin d'études</p>", bytes);
+    const marker = new DOMParser().parseFromString(html, "text/html").querySelector(".section-break");
+    expect(imported?.format).toBe("A4");
+    expect(marker?.getAttribute("data-section-layout")).toContain('"type":"oddPage"');
+    expect(marker?.getAttribute("data-section-layout")).toContain('"width":"12240"');
+    expect(marker?.getAttribute("data-section-layout")).toContain('"columns":"2"');
   });
 });
 
