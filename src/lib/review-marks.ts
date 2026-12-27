@@ -48,7 +48,7 @@ export const TrackChanges = Extension.create({
         const deletions: Array<{ pos: number; content: typeof state.doc.content }> = [];
         for (let ti = 0; ti < trs.length; ti++) {
           const t = trs[ti];
-          if (!t.docChanged || t.getMeta(trackKey) !== undefined || t.getMeta("trackSkip")) continue;
+          if (!t || !t.docChanged || t.getMeta(trackKey) !== undefined || t.getMeta("trackSkip")) continue;
           t.mapping.maps.forEach((map, i) => {
             map.forEach((os, oe, ns, ne) => {
               let from = ns, to = ne;
@@ -57,7 +57,9 @@ export const TrackChanges = Extension.create({
                 if (later) { from = later.map(from, -1); to = later.map(to, 1); }
               }
               for (let j = ti + 1; j < trs.length; j++) {
-                for (const later of trs[j].mapping.maps) { from = later.map(from, -1); to = later.map(to, 1); }
+                const nextTransaction = trs[j];
+                if (!nextTransaction) continue;
+                for (const later of nextTransaction.mapping.maps) { from = later.map(from, -1); to = later.map(to, 1); }
               }
               if (insertType && to > from) {
                 tr.addMark(from, to, insertType.create());
