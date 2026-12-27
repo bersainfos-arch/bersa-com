@@ -49,4 +49,12 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(compact).toContain("height: 0 !important");
     expect(compact).toContain("padding-bottom: 0 !important");
   });
+
+  it("compacte réellement le premier groupe avant Surlignage sur mobile", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* Correctif terminal — espace entre Format de police"));
+    expect(terminal).toContain("> .writer-tool-group:first-child");
+    expect(terminal).toContain("grid-auto-rows: min-content !important");
+    expect(terminal).toContain("flex: 0 0 auto !important");
+    expect(terminal).toContain("gap: 0 !important");
+  });
 });
