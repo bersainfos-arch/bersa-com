@@ -10515,3 +10515,83 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding-inline: 4px !important;
   }
 }
+
+
+/* Menu mobile — onglets textuels uniquement, au-dessus d'un panneau unique. */
+.writer-mobile-menu-panel-approved {
+  gap: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: hidden !important;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  width: 100% !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  border: 0 !important;
+  border-bottom: 1px solid #dfe5ee !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts::-webkit-scrollbar { display: none; }
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  min-width: max-content !important;
+  min-height: 42px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 13px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"],
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"].active {
+  border-bottom-color: var(--primary) !important;
+  background: #fff !important;
+  color: var(--primary) !important;
+  font-weight: 750 !important;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"]:focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: -3px !important;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 8px 6px max(14px, env(safe-area-inset-bottom, 0px)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #f7f9fc !important;
+  overscroll-behavior: contain;
+}
+@media (max-width: 380px) {
+  .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] {
+    padding-inline: 10px !important;
+    font-size: 11px !important;
+  }
+}
