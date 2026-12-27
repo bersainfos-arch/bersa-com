@@ -184,6 +184,7 @@ describe("BERSA Writer — Menu Mise en page", () => {
     expect(panel).toContain('aria-pressed={!!settings.pageBorder}');
     expect(panel).toContain('writer-menu-layout-panel');
     expect(panel).toContain('<Columns className="h-4 w-4" />');
+    expect(panel).toContain('className="flex w-full max-w-full flex-wrap items-center gap-1 rounded-md border border-border p-1"');
     expect(panel).toContain("Array.from({ length: 12 }");
     expect(panel).toContain("Pagination et en-têtes");
     expect(panel).toContain('aria-label="Afficher les numéros de page"');
