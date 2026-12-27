@@ -9604,6 +9604,75 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
+
+
+/* Menu Writer : chaque fenêtre reprend la composition en groupes du panneau Texte.
+   Les onglets restent textuels ; les commandes gardent leurs icônes d'origine. */
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) .writer-home-tools,
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) .writer-insert-tools,
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) .writer-paragraph-tools {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) .writer-tool-group {
+  display: flex;
+  flex: 1 1 calc(50% - 4px);
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+}
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) .writer-tool-group h4 {
+  display: block;
+  margin: 0 0 7px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) .writer-tool-surface {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) .writer-tool-row {
+  min-height: 38px;
+  max-width: 100%;
+  white-space: normal;
+}
+.writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) svg {
+  flex-shrink: 0;
+}
+@media (max-width: 420px) {
+  .writer-mobile-menu-panel-approved .writer-dock-menu-ribbon .writer-tool-panel[data-writer-surface="menu"]:not(.writer-tool-panel-text) .writer-tool-group {
+    flex-basis: 100%;
+  }
+}
+
 /* Défilement tactile uniforme pour chaque fenêtre du dock Writer.
    L'en-tête reste fixe ; le corps absorbe le geste vertical, sans défilement latéral. */
 .writer-dock-open-panel {
