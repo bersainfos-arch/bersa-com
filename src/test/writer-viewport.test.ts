@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, writerViewportFit } from "@/lib/writer-viewport";
+import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, writerViewportFit, WRITER_PAPER_FORMATS, WRITER_PAPER_DIMENSIONS_MM, WRITER_PAPER_DIMENSIONS_TWIPS, writerPaperLabel } from "@/lib/writer-viewport";
 
 it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx", width => {
   const fit = writerTextFit(width, "Portrait", "Normales");
@@ -27,9 +27,7 @@ test("téléphone 360 px : le texte reste entièrement visible", () => {
 });
 it.each([1, 1.15, 1.5, 2, 3])("preserves the actual Word line spacing %s", value => expect(writerLineSpacing(value)).toBe(value));
 
-it.each([
-  ["A4", 210 * 96 / 25.4, 297 * 96 / 25.4], ["A5", 148 * 96 / 25.4, 210 * 96 / 25.4], ["B5", 176 * 96 / 25.4, 250 * 96 / 25.4], ["Letter", 8.5 * 96, 11 * 96], ["A3", 297 * 96 / 25.4, 420 * 96 / 25.4], ["Legal", 8.5 * 96, 14 * 96],
-] as const)("uses the real %s paper dimensions", (format, width, height) => {
+it.each(WRITER_PAPER_FORMATS.map(format => [format, WRITER_PAPER_DIMENSIONS_MM[format][0] * 96 / 25.4, WRITER_PAPER_DIMENSIONS_MM[format][1] * 96 / 25.4] as const))("uses the real %s paper dimensions", (format, width, height) => {
   expect(writerPageSize(format, "Portrait")).toEqual({ width, height });
   expect(writerPageSize(format, "Paysage")).toEqual({ width: height, height: width });
 });
@@ -38,10 +36,10 @@ it("fits non-A4 paper without changing the physical margins", () => {
   expect(fit.pageWidth).toBeCloseTo(148 * 96 / 25.4);
   expect(fit.padding).toBeCloseTo(794 * 0.1189);
 });
-it.each(["A4", "A5", "B5", "Letter", "A3", "Legal"] as const)("derives one fixed content geometry for %s", format => {
+it.each(WRITER_PAPER_FORMATS)("derives one fixed content geometry for %s", format => {
   const geometry = writerPageGeometry(format, "Portrait", { top: 80, right: 60, bottom: 90, left: 60 });
   const paper = writerPageSize(format, "Portrait");
-  expect(paper.width).toBeCloseTo(paper.height * ({ A4: 210 / 297, A5: 148 / 210, B5: 176 / 250, Letter: 8.5 / 11, A3: 297 / 420, Legal: 8.5 / 14 }[format]));
+  expect(paper.width).toBeCloseTo(paper.height * (WRITER_PAPER_DIMENSIONS_MM[format][0] / WRITER_PAPER_DIMENSIONS_MM[format][1]));
   expect(geometry).toMatchObject({
     width: paper.width, height: paper.height, top: 80, right: 60, bottom: 90, left: 60,
     contentWidth: paper.width - 120, contentHeight: paper.height - 170,
@@ -83,7 +81,7 @@ describe("zoom papier protégé", () => {
   });
 
   it("conserve les dimensions physiques de chaque format quel que soit le zoom", () => {
-    for (const format of ["A4", "A5", "B5", "Letter", "A3", "Legal"] as const) {
+    for (const format of WRITER_PAPER_FORMATS) {
       const before = writerPageSize(format, "Portrait");
       for (const percent of [20, 50, 100, 200, 400]) {
         displayZoomToScale(percent, 0.435);
@@ -129,7 +127,7 @@ describe("navigation réelle entre les pages", () => {
 });
 
 describe("ajustement du papier sur les formats et orientations", () => {
-  it.each(["A4", "A5", "B5", "Letter", "A3", "Legal"] as const)(
+  it.each(WRITER_PAPER_FORMATS)(
     "Ajuster à la page respecte largeur et hauteur en portrait pour %s", format => {
       const fit = writerViewportFit(360, 640, "Portrait", format, "page");
       expect(fit.pageWidth * fit.scale).toBeLessThanOrEqual(fit.availableWidth + 0.001);
@@ -147,5 +145,20 @@ describe("ajustement du papier sur les formats et orientations", () => {
     const fit = writerViewportFit(1440, 900, "Portrait", "A4", "width");
     expect(fit.pageWidth * fit.scale).toBeCloseTo(fit.availableWidth);
     expect(fit.scale).toBeGreaterThan(1);
+  });
+});
+
+describe("formats de papier Office et dimensions canoniques", () => {
+  it("expose les formats bureautiques avec dimensions physiques et Word exactes", () => {
+    expect(WRITER_PAPER_FORMATS).toEqual(["A4", "A5", "A6", "B4", "B5", "Letter", "Legal", "Executive", "Statement", "Tabloid", "A3"]);
+    expect(WRITER_PAPER_DIMENSIONS_MM.A6).toEqual([105, 148]);
+    expect(WRITER_PAPER_DIMENSIONS_MM.B4).toEqual([257, 364]);
+    expect(WRITER_PAPER_DIMENSIONS_TWIPS.Executive).toEqual([10440, 15120]);
+    expect(WRITER_PAPER_DIMENSIONS_TWIPS.Tabloid).toEqual([15840, 24480]);
+  });
+  it("affiche les dimensions du papier en centimètres dans le sélecteur", () => {
+    expect(writerPaperLabel("A4")).toBe("A4 (21,0 × 29,7 cm)");
+    expect(writerPaperLabel("B4")).toBe("B4 (25,7 × 36,4 cm)");
+    expect(writerPaperLabel("Tabloid")).toBe("Tabloid (27,9 × 43,2 cm)");
   });
 });
