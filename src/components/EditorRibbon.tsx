@@ -2049,14 +2049,14 @@ export function EditorRibbon({
                     if (!footnotes.length) { toast.info("Aucune note dans ce document."); return; }
                     const pos = editor.state.selection.from;
                     const index = footnotes.reduce((best, item, i) => Math.abs(item.pos - pos) < Math.abs(footnotes[best]!.pos - pos) ? i : best, 0);
-                    const target = footnotes[Math.max(0, index - 1)]!;
+                    const target = footnotes[(index - 1 + footnotes.length) % footnotes.length]!;
                     editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
                   })}
                   {btn(<ArrowRight className="h-4 w-4" />, "Note suivante", () => {
                     if (!footnotes.length) { toast.info("Aucune note dans ce document."); return; }
                     const pos = editor.state.selection.from;
                     const index = footnotes.reduce((best, item, i) => Math.abs(item.pos - pos) < Math.abs(footnotes[best]!.pos - pos) ? i : best, 0);
-                    const target = footnotes[Math.min(footnotes.length - 1, index + 1)]!;
+                    const target = footnotes[(index + 1) % footnotes.length]!;
                     editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
                   })}
                 </div>
