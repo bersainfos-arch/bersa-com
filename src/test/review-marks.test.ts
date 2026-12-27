@@ -9,6 +9,9 @@ import {
   rejectTrackedDeletion,
   rejectTrackedInsertion,
   updateComment,
+  citation,
+  bibliographyHtml,
+  parseSources,
 } from "@/lib/review-marks";
 
 function makeTrackedEditor(markName = "trackedInsert") {
@@ -167,5 +170,30 @@ describe("groupement des plages de révision", () => {
       { from: 2, to: 3, text: "Second" },
       { from: 5, to: 6, text: "Second" },
     ]);
+  });
+});
+
+
+describe("sources et bibliographie Writer", () => {
+  const source = { id: "s1", author: "Dupont, Marie", year: "2025", title: "Les documents numériques", publisher: "Éditions BERSA" };
+
+  it("génère une citation auteur-date et une bibliographie APA triée", () => {
+    expect(citation(source)).toBe("(Dupont, 2025)");
+    const html = bibliographyHtml([source, { ...source, id: "s2", author: "Amani, Jean", title: "Écrire sur mobile" }]);
+    expect(html.indexOf("Amani, Jean")).toBeLessThan(html.indexOf("Dupont, Marie"));
+    expect(html).toContain("<em>Les documents numériques</em>");
+  });
+
+  it("échappe les champs avant de les convertir en HTML", () => {
+    const unsafe = { ...source, author: "<script>alert(1)</script>", title: "A & B <ouvrage>", publisher: "\"Maison\"" };
+    const html = bibliographyHtml([unsafe]);
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).toContain("A &amp; B &lt;ouvrage&gt;");
+    expect(html).not.toContain("<script>");
+  });
+
+  it("ignore les notices locales corrompues ou incomplètes", () => {
+    expect(parseSources("not-json")).toEqual([]);
+    expect(parseSources(JSON.stringify([source, { id: "bad", author: "A" }, null]))).toEqual([source]);
   });
 });

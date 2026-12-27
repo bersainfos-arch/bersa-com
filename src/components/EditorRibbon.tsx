@@ -17,7 +17,7 @@ import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMat
 import { insertFootnote, collectFootnotes, applyFootnoteOptions, deleteFootnote } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
-import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion } from "@/lib/review-marks";
+import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion, type Source, parseSources, citation, bibliographyHtml } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { WRITER_PAPER_FORMATS, writerPaperLabel, type WriterFitMode, type WriterPaperFormat } from "@/lib/writer-viewport";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
@@ -155,6 +155,9 @@ export function EditorRibbon({
   const [tocMaxLevel, setTocMaxLevel] = useState("6");
   const [tocTitleLevel, setTocTitleLevel] = useState("3");
   const [tocSettingsOpen, setTocSettingsOpen] = useState(false);
+  const [sources, setSources] = useState<Source[]>(() => { try { return typeof window === "undefined" ? [] : parseSources(window.localStorage.getItem("bersa_writer_sources_v1")); } catch { return []; } });
+  const [sourceFormOpen, setSourceFormOpen] = useState(false);
+  const [sourceDraft, setSourceDraft] = useState({ author: "", year: String(new Date().getFullYear()), title: "", publisher: "" });
   const [shapeFamily, setShapeFamily] = useState("Toutes");
   const [inkColor, setInkColor] = useState("#facc15");
   const [inkWidth, setInkWidth] = useState("2");
@@ -171,6 +174,10 @@ export function EditorRibbon({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const replaceImageInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try { if (typeof window !== "undefined") window.localStorage.setItem("bersa_writer_sources_v1", JSON.stringify(sources)); } catch { /* Stockage local indisponible : les sources restent utilisables pendant la session. */ }
+  }, [sources]);
 
   useEffect(() => {
     if (!editor) return;
@@ -254,6 +261,29 @@ export function EditorRibbon({
     force(x => x + 1);
   };
 
+  const saveSource = () => {
+    const author = sourceDraft.author.trim();
+    const year = sourceDraft.year.trim();
+    const title = sourceDraft.title.trim();
+    if (!author || !/^\\d{4}$/.test(year) || !title) {
+      toast.info("Renseignez l’auteur, une année sur quatre chiffres et le titre de la source.");
+      return;
+    }
+    const id = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `source-${Date.now()}`;
+    setSources(current => [...current, { id, author, year, title, publisher: sourceDraft.publisher.trim() }]);
+    setSourceDraft({ author: "", year: String(new Date().getFullYear()), title: "", publisher: "" });
+    setSourceFormOpen(false);
+    toast.success("Source bibliographique enregistrée sur cet appareil.");
+  };
+  const insertSourceCitation = (source: Source) => {
+    const inserted = editor.chain().focus().insertContent(citation(source)).run();
+    inserted ? toast.success("Citation insérée.") : toast.error("Impossible d’insérer cette citation.");
+  };
+  const insertSourceBibliography = () => {
+    if (!sources.length) { toast.info("Ajoutez d’abord une source bibliographique."); return; }
+    const inserted = editor.chain().focus().insertContent(bibliographyHtml(sources)).run();
+    inserted ? toast.success("Bibliographie APA insérée.") : toast.error("Impossible d’insérer la bibliographie.");
+  };
   const insertSimpleChart = () => {
     const labelsInput = window.prompt("Noms des catégories, séparés par des virgules :", "A, B, C");
     if (labelsInput === null) return;
@@ -2034,6 +2064,17 @@ export function EditorRibbon({
         )}
         {activeMenu === "Références" && (
           <div className="flex w-full flex-col gap-3 border-t pt-3" role="group" aria-label="Références du document">
+            <section className="flex flex-col gap-2" aria-label="Table des matières">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="flex items-center gap-2 text-xs"><BookOpen className="h-4 w-4" />Table des matières</strong>
+                <div className="flex flex-wrap items-center gap-1">
+                  {btn(<Plus className="h-4 w-4" />, "Insérer une table des matières", handleInsertTOC)}
+                  {btn(<CheckSquare className="h-4 w-4" />, "Actualiser la table des matières", () => { refreshToc(editor, true, Number(tocMaxLevel) || 6); toast.success("Table des matières actualisée."); })}
+                  {btn(<Trash2 className="h-4 w-4" />, "Supprimer la table des matières", () => { const count = removeToc(editor); count ? toast.success(`${count} table(s) des matières supprimée(s).`) : toast.info("Aucune table des matières à supprimer."); })}
+                </div>
+              </div>
+              <p className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">La table reprend les styles de titres du document et se met à jour automatiquement après les modifications.</p>
+            </section>
             <section className="flex flex-col gap-2" aria-label="Notes de bas de page">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong className="flex items-center gap-2 text-xs"><FileText className="h-4 w-4" />Notes de bas de page <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{footnotes.length}</span></strong>
@@ -2087,6 +2128,44 @@ export function EditorRibbon({
                     force(x => x + 1);
                   }}><option value="solid">Trait continu</option><option value="dotted">Pointillé</option><option value="double">Double trait</option><option value="none">Aucun</option></select>
                 </label>
+              </div>
+            </section>
+            <section className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Sources et bibliographie">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="flex items-center gap-2 text-xs"><BookOpen className="h-4 w-4" />Sources et bibliographie <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{sources.length}</span></strong>
+                {btn(<Plus className="h-4 w-4" />, sourceFormOpen ? "Fermer le formulaire de source" : "Ajouter une source", () => setSourceFormOpen(value => !value), sourceFormOpen)}
+              </div>
+              {sourceFormOpen && <div className="grid grid-cols-1 gap-2 rounded-lg border border-border p-2 sm:grid-cols-2" role="group" aria-label="Formulaire d’ajout d’une source">
+                <label className="flex flex-col gap-1 text-xs">Auteur (Nom, Prénom)
+                  <Input aria-label="Auteur de la source" value={sourceDraft.author} onChange={event => setSourceDraft(current => ({ ...current, author: event.target.value }))} placeholder="Dupont, Marie" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">Année
+                  <Input aria-label="Année de la source" inputMode="numeric" value={sourceDraft.year} onChange={event => setSourceDraft(current => ({ ...current, year: event.target.value }))} placeholder="2026" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs sm:col-span-2">Titre
+                  <Input aria-label="Titre de la source" value={sourceDraft.title} onChange={event => setSourceDraft(current => ({ ...current, title: event.target.value }))} placeholder="Titre de l’ouvrage ou de l’article" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs sm:col-span-2">Éditeur ou publication
+                  <Input aria-label="Éditeur de la source" value={sourceDraft.publisher} onChange={event => setSourceDraft(current => ({ ...current, publisher: event.target.value }))} placeholder="Maison d’édition ou revue" />
+                </label>
+                <div className="flex flex-wrap gap-2 sm:col-span-2">
+                  <Button type="button" size="sm" onClick={saveSource}>Enregistrer la source</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setSourceFormOpen(false)}>Annuler</Button>
+                </div>
+              </div>}
+              {sources.length ? <div className="flex max-h-40 flex-col gap-1 overflow-y-auto" aria-label="Liste des sources bibliographiques">
+                {sources.map(source => <article key={source.id} className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-border p-2">
+                  <div className="min-w-0 flex-1">
+                    <strong className="block break-words text-xs">{source.author} ({source.year})</strong>
+                    <span className="block break-words text-xs text-muted-foreground">{source.title}{source.publisher ? ` · ${source.publisher}` : ""}</span>
+                  </div>
+                  <Button type="button" size="sm" variant="outline" onMouseDown={event => event.preventDefault()} onClick={() => insertSourceCitation(source)}>Citer</Button>
+                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0 text-destructive" aria-label={`Supprimer la source ${source.author}`} onClick={() => setSources(current => current.filter(item => item.id !== source.id))}><Trash2 className="h-4 w-4" /></Button>
+                </article>)}
+              </div> : <p className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">Aucune source. Ajoutez une notice pour insérer des citations dans le texte.</p>}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" size="sm" variant="secondary" disabled={!sources.length} onMouseDown={event => event.preventDefault()} onClick={insertSourceBibliography}>Insérer la bibliographie APA</Button>
+                <span className="text-[10px] text-muted-foreground">Les notices sont conservées localement sur cet appareil.</span>
               </div>
             </section>
             <section className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Signets du document">

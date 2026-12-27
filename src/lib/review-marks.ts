@@ -182,9 +182,29 @@ export const removeComment = (editor: Editor, from: number, to: number) => {
   const type = editor.schema.marks["comment"]; if (type) editor.view.dispatch(editor.state.tr.removeMark(from, to, type));
 };
 
-/** Bibliographie : sources gardées sur l'appareil, citations (Auteur, année) et liste APA. */
+/** Sources bibliographiques locales et génération de citations APA. */
 export type Source = { id: string; author: string; year: string; title: string; publisher: string };
-export const formatApa = (s: Source) => `${s.author} (${s.year}). <em>${s.title}</em>.${s.publisher ? ` ${s.publisher}.` : ""}`;
+
+export const parseSources = (serialized: string | null): Source[] => {
+  if (!serialized) return [];
+  try {
+    const parsed: unknown = JSON.parse(serialized);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((value): value is Source => {
+      if (!value || typeof value !== "object") return false;
+      const item = value as Record<string, unknown>;
+      return ["id", "author", "year", "title", "publisher"].every(key => typeof item[key] === "string");
+    });
+  } catch {
+    return [];
+  }
+};
+
+const escapeSourceHtml = (value: string) => value.replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[char] || char));
+
+export const formatApa = (s: Source) => `${escapeSourceHtml(s.author)} (${escapeSourceHtml(s.year)}). <em>${escapeSourceHtml(s.title)}</em>.${s.publisher ? ` ${escapeSourceHtml(s.publisher)}.` : ""}`;
 export const citation = (s: Source) => `(${s.author.split(",")[0]}, ${s.year})`;
 export const bibliographyHtml = (list: Source[]) =>
   `<h2>Bibliographie</h2>${[...list].sort((a, b) => a.author.localeCompare(b.author)).map(s => `<p style="padding-left:1.27cm;text-indent:-1.27cm">${formatApa(s)}</p>`).join("")}`;
