@@ -1148,7 +1148,9 @@ export function EditorRibbon({
           </div>)}
           {group("Colonne", <div className="writer-home-command-grid writer-home-columns-grid">
             {[1,2,3].map(count=>homeTile(columnGlyph(count),count===1?"Une colonne":count===2?"Deux colonnes":"Trois colonnes",()=>setSettings(v=>({...v,columns:count})),(settings.columns||1)===count))}
-            {homeTile(columnGlyph(4),"Plus de colonnes",()=>{const value=window.prompt("Nombre de colonnes (2 à 12) :",String(settings.columns||4));if(value!==null&&/^\\d+$/.test(value)&&Number(value)>=2&&Number(value)<=12)setSettings(v=>({...v,columns:Number(value)}));})}
+            {homeTile(columnGlyph(4),"Plus de colonnes",()=>{const value=window.prompt("Nombre de colonnes (2 à 12) :",String(settings.columns||4));if(value!==null&&/^\\d+$/.test(value)&&Number(value)>=2&&Number(value)<=12)setSettings(v=>({...v,columns:Number(value)}));},(settings.columns||1)>3)}
+            {homeTile(<AlignVerticalSpaceAround />,"Espacement",()=>{const value=window.prompt("Espace entre les colonnes (8 à 72 px) :",String(settings.columnGap??24));if(value!==null&&/^\\d+(?:\\.\\d+)?$/.test(value)&&Number(value)>=8&&Number(value)<=72)setSettings(v=>({...v,columnGap:Number(value)}));})}
+            {homeTile(<Split />,"Séparateur",()=>setSettings(v=>({...v,columnSeparator:!v.columnSeparator})),!!settings.columnSeparator)}
           </div>)}
         </div>}
         {activeMenu === "Paragraphe" && <div className="writer-home-tools writer-paragraph-tools">
@@ -1627,7 +1629,14 @@ export function EditorRibbon({
           <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Colonnes">
             <strong className="w-full text-xs">Disposition des colonnes du document</strong>
             {[1, 2, 3].map(count => <Button key={count} type="button" size="sm" variant={(settings.columns || 1) === count ? "secondary" : "outline"} aria-pressed={(settings.columns || 1) === count} onClick={() => setSettings(current => ({ ...current, columns: count }))}><Columns className="mr-1 h-4 w-4" />{count} colonne{count > 1 ? "s" : ""}</Button>)}
-            <p className="w-full text-xs text-muted-foreground">Le choix s’applique à la mise en page du document et peut être modifié à tout moment.</p>
+            <label className="flex items-center gap-2 text-xs">Nombre de colonnes
+              <input aria-label="Nombre de colonnes" type="number" min={1} max={12} step={1} className="h-8 w-16 rounded border border-input bg-background px-2" value={settings.columns || 1} onChange={event => { const value=Number(event.target.value); if(Number.isInteger(value)&&value>=1&&value<=12)setSettings(current=>({...current,columns:value})); }} />
+            </label>
+            <label className="flex items-center gap-2 text-xs">Espacement
+              <input aria-label="Espacement entre les colonnes" type="number" min={8} max={72} step={1} className="h-8 w-16 rounded border border-input bg-background px-2" value={settings.columnGap ?? 24} onChange={event => { const value=Number(event.target.value); if(Number.isFinite(value)&&value>=8&&value<=72)setSettings(current=>({...current,columnGap:value})); }} /> px
+            </label>
+            <label className="flex items-center gap-2 text-xs"><input aria-label="Afficher un séparateur entre les colonnes" type="checkbox" checked={!!settings.columnSeparator} onChange={event=>setSettings(current=>({...current,columnSeparator:event.target.checked}))}/> Séparateur</label>
+            <p className="w-full text-xs text-muted-foreground">Les réglages s’appliquent immédiatement à toutes les pages et sont conservés avec la mise en page du document.</p>
           </div>
         )}
 {activeMenu === "Mise en page" && (
