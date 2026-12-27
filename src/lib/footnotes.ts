@@ -173,7 +173,7 @@ export function insertFootnote(editor: Editor, note: string) {
 /** Modifie le texte d'une note existante. */
 export function updateFootnote(editor: Editor, pos: number, note: string) {
   const node = editor.state.doc.nodeAt(pos);
-  if (!node) return;
+  if (!node || node.type.name !== "footnote") return;
   const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, note });
   editor.view.dispatch(tr);
 }
@@ -181,7 +181,9 @@ export function updateFootnote(editor: Editor, pos: number, note: string) {
 /** Supprime une note (l'appel de note dans le texte). */
 export function deleteFootnote(editor: Editor, pos: number) {
   const node = editor.state.doc.nodeAt(pos);
-  if (!node) return;
+  // Une position peut devenir obsolète après une autre édition : ne jamais
+  // supprimer un paragraphe ou un autre nœud si la cible n'est plus une note.
+  if (!node || node.type.name !== "footnote") return;
   const tr = editor.state.tr.delete(pos, pos + node.nodeSize);
   editor.view.dispatch(tr);
   renumberFootnotes(editor);
