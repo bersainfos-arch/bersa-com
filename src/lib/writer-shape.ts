@@ -487,7 +487,7 @@ export const WriterShape = Node.create({
           }
           borderToolsOpen = true;
           if (textEditor) textEditor.style.display = "none";
-          toolbar.style.display = "grid";
+          toolbar.style.display = "flex";
           syncToolbar();
           show(true);
         } else {
@@ -581,7 +581,7 @@ export const WriterShape = Node.create({
         fillToggle.textContent = current.attrs["fill"] === "none" ? "Remplir" : "Transparent";
       };
       const show = (yes: boolean) => {
-        toolbar.style.display = yes && borderToolsOpen ? "grid" : "none";
+        toolbar.style.display = yes && borderToolsOpen ? "flex" : "none";
         handles.forEach(h => h.style.display = yes ? "block" : "none");
         if (yes && borderToolsOpen) {
           const rect = dom.getBoundingClientRect();
