@@ -121,8 +121,8 @@ export const rejectAll = (editor: Editor) => {
   const insertType = editor.schema.marks["trackedInsert"];
   const deleteType = editor.schema.marks["trackedDelete"];
   const tr = editor.state.tr.setMeta("trackSkip", true);
-  for (const item of [...insertions].reverse()) tr.delete(item.from, item.to);
   if (deleteType) for (const item of deletions) tr.removeMark(item.from, item.to, deleteType);
+  for (const item of [...insertions].reverse()) tr.delete(item.from, item.to);
   if (insertType || deleteType) editor.view.dispatch(tr);
   return insertions.length + deletions.length;
 };
