@@ -1021,3 +1021,45 @@ describe("navigation des sous-rubriques Insérer", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Nouveau commentaire");
   });
 });
+
+
+describe("Menu Outils et Protection", () => {
+  it("navigue vers Outils et expose la recherche, le remplacement et les statistiques", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(menu).getByRole("tab", { name: "Outils" }));
+    expect(within(menu).getByRole("region", { name: "Outils du document" })).toBeInTheDocument();
+    expect(within(menu).getByRole("textbox", { name: "Rechercher dans le document" })).toBeInTheDocument();
+    expect(within(menu).getByRole("textbox", { name: "Remplacer par" })).toBeInTheDocument();
+    expect(within(menu).getByText("Statistiques du document")).toBeInTheDocument();
+    expect(within(menu).getByText("Mots")).toBeInTheDocument();
+    expect(within(menu).getByText("Pages")).toBeInTheDocument();
+  });
+
+  it("verrouille puis restaure l'état d'édition initial", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(menu).getByRole("tab", { name: "Protection" }));
+    expect(within(menu).getByRole("region", { name: "Protection du document" })).toBeInTheDocument();
+    expect(within(menu).getByTestId("writer-protection-state")).toHaveTextContent("Ouvert");
+    fireEvent.click(within(menu).getByRole("button", { name: "Verrouiller l’édition" }));
+    expect(editor.setEditable).toHaveBeenLastCalledWith(false);
+    expect(within(menu).getByTestId("writer-protection-state")).toHaveTextContent("Verrouillé");
+    fireEvent.click(within(menu).getByRole("button", { name: "Autoriser l’édition" }));
+    expect(editor.setEditable).toHaveBeenLastCalledWith(true);
+    expect(within(menu).getByTestId("writer-protection-state")).toHaveTextContent("Ouvert");
+  });
+
+  it("rétablit l'édition si l'éditeur est démonté pendant le verrouillage", () => {
+    const { editor, unmount } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(menu).getByRole("tab", { name: "Protection" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Verrouiller l’édition" }));
+    expect(editor.setEditable).toHaveBeenLastCalledWith(false);
+    unmount();
+    expect(editor.setEditable).toHaveBeenLastCalledWith(true);
+  });
+});
