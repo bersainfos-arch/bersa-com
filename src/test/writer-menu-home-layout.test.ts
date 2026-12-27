@@ -148,3 +148,42 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(styles).toContain("min-height: 44px !important");
   });
 });
+
+
+describe("BERSA Writer — Menu Fichier", () => {
+  it("affiche la fenêtre Fichier dans le Menu mobile au lieu de laisser son contenu vide", () => {
+    expect(dock).toContain('["Fichier", "Fichier", File]');
+    expect(dock).toContain('menuTab === "Fichier" ? (');
+    expect(dock).toContain('className="writer-menu-file-sections writer-menu-ribbon-sections writer-menu-standard-sections"');
+    expect(dock).toContain('ribbon("Fichier", true, null, true)');
+    expect(ribbon).toContain('{activeMenu === "Fichier" && (');
+  });
+
+  it("conserve les vraies actions d’import, d’export, d’impression et de versions", () => {
+    const start = ribbon.indexOf('{activeMenu === "Fichier" && (');
+    const end = ribbon.indexOf('{activeMenu === "Accueil"', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const panel = ribbon.slice(start, end);
+    for (const token of [
+      'onClick={() => objectInput.current?.click()}',
+      'onClick={() => exportDocument?.("docx")}',
+      'onClick={() => exportDocument?.("txt")}',
+      'onClick={exportPdf}',
+      'onClick={() => window.print()}',
+      'onClick={saveVersion}',
+      'onClick={openVersions}',
+      'role="status"',
+    ]) expect(panel).toContain(token);
+    for (const label of ["Importer un document", "Word (.docx)", "Texte (.txt)", "PDF", "Imprimer", "Enregistrer", "Historique"]) {
+      expect(panel).toContain(label);
+    }
+  });
+
+  it("dispose d’un style compact et adaptatif pour les petits écrans", () => {
+    expect(styles).toContain(".writer-menu-window-surface .writer-file-tools");
+    expect(styles).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    expect(styles).toContain("@media (max-width: 380px)");
+    expect(styles).toContain(".writer-file-tile");
+  });
+});
