@@ -11858,3 +11858,138 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .writer-file-icon { width: 20px; height: 20px; }
   .writer-file-tile > span { font-size: 8px; }
 }
+
+
+/* BERSA Writer — correction finale Accueil + équilibrage Fichier (mobile). */
+@media screen and (max-width: 768px) {
+  /* Le panneau possède une hauteur fixe ; le menu utilise toute la place restante
+     sous les onglets et son contenu garde sa hauteur naturelle pour pouvoir défiler. */
+  .writer-dock-open-panel[data-open-panel="menu"] > .writer-dock-open-panel-body {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+    flex: 0 0 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content {
+    display: block !important;
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 4px 5px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    scrollbar-gutter: stable;
+    box-sizing: border-box !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content > .writer-menu-home-sections,
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content > .writer-menu-home-sections > .writer-dock-menu-ribbon,
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved,
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved {
+    gap: 0 !important;
+    align-content: flex-start !important;
+    justify-content: flex-start !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 2px 3px 3px !important;
+    gap: 1px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > h4 {
+    margin: 0 0 2px !important;
+    padding: 0 2px 1px !important;
+    line-height: 1.15 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-command-grid {
+    align-content: start !important;
+    grid-auto-rows: minmax(44px, auto) !important;
+    gap: 2px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-tile {
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 3px 2px !important;
+    gap: 2px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-heading-gallery {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 1px 0 0 !important;
+    padding: 1px 0 0 !important;
+  }
+
+  /* Fichier : les groupes gardent leur hauteur de contenu au lieu de s’étirer
+     pour remplir artificiellement la hauteur de la rangée voisine. */
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-file-tools {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: min-content !important;
+    align-items: start !important;
+    align-content: start !important;
+    gap: 6px !important;
+    width: 100% !important;
+    padding: 2px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-file-group {
+    align-self: start !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 6px !important;
+    gap: 4px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-file-grid {
+    align-content: start !important;
+    align-items: start !important;
+    grid-auto-rows: min-content !important;
+    gap: 3px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-file-tile {
+    align-self: start !important;
+    min-height: 56px !important;
+    padding: 5px 3px !important;
+    gap: 3px !important;
+  }
+}
