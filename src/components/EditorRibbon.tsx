@@ -1221,6 +1221,10 @@ export function EditorRibbon({
             })}
 
             <div className="writer-paragraph-subheading">Nettoyage des espaces</div>
+            {row(<Eraser />, "Supprimer les espaces vides avant et après", () => {
+              const ok = setParagraphLayout(editor, { paragraphBefore: "0pt", paragraphSpacing: "0pt" });
+              ok ? toast.success("Espaces vides avant et après supprimés pour les paragraphes sélectionnés.") : toast.info("Sélectionnez un paragraphe à nettoyer.");
+            })}
 {row(<Eraser />, "Supprimer les espaces avant le retrait de première ligne", () => {
               const ok = removeLeadingParagraphWhitespace(editor);
               ok ? toast.success("Espaces initiaux supprimés. Le retrait de première ligne est conservé.") : toast.info("Aucun espace initial à supprimer dans ce paragraphe.");
