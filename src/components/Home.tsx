@@ -374,7 +374,64 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
         </div>
       </header>
 
-      <section className="px-3 mt-2">
+      {/* 2. DOCUMENTS RÉCENTS ET IMPORT DEPUIS L’APPAREIL */}
+      <section className="px-3 mt-3">
+        <div className="flex items-center gap-2 mb-2">
+          <Button
+            type="button"
+            onClick={() => setActiveTab("recents")}
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+              activeTab === "recents"
+                ? "bg-[#0A84FF] text-white shadow-sm"
+                : "bg-muted text-foreground hover:bg-muted/80"
+            }`}
+          >
+            Récents
+          </Button>
+          <Button
+            type="button"
+            onClick={() => {
+              setActiveTab("appareil");
+              fileInputRef.current?.click();
+            }}
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+              activeTab === "appareil"
+                ? "bg-[#0A84FF] text-white shadow-sm"
+                : "bg-muted text-foreground hover:bg-muted/80"
+            }`}
+                     >
+            <Upload className="w-3.5 h-3.5" />
+            Appareil
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".doc,.docx,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp"
+            onChange={handleDeviceImport}
+            className="hidden"
+          />
+        </div>
+
+        {/* Liste des cartes fichiers */}
+        <div className="space-y-1.5">
+          {filteredFiles.length === 0 && <p className="py-4 text-sm text-muted-foreground">Aucun document récent.</p>}
+          {filteredFiles.map((file) => (
+            <div key={file.id} className="bg-card rounded-lg px-2 py-1.5 flex min-w-0 items-center gap-2 bg-muted/30 hover:bg-muted/50 transition-all">
+              <Link to="/lecteur/$id" params={{ id: file.id }} aria-label={`Ouvrir ${file.title}`} className="shrink-0">
+                <DocumentFormatIcon format={file.type} className="shrink-0" />
+              </Link>
+              <Link to="/lecteur/$id" params={{ id: file.id }} className="flex-1 min-w-0 text-left">
+                <h3 className="font-bold text-foreground text-sm truncate w-full">{file.title}</h3>
+                <p className="text-muted-foreground text-xs font-medium mt-0.5 truncate">{file.date} {file.size ? `• ${file.size}` : ""} • {file.type.toUpperCase()}</p>
+              </Link>
+              <HomeDocActions doc={file} onOpen={() => handleOpenDoc(file)} onChanged={() => setRefresh(n => n + 1)} />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. MODÈLES ET CATÉGORIES DE DOCUMENTS */}
+      <section className="px-3 mt-3">
         <div className="flex items-start justify-between gap-2 mb-2">
           <h2 className="min-w-0 text-foreground font-bold text-sm leading-tight">Modèles et documents</h2>
           <Link to={catalog ? "/" : "/modeles"} className="shrink-0 text-primary font-semibold text-xs flex items-center">{catalog ? "Accueil" : "Voir tout"}<ChevronRight className="w-4 h-4" /></Link>
@@ -440,62 +497,6 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
     
         {!displayedTemplates.length && <p className="py-4 text-sm text-muted-foreground">Aucun modèle publié dans cette catégorie.</p>}
         {catalog && <Link to="/cv-studio" className="mt-4 inline-flex items-center gap-2 text-primary text-sm font-semibold"><Briefcase className="size-4" />Tous les modèles CV</Link>}
-      </section>
-
-      {/* 3. ONGLETS RÉCENTS / APPAREIL */}
-      <section className="px-3 mt-3">
-        <div className="flex items-center gap-2 mb-2">
-          <Button
-            type="button"
-            onClick={() => setActiveTab("recents")}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
-              activeTab === "recents"
-                ? "bg-[#0A84FF] text-white shadow-sm"
-                : "bg-muted text-foreground hover:bg-muted/80"
-            }`}
-          >
-            Récents
-          </Button>
-          <Button
-            type="button"
-            onClick={() => {
-              setActiveTab("appareil");
-              fileInputRef.current?.click();
-            }}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === "appareil"
-                ? "bg-[#0A84FF] text-white shadow-sm"
-                : "bg-muted text-foreground hover:bg-muted/80"
-            }`}
-                     >
-            <Upload className="w-3.5 h-3.5" />
-            Appareil
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".doc,.docx,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.webp"
-            onChange={handleDeviceImport}
-            className="hidden"
-          />
-        </div>
-
-        {/* Liste des cartes fichiers */}
-        <div className="space-y-1.5">
-          {filteredFiles.length === 0 && <p className="py-4 text-sm text-muted-foreground">Aucun document récent.</p>}
-          {filteredFiles.map((file) => (
-            <div key={file.id} className="bg-card rounded-lg px-2 py-1.5 flex min-w-0 items-center gap-2 bg-muted/30 hover:bg-muted/50 transition-all">
-              <Link to="/lecteur/$id" params={{ id: file.id }} aria-label={`Ouvrir ${file.title}`} className="shrink-0">
-                <DocumentFormatIcon format={file.type} className="shrink-0" />
-              </Link>
-              <Link to="/lecteur/$id" params={{ id: file.id }} className="flex-1 min-w-0 text-left">
-                <h3 className="font-bold text-foreground text-sm truncate w-full">{file.title}</h3>
-                <p className="text-muted-foreground text-xs font-medium mt-0.5 truncate">{file.date} {file.size ? `• ${file.size}` : ""} • {file.type.toUpperCase()}</p>
-              </Link>
-              <HomeDocActions doc={file} onOpen={() => handleOpenDoc(file)} onChanged={() => setRefresh(n => n + 1)} />
-            </div>
-          ))}
-        </div>
       </section>
 
       {/* 4. GROS BOUTON 3D FLOTTANT : + RÉDIGER */}
