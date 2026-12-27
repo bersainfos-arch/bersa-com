@@ -598,7 +598,7 @@ export function createWriterImageNodeView(
   makeAction("Habillage", "Changer l’habillage du texte", () => {
     const current = String(node.attrs["writerWrap"] || "inline");
     dispatchAttrs({ writerWrap: wraps[(wraps.indexOf(current as typeof wraps[number]) + 1) % wraps.length] });
-  }, true);
+  });
   const widthRange = document.createElement("input");
   widthRange.type = "range"; widthRange.min = "40"; widthRange.max = "2000"; widthRange.step = "10";
   widthRange.value = String(Math.max(40, Number(node.attrs["width"]) || image.naturalWidth || image.clientWidth || 300));
@@ -623,7 +623,7 @@ export function createWriterImageNodeView(
   makeAction("Forme", "Changer la forme de la photo", () => {
     const current = String(node.attrs["writerShape"] || "original");
     dispatchAttrs({ writerShape: shapes[(shapes.indexOf(current as typeof shapes[number]) + 1) % shapes.length] });
-  }, true);
+  });
   makeAction("Plus", "Afficher ou masquer les réglages supplémentaires", () => {
     const expanded = toolBar.dataset["expanded"] === "true";
     toolBar.dataset["expanded"] = String(!expanded);
@@ -633,7 +633,7 @@ export function createWriterImageNodeView(
   makeAction("Réinitialiser", "Annuler le rognage", () => clear.click(), true);
   makeAction("Miroir H", "Retourner horizontalement", () => dispatchAttrs({ writerFlipH: !node.attrs["writerFlipH"] }), true);
   makeAction("Miroir V", "Retourner verticalement", () => dispatchAttrs({ writerFlipV: !node.attrs["writerFlipV"] }), true);
-  toolBar.append(replaceInput, rotateButton, cropButton, fillPage, clear);
+  toolBar.append(replaceInput);
   const rotationHandle = document.createElement("button");
   rotationHandle.type = "button";
   rotationHandle.className = "writer-image-node-rotate";
