@@ -48,6 +48,30 @@ export function collectBookmarks(editor: Editor): string[] {
   return Array.from(names);
 }
 
+export function findBookmarkRange(editor: Editor, name: string): { from: number; to: number } | null {
+  const targetName = name.trim();
+  if (!targetName) return null;
+  let range: { from: number; to: number } | null = null;
+  editor.state.doc.descendants((node, pos) => {
+    if (!node.isText) return true;
+    const marked = node.marks.some(mark =>
+      mark.type.name === "bookmark" && String(mark.attrs["name"] || "").trim() === targetName
+    );
+    if (!marked) return true;
+    const end = pos + node.nodeSize;
+    if (!range) {
+      range = { from: pos, to: end };
+      return true;
+    }
+    if (pos <= range.to) {
+      range.to = Math.max(range.to, end);
+      return true;
+    }
+    return false;
+  });
+  return range;
+}
+
 export const Bookmark = Mark.create({
   name: "bookmark",
   inclusive: false,
