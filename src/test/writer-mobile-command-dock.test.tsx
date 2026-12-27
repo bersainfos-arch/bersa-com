@@ -923,6 +923,19 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Flèches");
   });
 
+  it("affiche la grille WPS et insère le tableau depuis Menu > Insertion", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(menu).getByRole("tab", { name: "Insertion" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Tableaux" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Ouvrir la sous-rubrique Insérer" }));
+    expect(within(menu).getByRole("group", { name: "Grille de sélection des dimensions du tableau" })).toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole("button", { name: "Insérer un tableau de 5 lignes et 4 colonnes" }));
+    expect(editor.chain).toHaveBeenCalled();
+    expect(chain.insertTable).toHaveBeenCalledWith({ rows: 5, cols: 4, withHeaderRow: true });
+  });
+
   it("transmet la sous-rubrique Formes depuis Menu > Insertion au ruban spécialisé", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
