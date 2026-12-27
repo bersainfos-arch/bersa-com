@@ -6,6 +6,7 @@ import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml } from "@/lib/writer-page-node";
+import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks } from "@/lib/editor-pagination";
 
@@ -16,7 +17,7 @@ const WriterDocument = Node.create({
   topNode: true,
   content: "writerPage+",
 });
-const writerExtensions = [StarterKit.configure({ document: false, link: false }), WriterDocument, WriterPageNode];
+const writerExtensions = [StarterKit.configure({ document: false, link: false }), OrderedListStyle, WriterDocument, WriterPageNode];
 
 describe("restauration native des réglages de page Writer", () => {
   it("récupère en-tête, pied et numérotation sans commentaire BERSA_LAYOUT", () => {
