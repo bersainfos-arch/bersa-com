@@ -10420,3 +10420,98 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .writer-menu-window-surface .writer-tool-panel[data-writer-surface="menu"] button {
   max-width: 100%;
 }
+
+
+/* BERSA Writer — finition visuelle du Menu mobile (Accueil conserve son ruban validé). */
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+  gap: 6px !important;
+  padding: 7px 4px 9px !important;
+  border-bottom: 1px solid #e5eaf2 !important;
+  background: #f7f9fc !important;
+  border-radius: 11px !important;
+  scroll-padding-inline: 8px;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  min-width: 62px !important;
+  min-height: 54px !important;
+  padding: 6px 9px !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: #526078 !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  line-height: 1.15 !important;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease !important;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 1.8 !important;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"][aria-selected="true"],
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"].active {
+  border-color: color-mix(in srgb, var(--primary) 24%, #dbe5f5) !important;
+  background: #eaf1ff !important;
+  color: #2456b7 !important;
+  box-shadow: 0 1px 2px rgb(30 64 120 / 8%) !important;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"]:focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 2px !important;
+}
+.writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+  padding: 8px 6px max(14px, env(safe-area-inset-bottom, 0px)) !important;
+  border-radius: 11px !important;
+  background: #f7f9fc !important;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.writer-mobile-menu-panel-approved .writer-menu-review-sections,
+.writer-mobile-menu-panel-approved .writer-mobile-panel-content[aria-label="Outils du document"],
+.writer-mobile-menu-panel-approved [aria-label="Protection du document"],
+.writer-mobile-menu-panel-approved [aria-label="Aide BERSA Writer"] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.writer-mobile-menu-panel-approved .writer-menu-window-surface .writer-tool-panel[data-writer-surface="menu"] .writer-tool-group {
+  gap: 8px;
+  padding: 10px;
+  border-color: #e4eaf2;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+.writer-mobile-menu-panel-approved .writer-menu-window-surface .writer-tool-panel[data-writer-surface="menu"] .writer-tool-group h4 {
+  margin: 0 0 2px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .035em;
+}
+.writer-mobile-menu-panel-approved .writer-menu-window-surface .writer-tool-panel[data-writer-surface="menu"] .writer-tool-row {
+  min-height: 38px;
+  border-radius: 8px;
+}
+.writer-mobile-menu-panel-approved .writer-menu-window-surface .writer-tool-panel[data-writer-surface="menu"] button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (max-width: 380px) {
+  .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts > [role="tab"] {
+    min-width: 58px !important;
+    padding-inline: 7px !important;
+    font-size: 9px !important;
+  }
+  .writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+    padding-inline: 4px !important;
+  }
+}
