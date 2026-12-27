@@ -61,16 +61,26 @@ export const TrackChanges = Extension.create({
           const t = trs[0];
           if (t?.docChanged && !t.getMeta(trackKey) && !t.getMeta("trackSkip") && t.mapping.maps.length === 1) {
             const map = t.mapping.maps[0];
-            if (map) map.forEach((oldFrom, oldTo, newFrom, newTo) => {
-              if (oldTo <= oldFrom || newTo !== newFrom) return;
-              const slice = oldState.doc.slice(oldFrom, oldTo);
-              const inlineTextOnly = slice.content.childCount > 0 && slice.content.content.every(node => node.isText);
-              if (!inlineTextOnly || !slice.content.size) return;
-              const position = state.doc.resolve(Math.max(0, Math.min(newFrom, state.doc.content.size))).pos;
-              tr.insert(position, slice.content);
-              tr.addMark(position, position + slice.content.size, deletionType.create());
-              changed = true;
-            });
+            if (map) {
+              const deletions: Array<{ oldFrom: number; oldTo: number; newFrom: number }> = [];
+              map.forEach((oldFrom, oldTo, newFrom, newTo) => {
+                if (oldTo > oldFrom && newTo === newFrom) deletions.push({ oldFrom, oldTo, newFrom });
+              });
+              // Une seule plage est traitée par transaction pour garder des positions fiables.
+              if (deletions.length === 1) {
+                const deletion = deletions[0];
+                if (deletion) {
+                  const slice = oldState.doc.slice(deletion.oldFrom, deletion.oldTo);
+                  const inlineTextOnly = slice.content.childCount > 0 && slice.content.content.every(node => node.isText);
+                  if (inlineTextOnly && slice.content.size) {
+                    const position = state.doc.resolve(Math.max(0, Math.min(deletion.newFrom, state.doc.content.size))).pos;
+                    tr.insert(position, slice.content);
+                    tr.addMark(position, position + slice.content.size, deletionType.create());
+                    changed = true;
+                  }
+                }
+              }
+            }
           }
         }
         if (!changed) return null;
