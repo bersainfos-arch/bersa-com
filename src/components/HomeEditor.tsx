@@ -838,6 +838,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       pageNumberFormat: settings.pageNumberFormat,
       format: settings.format,
       columns: settings.columns,
+      columnGap: settings.columnGap,
+      columnSeparator: settings.columnSeparator,
       pageBorder: settings.pageBorder,
       pageColor: settings.pageColor,
       lineNumbers: !!settings.lineNumbers,
