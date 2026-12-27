@@ -10088,3 +10088,85 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
  .writer-home-ribbon-approved .writer-home-tile > span:not(.writer-home-style-a) { font-size:9px !important; }
  .writer-home-ribbon-approved .writer-home-font-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:5px !important; }
 }
+
+
+/* BERSA Writer — densité renforcée du Menu Accueil : retrait des espaces inutiles,
+   sans supprimer de commandes ni réduire les zones tactiles sous 44 px. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] > .writer-dock-open-panel-body {
+    padding: 3px !important;
+  }
+  .writer-dock-open-panel-body .writer-mobile-menu-panel-approved {
+    gap: 2px !important;
+    padding: 2px !important;
+  }
+  .writer-dock-open-panel-body .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+    padding: 2px 1px !important;
+  }
+  .writer-dock-open-panel-body .writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
+    padding: 0 1px 4px !important;
+  }
+  .writer-dock-open-panel-body .writer-menu-home-sections {
+    gap: 2px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved {
+    gap: 2px !important;
+    padding: 0 !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved > .writer-tool-group {
+    padding: 3px 1px 4px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved > .writer-tool-group > h4 {
+    margin: 0 0 3px !important;
+    padding: 0 2px 2px !important;
+    line-height: 1.1 !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-font-row {
+    gap: 4px !important;
+    margin-bottom: 3px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-font-select {
+    min-height: 48px !important;
+    gap: 2px !important;
+    padding: 3px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-font-select > svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-font-select select {
+    height: 26px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-size-row {
+    gap: 2px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-size-row .writer-home-tile,
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-tile {
+    min-height: 46px !important;
+    gap: 2px !important;
+    padding: 3px 1px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-tile > svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-tile > span:not(.writer-home-style-a) {
+    line-height: 1.05 !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-heading-gallery {
+    margin-top: 3px !important;
+    padding-top: 3px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-heading-gallery > h5 {
+    margin: 0 0 3px !important;
+  }
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-command-grid {
+    gap: 2px !important;
+  }
+}
+@media screen and (max-width: 380px) {
+  .writer-dock-open-panel-body .writer-home-ribbon-approved .writer-home-tile {
+    min-height: 44px !important;
+    padding: 2px 1px !important;
+  }
+}
