@@ -652,17 +652,55 @@ export function WriterMobileCommandDock({
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel writer-mobile-menu-panel-approved flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Menu BERSA Writer">
           <div className="writer-mobile-menu-shortcuts flex min-w-0 flex-row flex-nowrap gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-lg bg-muted/60" role="tablist" aria-label="Rubriques du Menu" style={{ flex: "0 0 auto" }}>
-            {menuTabOptions.map(([label, groupKey]) => (
-              <button type="button" role="tab" key={label} title={label} aria-label={label} aria-selected={menuTab === label} className={menuTab === label ? "active" : ""} onClick={() => {
-                setMenuTab(label);
-                setMenuGroup(groupKey);
-                setInsertSubcategory(null);
-              }}>
+            {menuTabOptions.map(([label, groupKey], index) => (
+              <button
+                type="button"
+                role="tab"
+                key={label}
+                id={`writer-menu-tab-${index}`}
+                data-menu-tab-index={index}
+                title={label}
+                aria-label={label}
+                aria-selected={menuTab === label}
+                aria-controls="writer-menu-content"
+                tabIndex={menuTab === label ? 0 : -1}
+                className={menuTab === label ? "active" : ""}
+                onClick={() => {
+                  setMenuTab(label);
+                  setMenuGroup(groupKey);
+                  setInsertSubcategory(null);
+                }}
+                onKeyDown={event => {
+                  const currentIndex = Number(event.currentTarget.dataset.menuTabIndex);
+                  let nextIndex = currentIndex;
+                  if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % menuTabOptions.length;
+                  else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + menuTabOptions.length) % menuTabOptions.length;
+                  else if (event.key === "Home") nextIndex = 0;
+                  else if (event.key === "End") nextIndex = menuTabOptions.length - 1;
+                  else return;
+                  event.preventDefault();
+                  const nextTab = menuTabOptions[nextIndex];
+                  if (!nextTab) return;
+                  setMenuTab(nextTab[0]);
+                  setMenuGroup(nextTab[1]);
+                  setInsertSubcategory(null);
+                  event.currentTarget.parentElement
+                    ?.querySelector<HTMLButtonElement>(`[data-menu-tab-index="${nextIndex}"]`)
+                    ?.focus();
+                }}
+              >
                 <span>{label}</span>
               </button>
             ))}
           </div>
-          <div className="writer-mobile-menu-content writer-menu-window-surface min-h-0 overflow-y-auto overscroll-contain touch-pan-y" role="region" aria-label={`Commandes ${menuTab === "Révision" ? "Révision" : menuTab}`} tabIndex={0}>
+          <div
+            id="writer-menu-content"
+            className="writer-mobile-menu-content writer-menu-window-surface min-h-0 overflow-y-auto overscroll-contain touch-pan-y"
+            role="region"
+            aria-label={`Commandes ${menuTab === "Révision" ? "Révision" : menuTab}`}
+            aria-labelledby={`writer-menu-tab-${Math.max(0, menuTabOptions.findIndex(([label]) => label === menuTab))}`}
+            tabIndex={0}
+          >
             {menuTab === "Accueil" ? (
               <div className="writer-menu-home-sections writer-menu-ribbon-sections">
                 {ribbon("Accueil", true, null, true)}
