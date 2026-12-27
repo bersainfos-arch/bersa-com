@@ -113,8 +113,11 @@ export function WriterSelectionTools({
     editor.on("transaction", updateSelection);
     editor.on("focus", updateSelection);
     editor.on("blur", updateSelection);
+    const viewport = window.visualViewport;
     window.addEventListener("resize", updateSelection);
     window.addEventListener("scroll", updateSelection, true);
+    viewport?.addEventListener("resize", updateSelection);
+    viewport?.addEventListener("scroll", updateSelection);
     return () => {
       editor.off("selectionUpdate", updateSelection);
       editor.off("transaction", updateSelection);
@@ -122,6 +125,8 @@ export function WriterSelectionTools({
       editor.off("blur", updateSelection);
       window.removeEventListener("resize", updateSelection);
       window.removeEventListener("scroll", updateSelection, true);
+      viewport?.removeEventListener("resize", updateSelection);
+      viewport?.removeEventListener("scroll", updateSelection);
     };
   }, [editor, updateSelection]);
 
@@ -260,8 +265,9 @@ export function WriterSelectionTools({
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     if (edge === "caret") {
+      editor.commands.focus();
       const hit = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
-      if (hit) editor.chain().setTextSelection(hit.pos).run();
+      if (hit) editor.chain().setTextSelection(hit.pos).scrollIntoView().run();
     }
     dragRef.current = { edge, pointerId: event.pointerId, ...(edge === "from" ? { fixed: range!.to } : edge === "to" ? { fixed: range!.from } : {}) };
   };
@@ -272,7 +278,7 @@ export function WriterSelectionTools({
     const hit = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
     if (!hit) return;
     if (dragRef.current.edge === "caret") {
-      editor.chain().setTextSelection(hit.pos).run();
+      editor.chain().focus().setTextSelection(hit.pos).run();
     } else {
       const fixed = dragRef.current.fixed;
       if (fixed === undefined) return;
@@ -308,8 +314,17 @@ export function WriterSelectionTools({
   };
 
   if (!editor) return null;
-  const startPoint = range ? editor.view.coordsAtPos(range.from) : null;
-  const endPoint = range ? editor.view.coordsAtPos(range.to) : null;
+  let startPoint: { left: number; right: number; top: number; bottom: number } | null = null;
+  let endPoint: { left: number; right: number; top: number; bottom: number } | null = null;
+  if (range) {
+    try {
+      startPoint = editor.view.coordsAtPos(range.from);
+      endPoint = editor.view.coordsAtPos(range.to);
+    } catch {
+      startPoint = null;
+      endPoint = null;
+    }
+  }
   const availableBottom = window.innerHeight - Math.max(0, keyboardOffset);
   // Le panneau s'ouvre toujours sous la sélection ; son contenu défile vers le bas.
   const menuTop = menuPoint ? Math.max(8, menuPoint.bottom + 8) : 8;
@@ -325,7 +340,7 @@ export function WriterSelectionTools({
         <div className="writer-selection-handles" aria-label="Curseur de saisie précis">
           <button type="button" className="writer-selection-handle writer-selection-caret-handle" aria-label="Déplacer le curseur d’écriture"
             style={{ left: caretPoint.left, top: caretPoint.top }}
-            onPointerDown={event => beginDrag("caret", event)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
+            onPointerDown={event => beginDrag("caret", event)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
             <span style={{ height: Math.max(18, caretPoint.bottom - caretPoint.top) }} />
           </button>
         </div>
