@@ -1086,18 +1086,51 @@ export function EditorRibbon({
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
       <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${menuPresentation && activeMenu === "Accueil" ? "writer-menu-home-surface" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""} ${activeMenu === "Image" ? "writer-tool-panel-image" : ""} ${activeMenu === "Formes" ? "writer-tool-panel-shapes" : ""}`} data-writer-surface={menuPresentation ? "menu" : "shortcut"}>
     
-        {/* 1. FICHIER */}
+        {/* FICHIER : commandes réelles présentées en petites tuiles regroupées. */}
         {activeMenu === "Fichier" && (
-          <div className="flex items-center gap-1.5">
-            {btn(<FilePlus className="w-4 h-4" />, "Importer un document", () => objectInput.current?.click())}
-            {btn(<Download className="w-4 h-4" />, "Exporter Word (.docx)", () => exportDocument?.("docx"))}
-            {btn(<FileText className="w-4 h-4" />, "Exporter texte (.txt)", () => exportDocument?.("txt"))}
-            {btn(<Download className="w-4 h-4 text-blue-600" />, "Exporter PDF", exportPdf)}
-            {btn(<Printer className="w-4 h-4" />, "Imprimer", () => window.print())}
-            <div className="h-5 w-[1px] bg-border mx-1" />
-            {btn(<Save className="w-4 h-4 text-primary" />, "Enregistrer une version", saveVersion)}
-            {btn(<FolderOpen className="w-4 h-4 text-primary" />, "Historique des versions", openVersions)}
-            <span className="text-[11px] text-muted-foreground px-1">{cloudState}</span>
+          <div className="writer-file-tools" role="group" aria-label="Gestion du fichier">
+            <section className="writer-file-group" aria-label="Importer">
+              <h4><FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />Document</h4>
+              <div className="writer-file-grid writer-file-grid-one">
+                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={() => objectInput.current?.click()} title="Importer un document">
+                  <FilePlus className="writer-file-icon" aria-hidden="true" /><span>Importer un document</span>
+                </Button>
+              </div>
+            </section>
+            <section className="writer-file-group" aria-label="Exporter">
+              <h4><Download className="h-3.5 w-3.5" aria-hidden="true" />Exporter</h4>
+              <div className="writer-file-grid">
+                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={() => exportDocument?.("docx")} title="Exporter Word (.docx)">
+                  <FileText className="writer-file-icon" aria-hidden="true" /><span>Word (.docx)</span>
+                </Button>
+                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={() => exportDocument?.("txt")} title="Exporter texte (.txt)">
+                  <FileText className="writer-file-icon" aria-hidden="true" /><span>Texte (.txt)</span>
+                </Button>
+                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={exportPdf} title="Exporter PDF">
+                  <Download className="writer-file-icon writer-file-icon-pdf" aria-hidden="true" /><span>PDF</span>
+                </Button>
+              </div>
+            </section>
+            <section className="writer-file-group" aria-label="Impression">
+              <h4><Printer className="h-3.5 w-3.5" aria-hidden="true" />Sortie</h4>
+              <div className="writer-file-grid writer-file-grid-one">
+                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={() => window.print()} title="Imprimer le document">
+                  <Printer className="writer-file-icon" aria-hidden="true" /><span>Imprimer</span>
+                </Button>
+              </div>
+            </section>
+            <section className="writer-file-group" aria-label="Versions">
+              <h4><Save className="h-3.5 w-3.5" aria-hidden="true" />Versions</h4>
+              <div className="writer-file-grid">
+                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={saveVersion} title="Enregistrer une version">
+                  <Save className="writer-file-icon writer-file-icon-save" aria-hidden="true" /><span>Enregistrer</span>
+                </Button>
+                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={openVersions} title="Historique des versions">
+                  <FolderOpen className="writer-file-icon" aria-hidden="true" /><span>Historique</span>
+                </Button>
+              </div>
+              <p className="writer-file-status" role="status">{cloudState}</p>
+            </section>
           </div>
         )}
 
