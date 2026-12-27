@@ -380,6 +380,39 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     expect(Number.parseFloat(marginPages[1]?.style.getPropertyValue("--writer-page-print-top") || "0"))
       .toBeCloseTo(physicalPageHeight, 4);
   });
+
+  it("positionne le numéro de page dans l'en-tête sans le laisser dans le flux du texte", () => {
+    const { container } = render(
+      <WriterPaper
+        editor={null}
+        settings={{
+          ...settings,
+          pageNumbers: true,
+          pageNumberPosition: "header",
+          pageNumberFormat: "roman",
+          pageNumberAlign: "right",
+          headerAlign: "left",
+          headerText: "Rapport BERSA",
+        }}
+        setSettings={vi.fn() as never}
+        footnotes={[]}
+      >
+        <div className="writer-test-content">Contenu</div>
+      </WriterPaper>,
+    );
+
+    const number = container.querySelector<HTMLElement>(".writer-header-page-number");
+    const header = container.querySelector<HTMLTextAreaElement>(".writer-internal-header");
+    expect(number).toHaveTextContent("1");
+    expect(number?.style.position).toBe("absolute");
+    expect(number?.style.display).toBe("block");
+    expect(number?.style.pointerEvents).toBe("none");
+    expect(number?.style.whiteSpace).toBe("nowrap");
+    expect(number?.style.textAlign).toBe("right");
+    expect(header?.style.paddingRight).toBe("36px");
+    expect(container.querySelector(".writer-page-number")).toBeNull();
+  });
+
 });
 
 describe("pagination imprimée des tableaux Writer", () => {
