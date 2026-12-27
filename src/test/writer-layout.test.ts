@@ -281,6 +281,20 @@ describe("commandes Writer persistantes", () => {
     expect(restored.html).toBe("<p>Bonjour</p>");
     expect(restored.layout?.spellcheckLanguage).toBe("ln");
   });
+  it("conserve les en-têtes et pieds des pages paires dans les métadonnées", () => {
+    const saved = attachLayout("<p>Bonjour</p>", {
+      version: 2,
+      differentOddEvenPages: true,
+      evenHeaderText: "En-tête pair",
+      evenFooterText: "Pied pair",
+    });
+    const restored = extractLayout(saved);
+    expect(restored.layout).toMatchObject({
+      differentOddEvenPages: true,
+      evenHeaderText: "En-tête pair",
+      evenFooterText: "Pied pair",
+    });
+  });
   it("conserve le signet dans la structure sauvegardée", () => {
     const e = make(); e.commands.setTextSelection({ from: 1, to: 8 }); e.commands.setMark("bookmark", { name: "Début" });
     expect(e.getHTML()).toContain('data-bookmark="Début"');
