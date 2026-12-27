@@ -160,6 +160,9 @@ describe("barre mobile BERSA Writer", () => {
     const tabs = within(panel).getAllByRole("tab");
     expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide"]);
     expect(tabs.every(tab => tab.querySelector("svg, img") === null)).toBe(true);
+    expect(tabs[3]).toHaveAttribute("title", "Affichage");
+    expect(tabs[3]).toHaveAttribute("aria-label", "Affichage");
+    expect(tabs.every(tab => tab.getAttribute("aria-label") === tab.textContent?.trim())).toBe(true);
     expect(panel.querySelector(".writer-mobile-menu-shortcuts")).toBeInTheDocument();
     expect(panel.querySelector(".writer-mobile-menu-content")).toBeInTheDocument();
     expect(panel.querySelector(".writer-mobile-menu-content")).toHaveAttribute("aria-label", "Commandes Accueil");
