@@ -59,6 +59,15 @@ afterEach(() => {
 });
 
 describe("panneau flottant de sélection BERSA Writer", () => {
+  it("bloque le menu contextuel natif sans désactiver la sélection du texte", async () => {
+    const editor = makeEditor();
+    render(<WriterSelectionTools editor={editor} />);
+    await waitFor(() => expect(screen.getByRole("toolbar", { name: "Commandes du texte sélectionné" })).toBeInTheDocument());
+    expect(editor.view.dom.style.getPropertyValue("-webkit-touch-callout")).toBe("none");
+    expect(fireEvent.contextMenu(editor.view.dom)).toBe(false);
+    expect(screen.getByRole("toolbar", { name: "Commandes du texte sélectionné" })).toBeInTheDocument();
+  });
+
   it("affiche uniquement deux rangées indépendantes et supprime l'ancien troisième rang", async () => {
     const editor = makeEditor();
     render(<WriterSelectionTools editor={editor} />);
