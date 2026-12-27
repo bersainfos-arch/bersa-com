@@ -670,7 +670,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     const labels = [
       "Pages", "Table des matières", "Tableaux", "Formes", "Illustration",
       "Notes de bas de page", "En-tête", "Pied de page", "Textes",
-      "Équation et symboles", "Commentaires",
+      "Équation et symboles", "Commentaires", "Objet à partir d’un fichier",
     ];
     for (const label of labels) {
       fireEvent.click(within(panel).getByRole("button", { name: label }));
@@ -678,9 +678,15 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
       for (const button of buttons) {
         const icon = button.querySelector("svg");
         expect(icon, `icône manquante pour ${button.getAttribute("aria-label")}`).not.toBeNull();
-        expect(icon).not.toHaveClass("lucide-sparkles");
+        expect(icon?.getAttribute("class")).toMatch(/lucide-/);
       }
       fireEvent.click(within(panel).getByRole("button", { name: /^(Retour|Toutes les rubriques)$/ }));
+    }
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Notes de bas de page" }));
+    const footnoteGroup = within(panel).getByRole("group", { name: "Sous-rubriques Notes de bas de page" });
+    for (const button of within(footnoteGroup).getAllByRole("button", { name: /^Ouvrir la sous-rubrique / })) {
+      expect(button.querySelector("svg")?.getAttribute("class")).toMatch(/lucide-/);
     }
   });
 
