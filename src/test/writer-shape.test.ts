@@ -143,6 +143,30 @@ describe("galerie vectorielle Writer", () => {
     expect(wrapper?.querySelector('[aria-label="Image à l’intérieur de la forme (URL HTTPS)"]')).not.toBeNull();
   });
 
+  it("rend les poignées visibles dès le toucher du contour sur mobile", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", width: 240, height: 150, shapeId: "shape-border-touch",
+      } }] },
+    });
+    const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
+    const svg = wrapper?.querySelector<SVGSVGElement>("svg.writer-vector-shape");
+    expect(wrapper).not.toBeNull();
+    expect(svg).not.toBeNull();
+    if (!wrapper || !svg) return;
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, right: 240, bottom: 150, width: 240, height: 150,
+      toJSON: () => ({}),
+    } as DOMRect);
+    wrapper.dispatchEvent(new MouseEvent("click", {
+      bubbles: true, cancelable: true, clientX: 2, clientY: 2,
+    }));
+    expect(editor.isActive("writerShape")).toBe(true);
+    expect(wrapper.querySelector<HTMLButtonElement>('[aria-label="Redimensionner la forme nw"]')?.style.display).toBe("block");
+    expect(wrapper.querySelector<HTMLButtonElement>('[aria-label="Redimensionner la forme se"]')?.style.display).toBe("block");
+  });
+
   it("propose des boutons dédiés pour ajouter un texte ou une image depuis les réglages", () => {
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
