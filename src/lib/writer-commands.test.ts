@@ -1,7 +1,7 @@
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
-import { ParagraphIndent, changeIndent, findTextMatches, replaceAllText } from "./writer-commands";
+import { ParagraphIndent, changeIndent, cycleMultilevelListStyle, findTextMatches, replaceAllText } from "./writer-commands";
 import { WriterLayout, setParagraphLayout } from "./writer-layout";
 
 describe("commandes de paragraphe BERSA Writer", () => {
@@ -70,6 +70,29 @@ describe("commandes de paragraphe BERSA Writer", () => {
       expect(editor.getJSON().content?.[0]?.attrs?.["indent"]).toBe(8);
       expect(changeIndent(editor, -1)).toBe(true);
       expect(editor.getJSON().content?.[0]?.attrs?.["indent"]).toBe(7);
+    } finally { editor.destroy(); }
+  });
+
+  it("crée et fait alterner les styles de numérotation multiniveau", () => {
+    const editor = new Editor({ extensions: [StarterKit], content: "<p>Élément principal</p>" });
+    try {
+      editor.commands.setTextSelection(2);
+      expect(cycleMultilevelListStyle(editor)).toBe(true);
+      expect(editor.getHTML()).toContain('<ol type="a">');
+      expect(cycleMultilevelListStyle(editor)).toBe(true);
+      expect(editor.getHTML()).toContain('<ol type="i">');
+      expect(cycleMultilevelListStyle(editor)).toBe(true);
+      expect(editor.getHTML()).toContain("<ol>");
+    } finally { editor.destroy(); }
+  });
+
+  it("imbrique puis remonte réellement un élément de liste", () => {
+    const editor = new Editor({ extensions: [StarterKit], content: "<ol><li><p>Premier</p></li><li><p>Deuxième</p></li></ol>" });
+    try {
+      editor.commands.setTextSelection(17);
+      expect(changeIndent(editor, 1)).toBe(true);
+      expect(editor.getJSON().content?.[0]?.content?.[0]?.content?.some(node => node.type === "orderedList")).toBe(true);
+      expect(changeIndent(editor, -1)).toBe(true);
     } finally { editor.destroy(); }
   });
 
