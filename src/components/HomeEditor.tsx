@@ -498,6 +498,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       renumberFootnotes(e);
       setFootnotes(collectFootnotes(e));
       setDocumentRevision(n => n + 1);
+      setDocumentModifiedAt(new Date().toISOString());
     },
     editorProps: {
       attributes: {
@@ -1132,6 +1133,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       lastCloud.current = "";
       setDocFileName(data.title.replace(/\\.docx?$/i, "").replace(/\\.(pdf|txt)$/i, ""));
       setCloudId(id);
+      try { localStorage.removeItem("bersa_writer_active_local_draft_id"); } catch {}
       setSourceFilePath(data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "");
       setIsAcademicGenerated(data.category === "academic");
       setDocumentCreatedAt(data.created_at || null);
@@ -1186,6 +1188,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       setDocFileName(cleanTitle);
       setCloudId(null);
       lastCloud.current = "";
+      try { localStorage.removeItem("bersa_writer_active_local_draft_id"); } catch {}
+      setDocumentCreatedAt(new Date().toISOString());
+      setDocumentModifiedAt(new Date().toISOString());
       setSourceFilePath("");
       setIsAcademicGenerated(false);
       try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
@@ -1646,6 +1651,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
         editor.commands.setContent(emptyWriterDocument);
         setDocFileName("Mon_Document_BERSA");
+        setDocumentCreatedAt(new Date().toISOString());
+        setDocumentModifiedAt(new Date().toISOString());
+        try { localStorage.removeItem("bersa_writer_active_local_draft_id"); } catch {}
         setCloudId(null);
         lastCloud.current = "";
         setSourceFilePath("");
