@@ -33,6 +33,11 @@ describe("galerie vectorielle Writer", () => {
     const unsafe = writerShapeSvg({ shape: "Dessin libre", customPath: "<script>alert(1)</script>" });
     expect(unsafe.path).not.toContain("<script>");
     expect(unsafe.path).toBeTruthy();
+    for (const name of ["Dessin manuscrit", "Dessin au stylet", "Dessin au crayon"]) {
+      const freehand = writerShapeSvg({ shape: name, customPath: "M 4 8 L 80 50 L 156 92" });
+      expect(freehand.name).toBe(name);
+      expect(freehand.path).toBe("M 4 8 L 80 50 L 156 92");
+    }
   });
   it("préserve les attributs d’une forme après export HTML et réouverture", () => {
     editor = new Editor({
