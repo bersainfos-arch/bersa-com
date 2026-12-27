@@ -11861,7 +11861,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 
 
 /* BERSA Writer — correction finale Accueil + équilibrage Fichier (mobile). */
-@media screen and (max-width: 768px) {
+@media (max-width: 768px) {
   /* Le panneau possède une hauteur fixe ; le menu utilise toute la place restante
      sous les onglets et son contenu garde sa hauteur naturelle pour pouvoir défiler. */
   .writer-dock-open-panel[data-open-panel="menu"] > .writer-dock-open-panel-body {
