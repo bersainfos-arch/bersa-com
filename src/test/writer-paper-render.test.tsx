@@ -236,6 +236,9 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain("if (!editor || !portalTarget || !anchor) return null;");
     expect(controls).toContain("overlayHost.append(host);");
     expect(controls).not.toContain("tableHost.append(host);");
+    expect(controls).toContain("new ResizeObserver(() => refresh())");
+    expect(controls).toContain("geometryObserver?.observe(editor.view.dom)");
+    expect(controls).toContain("geometryObserver?.disconnect()");
     expect(controls).toContain("Ajouter une ligne au début du tableau");
     expect(controls).toContain("Ajouter une colonne à droite du tableau");
     expect(controls).toContain("Supprimer la dernière ligne du tableau");
