@@ -1126,7 +1126,7 @@ export function EditorRibbon({
             {homeTile(<List />,"Puces",()=>editor.chain().focus().toggleBulletList().run(),editor.isActive("bulletList"))}
             {homeTile(<ListOrdered />,"Numéros",()=>editor.chain().focus().toggleOrderedList().run(),editor.isActive("orderedList"))}
             {homeTile(<Layers />,"Multiniveau",()=>editor.chain().focus().toggleOrderedList().run(),editor.isActive("orderedList"))}
-            {homeTile(<ListPlus />,"Nouveau niveau",()=>editor.chain().focus().sinkListItem("listItem").run())}
+            {homeTile(<ListOrdered />,"Nouveau niveau",()=>editor.chain().focus().sinkListItem("listItem").run())}
             {homeTile(<IndentDecrease />,"Diminuer",()=>editor.chain().focus().liftListItem("listItem").run())}
             {homeTile(<IndentIncrease />,"Augmenter",()=>editor.chain().focus().sinkListItem("listItem").run())}
             {homeTile(<CheckSquare />,"Liste de contrôle",()=>{toast.info("Utilisez Puces ou Numéros pour créer une liste dans le document.");})}
