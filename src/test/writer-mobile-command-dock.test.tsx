@@ -177,7 +177,11 @@ describe("barre mobile BERSA Writer", () => {
     expect(ribbons[0]).toHaveAttribute("data-hide-tabs", "true");
     expect(panel.querySelector(".writer-menu-home-sections")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("tab", { name: "Insertion" }));
-    expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Insérer", "Image"]);
+    const insertionContent = within(panel).getByRole("region", { name: "Commandes Insertion" });
+    expect(insertionContent.querySelector(".writer-insert-panel")).toBeInTheDocument();
+    expect(within(insertionContent).getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
+    expect(within(insertionContent).getByRole("button", { name: "Pages" })).toBeInTheDocument();
+    expect(within(insertionContent).getByRole("button", { name: "Tableaux" })).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("tab", { name: "Affichage" }));
     expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Afficher"]);
     fireEvent.click(within(panel).getByRole("tab", { name: "Révision" }));
@@ -395,10 +399,12 @@ describe("barre mobile BERSA Writer", () => {
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
     const tabs = within(panel).getAllByRole("tab");
     expect(tabs.map(tab => tab.textContent?.trim())).toEqual(["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide"]);
-    for (const [label, ribbonLabel] of [["Insertion", "Insérer"], ["Affichage", "Afficher"], ["Révision", "Révision"], ["Écrire", "Écrire"], ["Références", "Références"], ["Mise en page", "Mise en page"], ["Fichier", "Fichier"]] as const) {
+    for (const [label, ribbonLabel] of [["Affichage", "Afficher"], ["Révision", "Révision"], ["Écrire", "Écrire"], ["Références", "Références"], ["Mise en page", "Mise en page"], ["Fichier", "Fichier"]] as const) {
       fireEvent.click(within(panel).getByRole("tab", { name: label }));
       expect(within(panel).getAllByTestId("mock-ribbon").some(item => item.textContent === ribbonLabel)).toBe(true);
     }
+    fireEvent.click(within(panel).getByRole("tab", { name: "Insertion" }));
+    expect(within(panel).getByRole("region", { name: "Commandes Insertion" }).querySelector(".writer-insert-panel")).toBeInTheDocument();
   });
   it("utilise des icônes Lucide réelles pour chaque sous-catégorie du Menu", () => {
     const iconNames = [
@@ -803,7 +809,10 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
       const content = within(menu).getByRole("region", { name: `Commandes ${label}` });
       expect(content).toHaveClass("writer-menu-window-surface");
       expect(content).toHaveAttribute("tabindex", "0");
-      if (["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire"].includes(label)) {
+      if (label === "Insertion") {
+        expect(content.querySelector(".writer-insert-panel")).toBeInTheDocument();
+        expect(within(content).getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
+      } else if (["Accueil", "Fichier", "Affichage", "Révision", "Références", "Mise en page", "Écrire"].includes(label)) {
         const ribbons = within(content).getAllByTestId("mock-ribbon");
         expect(ribbons.length).toBeGreaterThan(0);
         for (const ribbon of ribbons) {
@@ -814,7 +823,8 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     }
 
     fireEvent.click(within(menu).getByRole("tab", { name: "Insertion" }));
-    expect(within(menu).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Insérer", "Image"]);
+    expect(within(menu).getByRole("region", { name: "Commandes Insertion" }).querySelector(".writer-insert-panel")).toBeInTheDocument();
+    expect(within(menu).getByRole("group", { name: "Catégories d’insertion" })).toBeInTheDocument();
 
     fireEvent.click(within(menu).getByRole("tab", { name: "Mise en page" }));
     expect(within(menu).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Mise en page", "Paragraphe"]);
