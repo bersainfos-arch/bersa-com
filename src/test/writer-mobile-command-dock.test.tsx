@@ -663,6 +663,27 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Textes");
   });
 
+  it("affiche une icône Lucide dédiée pour chaque sous-rubrique d’insertion", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    const panel = screen.getByRole("region", { name: "Panneau Insérer" });
+    const labels = [
+      "Pages", "Table des matières", "Tableaux", "Formes", "Illustration",
+      "Notes de bas de page", "En-tête", "Pied de page", "Textes",
+      "Équation et symboles", "Commentaires",
+    ];
+    for (const label of labels) {
+      fireEvent.click(within(panel).getByRole("button", { name: label }));
+      const buttons = within(panel).getAllByRole("button", { name: /^Ouvrir la sous-rubrique / });
+      for (const button of buttons) {
+        const icon = button.querySelector("svg");
+        expect(icon, `icône manquante pour ${button.getAttribute("aria-label")}`).not.toBeNull();
+        expect(icon).not.toHaveClass("lucide-sparkles");
+      }
+      fireEvent.click(within(panel).getByRole("button", { name: /^(Retour|Toutes les rubriques)$/ }));
+    }
+  });
+
   it("ouvre un panneau autonome pour les notes de bas de page", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
