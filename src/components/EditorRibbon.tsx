@@ -486,6 +486,13 @@ export function EditorRibbon({
     setInkDrawingPath("");
     setInkDrawingOpen(true);
   };
+  const closeInkDrawing = () => {
+    // Fermer annule le brouillon et évite de conserver un pointeur capturé.
+    inkDrawingPointerId.current = null;
+    inkDrawingPoints.current = [];
+    setInkDrawingPath("");
+    setInkDrawingOpen(false);
+  };
   const tracking = isTracking(editor);
   const pagesCount = Number(editor.view.dom.dataset["pages"]) || 1;
   const goToPage = (n: number) => { const sheet = editor.view.dom; const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride; const top = sheet.getBoundingClientRect().top + window.scrollY + (n - 1) * stride; const desk = sheet.closest(".writer-paper-desk"); if (desk && desk.scrollHeight > desk.clientHeight) desk.scrollTo({ top: desk.scrollTop + sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (n - 1) * stride, behavior: "smooth" }); else window.scrollTo({ top, behavior: "smooth" }); };
@@ -2245,7 +2252,7 @@ export function EditorRibbon({
         {inkDrawingOpen && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-3" role="dialog" aria-modal="true" aria-label={inkToolMode === "stylet" ? "Stylet" : inkToolMode === "crayon" ? "Crayon" : "Dessin manuscrit"}>
             <div className="flex w-full max-w-[520px] flex-col gap-3 rounded-xl border bg-background p-3 shadow-xl">
-              <div className="flex items-center justify-between gap-2"><strong className="text-sm">{inkToolMode === "stylet" ? "Stylet" : inkToolMode === "crayon" ? "Crayon" : "Dessin manuscrit"}</strong><button type="button" className="rounded border px-3 py-1 text-xs" onClick={() => setInkDrawingOpen(false)}>Fermer</button></div>
+              <div className="flex items-center justify-between gap-2"><strong className="text-sm">{inkToolMode === "stylet" ? "Stylet" : inkToolMode === "crayon" ? "Crayon" : "Dessin manuscrit"}</strong><button type="button" className="rounded border px-3 py-1 text-xs" onClick={closeInkDrawing}>Fermer</button></div>
               <p className="text-xs text-muted-foreground">Tracez avec le doigt ou un stylet. Le dessin sera ajouté sur la feuille comme objet vectoriel que vous pourrez ensuite sélectionner et modifier.</p>
               <svg viewBox="0 0 320 180" className="w-full rounded-lg border bg-white" style={{ touchAction: "none", aspectRatio: "16 / 9" }} aria-label="Surface de dessin tactile"
                 onPointerDown={event => {
