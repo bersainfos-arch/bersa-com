@@ -20,6 +20,7 @@ import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { WRITER_PAPER_FORMATS, writerPaperLabel, type WriterFitMode, type WriterPaperFormat } from "@/lib/writer-viewport";
+import { collectBookmarks } from "@/lib/writer-layout";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
 import { moveWriterShape } from "@/lib/writer-shape";
 import { cropWriterImageToAspect, estimateWriterBackgroundColor } from "@/lib/writer-image-model";
@@ -496,7 +497,7 @@ export function EditorRibbon({
   const tracking = isTracking(editor);
   const pagesCount = Number(editor.view.dom.dataset["pages"]) || 1;
   const goToPage = (n: number) => { const sheet = editor.view.dom; const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride; const top = sheet.getBoundingClientRect().top + window.scrollY + (n - 1) * stride; const desk = sheet.closest(".writer-paper-desk"); if (desk && desk.scrollHeight > desk.clientHeight) desk.scrollTo({ top: desk.scrollTop + sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (n - 1) * stride, behavior: "smooth" }); else window.scrollTo({ top, behavior: "smooth" }); };
-  const bookmarks = Array.from(new Set(Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).map(el => el.dataset["bookmark"] || "").filter(Boolean)));
+  const bookmarks = collectBookmarks(editor);
   const footnotes = collectFootnotes(editor);
   const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"));
   const comments = listComments(editor);
