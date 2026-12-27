@@ -77,4 +77,17 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(styles).toContain("overflow-y: auto !important");
   });
 
+
+  it("supprime précisément l'espace entre Styles de titres et Surlignage sans réduire les cibles tactiles", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* Jonction Styles de titres → Surlignage"));
+    expect(terminal).toContain("> .writer-tool-group:first-child");
+    expect(terminal).toContain(".writer-home-heading-gallery");
+    expect(terminal).toContain("> .writer-tool-group:nth-child(2)");
+    expect(terminal).toContain("padding-bottom: 0 !important");
+    expect(terminal).toContain("padding-top: 0 !important");
+    expect(styles).toContain("grid-auto-rows: minmax(44px, auto) !important");
+    expect(styles).toContain("min-height: 44px !important");
+  });
+
+
 });
