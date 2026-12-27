@@ -211,6 +211,21 @@ jobs:
             exit 1
           fi
           echo "BERSA Writer répond en HTTP 200 après publication."
+          share_response="$(mktemp)"
+          share_status="$(curl --silent --show-error --max-time 20 --output "$share_response" --write-out "%{http_code}" "https://bersa.comai.workers.dev/api/writer-share?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")"
+          if [ "$share_status" != "404" ]; then
+            cat "$share_response"
+            echo "::error::Le point d'accès de partage Writer doit refuser un jeton inconnu (HTTP 404 attendu, reçu $share_status)."
+            exit 1
+          fi
+          node --input-type=module - "$share_response" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const result = JSON.parse(readFileSync(process.argv[2], "utf8"));
+          if (typeof result.error !== "string" || !result.error.includes("invalide")) {
+            throw new Error("La réponse du point d'accès de partage n'est pas le refus attendu.");
+          }
+          NODE
+          echo "Point d'accès de partage Writer : jeton inconnu refusé (HTTP 404)."
 
       - name: Indiquer les éléments à configurer
         if: steps.credentials.outputs.available != 'true'
