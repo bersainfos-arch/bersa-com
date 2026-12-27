@@ -122,6 +122,7 @@ export function EditorRibbon({
     // et non seulement filtrer la galerie sur les lignes et courbes.
     if (initialSubcategory === "Dessin libre") {
       inkDrawingPoints.current = [];
+      inkDrawingPointerId.current = null;
       setInkDrawingPath("");
       setInkToolMode("manuscrit");
       setInkDrawingOpen(true);
