@@ -226,9 +226,9 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
   );
 
   return (
-    <div className="min-h-screen w-full min-w-0 bg-card text-foreground font-sans pb-32 max-w-md md:max-w-4xl mx-auto relative select-none">
+    <div className="min-h-screen w-full min-w-0 bg-card text-foreground font-sans pb-20 max-w-md md:max-w-4xl mx-auto relative select-none">
       {/* 1. EN-TÊTE AVEC LOGO OFFICIEL BERSA */}
-      <header className="px-3 pt-3 pb-2 flex items-center gap-2">
+      <header className="px-3 pt-2.5 pb-2 flex items-center gap-2">
         <Link to="/" className="flex items-center gap-2 shrink-0">
           <img
             src="/logo.png"
@@ -374,13 +374,13 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
         </div>
       </header>
 
-      <section className="px-4 mt-3">
+      <section className="px-3 mt-2">
         <div className="flex items-start justify-between gap-2 mb-2">
-          <h2 className="min-w-0 text-foreground font-bold text-base leading-tight">Modèles de documents et affiches</h2>
-          <Link to={catalog ? "/" : "/modeles"} className="shrink-0 text-primary font-semibold text-sm flex items-center">{catalog ? "Accueil" : "Voir tout"}<ChevronRight className="w-4 h-4" /></Link>
+          <h2 className="min-w-0 text-foreground font-bold text-sm leading-tight">Modèles et documents</h2>
+          <Link to={catalog ? "/" : "/modeles"} className="shrink-0 text-primary font-semibold text-xs flex items-center">{catalog ? "Accueil" : "Voir tout"}<ChevronRight className="w-4 h-4" /></Link>
         </div>
         {catalog && <div className="mb-4 flex gap-2 overflow-x-auto pb-2">{["Tous", ...TEMPLATE_DOMAINS].map(d => <Button key={d} size="sm" variant={domain === d ? "default" : "outline"} className="shrink-0" onClick={() => setDomain(d)}>{d}</Button>)}</div>}
-          <div className={catalog ? "grid grid-cols-2 gap-3 sm:grid-cols-4" : "flex gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}>
+          <div className={catalog ? "grid grid-cols-2 gap-2 sm:grid-cols-4" : "flex gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"}>
           {displayedTemplates.map(tmpl => {
             const Icon = tmpl.icon;
             return (
@@ -390,8 +390,8 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
                 onClick={() => handleOpenTemplate(tmpl)}
                 className={
                   (tmpl.id in PANEL_BANDS || tmpl.id === "cv")
-                    ? (catalog ? "group relative h-[156px] min-w-0 overflow-hidden rounded-xl p-0 whitespace-normal bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col text-left" : "group relative h-[136px] w-[40%] min-w-[40%] max-w-[40%] shrink-0 snap-start overflow-hidden rounded-xl p-0 whitespace-normal bg-white shadow-sm hover:shadow-md transition-all flex flex-col text-left")
-                    : (catalog ? "relative h-[132px] min-w-0 overflow-hidden flex flex-col justify-between items-start gap-1 rounded-xl p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all" : "relative h-[136px] w-[40%] min-w-[40%] max-w-[40%] shrink-0 snap-start overflow-hidden flex flex-col justify-between items-start gap-1 rounded-xl p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md transition-all")
+                    ? (catalog ? "group relative h-[156px] min-w-0 overflow-hidden rounded-xl p-0 whitespace-normal bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col text-left" : "group relative h-[112px] w-[34%] min-w-[34%] max-w-[34%] shrink-0 snap-start overflow-hidden rounded-lg p-0 whitespace-normal bg-white shadow-sm hover:shadow-md transition-all flex flex-col text-left")
+                    : (catalog ? "relative h-[132px] min-w-0 overflow-hidden flex flex-col justify-between items-start gap-1 rounded-xl p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all" : "relative h-[112px] w-[34%] min-w-[34%] max-w-[34%] shrink-0 snap-start overflow-hidden flex flex-col justify-between items-start gap-1 rounded-lg p-2 whitespace-normal bg-gradient-to-br from-[#0A2342] via-[#0F325E] to-[#0A1D36] text-white shadow-sm hover:shadow-md transition-all")
                 }
               >
                 {(tmpl.id === "cv" || tmpl.id in PANEL_BANDS) && <span className="absolute right-2 top-2 z-20 rounded-xl bg-white/95 p-0.5 shadow-md"><DocumentTypeIcon type={getDocumentType(tmpl.id + " " + tmpl.label)} className="h-8 w-8 rounded-lg" /></span>}
@@ -443,12 +443,12 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
       </section>
 
       {/* 3. ONGLETS RÉCENTS / APPAREIL */}
-      <section className="px-4 mt-4">
-        <div className="flex items-center gap-2 mb-3">
+      <section className="px-3 mt-3">
+        <div className="flex items-center gap-2 mb-2">
           <Button
             type="button"
             onClick={() => setActiveTab("recents")}
-            className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
               activeTab === "recents"
                 ? "bg-[#0A84FF] text-white shadow-sm"
                 : "bg-muted text-foreground hover:bg-muted/80"
@@ -462,7 +462,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               setActiveTab("appareil");
               fileInputRef.current?.click();
             }}
-            className={`px-6 py-2 rounded-full text-sm font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
               activeTab === "appareil"
                 ? "bg-[#0A84FF] text-white shadow-sm"
                 : "bg-muted text-foreground hover:bg-muted/80"
@@ -481,10 +481,10 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
         </div>
 
         {/* Liste des cartes fichiers */}
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {filteredFiles.length === 0 && <p className="py-4 text-sm text-muted-foreground">Aucun document récent.</p>}
           {filteredFiles.map((file) => (
-            <div key={file.id} className="bg-card rounded-lg p-2 flex min-w-0 items-center gap-2 bg-muted/30 hover:bg-muted/50 transition-all">
+            <div key={file.id} className="bg-card rounded-lg px-2 py-1.5 flex min-w-0 items-center gap-2 bg-muted/30 hover:bg-muted/50 transition-all">
               <Link to="/lecteur/$id" params={{ id: file.id }} aria-label={`Ouvrir ${file.title}`} className="shrink-0">
                 <DocumentFormatIcon format={file.type} className="shrink-0" />
               </Link>
@@ -499,28 +499,28 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
       </section>
 
       {/* 4. GROS BOUTON 3D FLOTTANT : + RÉDIGER */}
-      <div className="fixed bottom-[86px] left-0 right-0 max-w-md md:max-w-4xl mx-auto flex justify-center px-0 z-40 pointer-events-none">
+      <div className="fixed bottom-[68px] left-0 right-0 max-w-md md:max-w-4xl mx-auto flex justify-center px-3 z-40 pointer-events-none">
         <Button asChild
-          className="pointer-events-auto w-fit min-w-0 h-[60px] px-6 rounded-full bg-gradient-to-b from-[#2B9BFF] via-[#0A84FF] to-[#0060C0] text-white font-extrabold text-lg flex items-center justify-center gap-1.5 shadow-[0_8px_18px_rgba(10,132,255,0.32)] active:scale-[0.98] transition-transform"
+          className="pointer-events-auto w-full max-w-[240px] min-w-0 h-11 px-5 rounded-full bg-gradient-to-b from-[#2B9BFF] via-[#0A84FF] to-[#0060C0] text-white font-bold text-sm flex items-center justify-center gap-1.5 shadow-[0_4px_12px_rgba(10,132,255,0.22)] active:scale-[0.98] transition-transform"
         >
           <Link to="/redaction" preload="intent" onPointerEnter={() => void router.preloadRoute({ to: "/redaction" })}>
-            <Plus className="w-7 h-7 stroke-[3]" />
+            <Plus className="w-5 h-5 stroke-[3]" />
             <span>Rédiger</span>
           </Link>
         </Button>
       </div>    
 
       {/* 5. NAVIGATION INFÉRIEURE FIXE */}
-      <nav className="fixed bottom-0 left-0 right-0 max-w-md md:max-w-4xl mx-auto bg-card border-t border-border h-[68px] px-2 flex items-center justify-around z-30 shadow-sm">
-        <Link to="/" className="flex flex-col items-center justify-center gap-1 text-foreground w-12">
+      <nav className="fixed bottom-0 left-0 right-0 max-w-md md:max-w-4xl mx-auto bg-card border-t border-border h-[62px] px-1.5 flex items-center justify-around z-30 shadow-sm">
+        <Link to="/" className="flex flex-col items-center justify-center gap-0.5 text-foreground w-12">
           <HomeIcon className="w-6 h-6 fill-primary" />
           <span className="text-[10px] font-bold">Accueil</span>
         </Link>
-        <Link to="/documents" className="flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-foreground transition-colors w-12">
+        <Link to="/documents" className="flex flex-col items-center justify-center gap-0.5 text-muted-foreground hover:text-foreground transition-colors w-12">
           <FileText className="w-6 h-6 stroke-[1.8]" />
           <span className="text-[10px] font-medium">Fichier</span>
         </Link>
-        <Link to="/bibliotheque" className="flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-foreground transition-colors w-14">
+        <Link to="/bibliotheque" className="flex flex-col items-center justify-center gap-0.5 text-muted-foreground hover:text-foreground transition-colors w-14">
           <BookOpen className="w-6 h-6 stroke-[1.8]" />
           <span className="text-[10px] font-medium">Bibliothèque</span>
         </Link>
@@ -528,7 +528,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
           <GraduationCap className="w-6 h-6 stroke-[1.8]" />
           <span className="text-[10px] font-medium">Formation</span>
         </Link>
-        <Link to="/opportunites" className="flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-foreground transition-colors w-16">
+        <Link to="/opportunites" className="flex flex-col items-center justify-center gap-0.5 text-muted-foreground hover:text-foreground transition-colors w-16">
           <Award className="w-6 h-6 stroke-[1.8]" />
           <span className="text-[10px] font-medium truncate">Opportunités</span>
         </Link>
