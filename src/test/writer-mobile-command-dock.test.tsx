@@ -736,7 +736,10 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
       if (["Accueil", "Fichier", "Insertion", "Affichage", "Révision", "Références", "Mise en page", "Écrire"].includes(label)) {
         const ribbons = within(content).getAllByTestId("mock-ribbon");
         expect(ribbons.length).toBeGreaterThan(0);
-        for (const ribbon of ribbons) expect(ribbon).toHaveAttribute("data-menu-presentation", "true");
+        for (const ribbon of ribbons) {
+          expect(ribbon).toHaveAttribute("data-menu-presentation", "true");
+          expect(ribbon.parentElement).toHaveClass("writer-menu-ribbon-sections");
+        }
       }
     }
   });
