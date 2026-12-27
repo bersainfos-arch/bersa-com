@@ -29,7 +29,7 @@ import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLin
 import { WriterPaper } from "@/components/WriterPaper";
 import { WriterMultipagePreview } from "@/components/WriterMultipagePreview";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
-import { writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, type WriterFitMode } from "@/lib/writer-viewport";
+import { WRITER_PAPER_FORMATS, writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, type WriterFitMode } from "@/lib/writer-viewport";
 import { toast } from "sonner";
 import { saveDeviceFile } from "@/lib/device-save";
 import { ArrowUp, Share2,
