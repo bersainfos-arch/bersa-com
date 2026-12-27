@@ -190,6 +190,7 @@ describe("BERSA Writer — Menu Mise en page", () => {
     expect(panel).toContain('aria-label="Afficher les numéros de page"');
     expect(panel).toContain('aria-label="Position des numéros de page"');
     expect(panel).toContain('aria-label="Format des numéros de page"');
+    expect(panel).toContain('aria-label="Alignement des numéros de page"');
     expect(panel).toContain('aria-label="Première page différente"');
     expect(panel).toContain('aria-label="Texte du filigrane"');
     expect(panel).toContain('aria-label="Effacer le filigrane"');
