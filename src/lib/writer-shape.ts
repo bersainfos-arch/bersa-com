@@ -382,8 +382,19 @@ export const WriterShape = Node.create({
       fillToggle.hidden = true;
       const contextualAction = (label: string, title: string, action: () => void, secondary = false) => {
         const button = document.createElement("button");
-        button.type = "button"; button.textContent = label; button.title = title;
+        button.type = "button"; button.title = title;
         button.setAttribute("aria-label", title);
+        const symbols: Record<string, string> = {
+          "Remplissage": "▧", "Contour": "◫", "Épaisseur": "━", "Texte": "Tt",
+          "Image": "▣", "Rotation": "↻", "Position": "↔", "Plus": "⋯",
+          "Ajouter un texte": "Tt", "Ajouter une image": "▣",
+        };
+        const icon = document.createElement("span");
+        icon.textContent = symbols[label] || "•";
+        icon.setAttribute("aria-hidden", "true");
+        const caption = document.createElement("span");
+        caption.textContent = label;
+        button.append(icon, caption);
         button.style.cssText = "height:42px;min-width:0;padding:4px;border:1px solid #d5dbe5;border-radius:7px;background:#fff;color:#243247;font-size:10px;font-weight:600;white-space:normal;touch-action:manipulation;";
         if (secondary) { button.dataset["secondary"] = "true"; button.hidden = true; }
         button.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); });
