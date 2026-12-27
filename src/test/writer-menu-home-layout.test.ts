@@ -57,4 +57,14 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(terminal).toContain("flex: 0 0 auto !important");
     expect(terminal).toContain("gap: 0 !important");
   });
+
+  it("compacte les commandes du Menu Accueil sans réduire les zones tactiles sous 44 px", () => {
+    const compact = styles.slice(styles.lastIndexOf("/* BERSA Writer — compactage final des rangées Menu Accueil"));
+    expect(compact).toContain(".writer-home-font-select");
+    expect(compact).toContain("min-height: 44px !important");
+    expect(compact).toContain("grid-auto-rows: minmax(44px, auto) !important");
+    expect(compact).toContain("gap: 0 !important");
+    expect(compact).toContain("margin: 0 0 2px !important");
+  });
+
 });
