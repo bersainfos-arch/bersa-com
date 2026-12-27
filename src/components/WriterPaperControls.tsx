@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Minus, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Minus } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { expandWriterTableGrid, findWriterTableCellOrigin } from "../lib/writer-table-overlay";
 
-type TableControlAnchor = Readonly<{ top: number; left: number; width: number; height: number; rows: number; columns: number; rowControls: readonly Readonly<{ index: number; top: number }>[] }>;
+type TableControlAnchor = Readonly<{ top: number; left: number; width: number; height: number; rows: number; columns: number }>;
 
 export function WriterPaperControls({ editor }: { editor: Editor | null }) {
   const [anchor, setAnchor] = useState<TableControlAnchor | null>(null);
@@ -93,11 +93,6 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       height: tableRect.height,
       rows: domRows.length,
       columns: Math.max(1, ...grid.map(row => row.length)),
-      rowControls: domRows.map((row, index) => ({
-        index,
-        top: row.getBoundingClientRect().top
-          + row.getBoundingClientRect().height / 2 - 13,
-      })),
     });
   }, [editor]);
 
@@ -222,35 +217,6 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
     }
   };
 
-  const moveTableRow = (rowIndex: number, direction: -1 | 1) => {
-    if (!editor || editor.isDestroyed) return;
-    const row = tableRows.current[rowIndex];
-    const sibling = direction < 0 ? row?.previousElementSibling : row?.nextElementSibling;
-    if (!(row instanceof HTMLTableRowElement) || !(sibling instanceof HTMLTableRowElement)) return;
-    // Ne jamais déplacer une ligne entre THEAD, TBODY ou TFOOT : les groupes
-    // ont une sémantique HTML distincte et peuvent contenir des rowspans.
-    if (row.parentElement !== sibling.parentElement) return;
-    try {
-      const from = editor.view.posAtDOM(row, 0);
-      const target = editor.view.posAtDOM(sibling, 0);
-      const rowNode = editor.state.doc.nodeAt(from);
-      const targetNode = editor.state.doc.nodeAt(target);
-      if (rowNode?.type.name !== "tableRow" || targetNode?.type.name !== "tableRow") return;
-      let transaction = editor.state.tr;
-      transaction = transaction.delete(from, from + rowNode.nodeSize);
-      const insertAt = direction < 0
-        ? target
-        : target - rowNode.nodeSize + targetNode.nodeSize;
-      transaction = transaction.insert(insertAt, rowNode);
-      editor.view.dispatch(transaction.scrollIntoView());
-      requestAnimationFrame(refresh);
-    } catch {
-      // Une position DOM devenue obsolète pendant un geste ne doit pas
-      // corrompre le document : on laisse la ligne à sa place.
-      refresh();
-    }
-  };
-
   // L’ancre n’existe que lorsqu’une cellule d’un tableau est réellement ciblée.
   // Ne pas dépendre de isActive("table"), parfois faux avec les sélections tactiles.
   if (!editor || !portalTarget || !anchor) return null;
@@ -264,12 +230,7 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       <button className="writer-table-corner writer-table-corner-top-right" type="button" aria-label="Ajouter une colonne à droite du tableau" title="Ajouter une colonne à droite" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.columns - 1, true)) editor.chain().focus().addColumnAfter().run(); }}><Plus aria-hidden="true" /></button>
       <button className="writer-table-corner writer-table-corner-bottom-left" type="button" aria-label="Supprimer la dernière ligne du tableau" title="Supprimer la dernière ligne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(anchor.rows - 1, 0)) editor.chain().focus().deleteRow().run(); }}><Minus aria-hidden="true" /></button>
       <button className="writer-table-corner writer-table-corner-bottom-right" type="button" aria-label="Supprimer la dernière colonne du tableau" title="Supprimer la dernière colonne" onPointerDown={e => e.preventDefault()} onClick={() => { if (focusTableCell(0, anchor.columns - 1, true)) editor.chain().focus().deleteColumn().run(); }}><Minus aria-hidden="true" /></button>
-      {anchor.rowControls.map(({ index, top }) => (
-        <span className="writer-table-row-move" key={index} style={{ top, left: -18 }}>
-          <button type="button" aria-label={`Déplacer la ligne ${index + 1} vers le haut`} title="Déplacer la ligne vers le haut" disabled={index === 0 || tableRows.current[index - 1]?.parentElement !== tableRows.current[index]?.parentElement} onPointerDown={e => e.preventDefault()} onClick={() => moveTableRow(index, -1)}><ArrowUp aria-hidden="true" /></button>
-          <button type="button" aria-label={`Déplacer la ligne ${index + 1} vers le bas`} title="Déplacer la ligne vers le bas" disabled={index === anchor.rows - 1 || tableRows.current[index + 1]?.parentElement !== tableRows.current[index]?.parentElement} onPointerDown={e => e.preventDefault()} onClick={() => moveTableRow(index, 1)}><ArrowDown aria-hidden="true" /></button>
-        </span>
-      ))}
+
     </div>,
     portalTarget,
   );
