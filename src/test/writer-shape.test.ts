@@ -400,6 +400,10 @@ describe("galerie vectorielle Writer", () => {
     expect(svg?.querySelector("text")?.getAttribute("font-size")).toBe("20");
   });
 
+  it("propose au moins 100 formes vectorielles Word-like", () => {
+    expect(WRITER_SHAPE_NAMES.length).toBeGreaterThanOrEqual(100);
+  });
+
   it("utilise un contour fin par défaut pour les formes insérées", () => {
     expect(writerShapeSvg({}).strokeWidth).toBe(2);
   });
