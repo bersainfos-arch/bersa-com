@@ -1413,19 +1413,10 @@ export function EditorRibbon({
               {row(<Palette />, "Moderne violet", () => runTableAction("Style violet appliqué au tableau.", () => applyWriterTableStyle(editor, "violet")))}
               {row(<Palette />, "Épuré gris", () => runTableAction("Style gris appliqué au tableau.", () => applyWriterTableStyle(editor, "minimal")))}
             </>)}
-            {group("Structure", <>
-              
-              {row(<ArrowDown />, "Ligne + après", () => runTableAction("Ligne ajoutée après la sélection.", () => editor.chain().focus().addRowAfter().run()))}
-              {row(<ArrowUp />, "Ligne + avant", () => runTableAction("Ligne ajoutée avant la sélection.", () => editor.chain().focus().addRowBefore().run()))}
-              {row(<ArrowRight />, "Colonne + après", () => runTableAction("Colonne ajoutée après la sélection.", () => editor.chain().focus().addColumnAfter().run()))}
-              {row(<ArrowLeft />, "Colonne + avant", () => runTableAction("Colonne ajoutée avant la sélection.", () => editor.chain().focus().addColumnBefore().run()))}
-            </>)}
             {group("Cellules", <>
               {row(<Combine />, "Fusionner les cellules", () => runTableAction("Cellules fusionnées.", () => editor.chain().focus().mergeCells().run()))}
               {row(<Split />, "Fractionner la cellule", () => runTableAction("Cellule fractionnée.", () => editor.chain().focus().splitCell().run()))}
               {row(<TableIcon />, "Activer / retirer l’en-tête", () => runTableAction("En-tête du tableau modifié.", () => (editor.chain().focus() as any).toggleHeaderRow().run()))}
-              {row(<Trash2 />, "Ligne −", () => runTableAction("Ligne supprimée.", () => editor.chain().focus().deleteRow().run()))}
-              {row(<Trash2 />, "Colonne −", () => runTableAction("Colonne supprimée.", () => editor.chain().focus().deleteColumn().run()))}
               {row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}
             </>)}
             {group("Bordures et couleurs", <div className="writer-tool-line flex flex-wrap items-center gap-2">
