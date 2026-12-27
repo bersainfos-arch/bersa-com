@@ -272,7 +272,7 @@ export function paginateFootnoteLines(lines: string[], firstPageLimit: number, c
 export function writerPdfMarginText(
   pageNumber: number,
   kind: "header" | "footer",
-  options: { headerText?: string; footerText?: string; firstHeaderText?: string; firstFooterText?: string; evenHeaderText?: string; evenFooterText?: string; differentFirstPage?: boolean; differentOddEvenPages?: boolean },
+  options: { headerText?: string | undefined; footerText?: string | undefined; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentFirstPage?: boolean | undefined; differentOddEvenPages?: boolean | undefined },
 ): string | undefined {
   const firstPage = pageNumber === 1 && options.differentFirstPage;
   if (firstPage) return kind === "header" ? options.firstHeaderText : options.firstFooterText;
