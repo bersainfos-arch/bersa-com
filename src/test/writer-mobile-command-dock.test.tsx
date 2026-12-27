@@ -974,7 +974,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 });
 
 describe("navigation des sous-rubriques Insérer", () => {
-  it("conserve le contexte Insérer et affiche les commandes Révision de la sous-rubrique Commentaires", () => {
+  it("conserve le contexte Insérer et ouvre le panneau Commentaire de la sous-rubrique Commentaires", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Commentaires" }));
