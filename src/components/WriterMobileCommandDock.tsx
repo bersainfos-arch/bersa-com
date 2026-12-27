@@ -20,7 +20,6 @@ import { countWriterWords } from "@/lib/writer-statistics";
 import { collectFootnotes, insertFootnote, updateFootnote, deleteFootnote, applyFootnoteOptions } from "@/lib/footnotes";
 import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
 import { pageGeometry } from "@/lib/writer-layout";
-import { insertWriterStyledTable } from "@/lib/writer-table";
 import { toast } from "sonner";
 import * as LucideIcons from "lucide-react";
 
