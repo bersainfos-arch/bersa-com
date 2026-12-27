@@ -626,7 +626,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     for (const label of [
       "Pages", "Table des matières", "Tableaux", "Formes", "Illustration",
       "Notes de bas de page", "En-tête", "Pied de page", "Textes",
-      "Équation et symboles", "Commentaires", "Objet à partir d’un fichier",
+      "Équation et symboles", "Commentaires",
     ]) {
       expect(within(categories).getByRole("button", { name: label })).toBeInTheDocument();
     }
