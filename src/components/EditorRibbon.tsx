@@ -1775,7 +1775,7 @@ export function EditorRibbon({
               <Button type="button" size="sm" variant={settings.margin === "Larges" ? "secondary" : "outline"} aria-pressed={settings.margin === "Larges"} aria-label="Marges larges 3,5 cm" title="Marges larges · 3,5 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Larges" }))}><PanelTop className="h-4 w-4" /><span>Larges · 3,5 cm</span></Button>
               <div className="flex items-center gap-1 rounded-md border border-border p-1" role="group" aria-label="Nombre de colonnes">
                 <span className="px-1 text-xs text-muted-foreground">Colonnes</span>
-                {[1, 2, 3].map(n => <Button key={n} type="button" size="sm" variant={(settings.columns || 1) === n ? "secondary" : "ghost"} aria-label={`${n} colonne${n > 1 ? "s" : ""}`} aria-pressed={(settings.columns || 1) === n} className="h-8 min-w-9 px-2" onClick={() => setSettings(s => ({ ...s, columns: n }))}><Columns className="h-4 w-4" /><span>{n}</span></Button>)}
+                {Array.from({ length: 12 }, (_, index) => index + 1).map(n => <Button key={n} type="button" size="sm" variant={(settings.columns || 1) === n ? "secondary" : "ghost"} aria-label={`${n} colonne${n > 1 ? "s" : ""}`} aria-pressed={(settings.columns || 1) === n} className="h-8 min-w-8 px-1" onClick={() => setSettings(s => ({ ...s, columns: n }))}><Columns className="h-4 w-4" /><span>{n}</span></Button>)}
               </div>
               <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
                 <span>Espacement</span>
@@ -1789,10 +1789,43 @@ export function EditorRibbon({
               </label>
             </section>
 
+            <section className="flex flex-wrap items-center gap-2" aria-label="Pagination et en-têtes">
+              {menuPresentation && <div className="flex w-full items-center gap-2 text-xs font-semibold text-muted-foreground"><Hash className="h-4 w-4" /> Pagination et en-têtes</div>}
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <input aria-label="Afficher les numéros de page" type="checkbox" checked={!!settings.pageNumbers} onChange={event => setSettings(current => ({ ...current, pageNumbers: event.target.checked }))} />
+                <Hash className="h-4 w-4" />
+                <span>Numéros de page</span>
+              </label>
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <span>Position</span>
+                <select aria-label="Position des numéros de page" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={settings.pageNumberPosition || "footer"} onChange={event => setSettings(current => ({ ...current, pageNumberPosition: event.target.value as "header" | "footer" }))}>
+                  <option value="footer">Pied de page</option>
+                  <option value="header">En-tête</option>
+                </select>
+              </label>
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <span>Numérotation</span>
+                <select aria-label="Format des numéros de page" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={settings.pageNumberFormat || "arabic"} onChange={event => setSettings(current => ({ ...current, pageNumberFormat: event.target.value as "arabic" | "roman" }))}>
+                  <option value="arabic">1, 2, 3</option>
+                  <option value="roman">I, II, III</option>
+                </select>
+              </label>
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <input aria-label="Première page différente" type="checkbox" checked={!!settings.differentFirstPage} onChange={event => setSettings(current => ({ ...current, differentFirstPage: event.target.checked }))} />
+                <FileText className="h-4 w-4" />
+                <span>Première page différente</span>
+              </label>
+            </section>
+
             <section className="flex flex-wrap items-center gap-2" aria-label="Décoration de la page">
               {menuPresentation && <div className="flex w-full items-center gap-2 text-xs font-semibold text-muted-foreground"><Palette className="h-4 w-4" /> Apparence de la page</div>}
               <Button type="button" size="sm" variant={settings.pageBorder ? "secondary" : "outline"} aria-pressed={!!settings.pageBorder} aria-label="Bordure de page" title="Activer ou désactiver la bordure de page" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, pageBorder: !s.pageBorder }))}><Square className="h-4 w-4" /><span>Bordure</span></Button>
-              <Button type="button" size="sm" variant={settings.watermark ? "secondary" : "outline"} aria-label="Filigrane" title="Configurer le filigrane" className="h-10 gap-2 px-3" onClick={() => { const value = window.prompt("Texte du filigrane :", settings.watermark); if (value !== null) setSettings(s => ({ ...s, watermark: value.trim() })); }}><Stamp className="h-4 w-4" /><span>Filigrane</span></Button>
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <Stamp className="h-4 w-4" />
+                <span>Filigrane</span>
+                <input aria-label="Texte du filigrane" type="text" maxLength={60} placeholder="Brouillon, confidentiel…" className="h-8 w-36 rounded border border-input bg-background px-2 text-xs" value={settings.watermark} onChange={event => setSettings(current => ({ ...current, watermark: event.target.value }))} />
+                {!!settings.watermark && <Button type="button" size="sm" variant="ghost" aria-label="Effacer le filigrane" className="h-8 w-8 p-0" onClick={() => setSettings(current => ({ ...current, watermark: "" }))}><X className="h-4 w-4" /></Button>}
+              </label>
               <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
                 <Palette className="h-4 w-4" />
                 <span>Couleur de page</span>
