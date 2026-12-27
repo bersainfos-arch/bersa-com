@@ -21,6 +21,14 @@ export const InsertionMark = Mark.create({
   renderHTML({ HTMLAttributes }) { return ["ins", mergeAttributes(HTMLAttributes, { "data-track": "1", class: "bersa-track-ins" }), 0]; },
 });
 
+/** Texte supprimé pendant le suivi : conservé dans le document jusqu'à acceptation. */
+export const DeletionMark = Mark.create({
+  name: "trackedDelete",
+  inclusive: false,
+  parseHTML() { return [{ tag: "del[data-track-delete]" }]; },
+  renderHTML({ HTMLAttributes }) { return ["del", mergeAttributes(HTMLAttributes, { "data-track-delete": "1", class: "bersa-track-del" }), 0]; },
+});
+
 export const trackKey = new PluginKey<boolean>("bersaTrack");
 
 /** Quand le suivi est actif, tout texte tapé reçoit la marque « ajout ». */
@@ -32,18 +40,50 @@ export const TrackChanges = Extension.create({
       state: { init: () => false, apply: (tr, v) => { const m = tr.getMeta(trackKey); return typeof m === "boolean" ? m : v; } },
       appendTransaction: (trs, _old, state) => {
         if (!trackKey.getState(state)) return null;
-        const type = state.schema.marks["trackedInsert"];
-        if (!type) return null;
-        const tr = state.tr; let changed = false;
-        for (const t of trs) {
-          if (!t.docChanged || t.getMeta(trackKey) !== undefined || t.getMeta("trackSkip")) continue;
+        const insertType = state.schema.marks["trackedInsert"];
+        const deleteType = state.schema.marks["trackedDelete"];
+        if (!insertType && !deleteType) return null;
+        const tr = state.tr;
+        let changed = false;
+        const deletions: Array<{ pos: number; content: typeof state.doc.content }> = [];
+        for (let ti = 0; ti < trs.length; ti++) {
+          const t = trs[ti];
+          if (!t || !t.docChanged || t.getMeta(trackKey) !== undefined || t.getMeta("trackSkip")) continue;
           t.mapping.maps.forEach((map, i) => {
-            map.forEach((_os, _oe, ns, ne) => {
+            map.forEach((os, oe, ns, ne) => {
               let from = ns, to = ne;
-              for (let j = i + 1; j < t.mapping.maps.length; j++) { const mj = t.mapping.maps[j]; if (mj) { from = mj.map(from, -1); to = mj.map(to, 1); } }
-              if (to > from) { tr.addMark(from, to, type.create()); changed = true; }
+              for (let j = i + 1; j < t.mapping.maps.length; j++) {
+                const later = t.mapping.maps[j];
+                if (later) { from = later.map(from, -1); to = later.map(to, 1); }
+              }
+              for (let j = ti + 1; j < trs.length; j++) {
+                const nextTransaction = trs[j];
+                if (!nextTransaction) continue;
+                for (const later of nextTransaction.mapping.maps) { from = later.map(from, -1); to = later.map(to, 1); }
+              }
+              if (insertType && to > from) {
+                tr.addMark(from, to, insertType.create());
+                changed = true;
+              }
+              if (deleteType && oe > os) {
+                const before = t.docs[i];
+                if (!before) return;
+                const slice = before.slice(os, oe);
+                const textOnly = slice.content.childCount > 0 && slice.content.content.every(node => node.isText);
+                if (!textOnly || slice.content.size === 0) return;
+                if (slice.content.content.every(node => node.marks.some(mark => mark.type.name === "trackedInsert"))) return;
+                if (!state.doc.resolve(from).parent.inlineContent) return;
+                deletions.push({ pos: from, content: slice.content });
+              }
             });
           });
+        }
+        deletions.sort((a, b) => b.pos - a.pos);
+        for (const deletion of deletions) {
+          const size = deletion.content.size;
+          tr.insert(deletion.pos, deletion.content);
+          tr.addMark(deletion.pos, deletion.pos + size, deleteType!.create());
+          changed = true;
         }
         if (!changed) return null;
         tr.setMeta("trackSkip", true).setMeta("addToHistory", true);
@@ -84,18 +124,41 @@ const rangesOf = (editor: Editor, name: string) => {
 };
 
 export const acceptAll = (editor: Editor) => {
-  const type = editor.schema.marks["trackedInsert"]; if (!type) return 0;
-  const n = rangesOf(editor, "trackedInsert").length;
-  editor.view.dispatch(editor.state.tr.removeMark(0, editor.state.doc.content.size, type).setMeta("trackSkip", true));
-  return n;
+  const insertType = editor.schema.marks["trackedInsert"];
+  const deleteType = editor.schema.marks["trackedDelete"];
+  const insertions = rangesOf(editor, "trackedInsert");
+  const deletions = rangesOf(editor, "trackedDelete");
+  const tr = editor.state.tr.setMeta("trackSkip", true);
+  if (insertType) tr.removeMark(0, editor.state.doc.content.size, insertType);
+  if (deleteType) for (const item of [...deletions].reverse()) tr.delete(item.from, item.to);
+  if (insertType || deleteType) editor.view.dispatch(tr);
+  return insertions.length + deletions.length;
 };
 export const rejectAll = (editor: Editor) => {
-  const r = rangesOf(editor, "trackedInsert"); const tr = editor.state.tr.setMeta("trackSkip", true);
-  for (const x of [...r].reverse()) tr.delete(x.from, x.to);
-  editor.view.dispatch(tr); return r.length;
+  const insertions = rangesOf(editor, "trackedInsert");
+  const deletions = rangesOf(editor, "trackedDelete");
+  const insertType = editor.schema.marks["trackedInsert"];
+  const deleteType = editor.schema.marks["trackedDelete"];
+  const tr = editor.state.tr.setMeta("trackSkip", true);
+  if (deleteType) for (const item of deletions) tr.removeMark(item.from, item.to, deleteType);
+  for (const item of [...insertions].reverse()) tr.delete(item.from, item.to);
+  if (insertType || deleteType) editor.view.dispatch(tr);
+  return insertions.length + deletions.length;
 };
 export const listComments = (editor: Editor) => rangesOf(editor, "comment");
 export const listTrackedInsertions = (editor: Editor) => rangesOf(editor, "trackedInsert");
+export const listTrackedDeletions = (editor: Editor) => rangesOf(editor, "trackedDelete");
+export const acceptTrackedDeletion = (editor: Editor, from: number, to: number) => {
+  if (to <= from || !editor.schema.marks["trackedDelete"]) return false;
+  editor.view.dispatch(editor.state.tr.delete(from, to).setMeta("trackSkip", true));
+  return true;
+};
+export const rejectTrackedDeletion = (editor: Editor, from: number, to: number) => {
+  const type = editor.schema.marks["trackedDelete"];
+  if (to <= from || !type) return false;
+  editor.view.dispatch(editor.state.tr.removeMark(from, to, type).setMeta("trackSkip", true));
+  return true;
+};
 export const acceptTrackedInsertion = (editor: Editor, from: number, to: number) => {
   const type = editor.schema.marks["trackedInsert"];
   if (!type) return false;
