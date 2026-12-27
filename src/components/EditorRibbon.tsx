@@ -2088,7 +2088,7 @@ export function EditorRibbon({
         {/* 7. AFFICHER */}
         {activeMenu === "Afficher" && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Outils d’affichage du document">
-            {showSubcategory("Recherche et remplacement") && <>
+            {showSubcategory("Recherche et remplacement") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Recherche et remplacement</span>
               {btn(<Search className="w-4 h-4" />, "Rechercher et remplacer", () => setFindOpen(o => !o), findOpen)}
               {findOpen && <>
                 <Input aria-label="Texte à rechercher" placeholder="Rechercher" value={findText} onChange={e => { setFindText(e.target.value); setActiveFindIndex(-1); }} className="h-8 w-[min(9rem,38vw)] shrink-0 text-xs" />
@@ -2099,22 +2099,22 @@ export function EditorRibbon({
                 <Button type="button" size="sm" variant="secondary" className="h-8 shrink-0 text-xs" onClick={handleFindReplace}><Replace className="mr-1 h-3 w-3" />Tout remplacer</Button>
               </>}
             </>}
-            {showSubcategory("Confort visuel") && <>
+            {showSubcategory("Confort visuel") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Confort visuel</span>
               {btn(<Eye className="w-4 h-4" />, "Mode nuit", () => setSettings(s => ({ ...s, nightMode: !s.nightMode, eyeCare: false })), !!settings.nightMode)}
               {btn(<Eye className="w-4 h-4 text-amber-600" />, "Protection des yeux", () => setSettings(s => ({ ...s, eyeCare: !s.eyeCare, nightMode: false })), !!settings.eyeCare)}
             </>}
-            {showSubcategory("Modes d’affichage") && <><span className="mx-1 text-xs font-semibold">Affichage</span>{btn(<FileText className="h-4 w-4" />, "Page d’impression", () => setSettings(s => ({ ...s, viewMode: "page" })), settings.viewMode === "page")}{btn(<PanelsTopLeft className="h-4 w-4" />, "Plusieurs pages", () => setSettings(s => ({ ...s, viewMode: "multiple", zoom: "100%" })), settings.viewMode === "multiple")}{btn(<BookOpen className="h-4 w-4" />, "Lecture mobile", () => setSettings(s => ({ ...s, viewMode: "lecture" })), settings.viewMode === "lecture")}</>}
+            {showSubcategory("Modes d’affichage") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Modes d’affichage</span>{btn(<FileText className="h-4 w-4" />, "Page d’impression", () => setSettings(s => ({ ...s, viewMode: "page" })), settings.viewMode === "page")}{btn(<PanelsTopLeft className="h-4 w-4" />, "Plusieurs pages", () => setSettings(s => ({ ...s, viewMode: "multiple", zoom: "100%" })), settings.viewMode === "multiple")}{btn(<BookOpen className="h-4 w-4" />, "Lecture mobile", () => setSettings(s => ({ ...s, viewMode: "lecture" })), settings.viewMode === "lecture")}</>}
             {showSubcategory("Progression") && <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><BookOpen className="h-4 w-4" />Lecture
               <input type="range" min={1} max={Math.max(1, pagesCount)} value={Math.min(readPage, pagesCount)} aria-label="Progression de la lecture" className="w-20" onChange={e => { const n = Number(e.target.value); setReadPage(n); goToPage(n); }} />
               <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground">{Math.min(readPage, pagesCount)}</span>/{pagesCount}
             </label>}
-            {showSubcategory("Arrière-plan") && <>
+            {showSubcategory("Arrière-plan") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Arrière-plan</span>
               <Palette className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="shrink-0 text-xs text-muted-foreground">Fond</span>
               {[["#ffffff", "Aucun (blanc)"], ["#1f2937", "Noir"], ["#9ca3af", "Gris"], ["#bfdbfe", "Bleu"], ["#fed7aa", "Pêche"], ["#fef3c7", "Crème"]].map(([c, n]) => (
                 <button key={c} type="button" aria-label={`Arrière-plan ${n}`} title={n} aria-pressed={(settings.pageColor || "#ffffff") === c} onClick={() => setSettings(s => ({ ...s, pageColor: c }))} className={`h-6 w-6 shrink-0 rounded-full border ${(settings.pageColor || "#ffffff") === c ? "ring-2 ring-primary" : "border-border"}`} style={{ background: c }} />
               ))}
             </>}
-            {showSubcategory("Navigation") && <>
+            {showSubcategory("Navigation") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Navigation</span>
               {btn(<PanelsTopLeft className="h-4 w-4" />, navigationPaneOpen ? "Fermer le volet de navigation" : "Volet de navigation", () => setNavigationPaneOpen(value => !value), navigationPaneOpen)}
               <label className="writer-select-row"><BookmarkIcon className="h-4 w-4" /><span>Signets</span><select aria-label="Signets" value="" onChange={e => { if (e.target.value) goBookmark(e.target.value); }}><option value="">Atteindre un signet ({bookmarks.length})</option>{bookmarks.map(b => <option key={b} value={b}>{b}</option>)}</select></label>
               <label className="writer-select-row"><List className="h-4 w-4" /><span>Plan</span><select aria-label="Plan du document" value="" onChange={e => { const el = headingEls[Number(e.target.value)]; el?.scrollIntoView({ block: "start", behavior: "smooth" }); }}><option value="">Atteindre un titre ({headingEls.length})</option>{headingEls.map((h, i) => <option key={i} value={i}>{"— ".repeat(Number(h.tagName[1]) - 1)}{(h.textContent || "").slice(0, 50)}</option>)}</select></label>
@@ -2125,14 +2125,14 @@ export function EditorRibbon({
                 {!headingEls.length && <p className="px-2 py-1 text-xs text-muted-foreground">Aucun titre. Appliquez un style de titre pour créer le plan.</p>}
               </div>}
             </>}
-            {showSubcategory("Zoom") && <>
+            {showSubcategory("Zoom") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Zoom et ajustement</span>
               {iconOnly(<ZoomOut />, () => setSettings(s => ({ ...s, zoom: String(Math.max(20, (parseFloat(s.zoom) || 100) - 10)) + "%" })), false, "Réduire")}
               <span className="shrink-0 text-xs font-semibold">{Math.round(parseFloat(settings.zoom) || 100)}%</span>
               {iconOnly(<ZoomIn />, () => setSettings(s => ({ ...s, zoom: String(Math.min(400, (parseFloat(s.zoom) || 100) + 10)) + "%" })), false, "Agrandir")}
               {btn(<Maximize className="h-4 w-4" />, "100 %", () => setSettings(s => ({ ...s, zoom: "100%" })), Math.round(parseFloat(settings.zoom) || 100) === 100)}
               {fitPaper && <>{btn(<FileText className="h-4 w-4" />, "Ajuster à la page", () => fitPaper("page"))}{btn(<RectangleHorizontal className="h-4 w-4" />, "Ajuster à la largeur", () => fitPaper("width"))}</>}
             </>}
-            {showSubcategory("Maquette et structure") && <>
+            {showSubcategory("Maquette et structure") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Maquette et structure</span>
               <label className="flex shrink-0 items-center gap-1 text-xs"><PanelTop className="h-4 w-4" /><span>Marges</span><select aria-label="Marges" value={settings.margin} onChange={e => setSettings(s => ({ ...s, margin: e.target.value as PageSettings["margin"] }))} className="h-8 rounded-md border border-input bg-background px-1"><option value="Normales">Normales</option><option value="Étroites">Étroites</option><option value="Larges">Larges</option></select></label>
               <label className="writer-select-row"><FileText className="h-4 w-4" /><span>Format</span><select aria-label="Taille du papier" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs">{["A4", "A5", "B5", "Letter", "Legal", "A3"].map(f => <option key={f} value={f}>Papier {f}</option>)}</select></label>
               <label className="writer-select-row"><RectangleHorizontal className="h-4 w-4" /><span>Orientation</span><select aria-label="Orientation" value={settings.orientation} onChange={e => setSettings(s => ({ ...s, orientation: e.target.value as PageSettings["orientation"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs"><option value="Portrait">Portrait</option><option value="Paysage">Paysage</option></select></label>
