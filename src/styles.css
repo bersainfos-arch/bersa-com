@@ -11778,3 +11778,83 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding-top: 0 !important;
   }
 }
+
+
+/* BERSA Writer — petites cartes d’actions de la fenêtre Fichier */
+.writer-mobile-menu-panel-approved .writer-menu-window-surface .writer-file-tools,
+.writer-menu-window-surface .writer-file-tools {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  padding: 3px;
+  overflow: visible;
+}
+.writer-file-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+.writer-file-group > h4 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 0 1px 5px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.writer-file-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+.writer-file-grid-one { grid-template-columns: minmax(0, 1fr); }
+.writer-file-tile {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 65px;
+  height: auto !important;
+  padding: 7px 4px !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  color: var(--foreground) !important;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+.writer-file-tile:hover,
+.writer-file-tile:focus-visible {
+  border-color: var(--border) !important;
+  background: var(--muted) !important;
+}
+.writer-file-icon { width: 22px; height: 22px; flex: 0 0 auto; stroke-width: 1.8; color: var(--primary); }
+.writer-file-icon-pdf { color: #dc5555; }
+.writer-file-icon-save { color: #15966b; }
+.writer-file-tile > span { display: block; max-width: 100%; font-size: 9px; font-weight: 600; overflow-wrap: anywhere; }
+.writer-file-status { margin: 0; color: var(--muted-foreground); font-size: 9px; line-height: 1.25; overflow-wrap: anywhere; }
+@media (max-width: 380px) {
+  .writer-mobile-menu-panel-approved .writer-menu-window-surface .writer-file-tools,
+  .writer-menu-window-surface .writer-file-tools { gap: 5px; padding: 1px; }
+  .writer-file-group { padding: 5px; gap: 4px; }
+  .writer-file-tile { min-height: 59px; padding: 5px 2px !important; }
+  .writer-file-icon { width: 20px; height: 20px; }
+  .writer-file-tile > span { font-size: 8px; }
+}
