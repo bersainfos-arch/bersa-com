@@ -1,6 +1,6 @@
 .writer-selection-file{display:none!important}
 
-/* Panneau flottant : exactement deux rangées défilantes indépendamment. */
+/* Deux rangées prioritaires fixes ; les commandes complémentaires se découvrent en faisant défiler le panneau vers le bas. */
 .writer-selection-menu{
   position:fixed;z-index:70;left:8px;width:min(calc(100vw - 24px),320px);max-width:320px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
   box-sizing:border-box;padding:5px 6px;background:rgba(255,255,255,.98);
@@ -24,13 +24,12 @@
 .writer-selection-primary-line button span{display:block;max-width:100%;overflow-wrap:anywhere}
 .writer-selection-primary-line button.is-active{background:#e8f0ff;color:#1d4ed8}
 
-.writer-selection-format{display:flex;gap:5px;padding:5px 2px 1px;border-top:1px solid #e8edf3;margin-top:4px}
-.writer-selection-format button{
-  display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;
-  padding:5px 9px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;
-  color:#334155;font-size:12px
-}
-.writer-selection-format svg{width:16px;height:16px}
+.writer-selection-extra{display:flex;flex-direction:column;gap:6px;min-width:0;padding:6px 2px 2px;margin-top:4px;border-top:1px solid #e8edf3}
+.writer-selection-extra-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0}
+.writer-selection-extra button{display:flex;align-items:center;justify-content:flex-start;gap:7px;min-width:0;min-height:32px;padding:5px 8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;color:#334155;font-size:11px;text-align:left}
+.writer-selection-extra button svg{width:15px;height:15px;flex:0 0 15px}
+.writer-selection-extra button span{min-width:0;overflow-wrap:anywhere}
+.writer-selection-extra button.is-active{background:#e8f0ff;color:#1d4ed8}
 
 /* Poignées tactiles et loupe pendant le déplacement. */
 .writer-selection-handles{position:fixed;inset:0;z-index:68;pointer-events:none}

@@ -72,7 +72,7 @@ function ParagraphToolbarIcon() {
 export function WriterMobileCommandDock({
   editor, settings, setSettings, fitPaper, fitMode = "auto", fitActive = false, attach, correct, translate,
   exportPdf, exportDocument, saveVersion, openVersions, cloudState,
-  keyboardOffset, assistantPanel, openAssistantPanel, assistantChatOpen, onPanelVisibilityChange,
+  keyboardOffset, assistantPanel, openAssistantPanel, openTextPanelRequest = 0, assistantChatOpen, onPanelVisibilityChange,
 }: {
   editor: Editor | null;
   settings: PageSettings;
@@ -91,6 +91,7 @@ export function WriterMobileCommandDock({
   keyboardOffset: number;
   assistantPanel?: ReactNode;
   openAssistantPanel?: boolean;
+  openTextPanelRequest?: number;
   assistantChatOpen?: boolean;
   onPanelVisibilityChange?: (isOpen: boolean) => void;
 }) {
@@ -132,6 +133,9 @@ export function WriterMobileCommandDock({
   useEffect(() => {
     if (openAssistantPanel) setPanel("improve");
   }, [openAssistantPanel]);
+  useEffect(() => {
+    if (openTextPanelRequest > 0) setPanel("text");
+  }, [openTextPanelRequest]);
   useEffect(() => {
     const activeEditor = editor;
     if (!activeEditor) return;
@@ -731,7 +735,7 @@ export function WriterMobileCommandDock({
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel writer-mobile-menu-panel-approved flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Menu BERSA Writer">
           <div className="writer-mobile-menu-shortcuts flex min-w-0 flex-row flex-nowrap gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-lg bg-muted/60" role="tablist" aria-label="Rubriques du Menu" style={{ flex: "0 0 auto" }}>
-            {menuTabOptions.map(([label, groupKey, TabIcon], index) => (
+            {menuTabOptions.map(([label, groupKey], index) => (
               <button
                 type="button"
                 role="tab"
@@ -768,7 +772,6 @@ export function WriterMobileCommandDock({
                     ?.focus();
                 }}
               >
-                <TabIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{label}</span>
               </button>
             ))}

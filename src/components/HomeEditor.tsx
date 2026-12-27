@@ -266,6 +266,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const { quota, setQuota } = useDailyQuota();
   const [action, setAction] = useState("generate");
   const [hasWriterSelection, setHasWriterSelection] = useState(false);
+  const [textPanelRequest, setTextPanelRequest] = useState(0);
   const [tab, setTab] = useState(embedded ? "Mise en forme" : "Assistant");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1785,6 +1786,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               void run(id, false, request, true);
             }}
             openHistory={() => void openVersions()}
+            openTextPanel={() => setTextPanelRequest(value => value + 1)}
           />
           <WriterMobileCommandDock
             editor={editor}
@@ -1814,6 +1816,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             openVersions={() => void openVersions()}
             cloudState={cloudState}
             keyboardOffset={keyboardOffset}
+            openTextPanelRequest={textPanelRequest}
             assistantChatOpen={assistantOpen}
             onPanelVisibilityChange={setDockPanelOpen}
             openAssistantPanel={openAssistantTools}
