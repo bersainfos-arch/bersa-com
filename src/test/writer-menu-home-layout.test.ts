@@ -29,14 +29,14 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(menuContent).toContain('#writer-menu-content');
     expect(menuContent).toContain("overflow-y: auto !important");
     expect(menuContent).toContain("min-height: 0 !important");
-    expect(menuContent).toContain(".writer-home-ribbon-approved > .writer-tool-group");
+    expect(menuContent).toContain(".writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group");
   });
 
   it("supprime le grand vide entre Styles de titres et Surlignage sur mobile", () => {
     const compact = styles.slice(styles.lastIndexOf("/* Accueil — suppression de l'espace excessif"));
-    expect(compact).toContain(".writer-home-ribbon-approved > .writer-tool-group:first-child");
+    expect(compact).toContain(".writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child");
     expect(compact).toContain(".writer-home-heading-gallery");
-    expect(compact).toContain(".writer-home-ribbon-approved > .writer-tool-group:nth-child(2)");
+    expect(compact).toContain(".writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2)");
     expect(compact).toContain("padding-bottom: 1px !important");
     expect(compact).toContain("padding-top: 1px !important");
   });
@@ -52,7 +52,7 @@ describe("BERSA Writer — Menu Accueil", () => {
 
   it("compacte réellement le premier groupe avant Surlignage sur mobile", () => {
     const terminal = styles.slice(styles.lastIndexOf("/* Correctif terminal — espace entre Format de police"));
-    expect(terminal).toContain("> .writer-tool-group:first-child");
+    expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group:first-child");
     expect(terminal).toContain("grid-auto-rows: min-content !important");
     expect(terminal).toContain("flex: 0 0 auto !important");
     expect(terminal).toContain("gap: 0 !important");
@@ -82,7 +82,7 @@ describe("BERSA Writer — Menu Accueil", () => {
     const terminal = styles.slice(styles.lastIndexOf("/* Jonction Styles de titres → Surlignage"));
     expect(terminal).toContain("> .writer-tool-group:first-child");
     expect(terminal).toContain(".writer-home-heading-gallery");
-    expect(terminal).toContain("> .writer-tool-group:nth-child(2)");
+    expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group:nth-child(2)");
     expect(terminal).toContain("padding-bottom: 0 !important");
     expect(terminal).toContain("padding-top: 0 !important");
     expect(styles).toContain("grid-auto-rows: minmax(44px, auto) !important");
