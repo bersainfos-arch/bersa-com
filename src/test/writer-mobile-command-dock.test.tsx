@@ -268,6 +268,18 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Accueil"]);
   });
 
+  it("relie la rubrique Commentaires de Menu > Insertion au panneau Commentaire et non à Révision", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(panel).getByRole("tab", { name: "Insertion" }));
+    const insertion = within(panel).getByRole("region", { name: "Commandes Insertion" });
+    fireEvent.click(within(insertion).getByRole("button", { name: "Commentaires" }));
+    fireEvent.click(within(insertion).getByRole("button", { name: "Ouvrir la sous-rubrique Nouveau commentaire" }));
+    expect(within(insertion).getByTestId("mock-ribbon")).toHaveTextContent("Commentaire");
+    expect(within(insertion).getByTestId("mock-ribbon")).not.toHaveTextContent("Révision");
+  });
+
   it("conserve les trois icônes exigées", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
@@ -962,7 +974,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
 });
 
 describe("navigation des sous-rubriques Insérer", () => {
-  it("conserve le contexte Insérer et affiche les commandes Révision de la sous-rubrique Commentaires", () => {
+  it("conserve le contexte Insérer et ouvre le panneau Commentaire de la sous-rubrique Commentaires", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Commentaires" }));
@@ -970,7 +982,8 @@ describe("navigation des sous-rubriques Insérer", () => {
 
     expect(screen.getByRole("region", { name: "Panneau Insérer" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Contenu de la sous-rubrique Nouveau commentaire" })).toBeInTheDocument();
-    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Révision");
+    expect(screen.getByTestId("mock-ribbon")).toHaveTextContent("Commentaire");
+    expect(screen.getByTestId("mock-ribbon")).not.toHaveTextContent("Révision");
     expect(screen.getByTestId("mock-ribbon")).toHaveAttribute("data-subcategory", "Nouveau commentaire");
   });
 });

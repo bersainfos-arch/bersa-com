@@ -344,7 +344,7 @@ export function WriterMobileCommandDock({
   // Le Menu est le centre de classement : chaque entrée ouvre un panneau
   // fonctionnel déjà fourni par EditorRibbon ou par le scanner existant.
   // Les commandes de la barre inférieure restent des raccourcis vers ces mêmes panneaux.
-  const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Illustrations":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Révision","Objet à partir d’un fichier":"Textes"};
+  const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Illustrations":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Commentaire","Objet à partir d’un fichier":"Textes"};
   const menuTabOptions = [
     ["Accueil", "Accueil", Type],
     ["Fichier", "Fichier", File],
