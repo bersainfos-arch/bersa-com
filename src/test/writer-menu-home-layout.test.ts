@@ -90,4 +90,16 @@ describe("BERSA Writer — Menu Accueil", () => {
   });
 
 
+
+  it("donne une vraie surface blanche cohérente à chaque rubrique du Menu Accueil", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* Menu Accueil : toutes les rubriques partagent une vraie surface blanche uniforme. */"));
+    expect(terminal).toContain("> .writer-tool-group");
+    expect(terminal).toContain("background: #fff !important");
+    expect(terminal).toContain("border: 1px solid #e2e8f0 !important");
+    expect(terminal).toContain("border-radius: 9px !important");
+    expect(terminal).toContain("box-shadow: 0 1px 2px rgb(15 23 42 / 4%) !important");
+    expect(terminal).toContain("> .writer-tool-group + .writer-tool-group");
+    expect(terminal).toContain("grid-auto-rows: minmax(44px, auto) !important");
+    expect(terminal).toContain("min-height: 44px !important");
+  });
 });
