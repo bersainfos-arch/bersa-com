@@ -83,6 +83,7 @@ export function EditorRibbon({
   cloudState,
   initialSubcategory,
   hideTabs = false,
+  menuPresentation = false,
 }: {
   editor: Editor | null;
   tab: string;
@@ -100,6 +101,7 @@ export function EditorRibbon({
   cloudState: string;
   initialSubcategory?: string | null;
   hideTabs?: boolean;
+  menuPresentation?: boolean;
 }) {
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
@@ -1071,7 +1073,7 @@ export function EditorRibbon({
         </>
       )}
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
-      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""} ${activeMenu === "Image" ? "writer-tool-panel-image" : ""} ${activeMenu === "Formes" ? "writer-tool-panel-shapes" : ""}`}>
+      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${menuPresentation && activeMenu === "Accueil" ? "writer-menu-home-surface" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""} ${activeMenu === "Image" ? "writer-tool-panel-image" : ""} ${activeMenu === "Formes" ? "writer-tool-panel-shapes" : ""}`} data-writer-surface={menuPresentation ? "menu" : "shortcut"}>
     
         {/* 1. FICHIER */}
         {activeMenu === "Fichier" && (

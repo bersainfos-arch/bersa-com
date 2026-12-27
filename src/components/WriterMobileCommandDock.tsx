@@ -246,7 +246,7 @@ export function WriterMobileCommandDock({
   const selectionText = () => editor.state.selection.empty
     ? editor.getText()
     : editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, "\n");
-  const ribbon = (tab: string, hideTabs = false, subcategory: string | null = panel === "menu" ? null : insertSubcategory) => (
+  const ribbon = (tab: string, hideTabs = false, subcategory: string | null = panel === "menu" ? null : insertSubcategory, menuPresentation = false) => (
     <div className={`writer-dock-ribbon ${panel === "menu" ? "writer-dock-menu-ribbon" : ""}`} data-menu-subcategory={subcategory || ""} aria-label={`Panneau ${tab}`}>
       <EditorRibbon
         key={tab}
@@ -266,6 +266,7 @@ export function WriterMobileCommandDock({
         cloudState={cloudState}
         initialSubcategory={subcategory}
         hideTabs={hideTabs}
+        menuPresentation={menuPresentation}
       />
     </div>
   );
@@ -657,7 +658,7 @@ export function WriterMobileCommandDock({
           <div className="writer-mobile-menu-content min-h-0 overflow-y-auto overscroll-contain touch-pan-y" role="region" aria-label={`Commandes ${menuTab === "Réviser" ? "Révision" : menuTab}`} tabIndex={0}>
             {menuTab === "Accueil" ? (
               <div className="writer-menu-home-sections">
-                {ribbon("Accueil", true, null)}
+                {ribbon("Accueil", true, null, true)}
               </div>
             ) : menuTab === "Réviser" ? (
               <div className="writer-menu-review-sections">
