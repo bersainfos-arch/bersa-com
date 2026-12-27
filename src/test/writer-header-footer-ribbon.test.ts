@@ -129,3 +129,33 @@ describe("panneau Menu > Révision modernisé", () => {
     expect(review).toContain("Les suppressions de blocs ou de structures complètes restent hors suivi automatique.");
   });
 });
+
+
+describe("panneau Menu > Références", () => {
+  const references = panelBetween('{activeMenu === "Références" && (', '{activeMenu === "Commentaire" && (');
+
+  it("gère les notes de bas de page avec navigation, suppression et options", () => {
+    for (const label of [
+      "Notes de bas de page", "Insérer une note", "Note précédente", "Note suivante",
+      "Liste des notes de bas de page", "Supprimer la note", "Numérotation",
+      "Séparateur", "Aucune note",
+    ]) expect(references).toContain(label);
+    for (const icon of ["FileText", "Plus", "ArrowLeft", "ArrowRight", "Hash", "Trash2"]) {
+      expect(references).toContain(`<${icon} className=`);
+    }
+    expect(references).toContain("collectFootnotes(editor)");
+    expect(references).toContain("applyFootnoteOptions(editor");
+    expect(references).toContain("deleteFootnote(editor");
+    expect(references).toContain("window.confirm");
+  });
+
+  it("permet de créer, atteindre et retirer un signet sans supprimer le texte", () => {
+    for (const label of ["Signets", "Créer un signet", "Supprimer le signet sélectionné", "Atteindre"]) {
+      expect(references).toContain(label);
+    }
+    expect(references).toContain("setMark(\"bookmark\"");
+    expect(references).toContain("unsetMark(\"bookmark\")");
+    expect(references).toContain("setTextSelection(target).scrollIntoView()");
+    expect(references).toContain("bookmarks.map(name");
+  });
+});
