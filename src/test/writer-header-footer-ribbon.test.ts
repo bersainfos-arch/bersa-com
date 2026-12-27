@@ -48,6 +48,11 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     expect(ribbon).toContain('openInkDrawing("stylet")');
     expect(ribbon).toContain('openInkDrawing("crayon")');
     expect(ribbon).toContain('strokeDasharray={inkToolMode === "crayon" ? "2 1" : undefined}');
+    expect(ribbon).toContain("const inkDrawingPoints = useRef<Array<Array<[number, number]>>>([]);");
+    expect(ribbon).toContain("inkDrawingPointerId.current !== event.pointerId");
+    expect(ribbon).toContain("inkDrawingPoints.current.push([[x, y]])");
+    expect(ribbon).toContain("inkDrawingPoints.current.map(segment => segment.map");
+    expect(ribbon).toContain("inkDrawingPointerId.current = null");
     expect(ribbon).toContain("const writerShapeItems: Array<{ pos: number; shape: string; shapeId: string }> = [];");
     expect(ribbon).toContain("setNodeSelection(pos)");
     expect(ribbon).toContain('aria-label="Gestion des dessins du document"');
