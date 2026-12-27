@@ -24,6 +24,15 @@ export const ParagraphIndent = Extension.create({
   },
 });
 
+/** Active/désactive une liste numérotée décimale, ou reconvertit une liste multiniveau en numérotation standard. */
+export function toggleNumberedList(editor: Editor): boolean {
+  if (editor.isActive("orderedList")) {
+    const current = String(editor.getAttributes("orderedList")["type"] || "1");
+    if (current !== "1") return editor.chain().focus().updateAttributes("orderedList", { type: "1" }).run();
+  }
+  return editor.chain().focus().toggleOrderedList().run();
+}
+
 /** Applique un style de numérotation utilisable dans une liste à plusieurs niveaux.
  * Les niveaux imbriqués restent pilotés séparément par sinkListItem/liftListItem. */
 export function cycleMultilevelListStyle(editor: Editor): boolean {
