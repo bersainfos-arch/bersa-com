@@ -11332,3 +11332,24 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .home-editor .writer-image-node-controls:not([hidden]) .writer-image-node-toolbar button[data-secondary="true"] {
   grid-column: auto;
 }
+.writer-shape-toolbar button {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  text-align: center !important;
+}
+.writer-shape-toolbar button > span:first-child {
+  display: block;
+  font-size: 16px;
+  line-height: 1;
+}
+.writer-shape-toolbar button > span:last-child {
+  display: block;
+  font-size: 9px;
+  line-height: 1.1;
+}
+.writer-shape-toolbar [data-secondary="true"][hidden] {
+  display: none !important;
+}
