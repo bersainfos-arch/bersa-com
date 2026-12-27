@@ -32,7 +32,7 @@ export const WRITER_PAPER_DIMENSIONS_MM: Record<WriterPaperFormat, [number, numb
   A5: [148, 210],
   A6: [105, 148],
   B4: [257, 364],
-  B5: [176, 250],
+  B5: [182, 257],
   Letter: [215.9, 279.4],
   Legal: [215.9, 355.6],
   Executive: [184.15, 266.7],
@@ -43,7 +43,7 @@ export const WRITER_PAPER_DIMENSIONS_MM: Record<WriterPaperFormat, [number, numb
 // Dimensions Word Open XML en twips (1/1440 pouce), arrondies à l'entier Word le plus proche.
 export const WRITER_PAPER_DIMENSIONS_TWIPS: Record<WriterPaperFormat, [number, number]> = {
   A4: [11906, 16838], A5: [8391, 11906], A6: [5953, 8391],
-  B4: [14570, 20636], B5: [9978, 14173],
+  B4: [14570, 20636], B5: [10318, 14570],
   Letter: [12240, 15840], Legal: [12240, 20160],
   Executive: [10440, 15120], Statement: [7920, 12240],
   Tabloid: [15840, 24480], A3: [16838, 23811],
@@ -52,7 +52,12 @@ export const WRITER_PAPER_FORMATS = Object.keys(WRITER_PAPER_DIMENSIONS_MM) as W
 export function writerPaperLabel(format: WriterPaperFormat): string {
   const [width, height] = WRITER_PAPER_DIMENSIONS_MM[format];
   const mm = (value: number) => String(value).replace(".", ",");
-  const name = format === "B4" ? "B4 JIS" : format === "B5" ? "B5 ISO" : format;
+  const names: Record<WriterPaperFormat, string> = {
+    A4: "A4", A5: "A5", A6: "A6", B4: "B4 JIS", B5: "B5 JIS",
+    Letter: "Lettre US", Legal: "Légal US", Executive: "Exécutif US",
+    Statement: "Relevé US", Tabloid: "Tabloïd US", A3: "A3",
+  };
+  const name = names[format];
   return `${name} (${mm(width)} × ${mm(height)} mm)`;
 }
 const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = Object.fromEntries(
