@@ -48,6 +48,8 @@ export function estimateMarginTextLines(value: string | undefined, maxChars: num
   }, 0);
 }
 
+let nextRevisionId = 1;
+
 const enc = new TextEncoder();
 
 let CRC: Uint32Array | null = null;
@@ -152,9 +154,10 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     const isInserted = n.marks?.some(mark => mark.type === "trackedInsert") ?? false;
     const textTag = isDeleted ? "w:delText" : "w:t";
     const run = `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<${textTag} xml:space="preserve">${esc(n.text)}</${textTag}></w:r>`;
+    const revisionId = nextRevisionId++;
     const revision = isDeleted
-      ? `<w:del w:id="1" w:author="BERSA Writer">${run}</w:del>`
-      : isInserted ? `<w:ins w:id="2" w:author="BERSA Writer">${run}</w:ins>` : run;
+      ? `<w:del w:id="${revisionId}" w:author="BERSA Writer">${run}</w:del>`
+      : isInserted ? `<w:ins w:id="${revisionId}" w:author="BERSA Writer">${run}</w:ins>` : run;
     const relation = links.find(item => item.href === href);
     const content = relation && !isDeleted ? `<w:hyperlink r:id="${relation.id}" w:history="1">${revision}</w:hyperlink>` : revision;
     const comment = comments.get(n);
