@@ -42,7 +42,7 @@ export function WriterDesktopCommandBar(props: Props) {
   );
 
   return (
-    <div className="writer-desktop-command-bar no-print sticky top-0 z-40 relative mx-auto hidden h-7 shrink-0 md:flex w-full max-w-[1120px] items-center justify-between gap-2 px-1" aria-label="Commandes rapides du document">
+    <div className="writer-desktop-command-bar no-print sticky top-0 z-40 mx-auto hidden h-7 shrink-0 md:flex w-full max-w-[1120px] items-center justify-between gap-2 px-1" aria-label="Commandes rapides du document">
       <div className="flex shrink-0 items-center gap-1">
         <button type="button" aria-label="Annuler" title="Annuler" disabled={!props.editor?.can().undo()} onClick={() => props.editor?.chain().focus().undo().run()} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200 disabled:opacity-35">
           <Undo2 className="h-4 w-4" />
