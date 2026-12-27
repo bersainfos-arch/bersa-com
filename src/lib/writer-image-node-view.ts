@@ -723,6 +723,12 @@ export function createWriterImageNodeView(
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerup", onUp);
   document.addEventListener("pointercancel", onCancel);
+  // Le papier peut changer de format, de marges ou de largeur responsive sans
+  // transaction sur le nœud image. Recalculer son cadre sur le signal de mise
+  // en page du papier et lors d’un redimensionnement de la fenêtre.
+  const refreshGeometry = () => { if (!drag) render(); };
+  view.dom.addEventListener("writer-layout-change", refreshGeometry);
+  window.addEventListener("resize", refreshGeometry);
   // Installer l’écouteur avant d’affecter la première source : cela évite
   // de manquer l’événement load lorsque le navigateur sert une image du cache.
   image.addEventListener("load", () => render());
@@ -745,6 +751,8 @@ export function createWriterImageNodeView(
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onCancel);
+      view.dom.removeEventListener("writer-layout-change", refreshGeometry);
+      window.removeEventListener("resize", refreshGeometry);
     },
   };
 }

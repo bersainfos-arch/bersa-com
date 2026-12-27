@@ -377,6 +377,38 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(saved?.["height"]).toBe(400);
   });
 
+  it("recalcule la taille d’une image lorsque le papier change de largeur sans modifier ses dimensions enregistrées", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: [StarterKit.configure({ document: false }), WriterDocument, WriterPageNode, WriterImage],
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo-responsive.png", width: 500, height: 250 } }] }] }],
+      },
+    });
+    const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
+    const pageContent = image.closest(".writer-page-node-content") as HTMLElement;
+    let availableWidth = 600;
+    Object.defineProperty(pageContent, "clientWidth", { configurable: true, get: () => availableWidth });
+    Object.defineProperty(pageContent, "clientHeight", { configurable: true, value: 900 });
+
+    availableWidth = 300;
+    editor.view.dom.dispatchEvent(new Event("writer-layout-change"));
+    expect(image.style.width).toBe("300px");
+    expect(image.style.height).toBe("150px");
+
+    availableWidth = 700;
+    editor.view.dom.dispatchEvent(new Event("writer-layout-change"));
+    expect(image.style.width).toBe("500px");
+    expect(image.style.height).toBe("250px");
+
+    let saved: Record<string, unknown> | null = null;
+    editor.state.doc.descendants(node => { if (node.type.name === "image") saved = node.attrs; });
+    expect(saved?.["width"]).toBe(500);
+    expect(saved?.["height"]).toBe(250);
+  });
+
   it("adapte automatiquement une photo portrait importée aux dimensions utiles de la page", () => {
     const element = document.createElement("div");
     editor = new Editor({
