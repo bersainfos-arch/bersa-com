@@ -54,11 +54,19 @@ describe("barre compacte de bureau BERSA Writer", () => {
     expect(bar).toHaveClass("sticky", "top-0", "h-7", "shrink-0");
     expect(bar).toHaveClass("flex");
     expect(bar).not.toHaveClass("hidden");
+    expect(screen.getByRole("button", { name: "Retour" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rétablir" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Brouillons ouverts et zoom" })).toHaveTextContent("100");
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Menu Fichier" })).toBeInTheDocument();
+  });
+
+  it("place le bouton Retour de l’application avant Annuler et Rétablir", () => {
+    const { container } = renderBar();
+    const buttons = Array.from(container.querySelectorAll("button[aria-label]")).map(button => button.getAttribute("aria-label"));
+    expect(buttons.indexOf("Retour")).toBeLessThan(buttons.indexOf("Annuler"));
+    expect(buttons.indexOf("Annuler")).toBeLessThan(buttons.indexOf("Rétablir"));
   });
 
   it("relie Annuler et Rétablir aux commandes de l’éditeur", () => {
@@ -73,7 +81,7 @@ describe("barre compacte de bureau BERSA Writer", () => {
     const onOpenDraft = vi.fn();
     const onRefreshDrafts = vi.fn();
     renderBar({
-      drafts: [{ id: "local:doc-1", title: "Rapport.docx", updatedAt: "2026-12-27T10:00:00.000Z", wordCount: 125 }],
+      drafts: [{ id: "local:doc-1", title: "Rapport.docx", updatedAt: "2026-12-27T10:00:00.000Z", wordCount: 125, previewText: "Présentation du rapport annuel" }],
       onOpenDraft,
       onRefreshDrafts,
     });
