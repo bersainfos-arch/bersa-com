@@ -437,10 +437,18 @@ export const WriterShape = Node.create({
         const edgeY = Math.max(9, rect.height * 0.06);
         const onBorder = x <= edgeX || x >= rect.width - edgeX || y <= edgeY || y >= rect.height - edgeY;
         if (onBorder) {
+          // Un appui sur le contour doit sélectionner explicitement le nœud :
+          // selon le navigateur mobile, le clic d'un NodeView atomique ne déclenche
+          // pas toujours selectNode(), ce qui laissait les poignées invisibles.
+          const position = typeof getPos === "function" ? getPos() : undefined;
+          if (typeof position === "number") {
+            editor.commands.setNodeSelection(position);
+          }
           borderToolsOpen = true;
           if (textEditor) textEditor.style.display = "none";
           toolbar.style.display = "flex";
           syncToolbar();
+          show(true);
         } else {
           beginTextEditing();
         }
