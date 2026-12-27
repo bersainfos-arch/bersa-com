@@ -78,7 +78,8 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     render(<WriterSelectionTools editor={editor} />);
     const handle = await screen.findByRole("button", { name: "Déplacer le curseur d’écriture" });
     expect(handle).toBeInTheDocument();
-    expect(handle.querySelector("span")).toHaveStyle({ background: "#1677ff" });
+    expect(handle).toHaveClass("writer-selection-caret-handle");
+    expect(handle.querySelector("span")).toBeInTheDocument();
     expect(screen.queryByRole("toolbar", { name: "Commandes du texte sélectionné" })).not.toBeInTheDocument();
   });
 
