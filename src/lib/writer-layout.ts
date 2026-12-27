@@ -35,6 +35,19 @@ export const WriterLayout = Extension.create({
   },
 });
 
+export function collectBookmarks(editor: Editor): string[] {
+  const names = new Set<string>();
+  editor.state.doc.descendants(node => {
+    if (!node.isText) return;
+    for (const mark of node.marks) {
+      if (mark.type.name !== "bookmark") continue;
+      const name = String(mark.attrs["name"] || "").trim();
+      if (name) names.add(name);
+    }
+  });
+  return Array.from(names);
+}
+
 export const Bookmark = Mark.create({
   name: "bookmark",
   inclusive: false,
