@@ -257,6 +257,11 @@ describe("barre mobile BERSA Writer", () => {
     expect(within(panel).getByRole("group", { name: "Accès direct aux rubriques du Menu" })).toBeInTheDocument();
     expect(within(panel).getByText("Retrouver rapidement une fonction")).toBeInTheDocument();
     expect(within(panel).getByText("Gestes utiles sur téléphone")).toBeInTheDocument();
+    expect(within(panel).getByText("Fichier et gestion du document")).toBeInTheDocument();
+    expect(within(panel).getByText("Ajouter et organiser le contenu")).toBeInTheDocument();
+    expect(within(panel).getByText("Images et numérisation")).toBeInTheDocument();
+    expect(within(panel).getByText("Révision et références")).toBeInTheDocument();
+    expect(within(panel).getByText("Outils et sécurité")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("button", { name: "Fichier" }));
     expect(within(panel).getByRole("region", { name: "Commandes Fichier" })).toBeInTheDocument();
   });
