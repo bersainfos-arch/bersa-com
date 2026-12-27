@@ -816,6 +816,11 @@ describe("formats papier Office à l'import et à l'export", () => {
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       const layout = await readDocxLayout(buffer);
       expect(layout?.format).toBe(format);
+      if (format === "B5") {
+        const zip = await JSZip.loadAsync(bytes);
+        const xml = await zip.file("word/document.xml")!.async("string");
+        expect(xml).toContain('w:w="10318" w:h="14570"');
+      }
     },
   );
 });
