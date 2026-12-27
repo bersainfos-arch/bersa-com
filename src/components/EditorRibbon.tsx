@@ -118,6 +118,14 @@ export function EditorRibbon({
       "Dessin libre": "Lignes et courbes",
     };
     setShapeFamily(familyBySubcategory[initialSubcategory] || "Toutes");
+    // « Dessin libre » dans Insérer > Formes doit ouvrir le vrai canevas tactile,
+    // et non seulement filtrer la galerie sur les lignes et courbes.
+    if (initialSubcategory === "Dessin libre") {
+      inkDrawingPoints.current = [];
+      setInkDrawingPath("");
+      setInkToolMode("manuscrit");
+      setInkDrawingOpen(true);
+    }
   }, [tab, initialSubcategory]);
   const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Colonnes", "Commentaire", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Révision linguistique", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
