@@ -1430,6 +1430,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   height: 0 !important;
   min-height: 0 !important;
 }
+.home-editor .bersa-writer-workspace.view-lecture .bersa-writer-ruler,
 .home-editor .bersa-writer-workspace.view-lecture .writer-margin-layer {
   display: none !important;
 }
@@ -12126,19 +12127,5 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
-  }
-}
-
-
-/* Mode Lecture mobile : présentation apaisée sans modifier le format, le zoom
-   ni les dimensions physiques des pages du document. */
-@media screen {
-  .home-editor .bersa-writer-workspace.view-lecture .bersa-writer-ruler,
-  .home-editor .bersa-writer-workspace.view-lecture .writer-margin-layer {
-    display: none !important;
-  }
-  .home-editor .bersa-writer-workspace.view-lecture .writer-editor-content :is(.writer-page-node, .a4-page) {
-    outline: none !important;
-    box-shadow: none !important;
   }
 }
