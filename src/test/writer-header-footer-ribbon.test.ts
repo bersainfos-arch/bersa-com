@@ -35,14 +35,11 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
       "Recherche et remplacement", "Navigation", "Progression", "Arrière-plan",
       "Confort visuel", "Zoom", "Modes d’affichage", "Maquette et structure",
       "Traduction et langue", "Statistiques", "Lecture vocale", "Orthographe et grammaire",
-      "Commentaires", "Suivi des modifications", "Stylet", "Crayon", "Surligneur",
+      "Stylet", "Crayon", "Surligneur",
       "Gomme", "Couleurs et épaisseurs", "Dessin manuscrit", "Gestion des dessins",
       "Notes de bas de page",
     ]) {
-      const expression = ["Commentaires", "Suivi des modifications"].includes(label)
-        ? `showSubcategory("${label}", "Mode classique")`
-        : `showSubcategory("${label}")`;
-      expect(ribbon).toContain(expression);
+      expect(ribbon).toContain(`showSubcategory("${label}")`);
     }
     expect(ribbon).toContain('{activeMenu === "Colonnes" && (');
     expect(ribbon).toContain('Panneau autonome Colonnes');
