@@ -150,7 +150,7 @@ describe("ajustement du papier sur les formats et orientations", () => {
 
 describe("formats de papier Office et dimensions canoniques", () => {
   it("expose les formats bureautiques avec dimensions physiques et Word exactes", () => {
-    expect(WRITER_PAPER_FORMATS).toEqual(["A4", "A5", "A6", "A3", "B4", "B5", "B4ISO", "Letter", "Legal", "Executive", "Statement", "Tabloid", "Ledger", "Folio", "Quarto", "10x14"]);
+    expect(WRITER_PAPER_FORMATS).toEqual(["A4", "A5", "A6", "A3", "B4", "B5", "B4ISO", "Letter", "Legal", "Executive", "Statement", "Tabloid", "Folio", "Quarto", "10x14"]);
     expect(WRITER_PAPER_DIMENSIONS_MM.A6).toEqual([105, 148]);
     expect(WRITER_PAPER_DIMENSIONS_MM.B4).toEqual([257, 364]);
     expect(WRITER_PAPER_DIMENSIONS_MM.B5).toEqual([182, 257]);
@@ -158,7 +158,6 @@ describe("formats de papier Office et dimensions canoniques", () => {
     expect(WRITER_PAPER_DIMENSIONS_MM.Folio).toEqual([215.9, 330.2]);
     expect(WRITER_PAPER_DIMENSIONS_MM.Quarto).toEqual([215, 275]);
     expect(WRITER_PAPER_DIMENSIONS_MM["10x14"]).toEqual([254, 355.6]);
-    expect(WRITER_PAPER_DIMENSIONS_MM.Ledger).toEqual([431.8, 279.4]);
     expect(WRITER_PAPER_DIMENSIONS_TWIPS.Executive).toEqual([10440, 15120]);
     expect(WRITER_PAPER_DIMENSIONS_TWIPS.Tabloid).toEqual([15840, 24480]);
   });
