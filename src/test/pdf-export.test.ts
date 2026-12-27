@@ -170,6 +170,13 @@ describe("mesures des colonnes PDF Writer", () => {
     expect(pdfColumnGeometry(794, 96, 2)).toEqual({ count: 2, gap: 24, width: 289 });
     expect(pdfColumnGeometry(794, 96, 3).width).toBeCloseTo(187.333, 3);
   });
+  it("prend en charge jusqu'à douze colonnes et borne leur espacement", () => {
+    expect(pdfColumnGeometry(794, 96, 8, 32).count).toBe(8);
+    expect(pdfColumnGeometry(794, 96, 8, 32).gap).toBe(32);
+    expect(pdfColumnGeometry(794, 96, 12, 2).gap).toBe(8);
+    expect(pdfColumnGeometry(794, 96, 99, 100).count).toBe(12);
+    expect(pdfColumnGeometry(794, 96, 12, 100).gap).toBe(72);
+  });
 });
 
 
