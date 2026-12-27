@@ -19,6 +19,7 @@ type Props = {
   onOpenDraft: (id: string) => void;
   onSave: () => void;
   onSaveAs: () => void;
+  onSave: () => void;
   onNew: () => void;
   onOpenFile: () => void;
   onRename: () => void;
@@ -41,7 +42,7 @@ export function WriterDesktopCommandBar(props: Props) {
   );
 
   return (
-    <div className="writer-desktop-command-bar no-print relative mx-auto flex h-8 w-full max-w-[1120px] items-center justify-between gap-2 px-1" aria-label="Commandes rapides du document">
+    <div className="writer-desktop-command-bar no-print relative mx-auto hidden h-8 md:flex w-full max-w-[1120px] items-center justify-between gap-2 px-1" aria-label="Commandes rapides du document">
       <div className="flex shrink-0 items-center gap-1">
         <button type="button" aria-label="Annuler" title="Annuler" disabled={!props.editor?.can().undo()} onClick={() => props.editor?.chain().focus().undo().run()} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200 disabled:opacity-35">
           <Undo2 className="h-4 w-4" />
@@ -91,6 +92,7 @@ export function WriterDesktopCommandBar(props: Props) {
         {fileMenuOpen && (
           <div className="absolute right-0 top-8 z-[90] w-[min(17rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl">
             <div className="px-2.5 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Fichier</div>
+            {menuAction("Enregistrer", Save, props.onSave)}
             {menuAction("Nouveau document", FilePlus, props.onNew)}
             {menuAction("Ouvrir un fichier", FolderOpen, props.onOpenFile)}
             {menuAction("Renommer", Pencil, props.onRename)}
