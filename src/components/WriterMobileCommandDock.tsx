@@ -705,6 +705,16 @@ export function WriterMobileCommandDock({
               <div className="writer-menu-home-sections writer-menu-ribbon-sections">
                 {ribbon("Accueil", true, null, true)}
               </div>
+            ) : menuTab === "Insertion" ? (
+              <div className="writer-menu-insert-sections writer-menu-ribbon-sections flex flex-col gap-3">
+                {ribbon("Insérer", true, null, true)}
+                {ribbon("Image", true, null, true)}
+              </div>
+            ) : menuTab === "Mise en page" ? (
+              <div className="writer-menu-layout-sections writer-menu-ribbon-sections flex flex-col gap-3">
+                {ribbon("Mise en page", true, null, true)}
+                {ribbon("Paragraphe", true, null, true)}
+              </div>
             ) : menuTab === "Révision" ? (
               <div className="writer-menu-review-sections writer-menu-ribbon-sections">
                 {ribbon("Révision", true, null, true)}
