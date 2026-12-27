@@ -275,7 +275,7 @@ describe("BERSA Writer — unification des panneaux Insérer", () => {
       "Commentaires", "Table des matières", "Objet à partir d’un fichier",
       "insertTableFromGrid", "Grille de sélection des dimensions du tableau", "runFootnoteSubcategory",
     ]) expect(shared).toContain(label);
-    expect(shared).toContain('ribbon(subcategoryTab[insertCategory] || "Insérer")');
+    expect(shared).toContain('ribbon(subcategoryTab[insertCategory] || "Insérer", false, insertSubcategory, true)');
   });
 });
 
