@@ -279,6 +279,9 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(styles.match(/\.writer-table-controls-host\s*\{/g)).toHaveLength(1);
     expect(styles).not.toContain("writer-table-context-controls");
     expect(styles).not.toContain("writer-table-row-move");
+    expect(styles).not.toContain("writer-table-row-controls");
+    expect(styles).not.toContain("writer-table-column-controls");
+    expect(styles).not.toContain(".writer-paper-table-controls button");
     expect(styles).toContain(".home-editor .writer-editor-content .column-resize-handle");
     expect(styles).toContain("touch-action: none !important;");
     expect(styles).toContain(".home-editor .writer-editor-content .column-resize-handle::after");
