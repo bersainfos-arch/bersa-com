@@ -698,7 +698,7 @@ export function WriterMobileCommandDock({
             className="writer-mobile-menu-content writer-menu-window-surface min-h-0 overflow-y-auto overscroll-contain touch-pan-y"
             role="region"
             aria-label={`Commandes ${menuTab === "Révision" ? "Révision" : menuTab}`}
-            aria-labelledby={`writer-menu-tab-${Math.max(0, menuTabOptions.findIndex(([label]) => label === menuTab))}`}
+            aria-describedby={`writer-menu-tab-${Math.max(0, menuTabOptions.findIndex(([label]) => label === menuTab))}`}
             tabIndex={0}
           >
             {menuTab === "Accueil" ? (
