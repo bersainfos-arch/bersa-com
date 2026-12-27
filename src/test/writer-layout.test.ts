@@ -281,6 +281,20 @@ describe("commandes Writer persistantes", () => {
     expect(restored.html).toBe("<p>Bonjour</p>");
     expect(restored.layout?.spellcheckLanguage).toBe("ln");
   });
+  it("conserve les variantes de colonnes dans les métadonnées du document", () => {
+    const saved = attachLayout("<p>Texte</p>", {
+      version: 2,
+      columns: 8,
+      columnGap: 32,
+      columnSeparator: true,
+    });
+    const restored = extractLayout(saved);
+    expect(restored.layout).toMatchObject({
+      columns: 8,
+      columnGap: 32,
+      columnSeparator: true,
+    });
+  });
   it("conserve les en-têtes et pieds des pages paires dans les métadonnées", () => {
     const saved = attachLayout("<p>Bonjour</p>", {
       version: 2,
