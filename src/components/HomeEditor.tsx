@@ -1150,6 +1150,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const { buildPdf } = await import("@/lib/pdf-export");
       blob = await buildPdf(editor.getHTML(), { marginPx, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
         landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText,
+        evenHeaderText: settings.evenHeaderText, evenFooterText: settings.evenFooterText,
+        differentOddEvenPages: !!settings.differentOddEvenPages,
         pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage,
         firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText,
         headerAlign: settings.headerAlign, footerAlign: settings.footerAlign,
