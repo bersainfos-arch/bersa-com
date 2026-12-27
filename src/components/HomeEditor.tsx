@@ -1120,12 +1120,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         const raw = localStorage.getItem("bersa_writer_draft_" + id);
         if (!raw) continue;
         try {
-          const draft = JSON.parse(raw) as { title?: string; updatedAt?: string; wordCount?: number };
+          const draft = JSON.parse(raw) as { title?: string; updatedAt?: string; wordCount?: number; content?: string };
           localDrafts.push({
             id: "local:" + id,
             title: draft.title || "Document local",
             updatedAt: draft.updatedAt || new Date().toISOString(),
             wordCount: Number(draft.wordCount) || 0,
+            previewText: String(draft.content || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
           });
         } catch {}
       }
@@ -1138,7 +1139,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         return;
       }
       const { data, error } = await supabase.from("user_docs")
-        .select("id,title,updated_at,word_count,category")
+        .select("id,title,content,updated_at,word_count,category")
         .eq("user_id", auth.user.id)
         .neq("category", "version")
         .order("updated_at", { ascending: false })
@@ -1149,6 +1150,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         title: item.title,
         updatedAt: item.updated_at || new Date().toISOString(),
         wordCount: Number(item.word_count) || 0,
+        previewText: String(item.content || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
       }));
       setWriterDrafts([...localDrafts, ...cloudDrafts.filter(item => !localDrafts.some(local => local.title === item.title))]);
     } catch {
