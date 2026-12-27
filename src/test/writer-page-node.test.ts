@@ -17,7 +17,7 @@ const WriterDocument = Node.create({
   topNode: true,
   content: "writerPage+",
 });
-const writerExtensions = [StarterKit.configure({ document: false, link: false }), OrderedListStyle, WriterDocument, WriterPageNode];
+const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode];
 
 describe("restauration native des réglages de page Writer", () => {
   it("récupère en-tête, pied et numérotation sans commentaire BERSA_LAYOUT", () => {
