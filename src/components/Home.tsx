@@ -177,7 +177,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
               month: "short",
             }),
             size: doc.category === "cv" ? "Curriculum Vitae" : doc.category === "academic" ? "Document académique" : "Document texte",
-            category: doc.category,
+            ...(doc.category ? { category: doc.category } : {}),
             type: getStoredDocumentFormat(doc.title || ""),
           }));
           setFilesList(mapped);
