@@ -208,7 +208,7 @@ export type CitationStyle = "apa" | "mla" | "chicago";
 export const formatSource = (s: Source, style: CitationStyle = "apa") => {
   const author = escapeSourceHtml(s.author), year = escapeSourceHtml(s.year), title = escapeSourceHtml(s.title), publisher = escapeSourceHtml(s.publisher);
   if (style === "mla") return `${author}. <em>${title}</em>.${publisher ? ` ${publisher},` : ""} ${year}.`;
-  if (style === "chicago") return `${author}. <em>${title}</em>.${publisher ? ` ${publisher},` : ""} ${year}.`;
+  if (style === "chicago") return `${author}. ${year}. <em>${title}</em>.${publisher ? ` ${publisher}.` : ""}`;
   return `${author} (${year}). <em>${title}</em>.${publisher ? ` ${publisher}.` : ""}`;
 };
 export const citation = (s: Source, style: CitationStyle = "apa") => {

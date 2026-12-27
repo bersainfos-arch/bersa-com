@@ -203,5 +203,5 @@ describe("styles de citation et bibliographie", () => {
  const source = { id: "s1", author: "Dupont, Marie", year: "2024", title: "Les pratiques documentaires", publisher: "Éditions du Savoir" };
  it("conserve APA comme style par défaut", () => { expect(citation(source)).toBe("(Dupont, 2024)"); expect(bibliographyHtml([source])).toContain("Dupont, Marie (2024)."); });
  it("formate les citations MLA et Chicago auteur-date", () => { expect(citation(source, "mla")).toBe("(Dupont)"); expect(citation(source, "chicago")).toBe("(Dupont 2024)"); });
- it("génère les bibliographies MLA et Chicago et échappe le HTML", () => { expect(bibliographyHtml([source], "mla")).toContain("<em>Les pratiques documentaires</em>"); expect(bibliographyHtml([source], "chicago")).toContain("Éditions du Savoir, 2024."); expect(bibliographyHtml([{ ...source, title: "<script>x</script>" }])).not.toContain("<script>"); });
+ it("génère les bibliographies MLA et Chicago et échappe le HTML", () => { expect(bibliographyHtml([source], "mla")).toContain("<em>Les pratiques documentaires</em>"); expect(bibliographyHtml([source], "chicago")).toContain("Dupont, Marie. 2024. <em>Les pratiques documentaires</em>. Éditions du Savoir."); expect(bibliographyHtml([{ ...source, title: "<script>x</script>" }])).not.toContain("<script>"); });
 });
