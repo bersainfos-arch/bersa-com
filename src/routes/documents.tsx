@@ -24,7 +24,7 @@ export const Route = createFileRoute("/documents")({
   component: Page,
 });
 
-type Doc = { id: string; title: string; category: string; word_count: number; favorite: boolean; tags: string[]; updated_at: string; content: string };
+type Doc = { id: string; title: string; category: string; word_count: number; favorite: boolean; tags: string[]; updated_at: string };
 
 function Page() {
   const nav = useNavigate();
@@ -35,7 +35,7 @@ function Page() {
   const [favOnly, setFavOnly] = useState(false);
 
   async function load() {
-    const { data, error } = await supabase.from("user_docs").select("id,title,category,word_count,favorite,tags,updated_at,content").order("updated_at", { ascending: false });
+    const { data, error } = await supabase.from("user_docs").select("id,title,category,word_count,favorite,tags,updated_at").order("updated_at", { ascending: false });
     if (error) toast.error(error.message);
     setDocs((data as Doc[]) ?? []);
   }
@@ -87,7 +87,7 @@ function Page() {
             {list.map((d) => (
               <article key={d.id} role="button" tabIndex={0} onClick={() => nav({ to: "/lecteur/$id", params: { id: d.id } })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nav({ to: "/lecteur/$id", params: { id: d.id } }); } }} className="flex min-h-[76px] cursor-pointer items-center gap-2.5 rounded-xl bg-white px-3 py-2 shadow-sm transition-colors hover:bg-slate-50">
                 <Link to="/lecteur/$id" params={{ id: d.id }} aria-label={`Ouvrir ${d.title}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
-                  <DocumentFormatIcon format={getStoredDocumentFormat(d.title, d.content)} className="h-10 w-10 rounded-lg" />
+                  <DocumentFormatIcon format={getStoredDocumentFormat(d.title)} className="h-10 w-10 rounded-lg" />
                 </Link>
                 <Link to="/lecteur/$id" params={{ id: d.id }} className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-slate-900">{d.title}</p>
