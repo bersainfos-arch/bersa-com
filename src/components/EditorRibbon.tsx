@@ -493,7 +493,7 @@ export function EditorRibbon({
   const columnGlyph = (count: number) => <svg viewBox="0 0 48 42" aria-hidden="true" className="writer-home-column-glyph"><rect x="6" y="3" width="36" height="36" rx="1" fill="none" stroke="currentColor" strokeWidth="1.5"/>{Array.from({length:count-1},(_,i)=><path key={i} d={`M ${6+36*(i+1)/count} 4 V38`} stroke="currentColor" strokeWidth="1.5"/>)}{Array.from({length:count},(_,i)=>{const w=36/count;const x=6+i*w+3;return <g key={i} stroke="currentColor" strokeWidth="1.25"><path d={`M ${x} 10 H ${x+w-6} M ${x} 16 H ${x+w-6} M ${x} 22 H ${x+w-6} M ${x} 28 H ${x+w-6}`}/></g>;})}</svg>;
   const showSubcategory = (...labels: string[]) => !initialSubcategory || labels.includes(initialSubcategory);
   const shapeFamilyBySubcategory: Record<string, string> = { "Formes géométriques": "Géométriques", "Étoiles": "Étoiles", "Flèches": "Flèches", "Bulles": "Bulles", "Organigrammes": "Organigrammes", "Bannières": "Bannières" };
-  const activeShapeFamily = shapeFamilyBySubcategory[initialSubcategory || ""] || shapeFamily;
+  useEffect(() => { const family = shapeFamilyBySubcategory[initialSubcategory || ""]; if (family) setShapeFamily(family); else if (!initialSubcategory) setShapeFamily("Toutes"); }, [initialSubcategory]);
   const paragraphAttrs = () => {
     const blockType = editor.state.selection.$from.parent.type.name;
     return editor.getAttributes(blockType === "heading" ? "heading" : "paragraph");
@@ -1945,7 +1945,7 @@ export function EditorRibbon({
                 </Button>)}
               </div>
             </section>}
-            {showSubcategory("Organiser") && <section className="flex flex-wrap items-center gap-2 border-t pt-3">
+            {showSubcategory("Organiser", "Remplissage", "Contour", "Taille et position", "Texte et image") && <section className="flex flex-wrap items-center gap-2 border-t pt-3">
               <strong className="w-full text-xs">Modifier la forme sélectionnée</strong>
               {showSubcategory("Organiser") && row(<ArrowUp />, "Avancer d’un bloc", () => { const moved = moveWriterShape(editor, "up"); moved ? toast.success("Forme avancée dans le document.") : toast.info("Sélectionnez une forme avec un bloc précédent."); })}
               {showSubcategory("Organiser") && row(<ArrowDown />, "Reculer d’un bloc", () => { const moved = moveWriterShape(editor, "down"); moved ? toast.success("Forme reculée dans le document.") : toast.info("Sélectionnez une forme avec un bloc suivant."); })}
@@ -1960,7 +1960,7 @@ export function EditorRibbon({
               {showSubcategory("Taille et position") && <label className="flex min-w-[150px] flex-1 flex-col gap-1 text-xs">Redimensionner au toucher · hauteur
                 <input aria-label="Redimensionner la hauteur de la forme au toucher" type="range" min="24" max="1200" step="4" className="w-full accent-blue-600" value={Number(editor.getAttributes("writerShape")["height"] || 150)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { height: Number(e.target.value) }).run()} />
               </label>}
-              {showSubcategory("Taille et position") && <label className="flex items-center gap-1 text-xs">Position <select aria-label="Alignement horizontal de la forme" className="h-8 rounded border bg-background px-1" value={String(editor.getAttributes("writerShape")["align"] || "center")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { align: e.target.value }).run()}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select></label>
+              {showSubcategory("Taille et position") && <label className="flex items-center gap-1 text-xs">Position <select aria-label="Alignement horizontal de la forme" className="h-8 rounded border bg-background px-1" value={String(editor.getAttributes("writerShape")["align"] || "center")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { align: e.target.value }).run()}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select></label>}
               {showSubcategory("Taille et position") && <label className="flex items-center gap-1 text-xs">Rotation <input aria-label="Rotation de la forme en degrés" type="number" min="0" max="359" className="h-8 w-14 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["rotation"] || 0)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { rotation: Math.max(0, Math.min(359, Number(e.target.value) || 0)) }).run()} /></label>}
               {showSubcategory("Texte et image") && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte dans la forme
                 <input aria-label="Texte à l’intérieur de la forme" type="text" maxLength={160} className="h-8 rounded border bg-background px-2" placeholder="Saisir un texte…" value={String(editor.getAttributes("writerShape")["text"] || "")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { text: e.target.value }).run()} />
@@ -1981,8 +1981,8 @@ export function EditorRibbon({
                   reader.readAsDataURL(file);
                 }} />
               </label>}
-              {String(editor.getAttributes("writerShape")["imageSrc"] || "") && <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { editor.chain().focus().updateAttributes("writerShape", { imageSrc: "" }).run(); toast.success("Image retirée de la forme."); }}>Retirer l’image</Button>}
-              <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteSelection().run(); if (ok) toast.success("Forme supprimée."); }}>Supprimer la forme</Button>
+              {showSubcategory("Texte et image") && String(editor.getAttributes("writerShape")["imageSrc"] || "") && <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { editor.chain().focus().updateAttributes("writerShape", { imageSrc: "" }).run(); toast.success("Image retirée de la forme."); }}>Retirer l’image</Button>}
+              {showSubcategory("Organiser") && <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteSelection().run(); if (ok) toast.success("Forme supprimée."); }}>Supprimer la forme</Button>}
             </section>}
           </div>
         )}
