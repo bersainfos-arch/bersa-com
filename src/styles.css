@@ -3397,29 +3397,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
   pointer-events: auto;
   z-index: 4;
 }
-.writer-image-node-toolbar {
-  position: absolute;
-  top: -40px;
-  right: 0;
-  display: flex;
-  gap: 3px;
-  max-width: min(92vw, 390px);
-  padding: 3px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 8px;
-  background: hsl(var(--background));
-  box-shadow: 0 2px 8px rgba(0,0,0,.16);
-  pointer-events: auto;
-}
-.writer-image-node-toolbar button {
-  min-height: 30px;
-  padding: 4px 7px;
-  border-radius: 6px;
-  color: hsl(var(--foreground));
-  background: hsl(var(--muted));
-  font-size: 11px;
-  white-space: nowrap;
-}
 @media (max-width: 420px) {
   .writer-image-node-handle { width: 20px; height: 20px; min-width: 20px; min-height: 20px; }
   .writer-image-node-n, .writer-image-node-s { width: 24px; height: 4px; min-width: 24px; min-height: 4px; }
@@ -3429,14 +3406,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* BERSA Writer — commandes d’image compactes et redimensionnement sur la feuille */
 .writer-image-node { max-width: 100%; }
 .writer-image-node-image { max-width: 100%; }
-.writer-image-node-toolbar { gap: 4px; }
-.writer-image-node-toolbar button {
-  min-width: 32px; min-height: 32px; padding: 4px 8px;
-  border: 1px solid #cbd5e1; border-radius: 7px;
-  background: #fff; color: #172554; font-size: 13px; font-weight: 650;
-  box-shadow: 0 2px 6px rgba(15,23,42,.16); touch-action: manipulation;
-}
-.writer-image-node-toolbar button:first-child { min-width: 36px; font-size: 23px; line-height: 1; }
 .writer-image-node-resize {
   position: absolute; right: -7px; bottom: -7px; z-index: 4;
   width: 22px; height: 22px; min-width: 22px; min-height: 22px;
@@ -3447,10 +3416,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-image-node-resize::after {
   content: ""; position: absolute; inset: 4px;
   border-right: 2px solid #fff; border-bottom: 2px solid #fff;
-}
-@media (max-width: 420px) {
-  .writer-image-node-toolbar { top: -38px; gap: 3px; }
-  .writer-image-node-toolbar button { min-height: 34px; min-width: 34px; padding: 3px 7px; }
 }
 @media print { .writer-image-node-controls { display: none !important; } }
 
@@ -3467,26 +3432,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
   position: absolute !important;
   pointer-events: auto;
   z-index: 13;
-}
-.writer-image-node-toolbar button[aria-label="Pivoter l’image de 90 degrés"] {
-  position: relative;
-  min-width: 36px;
-  width: 36px;
-  padding-inline: 0;
-  font-size: 22px;
-  line-height: 1;
-}
-.writer-image-node-toolbar button[aria-label="Pivoter l’image de 90 degrés"]::before {
-  content: "";
-  position: absolute;
-  width: 16px;
-  height: 7px;
-  top: -5px;
-  left: 50%;
-  border-top: 2px solid currentColor;
-  border-radius: 50% 50% 0 0;
-  transform: translateX(-50%) rotate(-8deg);
-  pointer-events: none;
 }
 .writer-image-node-resize {
   position: absolute;
@@ -8546,24 +8491,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 /* BERSA Writer — commandes et poignées restent dans les limites de l’image.
    Le rognage réduit désormais la boîte affichée ; les contrôles suivent ce cadre. */
-.home-editor .writer-image-node-toolbar {
-  top: 6px !important;
-  right: 6px !important;
-  left: 6px !important;
-  width: auto !important;
-  max-width: calc(100% - 12px) !important;
-  box-sizing: border-box !important;
-  flex-wrap: wrap !important;
-  justify-content: flex-end !important;
-  overflow: hidden !important;
-}
-.home-editor .writer-image-node-toolbar button {
-  box-sizing: border-box !important;
-  min-width: 26px !important;
-  min-height: 26px !important;
-  padding: 2px 5px !important;
-  font-size: 10px !important;
-}
 .home-editor .writer-image-node-rotate {
   top: auto !important;
   bottom: 5px !important;
