@@ -130,14 +130,14 @@ describe("export Word réel", () => {
       type: "doc",
       content: [{
         type: "orderedList",
-        attrs: { type: "a" },
+        attrs: { writerListStyle: "a" },
         content: [{
           type: "listItem",
           content: [
             { type: "paragraph", content: [{ type: "text", text: "Niveau alphabétique" }] },
             {
               type: "orderedList",
-              attrs: { type: "i" },
+              attrs: { writerListStyle: "i" },
               content: [{
                 type: "listItem",
                 content: [{ type: "paragraph", content: [{ type: "text", text: "Niveau romain" }] }],
