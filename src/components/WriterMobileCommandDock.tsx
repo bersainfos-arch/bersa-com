@@ -652,13 +652,13 @@ export function WriterMobileCommandDock({
       {panel === "menu" && (
         <div className="writer-mobile-menu-panel writer-mobile-menu-panel-approved flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-background p-3" aria-label="Menu BERSA Writer">
           <div className="writer-mobile-menu-shortcuts flex min-w-0 flex-row flex-nowrap gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-lg bg-muted/60" role="tablist" aria-label="Rubriques du Menu" style={{ flex: "0 0 auto" }}>
-            {menuTabOptions.map(([label, groupKey, Icon]) => (
+            {menuTabOptions.map(([label, groupKey]) => (
               <button type="button" role="tab" key={label} aria-selected={menuTab === label} className={menuTab === label ? "active" : ""} onClick={() => {
                 setMenuTab(label);
                 setMenuGroup(groupKey);
                 setInsertSubcategory(null);
               }}>
-                <Icon aria-hidden="true" /><span>{label}</span>
+                <span>{label}</span>
               </button>
             ))}
           </div>
