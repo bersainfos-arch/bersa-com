@@ -11267,3 +11267,47 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     font-size: 9px !important;
   }
 }
+
+/* Positionnement final du panneau contextuel photo : compact, hors de la surface de l’image. */
+.home-editor .writer-image-node-controls:not([hidden]) .writer-image-node-toolbar {
+  display: grid !important;
+  position: absolute !important;
+  top: -54px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(280px, calc(100vw - 24px)) !important;
+  max-width: min(280px, calc(100vw - 24px)) !important;
+  max-height: 152px !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  justify-content: stretch !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  flex-wrap: unset !important;
+  pointer-events: auto !important;
+}
+.home-editor .writer-image-node-controls:not([hidden]) .writer-image-node-toolbar button {
+  min-width: 0 !important;
+  min-height: 44px !important;
+  width: auto !important;
+  padding: 5px 3px !important;
+  font-size: 10px !important;
+  white-space: normal !important;
+}
+.home-editor .writer-image-node-controls:not([hidden]) .writer-image-node-toolbar [hidden] {
+  display: none !important;
+}
+.home-editor .writer-image-node-controls:not([hidden]) .writer-image-node-toolbar input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100% !important;
+  min-height: 26px !important;
+}
+.home-editor .writer-image-node-controls:not([hidden]) .writer-image-node-toolbar input[type="file"] {
+  display: none !important;
+}
+.home-editor .writer-image-node-controls:not([hidden]) .writer-image-node-toolbar {
+  border: 1px solid #d5dbe5 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, .16) !important;
+}
