@@ -452,7 +452,7 @@ export function EditorRibbon({
   const pagesCount = Number(editor.view.dom.dataset["pages"]) || 1;
   const goToPage = (n: number) => { const sheet = editor.view.dom; const stride = pageGeometry(sheet.clientWidth, settings.orientation === "Paysage", settings.format).stride; const top = sheet.getBoundingClientRect().top + window.scrollY + (n - 1) * stride; const desk = sheet.closest(".writer-paper-desk"); if (desk && desk.scrollHeight > desk.clientHeight) desk.scrollTo({ top: desk.scrollTop + sheet.getBoundingClientRect().top - desk.getBoundingClientRect().top + (n - 1) * stride, behavior: "smooth" }); else window.scrollTo({ top, behavior: "smooth" }); };
   const bookmarks = Array.from(new Set(Array.from(editor.view.dom.querySelectorAll<HTMLElement>("[data-bookmark]")).map(el => el.dataset["bookmark"] || "").filter(Boolean)));
-  const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3"));
+  const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"));
   const navigationMatches = navigationQuery.trim() ? findTextMatches(editor, navigationQuery.trim()).slice(0, 8) : [];
   const comments = listComments(editor);
   const trackedInsertions = listTrackedInsertions(editor);
@@ -2111,7 +2111,7 @@ export function EditorRibbon({
                   <Input aria-label="Recherche du volet de navigation" value={navigationQuery} onChange={e => setNavigationQuery(e.target.value)} placeholder="Mot ou expression…" className="h-8 min-w-0 flex-1 text-xs" />
                 </label>
                 {navigationQuery.trim() && <div className="mb-2 flex flex-col gap-1" aria-label="Résultats de recherche">
-                  {navigationMatches.length ? navigationMatches.map((match, index) => <Button key={index} type="button" variant="ghost" size="sm" className="h-auto justify-start whitespace-normal px-2 py-1 text-left text-xs" onClick={() => editor.chain().focus().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run()}><Search className="mr-2 h-3.5 w-3.5 shrink-0" />Occurrence {index + 1}</Button>) : <p className="px-2 py-1 text-xs text-muted-foreground">Aucun résultat.</p>}
+                  {navigationMatches.length ? navigationMatches.map((match, index) => <Button key={index} type="button" variant="ghost" size="sm" className="h-auto justify-start whitespace-normal px-2 py-1 text-left text-xs" onClick={() => editor.chain().focus().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run()}><Search className="mr-2 h-3.5 w-3.5 shrink-0" />{editor.state.doc.textBetween(match.from, match.to, " ").slice(0, 60) || `Occurrence ${index + 1}`}</Button>) : <p className="px-2 py-1 text-xs text-muted-foreground">Aucun résultat.</p>}
                 </div>}
                 <div className="flex flex-col gap-1">
                   <strong className="px-2 text-xs">Titres du document</strong>
