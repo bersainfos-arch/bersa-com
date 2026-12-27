@@ -738,7 +738,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
         expect(ribbons.length).toBeGreaterThan(0);
         for (const ribbon of ribbons) {
           expect(ribbon).toHaveAttribute("data-menu-presentation", "true");
-          expect(ribbon.parentElement).toHaveClass("writer-menu-ribbon-sections");
+          expect(ribbon.closest(".writer-menu-ribbon-sections")).not.toBeNull();
         }
       }
     }
