@@ -89,3 +89,122 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
+
+  deploy-writer:
+    name: Publier BERSA Writer sur Cloudflare
+    needs: validate-writer
+    if: github.event_name == 'push' && github.ref == 'refs/heads/icon-512.png'
+    concurrency:
+      group: bersa-writer-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Vérifier les identifiants sécurisés
+        id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ] || [ -z "${VITE_SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Publication différée : configurez CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID et VITE_SUPABASE_PUBLISHABLE_KEY dans les secrets Actions."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Identifiants requis présents."
+          fi
+
+      - name: Récupérer le commit validé
+        if: steps.credentials.outputs.available == 'true'
+        uses: actions/checkout@v7
+
+      - name: Installer Bun
+        if: steps.credentials.outputs.available == 'true'
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances
+        if: steps.credentials.outputs.available == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Construire le Worker avec la configuration de production
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          VITE_SUPABASE_URL: https://ccjpusegbsguqczyinuu.supabase.co
+          SUPABASE_URL: https://ccjpusegbsguqczyinuu.supabase.co
+          VITE_SUPABASE_PROJECT_ID: ccjpusegbsguqczyinuu
+          SUPABASE_PROJECT_ID: ccjpusegbsguqczyinuu
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          bun run build
+
+      - name: Téléverser la version Worker sans basculer le trafic
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          bunx wrangler@4.135.0 versions upload --config .output/server/wrangler.json \
+            --tag "bersa-writer-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --message "BERSA Writer validated commit ${GITHUB_SHA}"
+
+      - name: Raccorder la clé publique Supabase à la version
+        id: attach-secrets
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          secret_output="$(node --input-type=module -e 'process.stdout.write(JSON.stringify({SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_PUBLISHABLE_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY}))' \
+            | bunx wrangler@4.135.0 versions secret bulk --config .output/server/wrangler.json \
+              --message "BERSA Writer Supabase secrets for ${GITHUB_SHA}")"
+          printf '%s\\n' "$secret_output"
+          version_id="$(printf '%s\\n' "$secret_output" | sed -nE 's/.*Created version ([0-9a-f-]{36}).*/\\1/p' | tail -n 1)"
+          if [ -z "$version_id" ]; then
+            echo "::error::Cloudflare n'a pas retourné l'identifiant de la version contenant les secrets."
+            exit 1
+          fi
+          echo "version_id=$version_id" >> "$GITHUB_OUTPUT"
+
+      - name: Publier la version validée
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          version_id="${{ steps.attach-secrets.outputs.version_id }}"
+          if [ -z "$version_id" ]; then
+            echo "::error::Identifiant de version Cloudflare manquant."
+            exit 1
+          fi
+          bunx wrangler@4.135.0 versions deploy --config .output/server/wrangler.json --version-id "$version_id" --yes
+
+      - name: Vérifier l'accès à BERSA Writer après publication
+        if: steps.credentials.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          response="$(mktemp)"
+          status="000"
+          for attempt in 1 2 3 4 5; do
+            status="$(curl --silent --show-error --location --max-time 25 --output "$response" --write-out "%{http_code}" https://bersa.comai.workers.dev/redaction || true)"
+            if [ "$status" = "200" ] && [ -s "$response" ]; then break; fi
+            sleep 2
+          done
+          if [ "$status" != "200" ] || [ ! -s "$response" ] || ! grep -qiE '<(html|!doctype)' "$response"; then
+            echo "::error::La route BERSA Writer n'est pas accessible après publication (HTTP $status)."
+            head -c 3000 "$response" || true
+            exit 1
+          fi
+          echo "BERSA Writer répond en HTTP 200 après publication."
+
+      - name: Indiquer les éléments à configurer
+        if: steps.credentials.outputs.available != 'true'
+        run: echo "Build Writer validé ; publication en attente des secrets GitHub Actions requis."
+
