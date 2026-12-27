@@ -2987,6 +2987,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 
 /* La feuille ne conserve que les commandes de tableau ancrées aux quatre coins. */
+@media (max-width: 420px) {
+  .writer-image-crop-handle { width: 18px; height: 18px; min-width: 18px; min-height: 18px; }
+}
 @media print {
   .writer-paper-image-handles { display: none !important; }
 }
