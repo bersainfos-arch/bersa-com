@@ -130,7 +130,6 @@ export function EditorRibbon({
   const [activeMenu, setActiveMenu] = useState<string>(["Accueil", "Paragraphe", "Pages", "Colonnes", "Commentaire", "Textes", "Équation et symboles", "Insérer", "Mise en page", "En-tête", "Pied de page", "Table des matières", "Formes", "Tableau", "Image", "Zone de texte", "Références", "Révision", "Révision linguistique", "Écrire", "Afficher", "Fichier"].includes(tab) ? tab : "Accueil");
   const [copiedFormat, setCopiedFormat] = useState<{ marks: Array<{ type: string; attrs: Record<string, unknown> }>; attrs: Record<string, unknown> } | null>(null);
   const [styleEditorOpen, setStyleEditorOpen] = useState(false);
-  const [classicReviewOpen, setClassicReviewOpen] = useState(false);
   const [styleDraft, setStyleDraft] = useState({ fontFamily: "Aptos", fontSize: "11", color: "#202020", bold: false, italic: false, underline: false, smallCaps: false, doubleStrike: false, letterSpacing: "" });
   const [fontSizeDraft, setFontSizeDraft] = useState("11");
   const [scanning, setScanning] = useState(false);
@@ -485,6 +484,21 @@ export function EditorRibbon({
     const inserted = editor.chain().focus().setMark("comment", { text: author ? `${author} : ${text}` : text }).run();
     if (inserted) { force(x => x + 1); toast.success("Commentaire ajouté."); }
     else toast.error("Impossible d’ajouter le commentaire.");
+  };
+
+  const focusReviewComment = (index: number) => {
+    const comment = comments[index];
+    if (!comment) { toast.info("Aucun commentaire à afficher."); return; }
+    editor.chain().focus().setTextSelection({ from: comment.from, to: comment.to }).scrollIntoView().run();
+  };
+  const navigateReviewComment = (direction: -1 | 1) => {
+    if (!comments.length) { toast.info("Aucun commentaire dans ce document."); return; }
+    const position = editor.state.selection.from;
+    const current = comments.findIndex(comment => position >= comment.from && position <= comment.to);
+    const next = current < 0
+      ? (direction > 0 ? 0 : comments.length - 1)
+      : Math.max(0, Math.min(comments.length - 1, current + direction));
+    focusReviewComment(next);
   };
 
   const btn = (icon: any, label: string, onClick: () => void, active = false, title?: string) => (
@@ -1973,62 +1987,107 @@ export function EditorRibbon({
         )}
         {/* Révision et contrôle du document */}
         {activeMenu === "Révision" && (
-          <div className="flex flex-wrap items-center gap-1 border-t pt-3" role="group" aria-label="Commentaires et suivi des modifications">
-                        {showSubcategory("Commentaires", "Mode classique") && btn(<Eye className="w-4 h-4" />, "Afficher les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
-            {showSubcategory("Commentaires", "Mode classique") && comments.length > 0 && (
-              <select aria-label="Commentaires" className="h-8 px-1 text-xs rounded-md border border-input bg-background max-w-[160px]" value="" onChange={e => { const c = comments[Number(e.target.value)]; if (!c) return; if (window.confirm(`« ${c.text} »\n\nSupprimer ce commentaire ?`)) { removeComment(editor, c.from, c.to); force(x => x + 1); } else editor.chain().focus().setTextSelection({ from: c.from, to: c.to }).run(); }}>
-                <option value="">Commentaires ({comments.length})</option>
-                {comments.map((c, i) => <option key={i} value={i}>{c.text.slice(0, 40)}</option>)}
-              </select>
-            )}
-            <div className="h-5 w-[1px] bg-border mx-1" />
-            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<CheckSquare className="w-4 h-4 text-emerald-600" />, "Suivi des modifications", () => { setTracking(editor, !tracking); force(x => x + 1); toast.success(tracking ? "Suivi désactivé" : "Suivi activé : vos ajouts apparaissent en vert"); }, tracking)}
-            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<Eye className="w-4 h-4" />, "Afficher les révisions", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
-            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<Type className="w-4 h-4" />, "Afficher les marques de paragraphe", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
-            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<CheckSquare className="w-4 h-4" />, "Tout accepter", () => { const n = acceptAll(editor); toast.success(`${n} ajout(s) accepté(s)`); })}
-            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<Trash2 className="w-4 h-4 text-destructive" />, "Tout refuser", () => { const n = rejectAll(editor); toast.success(`${n} ajout(s) retiré(s)`); })}
-            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<Signature className="w-4 h-4" />, "Modifier le nom d'utilisateur", () => { const v = window.prompt("Nom affiché dans vos commentaires :", localStorage.getItem("bersa_review_author") || ""); if (v === null) return; localStorage.setItem("bersa_review_author", v.trim()); toast.success(v.trim() ? `Nom enregistré : ${v.trim()}` : "Nom retiré"); })}
-            {showSubcategory("Suivi des modifications", "Mode classique") && btn(<PanelsTopLeft className="w-4 h-4" />, classicReviewOpen ? "Fermer le mode classique" : "Mode classique", () => setClassicReviewOpen(value => !value), classicReviewOpen)}
-            {classicReviewOpen && showSubcategory("Suivi des modifications", "Mode classique") && (
-              <section className="mt-2 flex w-full basis-full flex-col gap-2 rounded-xl border border-border bg-background p-3" aria-label="Commentaires et révisions en mode classique">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
-                  <strong className="text-xs">Commentaires et révisions</strong>
-                  <span className="text-[10px] text-muted-foreground">{comments.length} commentaire(s) · {trackedInsertions.length} révision(s)</span>
+          <div className="flex w-full flex-col gap-3 border-t pt-3" role="group" aria-label="Commentaires et suivi des modifications">
+            <section className="flex flex-col gap-2" aria-label="Commentaires du document">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="flex items-center gap-2 text-xs"><MessageSquare className="h-4 w-4" />Commentaires <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{comments.length}</span></strong>
+                <div className="flex flex-wrap items-center gap-1">
+                  {btn(<MessageSquare className="h-4 w-4" />, "Nouveau commentaire", insertComment)}
+                  {iconOnly(<ChevronLeft className="h-4 w-4" />, () => navigateReviewComment(-1), false, "Commentaire précédent")}
+                  {iconOnly(<ChevronRight className="h-4 w-4" />, () => navigateReviewComment(1), false, "Commentaire suivant")}
                 </div>
-                {comments.map((comment, index) => (
-                  <div key={`comment-${comment.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-2">
-                    <button type="button" className="min-w-0 flex-1 text-left text-xs" onClick={() => { editor.chain().focus().setTextSelection({ from: comment.from, to: comment.to }).scrollIntoView().run(); }}>
-                      <span className="block font-semibold">Commentaire {index + 1}</span><span className="block truncate text-muted-foreground">{comment.text || "Commentaire sans texte"}</span>
-                    </button>
-                    <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => {
-                      const separator = comment.text.indexOf(" : ");
-                      const author = separator > 0 ? comment.text.slice(0, separator).trim() : "";
-                      const currentText = separator > 0 ? comment.text.slice(separator + 3) : comment.text;
-                      const nextText = window.prompt("Modifier le commentaire :", currentText);
-                      if (nextText === null) return;
-                      if (!nextText.trim()) { toast.info("Le commentaire ne peut pas être vide."); return; }
-                      const value = author ? `${author} : ${nextText.trim()}` : nextText.trim();
-                      if (updateComment(editor, comment.from, comment.to, value)) { force(x => x + 1); toast.success("Commentaire modifié."); }
-                    }}>Modifier</Button>
-                    <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => { removeComment(editor, comment.from, comment.to); force(x => x + 1); }}>Supprimer</Button>
-                  </div>
-                ))}
-                {trackedInsertions.map((revision, index) => (
-                  <div key={`revision-${revision.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-2">
-                    <button type="button" className="min-w-0 flex-1 text-left text-xs" onClick={() => { editor.chain().focus().setTextSelection({ from: revision.from, to: revision.to }).scrollIntoView().run(); }}>
-                      <span className="block font-semibold">Ajout suivi {index + 1}</span><span className="block truncate text-muted-foreground">{revision.text || "Texte ajouté"}</span>
-                    </button>
-                    <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => { acceptTrackedInsertion(editor, revision.from, revision.to); force(x => x + 1); toast.success("Modification acceptée."); }}>Accepter</Button>
-                    <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => { rejectTrackedInsertion(editor, revision.from, revision.to); force(x => x + 1); toast.success("Modification refusée."); }}>Refuser</Button>
-                  </div>
-                ))}
-                {comments.length === 0 && trackedInsertions.length === 0 && <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Aucun commentaire ni ajout suivi dans ce document.</p>}
-              </section>
-            )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {btn(<Eye className="h-4 w-4" />, settings.showComments === false ? "Afficher les commentaires" : "Masquer les commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
+                {btn(<Signature className="h-4 w-4" />, "Nom du réviseur", () => {
+                  const current = localStorage.getItem("bersa_review_author") || "";
+                  const value = window.prompt("Nom affiché dans les commentaires :", current);
+                  if (value === null) return;
+                  localStorage.setItem("bersa_review_author", value.trim());
+                  toast.success(value.trim() ? "Nom du réviseur enregistré." : "Nom du réviseur effacé.");
+                })}
+              </div>
+              {comments.length > 0 ? (
+                <div className="flex flex-col gap-2" aria-label="Liste des commentaires">
+                  {comments.map((comment, index) => (
+                    <article key={`comment-${comment.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2">
+                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onMouseDown={event => event.preventDefault()} onClick={() => focusReviewComment(index)} aria-label={`Aller au commentaire ${index + 1}`}>
+                        <span className="mb-0.5 block font-semibold">Commentaire {index + 1}</span>
+                        <span className="block break-words text-muted-foreground">{comment.text || "Commentaire sans texte"}</span>
+                      </button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" aria-label={`Modifier le commentaire ${index + 1}`} title="Modifier le commentaire" onClick={() => {
+                        const separator = comment.text.indexOf(" : ");
+                        const author = separator > 0 ? comment.text.slice(0, separator).trim() : "";
+                        const currentText = separator > 0 ? comment.text.slice(separator + 3) : comment.text;
+                        const nextText = window.prompt("Modifier le commentaire :", currentText);
+                        if (nextText === null) return;
+                        if (!nextText.trim()) { toast.info("Le commentaire ne peut pas être vide."); return; }
+                        const value = author ? `${author} : ${nextText.trim()}` : nextText.trim();
+                        if (updateComment(editor, comment.from, comment.to, value)) { force(x => x + 1); toast.success("Commentaire modifié."); }
+                      }}><PenLine className="h-4 w-4" /></Button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0 text-destructive" aria-label={`Supprimer le commentaire ${index + 1}`} title="Supprimer le commentaire" onClick={() => {
+                        if (!window.confirm("Supprimer ce commentaire ?")) return;
+                        removeComment(editor, comment.from, comment.to);
+                        force(x => x + 1);
+                        toast.success("Commentaire supprimé.");
+                      }}><Trash2 className="h-4 w-4" /></Button>
+                    </article>
+                  ))}
+                </div>
+              ) : <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Aucun commentaire. Sélectionnez un passage puis touchez « Nouveau commentaire ».</p>}
+            </section>
+
+            <section className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Suivi des modifications">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="flex items-center gap-2 text-xs"><CheckSquare className="h-4 w-4" />Suivi des modifications <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{trackedInsertions.length}</span></strong>
+                {btn(<CheckSquare className="h-4 w-4" />, tracking ? "Désactiver le suivi" : "Activer le suivi", () => {
+                  setTracking(editor, !tracking);
+                  force(x => x + 1);
+                  toast.success(tracking ? "Suivi des modifications désactivé." : "Suivi activé : les nouveaux ajouts seront marqués.");
+                }, tracking)}
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {btn(<Eye className="h-4 w-4" />, settings.showRevisions === false ? "Afficher les révisions" : "Masquer les révisions", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
+                {btn(<Pilcrow className="h-4 w-4" />, settings.showMarks ? "Masquer les marques de paragraphe" : "Afficher les marques de paragraphe", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
+                {btn(<CheckSquare className="h-4 w-4" />, "Tout accepter", () => {
+                  if (!trackedInsertions.length) { toast.info("Aucun ajout suivi à accepter."); return; }
+                  if (!window.confirm(`Accepter les ${trackedInsertions.length} ajout(s) suivi(s) ?`)) return;
+                  const count = acceptAll(editor);
+                  force(x => x + 1);
+                  toast.success(`${count} ajout(s) accepté(s).`);
+                })}
+                {btn(<Trash2 className="h-4 w-4" />, "Tout refuser", () => {
+                  if (!trackedInsertions.length) { toast.info("Aucun ajout suivi à refuser."); return; }
+                  if (!window.confirm(`Refuser les ${trackedInsertions.length} ajout(s) suivi(s) et retirer leur texte ?`)) return;
+                  const count = rejectAll(editor);
+                  force(x => x + 1);
+                  toast.success(`${count} ajout(s) refusé(s).`);
+                })}
+              </div>
+              {trackedInsertions.length > 0 ? (
+                <div className="flex flex-col gap-2" aria-label="Liste des modifications suivies">
+                  {trackedInsertions.map((revision, index) => (
+                    <article key={`revision-${revision.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2">
+                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setTextSelection({ from: revision.from, to: revision.to }).scrollIntoView().run()} aria-label={`Aller à la modification ${index + 1}`}>
+                        <span className="mb-0.5 block font-semibold">Ajout suivi {index + 1}</span>
+                        <span className="block break-words text-muted-foreground">{revision.text || "Texte ajouté"}</span>
+                      </button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" aria-label={`Accepter la modification ${index + 1}`} title="Accepter" onClick={() => {
+                        if (acceptTrackedInsertion(editor, revision.from, revision.to)) { force(x => x + 1); toast.success("Modification acceptée."); }
+                      }}><CheckSquare className="h-4 w-4" /></Button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0 text-destructive" aria-label={`Refuser la modification ${index + 1}`} title="Refuser" onClick={() => {
+                        if (!window.confirm("Refuser cette modification et retirer le texte ajouté ?")) return;
+                        if (rejectTrackedInsertion(editor, revision.from, revision.to)) { force(x => x + 1); toast.success("Modification refusée."); }
+                      }}><Trash2 className="h-4 w-4" /></Button>
+                    </article>
+                  ))}
+                </div>
+              ) : <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Aucun ajout suivi dans ce document. Activez le suivi avant de modifier le texte.</p>}
+              <p className="text-[10px] leading-relaxed text-muted-foreground">Les ajouts suivis peuvent être acceptés ou refusés individuellement ou ensemble. Le suivi actuel de BERSA Writer marque les ajouts ; il ne présente pas encore les suppressions comme des révisions distinctes.</p>
+            </section>
           </div>
         )}
-
-        {/* Écrire : stylet vectoriel, surligneur, couleurs et épaisseur. */}
+        
         {activeMenu === "Écrire" && (
           <div className="flex flex-col gap-3 p-2" role="group" aria-label="Outils Écrire">
             <section className="flex flex-wrap items-center gap-2">
