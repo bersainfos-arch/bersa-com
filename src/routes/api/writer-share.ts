@@ -39,8 +39,8 @@ async function sanitizeSharedHtml(html: string): Promise<string | null> {
             const clean = safeStyle(value);
             if (clean) element.setAttribute("style", clean); else element.removeAttribute("style");
           }
-          if (name === "href" && !/^(https?:\/\/|mailto:)/i.test(value)) element.removeAttribute("href");
-          if (name === "src" && !/^(https:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(value)) element.removeAttribute("src");
+          if (name === "href" && !/^(https?:\/\/|mailto:|#)/i.test(value)) element.removeAttribute("href");
+          if (name === "src" && !/^(https:\/\/|data:image\/(?:png|jpeg|webp|gif);base64,)/i.test(value)) element.removeAttribute("src");
         }
       },
     });
