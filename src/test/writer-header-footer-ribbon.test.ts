@@ -117,7 +117,7 @@ describe("panneau Menu > Révision modernisé", () => {
     }
     expect(review).toContain("acceptTrackedInsertion(editor");
     expect(review).toContain("rejectTrackedInsertion(editor");
-    expect(review).toContain("listTrackedDeletions(editor");
+    expect(ribbon).toContain("listTrackedDeletions(editor");
     expect(review).toContain("acceptTrackedDeletion(editor");
     expect(review).toContain("rejectTrackedDeletion(editor");
     expect(review).toContain("window.confirm");
