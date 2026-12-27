@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
-import { changeIndent, findTextMatches, replaceAllText } from "@/lib/writer-commands";
+import { changeIndent, cycleMultilevelListStyle, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
@@ -1142,9 +1142,9 @@ export function EditorRibbon({
           {group("Numérotation", <div className="writer-home-command-grid">
             {homeTile(<List />,"Puces",()=>editor.chain().focus().toggleBulletList().run(),editor.isActive("bulletList"))}
             {homeTile(<ListOrdered />,"Numéros",()=>editor.chain().focus().toggleOrderedList().run(),editor.isActive("orderedList"))}
-            {homeTile(<Layers />,"Liste multiniveau",()=>editor.chain().focus().toggleOrderedList().run(),editor.isActive("orderedList"))}
-            {homeTile(<IndentDecrease />,"Diminuer le niveau",()=>editor.chain().focus().liftListItem("listItem").run())}
-            {homeTile(<IndentIncrease />,"Augmenter le niveau",()=>editor.chain().focus().sinkListItem("listItem").run())}
+            {homeTile(<Layers />,"Liste multiniveau",()=>{const ok=cycleMultilevelListStyle(editor);ok?toast.success("Style de liste multiniveau appliqué."):toast.info("Placez le curseur dans une liste ou sélectionnez un paragraphe.");},editor.isActive("orderedList"))}
+            {homeTile(<IndentDecrease />,"Diminuer le niveau",()=>{const ok=changeIndent(editor,-1);ok?toast.success("Niveau de liste diminué."):toast.info("Aucun niveau inférieur à retirer.");},editor.isActive("listItem"))}
+            {homeTile(<IndentIncrease />,"Augmenter le niveau",()=>{const ok=changeIndent(editor,1);ok?toast.success("Niveau de liste augmenté."):toast.info("Sélectionnez un élément de liste à imbriquer.");},editor.isActive("listItem"))}
           </div>)}
           {group("Colonne", <div className="writer-home-command-grid writer-home-columns-grid">
             {[1,2,3].map(count=>homeTile(columnGlyph(count),count===1?"Une colonne":count===2?"Deux colonnes":"Trois colonnes",()=>setSettings(v=>({...v,columns:count})),(settings.columns||1)===count))}
