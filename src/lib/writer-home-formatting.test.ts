@@ -18,7 +18,7 @@ const ribbonSource = readFileSync("src/components/EditorRibbon.tsx", "utf8");
 function makeEditor() {
   return new Editor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({ orderedList: false }),
       TextStyleKit,
       TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
       Highlight.configure({ multicolor: true }),
