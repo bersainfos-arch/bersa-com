@@ -96,6 +96,7 @@ export function WriterMobileCommandDock({
 }) {
   const [panel, setPanel] = useState<DockPanel>(null);
   const [menuTab, setMenuTab] = useState("Accueil");
+  const [helpSearch, setHelpSearch] = useState("");
   const [menuGroup, setMenuGroup] = useState("Accueil");
   const [insertCategory, setInsertCategory] = useState<string | null>(null);
   const [insertSubcategory, setInsertSubcategory] = useState<string | null>(null);
@@ -902,13 +903,57 @@ export function WriterMobileCommandDock({
                 <section className="flex flex-col gap-2">
                   <h3 className="flex items-center gap-2 text-sm font-semibold"><PanelsTopLeft className="h-4 w-4" aria-hidden="true" />Toutes les fenêtres du Menu</h3>
                   <p className="text-xs text-muted-foreground">La rangée des onglets se fait défiler horizontalement ; le panneau de commandes défile verticalement. Les rubriques ci-dessous ouvrent leur fenêtre correspondante.</p>
+                  <label className="flex items-center gap-2 rounded-md border border-border px-3 py-2">
+                    <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <input
+                      type="search"
+                      aria-label="Rechercher une fonction dans l’aide"
+                      placeholder="Ex. : police, tableau, page, protection…"
+                      value={helpSearch}
+                      onChange={event => setHelpSearch(event.target.value)}
+                      className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                    />
+                    {helpSearch.trim() && <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={() => setHelpSearch("")}>Effacer</Button>}
+                  </label>
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label="Accès direct aux rubriques du Menu">
-                    {menuTabOptions.filter(([label]) => label !== "Aide").map(([label, groupKey, Icon]) => (
-                      <Button key={label} type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => { setMenuTab(label); setMenuGroup(groupKey); setInsertSubcategory(null); }}>
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{label}</span>
-                      </Button>
-                    ))}
+                    {menuTabOptions
+                      .filter(([label]) => label !== "Aide")
+                      .filter(([label, groupKey]) => {
+                        const searchable = {
+                          "Accueil": "police taille couleur surlignage paragraphe liste numérotation format accueil",
+                          "Fichier": "ouvrir créer enregistrer exporter docx pdf imprimer partager document",
+                          "Insertion": "tableau image forme page note pied de page en-tête équation symbole commentaire",
+                          "Affichage": "zoom écran ajuster largeur hauteur page règle navigation",
+                          "Révision": "commentaire correction langue orthographe suivi modifications comparer",
+                          "Références": "note bas page citation bibliographie table matières index source",
+                          "Mise en page": "marge orientation format papier colonne saut page",
+                          "Écrire": "rédaction dessin texte manuscrit assistance",
+                          "Outils": "rechercher remplacer statistiques mots caractères pages",
+                          "Protection": "verrouiller déverrouiller édition sécurité",
+                        }[label] || "";
+                        return `${label} ${groupKey} ${searchable}`.toLocaleLowerCase("fr").includes(helpSearch.trim().toLocaleLowerCase("fr"));
+                      })
+                      .map(([label, groupKey, Icon]) => (
+                        <Button key={label} type="button" variant="outline" size="sm" className="min-w-0 justify-start gap-2" onClick={() => { setMenuTab(label); setMenuGroup(groupKey); setInsertSubcategory(null); setHelpSearch(""); }}>
+                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{label}</span>
+                        </Button>
+                      ))}
                   </div>
+                  {helpSearch.trim() && !menuTabOptions.some(([label, groupKey]) => {
+                    const searchable = {
+                      "Accueil": "police taille couleur surlignage paragraphe liste numérotation format accueil",
+                      "Fichier": "ouvrir créer enregistrer exporter docx pdf imprimer partager document",
+                      "Insertion": "tableau image forme page note pied de page en-tête équation symbole commentaire",
+                      "Affichage": "zoom écran ajuster largeur hauteur page règle navigation",
+                      "Révision": "commentaire correction langue orthographe suivi modifications comparer",
+                      "Références": "note bas page citation bibliographie table matières index source",
+                      "Mise en page": "marge orientation format papier colonne saut page",
+                      "Écrire": "rédaction dessin texte manuscrit assistance",
+                      "Outils": "rechercher remplacer statistiques mots caractères pages",
+                      "Protection": "verrouiller déverrouiller édition sécurité",
+                    }[label] || "";
+                    return label !== "Aide" && `${label} ${groupKey} ${searchable}`.toLocaleLowerCase("fr").includes(helpSearch.trim().toLocaleLowerCase("fr"));
+                  }) && <p className="text-xs text-muted-foreground" role="status">Aucune rubrique ne correspond. Essayez un autre mot-clé.</p>}
                 </section>
                 <section className="flex flex-col gap-2">
                   <h3 className="flex items-center gap-2 text-sm font-semibold"><Type className="h-4 w-4" aria-hidden="true" />Retrouver rapidement une fonction</h3>
@@ -922,6 +967,23 @@ export function WriterMobileCommandDock({
                     <div><strong>Assistance à la rédaction</strong><p className="text-muted-foreground">Améliorer propose les outils d’aide à la correction, à la reformulation et à la traduction. Écrire donne accès aux outils de rédaction et de dessin. Relisez toujours le texte généré avant de le conserver.</p></div>
                     <div><strong>Outils et sécurité</strong><p className="text-muted-foreground">Outils contient la recherche, le remplacement et les statistiques du document. Protection verrouille temporairement la saisie sur cet appareil ; ce n’est pas un mot de passe, un chiffrement du fichier ni un contrôle des droits de partage.</p></div>
                   </div>
+                </section>
+                <section className="flex flex-col gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><TextCursorInput className="h-4 w-4" aria-hidden="true" />Sélection et commandes contextuelles</h3>
+                  <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                    <li>Un appui dans la page place le curseur à l’endroit choisi ; maintenez le doigt sur un mot pour commencer une sélection.</li>
+                    <li>Étendez la sélection avec les poignées, puis utilisez Copier, Couper, Coller ou Tout sélectionner selon le besoin.</li>
+                    <li>Les commandes de mise en forme s’appliquent au texte sélectionné ; sans sélection, elles concernent la saisie à venir ou le paragraphe actif.</li>
+                    <li>Après une insertion ou une modification importante, vérifiez le résultat sur la page avant de poursuivre.</li>
+                  </ul>
+                </section>
+                <section className="flex flex-col gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold"><Scaling className="h-4 w-4" aria-hidden="true" />Affichage et navigation dans le document</h3>
+                  <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                    <li>Utilisez les commandes de zoom pour agrandir ou réduire l’affichage sans modifier volontairement la mise en page du document.</li>
+                    <li>Dans Ajuster, choisissez l’adaptation à la largeur ou à la page entière ; utilisez les commandes de page pour vous déplacer dans les documents longs.</li>
+                    <li>Le zoom change la taille d’affichage, pas le format papier, les marges ni le contenu enregistré.</li>
+                  </ul>
                 </section>
                 <section className="flex flex-col gap-2">
                   <h3 className="flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4" aria-hidden="true" />Gestes utiles sur téléphone</h3>
