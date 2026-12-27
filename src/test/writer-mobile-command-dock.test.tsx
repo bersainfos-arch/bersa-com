@@ -37,11 +37,12 @@ const chain = {
   toggleBulletList: vi.fn(),
   toggleOrderedList: vi.fn(),
   insertContent: vi.fn(),
+  insertContentAt: vi.fn(),
   insertTable: vi.fn(),
   setNodeSelection: vi.fn(),
   run: vi.fn(() => true),
 };
-for (const key of ["focus", "undo", "redo", "setTextSelection", "scrollIntoView", "setTextAlign", "toggleBulletList", "toggleOrderedList", "insertContent", "insertTable", "setNodeSelection"] as const) {
+for (const key of ["focus", "undo", "redo", "setTextSelection", "scrollIntoView", "setTextAlign", "toggleBulletList", "toggleOrderedList", "insertContent", "insertContentAt", "insertTable", "setNodeSelection"] as const) {
   chain[key].mockImplementation(() => chain);
 }
 
@@ -49,6 +50,7 @@ function makeEditor() {
   return {
     chain: vi.fn(() => chain),
     setEditable: vi.fn(),
+    isEditable: true,
     isActive: vi.fn(() => false),
     getText: vi.fn(() => "Bonjour monde\nDeuxième paragraphe"),
     getAttributes: vi.fn(() => ({})),
@@ -91,7 +93,7 @@ function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = 
       {...overrides}
     />,
   );
-  return { editor, setSettings, fitPaper, container: rendered.container };
+  return { editor, setSettings, fitPaper, container: rendered.container, unmount: rendered.unmount };
 }
 
 describe("barre mobile BERSA Writer", () => {
@@ -236,13 +238,45 @@ describe("barre mobile BERSA Writer", () => {
     fireEvent.click(within(panel).getByRole("tab", { name: "Outils" }));
     expect(within(panel).getByRole("heading", { name: "Recherche et remplacement" })).toBeInTheDocument();
     expect(within(panel).getByRole("heading", { name: "Statistiques du document" })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Occurrence précédente" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: "Occurrence suivante" })).toBeDisabled();
+    expect(within(panel).getByText("Mots")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("tab", { name: "Protection" }));
+    expect(within(panel).getByRole("heading", { name: "Limites de cette protection" })).toBeInTheDocument();
+    expect(within(panel).getByTestId("writer-protection-state")).toHaveTextContent("Ouvert");
     fireEvent.click(within(panel).getByRole("button", { name: "Verrouiller l’édition" }));
     expect((editor as any).setEditable).toHaveBeenCalledWith(false);
+    expect(within(panel).getByTestId("writer-protection-state")).toHaveTextContent("Verrouillé");
+    expect(within(panel).getByRole("button", { name: "Autoriser l’édition" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(within(panel).getByRole("button", { name: "Autoriser l’édition" }));
-    expect((editor as any).setEditable).toHaveBeenCalledWith(true);
+    expect((editor as any).setEditable).toHaveBeenLastCalledWith(true);
+    expect(within(panel).getByTestId("writer-protection-state")).toHaveTextContent("Ouvert");
     fireEvent.click(within(panel).getByRole("tab", { name: "Aide" }));
     expect(within(panel).getByRole("heading", { name: "Bien utiliser BERSA Writer" })).toBeInTheDocument();
+  });
+
+  it("navigue entre les occurrences et remplace uniquement l’occurrence active", () => {
+    const { editor } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(panel).getByRole("tab", { name: "Outils" }));
+    fireEvent.change(within(panel).getByRole("textbox", { name: "Rechercher dans le document" }), { target: { value: "monde" } });
+    fireEvent.change(within(panel).getByRole("textbox", { name: "Remplacer par" }), { target: { value: "univers" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Occurrence suivante" }));
+    expect((editor as any).chain).toHaveBeenCalled();
+    expect(chain.setTextSelection).toHaveBeenCalledWith({ from: 1, to: 4 });
+    fireEvent.click(within(panel).getByRole("button", { name: "Remplacer", exact: true }));
+    expect(chain.insertContentAt).toHaveBeenCalledWith({ from: 1, to: 4 }, "univers");
+  });
+
+  it("restaure le mode d’édition initial lorsque le panneau est démonté pendant le verrouillage", () => {
+    const { editor, unmount } = renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const panel = screen.getByRole("region", { name: "Panneau Menu" });
+    fireEvent.click(within(panel).getByRole("tab", { name: "Protection" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Verrouiller l’édition" }));
+    unmount();
+    expect((editor as any).setEditable).toHaveBeenLastCalledWith(true);
   });
 
   it("garde les commandes de recherche accessibles dans l’onglet Affichage", () => {
