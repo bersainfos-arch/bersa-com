@@ -712,6 +712,10 @@ export function WriterMobileCommandDock({
               <div className="writer-menu-home-sections writer-menu-ribbon-sections">
                 {ribbon("Accueil", true, null, true)}
               </div>
+            ) : menuTab === "Fichier" ? (
+              <div className="writer-menu-file-sections writer-menu-ribbon-sections writer-menu-standard-sections">
+                {ribbon("Fichier", true, null, true)}
+              </div>
             ) : menuTab === "Insertion" ? (
               <div className="writer-menu-insert-sections writer-menu-ribbon-sections writer-menu-standard-sections flex flex-col gap-3">
                 {ribbon("Insérer", true, null, true)}
