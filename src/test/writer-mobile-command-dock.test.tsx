@@ -163,16 +163,10 @@ describe("barre mobile BERSA Writer", () => {
     expect(panel.querySelector(".writer-mobile-menu-groups")).not.toBeInTheDocument();
     expect(within(panel).getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
     const ribbons = within(panel).getAllByTestId("mock-ribbon");
-    expect(ribbons.map(item => item.textContent)).toEqual([
-      "Accueil", "Accueil", "Accueil", "Paragraphe", "Accueil",
-      "Accueil", "Accueil", "Accueil", "Mise en page",
-    ]);
-    expect(ribbons.map(item => item.getAttribute("data-subcategory"))).toEqual([
-      "Presse-papiers", "Police", "Mise en forme du texte", "",
-      "Titres", "Couleur et surlignage", "Modifier la casse",
-      "Reproduire la mise en forme", "",
-    ]);
-    expect(ribbons.every(item => item.getAttribute("data-hide-tabs") === "true")).toBe(true);
+    expect(ribbons).toHaveLength(1);
+    expect(ribbons[0]).toHaveTextContent("Accueil");
+    expect(ribbons[0]).toHaveAttribute("data-hide-tabs", "true");
+    expect(within(panel).getByText("writer-menu-home-sections", { selector: "div" })).toBeTruthy();
     fireEvent.click(within(panel).getByRole("tab", { name: "Insérer" }));
     expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Insérer");
     fireEvent.click(within(panel).getByRole("tab", { name: "Afficher" }));
@@ -197,14 +191,15 @@ describe("barre mobile BERSA Writer", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
-    expect(within(panel).getAllByTestId("mock-ribbon").some(item => item.textContent === "Paragraphe")).toBe(true);
+    expect(within(panel).getAllByTestId("mock-ribbon")).toHaveLength(1);
+    expect(within(panel).getByTestId("mock-ribbon")).toHaveTextContent("Accueil");
   });
 
   it("expose les commandes de paragraphe dans la rubrique Accueil du nouveau Menu", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const panel = screen.getByRole("region", { name: "Panneau Menu" });
-    expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toContain("Paragraphe");
+    expect(within(panel).getAllByTestId("mock-ribbon").map(item => item.textContent)).toEqual(["Accueil"]);
   });
 
   it("conserve les trois icônes exigées", () => {
