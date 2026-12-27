@@ -1701,6 +1701,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-header-distance" as string]: settings.headerDistance || "1.25cm",
             ["--writer-footer-distance" as string]: settings.footerDistance || "1.25cm", 
             ["--writer-zoom" as string]: String(displayZoomToScale(parseFloat(settings.zoom) || 100, baseScale)),
+            ["--writer-column-count" as string]: String(Math.max(1, Math.min(12, Math.floor(settings.columns || 1)))),
             ["--writer-column-gap" as string]: `${Math.max(8, Math.min(72, settings.columnGap ?? 24))}px`,
             ["--writer-column-rule" as string]: settings.columnSeparator ? "1px solid #cbd5e1" : "none"
           } as React.CSSProperties}
