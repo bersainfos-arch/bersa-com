@@ -20,7 +20,7 @@ export function displayZoomToScale(displayPercent: number, baseScale = MOBILE_BA
  * Calcul d'adaptation de la feuille à l'écran.
  * Conserve la compatibilité avec l'architecture A4 et les tests.
  */
-export type WriterPaperFormat = "A4" | "A5" | "A6" | "B4" | "B5" | "Letter" | "Legal" | "Executive" | "Statement" | "Tabloid" | "A3";
+export type WriterPaperFormat = "A4" | "A5" | "A6" | "A3" | "B4" | "B5" | "B4ISO" | "Letter" | "Legal" | "Executive" | "Statement" | "Tabloid" | "Ledger" | "Folio" | "Quarto" | "10x14";
 // Dimensions normalisées depuis les dimensions physiques ISO/US, converties
 // en pixels CSS à 96 dpi. On conserve les fractions de pixel : arrondir chaque
 // format indépendamment déforme légèrement son rapport largeur/hauteur.
@@ -33,29 +33,36 @@ export const WRITER_PAPER_DIMENSIONS_MM: Record<WriterPaperFormat, [number, numb
   A6: [105, 148],
   B4: [257, 364],
   B5: [182, 257],
+  B4ISO: [250, 353],
   Letter: [215.9, 279.4],
   Legal: [215.9, 355.6],
   Executive: [184.15, 266.7],
   Statement: [139.7, 215.9],
   Tabloid: [279.4, 431.8],
+  Ledger: [431.8, 279.4],
+  Folio: [215.9, 330.2],
+  Quarto: [215, 275],
+  "10x14": [254, 355.6],
   A3: [297, 420],
 };
 // Dimensions Word Open XML en twips (1/1440 pouce), arrondies à l'entier Word le plus proche.
 export const WRITER_PAPER_DIMENSIONS_TWIPS: Record<WriterPaperFormat, [number, number]> = {
   A4: [11906, 16838], A5: [8391, 11906], A6: [5953, 8391],
-  B4: [14570, 20636], B5: [10318, 14570],
+  B4: [14570, 20636], B5: [10318, 14570], B4ISO: [14173, 20013],
   Letter: [12240, 15840], Legal: [12240, 20160],
   Executive: [10440, 15120], Statement: [7920, 12240],
-  Tabloid: [15840, 24480], A3: [16838, 23811],
+  Tabloid: [15840, 24480], Ledger: [24480, 15840], Folio: [12240, 18720],
+  Quarto: [12189, 15591], "10x14": [14400, 20160], A3: [16838, 23811],
 };
 export const WRITER_PAPER_FORMATS = Object.keys(WRITER_PAPER_DIMENSIONS_MM) as WriterPaperFormat[];
 export function writerPaperLabel(format: WriterPaperFormat): string {
   const [width, height] = WRITER_PAPER_DIMENSIONS_MM[format];
   const mm = (value: number) => String(value).replace(".", ",");
   const names: Record<WriterPaperFormat, string> = {
-    A4: "A4", A5: "A5", A6: "A6", B4: "B4 JIS", B5: "B5 JIS",
+    A4: "A4", A5: "A5", A6: "A6", A3: "A3", B4: "B4 JIS", B5: "B5 JIS", B4ISO: "B4 ISO",
     Letter: "Lettre US", Legal: "Légal US", Executive: "Exécutif US",
-    Statement: "Relevé US", Tabloid: "Tabloïd US", A3: "A3",
+    Statement: "Relevé US", Tabloid: "Tabloïd US", Ledger: "Registre US",
+    Folio: "Folio US", Quarto: "Quarto", "10x14": "10 × 14 pouces",
   };
   const name = names[format];
   return `${name} (${mm(width)} × ${mm(height)} mm)`;
