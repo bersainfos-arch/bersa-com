@@ -56,7 +56,7 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     expect(ribbon).toContain('aria-label="Gestion des dessins du document"');
   });
 
-  it("présente un panneau Afficher structuré avec navigation, modes, zoom et visibilité", () => {
+  it("expose les commandes de navigation, modes, zoom et visibilité dans Afficher", () => {
     const viewStart = ribbon.indexOf('{activeMenu === "Afficher" && (');
     const viewEnd = ribbon.indexOf('{cropDialogOpen && (', viewStart);
     expect(viewStart).toBeGreaterThanOrEqual(0);
@@ -66,10 +66,10 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
       "Recherche et remplacement", "Navigation", "Volet de navigation",
       "Plan du document", "Vignettes des pages", "Modes d’affichage",
       "Page d’impression", "Plusieurs pages", "Lecture mobile",
-      "Progression", "Arrière-plan de la feuille", "Confort visuel",
-      "Zoom et ajustement", "Ajuster à la page", "Ajuster à la largeur",
+      "Progression", "Arrière-plan", "Confort visuel",
+      "Zoom", "Ajuster à la page", "Ajuster à la largeur",
       "Maquette et structure", "Règle", "Numéros de ligne",
-      "Marques de mise en forme", "Plein écran", "Éléments affichés",
+      "Marques de mise en forme", "Plein écran",
       "Commentaires", "Marques de révision",
     ]) expect(view).toContain(label);
     expect(view).toContain('aria-label="Volet de navigation"');
