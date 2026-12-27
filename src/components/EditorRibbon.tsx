@@ -2104,10 +2104,10 @@ export function EditorRibbon({
               {btn(<Eye className="w-4 h-4 text-amber-600" />, "Protection des yeux", () => setSettings(s => ({ ...s, eyeCare: !s.eyeCare, nightMode: false })), !!settings.eyeCare)}
             </>}
             {showSubcategory("Modes d’affichage") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Modes d’affichage</span>{btn(<FileText className="h-4 w-4" />, "Page d’impression", () => setSettings(s => ({ ...s, viewMode: "page" })), settings.viewMode === "page")}{btn(<PanelsTopLeft className="h-4 w-4" />, "Plusieurs pages", () => setSettings(s => ({ ...s, viewMode: "multiple", zoom: "100%" })), settings.viewMode === "multiple")}{btn(<BookOpen className="h-4 w-4" />, "Lecture mobile", () => setSettings(s => ({ ...s, viewMode: "lecture" })), settings.viewMode === "lecture")}</>}
-            {showSubcategory("Progression") && <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><BookOpen className="h-4 w-4" />Lecture
+            {showSubcategory("Progression") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Progression</span><label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><BookOpen className="h-4 w-4" />Lecture
               <input type="range" min={1} max={Math.max(1, pagesCount)} value={Math.min(readPage, pagesCount)} aria-label="Progression de la lecture" className="w-20" onChange={e => { const n = Number(e.target.value); setReadPage(n); goToPage(n); }} />
               <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground">{Math.min(readPage, pagesCount)}</span>/{pagesCount}
-            </label>}
+            </label></>}
             {showSubcategory("Arrière-plan") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Arrière-plan</span>
               <Palette className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="shrink-0 text-xs text-muted-foreground">Fond</span>
               {[["#ffffff", "Aucun (blanc)"], ["#1f2937", "Noir"], ["#9ca3af", "Gris"], ["#bfdbfe", "Bleu"], ["#fed7aa", "Pêche"], ["#fef3c7", "Crème"]].map(([c, n]) => (
