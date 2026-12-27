@@ -130,15 +130,16 @@ export function WriterMobileCommandDock({
     if (openAssistantPanel) setPanel("improve");
   }, [openAssistantPanel]);
   useEffect(() => {
-    if (!editor) return;
+    const activeEditor = editor;
+    if (!activeEditor) return;
     if (documentLocked) {
-      originalEditableRef.current = editor.isEditable;
+      originalEditableRef.current = activeEditor.isEditable;
       documentLockedRef.current = true;
-      editor.setEditable(false);
+      activeEditor.setEditable(false);
     }
     return () => {
       if (documentLockedRef.current) {
-        editor.setEditable(originalEditableRef.current ?? true);
+        activeEditor.setEditable(originalEditableRef.current ?? true);
         documentLockedRef.current = false;
         originalEditableRef.current = null;
       }
