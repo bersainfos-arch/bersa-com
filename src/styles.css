@@ -725,8 +725,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor :is(.writer-paper-desk, .a4-desk) { scroll-padding-bottom: 45vh; overflow-anchor: auto; }
 
 /* Colonnes, bordure, en-tête/pied, commentaires et suivi des modifications */
-.bersa-writer-workspace.cols-2 :is(.writer-page-node, .a4-page) { column-count: 2; column-gap: var(--writer-column-gap, 24px); column-rule: var(--writer-column-rule, none); }
-.bersa-writer-workspace.cols-3 :is(.writer-page-node, .a4-page) { column-count: 3; column-gap: var(--writer-column-gap, 20px); column-rule: var(--writer-column-rule, none); }
 .bersa-writer-workspace.page-border :is(.writer-page-node, .a4-page) { outline: 2px solid var(--primary); outline-offset: -28px; }
 .bersa-writer-workspace.format-A5 :is(.writer-page-node, .a4-page) { max-width: 559px; margin-inline: auto; }
 .bersa-writer-workspace.format-Letter :is(.writer-page-node, .a4-page) { max-width: 816px; margin-inline: auto; }
@@ -11116,10 +11114,40 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
-/* BERSA Writer — disposition réelle des colonnes (1 à 12).
-   Le nombre et l'espacement proviennent des réglages du document, y compris au-delà de 3 colonnes. */
-.bersa-writer-workspace :is(.writer-page-node, .a4-page) {
-  column-count: var(--writer-column-count, 1) !important;
-  column-gap: var(--writer-column-gap, 24px) !important;
-  column-rule: var(--writer-column-rule, none) !important;
+/* BERSA Writer — colonnes appliquées au corps éditable, jamais au cadre de la feuille.
+   Les pages restent des surfaces fixes ; le texte se répartit dans leurs colonnes internes. */
+@media screen {
+  .bersa-writer-workspace:is(.cols-2, .cols-3, .cols-4, .cols-5, .cols-6, .cols-7, .cols-8, .cols-9, .cols-10, .cols-11, .cols-12)
+  .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content {
+    display: block !important;
+    flex: none !important;
+    flex-direction: initial !important;
+    height: calc(
+      var(--writer-page-height, 1123px)
+      - var(--writer-page-padding-top, 96px)
+      - var(--writer-page-padding-bottom, 96px)
+      - 2px
+    ) !important;
+    min-height: 1.5em !important;
+    max-height: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    column-count: var(--writer-column-count, 2) !important;
+    column-gap: var(--writer-column-gap, 24px) !important;
+    column-rule: var(--writer-column-rule, none) !important;
+    column-fill: auto !important;
+    overflow: visible !important;
+  }
+}
+@media print {
+  .bersa-writer-workspace:is(.cols-2, .cols-3, .cols-4, .cols-5, .cols-6, .cols-7, .cols-8, .cols-9, .cols-10, .cols-11, .cols-12)
+  .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    column-count: var(--writer-column-count, 2) !important;
+    column-gap: var(--writer-column-gap, 24px) !important;
+    column-rule: var(--writer-column-rule, none) !important;
+    column-fill: auto !important;
+  }
 }
