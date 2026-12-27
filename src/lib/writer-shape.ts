@@ -388,15 +388,28 @@ export const WriterShape = Node.create({
         const symbols: Record<string, string> = {
           "Remplissage": "▧", "Contour": "◫", "Épaisseur": "━", "Texte": "Tt",
           "Image": "▣", "Rotation": "↻", "Position": "↔", "Plus": "⋯",
-          "Ajouter un texte": "Tt", "Ajouter une image": "▣",
+          "Ajouter un texte": "Tt", "Ajouter une image": "▣", "Supprimer": "",
         };
         const icon = document.createElement("span");
         icon.textContent = symbols[label] || "•";
         icon.setAttribute("aria-hidden", "true");
+        if (label === "Supprimer") {
+          const trash = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          trash.setAttribute("viewBox", "0 0 24 24");
+          trash.setAttribute("width", "16");
+          trash.setAttribute("height", "16");
+          trash.setAttribute("fill", "none");
+          trash.setAttribute("stroke", "currentColor");
+          trash.setAttribute("stroke-width", "2");
+          trash.setAttribute("stroke-linecap", "round");
+          trash.setAttribute("stroke-linejoin", "round");
+          trash.innerHTML = '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>';
+          icon.replaceChildren(trash);
+        }
         const caption = document.createElement("span");
         caption.textContent = label;
         button.append(icon, caption);
-        button.style.cssText = "height:42px;min-width:0;padding:4px;border:1px solid #d5dbe5;border-radius:7px;background:#fff;color:#243247;font-size:10px;font-weight:600;white-space:normal;touch-action:manipulation;";
+        button.style.cssText = `height:42px;min-width:0;padding:4px;border:1px solid #d5dbe5;border-radius:7px;background:#fff;color:${label === "Supprimer" ? "#b91c1c" : "#243247"};font-size:10px;font-weight:600;white-space:normal;touch-action:manipulation;`;
         if (secondary) { button.dataset["secondary"] = "true"; button.hidden = true; }
         button.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); });
         button.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); action(); });
@@ -414,7 +427,7 @@ export const WriterShape = Node.create({
       textEditor.setAttribute("aria-label", "Écrire dans la forme");
       textEditor.setAttribute("aria-multiline", "true");
       textEditor.textContent = String(node.attrs["text"] || "");
-      textEditor.style.cssText = "display:none;position:absolute;z-index:29;left:12%;top:12%;width:76%;height:76%;overflow:auto;box-sizing:border-box;padding:4px;border:1px dashed #64748b;border-radius:4px;background:rgba(255,255,255,.72);color:#172033;font:12px/1.3 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;outline:none;";
+      textEditor.style.cssText = `display:none;position:absolute;z-index:29;left:12%;top:12%;width:76%;height:76%;overflow:auto;box-sizing:border-box;padding:4px;border:0;border-radius:0;background:transparent;color:${textColor};font:${textSize}px/1.3 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;outline:none;box-shadow:none;`;
       textEditor.addEventListener("pointerdown", event => event.stopPropagation());
       textEditor.addEventListener("dblclick", event => event.stopPropagation());
       textEditor.addEventListener("blur", () => {
@@ -445,6 +458,12 @@ export const WriterShape = Node.create({
         const expanded = toolbar.dataset["expanded"] === "true";
         toolbar.dataset["expanded"] = String(!expanded);
         toolbar.querySelectorAll<HTMLElement>('[data-secondary="true"]').forEach(el => { el.hidden = expanded; });
+      });
+      contextualAction("Supprimer", "Supprimer définitivement la forme sélectionnée du document", () => {
+        const position = typeof getPos === "function" ? getPos() : undefined;
+        if (typeof position !== "number" || editor.isDestroyed) return;
+        editor.commands.setNodeSelection(position);
+        editor.commands.deleteSelection();
       });
       // Un toucher au milieu de la forme commence immédiatement la saisie.
       // Les commandes de contour ne s'ouvrent que dans la bande périphérique.
