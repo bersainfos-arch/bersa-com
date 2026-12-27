@@ -11665,23 +11665,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding-top: 0 !important;
   }
 
-  /* Menu Accueil : toutes les rubriques partagent une vraie surface blanche uniforme. */
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
-    background: #fff !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 9px !important;
-    box-shadow: 0 1px 2px rgb(15 23 42 / 4%) !important;
-    box-sizing: border-box !important;
-    overflow: visible !important;
-  }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group + .writer-tool-group {
-    border-top: 1px solid #e2e8f0 !important;
-  }
-  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group > .writer-tool-surface {
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-  }
+  /* Anciennes cartes par rubrique supprimées : seule .writer-home-single-surface porte le fond. */
 
   /* Menu Accueil : un seul conteneur blanc continu pour les cinq rubriques. */
   .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface {
@@ -11723,6 +11707,60 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     background: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > h4 {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 0 2px !important;
+    padding: 0 2px 2px !important;
+    line-height: 1.1 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group > .writer-tool-surface {
+    display: contents !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child .writer-home-heading-gallery {
+    display: block !important;
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 1px 0 0 !important;
+    padding: 2px 0 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child .writer-home-command-grid {
+    display: grid !important;
+    flex: 0 0 auto !important;
+    grid-auto-rows: minmax(44px, auto) !important;
+    align-content: start !important;
+    align-items: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 2px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2) {
+    padding-top: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:nth-child(2) > h4 {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
   }
 
   .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group:first-child {
