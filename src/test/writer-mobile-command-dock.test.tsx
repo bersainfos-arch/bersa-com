@@ -77,6 +77,7 @@ function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = 
   const fitPaper = vi.fn();
   const rendered = render(
     <WriterMobileCommandDock
+      documentKey="writer-test-document"
       editor={editor}
       settings={settings as any}
       setSettings={setSettings as any}

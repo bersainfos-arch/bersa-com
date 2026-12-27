@@ -159,6 +159,7 @@ export function EditorRibbon({
   const [tocSettingsOpen, setTocSettingsOpen] = useState(false);
   const sourceStorageKey = `bersa_writer_sources_v1:${encodeURIComponent(documentKey || "document")}`;
   const sourceStorageKeyRef = useRef(sourceStorageKey);
+  const [loadedSourceStorageKey, setLoadedSourceStorageKey] = useState(sourceStorageKey);
   const [sources, setSources] = useState<Source[]>(() => {
     try {
       if (typeof window === "undefined") return [];
@@ -197,12 +198,15 @@ export function EditorRibbon({
       const legacyStored = window.localStorage.getItem("bersa_writer_sources_v1");
       setSources(parseSources(nextStored ?? previousStored ?? legacyStored));
     } catch { setSources([]); }
+    setLoadedSourceStorageKey(sourceStorageKey);
   }, [sourceStorageKey]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || sourceStorageKeyRef.current !== sourceStorageKey) return;
+    // Ne jamais écrire les anciennes sources sous la nouvelle clé pendant
+    // le rendu intermédiaire du changement de document.
+    if (typeof window === "undefined" || loadedSourceStorageKey !== sourceStorageKey) return;
     try { window.localStorage.setItem(sourceStorageKey, JSON.stringify(sources)); } catch { /* Les sources restent disponibles pendant la session si le stockage est indisponible. */ }
-  }, [sources, sourceStorageKey]);
+  }, [sources, sourceStorageKey, loadedSourceStorageKey]);
 
   useEffect(() => {
     if (!editor) return;
