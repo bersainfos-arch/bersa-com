@@ -10718,27 +10718,35 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
-/* Menu Writer — libérer réellement l'espace vertical du panneau sélectionné.
-   Les autres panneaux conservent leur hauteur compacte habituelle. */
+/* Menu Writer — le panneau occupe toute la zone disponible sous la barre d'onglets.
+   Neutralise aussi les anciennes limites max-height du corps (58dvh) : elles
+   réduisaient encore le panneau malgré l'agrandissement de son conteneur. */
 @media screen and (max-width: 768px) {
   .writer-dock-open-panel[data-open-panel="menu"] {
+    position: fixed !important;
     top: max(6px, env(safe-area-inset-top)) !important;
     bottom: calc(62px + env(safe-area-inset-bottom)) !important;
     height: auto !important;
     max-height: none !important;
     min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
-  .writer-dock-open-panel[data-open-panel="menu"] .writer-dock-open-panel-body {
-    flex: 1 1 auto !important;
+  .writer-dock-open-panel[data-open-panel="menu"] > .writer-dock-open-panel-body {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    height: 0 !important;
     min-height: 0 !important;
+    max-height: none !important;
     overflow: hidden !important;
     padding: 0 !important;
   }
   .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved {
     display: flex !important;
-    flex: 1 1 auto !important;
+    flex: 1 1 0% !important;
     width: 100% !important;
-    height: 100% !important;
+    height: 0 !important;
     min-height: 0 !important;
     max-height: none !important;
     overflow: hidden !important;
@@ -10749,10 +10757,10 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     max-height: 42px !important;
   }
   .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
-    display: flex !important;
-    flex: 1 1 auto !important;
+    display: block !important;
+    flex: 1 1 0% !important;
     width: 100% !important;
-    height: auto !important;
+    height: 0 !important;
     min-height: 0 !important;
     max-height: none !important;
     overflow-x: hidden !important;
