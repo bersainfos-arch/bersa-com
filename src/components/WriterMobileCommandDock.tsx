@@ -672,6 +672,75 @@ export function WriterMobileCommandDock({
                 {ribbon("Révision", true, null)}
                 {ribbon("Révision linguistique", true, null)}
               </div>
+            ) : menuTab === "Outils" ? (
+              <div className="writer-mobile-panel-content flex flex-col gap-3 p-2" aria-label="Outils du document">
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">Recherche et remplacement</h3>
+                  <input aria-label="Rechercher dans le document" placeholder="Rechercher un texte" value={findValue} onChange={e => setFindValue(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+                  <input aria-label="Remplacer par" placeholder="Remplacer par" value={replaceValue} onChange={e => setReplaceValue(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" disabled={!findValue} onClick={() => {
+                      const matches = findTextMatches(editor, findValue);
+                      const first = matches[0];
+                      if (!first) { toast.info("Aucune occurrence trouvée."); return; }
+                      editor.chain().focus().setTextSelection({ from: first.from, to: first.to }).scrollIntoView().run();
+                      toast.success(`${matches.length} occurrence(s) trouvée(s).`);
+                    }}><Search className="mr-1 h-4 w-4" />Rechercher</Button>
+                    <Button type="button" size="sm" variant="secondary" disabled={!findValue} onClick={() => {
+                      const count = replaceAllText(editor, findValue, replaceValue);
+                      count ? toast.success(`${count} remplacement(s) effectué(s).`) : toast.info("Texte introuvable.");
+                    }}><Replace className="mr-1 h-4 w-4" />Tout remplacer</Button>
+                  </div>
+                </section>
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">Statistiques du document</h3>
+                  <div className="writer-mobile-stat-grid">
+                    <div><HashIcon /><strong>{countWriterWords(editor.getText())}</strong><span>Mots</span></div>
+                    <div><TextCursorInput /><strong>{Array.from(editor.getText()).length}</strong><span>Caractères</span></div>
+                    <div><CaseSensitive /><strong>{Array.from(editor.getText().replace(/[\\s]/g, "")).length}</strong><span>Sans espaces</span></div>
+                    <div><ListOrdered /><strong>{editor.getText().split(/[\\n]+/).filter(Boolean).length}</strong><span>Paragraphes</span></div>
+                    <div><File /><strong>{Number(editor.view.dom.dataset["pages"]) || 1}</strong><span>Pages</span></div>
+                  </div>
+                </section>
+              </div>
+            ) : menuTab === "Protection" ? (
+              <div className="flex flex-col gap-3 p-3" aria-label="Protection du document">
+                <section className="flex items-start gap-3 rounded-lg border border-border p-3">
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <h3 className="text-sm font-semibold">Verrouillage de l’édition</h3>
+                    <p className="text-xs text-muted-foreground">Empêche temporairement les modifications dans l’éditeur sur cet appareil. Ce verrouillage d’interface n’est pas un chiffrement ni une protection par mot de passe.</p>
+                    <Button type="button" size="sm" variant={documentLocked ? "secondary" : "default"} className="mt-2 self-start" onClick={() => {
+                      const nextLocked = !documentLocked;
+                      editor.setEditable(!nextLocked);
+                      setDocumentLocked(nextLocked);
+                      toast.success(nextLocked ? "Édition verrouillée sur cet appareil." : "Édition autorisée.");
+                    }}>
+                      <ShieldCheck className="mr-1 h-4 w-4" />{documentLocked ? "Autoriser l’édition" : "Verrouiller l’édition"}
+                    </Button>
+                  </div>
+                </section>
+                <p className="text-xs text-muted-foreground">La protection réelle par mot de passe ou chiffrement devra être implémentée séparément côté stockage et export.</p>
+              </div>
+            ) : menuTab === "Aide" ? (
+              <div className="flex flex-col gap-3 p-3" aria-label="Aide BERSA Writer">
+                <section className="flex items-start gap-3 rounded-lg border border-border p-3">
+                  <CircleHelp className="mt-0.5 h-5 w-5 shrink-0" />
+                  <div className="flex flex-col gap-1">
+                    <h3 className="text-sm font-semibold">Bien utiliser BERSA Writer</h3>
+                    <p className="text-xs text-muted-foreground">Choisissez une fenêtre dans la barre horizontale. Faites glisser les onglets vers la gauche ou la droite pour afficher les rubriques suivantes.</p>
+                  </div>
+                </section>
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">Navigation et rédaction</h3>
+                  <p className="text-xs text-muted-foreground">Le contenu de chaque fenêtre défile verticalement. Touchez le document pour placer le curseur, sélectionnez un passage pour appliquer les commandes de texte et utilisez Insérer pour ajouter des éléments au document.</p>
+                  <p className="text-xs text-muted-foreground">Utilisez Ajuster à l’écran pour adapter la page et Clavier pour afficher ou masquer le clavier de rédaction.</p>
+                </section>
+                <section className="flex flex-col gap-1">
+                  <h3 className="text-sm font-semibold">À propos</h3>
+                  <p className="text-xs text-muted-foreground">BERSA Writer — Berceau du Savoir.</p>
+                </section>
+              </div>
             ) : ribbon(menuGroup, true, null)}
           </div>
         </div>
