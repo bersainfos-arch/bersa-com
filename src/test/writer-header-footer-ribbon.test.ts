@@ -86,3 +86,40 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     expect(footer.split(toggle)).toHaveLength(2);
   });
 });
+
+
+describe("panneau Menu > Révision modernisé", () => {
+  const review = panelBetween('{activeMenu === "Révision" && (', '{activeMenu === "Écrire" && (');
+
+  it("présente les commandes de commentaires et leur navigation avec des icônes Lucide", () => {
+    for (const label of [
+      "Commentaires", "Nouveau commentaire", "Commentaire précédent",
+      "Commentaire suivant", "Afficher les commentaires", "Nom du réviseur",
+      "Liste des commentaires", "Modifier le commentaire", "Supprimer le commentaire",
+    ]) expect(review).toContain(label);
+    for (const icon of ["MessageSquare", "ChevronLeft", "ChevronRight", "Signature", "PenLine", "Trash2"]) {
+      expect(review).toContain(`<${icon} className=`);
+    }
+    expect(review).toContain("navigateReviewComment(-1)");
+    expect(review).toContain("navigateReviewComment(1)");
+    expect(review).toContain("updateComment(editor");
+    expect(review).toContain("removeComment(editor");
+  });
+
+  it("expose le suivi, les affichages et les décisions individuelles ou globales", () => {
+    for (const label of [
+      "Suivi des modifications", "Activer le suivi", "Désactiver le suivi",
+      "Afficher les révisions", "Masquer les révisions",
+      "Afficher les marques de paragraphe", "Tout accepter", "Tout refuser",
+      "Liste des modifications suivies", "Accepter la modification",
+      "Refuser la modification",
+    ]) expect(review).toContain(label);
+    for (const icon of ["CheckSquare", "Eye", "Pilcrow"]) {
+      expect(review).toContain(`<${icon} className=`);
+    }
+    expect(review).toContain("acceptTrackedInsertion(editor");
+    expect(review).toContain("rejectTrackedInsertion(editor");
+    expect(review).toContain("window.confirm");
+    expect(review).toContain("ne présente pas encore les suppressions comme des révisions distinctes");
+  });
+});
