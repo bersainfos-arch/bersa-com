@@ -628,6 +628,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           const importedFingerprint = importedCloudTitle + "\u0000" + importedCloudCategory + "\u0000" + savedHtml;
           setDocFileName(importedBaseName);
           setCloudId(null);
+          try { localStorage.removeItem("bersa_writer_active_local_draft_id"); } catch {}
           lastCloud.current = importedFingerprint;
           if (data.user) {
             localStorage.removeItem("bersa_current_draft_" + data.user.id);
@@ -643,6 +644,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             loadWithLayout(data.content);
             setDocFileName(data.title);
             setCloudId(id);
+            try { localStorage.removeItem("bersa_writer_active_local_draft_id"); } catch {}
             setSourceFilePath(sourcePath);
             lastCloud.current = "";
             const academic = data.category === "academic";
