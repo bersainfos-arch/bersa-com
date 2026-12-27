@@ -1430,6 +1430,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   height: 0 !important;
   min-height: 0 !important;
 }
+.home-editor .bersa-writer-workspace.view-lecture .bersa-writer-ruler,
 .home-editor .bersa-writer-workspace.view-lecture .writer-margin-layer {
   display: none !important;
 }

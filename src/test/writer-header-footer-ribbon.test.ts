@@ -56,6 +56,30 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     expect(ribbon).toContain('aria-label="Gestion des dessins du document"');
   });
 
+  it("expose les commandes de navigation, modes, zoom et visibilité dans Afficher", () => {
+    const viewStart = ribbon.indexOf('{activeMenu === "Afficher" && (');
+    const viewEnd = ribbon.indexOf('{cropDialogOpen && (', viewStart);
+    expect(viewStart).toBeGreaterThanOrEqual(0);
+    expect(viewEnd).toBeGreaterThan(viewStart);
+    const view = ribbon.slice(viewStart, viewEnd);
+    for (const label of [
+      "Recherche et remplacement", "Navigation", "Volet de navigation",
+      "Plan du document", "Atteindre une page", "Modes d’affichage",
+      "Page d’impression", "Plusieurs pages", "Lecture mobile",
+      "Progression", "Arrière-plan", "Confort visuel",
+      "Zoom", "Ajuster à la page", "Ajuster à la largeur",
+      "Maquette et structure", "Règle", "Numéros de ligne",
+      "Marques de mise en forme", "Plein écran",
+      "Commentaires", "Marques de révision",
+    ]) expect(view).toContain(label);
+    expect(view).toContain('aria-label="Volet de navigation"');
+    expect(view).toContain('fitPaper("width")');
+    expect(view).toContain('viewMode: "multiple"');
+    expect(view).toContain('showMarks: !s.showMarks');
+    expect(view).toContain('showComments: s.showComments === false');
+    expect(view).toContain('showRevisions: s.showRevisions === false');
+  });
+
   it("ne duplique pas le réglage des pages paires et impaires dans un même panneau", () => {
     const toggle = "Pages paires et impaires différentes";
     expect(header.split(toggle)).toHaveLength(2);
