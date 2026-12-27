@@ -492,6 +492,8 @@ export function EditorRibbon({
   const homeTile = (icon: React.ReactNode, label: string, action: () => void, active = false) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-label={label} aria-pressed={active} title={label} className="writer-home-tile" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span></Button>;
   const columnGlyph = (count: number) => <svg viewBox="0 0 48 42" aria-hidden="true" className="writer-home-column-glyph"><rect x="6" y="3" width="36" height="36" rx="1" fill="none" stroke="currentColor" strokeWidth="1.5"/>{Array.from({length:count-1},(_,i)=><path key={i} d={`M ${6+36*(i+1)/count} 4 V38`} stroke="currentColor" strokeWidth="1.5"/>)}{Array.from({length:count},(_,i)=>{const w=36/count;const x=6+i*w+3;return <g key={i} stroke="currentColor" strokeWidth="1.25"><path d={`M ${x} 10 H ${x+w-6} M ${x} 16 H ${x+w-6} M ${x} 22 H ${x+w-6} M ${x} 28 H ${x+w-6}`}/></g>;})}</svg>;
   const showSubcategory = (...labels: string[]) => !initialSubcategory || labels.includes(initialSubcategory);
+  const shapeFamilyBySubcategory: Record<string, string> = { "Formes géométriques": "Géométriques", "Étoiles": "Étoiles", "Flèches": "Flèches", "Bulles": "Bulles", "Organigrammes": "Organigrammes", "Bannières": "Bannières" };
+  const activeShapeFamily = shapeFamilyBySubcategory[initialSubcategory || ""] || shapeFamily;
   const paragraphAttrs = () => {
     const blockType = editor.state.selection.$from.parent.type.name;
     return editor.getAttributes(blockType === "heading" ? "heading" : "paragraph");
@@ -1493,10 +1495,8 @@ export function EditorRibbon({
         </div>}
         {activeMenu === "Tableau" && (
           <div className="writer-table-tools">
-            {showSubcategory("Insérer", "Convertir") && group("Insertion", <>
-              {row(<Plus />, "Insérer un tableau / choisir une grille", askTable)}
-              {row(<ArrowLeftRight />, "Convertir le texte sélectionné en tableau", convertSelectionToTable)}
-            </>)}
+            {showSubcategory("Insérer") && group("Insertion", <>{row(<Plus />, "Insérer un tableau / choisir une grille", askTable)}</>)}
+            {showSubcategory("Convertir") && group("Conversion", <>{row(<ArrowLeftRight />, "Convertir le texte sélectionné en tableau", convertSelectionToTable)}</>)}
             {showSubcategory("Lignes") && group("Lignes", <>
               {row(<Plus />, "Ajouter une ligne au-dessus", () => runTableAction("Ligne ajoutée au-dessus.", () => (editor.chain().focus() as any).addRowBefore().run()))}
               {row(<Plus />, "Ajouter une ligne en dessous", () => runTableAction("Ligne ajoutée en dessous.", () => (editor.chain().focus() as any).addRowAfter().run()))}
@@ -1513,12 +1513,10 @@ export function EditorRibbon({
               {row(<Palette />, "Moderne violet", () => runTableAction("Style violet appliqué au tableau.", () => applyWriterTableStyle(editor, "violet")))}
               {row(<Palette />, "Épuré gris", () => runTableAction("Style gris appliqué au tableau.", () => applyWriterTableStyle(editor, "minimal")))}
             </>)}
-            {showSubcategory("Fusionner", "Fractionner", "Supprimer") && group("Cellules", <>
-              {row(<Combine />, "Fusionner les cellules", () => runTableAction("Cellules fusionnées.", () => editor.chain().focus().mergeCells().run()))}
-              {row(<Split />, "Fractionner la cellule", () => runTableAction("Cellule fractionnée.", () => editor.chain().focus().splitCell().run()))}
-              {row(<TableIcon />, "Activer / retirer l’en-tête", () => runTableAction("En-tête du tableau modifié.", () => (editor.chain().focus() as any).toggleHeaderRow().run()))}
-              {row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}
-            </>)}
+            {showSubcategory("Fusionner") && group("Cellules", <>{row(<Combine />, "Fusionner les cellules", () => runTableAction("Cellules fusionnées.", () => editor.chain().focus().mergeCells().run()))}</>)}
+            {showSubcategory("Fractionner") && group("Cellules", <>{row(<Split />, "Fractionner la cellule", () => runTableAction("Cellule fractionnée.", () => editor.chain().focus().splitCell().run()))}</>)}
+            {showSubcategory("Lignes") && group("En-tête du tableau", <>{row(<TableIcon />, "Activer / retirer l’en-tête", () => runTableAction("En-tête du tableau modifié.", () => (editor.chain().focus() as any).toggleHeaderRow().run()))}</>)}
+            {showSubcategory("Supprimer") && group("Suppression", <>{row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}</>)}
             {showSubcategory("Bordures et couleurs") && group("Bordures et couleurs", <div className="writer-tool-line flex flex-wrap items-center gap-2">
               <label className="writer-color-control" title="Couleur de fond de la cellule"><Paintbrush /><input aria-label="Couleur de fond de la cellule" type="color" defaultValue="#fff2cc" onChange={event => runTableAction("Fond de cellule appliqué.", () => (editor.chain().focus() as any).setCellAttribute("backgroundColor", event.target.value).run())} /></label>
               {btn(<Eraser className="w-4 h-4" />, "Retirer le fond de la cellule", () => runTableAction("Fond de cellule retiré.", () => (editor.chain().focus() as any).setCellAttribute("backgroundColor", null).run()))}
@@ -1906,11 +1904,11 @@ export function EditorRibbon({
         )}
         {activeMenu === "Formes" && (
           <div className="flex flex-col gap-3 p-2" role="group" aria-label="Panneau autonome Formes">
-            <section className="flex flex-col gap-2">
+            {showSubcategory("Formes géométriques", "Étoiles", "Flèches", "Bulles", "Organigrammes", "Bannières") && <section className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong className="text-xs">Insérer une forme</strong>
                 <label className="flex items-center gap-2 text-xs">Famille
-                  <select aria-label="Famille de formes" className="h-8 max-w-[180px] rounded-md border border-input bg-background px-2" value={shapeFamily} onChange={event => setShapeFamily(event.target.value)}>
+                  <select aria-label="Famille de formes" className="h-8 max-w-[180px] rounded-md border border-input bg-background px-2" value={activeShapeFamily} onChange={event => setShapeFamily(event.target.value)}>
                     {["Toutes", "Géométriques", "Étoiles", "Flèches", "Bulles", "Organigrammes", "Bannières", "Lignes et courbes"].map(family => <option key={family} value={family}>{family}</option>)}
                   </select>
                 </label>
@@ -1918,13 +1916,13 @@ export function EditorRibbon({
                   const flow = ["Processus","Processus alternatif","Décision","Données","Document","Documents multiples","Terminaison","Préparation","Entrée manuelle","Opération manuelle","Retard","Affichage","Stockage","Stockage interne","Disque magnétique","Connecteur","Connecteur pentagone","Jonction","Somme","Fusion"].includes(name);
                   const banner = ["Bannière","Bannière ondulée","Ruban","Ruban plié"].includes(name);
                   const line = ["Ligne","Parenthèse gauche","Parenthèse droite","Accolade gauche","Accolade droite"].includes(name);
-                  if (shapeFamily === "Toutes") return true;
-                  if (shapeFamily === "Géométriques") return !name.toLocaleLowerCase("fr").includes("flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
-                  if (shapeFamily === "Étoiles") return name.includes("Étoile");
-                  if (shapeFamily === "Flèches") return name.includes("Flèche") || name === "Double flèche";
-                  if (shapeFamily === "Bulles") return name.startsWith("Bulle");
-                  if (shapeFamily === "Organigrammes") return flow;
-                  if (shapeFamily === "Bannières") return banner;
+                  if (activeShapeFamily === "Toutes") return true;
+                  if (activeShapeFamily === "Géométriques") return !name.toLocaleLowerCase("fr").includes("flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
+                  if (activeShapeFamily === "Étoiles") return name.includes("Étoile");
+                  if (activeShapeFamily === "Flèches") return name.includes("Flèche") || name === "Double flèche";
+                  if (activeShapeFamily === "Bulles") return name.startsWith("Bulle");
+                  if (activeShapeFamily === "Organigrammes") return flow;
+                  if (activeShapeFamily === "Bannières") return banner;
                   return line;
                 }).length} formes</span>
               </div>
@@ -1933,41 +1931,41 @@ export function EditorRibbon({
                   const flow = ["Processus","Processus alternatif","Décision","Données","Document","Documents multiples","Terminaison","Préparation","Entrée manuelle","Opération manuelle","Retard","Affichage","Stockage","Stockage interne","Disque magnétique","Connecteur","Connecteur pentagone","Jonction","Somme","Fusion"].includes(name);
                   const banner = ["Bannière","Bannière ondulée","Ruban","Ruban plié"].includes(name);
                   const line = ["Ligne","Parenthèse gauche","Parenthèse droite","Accolade gauche","Accolade droite"].includes(name);
-                  if (shapeFamily === "Toutes") return true;
-                  if (shapeFamily === "Géométriques") return !name.toLocaleLowerCase("fr").includes("flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
-                  if (shapeFamily === "Étoiles") return name.includes("Étoile");
-                  if (shapeFamily === "Flèches") return name.includes("Flèche") || name === "Double flèche";
-                  if (shapeFamily === "Bulles") return name.startsWith("Bulle");
-                  if (shapeFamily === "Organigrammes") return flow;
-                  if (shapeFamily === "Bannières") return banner;
+                  if (activeShapeFamily === "Toutes") return true;
+                  if (activeShapeFamily === "Géométriques") return !name.toLocaleLowerCase("fr").includes("flèche") && !name.startsWith("Bulle") && !name.includes("Étoile") && !flow && !banner && !line;
+                  if (activeShapeFamily === "Étoiles") return name.includes("Étoile");
+                  if (activeShapeFamily === "Flèches") return name.includes("Flèche") || name === "Double flèche";
+                  if (activeShapeFamily === "Bulles") return name.startsWith("Bulle");
+                  if (activeShapeFamily === "Organigrammes") return flow;
+                  if (activeShapeFamily === "Bannières") return banner;
                   return line;
                 }).map(name => <Button key={name} type="button" variant="outline" className="h-auto min-h-[76px] min-w-0 flex-col gap-1 p-2" aria-label={`Insérer la forme ${name}`} title={name} onMouseDown={e => e.preventDefault()} onClick={() => { const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `shape-${Date.now()}-${Math.random().toString(36).slice(2)}`; const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: name, width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 2, shapeId } }).run(); if (inserted) { const match: { pos: number | null } = { pos: null }; editor.state.doc.descendants((node, pos) => { if (node.type.name === "writerShape" && node.attrs["shapeId"] === shapeId) { match.pos = pos; return false; } return true; }); if (match.pos !== null) { editor.commands.setNodeSelection(match.pos); toast.success(`Forme vectorielle « ${name} » insérée sur la feuille.`); } else toast.error("La forme n’a pas été retrouvée sur la feuille après insertion."); } else toast.error("Impossible d’insérer cette forme à cet emplacement."); }}>
                   <img src={shapeSrc(name)} alt="" aria-hidden="true" className="h-8 w-full object-contain" />
                   <span className="max-w-full truncate text-[10px]">{name}</span>
                 </Button>)}
               </div>
-            </section>
-            <section className="flex flex-wrap items-center gap-2 border-t pt-3">
+            </section>}
+            {showSubcategory("Organiser") && <section className="flex flex-wrap items-center gap-2 border-t pt-3">
               <strong className="w-full text-xs">Modifier la forme sélectionnée</strong>
-              {row(<ArrowUp />, "Avancer d’un bloc", () => { const moved = moveWriterShape(editor, "up"); moved ? toast.success("Forme avancée dans le document.") : toast.info("Sélectionnez une forme avec un bloc précédent."); })}
-              {row(<ArrowDown />, "Reculer d’un bloc", () => { const moved = moveWriterShape(editor, "down"); moved ? toast.success("Forme reculée dans le document.") : toast.info("Sélectionnez une forme avec un bloc suivant."); })}
-              <label className="flex items-center gap-1 text-xs">Remplissage <input aria-label="Couleur de remplissage de la forme" type="color" value={String(editor.getAttributes("writerShape")["fill"] || "#ffffff") === "none" ? "#ffffff" : String(editor.getAttributes("writerShape")["fill"])} onChange={e => editor.chain().focus().updateAttributes("writerShape", { fill: e.target.value }).run()} /></label>
-              <label className="flex items-center gap-1 text-xs">Contour <input aria-label="Couleur du contour de la forme" type="color" value={String(editor.getAttributes("writerShape")["stroke"] || "#1e3a8a")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { stroke: e.target.value }).run()} /></label>
-              <label className="flex items-center gap-1 text-xs">Épaisseur <input aria-label="Épaisseur du contour" type="number" min="1" max="12" className="h-8 w-14 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["strokeWidth"] || 2)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { strokeWidth: Math.max(1, Math.min(12, Number(e.target.value) || 1)) }).run()} /></label>
-              <label className="flex items-center gap-1 text-xs">Largeur <input aria-label="Largeur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["width"] || 240)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { width: Math.max(24, Math.min(1200, Number(e.target.value) || 24)) }).run()} /></label>
-              <label className="flex items-center gap-1 text-xs">Hauteur <input aria-label="Hauteur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["height"] || 150)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { height: Math.max(24, Math.min(1200, Number(e.target.value) || 24)) }).run()} /></label>
-              <label className="flex min-w-[150px] flex-1 flex-col gap-1 text-xs">Redimensionner au toucher · largeur
+              {showSubcategory("Organiser") && row(<ArrowUp />, "Avancer d’un bloc", () => { const moved = moveWriterShape(editor, "up"); moved ? toast.success("Forme avancée dans le document.") : toast.info("Sélectionnez une forme avec un bloc précédent."); })}
+              {showSubcategory("Organiser") && row(<ArrowDown />, "Reculer d’un bloc", () => { const moved = moveWriterShape(editor, "down"); moved ? toast.success("Forme reculée dans le document.") : toast.info("Sélectionnez une forme avec un bloc suivant."); })}
+              {showSubcategory("Remplissage") && <label className="flex items-center gap-1 text-xs">Remplissage <input aria-label="Couleur de remplissage de la forme" type="color" value={String(editor.getAttributes("writerShape")["fill"] || "#ffffff") === "none" ? "#ffffff" : String(editor.getAttributes("writerShape")["fill"])} onChange={e => editor.chain().focus().updateAttributes("writerShape", { fill: e.target.value }).run()} /></label>}
+              {showSubcategory("Contour") && <label className="flex items-center gap-1 text-xs">Contour <input aria-label="Couleur du contour de la forme" type="color" value={String(editor.getAttributes("writerShape")["stroke"] || "#1e3a8a")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { stroke: e.target.value }).run()} /></label>}
+              {showSubcategory("Contour") && <label className="flex items-center gap-1 text-xs">Épaisseur <input aria-label="Épaisseur du contour" type="number" min="1" max="12" className="h-8 w-14 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["strokeWidth"] || 2)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { strokeWidth: Math.max(1, Math.min(12, Number(e.target.value) || 1)) }).run()} /></label>}
+              {showSubcategory("Taille et position") && <label className="flex items-center gap-1 text-xs">Largeur <input aria-label="Largeur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["width"] || 240)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { width: Math.max(24, Math.min(1200, Number(e.target.value) || 24)) }).run()} /></label>}
+              {showSubcategory("Taille et position") && <label className="flex items-center gap-1 text-xs">Hauteur <input aria-label="Hauteur de la forme" type="number" min="24" max="1200" className="h-8 w-16 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["height"] || 150)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { height: Math.max(24, Math.min(1200, Number(e.target.value) || 24)) }).run()} /></label>}
+              {showSubcategory("Taille et position") && <label className="flex min-w-[150px] flex-1 flex-col gap-1 text-xs">Redimensionner au toucher · largeur
                 <input aria-label="Redimensionner la largeur de la forme au toucher" type="range" min="24" max="1200" step="4" className="w-full accent-blue-600" value={Number(editor.getAttributes("writerShape")["width"] || 240)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { width: Number(e.target.value) }).run()} />
-              </label>
-              <label className="flex min-w-[150px] flex-1 flex-col gap-1 text-xs">Redimensionner au toucher · hauteur
+              </label>}
+              {showSubcategory("Taille et position") && <label className="flex min-w-[150px] flex-1 flex-col gap-1 text-xs">Redimensionner au toucher · hauteur
                 <input aria-label="Redimensionner la hauteur de la forme au toucher" type="range" min="24" max="1200" step="4" className="w-full accent-blue-600" value={Number(editor.getAttributes("writerShape")["height"] || 150)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { height: Number(e.target.value) }).run()} />
-              </label>
-              <label className="flex items-center gap-1 text-xs">Position <select aria-label="Alignement horizontal de la forme" className="h-8 rounded border bg-background px-1" value={String(editor.getAttributes("writerShape")["align"] || "center")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { align: e.target.value }).run()}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select></label>
-              <label className="flex items-center gap-1 text-xs">Rotation <input aria-label="Rotation de la forme en degrés" type="number" min="0" max="359" className="h-8 w-14 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["rotation"] || 0)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { rotation: Math.max(0, Math.min(359, Number(e.target.value) || 0)) }).run()} /></label>
-              <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte dans la forme
+              </label>}
+              {showSubcategory("Taille et position") && <label className="flex items-center gap-1 text-xs">Position <select aria-label="Alignement horizontal de la forme" className="h-8 rounded border bg-background px-1" value={String(editor.getAttributes("writerShape")["align"] || "center")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { align: e.target.value }).run()}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select></label>
+              {showSubcategory("Taille et position") && <label className="flex items-center gap-1 text-xs">Rotation <input aria-label="Rotation de la forme en degrés" type="number" min="0" max="359" className="h-8 w-14 rounded border bg-background px-1" value={Number(editor.getAttributes("writerShape")["rotation"] || 0)} onChange={e => editor.chain().focus().updateAttributes("writerShape", { rotation: Math.max(0, Math.min(359, Number(e.target.value) || 0)) }).run()} /></label>}
+              {showSubcategory("Texte et image") && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte dans la forme
                 <input aria-label="Texte à l’intérieur de la forme" type="text" maxLength={160} className="h-8 rounded border bg-background px-2" placeholder="Saisir un texte…" value={String(editor.getAttributes("writerShape")["text"] || "")} onChange={e => editor.chain().focus().updateAttributes("writerShape", { text: e.target.value }).run()} />
-              </label>
-              <label className="flex flex-col gap-1 text-xs">Image dans la forme
+              </label>}
+              {showSubcategory("Texte et image") && <label className="flex flex-col gap-1 text-xs">Image dans la forme
                 <input aria-label="Choisir une image à l’intérieur de la forme" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="max-w-[190px] text-[10px]" onChange={event => {
                   const file = event.target.files?.[0];
                   if (!file) return;
@@ -1982,10 +1980,10 @@ export function EditorRibbon({
                   reader.onerror = () => toast.error("Lecture de l’image impossible.");
                   reader.readAsDataURL(file);
                 }} />
-              </label>
+              </label>}
               {String(editor.getAttributes("writerShape")["imageSrc"] || "") && <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { editor.chain().focus().updateAttributes("writerShape", { imageSrc: "" }).run(); toast.success("Image retirée de la forme."); }}>Retirer l’image</Button>}
               <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteSelection().run(); if (ok) toast.success("Forme supprimée."); }}>Supprimer la forme</Button>
-            </section>
+            </section>}
           </div>
         )}
         {activeMenu === "Table des matières" && (
