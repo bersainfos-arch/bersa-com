@@ -74,7 +74,7 @@ describe("commandes de paragraphe BERSA Writer", () => {
   });
 
   it("crée et fait alterner les styles de numérotation multiniveau", () => {
-    const editor = new Editor({ extensions: [StarterKit, OrderedListStyle], content: "<p>Élément principal</p>" });
+    const editor = new Editor({ extensions: [StarterKit.configure({ orderedList: false }), OrderedListStyle], content: "<p>Élément principal</p>" });
     try {
       editor.commands.setTextSelection(2);
       expect(cycleMultilevelListStyle(editor)).toBe(true);
