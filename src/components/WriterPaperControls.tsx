@@ -38,25 +38,15 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       return;
     }
 
-    const tableHost = tableElement.closest<HTMLElement>(".tableWrapper") ?? tableElement.parentElement;
-    // Les commandes sont placées dans le conteneur commun de l’éditeur,
-    // jamais dans le wrapper défilant du tableau ni dans une zone découpée.
-    const editorHost = editor.view.dom.closest<HTMLElement>(".writer-paper-host")
-      ?? editor.view.dom.closest<HTMLElement>(".writer-editor-content")
-      ?? editor.view.dom.parentElement;
-    const overlayHost = editorHost && editorHost !== document.body
-      ? editorHost
-      : tableHost?.parentElement ?? tableHost;
-    if (!tableHost || !overlayHost) return;
-    // Le contrôle ne doit pas être enfant du .tableWrapper : ce dernier utilise
-    // overflow-x:auto et découpe les boutons placés aux coins du tableau.
-    // On le porte sur le conteneur de contenu qui englobe le tableau.
-    if (hostRef.current?.parentElement !== overlayHost) {
+    // Un calque fixe au niveau du viewport évite les décalages dus aux
+    // conteneurs transformés/zoomés et aux wrappers de tableau défilants.
+    // Les coordonnées utilisées plus bas sont donc directement celles de
+    // getBoundingClientRect(), sans conversion vers un repère parent ambigu.
+    if (hostRef.current?.parentElement !== document.body) {
       hostRef.current?.remove();
       const host = document.createElement("div");
       host.className = "writer-table-controls-host";
-      if (getComputedStyle(overlayHost).position === "static") overlayHost.style.position = "relative";
-      overlayHost.append(host);
+      document.body.append(host);
       hostRef.current = host;
       setPortalTarget(host);
     }
@@ -95,22 +85,18 @@ export function WriterPaperControls({ editor }: { editor: Editor | null }) {
       return;
     }
 
-    const hostRect = host.getBoundingClientRect();
     const tableRect = tableElement.getBoundingClientRect();
-    // Les quatre commandes sont ancrées aux quatre coins du tableau,
-    // dans le repère CSS local du papier (indépendant du zoom d'affichage).
-    const screenScale = hostRect.width / (host.offsetWidth || 1) || 1;
     setAnchor({
-      top: (tableRect.top - hostRect.top) / screenScale,
-      left: (tableRect.left - hostRect.left) / screenScale,
-      width: tableRect.width / screenScale,
-      height: tableRect.height / screenScale,
+      top: tableRect.top,
+      left: tableRect.left,
+      width: tableRect.width,
+      height: tableRect.height,
       rows: domRows.length,
       columns: Math.max(1, ...grid.map(row => row.length)),
       rowControls: domRows.map((row, index) => ({
         index,
-        top: (row.getBoundingClientRect().top - hostRect.top) / screenScale
-          + row.getBoundingClientRect().height / screenScale / 2 - 13,
+        top: row.getBoundingClientRect().top
+          + row.getBoundingClientRect().height / 2 - 13,
       })),
     });
   }, [editor]);

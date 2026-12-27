@@ -224,7 +224,7 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain("writer-table-corner-top-right");
     expect(controls).toContain("writer-table-corner-bottom-left");
     expect(controls).toContain("writer-table-corner-bottom-right");
-    expect(controls).toContain('closest<HTMLElement>(".writer-paper-host")');
+    expect(controls).toContain('document.body.append(host);');
     expect(controls).toContain("editor.view.dom.addEventListener(\"pointerup\", refresh);");
     expect(controls).toContain('target?.closest<HTMLTableCellElement>("td,th")');
     expect(controls).toContain('dispatchMouse("mousedown", cell, event, edgeX)');
@@ -233,9 +233,9 @@ describe("commandes du tableau aux quatre coins", () => {
     expect(controls).toContain("if (touchColumnResize) return;");
     expect(controls).toContain("touchColumnResize.edgeX + (event.clientX - touchColumnResize.startX)");
     expect(controls).toContain('window.addEventListener("pointermove", onPointerMove, { capture: true, passive: false })');
-    expect(controls).toContain('closest<HTMLElement>(".writer-paper-host")');
+    expect(controls).toContain('document.body.append(host);');
     expect(controls).toContain("if (!editor || !portalTarget || !anchor) return null;");
-    expect(controls).toContain("overlayHost.append(host);");
+    expect(controls).toContain("document.body.append(host);");
     expect(controls).not.toContain("tableHost.append(host);");
     expect(controls).toContain("new ResizeObserver(() => refresh())");
     expect(controls).toContain("geometryObserver?.observe(editor.view.dom)");
@@ -258,8 +258,9 @@ describe("commandes du tableau aux quatre coins", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-top-left");
     expect(styles).toContain(".writer-table-corner-controls .writer-table-corner-bottom-right");
-    expect(styles).toContain("top: 0 !important; left: 0 !important; transform: translate(-50%, -50%) !important;");
-    expect(styles).toContain("right: 0 !important; bottom: 0 !important; transform: translate(50%, 50%) !important;");
+    expect(styles).toContain("top: 5px !important; left: 5px !important;");
+    expect(styles).toContain("right: 5px !important; bottom: 5px !important;");
+    expect(styles).toContain("position: fixed !important;");
     expect(styles).toContain(".writer-table-controls-host {");
     expect(styles).toContain(".home-editor .writer-editor-content .column-resize-handle");
     expect(styles).toContain("touch-action: none !important;");
