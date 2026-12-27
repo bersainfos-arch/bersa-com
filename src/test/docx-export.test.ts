@@ -125,6 +125,37 @@ describe("export Word réel", () => {
     expect(archive).toContain('<w:pgMar w:top="1440"');
     expect(archive).toContain('<w:spacing w:after="160" w:line="276"');
   });
+  it("préserve les styles alphabétiques et romains des listes multiniveaux", async () => {
+    const archive = await JSZip.loadAsync(buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "orderedList",
+        attrs: { type: "a" },
+        content: [{
+          type: "listItem",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Niveau alphabétique" }] },
+            {
+              type: "orderedList",
+              attrs: { type: "i" },
+              content: [{
+                type: "listItem",
+                content: [{ type: "paragraph", content: [{ type: "text", text: "Niveau romain" }] }],
+              }],
+            },
+          ],
+        }],
+      }],
+    }));
+    const numbering = await archive.file("word/numbering.xml")!.async("string");
+    const documentXml = await archive.file("word/document.xml")!.async("string");
+    expect(numbering).toContain('<w:numFmt w:val="lowerLetter"/>');
+    expect(numbering).toContain('<w:numFmt w:val="lowerRoman"/>');
+    expect(documentXml).toContain('<w:numId w:val="3"/>');
+    expect(documentXml).toContain('<w:numId w:val="4"/>');
+    expect(documentXml).toContain('<w:ilvl w:val="1"/>');
+  });
+
   it("exporte jusqu'à 12 colonnes avec espacement et séparateur configurables", () => {
     const archive = new TextDecoder().decode(buildDocxBytes(doc, {
       columns: 8,
