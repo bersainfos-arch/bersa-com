@@ -2420,7 +2420,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               </div>
             )}
             <button type="button" className="writer-status-trigger" aria-expanded={statusPanel === "stats"} aria-label="Afficher les informations de page et de mots" onClick={() => setStatusPanel(value => value === "stats" ? null : "stats")}>
-              <span>Page {currentPage}/{totalPages}</span><span className="writer-status-separator">·</span><span>{countWriterWords(editor?.getText() ?? "")} mots</span>
+              <span>Page {currentPage}/{totalPages}</span><span className="writer-status-separator">·</span><span>Mots : {countWriterWords(editor?.getText() ?? "")}</span><span className="writer-status-separator">·</span><span>Taille : {formatDocumentSize(new Blob([editor?.getHTML() || ""]).size)}</span>
             </button>
           </div>
           <div className={`writer-status-control writer-status-zoom ${statusPanel === "zoom" ? "is-open" : ""}`}>
