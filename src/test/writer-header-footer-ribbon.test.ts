@@ -64,7 +64,7 @@ describe("rubriques autonomes En-tête et Pied de page", () => {
     const view = ribbon.slice(viewStart, viewEnd);
     for (const label of [
       "Recherche et remplacement", "Navigation", "Volet de navigation",
-      "Plan du document", "Vignettes des pages", "Modes d’affichage",
+      "Plan du document", "Atteindre une page", "Modes d’affichage",
       "Page d’impression", "Plusieurs pages", "Lecture mobile",
       "Progression", "Arrière-plan", "Confort visuel",
       "Zoom", "Ajuster à la page", "Ajuster à la largeur",
