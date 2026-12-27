@@ -187,3 +187,28 @@ describe("BERSA Writer — Menu Fichier", () => {
     expect(styles).toContain(".writer-file-tile");
   });
 });
+
+
+describe("BERSA Writer — correction finale Accueil et Fichier", () => {
+  it("conserve une vraie zone de défilement verticale jusqu’au dernier groupe Accueil", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* BERSA Writer — correction finale Accueil + équilibrage Fichier (mobile). */"));
+    expect(terminal).toContain("#writer-menu-content");
+    expect(terminal).toContain("flex: 1 1 0% !important");
+    expect(terminal).toContain("min-height: 0 !important");
+    expect(terminal).toContain("overflow-y: auto !important");
+    expect(terminal).toContain("touch-action: pan-y !important");
+    expect(terminal).toContain(".writer-home-ribbon-approved > .writer-home-single-surface > .writer-tool-group");
+    expect(terminal).toContain("grid-auto-rows: minmax(44px, auto) !important");
+  });
+
+  it("retire les étirements qui recréent des espaces vides entre les groupes Fichier", () => {
+    const terminal = styles.slice(styles.lastIndexOf("/* BERSA Writer — correction finale Accueil + équilibrage Fichier (mobile). */"));
+    expect(terminal).toContain(".writer-file-tools");
+    expect(terminal).toContain("align-items: start !important");
+    expect(terminal).toContain("grid-auto-rows: min-content !important");
+    expect(terminal).toContain(".writer-file-group");
+    expect(terminal).toContain("align-self: start !important");
+    expect(terminal).toContain(".writer-file-tile");
+    expect(terminal).toContain("min-height: 56px !important");
+  });
+});
