@@ -244,7 +244,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   // de section en cours de route.
   const sectionNodes = Array.from(documentDoc.getElementsByTagNameNS("*", "sectPr"));
   const section = sectionNodes[0];
-  const readMarginText = async (kind: "header" | "footer", pageType: "default" | "first" = "default") => {
+  const readMarginText = async (kind: "header" | "footer", pageType: "default" | "first" | "even" = "default") => {
     const refNode = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || [])
       .find(node => (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === pageType);
     if (!refNode) return "";
@@ -266,9 +266,17 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
     return xmlParagraphAlign(xml.documentElement.getElementsByTagNameNS("*", "p")[0] || null);
   };
-  const [headerText, footerText, firstHeaderText, firstFooterText, headerAlign, footerAlign] = await Promise.all([
+  const settingsPart = zip.file("word/settings.xml");
+  const settingsXml = settingsPart ? new DOMParser().parseFromString(await settingsPart.async("string"), "application/xml") : null;
+  const hasEvenAndOddHeaders = Boolean(settingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
+  const hasEvenMarginReference = ["headerReference", "footerReference"].some(name =>
+    Array.from(section?.getElementsByTagNameNS("*", name) || []).some(node =>
+      (node.getAttributeNS("*", "type") || node.getAttribute("w:type")) === "even",
+    ),
+  );
+  const [headerText, footerText, firstHeaderText, firstFooterText, evenHeaderText, evenFooterText, headerAlign, footerAlign] = await Promise.all([
     readMarginText("header"), readMarginText("footer"), readMarginText("header", "first"), readMarginText("footer", "first"),
-    readMarginAlign("header"), readMarginAlign("footer"),
+    readMarginText("header", "even"), readMarginText("footer", "even"), readMarginAlign("header"), readMarginAlign("footer"),
   ]);
   const layout: ImportedDocxLayout = {
     version: 2,
@@ -276,6 +284,9 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     footerText,
     firstHeaderText,
     firstFooterText,
+    evenHeaderText,
+    evenFooterText,
+    differentOddEvenPages: hasEvenAndOddHeaders || hasEvenMarginReference,
     differentFirstPage: Boolean(firstHeaderText || firstFooterText || section?.getElementsByTagNameNS("*", "titlePg").length),
     headerAlign,
     footerAlign,
