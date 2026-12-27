@@ -716,6 +716,23 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(menu).getByRole("region", { name: "Commandes Accueil" })).toBeInTheDocument();
   });
 
+  it("applique la même architecture de panneau que Texte aux onze fenêtres du Menu", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("region", { name: "Panneau Menu" });
+    const content = within(menu).getByRole("region", { name: "Commandes Accueil" });
+    expect(content).toHaveClass("writer-menu-window-surface");
+
+    for (const label of [
+      "Accueil", "Fichier", "Insertion", "Affichage", "Révision",
+      "Références", "Mise en page", "Écrire", "Outils", "Protection", "Aide",
+    ]) {
+      fireEvent.click(within(menu).getByRole("tab", { name: label }));
+      expect(content).toHaveClass("writer-menu-window-surface");
+      expect(content).toHaveAttribute("tabindex", "0");
+    }
+  });
+
   it("affiche le ruban Révision dans le Menu à cinq rubriques", () => {
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
