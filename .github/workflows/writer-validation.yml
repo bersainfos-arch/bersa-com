@@ -6,6 +6,7 @@ on:
     branches: [icon-512.png]
     paths:
       - "src/components/WriterPaper.tsx"
+      - "src/components/WriterDesktopCommandBar.tsx"
       - "src/components/WriterPaperControls.tsx"
       - "src/components/HomeEditor.tsx"
       - "src/components/WriterMobileCommandDock.tsx"
