@@ -376,17 +376,17 @@ export function WriterMobileCommandDock({
 
   const scanPanel = <WriterDocumentScanner editor={editor} />;
   const insertSubcategories: Record<string, Array<[string, string]>> = {
-    "Pages": [["Page de garde","FilePlus"],["Page vierge","File"],["Saut de page","FilePlus2"],["Saut de section","Columns2"],["Disposition des pages","Files"],["Dupliquer une page","Copy"]],
+    "Pages": [["Page de garde","FilePlus"],["Page vierge","File"],["Saut de page","FilePlus2"],["Saut de section","Columns2"],["Disposition des pages","Files"],["Dupliquer une page","Copy"],["Numéros de page","Hash"]],
     "Table des matières": [["Automatique","List"],["Personnalisée","ListOrdered"],["Actualiser","RefreshCw"],["Paramètres","Settings2"],["Niveaux de titres","ListTree"],["Supprimer","Trash2"]],
-    "Tableaux": [["Insérer","Table"],["Dessiner","PencilRuler"],["Lignes","Rows3"],["Colonnes","Columns3"],["Fusionner","Combine"],["Fractionner","Split"],["Styles","Palette"],["Bordures et couleurs","Paintbrush"],["Convertir","ArrowLeftRight"],["Alignement","AlignLeft"],["Supprimer","Trash2"]],
+    "Tableaux": [["Insérer","Table"],["Lignes","Rows3"],["Colonnes","Columns3"],["Fusionner","Combine"],["Fractionner","Split"],["Styles","Palette"],["Bordures et couleurs","Paintbrush"],["Convertir","ArrowLeftRight"],["Alignement","AlignLeft"],["Supprimer","Trash2"]],
     "Formes": [["Formes géométriques","Shapes"],["Étoiles","Star"],["Flèches","ArrowUpRight"],["Bulles","MessageSquare"],["Organigrammes","Workflow"],["Bannières","Flag"],["Dessin libre","Pencil"],["Remplissage","Palette"],["Contour","Square"],["Taille et position","Move"],["Organiser","Layers"]],
     "Illustration": [["Images","ImagePlus"],["Appareil photo","Camera"],["Images en ligne","Globe"],["Icônes","Shapes"],["SmartArt","LayoutTemplate"],["Graphiques","ChartColumn"],["Capture d’écran","Monitor"],["Rogner","Crop"],["Ajuster l’image","SlidersHorizontal"]],
     "Notes de bas de page": [["Insérer une note","Footprints"],["Numérotation","ListOrdered"],["Note précédente","ArrowLeft"],["Note suivante","ArrowRight"],["Options des notes","Settings"],["Convertir en note de fin","Repeat"],["Séparateur","SeparatorHorizontal"],["Supprimer une note","Trash2"]],
-    "En-tête": [["Insérer","PanelTop"],["Modèles","GalleryHorizontal"],["Alignement","AlignLeft"],["Position","Ruler"],["Première page différente","FileCheck"],["Pages paires et impaires","Files"],["Lier aux sections","Link"],["Délier","Unlink"],["Supprimer","Trash2"]],
-    "Pied de page": [["Insérer","PanelBottom"],["Modèles","GalleryHorizontal"],["Alignement","AlignLeft"],["Position","Ruler"],["Numéro de page","Hash"],["Format des numéros","ListOrdered"],["Première page différente","FileCheck"],["Pages paires et impaires","Files"],["Lier aux sections","Link"],["Supprimer","Trash2"]],
+    "En-tête": [["Insérer","PanelTop"],["Modèles","GalleryHorizontal"],["Alignement","AlignLeft"],["Position","Ruler"],["Première page différente","FileCheck"],["Pages paires et impaires","Files"],["Supprimer","Trash2"]],
+    "Pied de page": [["Insérer","PanelBottom"],["Modèles","GalleryHorizontal"],["Alignement","AlignLeft"],["Position","Ruler"],["Numéro de page","Hash"],["Format des numéros","ListOrdered"],["Première page différente","FileCheck"],["Pages paires et impaires","Files"],["Supprimer","Trash2"]],
     "Textes": [["Zone de texte","TextCursor"],["WordArt","Type"],["Lettrine","BetweenHorizontalStart"],["Quick Parts","Bookmark"],["Ligne de signature","PenLine"],["Date et heure","CalendarClock"],["Propriétés du document","FileText"],["Objet","Package"]],
     "Équation et symboles": [["Équation","Sigma"],["Fractions","Divide"],["Racines","Radical"],["Exposants et indices","Superscript"],["Intégrales","Sigma"],["Sommes","Sigma"],["Limites","ChartNoAxesCombined"],["Matrices","Grid3x3"],["Lettres grecques","Omega"],["Symboles spéciaux","Code"]],
-    "Commentaires": [["Nouveau commentaire","MessageSquarePlus"],["Précédent","ArrowLeft"],["Suivant","ArrowRight"],["Afficher les commentaires","MessagesSquare"],["Résoudre","CheckCheck"],["Supprimer","Trash2"]],
+    "Commentaires": [["Nouveau commentaire","MessageSquarePlus"]],
     "Objet à partir d’un fichier": [["Insérer un objet","Paperclip"]],
   };
   // Le Menu est le centre de classement : chaque entrée ouvre un panneau

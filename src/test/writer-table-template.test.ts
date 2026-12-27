@@ -58,3 +58,12 @@ describe("modèles de tableaux réellement insérés dans le document", () => {
   });
 
 });
+
+describe("tableaux Writer — commandes de lignes et colonnes", () => {
+  it("expose les opérations natives pour ajouter et supprimer lignes et colonnes", () => {
+    const source = readFileSync("src/components/EditorRibbon.tsx", "utf8");
+    for (const command of ["addRowBefore", "addRowAfter", "deleteRow", "addColumnBefore", "addColumnAfter", "deleteColumn"]) {
+      expect(source).toContain(command);
+    }
+  });
+});

@@ -1493,23 +1493,33 @@ export function EditorRibbon({
         </div>}
         {activeMenu === "Tableau" && (
           <div className="writer-table-tools">
-            {group("Insertion et dessin", <>
+            {showSubcategory("Insérer", "Convertir") && group("Insertion", <>
               {row(<Plus />, "Insérer un tableau / choisir une grille", askTable)}
               {row(<ArrowLeftRight />, "Convertir le texte sélectionné en tableau", convertSelectionToTable)}
             </>)}
-            {group("Styles du tableau", <>
+            {showSubcategory("Lignes") && group("Lignes", <>
+              {row(<Plus />, "Ajouter une ligne au-dessus", () => runTableAction("Ligne ajoutée au-dessus.", () => (editor.chain().focus() as any).addRowBefore().run()))}
+              {row(<Plus />, "Ajouter une ligne en dessous", () => runTableAction("Ligne ajoutée en dessous.", () => (editor.chain().focus() as any).addRowAfter().run()))}
+              {row(<Trash2 />, "Supprimer la ligne", () => runTableAction("Ligne supprimée.", () => (editor.chain().focus() as any).deleteRow().run()))}
+            </>)}
+            {showSubcategory("Colonnes") && group("Colonnes", <>
+              {row(<Plus />, "Ajouter une colonne à gauche", () => runTableAction("Colonne ajoutée à gauche.", () => (editor.chain().focus() as any).addColumnBefore().run()))}
+              {row(<Plus />, "Ajouter une colonne à droite", () => runTableAction("Colonne ajoutée à droite.", () => (editor.chain().focus() as any).addColumnAfter().run()))}
+              {row(<Trash2 />, "Supprimer la colonne", () => runTableAction("Colonne supprimée.", () => (editor.chain().focus() as any).deleteColumn().run()))}
+            </>)}
+            {showSubcategory("Styles") && group("Styles du tableau", <>
               {row(<Palette />, "Professionnel bleu", () => runTableAction("Style bleu appliqué au tableau.", () => applyWriterTableStyle(editor, "blue")))}
               {row(<Palette />, "Élégant vert", () => runTableAction("Style vert appliqué au tableau.", () => applyWriterTableStyle(editor, "green")))}
               {row(<Palette />, "Moderne violet", () => runTableAction("Style violet appliqué au tableau.", () => applyWriterTableStyle(editor, "violet")))}
               {row(<Palette />, "Épuré gris", () => runTableAction("Style gris appliqué au tableau.", () => applyWriterTableStyle(editor, "minimal")))}
             </>)}
-            {group("Cellules", <>
+            {showSubcategory("Fusionner", "Fractionner", "Supprimer") && group("Cellules", <>
               {row(<Combine />, "Fusionner les cellules", () => runTableAction("Cellules fusionnées.", () => editor.chain().focus().mergeCells().run()))}
               {row(<Split />, "Fractionner la cellule", () => runTableAction("Cellule fractionnée.", () => editor.chain().focus().splitCell().run()))}
               {row(<TableIcon />, "Activer / retirer l’en-tête", () => runTableAction("En-tête du tableau modifié.", () => (editor.chain().focus() as any).toggleHeaderRow().run()))}
               {row(<Trash2 />, "Supprimer le tableau", () => runTableAction("Tableau supprimé.", () => editor.chain().focus().deleteTable().run()))}
             </>)}
-            {group("Bordures et couleurs", <div className="writer-tool-line flex flex-wrap items-center gap-2">
+            {showSubcategory("Bordures et couleurs") && group("Bordures et couleurs", <div className="writer-tool-line flex flex-wrap items-center gap-2">
               <label className="writer-color-control" title="Couleur de fond de la cellule"><Paintbrush /><input aria-label="Couleur de fond de la cellule" type="color" defaultValue="#fff2cc" onChange={event => runTableAction("Fond de cellule appliqué.", () => (editor.chain().focus() as any).setCellAttribute("backgroundColor", event.target.value).run())} /></label>
               {btn(<Eraser className="w-4 h-4" />, "Retirer le fond de la cellule", () => runTableAction("Fond de cellule retiré.", () => (editor.chain().focus() as any).setCellAttribute("backgroundColor", null).run()))}
               <label className="writer-color-control" title="Couleur des bordures du tableau"><SquareDashed /><input aria-label="Couleur des bordures du tableau" type="color" value={tableBorderColor} onChange={event => { setTableBorderColor(event.target.value); runTableAction("Couleur des bordures appliquée.", () => applyWriterTableBorders(editor, { color: event.target.value, width: Number(tableBorderWidth), style: tableBorderStyle })); }} /></label>
@@ -1524,7 +1534,7 @@ export function EditorRibbon({
                 </select>
               </label>
             </div>)}
-            {group("Alignement des cellules", <div className="writer-tool-line">
+            {showSubcategory("Alignement") && group("Alignement des cellules", <div className="writer-tool-line">
               {iconOnly(<AlignLeft />, () => runTableAction("Contenu aligné à gauche.", () => editor.chain().focus().setTextAlign("left").run()), editor.isActive({ textAlign: "left" }), "Aligner à gauche")}
               {iconOnly(<AlignCenter />, () => runTableAction("Contenu centré.", () => editor.chain().focus().setTextAlign("center").run()), editor.isActive({ textAlign: "center" }), "Centrer")}
               {iconOnly(<AlignRight />, () => runTableAction("Contenu aligné à droite.", () => editor.chain().focus().setTextAlign("right").run()), editor.isActive({ textAlign: "right" }), "Aligner à droite")}
@@ -1725,13 +1735,13 @@ export function EditorRibbon({
         )}
         {activeMenu === "Pages" && (
           <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Pages">
-            {row(<FilePlus />, "Page de garde", insertCoverPage)}
-            {row(<FileIcon />, "Page vierge", insertBlankPage)}
-            {row(<FilePlus2 />, "Saut de page", () => { const inserted = editor.chain().focus().insertContent({ type: "pageBreak" }).run(); inserted ? toast.success("Saut de page inséré.") : toast.error("Insertion impossible."); })}
-            {row(<Columns2 />, "Saut de section", insertSectionBreak)}
-            {row(<Layout />, "Disposition des pages", () => { setActiveMenu("Mise en page"); setTab("Mise en page"); })}
-            {row(<Copy />, "Dupliquer une page", duplicateCurrentPage)}
-            <label className="flex items-center gap-1 text-xs">Numéros de page
+            {showSubcategory("Page de garde") && row(<FilePlus />, "Page de garde", insertCoverPage)}
+            {showSubcategory("Page vierge") && row(<FileIcon />, "Page vierge", insertBlankPage)}
+            {showSubcategory("Saut de page") && row(<FilePlus2 />, "Saut de page", () => { const inserted = editor.chain().focus().insertContent({ type: "pageBreak" }).run(); inserted ? toast.success("Saut de page inséré.") : toast.error("Insertion impossible."); })}
+            {showSubcategory("Saut de section") && row(<Columns2 />, "Saut de section", insertSectionBreak)}
+            {showSubcategory("Disposition des pages") && row(<Layout />, "Disposition des pages", () => { setActiveMenu("Mise en page"); setTab("Mise en page"); })}
+            {showSubcategory("Dupliquer une page") && row(<Copy />, "Dupliquer une page", duplicateCurrentPage)}
+            {showSubcategory("Numéros de page") && <label className="flex items-center gap-1 text-xs">Numéros de page
               <select aria-label="Position et format des numéros de page" className="h-8 rounded border border-input bg-background px-1" value={settings.pageNumbers ? `${settings.pageNumberPosition || "footer"}-${settings.pageNumberAlign || "center"}-${settings.pageNumberFormat || "arabic"}` : "none"} onChange={event => {
                 const value = event.target.value;
                 if (value === "none") { setSettings(current => ({ ...current, pageNumbers: false })); return; }
@@ -1870,28 +1880,28 @@ export function EditorRibbon({
         
         {activeMenu === "Textes" && (
           <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Textes">
-            {row(<RectangleHorizontal />, "Zone de texte", () => { const added = editor.chain().focus().insertContent({ type: "writerTextBox", attrs: { width: "100%", borderColor: "#64748b", background: "#ffffff" }, content: [{ type: "paragraph" }] }).run(); added ? toast.success("Zone de texte ajoutée.") : toast.error("Insertion impossible."); })}
-            {row(<Type />, "WordArt", insertWordArt)}
-            {row(<CaseSensitive />, "Lettrine", () => { const ok = setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }); ok ? toast.success("Lettrine modifiée.") : toast.info("Placez le curseur dans un paragraphe."); })}
-            {row(<BookmarkIcon />, "Quick Parts", () => { const choice = window.prompt("Bloc rapide : date, titre, auteur, référence ou signature", "date"); if (!choice) return; const blocks: Record<string, string> = { date: new Date().toLocaleDateString("fr-FR"), titre: "TITRE DU DOCUMENT", auteur: "Auteur : __________________", référence: "Référence : __________________", signature: "Signature : __________________________" }; const value = blocks[choice.trim().toLowerCase()]; if (!value) { toast.info("Bloc rapide non reconnu. Essayez date, titre, auteur, référence ou signature."); return; } editor.chain().focus().insertContent(value).run(); toast.success("Bloc rapide inséré."); })}
-            {row(<Signature />, "Ligne de signature", () => { const ok = editor.chain().focus().insertContent("Signature : ____________________________________").run(); ok ? toast.success("Ligne de signature insérée.") : toast.error("Insertion impossible."); })}
-            {row(<Calendar />, "Date et heure", () => { const ok = editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run(); ok ? toast.success("Date et heure insérées.") : toast.error("Insertion impossible."); })}
-            {row(<FileText />, "Propriétés du document", () => { const title = window.prompt("Titre du document :"); if (title === null) return; const author = window.prompt("Auteur :"); if (author === null) return; const ok = editor.chain().focus().insertContent([{ type: "paragraph", content: [{ type: "text", text: `Titre : ${title}` }] }, { type: "paragraph", content: [{ type: "text", text: `Auteur : ${author}` }] }]).run(); ok ? toast.success("Propriétés insérées dans le document.") : toast.error("Insertion impossible."); })}
-            {row(<PaperclipIcon />, "Objet à partir d’un fichier", () => objectInput.current?.click())}
+            {showSubcategory("Zone de texte") && row(<RectangleHorizontal />, "Zone de texte", () => { const added = editor.chain().focus().insertContent({ type: "writerTextBox", attrs: { width: "100%", borderColor: "#64748b", background: "#ffffff" }, content: [{ type: "paragraph" }] }).run(); added ? toast.success("Zone de texte ajoutée.") : toast.error("Insertion impossible."); })}
+            {showSubcategory("WordArt") && row(<Type />, "WordArt", insertWordArt)}
+            {showSubcategory("Lettrine") && row(<CaseSensitive />, "Lettrine", () => { const ok = setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }); ok ? toast.success("Lettrine modifiée.") : toast.info("Placez le curseur dans un paragraphe."); })}
+            {showSubcategory("Quick Parts") && row(<BookmarkIcon />, "Quick Parts", () => { const choice = window.prompt("Bloc rapide : date, titre, auteur, référence ou signature", "date"); if (!choice) return; const blocks: Record<string, string> = { date: new Date().toLocaleDateString("fr-FR"), titre: "TITRE DU DOCUMENT", auteur: "Auteur : __________________", référence: "Référence : __________________", signature: "Signature : __________________________" }; const value = blocks[choice.trim().toLowerCase()]; if (!value) { toast.info("Bloc rapide non reconnu. Essayez date, titre, auteur, référence ou signature."); return; } editor.chain().focus().insertContent(value).run(); toast.success("Bloc rapide inséré."); })}
+            {showSubcategory("Ligne de signature") && row(<Signature />, "Ligne de signature", () => { const ok = editor.chain().focus().insertContent("Signature : ____________________________________").run(); ok ? toast.success("Ligne de signature insérée.") : toast.error("Insertion impossible."); })}
+            {showSubcategory("Date et heure") && row(<Calendar />, "Date et heure", () => { const ok = editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run(); ok ? toast.success("Date et heure insérées.") : toast.error("Insertion impossible."); })}
+            {showSubcategory("Propriétés du document") && row(<FileText />, "Propriétés du document", () => { const title = window.prompt("Titre du document :"); if (title === null) return; const author = window.prompt("Auteur :"); if (author === null) return; const ok = editor.chain().focus().insertContent([{ type: "paragraph", content: [{ type: "text", text: `Titre : ${title}` }] }, { type: "paragraph", content: [{ type: "text", text: `Auteur : ${author}` }] }]).run(); ok ? toast.success("Propriétés insérées dans le document.") : toast.error("Insertion impossible."); })}
+            {showSubcategory("Objet", "Objet à partir d’un fichier") && row(<PaperclipIcon />, "Objet à partir d’un fichier", () => objectInput.current?.click())}
           </div>
         )}
         {activeMenu === "Équation et symboles" && (
           <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Équation et symboles">
-            {row(<Sigma />, "Équation personnalisée", () => { const value = window.prompt("Équation (ex. x^2 + y_1 = sqrt(a))"); if (!value) return; const html = value.replace(/[<>&]/g, "").replace(/sqrt\(([^)]*)\)/g, "√($1)").replace(/\^(\w+)/g, "<sup>$1</sup>").replace(/_(\w+)/g, "<sub>$1</sub>"); const ok = editor.chain().focus().insertContent(`<em>${html}</em>`).run(); ok ? toast.success("Équation insérée.") : toast.error("Insertion impossible."); })}
-            {row(<Sigma />, "Fraction", () => { const numerator = window.prompt("Numérateur :"); if (numerator === null) return; const denominator = window.prompt("Dénominateur :"); if (denominator === null) return; editor.chain().focus().insertContent(`${numerator}⁄${denominator}`).run(); })}
-            {row(<Sigma />, "Racine", () => { const value = window.prompt("Expression sous la racine :"); if (value !== null) editor.chain().focus().insertContent(`√(${value})`).run(); })}
-            {row(<Superscript />, "Exposants et indices", () => { const base = window.prompt("Base :"); if (base === null) return; const exponent = window.prompt("Exposant :"); if (exponent === null) return; const index = window.prompt("Indice (laisser vide si inutile) :", ""); if (index === null) return; editor.chain().focus().insertContent(`${base}<sup>${exponent}</sup>${index ? `<sub>${index}</sub>` : ""}`).run(); })}
-            {row(<Sigma />, "Intégrale", () => { const expression = window.prompt("Expression à intégrer :", "f(x)"); if (expression !== null) editor.chain().focus().insertContent(`∫ ${expression} dx`).run(); })}
-            {row(<Sigma />, "Somme", () => { const expression = window.prompt("Expression à sommer :", "aₙ"); if (expression !== null) editor.chain().focus().insertContent(`∑ ${expression}`).run(); })}
-            {row(<Sigma />, "Limite", () => { const expression = window.prompt("Expression de la limite :", "f(x)"); if (expression !== null) editor.chain().focus().insertContent(`lim ${expression}`).run(); })}
-            {row(<Grid3X3 />, "Matrice 2 × 2", () => { const values = window.prompt("Valeurs de la matrice (a,b;c,d) :", "a,b;c,d"); if (!values) return; const rows = values.split(";").map(row => row.split(",").map(value => value.trim())); if (rows.length !== 2 || rows.some(row => row.length !== 2)) { toast.error("Saisissez quatre valeurs sous la forme a,b;c,d."); return; } editor.chain().focus().insertContent([{ type: "paragraph", content: [{ type: "text", text: `⎡ ${rows[0]?.[0]}  ${rows[0]?.[1]} ⎤` }] }, { type: "paragraph", content: [{ type: "text", text: `⎣ ${rows[1]?.[0]}  ${rows[1]?.[1]} ⎦` }] }]).run(); })}
-            <label className="writer-select-row"><Type /><span>Lettres grecques</span><select aria-label="Lettres grecques" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">α β Ω</option>{["α","β","γ","δ","ε","θ","λ","μ","π","ρ","σ","τ","φ","χ","ψ","ω","Γ","Δ","Θ","Λ","Π","Σ","Φ","Ψ","Ω"].map(value => <option key={value}>{value}</option>)}</select></label>
-            <label className="writer-select-row"><Type /><span>Symboles spéciaux</span><select aria-label="Symboles spéciaux" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">Choisir…</option>{["±","×","÷","≈","≠","≤","≥","∞","∂","∇","∈","∉","∩","∪","→","↔","°","§","©","®","™"].map(value => <option key={value}>{value}</option>)}</select></label>
+            {showSubcategory("Équation") && row(<Sigma />, "Équation personnalisée", () => { const value = window.prompt("Équation (ex. x^2 + y_1 = sqrt(a))"); if (!value) return; const html = value.replace(/[<>&]/g, "").replace(/sqrt\(([^)]*)\)/g, "√($1)").replace(/\^(\w+)/g, "<sup>$1</sup>").replace(/_(\w+)/g, "<sub>$1</sub>"); const ok = editor.chain().focus().insertContent(`<em>${html}</em>`).run(); ok ? toast.success("Équation insérée.") : toast.error("Insertion impossible."); })}
+            {showSubcategory("Fractions") && row(<Sigma />, "Fraction", () => { const numerator = window.prompt("Numérateur :"); if (numerator === null) return; const denominator = window.prompt("Dénominateur :"); if (denominator === null) return; editor.chain().focus().insertContent(`${numerator}⁄${denominator}`).run(); })}
+            {showSubcategory("Racines") && row(<Sigma />, "Racine", () => { const value = window.prompt("Expression sous la racine :"); if (value !== null) editor.chain().focus().insertContent(`√(${value})`).run(); })}
+            {showSubcategory("Exposants et indices") && row(<Superscript />, "Exposants et indices", () => { const base = window.prompt("Base :"); if (base === null) return; const exponent = window.prompt("Exposant :"); if (exponent === null) return; const index = window.prompt("Indice (laisser vide si inutile) :", ""); if (index === null) return; editor.chain().focus().insertContent(`${base}<sup>${exponent}</sup>${index ? `<sub>${index}</sub>` : ""}`).run(); })}
+            {showSubcategory("Intégrales") && row(<Sigma />, "Intégrale", () => { const expression = window.prompt("Expression à intégrer :", "f(x)"); if (expression !== null) editor.chain().focus().insertContent(`∫ ${expression} dx`).run(); })}
+            {showSubcategory("Sommes") && row(<Sigma />, "Somme", () => { const expression = window.prompt("Expression à sommer :", "aₙ"); if (expression !== null) editor.chain().focus().insertContent(`∑ ${expression}`).run(); })}
+            {showSubcategory("Limites") && row(<Sigma />, "Limite", () => { const expression = window.prompt("Expression de la limite :", "f(x)"); if (expression !== null) editor.chain().focus().insertContent(`lim ${expression}`).run(); })}
+            {showSubcategory("Matrices") && row(<Grid3X3 />, "Matrice 2 × 2", () => { const values = window.prompt("Valeurs de la matrice (a,b;c,d) :", "a,b;c,d"); if (!values) return; const rows = values.split(";").map(row => row.split(",").map(value => value.trim())); if (rows.length !== 2 || rows.some(row => row.length !== 2)) { toast.error("Saisissez quatre valeurs sous la forme a,b;c,d."); return; } editor.chain().focus().insertContent([{ type: "paragraph", content: [{ type: "text", text: `⎡ ${rows[0]?.[0]}  ${rows[0]?.[1]} ⎤` }] }, { type: "paragraph", content: [{ type: "text", text: `⎣ ${rows[1]?.[0]}  ${rows[1]?.[1]} ⎦` }] }]).run(); })}
+            {showSubcategory("Lettres grecques") && <label className="writer-select-row"><Type /><span>Lettres grecques</span><select aria-label="Lettres grecques" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">α β Ω</option>{["α","β","γ","δ","ε","θ","λ","μ","π","ρ","σ","τ","φ","χ","ψ","ω","Γ","Δ","Θ","Λ","Π","Σ","Φ","Ψ","Ω"].map(value => <option key={value}>{value}</option>)}</select></label>
+            {showSubcategory("Symboles spéciaux") && <label className="writer-select-row"><Type /><span>Symboles spéciaux</span><select aria-label="Symboles spéciaux" value="" onChange={event => { if (event.target.value) editor.chain().focus().insertContent(event.target.value).run(); }}><option value="">Choisir…</option>{["±","×","÷","≈","≠","≤","≥","∞","∂","∇","∈","∉","∩","∪","→","↔","°","§","©","®","™"].map(value => <option key={value}>{value}</option>)}</select></label>
           </div>
         )}
         {activeMenu === "Formes" && (
@@ -1981,14 +1991,14 @@ export function EditorRibbon({
         {activeMenu === "Table des matières" && (
           <div className="flex flex-col gap-3 p-2" role="group" aria-label="Panneau autonome Table des matières">
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" size="sm" onClick={handleInsertTOC}><BookOpen className="h-4 w-4" /> Automatique</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setTocSettingsOpen(value => !value)}><Sliders className="h-4 w-4" /> Personnalisée</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => { refreshToc(editor, true, Number(tocMaxLevel) || 6); toast.success("Table des matières actualisée."); }}><CheckSquare className="h-4 w-4" /> Actualiser</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setTocSettingsOpen(value => !value)}>Paramètres</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setTocSettingsOpen(true)}>Niveaux de titres</Button>
-              <Button type="button" size="sm" variant="destructive" onClick={() => { const count = removeToc(editor); count ? toast.success(`${count} table(s) des matières supprimée(s).`) : toast.info("Aucune table des matières à supprimer."); }}><Trash2 className="h-4 w-4" /> Supprimer</Button>
+              {showSubcategory("Automatique") && <Button type="button" size="sm" onClick={handleInsertTOC}><BookOpen className="h-4 w-4" /> Automatique</Button>}
+              {showSubcategory("Personnalisée", "Paramètres") && <Button type="button" size="sm" variant="outline" onClick={() => setTocSettingsOpen(value => !value)}><Sliders className="h-4 w-4" /> Personnalisée</Button>}
+              {showSubcategory("Actualiser") && <Button type="button" size="sm" variant="outline" onClick={() => { refreshToc(editor, true, Number(tocMaxLevel) || 6); toast.success("Table des matières actualisée."); }}><CheckSquare className="h-4 w-4" /> Actualiser</Button>}
+              {showSubcategory("Paramètres") && <Button type="button" size="sm" variant="outline" onClick={() => setTocSettingsOpen(value => !value)}>Paramètres</Button>}
+              {showSubcategory("Niveaux de titres") && <Button type="button" size="sm" variant="outline" onClick={() => setTocSettingsOpen(true)}>Niveaux de titres</Button>}
+              {showSubcategory("Supprimer") && <Button type="button" size="sm" variant="destructive" onClick={() => { const count = removeToc(editor); count ? toast.success(`${count} table(s) des matières supprimée(s).`) : toast.info("Aucune table des matières à supprimer."); }}><Trash2 className="h-4 w-4" /> Supprimer</Button>}
             </div>
-            {tocSettingsOpen && <section className="grid grid-cols-2 gap-2 rounded-lg border border-border p-3" aria-label="Paramètres de la table des matières">
+            {(tocSettingsOpen || showSubcategory("Niveaux de titres")) && showSubcategory("Paramètres", "Niveaux de titres") && <section className="grid grid-cols-2 gap-2 rounded-lg border border-border p-3" aria-label="Paramètres de la table des matières">
               <label className="flex flex-col gap-1 text-xs">Niveaux de titres
                 <select aria-label="Niveau maximal des titres" className="h-9 rounded-md border border-input bg-background px-2" value={tocMaxLevel} onChange={event => setTocMaxLevel(event.target.value)}>
                   {[1,2,3,4,5,6].map(level => <option key={level} value={String(level)}>Jusqu’au niveau {level}</option>)}
@@ -2006,23 +2016,23 @@ export function EditorRibbon({
         )}
         {activeMenu === "En-tête" && (
           <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Outils autonomes de l’en-tête">
-            <Button type="button" size="sm" variant="outline" onClick={() => editMargin("header")}><PanelTop className="h-4 w-4" /> Accéder à l’en-tête</Button>
-            <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte de l’en-tête
+            {showSubcategory("Insérer") && <Button type="button" size="sm" variant="outline" onClick={() => editMargin("header")}><PanelTop className="h-4 w-4" /> Accéder à l’en-tête</Button>}
+            {showSubcategory("Insérer") && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte de l’en-tête
               <Input aria-label="Texte de l’en-tête" value={settings.headerText || ""} onChange={e => setSettings(s => ({ ...s, headerText: e.target.value }))} placeholder="Saisir le texte de l’en-tête" />
             </label>
-            <label className="flex flex-col gap-1 text-xs">Alignement
+            {showSubcategory("Alignement") && <label className="flex flex-col gap-1 text-xs">Alignement
               <select aria-label="Alignement de l’en-tête" className="h-9 rounded-md border border-input bg-background px-2" value={settings.headerAlign || "center"} onChange={e => setSettings(s => ({ ...s, headerAlign: e.target.value as "left" | "center" | "right" }))}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select>
             </label>
-            <label className="flex flex-col gap-1 text-xs">Distance du bord
+            {showSubcategory("Position") && <label className="flex flex-col gap-1 text-xs">Distance du bord
               <select aria-label="Distance de l’en-tête depuis le bord" className="h-9 rounded-md border border-input bg-background px-2" value={settings.headerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, headerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select>
             </label>
-            <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
-            <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
-            <div className="flex flex-wrap items-center gap-1">
+            {showSubcategory("Première page différente") && <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
+            {showSubcategory("Pages paires et impaires") && <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
+            {showSubcategory("Modèles") && <div className="flex flex-wrap items-center gap-1">
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, headerText: "Titre du document", headerAlign: "center" }))}>Modèle · Titre centré</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, headerText: "BERCEAU DU SAVOIR", headerAlign: "left" }))}>Modèle · Institution</Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, headerText: "", firstHeaderText: "", evenHeaderText: "" }))}>Supprimer l’en-tête</Button>
-            </div>
+            {showSubcategory("Supprimer") && <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, headerText: "", firstHeaderText: "", evenHeaderText: "" }))}>Supprimer l’en-tête</Button>}
+            </div>}
             {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">En-tête des pages paires
               <Input aria-label="En-tête des pages paires" value={settings.evenHeaderText ?? settings.headerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenHeaderText: e.target.value }))} placeholder="Texte des pages paires" />
             </label>}
@@ -2033,28 +2043,28 @@ export function EditorRibbon({
         )}
         {activeMenu === "Pied de page" && (
           <div className="flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Outils autonomes du pied de page">
-            <Button type="button" size="sm" variant="outline" onClick={() => editMargin("footer")}><PanelBottom className="h-4 w-4" /> Accéder au pied de page</Button>
-            <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte du pied de page
+            {showSubcategory("Insérer") && <Button type="button" size="sm" variant="outline" onClick={() => editMargin("footer")}><PanelBottom className="h-4 w-4" /> Accéder au pied de page</Button>}
+            {showSubcategory("Insérer") && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Texte du pied de page
               <Input aria-label="Texte du pied de page" value={settings.footerText || ""} onChange={e => setSettings(s => ({ ...s, footerText: e.target.value }))} placeholder="Saisir le texte du pied de page" />
             </label>
-            <label className="flex flex-col gap-1 text-xs">Alignement
+            {showSubcategory("Alignement") && <label className="flex flex-col gap-1 text-xs">Alignement
               <select aria-label="Alignement du pied de page" className="h-9 rounded-md border border-input bg-background px-2" value={settings.footerAlign || "center"} onChange={e => setSettings(s => ({ ...s, footerAlign: e.target.value as "left" | "center" | "right" }))}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select>
             </label>
-            <label className="flex flex-col gap-1 text-xs">Distance du bord
+            {showSubcategory("Position") && <label className="flex flex-col gap-1 text-xs">Distance du bord
               <select aria-label="Distance du pied depuis le bord" className="h-9 rounded-md border border-input bg-background px-2" value={settings.footerDistance || "1.25cm"} onChange={e => setSettings(s => ({ ...s, footerDistance: e.target.value }))}>{["0.5cm","1cm","1.25cm","1.5cm","2cm","2.5cm"].map(v => <option key={v} value={v}>{v}</option>)}</select>
             </label>
-            <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
-            <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
+            {showSubcategory("Première page différente") && <Button type="button" size="sm" variant={settings.differentFirstPage ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentFirstPage)} onClick={() => setSettings(s => ({ ...s, differentFirstPage: !s.differentFirstPage }))}>Première page différente</Button>
+            {showSubcategory("Pages paires et impaires") && <Button type="button" size="sm" variant={settings.differentOddEvenPages ? "secondary" : "outline"} aria-pressed={Boolean(settings.differentOddEvenPages)} onClick={() => setSettings(s => ({ ...s, differentOddEvenPages: !s.differentOddEvenPages }))}>Pages paires et impaires différentes</Button>
             {settings.differentOddEvenPages && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de page des pages paires
               <Input aria-label="Pied de page des pages paires" value={settings.evenFooterText ?? settings.footerText ?? ""} onChange={e => setSettings(s => ({ ...s, evenFooterText: e.target.value }))} placeholder="Texte des pages paires" />
             </label>}
-            <div className="flex flex-wrap items-center gap-1">
+            {showSubcategory("Modèles") && <div className="flex flex-wrap items-center gap-1">
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "© " + new Date().getFullYear() + " · BERSA", footerAlign: "center" }))}>Modèle · Copyright</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => setSettings(s => ({ ...s, footerText: "Document confidentiel", footerAlign: "right" }))}>Modèle · Confidentiel</Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, footerText: "", firstFooterText: "", evenFooterText: "" }))}>Supprimer le pied de page</Button>
-            </div>
-            <Button type="button" size="sm" variant={settings.pageNumbers ? "secondary" : "outline"} aria-pressed={Boolean(settings.pageNumbers)} onClick={() => setSettings(s => ({ ...s, pageNumbers: !s.pageNumbers, pageNumberPosition: "footer" }))}>Numéros de page</Button>
-            <label className="flex flex-col gap-1 text-xs">Format des numéros
+              {showSubcategory("Supprimer") && <Button type="button" size="sm" variant="ghost" onClick={() => setSettings(s => ({ ...s, footerText: "", firstFooterText: "", evenFooterText: "" }))}>Supprimer le pied de page</Button>}
+            </div>}
+            {showSubcategory("Numéro de page") && <Button type="button" size="sm" variant={settings.pageNumbers ? "secondary" : "outline"} aria-pressed={Boolean(settings.pageNumbers)} onClick={() => setSettings(s => ({ ...s, pageNumbers: !s.pageNumbers, pageNumberPosition: "footer" }))}>Numéros de page</Button>
+            {showSubcategory("Format des numéros") && <label className="flex flex-col gap-1 text-xs">Format des numéros
               <select aria-label="Format des numéros de page" className="h-9 rounded-md border border-input bg-background px-2" value={settings.pageNumberFormat || "arabic"} onChange={e => setSettings(s => ({ ...s, pageNumberFormat: e.target.value as "arabic" | "roman" }))}><option value="arabic">1, 2, 3</option><option value="roman">i, ii, iii</option></select>
             </label>
             {settings.differentFirstPage && <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs">Pied de première page
