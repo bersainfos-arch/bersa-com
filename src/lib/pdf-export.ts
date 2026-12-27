@@ -485,7 +485,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     }
     const mmPerPx = 25.4 / 96;
     const pageInk = writerInkForColor(opts.pageColor || "#ffffff").replace("#", "");
-    const drawPageMargins = (pageNumber: number, firstPage: boolean) => {
+    const drawPageMargins = (pageNumber: number) => {
       pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
       pdf.setFontSize(9);
       const headerText = writerPdfMarginText(pageNumber, "header", opts);
@@ -564,7 +564,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
         pdf.text(lines, marginMm, startY);
       };
       drawFootnoteGroup(footnoteGroups[0] || []);
-      drawPageMargins(renderedPageNumber, renderedPageNumber === 1);
+      drawPageMargins(renderedPageNumber);
       for (const continuation of footnoteGroups.slice(1)) {
         pdf.addPage();
         renderedPageNumber++;
