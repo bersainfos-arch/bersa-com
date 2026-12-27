@@ -727,7 +727,19 @@ export function createWriterImageNodeView(
   // transaction sur le nœud image. Recalculer son cadre sur le signal de mise
   // en page du papier et lors d’un redimensionnement de la fenêtre.
   const refreshGeometry = () => { if (!drag) render(); };
-  view.dom.addEventListener("writer-layout-change", refreshGeometry);
+  let layoutRoot: HTMLElement | null = null;
+  let destroyed = false;
+  // Le NodeView peut être construit pendant le montage de ProseMirror : attendre
+  // la fin de la pile de montage avant de lire EditorView.dom.
+  queueMicrotask(() => {
+    if (destroyed) return;
+    try {
+      layoutRoot = view.dom;
+      layoutRoot.addEventListener("writer-layout-change", refreshGeometry);
+    } catch {
+      // Le NodeView peut avoir été démonté avant la fin du montage.
+    }
+  });
   window.addEventListener("resize", refreshGeometry);
   // Installer l’écouteur avant d’affecter la première source : cela évite
   // de manquer l’événement load lorsque le navigateur sert une image du cache.
@@ -748,10 +760,11 @@ export function createWriterImageNodeView(
     stopEvent(event) { return controls.contains(event.target as globalThis.Node); },
     ignoreMutation() { return true; },
     destroy() {
+      destroyed = true;
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onCancel);
-      view.dom.removeEventListener("writer-layout-change", refreshGeometry);
+      layoutRoot?.removeEventListener("writer-layout-change", refreshGeometry);
       window.removeEventListener("resize", refreshGeometry);
     },
   };

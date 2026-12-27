@@ -377,7 +377,7 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
     expect(saved?.["height"]).toBe(400);
   });
 
-  it("recalcule la taille d’une image lorsque le papier change de largeur sans modifier ses dimensions enregistrées", () => {
+  it("recalcule la taille d’une image lorsque le papier change de largeur sans modifier ses dimensions enregistrées", async () => {
     const element = document.createElement("div");
     editor = new Editor({
       element,
@@ -387,6 +387,7 @@ describe("rognage attaché au vrai contenu de la feuille", () => {
         content: [{ type: "writerPage", content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: "/photo-responsive.png", width: 500, height: 250 } }] }] }],
       },
     });
+    await Promise.resolve();
     const image = editor.view.dom.querySelector<HTMLImageElement>(".writer-image-node-image")!;
     const pageContent = image.closest(".writer-page-node-content") as HTMLElement;
     let availableWidth = 600;
