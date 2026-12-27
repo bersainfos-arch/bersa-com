@@ -1,3 +1,4 @@
+import { WRITER_PAPER_DIMENSIONS_TWIPS, WRITER_PAPER_FORMATS } from "./writer-viewport";
 import { formatFootnoteNumber } from "@/lib/footnotes";
 
 
@@ -379,10 +380,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     layout.orientation = landscape ? "Paysage" : "Portrait";
     const short = Math.min(width, height);
     const long = Math.max(width, height);
-    const candidates: Array<[ImportedDocxLayout["format"], number, number]> = [
-      ["A4", 11906, 16838], ["A5", 8391, 11906], ["B5", 9978, 14173],
-      ["Letter", 12240, 15840], ["A3", 16838, 23811], ["Legal", 12240, 20160],
-    ];
+    const candidates = WRITER_PAPER_FORMATS.map(format => [format, ...WRITER_PAPER_DIMENSIONS_TWIPS[format]] as const);
     const match = candidates.find(([, w, h]) => Math.abs(short - w) < 180 && Math.abs(long - h) < 180);
     if (match) layout.format = match[0] || "A4";
   }
