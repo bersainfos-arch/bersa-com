@@ -52,7 +52,8 @@ export const WRITER_PAPER_FORMATS = Object.keys(WRITER_PAPER_DIMENSIONS_MM) as W
 export function writerPaperLabel(format: WriterPaperFormat): string {
   const [width, height] = WRITER_PAPER_DIMENSIONS_MM[format];
   const cm = (value: number) => (value / 10).toFixed(1).replace(".", ",");
-  return `${format} (${cm(width)} × ${cm(height)} cm)`;
+  const name = format === "B4" ? "B4 JIS" : format === "B5" ? "B5 ISO" : format;
+  return `${name} (${cm(width)} × ${cm(height)} cm)`;
 }
 const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = Object.fromEntries(
   Object.entries(WRITER_PAPER_DIMENSIONS_MM).map(([format, [width, height]]) => [
