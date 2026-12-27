@@ -11041,3 +11041,76 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     border-bottom: 0 !important;
   }
 }
+
+
+/* Accueil du Menu : la hauteur doit provenir uniquement des commandes.
+   Le contenu reste dans le flux, sans étirement ni espace réservé sous la dernière rubrique. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content {
+    display: block !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 4px 5px 6px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-padding-bottom: 6px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content > .writer-menu-home-sections {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-content: flex-start !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 0 4px !important;
+    gap: 0 !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content > .writer-menu-home-sections > .writer-dock-menu-ribbon {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-content: flex-start !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: visible !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 5px 2px !important;
+    gap: 3px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:last-child {
+    margin-bottom: 0 !important;
+    padding-bottom: 2px !important;
+    border-bottom: 0 !important;
+  }
+}
