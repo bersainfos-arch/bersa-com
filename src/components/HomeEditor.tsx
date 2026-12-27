@@ -1001,6 +1001,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           content: html,
           category,
           word_count: countWriterWords(editor.getText()),
+          updated_at: new Date().toISOString(),
         };
         const res = cloudId
           ? await supabase.from("user_docs").update(row).eq("id", cloudId).eq("user_id", u.user.id).select("id").single()
