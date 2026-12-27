@@ -183,7 +183,7 @@ export const removeComment = (editor: Editor, from: number, to: number) => {
 };
 
 /** Sources bibliographiques locales et génération de citations APA. */
-export type Source = { id: string; author: string; year: string; title: string; publisher: string };
+export type Source = { id: string; author: string; year: string; title: string; publisher: string; url?: string; doi?: string };
 
 export const parseSources = (serialized: string | null): Source[] => {
   if (!serialized) return [];
@@ -193,7 +193,7 @@ export const parseSources = (serialized: string | null): Source[] => {
     return parsed.filter((value): value is Source => {
       if (!value || typeof value !== "object") return false;
       const item = value as Record<string, unknown>;
-      return ["id", "author", "year", "title", "publisher"].every(key => typeof item[key] === "string");
+      return ["id", "author", "year", "title", "publisher"].every(key => typeof item[key] === "string") && ["url", "doi"].every(key => item[key] === undefined || typeof item[key] === "string");
     });
   } catch {
     return [];
@@ -207,9 +207,11 @@ const escapeSourceHtml = (value: string) => value.replace(/[&<>"']/g, char => ({
 export type CitationStyle = "apa" | "mla" | "chicago";
 export const formatSource = (s: Source, style: CitationStyle = "apa") => {
   const author = escapeSourceHtml(s.author), year = escapeSourceHtml(s.year), title = escapeSourceHtml(s.title), publisher = escapeSourceHtml(s.publisher);
-  if (style === "mla") return `${author}. <em>${title}</em>.${publisher ? ` ${publisher},` : ""} ${year}.`;
-  if (style === "chicago") return `${author}. ${year}. <em>${title}</em>.${publisher ? ` ${publisher}.` : ""}`;
-  return `${author} (${year}). <em>${title}</em>.${publisher ? ` ${publisher}.` : ""}`;
+  const doi = (s.doi || "").trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
+  const locator = doi ? ` https://doi.org/${escapeSourceHtml(doi)}` : s.url?.trim() ? ` ${escapeSourceHtml(s.url.trim())}` : "";
+  if (style === "mla") return `${author}. <em>${title}</em>.${publisher ? ` ${publisher},` : ""} ${year}.${locator}`;
+  if (style === "chicago") return `${author}. ${year}. <em>${title}</em>.${publisher ? ` ${publisher}.` : ""}${locator}`;
+  return `${author} (${year}). <em>${title}</em>.${publisher ? ` ${publisher}.` : ""}${locator}`;
 };
 export const citation = (s: Source, style: CitationStyle = "apa") => {
   const surname = s.author.split(",")[0]?.trim() || s.author.trim();

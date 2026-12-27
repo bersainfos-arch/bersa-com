@@ -196,6 +196,16 @@ describe("sources et bibliographie Writer", () => {
     expect(parseSources("not-json")).toEqual([]);
     expect(parseSources(JSON.stringify([source, { id: "bad", author: "A" }, null]))).toEqual([source]);
   });
+
+  it("conserve les anciennes notices et accepte URL et DOI facultatifs", () => {
+    const enriched = { ...source, url: "https://example.org/article", doi: "10.1234/example" };
+    expect(parseSources(JSON.stringify([source, enriched]))).toEqual([source, enriched]);
+  });
+
+  it("ajoute un DOI ou une URL échappée aux notices bibliographiques", () => {
+    expect(bibliographyHtml([{ ...source, doi: "10.1234/demo" }])).toContain("https://doi.org/10.1234/demo");
+    expect(bibliographyHtml([{ ...source, url: "https://example.org/a?x=1&y=2" }])).toContain("https://example.org/a?x=1&amp;y=2");
+  });
 });
 
 

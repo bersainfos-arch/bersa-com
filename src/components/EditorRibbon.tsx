@@ -158,7 +158,7 @@ export function EditorRibbon({
   const [sources, setSources] = useState<Source[]>(() => { try { return typeof window === "undefined" ? [] : parseSources(window.localStorage.getItem("bersa_writer_sources_v1")); } catch { return []; } });
   const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa");
   const [sourceFormOpen, setSourceFormOpen] = useState(false);
-  const [sourceDraft, setSourceDraft] = useState({ author: "", year: String(new Date().getFullYear()), title: "", publisher: "" });
+  const [sourceDraft, setSourceDraft] = useState({ author: "", year: String(new Date().getFullYear()), title: "", publisher: "", url: "", doi: "" });
   const [shapeFamily, setShapeFamily] = useState("Toutes");
   const [inkColor, setInkColor] = useState("#facc15");
   const [inkWidth, setInkWidth] = useState("2");
@@ -271,8 +271,8 @@ export function EditorRibbon({
       return;
     }
     const id = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `source-${Date.now()}`;
-    setSources(current => [...current, { id, author, year, title, publisher: sourceDraft.publisher.trim() }]);
-    setSourceDraft({ author: "", year: String(new Date().getFullYear()), title: "", publisher: "" });
+    setSources(current => [...current, { id, author, year, title, publisher: sourceDraft.publisher.trim(), url: sourceDraft.url.trim(), doi: sourceDraft.doi.trim() }]);
+    setSourceDraft({ author: "", year: String(new Date().getFullYear()), title: "", publisher: "", url: "", doi: "" });
     setSourceFormOpen(false);
     toast.success("Source bibliographique enregistrée sur cet appareil.");
   };
@@ -2221,6 +2221,12 @@ export function EditorRibbon({
                 </label>
                 <label className="flex flex-col gap-1 text-xs sm:col-span-2">Éditeur ou publication
                   <Input aria-label="Éditeur de la source" value={sourceDraft.publisher} onChange={event => setSourceDraft(current => ({ ...current, publisher: event.target.value }))} placeholder="Maison d’édition ou revue" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs sm:col-span-2">URL de la source (facultatif)
+                  <Input aria-label="URL de la source" value={sourceDraft.url} onChange={event => setSourceDraft(current => ({ ...current, url: event.target.value }))} placeholder="https://…" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs sm:col-span-2">DOI (facultatif)
+                  <Input aria-label="DOI de la source" value={sourceDraft.doi} onChange={event => setSourceDraft(current => ({ ...current, doi: event.target.value }))} placeholder="10.xxxx/xxxxx" />
                 </label>
                 <div className="flex flex-wrap gap-2 sm:col-span-2">
                   <Button type="button" size="sm" onClick={saveSource}>Enregistrer la source</Button>
