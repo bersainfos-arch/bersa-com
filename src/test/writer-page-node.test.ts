@@ -393,6 +393,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     const changed = persistWriterPageSettings(editor, {
       format: "A4", orientation: "Paysage", margin: "Étroites",
       headerText: "En-tête", footerText: "Pied", pageNumbers: true,
+      differentOddEvenPages: true, evenHeaderText: "En-tête pair", evenFooterText: "Pied pair",
       pageBorder: true, zoom: "65%", nightMode: true, ruler: true,
     });
 
@@ -403,6 +404,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
       expect(page.attrs?.["pageSettings"]).toMatchObject({
         format: "A4", orientation: "Paysage", margin: "Étroites",
         headerText: "En-tête", footerText: "Pied", pageNumbers: true, pageBorder: true,
+        differentOddEvenPages: true, evenHeaderText: "En-tête pair", evenFooterText: "Pied pair",
       });
       expect(page.attrs?.["pageSettings"]).not.toHaveProperty("zoom");
       expect(page.attrs?.["pageSettings"]).not.toHaveProperty("nightMode");
