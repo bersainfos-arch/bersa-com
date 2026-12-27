@@ -11482,3 +11482,36 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     border-bottom: 0 !important;
   }
 }
+
+
+/* BERSA Writer — Menu > Accueil : aucune rubrique ou zone vide ne réserve de hauteur.
+   Les tuiles gardent leur taille tactile ; seuls les conteneurs réellement vides disparaissent. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:empty,
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group:has(> .writer-tool-surface:empty),
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-command-grid:empty,
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-heading-gallery:empty,
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved .writer-home-font-row:empty {
+    display: none !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content > .writer-menu-home-sections {
+    padding-bottom: 0 !important;
+  }
+
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
+    padding-top: 2px !important;
+    padding-bottom: 3px !important;
+    gap: 1px !important;
+  }
+
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content {
+    padding-bottom: 3px !important;
+    scroll-padding-bottom: 3px !important;
+  }
+}
