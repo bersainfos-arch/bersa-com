@@ -919,7 +919,7 @@ export function WriterMobileCommandDock({
                     {menuTabOptions
                       .filter(([label]) => label !== "Aide")
                       .filter(([label, groupKey]) => {
-                        const searchable: Record<string, string> = {
+                        const searchable = ({
                           "Accueil": "police taille couleur surlignage paragraphe liste numérotation format accueil",
                           "Fichier": "ouvrir créer enregistrer exporter docx pdf imprimer partager document",
                           "Insertion": "tableau image forme page note pied de page en-tête équation symbole commentaire",
@@ -930,7 +930,7 @@ export function WriterMobileCommandDock({
                           "Écrire": "rédaction dessin texte manuscrit assistance",
                           "Outils": "rechercher remplacer statistiques mots caractères pages",
                           "Protection": "verrouiller déverrouiller édition sécurité",
-                        }[label] || "";
+                        } as Record<string, string>)[label] || "";
                         return `${label} ${groupKey} ${searchable}`.toLocaleLowerCase("fr").includes(helpSearch.trim().toLocaleLowerCase("fr"));
                       })
                       .map(([label, groupKey, Icon]) => (
@@ -940,7 +940,7 @@ export function WriterMobileCommandDock({
                       ))}
                   </div>
                   {helpSearch.trim() && !menuTabOptions.some(([label, groupKey]) => {
-                    const searchable: Record<string, string> = {
+                    const searchable = ({
                       "Accueil": "police taille couleur surlignage paragraphe liste numérotation format accueil",
                       "Fichier": "ouvrir créer enregistrer exporter docx pdf imprimer partager document",
                       "Insertion": "tableau image forme page note pied de page en-tête équation symbole commentaire",
@@ -951,7 +951,7 @@ export function WriterMobileCommandDock({
                       "Écrire": "rédaction dessin texte manuscrit assistance",
                       "Outils": "rechercher remplacer statistiques mots caractères pages",
                       "Protection": "verrouiller déverrouiller édition sécurité",
-                    }[label] || "";
+                    } as Record<string, string>)[label] || "";
                     return label !== "Aide" && `${label} ${groupKey} ${searchable}`.toLocaleLowerCase("fr").includes(helpSearch.trim().toLocaleLowerCase("fr"));
                   }) && <p className="text-xs text-muted-foreground" role="status">Aucune rubrique ne correspond. Essayez un autre mot-clé.</p>}
                 </section>
