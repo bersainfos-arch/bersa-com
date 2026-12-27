@@ -11280,3 +11280,132 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .writer-shape-toolbar [data-secondary="true"][hidden] {
   display: none !important;
 }
+
+
+/* BERSA Writer — correctif structurel final du Menu > Accueil.
+   Une seule chaîne de hauteur : panneau > corps > onglets + zone de commandes défilante.
+   Le ruban garde sa hauteur naturelle ; aucune règle interne ne peut étirer ou couper les groupes. */
+@media screen and (max-width: 768px) {
+  .writer-dock-open-panel[data-open-panel="menu"] {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 170px !important;
+    height: var(--writer-dock-open-panel-height) !important;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-top)) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] > .writer-dock-open-panel-header {
+    flex: 0 0 38px !important;
+    min-height: 38px !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] > .writer-dock-open-panel-body {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-shortcuts {
+    display: flex !important;
+    flex: 0 0 34px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    flex-wrap: nowrap !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content {
+    display: block !important;
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 6px 5px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-sizing: border-box !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content > .writer-menu-home-sections {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 0 4px !important;
+    gap: 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content > .writer-menu-home-sections > .writer-dock-menu-ribbon {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 4px !important;
+    overflow: visible !important;
+  }
+  .writer-dock-open-panel[data-open-panel="menu"] #writer-menu-content .writer-home-ribbon-approved > .writer-tool-group {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 6px 3px 8px !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+}
