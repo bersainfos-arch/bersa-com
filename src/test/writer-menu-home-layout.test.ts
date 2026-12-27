@@ -174,6 +174,7 @@ describe("BERSA Writer — Menu Fichier", () => {
       'onClick={saveVersion}',
       'onClick={openVersions}',
       'role="status"',
+      '{cloudState && <p className="writer-file-status" role="status">{cloudState}</p>}',
     ]) expect(panel).toContain(token);
     for (const label of ["Importer un document", "Word (.docx)", "Texte (.txt)", "PDF", "Imprimer", "Enregistrer", "Historique"]) {
       expect(panel).toContain(label);
