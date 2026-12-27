@@ -67,7 +67,7 @@ describe("panneau flottant de sélection BERSA Writer", () => {
     const editor = makeEditor();
     render(<WriterSelectionTools editor={editor} />);
     await waitFor(() => expect(screen.getByRole("toolbar", { name: "Commandes du texte sélectionné" })).toBeInTheDocument());
-    expect(editor.view.dom.style.getPropertyValue("-webkit-touch-callout")).toBe("none");
+    expect(editor.view.dom.classList.contains("writer-custom-caret-active")).toBe(true);
     expect(fireEvent.contextMenu(editor.view.dom)).toBe(false);
     expect(screen.getByRole("toolbar", { name: "Commandes du texte sélectionné" })).toBeInTheDocument();
   });
