@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import * as LucideIcons from "lucide-react";
 
 function getInsertIcon(iconName: string) {
-  const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>>)[iconName];
+  const Icon = (LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>>)[iconName];
   if (!Icon) throw new Error(`Icône Lucide introuvable pour la commande d’insertion : ${iconName}`);
   return Icon;
 }
