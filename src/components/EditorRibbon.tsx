@@ -1102,6 +1102,7 @@ export function EditorRibbon({
         )}
 
         {activeMenu === "Accueil" && <div className="writer-home-ribbon writer-home-ribbon-approved">
+          <div className="writer-home-single-surface">
           {group("Format de police", <>
             <div className="writer-home-font-row">
               <label className="writer-home-select writer-home-font-select"><Type /><span>Police sélectionnée</span><select aria-label="Police sélectionnée" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e=>{setSettings(v=>({...v,fontFamily:e.target.value}));editor.chain().focus().setFontFamily(e.target.value).run();}}>{["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(font=><option key={font} value={font==="Dieudonné Djoma"?"'Dieudonné Djoma', Georgia, serif":font}>{font}</option>)}</select></label>
@@ -1162,6 +1163,7 @@ export function EditorRibbon({
             <label className="writer-home-select"><AlignVerticalSpaceAround /><span>Espacement (px)</span><input aria-label="Espacement entre colonnes du papier" type="number" min="8" max="72" step="1" value={settings.columnGap??24} onChange={e=>{const gap=Number(e.target.value);if(Number.isFinite(gap)&&gap>=8&&gap<=72)setSettings(v=>({...v,columnGap:gap}));}} /></label>
             {homeTile(<Split />,"Séparateur",()=>setSettings(v=>({...v,columnSeparator:!v.columnSeparator})),!!settings.columnSeparator)}
           </div>)}
+          </div>
         </div>}
         {activeMenu === "Paragraphe" && <div className="writer-home-tools writer-paragraph-tools">
           <div className="writer-paragraph-column writer-paragraph-column-left">
