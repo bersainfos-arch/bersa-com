@@ -161,11 +161,14 @@ describe("galerie vectorielle Writer", () => {
     const visible = Array.from(toolbar.querySelectorAll<HTMLButtonElement>("button"))
       .filter(button => !button.hidden)
       .map(button => button.textContent?.trim());
-    expect(visible.slice(0, 8)).toEqual([
+    expect(visible.slice(0, 9)).toEqual([
       "▧Remplissage", "◫Contour", "━Épaisseur", "↻Rotation",
-      "TtTexte", "▣Image", "↔Position", "⋯Plus",
+      "TtTexte", "▣Image", "↔Position", "⋯Plus", "Supprimer",
     ]);
-    expect(visible).toHaveLength(8);
+    expect(visible).toHaveLength(9);
+    const remove = toolbar.querySelector<HTMLButtonElement>('[aria-label="Supprimer définitivement la forme sélectionnée du document"]');
+    expect(remove).not.toBeNull();
+    expect(remove?.querySelector("svg path[d='M3 6h18']")).not.toBeNull();
     toolbar.querySelector<HTMLButtonElement>('[aria-label="Afficher ou masquer les réglages supplémentaires"]')?.click();
     expect(toolbar.querySelector<HTMLInputElement>('[aria-label="Épaisseur du contour"]')?.hidden).toBe(false);
     expect(toolbar.querySelector<HTMLInputElement>('[aria-label="Texte à l’intérieur de la forme"]')?.hidden).toBe(false);
@@ -234,6 +237,9 @@ describe("galerie vectorielle Writer", () => {
     const textEditor = wrapper?.querySelector<HTMLElement>('[aria-label="Écrire dans la forme"]');
     expect(wrapper).not.toBeNull();
     expect(textEditor).not.toBeNull();
+    expect(textEditor?.style.border).toBe("0px");
+    expect(textEditor?.style.background).toBe("transparent");
+    expect(textEditor?.style.boxShadow).toBe("none");
 
     const svg = wrapper?.querySelector<SVGSVGElement>("svg.writer-vector-shape");
     if (svg) vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({
