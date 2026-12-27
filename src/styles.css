@@ -10718,35 +10718,39 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
-/* Menu Writer — le panneau occupe toute la zone disponible sous la barre d'onglets.
-   Neutralise aussi les anciennes limites max-height du corps (58dvh) : elles
-   réduisaient encore le panneau malgré l'agrandissement de son conteneur. */
+/* Menu Writer — même gabarit que les panneaux des barres principales.
+   Le Menu reste un panneau compact (46dvh / 420px maximum), jamais plein écran.
+   Les onglets horizontaux restent fixes et seul le contenu de la fenêtre défile. */
 @media screen and (max-width: 768px) {
   .writer-dock-open-panel[data-open-panel="menu"] {
     position: fixed !important;
-    top: max(6px, env(safe-area-inset-top)) !important;
+    top: auto !important;
     bottom: calc(62px + env(safe-area-inset-bottom)) !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
+    height: min(46dvh, 420px) !important;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-top)) !important;
+    min-height: 170px !important;
     display: flex !important;
     flex-direction: column !important;
   }
   .writer-dock-open-panel[data-open-panel="menu"] > .writer-dock-open-panel-body {
     display: flex !important;
-    flex: 1 1 0% !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
     width: 100% !important;
-    height: 0 !important;
+    height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
+    box-sizing: border-box !important;
     overflow: hidden !important;
     padding: 0 !important;
   }
   .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved {
     display: flex !important;
-    flex: 1 1 0% !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
     width: 100% !important;
-    height: 0 !important;
+    height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
     overflow: hidden !important;
@@ -10758,9 +10762,9 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   }
   .writer-dock-open-panel[data-open-panel="menu"] .writer-mobile-menu-panel-approved > .writer-mobile-menu-content {
     display: block !important;
-    flex: 1 1 0% !important;
+    flex: 1 1 auto !important;
     width: 100% !important;
-    height: 0 !important;
+    height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
     overflow-x: hidden !important;
