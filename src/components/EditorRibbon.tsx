@@ -2104,7 +2104,7 @@ export function EditorRibbon({
               {btn(<Eye className="w-4 h-4 text-amber-600" />, "Protection des yeux", () => setSettings(s => ({ ...s, eyeCare: !s.eyeCare, nightMode: false })), !!settings.eyeCare)}
             </>}
             {showSubcategory("Modes d’affichage") && <><span className="mx-1 text-xs font-semibold">Affichage</span>{btn(<FileText className="h-4 w-4" />, "Page d’impression", () => setSettings(s => ({ ...s, viewMode: "page" })), settings.viewMode === "page")}{btn(<PanelsTopLeft className="h-4 w-4" />, "Plusieurs pages", () => setSettings(s => ({ ...s, viewMode: "multiple", zoom: "100%" })), settings.viewMode === "multiple")}{btn(<BookOpen className="h-4 w-4" />, "Lecture mobile", () => setSettings(s => ({ ...s, viewMode: "lecture" })), settings.viewMode === "lecture")}</>}
-            {showSubcategory("Progression") && <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">Lecture
+            {showSubcategory("Progression") && <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><BookOpen className="h-4 w-4" />Lecture
               <input type="range" min={1} max={Math.max(1, pagesCount)} value={Math.min(readPage, pagesCount)} aria-label="Progression de la lecture" className="w-20" onChange={e => { const n = Number(e.target.value); setReadPage(n); goToPage(n); }} />
               <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground">{Math.min(readPage, pagesCount)}</span>/{pagesCount}
             </label>}
@@ -2137,7 +2137,7 @@ export function EditorRibbon({
               <label className="writer-select-row"><FileText className="h-4 w-4" /><span>Format</span><select aria-label="Taille du papier" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs">{["A4", "A5", "B5", "Letter", "Legal", "A3"].map(f => <option key={f} value={f}>Papier {f}</option>)}</select></label>
               <label className="writer-select-row"><RectangleHorizontal className="h-4 w-4" /><span>Orientation</span><select aria-label="Orientation" value={settings.orientation} onChange={e => setSettings(s => ({ ...s, orientation: e.target.value as PageSettings["orientation"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs"><option value="Portrait">Portrait</option><option value="Paysage">Paysage</option></select></label>
               {btn(<Layout className="w-4 h-4" />, "Règle", () => setSettings(s => ({ ...s, ruler: !s.ruler })), settings.ruler)}
-              {btn(<ListOrdered className="w-4 h-4" />, "Numéros de ligne", () => setSettings(s => ({ ...s, lineNumbers: !s.lineNumbers })), settings.lineNumbers)}
+              {btn(<ListOrdered className="w-4 h-4" />, "Numéros de ligne à l’export DOCX", () => setSettings(s => ({ ...s, lineNumbers: !s.lineNumbers })), settings.lineNumbers)}
               {btn(<Pilcrow className="w-4 h-4" />, "Marques de mise en forme", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
               {btn(<MessageSquare className="w-4 h-4" />, "Commentaires", () => setSettings(s => ({ ...s, showComments: s.showComments === false })), settings.showComments !== false)}
               {btn(<Eye className="w-4 h-4" />, "Marques de révision", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
