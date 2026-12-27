@@ -17,7 +17,7 @@ import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMat
 import { insertFootnote, collectFootnotes } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
-import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, acceptTrackedInsertion, rejectTrackedInsertion } from "@/lib/review-marks";
+import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { WRITER_PAPER_FORMATS, writerPaperLabel, type WriterFitMode, type WriterPaperFormat } from "@/lib/writer-viewport";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
@@ -462,6 +462,8 @@ export function EditorRibbon({
   const headingEls = Array.from(editor.view.dom.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"));
   const comments = listComments(editor);
   const trackedInsertions = listTrackedInsertions(editor);
+  const trackedDeletions = listTrackedDeletions(editor);
+  const trackedCount = trackedInsertions.length + trackedDeletions.length;
   const writerShapeItems: Array<{ pos: number; shape: string; shapeId: string }> = [];
   editor.state.doc.descendants((node, pos) => {
     if (node.type.name === "writerShape") {
@@ -2034,7 +2036,7 @@ export function EditorRibbon({
 
             <section className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Suivi des modifications">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="flex items-center gap-2 text-xs"><CheckSquare className="h-4 w-4" />Suivi des modifications <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{trackedInsertions.length}</span></strong>
+                <strong className="flex items-center gap-2 text-xs"><CheckSquare className="h-4 w-4" />Suivi des modifications <span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{trackedCount}</span></strong>
                 {btn(<CheckSquare className="h-4 w-4" />, tracking ? "Désactiver le suivi" : "Activer le suivi", () => {
                   setTracking(editor, !tracking);
                   force(x => x + 1);
@@ -2045,21 +2047,21 @@ export function EditorRibbon({
                 {btn(<Eye className="h-4 w-4" />, settings.showRevisions === false ? "Afficher les révisions" : "Masquer les révisions", () => setSettings(s => ({ ...s, showRevisions: s.showRevisions === false })), settings.showRevisions !== false)}
                 {btn(<Pilcrow className="h-4 w-4" />, settings.showMarks ? "Masquer les marques de paragraphe" : "Afficher les marques de paragraphe", () => setSettings(s => ({ ...s, showMarks: !s.showMarks })), !!settings.showMarks)}
                 {btn(<CheckSquare className="h-4 w-4" />, "Tout accepter", () => {
-                  if (!trackedInsertions.length) { toast.info("Aucun ajout suivi à accepter."); return; }
-                  if (!window.confirm(`Accepter les ${trackedInsertions.length} ajout(s) suivi(s) ?`)) return;
+                  if (!trackedCount) { toast.info("Aucune modification suivie à accepter."); return; }
+                  if (!window.confirm(`Accepter les ${trackedCount} modification(s) suivie(s) ?`)) return;
                   const count = acceptAll(editor);
                   force(x => x + 1);
                   toast.success(`${count} modification(s) acceptée(s).`);
                 })}
                 {btn(<Trash2 className="h-4 w-4" />, "Tout refuser", () => {
-                  if (!trackedInsertions.length) { toast.info("Aucun ajout suivi à refuser."); return; }
-                  if (!window.confirm(`Refuser les ${trackedInsertions.length} ajout(s) suivi(s) et retirer leur texte ?`)) return;
+                  if (!trackedCount) { toast.info("Aucune modification suivie à refuser."); return; }
+                  if (!window.confirm(`Refuser les ${trackedCount} modification(s) suivie(s) ?`)) return;
                   const count = rejectAll(editor);
                   force(x => x + 1);
                   toast.success(`${count} modification(s) refusée(s).`);
                 })}
               </div>
-              {trackedInsertions.length > 0 ? (
+              {trackedCount > 0 ? (
                 <div className="flex flex-col gap-2" aria-label="Liste des modifications suivies">
                   {trackedInsertions.map((revision, index) => (
                     <article key={`revision-${revision.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2">
@@ -2076,9 +2078,23 @@ export function EditorRibbon({
                       }}><Trash2 className="h-4 w-4" /></Button>
                     </article>
                   ))}
+                  {trackedDeletions.map((revision, index) => (
+                    <article key={`revision-delete-${revision.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-destructive/30 bg-background p-2">
+                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setTextSelection({ from: revision.from, to: revision.to }).scrollIntoView().run()} aria-label={`Aller à la suppression suivie ${index + 1}`}>
+                        <span className="mb-0.5 block font-semibold">Suppression suivie {index + 1}</span>
+                        <span className="block break-words text-muted-foreground line-through">{revision.text || "Texte supprimé"}</span>
+                      </button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" aria-label={`Accepter la suppression ${index + 1}`} title="Accepter la suppression" onClick={() => {
+                        if (acceptTrackedDeletion(editor, revision.from, revision.to)) { force(x => x + 1); toast.success("Suppression acceptée."); }
+                      }}><CheckSquare className="h-4 w-4" /></Button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0 text-destructive" aria-label={`Refuser la suppression ${index + 1}`} title="Refuser la suppression" onClick={() => {
+                        if (rejectTrackedDeletion(editor, revision.from, revision.to)) { force(x => x + 1); toast.success("Suppression refusée : texte restauré."); }
+                      }}><RotateCcw className="h-4 w-4" /></Button>
+                    </article>
+                  ))}
                 </div>
-              ) : <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Aucun ajout suivi dans ce document. Activez le suivi avant de modifier le texte.</p>}
-              <p className="text-[10px] leading-relaxed text-muted-foreground">Les ajouts suivis peuvent être acceptés ou refusés individuellement ou ensemble. Le suivi actuel de BERSA Writer marque les ajouts ; il ne présente pas encore les suppressions comme des révisions distinctes.</p>
+              ) : <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">Aucune modification suivie dans ce document. Activez le suivi avant de modifier le texte.</p>}
+              <p className="text-[10px] leading-relaxed text-muted-foreground">Les ajouts et suppressions de texte suivis peuvent être acceptés ou refusés individuellement ou ensemble. Les suppressions de blocs ou de structures complètes restent hors suivi automatique.</p>
             </section>
           </div>
         )}
