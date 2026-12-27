@@ -236,3 +236,33 @@ describe("BERSA Writer — flux mobile Menu verrouillé", () => {
     expect(terminal).toContain('align-self: start !important');
   });
 });
+
+describe("BERSA Writer — unification des panneaux Insérer", () => {
+  it("réutilise exactement le même panneau pour la barre inférieure et le Menu > Insertion", () => {
+    expect(dock).toContain("const insertPanel = (");
+    expect(dock).toContain('{panel === "insert" && insertPanel}');
+    const menuStart = dock.indexOf('menuTab === "Insertion" ? (');
+    const menuEnd = dock.indexOf('menuTab === "Mise en page" ? (', menuStart);
+    expect(menuStart).toBeGreaterThanOrEqual(0);
+    expect(menuEnd).toBeGreaterThan(menuStart);
+    const menuInsertion = dock.slice(menuStart, menuEnd);
+    expect(menuInsertion).toContain("{insertPanel}");
+    expect(menuInsertion).not.toContain('ribbon("Insérer"');
+    expect(menuInsertion).not.toContain('ribbon("Image"');
+  });
+
+  it("conserve les catégories, sous-catégories et panneaux fonctionnels dans le composant partagé", () => {
+    const start = dock.indexOf("const insertPanel = (");
+    const end = dock.indexOf("  return createPortal(", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const shared = dock.slice(start, end);
+    for (const label of [
+      "Pages", "Tableaux", "Formes", "Illustration", "Notes de bas de page",
+      "En-tête", "Pied de page", "Textes", "Équation et symboles",
+      "Commentaires", "Table des matières", "Objet à partir d’un fichier",
+      "insertStyledTableTemplate", "runFootnoteSubcategory",
+    ]) expect(shared).toContain(label);
+    expect(shared).toContain('ribbon(subcategoryTab[insertCategory] || "Insérer")');
+  });
+});
