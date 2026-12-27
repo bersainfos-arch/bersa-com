@@ -24,6 +24,7 @@ type Props = {
   onOpenFile: () => void;
   onRename: () => void;
   onShare: () => void;
+  onShareLink: () => void;
   onExportPdf: () => void;
   onVersions: () => void;
   onProperties: () => void;
@@ -102,7 +103,7 @@ export function WriterDesktopCommandBar(props: Props) {
                 {menuAction("Renommer", Pencil, props.onRename)}
                 {menuAction("Enregistrer sous…", Save, props.onSaveAs)}
                 {menuAction("Exporter en PDF", FileDown, props.onExportPdf)}
-                {menuAction("Partager", Share2, props.onShare)}
+                {menuAction("Partager", Share2, props.onShareLink)}
                 {menuAction("Envoyer à (Email / WhatsApp)", Share2, props.onShare)}
                 {menuAction("Historique des versions", History, props.onVersions)}
                 {menuAction("Propriétés", Info, props.onProperties)}
