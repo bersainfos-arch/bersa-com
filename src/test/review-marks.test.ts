@@ -2,13 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import type { Editor } from "@tiptap/react";
 import {
   acceptTrackedInsertion,
+  acceptTrackedDeletion,
   listTrackedInsertions,
+  listTrackedDeletions,
+  rejectTrackedDeletion,
   rejectTrackedInsertion,
   updateComment,
 } from "@/lib/review-marks";
 
-function makeTrackedEditor() {
-  const trackedMark = { type: { name: "trackedInsert" }, attrs: {} };
+function makeTrackedEditor(markName = "trackedInsert") {
+  const trackedMark = { type: { name: markName }, attrs: {} };
   const textNode = { isText: true, nodeSize: 5, text: "salut", marks: [trackedMark] };
   const tr = {
     removeMark: vi.fn(),
@@ -22,7 +25,7 @@ function makeTrackedEditor() {
   tr.setMeta.mockReturnValue(tr);
   const dispatch = vi.fn();
   const editor = {
-    schema: { marks: { trackedInsert: {}, comment: { create: vi.fn(() => ({ type: { name: "comment" }, attrs: { text: "Aline : Texte corrigé" } })) } } },
+    schema: { marks: { trackedInsert: {}, trackedDelete: {}, comment: { create: vi.fn(() => ({ type: { name: "comment" }, attrs: { text: "Aline : Texte corrigé" } })) } } },
     state: {
       doc: {
         descendants: (callback: (visitedNode: typeof textNode, pos: number) => void) => callback(textNode, 3),
@@ -50,6 +53,28 @@ describe("révisions individuelles Writer", () => {
     expect(dispatch).toHaveBeenCalledWith(tr);
   });
 
+
+  it("énumère les suppressions suivies avec le texte conservé", () => {
+    const { editor } = makeTrackedEditor("trackedDelete");
+    expect(listTrackedDeletions(editor)).toEqual([{ from: 3, to: 8, text: "salut" }]);
+  });
+
+  it("accepte une suppression en retirant définitivement le texte marqué", () => {
+    const { editor, tr, dispatch } = makeTrackedEditor("trackedDelete");
+    expect(acceptTrackedDeletion(editor, 3, 8)).toBe(true);
+    expect(tr.delete).toHaveBeenCalledWith(3, 8);
+    expect(tr.setMeta).toHaveBeenCalledWith("trackSkip", true);
+    expect(dispatch).toHaveBeenCalledWith(tr);
+  });
+
+  it("refuse une suppression en retirant uniquement sa marque", () => {
+    const { editor, tr, dispatch } = makeTrackedEditor("trackedDelete");
+    const mark = editor.schema.marks["trackedDelete"];
+    expect(rejectTrackedDeletion(editor, 3, 8)).toBe(true);
+    expect(tr.removeMark).toHaveBeenCalledWith(3, 8, mark);
+    expect(tr.setMeta).toHaveBeenCalledWith("trackSkip", true);
+    expect(dispatch).toHaveBeenCalledWith(tr);
+  });
 
   it("modifie le contenu d’un commentaire sans déplacer son ancrage", () => {
     const { editor, tr, dispatch } = makeTrackedEditor();
