@@ -111,6 +111,11 @@ describe("BERSA Writer — Menu Accueil", () => {
     expect(terminal).toContain("border-bottom: 1px solid #edf0f4 !important");
     expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group:first-child");
     expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group:nth-child(2)");
+    expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group {");
+    expect(terminal).toContain("> .writer-home-single-surface > .writer-tool-group > .writer-tool-surface");
+    expect(terminal).toContain("display: contents !important");
+    expect(terminal).toContain("grid-auto-rows: minmax(44px, auto) !important");
+    expect(styles).not.toContain("toutes les rubriques partagent une vraie surface blanche uniforme");
     expect(styles).toContain("grid-auto-rows: minmax(44px, auto) !important");
     expect(styles).toContain("min-height: 44px !important");
   });
