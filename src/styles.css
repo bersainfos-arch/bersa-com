@@ -10595,3 +10595,55 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     font-size: 11px !important;
   }
 }
+
+
+/* Harmonisation de toutes les fenêtres du Menu : même surface, mêmes groupes,
+   mêmes marges et mêmes hauteurs de commandes, y compris les rubriques dédiées. */
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-menu-home-sections,
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-menu-review-sections,
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-menu-standard-sections,
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-mobile-panel-content {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-menu-standard-sections > section,
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-menu-standard-sections > p,
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-mobile-panel-content > section {
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 11px !important;
+  border: 1px solid #e4eaf2 !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%) !important;
+}
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-menu-standard-sections h3,
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-mobile-panel-content h3 {
+  margin: 0 !important;
+  color: #526078 !important;
+  font-size: 11px !important;
+  font-weight: 750 !important;
+  line-height: 1.35 !important;
+}
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-menu-standard-sections p,
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content > .writer-mobile-panel-content p {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content .writer-mobile-stat-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.writer-mobile-menu-panel-approved .writer-mobile-menu-content button {
+  touch-action: manipulation;
+}
