@@ -567,7 +567,7 @@ export function WriterMobileCommandDock({
                   </div>
                   {insertSubcategory && <section className="writer-insert-subcategory-panel mt-2 flex flex-col gap-2" aria-label={`Contenu de la sous-rubrique ${insertSubcategory}`}>
                     <div className="border-b border-border pb-1 text-xs font-semibold">{insertSubcategory}</div>
-                    {insertCategory === "Tableaux" && insertSubcategory === "Insérer" && {insertCategory === "Tableaux" && <div className="rounded-xl border border-border bg-card p-3" aria-label="Insérer un tableau">
+                    {insertCategory === "Tableaux" && insertSubcategory === "Insérer" && <div className="rounded-xl border border-border bg-card p-3" aria-label="Insérer un tableau">
                     <div className="flex items-center justify-between gap-2">
                       <strong className="text-sm">Insérer un tableau</strong>
                       <span className="rounded-md bg-muted px-2 py-1 text-xs font-semibold tabular-nums" aria-live="polite">{tableGridRows} × {tableGridCols}</span>
@@ -598,7 +598,7 @@ export function WriterMobileCommandDock({
                       <span>Aperçu de la taille sélectionnée</span>
                       <span>Maximum : 10 × 8</span>
                     </div>
-                  </div>}}
+                  </div>}
                     {ribbon(subcategoryTab[insertCategory] || "Insérer")}
                   </section>}
                 </section>
