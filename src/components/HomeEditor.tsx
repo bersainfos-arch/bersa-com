@@ -1051,11 +1051,29 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const refreshWriterDrafts = async () => {
     setWriterDraftsLoading(true);
+    const localDrafts: WriterOpenDraft[] = [];
+    try {
+      const rawIndex = localStorage.getItem("bersa_writer_drafts_index");
+      const index: string[] = rawIndex ? JSON.parse(rawIndex) : [];
+      for (const id of index) {
+        const raw = localStorage.getItem("bersa_writer_draft_" + id);
+        if (!raw) continue;
+        try {
+          const draft = JSON.parse(raw) as { title?: string; updatedAt?: string; wordCount?: number };
+          localDrafts.push({
+            id: "local:" + id,
+            title: draft.title || "Document local",
+            updatedAt: draft.updatedAt || new Date().toISOString(),
+            wordCount: Number(draft.wordCount) || 0,
+          });
+        } catch {}
+      }
+    } catch {}
     try {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) {
-        setWriterDrafts([]);
-        toast.info("Connectez-vous pour afficher les documents enregistrés dans votre espace.");
+        setWriterDrafts(localDrafts);
+        if (!localDrafts.length) toast.info("Aucun brouillon local. Connectez-vous pour afficher les documents enregistrés dans votre espace.");
         return;
       }
       const { data, error } = await supabase.from("user_docs")
@@ -1065,14 +1083,16 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         .order("updated_at", { ascending: false })
         .limit(40);
       if (error) throw error;
-      setWriterDrafts((data ?? []).map(item => ({
+      const cloudDrafts = (data ?? []).map(item => ({
         id: item.id,
         title: item.title,
         updatedAt: item.updated_at || new Date().toISOString(),
         wordCount: Number(item.word_count) || 0,
-      })));
+      }));
+      setWriterDrafts([...localDrafts, ...cloudDrafts.filter(item => !localDrafts.some(local => local.title === item.title))]);
     } catch {
-      toast.error("Impossible de charger les brouillons enregistrés.");
+      setWriterDrafts(localDrafts);
+      if (!localDrafts.length) toast.error("Impossible de charger les brouillons enregistrés.");
     } finally {
       setWriterDraftsLoading(false);
     }
@@ -1081,6 +1101,25 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const openWriterDraft = async (id: string) => {
     if (!editor || !id) return;
     try {
+      if (id.startsWith("local:")) {
+        const localId = id.slice("local:".length);
+        const raw = localStorage.getItem("bersa_writer_draft_" + localId);
+        if (!raw) throw new Error("Brouillon local introuvable.");
+        const draft = JSON.parse(raw) as { content: string; title: string; createdAt?: string; updatedAt?: string; category?: string };
+        documentGeneration.current += 1;
+        lastCloud.current = "";
+        setCloudId(null);
+        setDocFileName(draft.title || "Mon_Document_BERSA");
+        setSourceFilePath("");
+        setIsAcademicGenerated(draft.category === "academic");
+        setDocumentCreatedAt(draft.createdAt || null);
+        setDocumentModifiedAt(draft.updatedAt || null);
+        localStorage.setItem("bersa_writer_active_local_draft_id", localId);
+        loadWithLayout(draft.content);
+        setCloudState("Brouillon local ouvert");
+        toast.success("Brouillon local ouvert dans BERSA Writer.");
+        return;
+      }
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) { toast.error("Connectez-vous pour ouvrir ce document."); return; }
       const { data, error } = await supabase.from("user_docs")
@@ -1102,6 +1141,31 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       toast.success("Document ouvert dans BERSA Writer.");
     } catch {
       toast.error("Ce document n’a pas pu être ouvert.");
+    }
+  };
+
+  const saveLocalWriterDraft = () => {
+    if (!editor) return;
+    try {
+      const storedActiveId = localStorage.getItem("bersa_writer_active_local_draft_id");
+      const id = storedActiveId || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "local-" + Date.now());
+      const now = new Date().toISOString();
+      const index: string[] = JSON.parse(localStorage.getItem("bersa_writer_drafts_index") || "[]");
+      const draft = {
+        title: docFileName,
+        content: attachLayout(editor.getHTML(), layoutOf()),
+        createdAt: index.includes(id) ? undefined : now,
+        updatedAt: now,
+        wordCount: countWriterWords(editor.getText()),
+        category: isAcademicGenerated ? "academic" : "general",
+      };
+      localStorage.setItem("bersa_writer_draft_" + id, JSON.stringify(draft));
+      if (!index.includes(id)) index.unshift(id);
+      localStorage.setItem("bersa_writer_drafts_index", JSON.stringify(index.slice(0, 40)));
+      localStorage.setItem("bersa_writer_active_local_draft_id", id);
+      toast.success("Brouillon enregistré sur cet appareil.");
+    } catch {
+      toast.error("Le stockage local est saturé ou indisponible. Utilisez l’enregistrement sur l’appareil.");
     }
   };
 
@@ -1569,7 +1633,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, [editor, settings.format, settings.orientation]);
 
       const documentMenuActions = {
-    onSave: () => { void openSaveModal(); },
+    onSave: () => { saveLocalWriterDraft(); void openSaveModal(); },
     onSaveAs: () => { void openSaveModal(); },
     onSaveAsWord: () => { void openSaveModal("docx"); },
     onSaveAsPdf: () => { void openSaveModal("pdf"); },
@@ -1808,7 +1872,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               draftsLoading={writerDraftsLoading}
               onRefreshDrafts={() => { void refreshWriterDrafts(); }}
               onOpenDraft={id => { void openWriterDraft(id); }}
-              onSave={() => { void openSaveModal(); }}
+              onSave={() => { saveLocalWriterDraft(); void openSaveModal(); }}
               onSaveAs={() => { void openSaveModal(); }}
               onNew={documentMenuActions.onNewDoc!}
               onOpenFile={documentMenuActions.onOpenFile!}
