@@ -87,11 +87,11 @@ describe("commandes de paragraphe BERSA Writer", () => {
   });
 
   it("reconvertit une liste multiniveau en numérotation décimale sans la supprimer", () => {
-    const editor = new Editor({ extensions: [StarterKit, OrderedListStyle], content: "<ol type=\"a\"><li><p>Élément</p></li></ol>" });
+    const editor = new Editor({ extensions: [StarterKit.configure({ orderedList: false }), OrderedListStyle], content: "<ol type=\"a\"><li><p>Élément</p></li></ol>" });
     try {
       editor.commands.setTextSelection(3);
       expect(toggleNumberedList(editor)).toBe(true);
-      expect(editor.getHTML()).toContain('<ol type="1">');
+      expect(editor.getHTML()).toContain("<ol>");
       expect(editor.getHTML()).toContain("Élément");
     } finally { editor.destroy(); }
   });
