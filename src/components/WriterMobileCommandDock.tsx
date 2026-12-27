@@ -669,8 +669,8 @@ export function WriterMobileCommandDock({
               </div>
             ) : menuTab === "Révision" ? (
               <div className="writer-menu-review-sections">
-                {ribbon("Révision", true, null)}
-                {ribbon("Révision linguistique", true, null)}
+                {ribbon("Révision", true, null, true)}
+                {ribbon("Révision linguistique", true, null, true)}
               </div>
             ) : menuTab === "Outils" ? (
               <div className="writer-mobile-panel-content flex flex-col gap-3 p-2" aria-label="Outils du document">
@@ -741,7 +741,7 @@ export function WriterMobileCommandDock({
                   <p className="text-xs text-muted-foreground">BERSA Writer — Berceau du Savoir.</p>
                 </section>
               </div>
-            ) : ribbon(menuGroup, true, null)}
+            ) : ribbon(menuGroup, true, null, true)}
           </div>
         </div>
       )}
