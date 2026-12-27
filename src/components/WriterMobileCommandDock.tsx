@@ -741,7 +741,11 @@ export function WriterMobileCommandDock({
                   <p className="text-xs text-muted-foreground">BERSA Writer — Berceau du Savoir.</p>
                 </section>
               </div>
-            ) : ribbon(menuGroup, true, null, true)}
+            ) : (
+              <div className="writer-menu-standard-sections writer-menu-ribbon-sections" aria-label={`Commandes ${menuTab}`}>
+                {ribbon(menuGroup, true, null, true)}
+              </div>
+            )}
           </div>
         </div>
       )}
