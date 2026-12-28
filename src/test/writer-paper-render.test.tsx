@@ -894,3 +894,18 @@ describe("absence de pseudo-feuilles et d'espaces papier simulés", () => {
     expect(finalRules).toContain("background: transparent !important;");
   });
 });
+
+
+describe("protection de la hauteur utile des objets paginés", () => {
+  it("borne les images à la hauteur intérieure de la feuille et conserve leur ratio", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* BERSA Writer — une image indivisible ne peut pas dépasser la hauteur utile");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rules = styles.slice(start);
+    expect(rules).toContain("--writer-page-height");
+    expect(rules).toContain("--writer-page-padding-top");
+    expect(rules).toContain("--writer-page-padding-bottom");
+    expect(rules).toContain("max-height: max(1px, calc(");
+    expect(rules).toContain("object-fit: contain !important;");
+  });
+});
