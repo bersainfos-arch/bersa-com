@@ -125,7 +125,7 @@ describe("import réel des notes de bas de page Word", () => {
     const parsed = new DOMParser().parseFromString(html, "text/html");
     const references = Array.from(parsed.querySelectorAll<HTMLElement>("sup.footnote-ref"));
     expect(references).toHaveLength(2);
-    expect(references.map(reference => reference.dataset["note"])).toEqual([
+    expect(references.map(reference => reference.getAttribute("data-note"))).toEqual([
       "Note de la première occurrence.",
       "Note de la deuxième occurrence.",
     ]);
@@ -149,7 +149,7 @@ it("privilégie le paragraphe exact plutôt qu’un bloc contenant seulement son
   );
   const parsed = new DOMParser().parseFromString(html, "text/html");
   expect(parsed.querySelector("p:first-child sup.footnote-ref")).toBeNull();
-  expect(parsed.querySelector("p:last-child sup.footnote-ref")?.dataset["note"])
+  expect(parsed.querySelector("p:last-child sup.footnote-ref")?.getAttribute("data-note"))
     .toBe("Note liée au paragraphe exact.");
 });
 
