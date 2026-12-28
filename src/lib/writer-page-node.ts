@@ -269,16 +269,25 @@ export const WriterPageNode = Node.create({
         const customInsets = layout?.["pageInsets"] && typeof layout["pageInsets"] === "object"
           ? layout["pageInsets"] as Record<string, unknown>
           : null;
-        const readInset = (key: string, fallback: number) => {
+        const pageWidthLimit = format && orientation ? writerPageSize(format, orientation).width : 794;
+        const pageHeightLimit = format && orientation ? writerPageSize(format, orientation).height : 1123;
+        const readInset = (key: string, fallback: number, limit: number) => {
           const value = Number(customInsets?.[key]);
-          return Number.isFinite(value) && value >= 0 && value <= 1200 ? value : fallback;
+          return Number.isFinite(value) && value >= 0 ? Math.min(value, limit * 0.45) : fallback;
         };
         if (validMargin || customInsets) {
           const scale = validMargin ? writerMarginScale(margin) : 1;
-          const left = customInsets ? readInset("left", marginPx) : marginPx;
-          const right = customInsets ? readInset("right", marginPx) : marginPx;
-          const top = customInsets ? readInset("top", marginPx) : marginPx;
-          const bottom = customInsets ? readInset("bottom", marginPx) : marginPx;
+          let left = customInsets ? readInset("left", marginPx, pageWidthLimit) : marginPx;
+          let right = customInsets ? readInset("right", marginPx, pageWidthLimit) : marginPx;
+          const top = customInsets ? readInset("top", marginPx, pageHeightLimit) : marginPx;
+          const bottom = customInsets ? readInset("bottom", marginPx, pageHeightLimit) : marginPx;
+          const horizontalTotal = left + right;
+          const horizontalLimit = pageWidthLimit * 0.8;
+          if (horizontalTotal > horizontalLimit && horizontalTotal > 0) {
+            const factor = horizontalLimit / horizontalTotal;
+            left *= factor;
+            right *= factor;
+          }
           setPageVariable("--writer-margin-scale", String(scale));
           setPageVariable("--writer-page-margin", `${left}px`);
           setPageVariable("--writer-page-margin-left", `${left}px`);
