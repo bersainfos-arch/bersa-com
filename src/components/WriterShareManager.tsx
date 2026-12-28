@@ -58,36 +58,36 @@ export function WriterShareManager({ open, onOpenChange, documentId, documentTit
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[76dvh] overflow-y-auto p-3 sm:max-w-sm">
-        <DialogHeader>
+      <DialogContent className="max-h-[68dvh] w-[calc(100vw-1rem)] max-w-[22rem] overflow-y-auto p-2.5 sm:max-w-[22rem]">
+        <DialogHeader className="space-y-1">
           <DialogTitle>Partager le document</DialogTitle>
           <DialogDescription className="break-words">{documentTitle}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
-          <div className="rounded-lg border bg-muted/30 p-2.5">
+        <div className="space-y-2.5">
+          <div className="rounded-lg border bg-muted/30 p-2">
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="h-4 w-4 text-primary" />Créer un lien sécurisé</div>
             <label className="mb-1 block text-xs font-medium" htmlFor="writer-share-permission">Autorisation</label>
-            <select id="writer-share-permission" value={permission} onChange={event => setPermission(event.target.value as "read" | "edit")} className="mb-2 h-9 w-full rounded-md border bg-background px-2.5 text-sm">
+            <select id="writer-share-permission" value={permission} onChange={event => setPermission(event.target.value as "read" | "edit")} className="mb-2 h-8 w-full rounded-md border bg-background px-2 text-xs">
               <option value="read">Lecture uniquement</option>
               <option value="edit">Autoriser la modification</option>
             </select>
             <label className="mb-1 block text-xs font-medium" htmlFor="writer-share-expiry">Validité du lien</label>
-            <select id="writer-share-expiry" value={expiry} onChange={event => setExpiry(event.target.value)} className="mb-3 h-10 w-full rounded-md border bg-background px-3 text-sm">
+            <select id="writer-share-expiry" value={expiry} onChange={event => setExpiry(event.target.value)} className="mb-2.5 h-8 w-full rounded-md border bg-background px-2 text-xs">
               <option value="1">24 heures</option>
               <option value="7">7 jours</option>
               <option value="30">30 jours</option>
               <option value="90">90 jours</option>
               <option value="never">Sans expiration</option>
             </select>
-            <Button type="button" className="w-full" disabled={creating || !documentId} onClick={() => void createLink()}>
+            <Button type="button" size="sm" className="h-8 w-full" disabled={creating || !documentId} onClick={() => void createLink()}>
               {creating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Link2 className="mr-2 h-4 w-4" />}
               Créer le lien
             </Button>
             {newLink && (
-              <div className="mt-3 rounded-md border bg-background p-2">
+              <div className="mt-2 rounded-md border bg-background p-2">
                 <p className="mb-2 text-xs font-medium text-green-700">Nouveau lien — copiez-le maintenant</p>
                 <p className="break-all text-xs text-muted-foreground">{newLink}</p>
-                <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => void copyLink(newLink)}><Copy className="mr-2 h-4 w-4" />Copier le lien</Button>
+                <Button type="button" size="sm" variant="outline" className="mt-2 h-8 w-full" onClick={() => void copyLink(newLink)}><Copy className="mr-2 h-4 w-4" />Copier le lien</Button>
               </div>
             )}
           </div>
@@ -99,9 +99,9 @@ export function WriterShareManager({ open, onOpenChange, documentId, documentTit
             {loading ? <p className="py-3 text-center text-xs text-muted-foreground">Chargement…</p> : shares.length === 0 ? (
               <p className="rounded-md border border-dashed p-3 text-center text-xs text-muted-foreground">Aucun lien de partage créé pour ce document.</p>
             ) : (
-              <div className="max-h-40 space-y-1.5 overflow-y-auto">
+              <div className="max-h-28 space-y-1 overflow-y-auto">
                 {shares.map(share => (
-                  <div key={share.id} className="flex items-center gap-2 rounded-md border p-2">
+                  <div key={share.id} className="flex items-center gap-2 rounded-md border p-1.5">
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold">{share.permission === "edit" ? "Lecture et modification" : "Lecture uniquement"}</p>
                       <p className="text-[11px] text-muted-foreground">{share.revoked_at ? "Révoqué" : share.expires_at ? "Expire le " + new Date(share.expires_at).toLocaleString("fr-FR") : "Sans expiration"}</p>
@@ -112,7 +112,7 @@ export function WriterShareManager({ open, onOpenChange, documentId, documentTit
               </div>
             )}
           </div>
-          <p className="text-[10px] leading-snug text-muted-foreground">Toute personne possédant le lien peut accéder au document selon le droit choisi. Vous pouvez révoquer un lien à tout moment. Le lien complet n’est affiché qu’à sa création : si vous le perdez, créez-en un nouveau puis révoquez l’ancien.</p>
+          <p className="text-[9px] leading-snug text-muted-foreground">Toute personne possédant le lien peut accéder au document selon le droit choisi. Vous pouvez révoquer un lien à tout moment. Le lien complet n’est affiché qu’à sa création : si vous le perdez, créez-en un nouveau puis révoquez l’ancien.</p>
         </div>
       </DialogContent>
     </Dialog>
