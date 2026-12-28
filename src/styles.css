@@ -3846,9 +3846,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
    bord inférieur exact de la feuille suivante, sans ajouter de hauteur au flux. */
 @media screen {
   .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
+  .writer-page-node-content .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
   .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-page-node-content > .writer-explicit-gap {
+  .writer-page-node-content .writer-explicit-gap {
     position: relative !important;
     overflow: visible !important;
     z-index: 1 !important;
@@ -12190,10 +12190,10 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 
 
 /* BERSA Writer — fond stable sur toutes les pages virtuelles.
-   Le document ProseMirror est une seule surface structurelle : un dégradé
-   répété sur cette surface dérive après la première page. Le papier garde
-   une couleur uniforme ; chaque widget de coupure ne peint que la bande
-   réelle du bureau, à partir des bornes mesurées par AutoPages. */
+   Le document ProseMirror est une seule surface structurelle : aucun dégradé
+   périodique n'est appliqué à toute sa hauteur. Chaque coupure peint la bande
+   du bureau et son pseudo-élément ::after prolonge le papier sur la page
+   virtuelle suivante, y compris lorsque le marqueur est dans un paragraphe. */
 @media screen {
   .home-editor .bersa-writer-workspace .writer-editor-content
   > .writer-page-node {
@@ -12250,11 +12250,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .home-editor .bersa-writer-workspace .writer-editor-content
   .auto-page-gap::before,
   .home-editor .bersa-writer-workspace .writer-editor-content
-  .auto-page-gap::after,
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-explicit-gap::before,
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-explicit-gap::after {
+  .writer-explicit-gap::before {
     content: none !important;
     display: none !important;
   }
