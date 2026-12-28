@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -371,6 +371,32 @@ describe("réserves physiques des en-têtes et pieds Writer", () => {
   });
 });
 
+
+describe("association des feuilles structurelles aux pages visuelles", () => {
+  it("fait suivre les pages structurelles après les coupures automatiques précédentes", () => {
+    const entries = [
+      { kind: "page" as const },
+      { kind: "break" as const, page: 2 },
+      { kind: "break" as const, page: 3 },
+      { kind: "page" as const },
+      { kind: "break" as const, page: 5 },
+      { kind: "page" as const },
+    ];
+    expect([...resolveWriterStructuralPageIndicesInOrder(entries, 8).entries()]).toEqual([
+      [0, 0], [1, 3], [2, 5],
+    ]);
+  });
+
+  it("borne les pages structurelles à la dernière page visuelle disponible", () => {
+    expect([...resolveWriterStructuralPageIndicesInOrder([
+      { kind: "page" }, { kind: "break", page: 9 }, { kind: "page" },
+    ], 4).values()]).toEqual([0, 3]);
+  });
+
+  it("retourne une association vide pour un nombre de pages invalide", () => {
+    expect(resolveWriterStructuralPageIndicesInOrder([{ kind: "page" }], 0).size).toBe(0);
+  });
+});
 
 describe("limite réelle des pages visuelles pour les notes", () => {
   it("utilise le marqueur de la page suivante au lieu du bas de la feuille structurelle", () => {
