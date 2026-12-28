@@ -183,7 +183,7 @@ describe("rendu des couches de marge BERSA Writer", () => {
     expect(pages[0]?.style.top).toBe("0px");
     expect(new Set(pages.map(page => page.style.height)).size).toBe(1);
     const stride = Number.parseFloat(pages[1]?.style.top || "0") - Number.parseFloat(pages[0]?.style.top || "0");
-    expect(pages.every((page, index) => Number.parseFloat(page.style.top || "0") === index * stride)).toBe(true);
+    pages.forEach((page, index) => expect(Number.parseFloat(page.style.top || "0")).toBeCloseTo(index * stride, 6));
     expect(Number.parseFloat(pages[44]?.style.top || "0")).toBeGreaterThan(40 * 1100);
   });
 
