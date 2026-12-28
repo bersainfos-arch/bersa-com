@@ -1132,6 +1132,9 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
     if (!targetTable) return;
     const sourceRows = directChildren(sourceTable, "tr");
     const targetRows = Array.from(targetTable.rows);
+    const grid = directChildren(directChildren(sourceTable, "tblGrid")[0] || sourceTable, "gridCol")
+      .map(column => Number(attr(column, "w")));
+    const validGrid = grid.map(value => Number.isFinite(value) && value > 0 && value <= 31680 ? value : 0);
     sourceRows.forEach((sourceRow, rowIndex) => {
       const targetRow = targetRows[rowIndex];
       if (!targetRow) return;
@@ -1149,6 +1152,7 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       const sourceCells = directChildren(sourceRow, "tc");
       const targetCells = Array.from(targetRow.cells);
       let targetCursor = 0;
+      let gridColumnCursor = 0;
       sourceCells.forEach((sourceCell, cellIndex) => {
         const sourceText = normalize(xmlText(sourceCell));
         let targetCell: HTMLTableCellElement | undefined;
@@ -1162,9 +1166,24 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         targetCell ||= targetCells[cellIndex];
         if (!targetCell) return;
         const properties = directChildren(sourceCell, "tcPr")[0];
+        const gridSpanValue = Number(attr(directChildren(properties || sourceCell, "gridSpan")[0] || null, "val"));
+        const gridSpan = Number.isInteger(gridSpanValue) && gridSpanValue > 0 && gridSpanValue <= 64 ? gridSpanValue : 1;
+        const cellGridWidths = validGrid.slice(gridColumnCursor, gridColumnCursor + gridSpan);
+        const tcWidth = Number(attr(directChildren(properties || sourceCell, "tcW")[0] || null, "w"));
+        if (cellGridWidths.length === gridSpan && cellGridWidths.every(value => value > 0)) {
+          const pixelWidths = cellGridWidths.map(value => Math.round((value / 15) * 100) / 100);
+          targetCell.setAttribute("colwidth", pixelWidths.join(","));
+          targetCell.setAttribute("data-writer-colwidth", pixelWidths.join(","));
+          targetCell.style.width = (pixelWidths.reduce((sum, value) => sum + value, 0)) + "px";
+        } else if (Number.isFinite(tcWidth) && tcWidth > 0 && tcWidth <= 31680) {
+          const pixelWidth = Math.round((tcWidth / 15) * 100) / 100;
+          targetCell.setAttribute("colwidth", String(pixelWidth));
+          targetCell.setAttribute("data-writer-colwidth", String(pixelWidth));
+          targetCell.style.width = pixelWidth + "px";
+        }
+        gridColumnCursor += gridSpan;
         if (!properties) return;
-        const gridSpan = Number(attr(directChildren(properties, "gridSpan")[0] || null, "val"));
-        if (Number.isInteger(gridSpan) && gridSpan > 1 && gridSpan <= 64) {
+        if (gridSpan > 1) {
           targetCell.colSpan = gridSpan;
           targetCell.setAttribute("data-writer-colspan", String(gridSpan));
         }
