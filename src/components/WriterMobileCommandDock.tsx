@@ -395,6 +395,26 @@ export function WriterMobileCommandDock({
   // fonctionnel déjà fourni par EditorRibbon ou par le scanner existant.
   // Les commandes de la barre inférieure restent des raccourcis vers ces mêmes panneaux.
   const subcategoryTab: Record<string, string> = {"Pages":"Pages","Table des matières":"Table des matières","Tableaux":"Tableau","Formes":"Formes","Illustration":"Image","Illustrations":"Image","Notes de bas de page":"Insérer","En-tête":"En-tête","Pied de page":"Pied de page","Textes":"Textes","Équation et symboles":"Équation et symboles","Commentaires":"Commentaire","Objet à partir d’un fichier":"Textes"};
+  const navigateFootnote = (direction: "previous" | "next") => {
+    const items = collectFootnotes(editor);
+    if (!items.length) {
+      toast.info("Aucune note de bas de page dans ce document.");
+      return;
+    }
+    const selectionPosition = editor.state.selection.from;
+    const nearestIndex = items.reduce((best, item, index) => {
+      if (best < 0) return index;
+      return Math.abs(item.pos - selectionPosition) < Math.abs(items[best]!.pos - selectionPosition) ? index : best;
+    }, -1);
+    const targetIndex = nearestIndex + (direction === "previous" ? -1 : 1);
+    const target = items[targetIndex];
+    if (!target) {
+      toast.info(direction === "previous" ? "Aucune note précédente." : "Aucune note suivante.");
+      return;
+    }
+    editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
+  };
+
   const menuTabOptions = [
     ["Accueil", "Accueil", Type],
     ["Fichier", "Fichier", File],
@@ -415,17 +435,6 @@ export function WriterMobileCommandDock({
   };
 
   const runFootnoteSubcategory = (label: string) => {
-    const items = collectFootnotes(editor);
-    const selectionPos = editor.state.selection.from;
-    const nearestIndex = items.reduce((best, item, index) => {
-      if (best < 0) return index;
-      return Math.abs(item.pos - selectionPos) < Math.abs(items[best]!.pos - selectionPos) ? index : best;
-    }, -1);
-    const focusFootnote = (index: number) => {
-      const target = items[index];
-      if (!target) { toast.info("Aucune note de bas de page dans ce document."); return; }
-      editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
-    };
     if (label === "Insérer une note") {
       const position = editor.state.selection.from;
       insertFootnote(editor, "");
@@ -439,8 +448,8 @@ export function WriterMobileCommandDock({
       });
       return;
     }
-    if (label === "Note précédente") { focusFootnote(nearestIndex < 0 ? -1 : Math.max(0, nearestIndex - 1)); return; }
-    if (label === "Note suivante") { focusFootnote(nearestIndex < 0 ? -1 : Math.min(items.length - 1, nearestIndex + 1)); return; }
+    if (label === "Note précédente") { navigateFootnote("previous"); return; }
+    if (label === "Note suivante") { navigateFootnote("next"); return; }
     if (label === "Supprimer une note") {
       if (nearestIndex < 0) { toast.info("Aucune note à supprimer."); return; }
       deleteFootnote(editor, items[nearestIndex]!.pos);
@@ -532,20 +541,8 @@ export function WriterMobileCommandDock({
                     && editor.chain().focus("end").insertContent([{ type: "horizontalRule" }, { type: "paragraph", content: [{ type: "text", text: `† ${value.trim()}` }] }]).run();
                   ok ? toast.success("Note de fin ajoutée.") : toast.error("Impossible d’insérer la note de fin.");
                 }}><FilePlus2 /> Insérer une note de fin</Button>
-                <Button type="button" variant="outline" onClick={() => {
-                  const items = collectFootnotes(editor);
-                  if (!items.length) { toast.info("Aucune note dans ce document."); return; }
-                  const current = items.findIndex(item => item.pos === editor.state.selection.from);
-                  const target = items[current < 0 ? 0 : Math.max(0, current - 1)];
-                  if (target) editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
-                }}><CircleChevronLeft /> Note précédente</Button>
-                <Button type="button" variant="outline" onClick={() => {
-                  const items = collectFootnotes(editor);
-                  if (!items.length) { toast.info("Aucune note dans ce document."); return; }
-                  const current = items.findIndex(item => item.pos === editor.state.selection.from);
-                  const target = items[current < 0 ? 0 : Math.min(items.length - 1, current + 1)];
-                  if (target) editor.chain().focus().setNodeSelection(target.pos).scrollIntoView().run();
-                }}><CircleChevronRight /> Note suivante</Button>
+                <Button type="button" variant="outline" onClick={() => navigateFootnote("previous")}><CircleChevronLeft /> Note précédente</Button>
+                <Button type="button" variant="outline" onClick={() => navigateFootnote("next")}><CircleChevronRight /> Note suivante</Button>
               </div>
               <div className="writer-mobile-group-title">Afficher et modifier les notes</div>
               {collectFootnotes(editor).length ? collectFootnotes(editor).map(item => (
