@@ -750,8 +750,8 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       const footerText = writerPdfMarginText(pageNumber, "footer", opts);
       const headerAlign = opts.headerAlign || "center";
       const footerAlign = opts.footerAlign || "center";
-      const headerX = headerAlign === "left" ? marginMm : headerAlign === "right" ? wmm - marginMm : wmm / 2;
-      const footerX = footerAlign === "left" ? marginMm : footerAlign === "right" ? wmm - marginMm : wmm / 2;
+      const headerX = headerAlign === "left" ? leftMarginMm : headerAlign === "right" ? wmm - rightMarginMm : wmm / 2;
+      const footerX = footerAlign === "left" ? leftMarginMm : footerAlign === "right" ? wmm - rightMarginMm : wmm / 2;
       const headerY = Math.max(5, distanceToPixels(opts.headerDistance) * mmPerPx);
       const footerY = hmm - Math.max(5, distanceToPixels(opts.footerDistance) * mmPerPx);
       const headerTextLines = wrapMarginText(headerText);
@@ -769,7 +769,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       }
       if (opts.pageNumbers) {
         const align = opts.pageNumberAlign || "center";
-        const x = align === "left" ? marginMm : align === "right" ? wmm - marginMm : wmm / 2;
+        const x = align === "left" ? leftMarginMm : align === "right" ? wmm - rightMarginMm : wmm / 2;
         if (opts.pageNumberPosition === "header") {
           const y = headerTextLines.length
             ? (headerSharesLineForPage ? headerY : headerY + headerTextLines.length * 4.5)
@@ -959,8 +959,8 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
         pdf.setDrawColor(148, 163, 184);
         pdf.setLineWidth(0.2);
-        pdf.line(marginMm, startY - 2.2, Math.min(wmm - marginMm, marginMm + printableMarginWidth * 0.3), startY - 2.2);
-        pdf.text(lines, marginMm, startY);
+        pdf.line(leftMarginMm, startY - 2.2, Math.min(wmm - rightMarginMm, leftMarginMm + printableMarginWidth * 0.3), startY - 2.2);
+        pdf.text(lines, leftMarginMm, startY);
       };
       drawFootnoteGroup(footnoteGroups[0] || []);
       drawPageMargins(renderedPageNumber);
