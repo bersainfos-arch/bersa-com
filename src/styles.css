@@ -12398,3 +12398,51 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     overflow: visible !important;
   }
 }
+
+
+/* BERSA Writer — surface physique des pages virtuelles et fermeture de la dernière page.
+   Chaque auto-page-gap réserve déjà le bas de la feuille courante, l'interstice
+   du bureau et la marge haute de la feuille suivante. Cette pseudo-surface
+   matérialise toute la feuille suivante derrière son texte, sans déplacer
+   le flux ProseMirror ni modifier les coordonnées de coupure. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .writer-explicit-gap {
+    position: relative !important;
+    overflow: visible !important;
+    isolation: isolate !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::before,
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .writer-explicit-gap::before {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    top: var(--writer-gap-separator-end, 16px) !important;
+    left: calc(-1 * var(--pad-x, 96px)) !important;
+    width: calc(100% + var(--pad-x, 96px) + var(--pad-x, 96px)) !important;
+    height: var(--writer-page-height, 1123px) !important;
+    box-sizing: border-box !important;
+    background: var(--writer-paper-surface, #ffffff) !important;
+    border: 1px solid var(--paper-border, #e2e8f0) !important;
+    box-shadow: 0 2px 7px rgba(15, 23, 42, .10) !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content::after {
+    content: "" !important;
+    display: block !important;
+    height: var(--writer-last-page-fill, 0px) !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    pointer-events: none !important;
+  }
+}
