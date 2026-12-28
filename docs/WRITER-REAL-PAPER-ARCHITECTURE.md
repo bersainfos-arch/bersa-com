@@ -201,3 +201,72 @@ Références :
 5. Ne remplacer les widgets `AutoPages` qu'après validation des correspondances position source/fragment, des sélections inter-pages, de la fusion inverse, des notes et de l'import/export.
 
 Aucune de ces références ne prouve une équivalence WPS. Le moteur WPS Android n'a pas été publié dans l'inventaire des composants open source WPS consulté.
+
+
+## 8. Recherche de code officiel — moteur de fragmentation
+
+Recherche vérifiée le 28 décembre 2026. Cette section distingue les sources officielles consultées des choix d'intégration propres à BERSA.
+
+### 8.1 Paged.js Fragmentainers — candidat principal pour un prototype isolé
+
+Dépôt officiel : https://github.com/pagedjs/fragmentainers  
+Fichier officiel de paquet : https://github.com/pagedjs/fragmentainers/blob/main/package.json  
+Version observée : `@pagedjs/fragmentainers 0.0.22`  
+Licence déclarée dans le paquet et le dépôt : MIT.
+
+API publique observée dans `src/index.js` :
+- `Fragmenter`, `LayoutPassLimitError`
+- `FragmentationContext`
+- `ConstraintSpace`
+- `BlockBreakToken`
+- `PageResolver` et `RegionResolver`
+- `LayoutHandler` et `HandlerList`
+- `SourceStamps`
+
+Le README officiel indique que le moteur accepte un `DocumentFragment` ou un élément DOM cloné, des feuilles de style et des contraintes de largeur/hauteur. Il expose aussi un point de reprise `continuation: { fragmentainerIndex, blockOffset }`. Le moteur peut précharger polices et images avant la mesure. Ses tests utilisent Playwright et des comparaisons visuelles pixel par pixel.
+
+**Décision d'intégration :** retenir Fragmentainers comme candidat de moteur pour un prototype de pagination isolé, pas comme remplacement immédiat de l'éditeur. Son entrée est du DOM et ses sorties sont des fragments DOM ; il ne connaît pas directement les transactions, les sélections ni les positions ProseMirror de BERSA. L'intégration éditoriale exige donc un adaptateur qui conserve une correspondance stable entre chaque fragment rendu et ses plages source ProseMirror. Sans cette correspondance, la frappe, le collage, la sélection et l'annulation pourraient viser le mauvais contenu.
+
+### 8.2 Paged.js / paged-layout — modèle de coupure et de reprise
+
+Dépôt officiel : https://github.com/pagedjs/paged-layout  
+README : https://github.com/pagedjs/paged-layout
+
+La documentation décrit une composition page par page : une instance de layout reçoit les limites de la page, renvoie un `BreakToken` contenant la position et le débordement, puis la page suivante reprend à partir de ce token. La licence indiquée dans le README est MIT.
+
+Cette approche confirme le principe à adopter dans BERSA : une coupure doit être un état de reprise précis, pas seulement une hauteur blanche injectée dans le flux.
+
+### 8.3 ONLYOFFICE SDKJS — référence de structure documentaire, sous réserve de licence
+
+Dépôt officiel : https://github.com/ONLYOFFICE/sdkjs  
+La licence affichée par le dépôt est AGPL-3.0. Son architecture de pages et de sections est utile à étudier, mais aucun fichier ne doit être copié dans BERSA sans analyse juridique et technique de la licence et de ses obligations.
+
+### 8.4 LibreOffice Writer — référence du moteur de traitement de texte
+
+Dépôt officiel : https://github.com/LibreOffice/core/tree/master/sw  
+README du module Writer : https://github.com/LibreOffice/core/blob/master/sw/README.md
+
+Le README distingue le cœur Writer (modèle du document, layout et API) des filtres d'import/export. C'est une référence d'architecture pour préserver la séparation entre contenu logique, composition des pages et compatibilité DOCX/ODF.
+
+### 8.5 Confrontation avec le code BERSA actuellement présent
+
+Audit du code de la branche de production :
+- `src/lib/editor-pagination.ts` : `AutoPages` mesure le contenu du document structurel et insère des widgets de séparation dans le flux ProseMirror. Les paragraphes sont parfois séparés par un widget au niveau d'une position de texte ; le contenu n'est pas rendu comme une suite de fragments éditoriaux autonomes.
+- `src/components/WriterPaper.tsx` : reconstruit les pages visuelles à partir des nœuds structurels et des marqueurs de coupure ; la couche des marges (en-têtes, pieds, notes et numéros) reste distincte.
+- `src/lib/writer-dom-pagination.ts` : mesure les lignes et les rangées, puis tente de résoudre leurs plages source avec `posAtCoords` et `posAtDOM`. Une mesure inconnue ou une couverture textuelle incomplète doit bloquer le rendu expérimental.
+- `src/lib/writer-pagination.ts` : calcule et valide un plan pur de fragments.
+- `src/lib/writer-pagination-runtime.ts` : assemble mesure et plan, mais son résultat n'est pas encore la source de vérité du rendu de production.
+
+Le problème n'est donc pas uniquement une feuille CSS superposée. La pagination automatique, les surfaces physiques, les marges et l'export doivent converger vers un seul plan.
+
+### 8.6 Plan d'intégration retenu
+
+1. Conserver l'éditeur et les documents existants sans migration destructive.
+2. Ajouter un prototype de composition hors du flux éditorial actif, alimenté par une copie de mesure du contenu.
+3. Évaluer Fragmentainers sur des cas réels : paragraphes longs, titres liés, listes, tableaux multi-pages, images, notes et sauts de section.
+4. Enregistrer pour chaque fragment son identifiant source stable et sa plage ProseMirror ; refuser le rendu si une plage est absente, dupliquée, inversée ou perdue.
+5. Comparer les coupures du prototype à celles d'AutoPages sur des documents de test et plusieurs largeurs mobiles.
+6. Tester le pont d'édition : curseur, sélection traversante, saisie, suppression, collage, undo/redo et round-trip HTML/JSON/DOCX.
+7. Ne basculer l'affichage principal vers le nouveau moteur qu'après validation complète. Retirer les widgets historiques seulement après preuve d'équivalence.
+
+**Limite importante :** la bibliothèque officielle est une base de fragmentation DOM, pas un éditeur Word prêt à l'emploi. L'ajouter comme dépendance sans construire le pont ProseMirror ne corrigerait pas à elle seule le papier et pourrait introduire une seconde pagination concurrente. Aucune dépendance n'est ajoutée à la production à ce stade.
