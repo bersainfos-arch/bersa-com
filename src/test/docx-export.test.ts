@@ -356,6 +356,31 @@ describe("export Word réel", () => {
     expect(xml).toContain('<w:gridCol w:w="2256"/><w:gridCol w:w="6770"/>');
     expect(xml).toContain('<w:tcW w:w="2256" w:type="dxa"/>');
     expect(xml).toContain('<w:tcW w:w="6770" w:type="dxa"/>');
+
+    const buffer = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "table",
+        content: [{
+          type: "tableRow",
+          content: [
+            { type: "tableCell", attrs: { colwidth: [100] }, content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne étroite" }] }] },
+            { type: "tableCell", attrs: { colwidth: [300] }, content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne large" }] }] },
+          ],
+        }],
+      }],
+    });
+    const bytes = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
+    const converted = await mammoth.convertToHtml({ buffer: Buffer.from(buffer) });
+    const restored = await restoreDocxTableFormatting(converted.value, bytes);
+    const cells = Array.from(new DOMParser().parseFromString(restored, "text/html").querySelectorAll("td,th"));
+    const narrow = (cells[0]?.getAttribute("colwidth") || "").split(",").map(Number);
+    const wide = (cells[1]?.getAttribute("colwidth") || "").split(",").map(Number);
+    expect(narrow).toHaveLength(1);
+    expect(wide).toHaveLength(1);
+    expect(narrow[0]).toBeCloseTo(150.4, 1);
+    expect(wide[0]).toBeCloseTo(451.33, 1);
+    expect((wide[0] || 0) / (narrow[0] || 1)).toBeCloseTo(3, 1);
   });
 
   it("préserve les styles alphabétiques et romains des listes multiniveaux", async () => {
