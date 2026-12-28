@@ -432,7 +432,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
             const cellFill = hex(c.attrs?.["backgroundColor"]) || (c.type === "tableHeader" ? "DBEAFE" : "");
             const shading = cellFill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + cellFill + '"/>' : "";
             const borderColor = hex(c.attrs?.["borderColor"]);
-            const borderSize = Math.round(Math.max(0.5, Math.min(8, Number(c.attrs?.["borderWidth"]) || 1)) * 8);
+            const borderSize = Math.round(Math.max(0.5, Math.min(8, Number(c.attrs?.["borderWidth"]) || 1)) * 6);
             const borderValue = ({ solid: "single", dashed: "dashed", dotted: "dotted", double: "double" } as Record<string, string>)[String(c.attrs?.["borderStyle"] || "solid")] || "single";
             const cellBorders = borderColor ? '<w:tcBorders>' + ["top", "left", "bottom", "right", "insideH", "insideV"].map(edge => '<w:' + edge + ' w:val="' + borderValue + '" w:sz="' + borderSize + '" w:color="' + borderColor + '"/>').join("") + '</w:tcBorders>' : "";
             cells.push('<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + (span > 1 ? '<w:gridSpan w:val="' + span + '"/>' : '') + (rowSpan > 1 ? '<w:vMerge w:val="restart"/>' : '') + cellBorders + shading + '</w:tcPr>' + (blocks(c.content, { ...ctx, list: undefined, widthTwips: width }) || '<w:p/>') + '</w:tc>');
