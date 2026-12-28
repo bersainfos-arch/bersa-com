@@ -5,6 +5,18 @@ import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry, shouldMoveKeptGroup } from "./writer-layout";
 
+/** Identifie une limite de section Word continue, qui ne doit pas créer de nouvelle feuille. */
+export function isContinuousWriterSectionBreak(sectionBreak: boolean, sectionLayout: unknown): boolean {
+  if (!sectionBreak || typeof sectionLayout !== "string" || !sectionLayout) return false;
+  try {
+    const parsed: unknown = JSON.parse(sectionLayout);
+    return Boolean(parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      && (parsed as Record<string, unknown>)["type"] === "continuous");
+  } catch {
+    return false;
+  }
+}
+
 /** Calcule la position exacte de la bande de bureau entre deux surfaces papier. */
 /** Décide si un bloc lié doit être déplacé et conserve sa hauteur dans la page d'arrivée. */
 export function resolveWriterKeptBlockPlacement(
@@ -681,6 +693,18 @@ export const AutoPages = Extension.create({
               }
 
               if (node.type.name === "pageBreak") {
+                if (isContinuousWriterSectionBreak(Boolean(node.attrs["sectionBreak"]), node.attrs["sectionLayout"])) {
+                  // La frontière reste dans le document pour conserver les colonnes et
+                  // la géométrie Word, mais elle ne consomme ni page ni espace vertical.
+                  element.classList.remove("writer-explicit-gap");
+                  delete element.dataset["nextPage"];
+                  element.style.height = "0px";
+                  element.style.setProperty("--writer-gap-height", "0px");
+                  element.style.setProperty("--writer-gap-separator-start", "0px");
+                  element.style.setProperty("--writer-gap-separator-end", "0px");
+                  element.style.setProperty("--gap-rest", "0px");
+                  return;
+                }
                 element.classList.add("writer-explicit-gap");
                 if (hasWriterContentAfterPageBreak(view.state.doc, pos + node.nodeSize, Boolean(node.attrs["forceNextPage"]))) {
                   number++;
