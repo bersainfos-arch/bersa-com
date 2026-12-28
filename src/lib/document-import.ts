@@ -296,17 +296,22 @@ export async function restoreDocxFootnotes(
   let cursor = 0;
   for (const source of referencesByParagraph) {
     const sourceText = normalize(source.text);
+    // Une référence sans texte d'ancrage ne permet pas d'identifier un paragraphe
+    // fiable : ne jamais la rattacher arbitrairement au premier bloc du document.
+    if (!sourceText) continue;
     let matched = -1;
     for (let index = cursor; index < targets.length; index++) {
       const targetText = normalize(targets[index]?.textContent || "");
-      if (!sourceText || !targetText || targetText.includes(sourceText) || sourceText.includes(targetText)) {
+      if (targetText && (targetText === sourceText || targetText.includes(sourceText) || sourceText.includes(targetText))) {
         matched = index;
         break;
       }
     }
     if (matched < 0) continue;
     const target = targets[matched]!;
-    cursor = matched;
+    // Chaque paragraphe OOXML source est consommé une seule fois. Les appels
+    // multiples du même paragraphe sont traités ensemble dans la boucle interne.
+    cursor = matched + 1;
     const used = new Map<string, number>();
     for (const id of source.ids) {
       const note = notes.find(item => item.id === id);
