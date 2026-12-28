@@ -392,7 +392,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
 
   const surfaceHeight = layout.pageLayouts.reduce((maximum, page) => Math.max(maximum, page.top + page.height), 0);
 
-  return <div ref={host} className="writer-paper-host">
+  return <div ref={host} className="writer-paper-host" style={{ ["--writer-paper-layout-width" as string]: `${layout.width}px` } as React.CSSProperties}>
     <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: surfaceHeight }}>
       {layout.pageLayouts.map((page, index) => <div
         key={`surface-${index}`}
