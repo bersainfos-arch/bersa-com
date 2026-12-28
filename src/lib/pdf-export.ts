@@ -332,7 +332,7 @@ export function extractWriterDocumentHtml(html: string): string {
 }
 
 /** Paginate exported blocks and keep each note with its reference page. */
-export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
+export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
   const [portraitWmm, portraitHmm] = WRITER_PAPER_DIMENSIONS_MM[opts.format ?? "A4"] ?? WRITER_PAPER_DIMENSIONS_MM.A4;
   const portraitWidth = portraitWmm * 96 / 25.4;
@@ -375,6 +375,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
   if (document.fonts?.ready) await document.fonts.ready;
   const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement; footnotes: { number: string; note: string }[] }[] = [];
   const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: opts.landscape ? "landscape" : "portrait" });
+  pdf.setProperties({ title: opts.title?.trim() || "Document BERSA", author: "BERSA", creator: "BERSA Writer" });
   pdf.setFontSize(9);
   const marginMm = opts.marginPx * wmm / width;
   const printableMarginWidth = Math.max(10, wmm - marginMm * 2);
