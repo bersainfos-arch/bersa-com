@@ -350,6 +350,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [sourceFilePath, setSourceFilePath] = useState("");
   const [versions, setVersions] = useState<Array<{ id: string; title: string; created_at: string }> | null>(null);
   const [writerDrafts, setWriterDrafts] = useState<WriterOpenDraft[]>([]);
+  const closedWriterDraftIds = useRef<Set<string>>(new Set());
   const [writerDraftsLoading, setWriterDraftsLoading] = useState(false);
   const [showDocumentProperties, setShowDocumentProperties] = useState(false);
   const [showWriterShareManager, setShowWriterShareManager] = useState(false);
@@ -1135,7 +1136,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     try {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) {
-        setWriterDrafts(localDrafts);
+        setWriterDrafts(localDrafts.filter(draft => !closedWriterDraftIds.current.has(draft.id)));
         if (!localDrafts.length) toast.info("Aucun brouillon local. Connectez-vous pour afficher les documents enregistrés dans votre espace.");
         return;
       }
@@ -1154,9 +1155,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         previewHtml: sanitizeDocumentHtml(String(item.content || "")).slice(0, 16000),
         previewText: String(item.content || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
       }));
-      setWriterDrafts([...localDrafts, ...cloudDrafts.filter(item => !localDrafts.some(local => local.title === item.title))]);
+      const combinedDrafts = [...localDrafts, ...cloudDrafts.filter(item => !localDrafts.some(local => local.title === item.title))];
+      setWriterDrafts(combinedDrafts.filter(draft => !closedWriterDraftIds.current.has(draft.id)));
     } catch {
-      setWriterDrafts(localDrafts);
+      setWriterDrafts(localDrafts.filter(draft => !closedWriterDraftIds.current.has(draft.id)));
       if (!localDrafts.length) toast.error("Impossible de charger les brouillons enregistrés.");
     } finally {
       setWriterDraftsLoading(false);
@@ -1934,7 +1936,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               draftsLoading={writerDraftsLoading}
               onRefreshDrafts={() => { void refreshWriterDrafts(); }}
               onOpenDraft={id => { void openWriterDraft(id); }}
-              onCloseDraft={id => setWriterDrafts(current => current.filter(draft => draft.id !== id))}
+              onCloseDraft={id => {
+                closedWriterDraftIds.current.add(id);
+                setWriterDrafts(current => current.filter(draft => draft.id !== id));
+              }}
               onSave={() => { void openSaveModal(undefined, false); }}
               onSaveAs={() => { void openSaveModal(); }}
               onNew={documentMenuActions.onNewDoc!}
