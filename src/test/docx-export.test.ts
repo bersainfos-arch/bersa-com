@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -12,6 +12,31 @@ const doc = { type: "doc", content: [
 ] };
 
 describe("restauration des styles Word OOXML", () => {
+  it("rétablit les styles alphabétiques et romains ainsi que le début de numérotation Word", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="7"/></w:numPr></w:pPr><w:r><w:t>Premier élément</w:t></w:r></w:p>' +
+      '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="8"/></w:numPr></w:pPr><w:r><w:t>Deuxième élément</w:t></w:r></w:p>' +
+      '</w:body></w:document>');
+    zip.file("word/numbering.xml", '<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:abstractNum w:abstractNumId="3"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/></w:lvl></w:abstractNum>' +
+      '<w:abstractNum w:abstractNumId="4"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperRoman"/></w:lvl></w:abstractNum>' +
+      '<w:num w:numId="7"><w:abstractNumId w:val="3"/></w:num>' +
+      '<w:num w:numId="8"><w:abstractNumId w:val="4"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="4"/></w:lvlOverride></w:num>' +
+      '</w:numbering>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxNumbering(
+      '<ol><li>Premier élément</li></ol><ol><li>Deuxième élément</li></ol>',
+      bytes,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const lists = Array.from(parsed.querySelectorAll("ol"));
+    expect(lists[0]?.getAttribute("type")).toBe("a");
+    expect(lists[1]?.getAttribute("type")).toBe("I");
+    expect(lists[1]?.getAttribute("start")).toBe("4");
+    expect(parsed.querySelectorAll('[data-writer-numbering-restored="true"]')).toHaveLength(2);
+  });
+
   it("conserve simultanément le soulignement et le barré Word, y compris le double barré", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
