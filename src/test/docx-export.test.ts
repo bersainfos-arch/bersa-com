@@ -170,6 +170,26 @@ describe("export Word réel", () => {
     expect(archive).toContain('<w:pgMar w:top="1440"');
     expect(archive).toContain('<w:spacing w:after="160" w:line="276"');
   });
+  it("préserve les proportions des colonnes définies dans Writer", async () => {
+    const archive = await JSZip.loadAsync(buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "table",
+        content: [{
+          type: "tableRow",
+          content: [
+            { type: "tableCell", attrs: { colwidth: [100] }, content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne étroite" }] }] },
+            { type: "tableCell", attrs: { colwidth: [300] }, content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne large" }] }] },
+          ],
+        }],
+      }],
+    }));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:gridCol w:w="2256"/><w:gridCol w:w="6770"/>');
+    expect(xml).toContain('<w:tcW w:w="2256" w:type="dxa"/>');
+    expect(xml).toContain('<w:tcW w:w="6770" w:type="dxa"/>');
+  });
+
   it("préserve les styles alphabétiques et romains des listes multiniveaux", async () => {
     const archive = await JSZip.loadAsync(buildDocxBytes({
       type: "doc",
