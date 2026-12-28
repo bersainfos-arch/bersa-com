@@ -3790,11 +3790,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
   }
 }
 
-/* BERSA Writer — fond continu des pages virtuelles : la couche de contenu
-   Le contenu ProseMirror dépasse la hauteur de la première feuille lorsque
-   AutoPages crée des continuations. Son pseudo-fond est étendu jusqu'aux bords
-   physiques avec les réserves exactes, sans modifier la largeur de composition
-   du texte. Le widget de coupure reste au-dessus et conserve son interstice. */
+/* BERSA Writer — fond des pages virtuelles.
+   La feuille structurelle fournit l'unique surface papier blanche. Les widgets
+   AutoPages peignent uniquement la bande de séparation du bureau : aucune
+   pseudo-surface ne prolonge artificiellement le papier hors de ses dimensions. */
 @media screen {
   .home-editor .bersa-writer-workspace .writer-editor-content
   :is(.writer-page-node, .a4-page) > .writer-page-node-content {
@@ -12154,10 +12153,9 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 
 
 /* BERSA Writer — fond stable sur toutes les pages virtuelles.
-   Le document ProseMirror est une seule surface structurelle : aucun dégradé
-   périodique n'est appliqué à toute sa hauteur. Chaque coupure peint la bande
-   du bureau et son pseudo-élément ::after prolonge le papier sur la page
-   virtuelle suivante, y compris lorsque le marqueur est dans un paragraphe. */
+   Le document ProseMirror conserve une surface papier unique. Les coupures
+   calculées par AutoPages peignent seulement la bande du bureau; le contenu
+   n'ajoute ni pseudo-fond ni extension blanche après les séparateurs. */
 @media screen {
   .home-editor .bersa-writer-workspace .writer-editor-content
   > .writer-page-node {
