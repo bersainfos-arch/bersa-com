@@ -91,6 +91,7 @@ describe("isolation du contenu lors de l'export PDF", () => {
     expect(parsed.body.textContent).not.toContain("Commandes de marge");
     expect(parsed.body.textContent).not.toContain("Couper Copier");
     expect(parsed.body.querySelectorAll("section[data-writer-page]")).toHaveLength(1);
+    expect(parsed.body.querySelector("section[data-writer-page]")?.getAttribute("data-page-settings")).toBe('{"format":"A4"}');
   });
 
   it("préserve les documents historiques sans feuilles structurelles", () => {
@@ -115,14 +116,16 @@ describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
     const source = document.createElement("div");
     source.innerHTML = [
-      '<section data-writer-page="" data-page-id="page-1"><h1>Première feuille</h1><p>Texte un</p></section>',
-      '<section data-writer-page="" data-page-id="page-2"><p>Texte deux</p><div class="page-break"></div><p>Texte trois</p></section>',
+      '<section data-writer-page="" data-page-id="page-1" data-page-settings='{"format":"A4"}'><h1>Première feuille</h1><p>Texte un</p></section>',
+      '<section data-writer-page="" data-page-id="page-2" data-page-settings='{"format":"Letter","orientation":"Paysage"}'><p>Texte deux</p><div class="page-break"></div><p>Texte trois</p></section>',
     ].join("");
     const nodes = flattenWriterPageNodes(source);
     expect(nodes.map(node => (node as HTMLElement).textContent?.trim())).toEqual([
       "Première feuille", "Texte un", "", "Texte deux", "", "Texte trois",
     ]);
     expect((nodes[2] as HTMLElement).dataset["writerPageBoundary"]).toBe("true");
+    expect((nodes[2] as HTMLElement).dataset["pageId"]).toBe("page-2");
+    expect((nodes[2] as HTMLElement).dataset["pageSettings"]).toBe('{"format":"Letter","orientation":"Paysage"}');
     expect((nodes[4] as HTMLElement).classList.contains("page-break")).toBe(true);
     expect(nodes.some(node => (node as HTMLElement).matches?.("section[data-writer-page]"))).toBe(false);
   });
