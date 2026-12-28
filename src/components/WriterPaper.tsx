@@ -6,6 +6,31 @@ import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, w
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
+type WriterVisualPageLayout = { width: number; height: number; top: number; printTop: number; margin: string; headerDistance: string; footerDistance: string };
+function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, defaults: Pick<PageSettings, "format" | "orientation" | "margin" | "headerDistance" | "footerDistance">): WriterVisualPageLayout[] {
+  const count = Math.max(1, Math.ceil(Number.isFinite(pageCount) ? pageCount : 1));
+  const size = writerPageSize(defaults.format, defaults.orientation);
+  const fallback: WriterVisualPageLayout = { width: size.width, height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height, top: 0, printTop: 0, margin: defaults.margin, headerDistance: defaults.headerDistance || "1.25cm", footerDistance: defaults.footerDistance || "1.25cm" };
+  const layouts: Array<WriterVisualPageLayout | undefined> = Array(count).fill(undefined);
+  let active = fallback; let visualIndex = 0;
+  const elements = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page, .auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]"));
+  for (const element of elements) {
+    if (element.matches(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]")) {
+      const nextPage = Number(element.dataset["nextPage"]);
+      if (Number.isFinite(nextPage) && nextPage >= 2) { const target = Math.min(count - 1, Math.floor(nextPage) - 1); while (visualIndex < target) { layouts[visualIndex] ??= active; visualIndex += 1; } }
+      continue;
+    }
+    let page: Record<string, unknown> = {}; const raw = element.dataset["pageSettings"];
+    if (raw) { try { const parsed: unknown = JSON.parse(raw); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) page = parsed as Record<string, unknown>; } catch { /* anciens documents */ } }
+    const format = typeof page["format"] === "string" ? page["format"] as PageSettings["format"] : defaults.format;
+    const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait" ? page["orientation"] : defaults.orientation;
+    const pageSize = writerPageSize(format, orientation); const geometry = pageGeometry(pageSize.width, orientation === "Paysage", format);
+    active = { width: pageSize.width, height: pageSize.height || geometry.height, top: 0, printTop: 0, margin: typeof page["margin"] === "string" ? page["margin"] : defaults.margin, headerDistance: typeof page["headerDistance"] === "string" ? page["headerDistance"] : (defaults.headerDistance || "1.25cm"), footerDistance: typeof page["footerDistance"] === "string" ? page["footerDistance"] : (defaults.footerDistance || "1.25cm") };
+    if (visualIndex < count) layouts[visualIndex] = active;
+  }
+  let top = 0; let printTop = 0;
+  return Array.from({ length: count }, (_, index) => { const page = layouts[index] ?? (index > 0 ? layouts[index - 1] : undefined) ?? fallback; const positioned = { ...page, top, printTop }; top += page.height + 16; printTop += page.height; return positioned; });
+}
 function autoGrow(el: HTMLTextAreaElement | null) { 
   if (!el) return; 
   el.style.height = "auto"; 
@@ -20,7 +45,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   children: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState({ width: 794, height: 1123, left: 0, top: 0, pages: 1 });
+  const [layout, setLayout] = useState({ width: 794, height: 1123, left: 0, top: 0, pages: 1, pageLayouts: [] as WriterVisualPageLayout[] });
 
   useEffect(() => {
     if (!editor || !host.current) return;
@@ -29,16 +54,16 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       if (!host.current) return;
       // Les coordonnées de la couche d'en-tête sont toujours exprimées en pixels papier
       // non zoomés. Le zoom visuel est appliqué une seule fois à chaque couche.
-      const physical = writerPageSize(settings.format, settings.orientation);
-      const geometry = pageGeometry(physical.width, settings.orientation === "Paysage", settings.format);
-      const next = { width: physical.width, height: physical.height || geometry.height, left: 0, top: 0, pages: Number(sheet.dataset["pages"]) || 1 };
-      setLayout(current => current.width === next.width
-        && current.height === next.height
-        && current.left === next.left
-        && current.top === next.top
-        && current.pages === next.pages
-        ? current
-        : next);
+      const pages = Math.max(1, Number(sheet.dataset["pages"]) || 1);
+      const pageLayouts = resolveWriterVisualPageLayouts(sheet, pages, settings);
+      const next = { width: Math.max(...pageLayouts.map(page => page.width)), height: pageLayouts[0]?.height ?? 1123, left: 0, top: 0, pages, pageLayouts };
+      setLayout(current => {
+        const samePages = current.pageLayouts.length === next.pageLayouts.length && current.pageLayouts.every((page, index) => {
+          const other = next.pageLayouts[index];
+          return !!other && page.width === other.width && page.height === other.height && page.top === other.top && page.printTop === other.printTop && page.margin === other.margin && page.headerDistance === other.headerDistance && page.footerDistance === other.footerDistance;
+        });
+        return current.width === next.width && current.height === next.height && current.pages === next.pages && samePages ? current : next;
+      });
     };
     const resize = new ResizeObserver(measure);
     resize.observe(sheet);
@@ -227,6 +252,10 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt", ["--writer-page-height" as string]: `${layout.height}px` } as React.CSSProperties}>
       {Array.from({ length: layout.pages }, (_, index) => {
         const notes = notesByPage.get(index) ?? [];
+        const pageLayout = layout.pageLayouts[index] ?? layout.pageLayouts[index - 1] ?? { width: layout.width, height: layout.height, top: index * (layout.height + pageSpacing), printTop: index * layout.height, margin: settings.margin, headerDistance: settings.headerDistance || "1.25cm", footerDistance: settings.footerDistance || "1.25cm" };
+        const pageInset = writerMarginPixels(pageLayout.margin);
+        const pageHeaderTop = distanceToPixels(pageLayout.headerDistance);
+        const pageFooterBottom = distanceToPixels(pageLayout.footerDistance);
         const firstPage = index === 0 && !!settings.differentFirstPage;
         const evenPage = (index + 1) % 2 === 0;
         const useEvenHeaderFooter = Boolean(settings.differentOddEvenPages) && evenPage && !firstPage;
@@ -234,8 +263,8 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const footerValue = firstPage ? (settings.firstFooterText || "") : useEvenHeaderFooter ? (settings.evenFooterText ?? settings.footerText) : settings.footerText;
         const number = settings.pageNumbers && (settings.pageNumberPosition || "footer") === "footer" ? <span className={`writer-page-number align-${align}`}>{formatPageNumber(index + 1, settings.pageNumberFormat)}</span> : null;
         const headerNumberSharesLine = settings.headerAlign === "left" && align === "right" && !headerValue.includes("\n");
-        const headerNumberTop = headerTop + (headerValue.trim() && !headerNumberSharesLine ? Math.max(16, headerValue.split("\n").length * 16) : 0);
-        const headerNumber = settings.pageNumbers && settings.pageNumberPosition === "header" ? <span aria-hidden="true" className={`writer-header-page-number align-${align}`} style={{ position: "absolute", display: "block", top: headerNumberTop, left: horizontalInset, right: horizontalInset, pointerEvents: "none", whiteSpace: "nowrap", textAlign: align }}>{formatPageNumber(index + 1, settings.pageNumberFormat)}</span> : null;
+        const headerNumberTop = pageHeaderTop + (headerValue.trim() && !headerNumberSharesLine ? Math.max(16, headerValue.split("\n").length * 16) : 0);
+        const headerNumber = settings.pageNumbers && settings.pageNumberPosition === "header" ? <span aria-hidden="true" className={`writer-header-page-number align-${align}`} style={{ position: "absolute", display: "block", top: headerNumberTop, left: pageInset, right: pageInset, pointerEvents: "none", whiteSpace: "nowrap", textAlign: align }}>{formatPageNumber(index + 1, settings.pageNumberFormat)}</span> : null;
         const hasMarginContent = Boolean(
           headerValue.trim() || footerValue.trim() || notes.length || number || headerNumber
           || settings.pageBorder || settings.watermark?.trim(),
@@ -244,11 +273,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         // vides sur chaque page : seules les pages qui portent une marge réelle
         // (ou la première page, zone d'édition initiale) ont un calque DOM.
         if (index > 0 && !hasMarginContent) return null;
-        return <div key={index} className={`writer-page-margins${settings.pageBorder ? " has-page-border" : ""}`} style={{ top: index * (layout.height + pageSpacing), height: layout.height, ["--writer-page-print-top" as string]: `${index * layout.height}px` }}>
+        return <div key={index} className={`writer-page-margins${settings.pageBorder ? " has-page-border" : ""}`} style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}>
           {settings.watermark?.trim() && <div className="writer-page-watermark" aria-hidden="true">{settings.watermark}</div>}
-          {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: headerTop, left: horizontalInset, width: Math.max(1, layout.width - horizontalInset * 2), textAlign: settings.headerAlign || "center", paddingLeft: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "left" ? 36 : undefined, paddingRight: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />}
+          {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInset, width: Math.max(1, pageLayout.width - pageInset * 2), textAlign: settings.headerAlign || "center", paddingLeft: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "left" ? 36 : undefined, paddingRight: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />}
           {headerNumber}
-          <div className="writer-internal-bottom" style={{ bottom: footerBottom, left: horizontalInset, right: horizontalInset }}>
+          <div className="writer-internal-bottom" style={{ bottom: pageFooterBottom, left: pageInset, right: pageInset }}>
             {notes.length > 0 && <section className={`writer-internal-notes separator-${notes[0]?.separatorStyle || "solid"}`} aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
               <a href={`#fnref-${fn.number}`} onClick={e => { e.preventDefault(); editor?.view.dom.querySelector(`#fnref-${fn.number}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }} aria-label={`Retour à la note ${fn.number}`}><sup>{fn.displayNumber}</sup></a>
               <textarea ref={autoGrow} rows={1} data-fn-input={fn.number} aria-label={`Note de bas de page ${fn.number}`} value={fn.note} onChange={e => { autoGrow(e.currentTarget); if (editor) updateFootnote(editor, fn.pos, e.target.value); }} />
