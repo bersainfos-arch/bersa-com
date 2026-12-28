@@ -101,7 +101,10 @@ export function sanitizeDocumentHtml(html: string) {
         if (safeStyles) el.setAttribute("style", safeStyles);
         else el.removeAttribute("style");
       } else if (name === "href") {
-        if (!/^(https?:|mailto:|tel:|#)/i.test(attr.value.trim())) el.removeAttribute(attr.name);
+        const href = attr.value.trim();
+        const safeLink = /^(https?:|mailto:|tel:|#)/i.test(href);
+        const safeSvgRaster = el.localName.toLowerCase() === "image" && /^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(href);
+        if (!safeLink && !safeSvgRaster) el.removeAttribute(attr.name);
       } else if (name === "src") {
         const source = attr.value.trim().toLowerCase();
         const embeddedImage = ["data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,", "data:image/gif;base64,"].some(prefix => source.startsWith(prefix));
