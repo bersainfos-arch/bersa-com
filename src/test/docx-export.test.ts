@@ -1198,6 +1198,14 @@ describe("exportation des cellules fusionnées vers Word", () => {
     expect(xml).toContain('<w:vMerge w:val="continue"/>');
     expect(xml).toContain("Cellule fusionnée");
     expect(xml).toContain("Deuxième ligne");
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const converted = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const restored = await restoreDocxTableFormatting(converted.value, buffer);
+    const mergedCell = new DOMParser().parseFromString(restored, "text/html").querySelector("td, th");
+    expect(mergedCell?.colSpan).toBe(2);
+    expect(mergedCell?.rowSpan).toBe(2);
+    expect(mergedCell?.getAttribute("data-writer-colspan")).toBe("2");
+    expect(mergedCell?.getAttribute("data-writer-rowspan")).toBe("2");
   });
 });
 
