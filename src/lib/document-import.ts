@@ -813,9 +813,14 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   };
   const color = (raw: string) => /^[0-9a-f]{6}$/i.test(raw) ? "#" + raw.toLowerCase() : "";
   const styles = new Map<string, { base: string; p: Element | null; r: Element | null }>();
-  for (const item of Array.from(stylesDoc?.getElementsByTagNameNS("*", "style") || [])) {
+  const styleElements = Array.from(stylesDoc?.getElementsByTagNameNS("*", "style") || []);
+  let defaultParagraphStyleId = "";
+  for (const item of styleElements) {
     const id = val(item, "styleId");
     if (id) styles.set(id, { base: val(direct(item, "basedOn"), "val"), p: direct(item, "pPr"), r: direct(item, "rPr") });
+    if (val(item, "type") === "paragraph" && ["1", "true"].includes(val(item, "default").toLowerCase())) {
+      defaultParagraphStyleId = id;
+    }
   }
   const docDefaults = direct(direct(stylesDoc?.documentElement, "docDefaults"), "pPrDefault");
   const defaultParagraphProperties = direct(docDefaults, "pPr");
@@ -921,7 +926,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const target = targets[index];
     if (!target) continue;
     cursor = index + 1;
-    const pPr = direct(source, "pPr"), styleId = val(direct(pPr, "pStyle"), "val");
+    const pPr = direct(source, "pPr"), styleId = val(direct(pPr, "pStyle"), "val") || defaultParagraphStyleId;
     const pChain = [...inherited(styleId, "p"), ...(pPr ? [pPr] : [])];
     const pCss = paragraphCss(pChain);
     if (pCss.length) target.setAttribute("style", [target.getAttribute("style") || "", ...pCss].filter(Boolean).join(";"));
