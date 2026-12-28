@@ -613,7 +613,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       const sheetRect = sheet.getBoundingClientRect();
       const toMm = (px: number) => px * mmPerPx;
       const colorParts = (value: string): [number, number, number] => {
-        const rgb = value.match(/rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i);
+        const rgb = value.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
         if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
         const hex = value.match(/^#?([0-9a-f]{6})$/i)?.[1];
         if (hex) return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
@@ -703,7 +703,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           const char = textNode.data[offset] || "";
           if (!rect.width && !rect.height) {
             const last = Array.from(lines.keys()).pop();
-            if (last !== undefined && /\\s/.test(char)) {
+            if (last !== undefined && /\s/.test(char)) {
               const line = lines.get(last);
               if (line) line.text += char;
             }
