@@ -29,6 +29,7 @@ function renderBar(overrides: Record<string, unknown> = {}) {
     onRename: vi.fn(),
     onShare: vi.fn(),
     onShareLink: vi.fn(),
+    onDelete: vi.fn(),
     onExportPdf: vi.fn(),
     onVersions: vi.fn(),
     onProperties: vi.fn(),
@@ -52,12 +53,12 @@ describe("barre compacte de bureau BERSA Writer", () => {
     const { container } = renderBar();
     const bar = container.querySelector(".writer-desktop-command-bar");
     expect(bar).toBeInTheDocument();
-    expect(bar).toHaveClass("sticky", "top-0", "h-7", "shrink-0");
+    expect(bar).toHaveClass("sticky", "top-0", "h-7", "shrink-0", "bg-[#f2f3f5]");
     expect(bar).toHaveClass("flex");
     expect(bar).not.toHaveClass("hidden");
     expect(screen.getByRole("button", { name: "Retour" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Rétablir" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rétablir" })).toBeInTheDocument();\n    expect(screen.getByRole("button", { name: "Annuler" })).toHaveClass("w-10");\n    expect(screen.getByRole("button", { name: "Rétablir" })).toHaveClass("w-10");
     expect(screen.getByRole("button", { name: "Brouillons ouverts et zoom" })).toHaveTextContent("100");
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Menu Fichier" })).toBeInTheDocument();
@@ -110,19 +111,31 @@ describe("barre compacte de bureau BERSA Writer", () => {
     expect(within(panel as HTMLElement).getByRole("button", { name: /Cours de français/ })).toBeInTheDocument();
   });
 
-  it("distingue le lien sécurisé du partage natif Android", () => {
+  it("ouvre le partage natif Android pour Partager et garde le lien sécurisé séparé", () => {
     const { actions } = renderBar();
     fireEvent.click(screen.getByRole("button", { name: "Menu Fichier" }));
     let menu = screen.getByRole("dialog", { name: "Menu Fichier" });
     fireEvent.click(within(menu).getByRole("button", { name: "Partager" }));
+    expect(actions.onShare).toHaveBeenCalledOnce();
+    expect(actions.onShareLink).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Menu Fichier" }));
+    menu = screen.getByRole("dialog", { name: "Menu Fichier" });
+    fireEvent.click(within(menu).getByRole("button", { name: "Partager par lien" }));
     expect(actions.onShareLink).toHaveBeenCalledOnce();
-    expect(actions.onShare).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Menu Fichier" }));
     menu = screen.getByRole("dialog", { name: "Menu Fichier" });
     fireEvent.click(within(menu).getByRole("button", { name: "Envoyer à (Email / WhatsApp)" }));
-    expect(actions.onShare).toHaveBeenCalledOnce();
-    expect(actions.onShareLink).toHaveBeenCalledOnce();
+    expect(actions.onShare).toHaveBeenCalledTimes(2);
+  });
+
+  it("expose la suppression du document depuis le menu Fichier", () => {
+    const { actions } = renderBar();
+    fireEvent.click(screen.getByRole("button", { name: "Menu Fichier" }));
+    const menu = screen.getByRole("dialog", { name: "Menu Fichier" });
+    fireEvent.click(within(menu).getByRole("button", { name: "Supprimer" }));
+    expect(actions.onDelete).toHaveBeenCalledOnce();
   });
 
   it("ouvre le menu latéral défilant et relie les commandes Fichier", () => {
@@ -135,7 +148,7 @@ describe("barre compacte de bureau BERSA Writer", () => {
     for (const label of [
       "Enregistrer", "Nouveau document", "Ouvrir un fichier", "Renommer",
       "Enregistrer sous…", "Exporter en PDF", "Partager",
-      "Envoyer à (Email / WhatsApp)", "Historique des versions", "Propriétés", "Imprimer",
+      "Partager par lien", "Envoyer à (Email / WhatsApp)", "Supprimer", "Historique des versions", "Propriétés", "Imprimer",
     ]) {
       expect(within(menu).getByRole("button", { name: (name) => name === label })).toBeInTheDocument();
     }
