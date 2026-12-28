@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, sanitizeDocumentHtml, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, sanitizeDocumentHtml, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -63,6 +63,33 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
     const bytes = await zip.generateAsync({ type: "arraybuffer" });
     const layout = await readDocxLayout(bytes);
     expect(layout).toMatchObject({ format: "A4", orientation: "Portrait", columns: 4, margin: "Étroites", pageInsets: { top: 48, right: 48, bottom: 48, left: 48 } });
+  });
+});
+
+describe("reconnaissance des cadres de page OpenDocument", () => {
+  it("lit le format, l’orientation et les quatre marges du style de page ODT", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("styles.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+        xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+        xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0">
+        <office:master-styles><style:master-page style:name="Standard" style:page-layout-name="pm1"/></office:master-styles>
+        <office:automatic-styles><style:page-layout style:name="pm1"><style:page-layout-properties
+          fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-left="2cm"
+          fo:margin-right="1.5cm" fo:margin-top="2.5cm" fo:margin-bottom="3cm"/>
+        </style:page-layout></office:automatic-styles>
+      </office:document-styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readOdtLayout(buffer)).toMatchObject({
+      format: "A4", orientation: "Portrait",
+      pageInsets: { left: expect.any(Number), right: expect.any(Number), top: expect.any(Number), bottom: expect.any(Number) },
+    });
+    const layout = await readOdtLayout(buffer);
+    expect(layout?.pageInsets?.left).toBeCloseTo(2 * 96 / 2.54, 0);
+    expect(layout?.pageInsets?.right).toBeCloseTo(1.5 * 96 / 2.54, 0);
+    expect(layout?.pageInsets?.top).toBeCloseTo(2.5 * 96 / 2.54, 0);
+    expect(layout?.pageInsets?.bottom).toBeCloseTo(3 * 96 / 2.54, 0);
   });
 });
 
