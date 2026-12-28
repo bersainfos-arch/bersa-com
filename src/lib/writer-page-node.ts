@@ -1,7 +1,7 @@
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { writerPageSize, WRITER_PAPER_FORMATS, type WriterPaperFormat } from "@/lib/writer-viewport";
-import { distanceToPixels, writerInkForColor, writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
+import { distanceToPixels, normalizeWriterPageSettings, writerInkForColor, writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
 
 /**
  * Feuille structurelle native de BERSA Writer.
@@ -266,8 +266,17 @@ export const WriterPageNode = Node.create({
         const margin = layout?.["margin"];
         const validMargin = margin === "Normales" || margin === "Étroites" || margin === "Larges";
         const marginPx = validMargin ? writerMarginPixels(margin) : 96;
-        const customInsets = layout?.["pageInsets"] && typeof layout["pageInsets"] === "object"
-          ? layout["pageInsets"] as Record<string, unknown>
+        // Le rendu du nœud structurel partage le même normaliseur que
+        // l'éditeur et le papier : aucune marge importée ne peut créer une
+        // géométrie différente de celle validée par le moteur central.
+        const normalizedPageSettings = normalizeWriterPageSettings({
+          ...layout,
+          format: format ?? "A4",
+          orientation: orientation ?? "Portrait",
+        });
+        const normalizedInsets = normalizedPageSettings["pageInsets"];
+        const customInsets = normalizedInsets && typeof normalizedInsets === "object"
+          ? normalizedInsets as Record<string, unknown>
           : null;
         const pageWidthLimit = format && orientation ? writerPageSize(format, orientation).width : 794;
         const pageHeightLimit = format && orientation ? writerPageSize(format, orientation).height : 1123;
