@@ -320,13 +320,9 @@ describe("export Word réel", () => {
         { type: "text", text: " et après." },
       ] }],
     });
-    const file = {
-      name: "notes-word.docx",
-      size: bytes.byteLength,
-      arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
-    } as File;
-    const imported = await importDocumentFile(file);
-    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const converted = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const restored = restoreMammothFootnotes(converted.value);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
     const reference = parsed.querySelector<HTMLElement>("sup.footnote-ref");
     expect(reference?.dataset["note"]).toBe("Contenu réel de la note Word");
     expect(reference?.dataset["fnNum"]).toBe("1");
