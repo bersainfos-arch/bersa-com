@@ -989,7 +989,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       lineNumbers: !!settings.lineNumbers,
       watermark: settings.watermark,
       title: resolveWriterDocumentBaseName(docFileName, editor?.getText() ?? ""),
-      language: detectDocumentWritingProfile(editor?.getText() ?? "").language,
+      language: (() => { const profile = detectDocumentWritingProfile(editor?.getText() ?? ""); return profile.confidence === "low" || profile.language === "und" ? "fr-FR" : profile.language; })(),
       direction: detectDocumentWritingProfile(editor?.getText() ?? "").direction,
     };
   };
@@ -1473,7 +1473,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText,
         headerAlign: settings.headerAlign, footerAlign: settings.footerAlign,
         headerDistance: settings.headerDistance, footerDistance: settings.footerDistance,
-        pageNumberAlign: settings.pageNumberAlign, pageNumberPosition: settings.pageNumberPosition, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, columnGap: settings.columnGap, columnSeparator: settings.columnSeparator, format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark, language: detectDocumentWritingProfile(editor.getText()).language, direction: detectDocumentWritingProfile(editor.getText()).direction });
+        pageNumberAlign: settings.pageNumberAlign, pageNumberPosition: settings.pageNumberPosition, pageNumberFormat: settings.pageNumberFormat, columns: settings.columns, columnGap: settings.columnGap, columnSeparator: settings.columnSeparator, format: settings.format, pageBorder: settings.pageBorder, pageColor: settings.pageColor, watermark: settings.watermark, language: (() => { const profile = detectDocumentWritingProfile(editor.getText()); return profile.confidence === "low" || profile.language === "und" ? "fr-FR" : profile.language; })(), direction: detectDocumentWritingProfile(editor.getText()).direction });
     } else {
       blob = new Blob([editor.getText({ blockSeparator: "\n\n" })], { type: "text/plain;charset=utf-8" });
     }
