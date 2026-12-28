@@ -20,6 +20,7 @@ on:
       - "public/sw.js"
       - "src/lib/editor-pagination.ts"
       - "src/lib/writer-*.ts"
+      - "src/lib/footnotes.ts"
       - "src/lib/writer-sharing.functions.ts"
       - "supabase/migrations/*writer_document_shares.sql"
       - "src/lib/review-marks.ts"
