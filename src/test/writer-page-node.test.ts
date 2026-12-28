@@ -902,6 +902,9 @@ describe("mesure réelle de la zone de rédaction du papier", () => {
   it("privilégie la hauteur effective du contentDOM après cascade CSS", () => {
     expect(resolveWriterUsableHeight(1123, 96, 77, 930)).toBe(930);
     expect(resolveWriterUsableHeight(1123, 96, 77, 0)).toBe(950);
+    // Une hauteur de contentDOM agrandie par le texte ne peut pas dépasser
+    // la zone imprimable de la feuille physique.
+    expect(resolveWriterUsableHeight(1123, 96, 77, 1400)).toBe(950);
   });
 
   it("retombe sur la géométrie des marges si la feuille n'est pas encore mesurable", () => {
