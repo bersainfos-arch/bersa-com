@@ -1642,3 +1642,30 @@ describe("mise en page indépendante de chaque feuille dans Word et WPS", () => 
     expect((xml.match(/<w:sectPr>/g) || [])).toHaveLength(2);
   });
 });
+
+describe("sécurisation des identifiants de notes dans DOCX", () => {
+  it("attribue des identifiants uniques et synchronisés aux références et aux notes", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [
+          { type: "text", text: "A" },
+          { type: "footnote", attrs: { number: 7, note: "Première note" } },
+          { type: "text", text: "B" },
+          { type: "footnote", attrs: { number: 7, note: "Deuxième note" } },
+          { type: "text", text: "C" },
+          { type: "footnote", attrs: { number: "invalide", note: "Troisième note" } },
+        ],
+      }],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const documentXml = await archive.file("word/document.xml")!.async("string");
+    const footnotesXml = await archive.file("word/footnotes.xml")!.async("string");
+    const referenceIds = [...documentXml.matchAll(/<w:footnoteReference w:id="(\\d+)"\\/>/g)].map(match => match[1]);
+    const noteIds = [...footnotesXml.matchAll(/<w:footnote w:id="(\\d+)">/g)].map(match => match[1]);
+    expect(referenceIds).toEqual(["7", "8", "9"]);
+    expect(noteIds).toEqual(["7", "8", "9"]);
+    expect(new Set(referenceIds).size).toBe(referenceIds.length);
+  });
+});
