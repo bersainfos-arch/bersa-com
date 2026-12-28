@@ -41,7 +41,26 @@ async function cacheSuccessfulResponse(cache, request, response) {
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(PRECACHE_URLS.map(async url => {
+    // Mettre en cache la page d’entrée ET les scripts/styles qu’elle référence.
+    // Sans ces ressources, le HTML seul ne permettrait pas de démarrer hors ligne.
+    try {
+      const rootResponse = await fetch(APP_ENTRY, { cache: "reload" });
+      await cacheSuccessfulResponse(cache, APP_ENTRY, rootResponse);
+      if (rootResponse.ok) {
+        const html = await rootResponse.clone().text();
+        const linkedAssets = Array.from(html.matchAll(/(?:src|href)=["']([^"']+)["']/g), match => match[1])
+          .filter(value => value && !value.startsWith("data:") && !value.startsWith("javascript:"));
+        await Promise.allSettled(linkedAssets.map(async value => {
+          const assetUrl = new URL(value, self.location.origin);
+          if (assetUrl.origin !== self.location.origin || !isAppAsset(assetUrl.pathname)) return;
+          const response = await fetch(assetUrl.href, { cache: "reload" });
+          await cacheSuccessfulResponse(cache, assetUrl.href, response);
+        }));
+      }
+    } catch {
+      // Une première installation hors ligne ne doit pas bloquer l’installation du Worker.
+    }
+    await Promise.allSettled(PRECACHE_URLS.filter(url => url !== APP_ENTRY).map(async url => {
       const response = await fetch(url, { cache: "reload" });
       await cacheSuccessfulResponse(cache, url, response);
     }));
