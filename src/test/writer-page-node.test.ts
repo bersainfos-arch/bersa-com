@@ -45,6 +45,26 @@ describe("restauration native des réglages de page Writer", () => {
     expect(extractWriterPageSettingsFromHtml(html)).toEqual(pages[0]);
   });
 
+  it("reconstruit les réglages distincts dans les nœuds ProseMirror après import HTML", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: [
+        '<section data-writer-page="" data-page-settings="{&quot;format&quot;:&quot;A4&quot;,&quot;margin&quot;:&quot;Normales&quot;}"><p>Première section</p></section>',
+        '<section data-writer-page="" data-page-settings="{&quot;format&quot;:&quot;Letter&quot;,&quot;margin&quot;:&quot;Larges&quot;}"><p>Deuxième section</p></section>',
+      ].join(""),
+    });
+    try {
+      const pages = Array.from({ length: instance.state.doc.childCount }, (_, index) => instance.state.doc.child(index));
+      expect(pages).toHaveLength(2);
+      expect(pages[0]?.attrs["pageSettings"]).toEqual({ format: "A4", margin: "Normales" });
+      expect(pages[1]?.attrs["pageSettings"]).toEqual({ format: "Letter", margin: "Larges" });
+      expect(instance.getHTML()).toContain("&quot;format&quot;:&quot;Letter&quot;");
+    } finally {
+      instance.destroy();
+    }
+  });
+
   it("ignore les changements de zoom mais détecte les changements de mise en page", () => {
     const original = { format: "A4", orientation: "Portrait", margin: "Normales", columns: 1, zoom: "100%" };
     expect(hasWriterPageLayoutChanged(original, { ...original, zoom: "150%" })).toBe(false);
