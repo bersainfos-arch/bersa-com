@@ -556,11 +556,25 @@ describe("paramètres de page unifiés", () => {
     for (const [settings, orientation] of [[portrait, "Portrait"], [landscape, "Paysage"]] as const) {
       const size = writerPageSize("A6", orientation);
       const insets = settings["pageInsets"] as { top: number; right: number; bottom: number; left: number };
-      expect(insets.left + insets.right).toBeLessThanOrEqual(size.width * 0.8 + 0.001);
-      expect(insets.top + insets.bottom).toBeLessThanOrEqual(size.height * 0.8 + 0.001);
-      expect(size.width - insets.left - insets.right).toBeGreaterThanOrEqual(size.width * 0.2 - 0.001);
-      expect(size.height - insets.top - insets.bottom).toBeGreaterThanOrEqual(size.height * 0.2 - 0.001);
+      expect(insets.left + insets.right).toBeLessThanOrEqual(size.width * 0.98 + 0.001);
+      expect(insets.top + insets.bottom).toBeLessThanOrEqual(size.height * 0.98 + 0.001);
+      expect(size.width - insets.left - insets.right).toBeGreaterThanOrEqual(size.width * 0.02 - 0.001);
+      expect(size.height - insets.top - insets.bottom).toBeGreaterThanOrEqual(size.height * 0.02 - 0.001);
     }
+  });
+
+  it("préserve une marge asymétrique supérieure à 40 % sans la rabattre", () => {
+    const settings = normalizeWriterPageSettings({
+      format: "A4", orientation: "Portrait",
+      pageInsets: { top: 48, right: 24, bottom: 72, left: 400 },
+    });
+    expect(settings["pageInsets"]).toMatchObject({ top: 48, right: 24, bottom: 72, left: 400 });
+    const section = JSON.parse(buildWriterSectionLayout({
+      format: "A4", orientation: "Portrait",
+      pageInsets: settings["pageInsets"] as { top: number; right: number; bottom: number; left: number },
+    }));
+    expect(section.left).toBe(6000);
+    expect(section.right).toBe(360);
   });
 
   it("utilise les réglages propres à chaque section avant les valeurs de secours", () => {
