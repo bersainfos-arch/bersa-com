@@ -1299,3 +1299,42 @@ describe("restauration des propriétés de cellules Word à l'import", () => {
     expect(cell?.style.borderStyle).toBe("double");
   });
 });
+
+
+describe("hauteur des lignes de tableaux Word", () => {
+  it("conserve les hauteurs exactes et minimales de l'import jusqu'au réexport DOCX", async () => {
+    const document = {
+      type: "doc",
+      content: [{
+        type: "table",
+        content: [
+          {
+            type: "tableRow",
+            attrs: { rowHeight: 42, rowHeightRule: "exact" },
+            content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Ligne exacte" }] }] }],
+          },
+          {
+            type: "tableRow",
+            attrs: { rowHeight: 64, rowHeightRule: "atLeast" },
+            content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Ligne minimale" }] }] }],
+          },
+        ],
+      }],
+    };
+    const bytes = buildDocxBytes(document);
+    const archive = await JSZip.loadAsync(bytes);
+    const sourceXml = await archive.file("word/document.xml")!.async("string");
+    expect(sourceXml).toContain('<w:trHeight w:val="630" w:hRule="exact"/>');
+    expect(sourceXml).toContain('<w:trHeight w:val="960" w:hRule="atLeast"/>');
+
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const converted = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const restored = await restoreDocxTableFormatting(converted.value, buffer);
+    const rows = Array.from(new DOMParser().parseFromString(restored, "text/html").querySelectorAll("tr"));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.getAttribute("data-writer-row-height")).toBe("42");
+    expect(rows[0]?.getAttribute("data-writer-row-height-rule")).toBe("exact");
+    expect(rows[1]?.getAttribute("data-writer-row-height")).toBe("64");
+    expect(rows[1]?.getAttribute("data-writer-row-height-rule")).toBe("atLeast");
+  });
+});
