@@ -2393,11 +2393,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-height: var(--writer-page-height, 1123px) !important;
   margin: 0 0 16px !important;
   padding: calc(96px * var(--writer-margin-scale, 1)) !important;
-  background: var(--writer-page-color, #fff) !important;
+  /* Surface unique : le nœud éditorial reste transparent. */
+  background: transparent !important;
+  background-image: none !important;
   color: var(--paper-ink, #111827) !important;
-  border: 1px solid var(--paper-border, #e2e8f0) !important;
+  border: 0 !important;
   border-radius: 0 !important;
-  box-shadow: var(--shadow-paper, 0 2px 8px rgba(15, 23, 42, .14)) !important;
+  box-shadow: none !important;
   overflow-wrap: break-word !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content {
@@ -2462,13 +2464,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
   height: auto !important;
   box-sizing: border-box !important;
   margin: 0 0 16px !important;
-  background: var(--writer-page-color, #ffffff) !important;
-  background-color: var(--writer-page-color, #ffffff) !important;
+  /* Fond, contour et ombre sont dessinés une seule fois par writer-page-surface. */
+  background: transparent !important;
+  background-color: transparent !important;
   background-image: none !important;
   color: var(--paper-ink, #111827) !important;
-  border: 1px solid var(--paper-border, #d8dee8) !important;
+  border: 0 !important;
   border-radius: 0 !important;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.14) !important;
+  box-shadow: none !important;
   overflow-wrap: break-word !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content {
@@ -2564,11 +2567,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
    du papier ; un cadre intérieur n'apparaît que si l'option Cadre de page est active. */
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
   box-sizing: border-box !important;
-  background-color: var(--writer-page-color, #ffffff) !important;
+  background: transparent !important;
+  background-color: transparent !important;
   background-image: none !important;
   color: var(--paper-ink, #111827) !important;
-  border: 1px solid var(--paper-border, #d8dee8) !important;
+  border: 0 !important;
   outline: 0 !important;
+  box-shadow: none !important;
 }
 
 .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)::before,
@@ -3579,15 +3584,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page {
   position: relative !important;
   box-sizing: border-box !important;
-  background-color: var(--writer-page-color, #ffffff) !important;
+  background: transparent !important;
+  background-color: transparent !important;
   background-image: none !important;
   background-origin: border-box !important;
   background-clip: border-box !important;
-  border: 1px solid var(--paper-border, #d8dee8) !important;
+  border: 0 !important;
   border-radius: 0 !important;
   /* Doit rester identique à WriterPaper.pageSpacing et au saut de pagination (16px). */
   margin: 0 0 16px 0 !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, .14) !important;
+  box-shadow: none !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node:last-child,
 .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page:last-child {
