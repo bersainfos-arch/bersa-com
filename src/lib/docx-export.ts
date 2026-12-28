@@ -218,7 +218,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           const sectionLayout = JSON.parse(buildWriterSectionLayout(previousSettings)) as Record<string, unknown>;
           // Un saut manuel déjà présent assure la pagination : terminer la section en continu
           // conserve ses propriétés sans ajouter un second saut de page.
-          if (alreadyHasBoundary) sectionLayout.type = "continuous";
+          if (alreadyHasBoundary) sectionLayout["type"] = "continuous";
           sectionBoundary = blocks([{
             type: "pageBreak",
             attrs: { sectionBreak: true, sectionLayout: JSON.stringify(sectionLayout) },
