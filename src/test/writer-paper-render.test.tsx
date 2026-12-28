@@ -138,8 +138,13 @@ describe("fond des pages continuées", () => {
     expect(continuation).not.toContain("width: calc(100% + var(--pad-x");
     const finalBackgroundRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — fond stable sur toutes les pages virtuelles."));
     expect(finalBackgroundRules).toContain("background-color: var(--writer-page-color, #ffffff) !important;");
-    expect(finalBackgroundRules).toContain(".auto-page-gap:not(.auto-table-page-gap)");
+    expect(finalBackgroundRules).toContain(".auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
+    expect(finalBackgroundRules).toContain("var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start, 0px)");
     expect(finalBackgroundRules).toContain("var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px)");
+    expect(finalBackgroundRules).toContain("var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end, 16px) 100%");
+    expect(finalBackgroundRules).toContain("margin-left: calc(-1 * var(--pad-x, 96px)) !important;");
+    expect(finalBackgroundRules).toContain(".auto-table-page-gap > td");
+    expect(finalBackgroundRules).not.toContain("transparent 0 var(--writer-gap-separator-start");
     expect(finalBackgroundRules).not.toContain(".auto-page-gap::after");
     expect(finalBackgroundRules).not.toContain(".writer-explicit-gap::after");
     // Aucune surface blanche secondaire ne doit déborder de la feuille réelle.
