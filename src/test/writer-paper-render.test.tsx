@@ -795,7 +795,7 @@ describe("limites physiques des fonds de page Writer", () => {
       expect(Number.parseFloat(surface.style.height)).toBeCloseTo(page.height, 4);
       expect(Number.parseFloat(surface.style.top)).toBeCloseTo(page.top, 4);
       expect(Number.parseFloat(surface.style.left)).toBeCloseTo((Math.max(...layouts.map(item => item.width)) - page.width) / 2, 4);
-      expect(surface.style.backgroundColor).toBe(index === 0 ? "#ffffff" : "#eff6ff");
+      expect(surface.style.backgroundColor).toBe(index === 0 ? "rgb(255, 255, 255)" : "rgb(239, 246, 255)");
     });
   });
 
