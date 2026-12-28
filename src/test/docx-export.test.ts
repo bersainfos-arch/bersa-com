@@ -1107,6 +1107,27 @@ describe("formats papier Office à l'import et à l'export", () => {
 });
 
 
+describe("exportation de la numérotation Word", () => {
+  it("conserve le style et le début personnalisé d'une liste ordonnée", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "orderedList",
+        attrs: { type: "I", start: 4 },
+        content: [{
+          type: "listItem",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Quatrième élément" }] }],
+        }],
+      }],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const documentXml = await archive.file("word/document.xml")!.async("string");
+    const numberingXml = await archive.file("word/numbering.xml")!.async("string");
+    expect(documentXml).toContain('<w:numId w:val="7"/>');
+    expect(numberingXml).toContain('<w:num w:numId="7"><w:abstractNumId w:val="5"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="4"/></w:lvlOverride></w:num>');
+  });
+});
+
 describe("exportation des cellules fusionnées vers Word", () => {
   it("écrit les fusions horizontales et verticales en OOXML gridSpan et vMerge", async () => {
     const bytes = buildDocxBytes({
