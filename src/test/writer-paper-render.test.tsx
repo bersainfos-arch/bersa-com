@@ -774,7 +774,7 @@ describe("limites physiques des fonds de page Writer", () => {
     const second = document.createElement("section");
     second.className = "writer-page-node";
     second.setAttribute("data-writer-page", "");
-    second.dataset["pageSettings"] = JSON.stringify({ format: "A5", orientation: "Paysage", pageColor: "#eff6ff" });
+    second.dataset["pageSettings"] = JSON.stringify({ format: "A5", orientation: "Portrait", pageColor: "#eff6ff" });
     sheet.append(first, second);
     const editor = { view: { dom: sheet }, commands: { blur: vi.fn() } };
 
