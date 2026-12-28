@@ -34,6 +34,18 @@ describe("hauteurs des lignes de tableaux Writer", () => {
   });
 });
 
+describe("largeurs de colonnes Word dans Writer", () => {
+  it("conserve les largeurs OOXML dans les attributs de cellules Tiptap", () => {
+    const e = makeEditor();
+    e.commands.setContent('<table><tbody><tr><td colwidth="150.4" data-writer-colwidth="150.4" style="width:150.4px"><p>Étroite</p></td><td colwidth="451.33" data-writer-colwidth="451.33" style="width:451.33px"><p>Large</p></td></tr></tbody></table>');
+    const cells = (e.getJSON().content?.find(node => node.type === "table") as any)?.content?.[0]?.content;
+    expect(cells?.[0]?.attrs?.colwidth).toEqual([150.4]);
+    expect(cells?.[1]?.attrs?.colwidth).toEqual([451.33]);
+    expect(e.getHTML()).toContain('colwidth="150.4"');
+    expect(e.getHTML()).toContain('colwidth="451.33"');
+  });
+});
+
 describe("modèles de tableaux réellement insérés dans le document", () => {
   it.each([
     ["blue", "#dbeafe"],
