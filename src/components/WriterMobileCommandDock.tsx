@@ -451,6 +451,12 @@ export function WriterMobileCommandDock({
     if (label === "Note précédente") { navigateFootnote("previous"); return; }
     if (label === "Note suivante") { navigateFootnote("next"); return; }
     if (label === "Supprimer une note") {
+      const items = collectFootnotes(editor);
+      const selectionPosition = editor.state.selection.from;
+      const nearestIndex = items.reduce((best, item, index) => {
+        if (best < 0) return index;
+        return Math.abs(item.pos - selectionPosition) < Math.abs(items[best]!.pos - selectionPosition) ? index : best;
+      }, -1);
       if (nearestIndex < 0) { toast.info("Aucune note à supprimer."); return; }
       deleteFootnote(editor, items[nearestIndex]!.pos);
       toast.success("Note supprimée.");
