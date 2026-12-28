@@ -335,6 +335,7 @@ export function buildWriterSectionLayout(settings: {
   headerDistance?: string;
   footerDistance?: string;
   differentFirstPage?: boolean;
+  pageInsets?: { top?: number; right?: number; bottom?: number; left?: number };
 }): string {
   const requestedFormat = String(settings.format || "");
   const format = (Object.prototype.hasOwnProperty.call(WRITER_PAPER_DIMENSIONS_TWIPS, requestedFormat)
@@ -345,6 +346,34 @@ export function buildWriterSectionLayout(settings: {
   const margin = Math.round(1440 * writerMarginScale(
     settings.margin === "Étroites" || settings.margin === "Larges" ? settings.margin : "Normales",
   ));
+  // Les pageInsets sont stockés en pixels CSS dans Writer ; Word attend des twips.
+  // On conserve chaque côté indépendamment et on borne la zone imprimable à 20 % minimum.
+  const rawInsets = settings.pageInsets;
+  const readInset = (key: "top" | "right" | "bottom" | "left", dimension: number) => {
+    const raw = rawInsets?.[key];
+    const px = raw === undefined || raw === null || !Number.isFinite(Number(raw)) ? margin / 15 : Math.max(0, Number(raw));
+    return Math.round(Math.min(dimension * 0.4, px * 15));
+  };
+  const insets = {
+    top: readInset("top", landscape ? baseWidth : baseHeight),
+    right: readInset("right", landscape ? baseHeight : baseWidth),
+    bottom: readInset("bottom", landscape ? baseWidth : baseHeight),
+    left: readInset("left", landscape ? baseHeight : baseWidth),
+  };
+  const horizontalTotal = insets.left + insets.right;
+  const pageWidth = landscape ? baseHeight : baseWidth;
+  if (horizontalTotal > pageWidth * 0.8) {
+    const factor = pageWidth * 0.8 / horizontalTotal;
+    insets.left = Math.round(insets.left * factor);
+    insets.right = Math.round(insets.right * factor);
+  }
+  const verticalTotal = insets.top + insets.bottom;
+  const pageHeight = landscape ? baseWidth : baseHeight;
+  if (verticalTotal > pageHeight * 0.8) {
+    const factor = pageHeight * 0.8 / verticalTotal;
+    insets.top = Math.round(insets.top * factor);
+    insets.bottom = Math.round(insets.bottom * factor);
+  }
   const requestedColumns = Number(settings.columns);
   const columns = Math.max(1, Math.min(12, Number.isFinite(requestedColumns) ? Math.floor(requestedColumns) : 1));
   const requestedGap = Number(settings.columnGap);
@@ -355,7 +384,7 @@ export function buildWriterSectionLayout(settings: {
     width: landscape ? baseHeight : baseWidth,
     height: landscape ? baseWidth : baseHeight,
     orientation: landscape ? "landscape" : "portrait",
-    top: margin, right: margin, bottom: margin, left: margin,
+    top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left,
     header: distanceToTwips(settings.headerDistance || "1.25cm"),
     footer: distanceToTwips(settings.footerDistance || "1.25cm"),
     gutter: 0,
