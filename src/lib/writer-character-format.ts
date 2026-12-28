@@ -15,7 +15,7 @@ export const WriterCharacterFormat = Mark.create({
     return {
       smallCaps: { default: false, parseHTML: element => (element as HTMLElement).style.fontVariant === "small-caps" },
       underline: { default: false, parseHTML: element => /(?:^|\s)underline(?:\s|$)/i.test((element.getAttribute("style") || "").match(/text-decoration(?:-line)?\s*:\s*([^;]+)/i)?.[1] || "") },
-      strike: { default: false, parseHTML: element => /(?:^|\\s)line-through(?:\\s|$)/i.test((element.getAttribute("style") || "").match(/text-decoration(?:-line)?\\s*:\\s*([^;]+)/i)?.[1] || "") && (element as HTMLElement).style.textDecorationStyle !== "double" },
+      strike: { default: false, parseHTML: element => /(?:^|\s)line-through(?:\s|$)/i.test((element.getAttribute("style") || "").match(/text-decoration(?:-line)?\s*:\s*([^;]+)/i)?.[1] || "") && (element as HTMLElement).style.textDecorationStyle !== "double" },
       doubleStrike: { default: false, parseHTML: element => (element as HTMLElement).style.textDecorationStyle === "double" },
       letterSpacing: { default: null, parseHTML: element => (element as HTMLElement).style.letterSpacing || null },
     };
