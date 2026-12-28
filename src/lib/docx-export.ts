@@ -199,7 +199,7 @@ function isEmptyDocxParagraph(node: JNode | undefined): boolean {
     && !(node.content ?? []).some(child => child.type !== "text" || Boolean(child.text?.trim()));
 }
 
-function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; list?: { num: number; lvl: number } | undefined; widthTwips: number; shapeCounter?: { value: number }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number } }): string {
+function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; list?: { num: number; lvl: number } | undefined; numberingInstances?: Array<{ id: number; abstractId: number; start: number }>; nextNumberingId?: { value: number }; widthTwips: number; shapeCounter?: { value: number }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number } }): string {
   return nodes.map((n, index) => {
     switch (n.type) {
       case "writerPage": {
@@ -220,7 +220,14 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const lvl = ctx.list ? Math.min(ctx.list.lvl + 1, 8) : 0;
         const orderedType = String(n.attrs?.type || "1");
         const orderedNum = ({ "1": 2, a: 3, i: 4, A: 5, I: 6 } as Record<string, number>)[orderedType] || 2;
-        const num = n.type === "bulletList" ? 1 : orderedNum;
+        let num = n.type === "bulletList" ? 1 : orderedNum;
+        const requestedStart = Number(n.attrs?.start);
+        if (n.type === "orderedList" && Number.isInteger(requestedStart) && requestedStart > 1 && requestedStart <= 32767) {
+          const id = ctx.nextNumberingId?.value ?? 7;
+          if (ctx.nextNumberingId) ctx.nextNumberingId.value = id + 1;
+          ctx.numberingInstances?.push({ id, abstractId: orderedNum - 1, start: requestedStart });
+          num = id;
+        }
         return (n.content ?? []).map(li => blocks(li.content, { ...ctx, list: { num, lvl } })).join("");
       }
       case "horizontalRule": return '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr></w:pPr></w:p>';
@@ -551,8 +558,10 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
     node.content?.forEach(collectComments);
   };
   collectComments(doc);
+  const numberingInstances: Array<{ id: number; abstractId: number; start: number }> = [];
+  const nextNumberingId = { value: 7 };
   const body = blocks(doc.content, {
-    imgs, links, comments: commentMap, widthTwips: pw - 2 * m, shapeCounter: { value: 1 },
+    imgs, links, comments: commentMap, numberingInstances, nextNumberingId, widthTwips: pw - 2 * m, shapeCounter: { value: 1 },
     pageGeometry: {
       width: pw, height: ph, top: topMargin, right: m, bottom: bottomMargin, left: m,
       header: distanceToTwips(opts.headerDistance || "1.25cm"),
@@ -619,7 +628,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const defaultSize = ptSize(opts.fontSize || "11pt") || 22;
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${defaultFont}" w:hAnsi="${defaultFont}" w:cs="${defaultFont}" w:eastAsia="${defaultFont}"/><w:color w:val="${writerInk}"/><w:sz w:val="${defaultSize}"/><w:szCs w:val="${defaultSize}"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="${Math.round((defaultSize / 2) * 0.65 * 20)}" w:line="${line}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hStyle(1, 36)}${hStyle(2, 30)}${hStyle(3, 27)}${hStyle(4, 24)}${hStyle(5, 22)}${hStyle(6, 20)}</w:styles>`;
   const lvls = (fmt: string) => Array.from({ length: 9 }, (_, i) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${fmt === "bullet" ? (i % 2 ? "◦" : "•") : `%${i + 1}.` }"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`).join("");
-  const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0">${lvls("bullet")}</w:abstractNum><w:abstractNum w:abstractNumId="1">${lvls("decimal")}</w:abstractNum><w:abstractNum w:abstractNumId="2">${lvls("lowerLetter")}</w:abstractNum><w:abstractNum w:abstractNumId="3">${lvls("lowerRoman")}</w:abstractNum><w:abstractNum w:abstractNumId="4">${lvls("upperLetter")}</w:abstractNum><w:abstractNum w:abstractNumId="5">${lvls("upperRoman")}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="3"><w:abstractNumId w:val="2"/></w:num><w:num w:numId="4"><w:abstractNumId w:val="3"/></w:num><w:num w:numId="5"><w:abstractNumId w:val="4"/></w:num><w:num w:numId="6"><w:abstractNumId w:val="5"/></w:num></w:numbering>`;
+  const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0">${lvls("bullet")}</w:abstractNum><w:abstractNum w:abstractNumId="1">${lvls("decimal")}</w:abstractNum><w:abstractNum w:abstractNumId="2">${lvls("lowerLetter")}</w:abstractNum><w:abstractNum w:abstractNumId="3">${lvls("lowerRoman")}</w:abstractNum><w:abstractNum w:abstractNumId="4">${lvls("upperLetter")}</w:abstractNum><w:abstractNum w:abstractNumId="5">${lvls("upperRoman")}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="3"><w:abstractNumId w:val="2"/></w:num><w:num w:numId="4"><w:abstractNumId w:val="3"/></w:num><w:num w:numId="5"><w:abstractNumId w:val="4"/></w:num><w:num w:numId="6"><w:abstractNumId w:val="5"/></w:num>${numberingInstances.map(item => `<w:num w:numId="${item.id}"><w:abstractNumId w:val="${item.abstractId}"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="${item.start}"/></w:lvlOverride></w:num>`).join("")}</w:numbering>`;
 
   const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rIdNum" Type="${R}/numbering" Target="numbering.xml"/>${hasHeader ? `<Relationship Id="rIdHeader" Type="${R}/header" Target="header1.xml"/>` : ""}${hasFirstHeader ? `<Relationship Id="rIdFirstHeader" Type="${R}/header" Target="headerFirst.xml"/>` : ""}${hasFooter ? `<Relationship Id="rIdFooter" Type="${R}/footer" Target="footer1.xml"/>` : ""}${hasFirstFooter ? `<Relationship Id="rIdFirstFooter" Type="${R}/footer" Target="footerFirst.xml"/>` : ""}${hasEvenHeader ? `<Relationship Id="rIdEvenHeader" Type="${R}/header" Target="headerEven.xml"/>` : ""}${hasEvenFooter ? `<Relationship Id="rIdEvenFooter" Type="${R}/footer" Target="footerEven.xml"/>` : ""}${opts.differentOddEvenPages ? `<Relationship Id="rIdSettings" Type="${R}/settings" Target="settings.xml"/>` : ""}${notes.length ? `<Relationship Id="rIdFootnotes" Type="${R}/footnotes" Target="footnotes.xml"/>` : ""}${comments.length ? `<Relationship Id="rIdComments" Type="${R}/comments" Target="comments.xml"/>` : ""}${imgs.map(i => `<Relationship Id="${i.id}" Type="${R}/image" Target="media/${i.id}.${i.ext}"/>`).join("")}${links.map(link => `<Relationship Id="${link.id}" Type="${R}/hyperlink" Target="${esc(link.href)}" TargetMode="External"/>`).join("")}</Relationships>`;
