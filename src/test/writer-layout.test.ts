@@ -527,7 +527,7 @@ describe("paramètres de page unifiés", () => {
       pageBorder: true,
     });
     expect(settings).toMatchObject({ format: "A4", orientation: "Portrait", columns: 1, columnGap: 24, pageBorder: true });
-    expect(settings).not.toHaveProperty("pageInsets");
+    expect(settings).toMatchObject({ pageInsets: { top: 0, right: 30, bottom: 30, left: 30 } });
     expect(settings).not.toHaveProperty("fontFamily");
     expect(settings).not.toHaveProperty("fontSize");
     expect(settings).not.toHaveProperty("headerDistance");
