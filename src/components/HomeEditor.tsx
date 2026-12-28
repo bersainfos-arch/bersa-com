@@ -2,7 +2,7 @@ import { KeepBlockStyle } from "@/lib/keep-block-style";
 import { WriterCharacterFormat } from "@/lib/writer-character-format";
 import { CommentMark, InsertionMark, DeletionMark, TrackChanges } from "@/lib/review-marks";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode, type Dispatch, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
@@ -98,7 +98,7 @@ import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
 function applyImportedWritingProfile(
   editor: Editor,
   html: string,
-  setSettings: React.Dispatch<React.SetStateAction<PageSettings>>,
+  setSettings: Dispatch<SetStateAction<PageSettings>>,
 ) {
   const parsed = new DOMParser().parseFromString(html, "text/html");
   const profile = detectDocumentWritingProfile(parsed.body.textContent || "");
