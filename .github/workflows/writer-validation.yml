@@ -194,7 +194,21 @@ jobs:
             echo "::error::Identifiant de version Cloudflare manquant."
             exit 1
           fi
-          bunx wrangler@4.135.0 versions deploy --config .output/server/wrangler.json --version-id "$version_id" --yes
+          # Cloudflare peut rendre la version visible avec un léger délai après
+          # « versions upload ». Réessayer uniquement l'erreur de propagation 100146.
+          for attempt in 1 2 3 4 5 6; do
+            if deploy_output="$(bunx wrangler@4.135.0 versions deploy --config .output/server/wrangler.json --version-id "$version_id" --yes 2>&1)"; then
+              printf '%s\\n' "$deploy_output"
+              exit 0
+            fi
+            printf '%s\\n' "$deploy_output"
+            if ! printf '%s' "$deploy_output" | grep -qiE '100146|version could not be found' || [ "$attempt" -eq 6 ]; then
+              echo "::error::La publication Cloudflare a échoué pour une raison autre que la propagation de la version."
+              exit 1
+            fi
+            echo "Version Cloudflare pas encore visible (tentative $attempt/6) ; nouvelle vérification dans 5 secondes."
+            sleep 5
+          done
 
       - name: Vérifier l'accès à BERSA Writer après publication
         if: steps.credentials.outputs.available == 'true'
