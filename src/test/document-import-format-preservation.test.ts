@@ -113,6 +113,61 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
     expect(["Étroites", "Normales", "Larges"]).toContain(settings?.["margin"]);
   });
 
+  it("conserve les en-têtes et pieds distincts de chaque section DOCX", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <w:body>
+          <w:p><w:pPr><w:sectPr>
+            <w:headerReference w:type="default" r:id="rIdHeader1"/>
+            <w:footerReference w:type="default" r:id="rIdFooter1"/>
+            <w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>
+          </w:sectPr></w:pPr><w:r><w:t>Première section</w:t></w:r></w:p>
+          <w:p><w:r><w:t>Deuxième section</w:t></w:r></w:p>
+          <w:sectPr>
+            <w:headerReference w:type="default" r:id="rIdHeader2"/>
+            <w:footerReference w:type="default" r:id="rIdFooter2"/>
+            <w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>
+          </w:sectPr>
+        </w:body>
+      </w:document>`);
+    zip.file("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8"?>
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
+        <Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+        <Relationship Id="rIdHeader2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/>
+        <Relationship Id="rIdFooter2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/>
+      </Relationships>`);
+    zip.file("word/header1.xml", `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>En-tête première section</w:t></w:r></w:p></w:hdr>`);
+    zip.file("word/footer1.xml", `<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Pied première section</w:t></w:r></w:p></w:ftr>`);
+    zip.file("word/header2.xml", `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>En-tête deuxième section</w:t></w:r></w:p></w:hdr>`);
+    zip.file("word/footer2.xml", `<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Pied deuxième section</w:t></w:r></w:p></w:ftr>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const source = document.createElement("div");
+    source.innerHTML = "<p>Première section</p>";
+    const marker = document.createElement("div");
+    marker.className = "page-break section-break";
+    marker.setAttribute("data-section-break", "true");
+    marker.setAttribute("data-section-layout", JSON.stringify({
+      type: "nextPage", width: "11906", height: "16838", top: "720", right: "720", bottom: "720", left: "720",
+    }));
+    source.append(marker, document.createElement("p"));
+    source.lastElementChild!.textContent = "Deuxième section";
+    const html = await structureDocxSectionPages(source.innerHTML, buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(2);
+    expect(JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
+      headerText: "En-tête première section",
+      footerText: "Pied première section",
+    });
+    expect(JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
+      headerText: "En-tête deuxième section",
+      footerText: "Pied deuxième section",
+    });
+  });
+
   it("sépare les sections DOCX en feuilles structurelles avec leurs propres réglages", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
