@@ -403,12 +403,11 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const scale = Math.min(1, maxW / Math.max(1, requestedWidth * 9525));
         requestedWidth *= scale;
         requestedHeight *= scale;
-        // Le cadre Word représente la zone visible après rognage, comme le cadre
-        // affiché par le node view Writer ; le bitmap source reste incorporé entier.
-        const visibleWidth = requestedWidth * (100 - left - right) / 100;
-        const visibleHeight = requestedHeight * (100 - top - bottom) / 100;
-        const cx = Math.max(1, Math.round(visibleWidth * 9525));
-        const cy = Math.max(1, Math.round(visibleHeight * 9525));
+        // wp:extent décrit la taille du cadre affiché. a:srcRect rogne ensuite
+        // l'image source à l'intérieur de ce cadre : réduire aussi l'extent
+        // appliquerait le rognage deux fois et ferait rétrécir l'image à chaque aller-retour.
+        const cx = Math.max(1, Math.round(requestedWidth * 9525));
+        const cy = Math.max(1, Math.round(requestedHeight * 9525));
         const sourceCrop = left || right || top || bottom
           ? `<a:srcRect l="${Math.round(left * 1000)}" t="${Math.round(top * 1000)}" r="${Math.round(right * 1000)}" b="${Math.round(bottom * 1000)}"/>`
           : "";
