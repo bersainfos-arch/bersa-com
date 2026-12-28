@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { Menu, Redo2, Undo2, Save, FilePlus, FolderOpen, Pencil, Share2, FileDown, History, Printer, Info, X, ZoomIn, ZoomOut } from "lucide-react";
@@ -17,6 +16,7 @@ type Props = {
   editor: Editor | null;
   zoom: string;
   onZoomChange: (value: number) => void;
+  onBack: () => void;
   drafts: WriterOpenDraft[];
   draftsLoading?: boolean;
   onRefreshDrafts: () => void;
@@ -34,16 +34,10 @@ type Props = {
 };
 
 export function WriterDesktopCommandBar(props: Props) {
-  const navigate = useNavigate();
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const zoomValue = Math.round(Number.parseFloat(props.zoom) || 100);
   const closePanels = () => { setDraftsOpen(false); setFileMenuOpen(false); };
-  const goBack = () => {
-    const index = Number(window.history.state?.__TSR_index ?? 0);
-    if (index > 0) window.history.back();
-    else void navigate({ to: "/", replace: true });
-  };
   const menuAction = (label: string, Icon: typeof Save, action: () => void) => (
     <button type="button" key={label} onClick={() => { closePanels(); action(); }} className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-100">
       <Icon className="h-4 w-4 shrink-0 text-slate-600" />
@@ -54,7 +48,7 @@ export function WriterDesktopCommandBar(props: Props) {
   return (
     <div className="writer-desktop-command-bar no-print sticky top-0 z-40 mx-auto flex h-7 w-full max-w-[1120px] shrink-0 items-center justify-between gap-2 px-1" aria-label="Commandes rapides du document">
       <div className="flex shrink-0 items-center gap-1">
-        <button type="button" aria-label="Retour" title="Retour" onClick={goBack} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200">
+        <button type="button" aria-label="Retour" title="Retour" onClick={props.onBack} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200">
           <BackGlyph className="h-4 w-4" />
         </button>
         <button type="button" aria-label="Annuler" title="Annuler" disabled={!props.editor?.can().undo()} onClick={() => props.editor?.chain().focus().undo().run()} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200 disabled:opacity-35">
@@ -72,7 +66,7 @@ export function WriterDesktopCommandBar(props: Props) {
         {draftsOpen && (
           <div className="absolute left-0 top-7 z-[90] flex max-h-[min(76dvh,38rem)] w-[min(25rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-[#f5f6f8] p-3 text-slate-900 shadow-2xl">
             <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-              <strong className="text-sm">Documents ouverts</strong>
+              <strong className="text-sm">Documents</strong>
               <button type="button" aria-label="Fermer" onClick={() => setDraftsOpen(false)} className="rounded p-1 hover:bg-slate-200"><X className="h-4 w-4" /></button>
             </div>
             <div className="mb-3 flex shrink-0 items-center gap-2 rounded-lg bg-white px-2 py-1.5">
