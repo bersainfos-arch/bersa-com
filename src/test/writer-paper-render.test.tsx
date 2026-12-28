@@ -132,6 +132,13 @@ describe("fond des pages continuées", () => {
     expect(continuation).toContain("width: calc(100% + var(--pad-x, 96px) + var(--pad-x, 96px)) !important;");
     expect(continuation).toContain("background-color: var(--writer-paper-surface, #ffffff) !important;");
     expect(continuation).toContain("background-image: none !important;");
+    expect(continuation).toContain("position: absolute !important;");
+    expect(continuation).toContain("top: 100% !important;");
+    expect(continuation).toContain(".writer-page-node-content .auto-page-gap");
+    expect(continuation).not.toContain(".writer-page-node-content > .auto-page-gap");
+    const finalBackgroundRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — fond stable sur toutes les pages virtuelles."));
+    expect(finalBackgroundRules).not.toContain(".auto-page-gap::after");
+    expect(finalBackgroundRules).not.toContain(".writer-explicit-gap::after");
   });
 });
 
