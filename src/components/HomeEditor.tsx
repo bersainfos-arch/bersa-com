@@ -295,6 +295,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const openFileInput = useRef<HTMLInputElement>(null);
   const [settings, setSettings] = useState<PageSettings>(DEFAULT_WRITER_PAGE_SETTINGS);
   const deskRef = useRef<HTMLDivElement | null>(null);
+  const preserveImportedSectionSettings = useRef(false);
   const [deskEl, setDeskEl] = useState<HTMLDivElement | null>(null);
   const [fitText, setFitText] = useState(true);
   const [fitMode, setFitMode] = useState<WriterFitMode>("auto");
@@ -568,6 +569,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   // afin que les attributs pageSettings restent synchronisés avec l'interface et l'enregistrement.
   useEffect(() => {
     if (!editor) return;
+    if (preserveImportedSectionSettings.current) {
+      preserveImportedSectionSettings.current = false;
+      return;
+    }
     persistWriterPageSettings(editor, settings);
   }, [editor, settings]);
 
@@ -881,12 +886,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, []);
   const layoutOf = () => ({ version: 2 as const, headerText: settings.headerText, footerText: settings.footerText, firstHeaderText: settings.firstHeaderText, firstFooterText: settings.firstFooterText, evenHeaderText: settings.evenHeaderText, evenFooterText: settings.evenFooterText, differentOddEvenPages: !!settings.differentOddEvenPages, headerAlign: settings.headerAlign, footerAlign: settings.footerAlign, headerDistance: settings.headerDistance, footerDistance: settings.footerDistance, pageNumbers: !!settings.pageNumbers, pageNumberPosition: settings.pageNumberPosition, differentFirstPage: !!settings.differentFirstPage, margin: settings.margin, orientation: settings.orientation, format: settings.format, columns: settings.columns, columnEqualWidth: settings.columnEqualWidth, columnDefinitions: settings.columnDefinitions, columnGap: settings.columnGap, columnSeparator: settings.columnSeparator, pageBorder: settings.pageBorder, pageColor: settings.pageColor, lineSpacing: settings.lineSpacing, watermark: settings.watermark, lineNumbers: settings.lineNumbers, ruler: settings.ruler, viewMode: settings.viewMode, nightMode: settings.nightMode, eyeCare: settings.eyeCare, spellcheck: settings.spellcheck, spellcheckLanguage: settings.spellcheckLanguage, showComments: settings.showComments, showRevisions: settings.showRevisions, showMarks: settings.showMarks, fontFamily: settings.fontFamily, fontSize: settings.fontSize, pageNumberAlign: settings.pageNumberAlign, pageNumberFormat: settings.pageNumberFormat });
 
-  // Synchronise chaque modification des réglages avec les attributs natifs de toutes les feuilles.
-  // Sans cette écriture, les anciens attributs pouvaient écraser les colonnes au prochain rechargement.
-  useEffect(() => {
-    if (!editor || editor.isDestroyed) return;
-    persistWriterPageSettings(editor, settings);
-  }, [editor, settings]);
   const docxExportOptions = () => {
     const marginPx = writerMarginPixels(settings.margin);
     return {
@@ -967,12 +966,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         : "fr-FR";
       const nextSettings = { ...LEGACY_WRITER_PAGE_SETTINGS, ...restoredSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? restoredSettings["lineSpacing"] : normalizeLegacyLineSpacing(restoredSettings["lineSpacing"] as string | undefined)) || LEGACY_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings;
       editor.view.dom.setAttribute("lang", language);
+      // Le premier rendu React ne doit pas recopier les réglages de la 1re feuille
+      // sur les autres lorsque le document contient plusieurs mises en page natives.
+      preserveImportedSectionSettings.current = hasSectionSpecificPageSettings;
       setSettings(nextSettings);
-      // Ne pas écraser à l'ouverture les feuilles dont les réglages natifs
-      // diffèrent : leur géométrie doit rester disponible pour la pagination
-      // et les prochains exports, même si le panneau global affiche la 1re feuille.
       if (!hasSectionSpecificPageSettings) persistWriterPageSettings(editor, nextSettings);
     } else {
+      preserveImportedSectionSettings.current = false;
       editor.view.dom.setAttribute("lang", "fr-FR");
       setSettings(LEGACY_WRITER_PAGE_SETTINGS);
       persistWriterPageSettings(editor, LEGACY_WRITER_PAGE_SETTINGS);
