@@ -1662,8 +1662,8 @@ describe("sécurisation des identifiants de notes dans DOCX", () => {
     const archive = await JSZip.loadAsync(bytes);
     const documentXml = await archive.file("word/document.xml")!.async("string");
     const footnotesXml = await archive.file("word/footnotes.xml")!.async("string");
-    const referenceIds = [...documentXml.matchAll(/<w:footnoteReference w:id="(\\d+)"\\/>/g)].map(match => match[1]);
-    const noteIds = [...footnotesXml.matchAll(/<w:footnote w:id="(\\d+)">/g)].map(match => match[1]);
+    const referenceIds = [...documentXml.matchAll(/<w:footnoteReference w:id="(\d+)"\/>/g)].map(match => match[1]);
+    const noteIds = [...footnotesXml.matchAll(/<w:footnote w:id="(\d+)">/g)].map(match => match[1]);
     expect(referenceIds).toEqual(["7", "8", "9"]);
     expect(noteIds).toEqual(["7", "8", "9"]);
     expect(new Set(referenceIds).size).toBe(referenceIds.length);
