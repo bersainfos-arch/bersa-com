@@ -1107,6 +1107,38 @@ describe("formats papier Office à l'import et à l'export", () => {
 });
 
 
+describe("numérotation Word imbriquée", () => {
+  it("conserve le niveau et le départ personnalisé d'une sous-liste", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "orderedList",
+        attrs: { type: "1" },
+        content: [{
+          type: "listItem",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Niveau principal" }] },
+            {
+              type: "orderedList",
+              attrs: { type: "a", start: 3 },
+              content: [{
+                type: "listItem",
+                content: [{ type: "paragraph", content: [{ type: "text", text: "Sous-élément" }] }],
+              }],
+            },
+          ],
+        }],
+      }],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const documentXml = await archive.file("word/document.xml")!.async("string");
+    const numberingXml = await archive.file("word/numbering.xml")!.async("string");
+    expect(documentXml).toContain('<w:ilvl w:val="1"/>');
+    expect(documentXml).toContain('<w:numId w:val="7"/>');
+    expect(numberingXml).toContain('<w:lvlOverride w:ilvl="1"><w:startOverride w:val="3"/></w:lvlOverride>');
+  });
+});
+
 describe("exportation de la numérotation Word", () => {
   it("conserve le style et le début personnalisé d'une liste ordonnée", async () => {
     const bytes = buildDocxBytes({
