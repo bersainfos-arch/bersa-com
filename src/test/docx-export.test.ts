@@ -43,6 +43,20 @@ describe("restauration des styles Word OOXML", () => {
     expect(inheritedRun?.style.fontFamily).toContain("Arial");
   });
 
+  it("applique le style de paragraphe Word défini par défaut lorsqu'aucun pStyle n'est présent", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:r><w:t>Paragraphe normal</w:t></w:r></w:p></w:body></w:document>');
+    zip.file("word/styles.xml", '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:color w:val="800080"/></w:rPr></w:style>' +
+      '</w:styles>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting("<p>Paragraphe normal</p>", bytes);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    expect(parsed.querySelector("p")?.style.textAlign).toBe("center");
+    expect(parsed.querySelector("[data-word-run='true']")?.style.color).toBe("rgb(128, 0, 128)");
+  });
+
   it("respecte l'ordre des styles Word : style dérivé, style de caractère puis mise en forme directe", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
