@@ -268,6 +268,15 @@ const withDocumentExtension = (value: string, extension: "docx" | "pdf" | "txt")
   return safe + "." + extension;
 };
 
+const resolveWriterDocumentBaseName = (requestedName: string, documentText: string) => {
+  const requested = String(requestedName || "").trim().replace(/\.(?:docx?|pdf|txt)$/i, "");
+  if (requested && requested !== "Mon_Document_BERSA") return requested.slice(0, 120);
+  const firstLine = String(documentText || "").split(/\r?\n/)
+    .map(line => line.replace(/^\s{0,3}#{1,6}\s*/, "").replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
+    .find(Boolean);
+  return (firstLine || "Document_BERSA").slice(0, 120);
+};
+
 export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const nav = useNavigate();
   const { quota, setQuota } = useDailyQuota();
@@ -903,7 +912,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       pageColor: settings.pageColor,
       lineNumbers: !!settings.lineNumbers,
       watermark: settings.watermark,
-      title: docFileName,
+      title: resolveWriterDocumentBaseName(docFileName, editor?.getText() ?? ""),
     };
   };
 
@@ -1360,7 +1369,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   };
   const prepareDocument = async (format: "docx" | "pdf" | "txt" = exportFormat) => {
     if (!editor) return null;
-    const name = withDocumentExtension(docFileName, format).replace(/\.(?:docx|pdf|txt)$/i, "");
+    const baseName = resolveWriterDocumentBaseName(docFileName, editor.getText());
+    if (baseName !== docFileName) setDocFileName(baseName);
+    const name = withDocumentExtension(baseName, format).replace(/\.(?:docx|pdf|txt)$/i, "");
     const marginPx = writerMarginPixels(settings.margin);
     let blob: Blob;
     if (format === "docx") {
@@ -1419,6 +1430,39 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     } catch {
       toast.error("Enregistrement impossible. Votre document reste ouvert ; réessayez.");
     }
+  };
+
+  const handleSharePreparedDocument = () => {
+    const prepared = preparedDocument;
+    if (!prepared) return;
+    const title = prepared.name.replace(/\.(?:docx|pdf|txt)$/i, "");
+    const file = new File([prepared.blob], prepared.name, { type: prepared.blob.type || "application/octet-stream" });
+    if (typeof navigator.share === "function") {
+      let canShareFile = true;
+      try {
+        if (typeof navigator.canShare === "function") canShareFile = navigator.canShare({ files: [file] });
+      } catch { canShareFile = false; }
+      if (canShareFile) {
+        // L'appel au sélecteur de partage est synchrone dans le clic utilisateur :
+        // la génération du fichier a déjà été faite dans la modale.
+        try {
+          void navigator.share({ title, files: [file] }).then(() => {
+            setShowSaveModal(false);
+            toast.success("Document transmis au menu de partage de votre appareil.");
+          }).catch(error => {
+            if ((error as Error)?.name !== "AbortError") toast.error("Le partage du fichier a échoué. Vous pouvez encore l’enregistrer.");
+          });
+          return;
+        } catch {
+          // Repli vers un vrai fichier local si le navigateur refuse le sélecteur.
+        }
+      }
+    }
+    void saveDeviceFile(prepared.blob, prepared.name).then(result => {
+      if (result === "cancelled") return;
+      setShowSaveModal(false);
+      toast.info("Le fichier est prêt sur votre appareil ; vous pouvez le joindre depuis vos fichiers.");
+    }).catch(() => toast.error("Impossible de préparer le fichier pour le partage."));
   };
 
   const shareGeneratedText = async () => {
@@ -1745,30 +1789,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const next = prompt("Nouveau nom du document :", docFileName)?.trim();
       if (next) { setDocFileName(next); toast.success("Document renommé."); }
     },
-    onShare: async () => {
-      if (!editor || !(await verifyStandardAccess("exporter"))) return;
-      try {
-        const { buildDocx } = await import("@/lib/docx-export");
-        const blob = await buildDocx(editor.getJSON() as any, docxExportOptions());
-        const file = new File([blob], withDocumentExtension(docFileName, "docx"), { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-        if (navigator.share) {
-          if (navigator.canShare?.({ files: [file] })) {
-            try {
-              await navigator.share({ title: docFileName, files: [file] });
-              return;
-            } catch (shareError) {
-              if ((shareError as Error)?.name === "AbortError") return;
-              // Si le navigateur refuse le fichier, proposer le même sélecteur
-              // Android avec le texte du document plutôt que bloquer le partage.
-            }
-          }
-          await navigator.share({ title: docFileName, text: editor.getText().slice(0, 4000) });
-          return;
-        }
-        await navigator.clipboard.writeText(editor.getText());
-        toast.info("Texte copié : collez-le dans l'application de votre choix.");
-      } catch (e) { if ((e as Error)?.name !== "AbortError") toast.error("Partage impossible sur cet appareil."); }
-    },
+    onShare: () => { void openSaveModal("docx"); },
     onShareLink: async () => {
       if (!editor || !(await verifyStandardAccess("exporter"))) return;
       const savedOnline = cloudSaveNow.current ? await cloudSaveNow.current() : false;
@@ -2497,6 +2518,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                     className="flex-1 h-8 rounded-lg text-xs"
                   >
                     Annuler
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={preparingDocument || !preparedDocument}
+                    onClick={handleSharePreparedDocument}
+                    className="min-w-0 flex-1 h-10 rounded-md text-sm font-semibold gap-1.5"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Partager
                   </Button>
                   <Button
                     type="button"
