@@ -637,7 +637,7 @@ describe("export Word réel", () => {
     expect(archive).not.toContain(" PAGE ");
   });
 
-  it("préserve le rognage d’image dans le DrawingML Word et adapte les dimensions visibles", () => {
+  it("préserve le cadre d’image et applique le rognage séparément dans le DrawingML Word", () => {
     const image = { id: "rIdImg1", name: "image-test", data: new Uint8Array([1, 2, 3]), ext: "png", w: 400, h: 200 };
     const bytes = buildDocxBytes({
       type: "doc",
@@ -645,18 +645,21 @@ describe("export Word réel", () => {
     }, {}, [image]);
     const archive = new TextDecoder().decode(bytes);
     expect(archive).toContain('<a:srcRect l="15000" t="10000" r="20000" b="5000"/>');
-    expect(archive).toContain('<wp:extent cx="2476500" cy="1619250"/>');
+    // Le cadre conserve 400 × 200 px ; le srcRect ne doit pas réduire l'extent une seconde fois.
+    expect(archive).toContain('<wp:extent cx="3810000" cy="1905000"/>');
+    expect(archive).toContain('<a:ext cx="3810000" cy="1905000"/>');
   });
 
-  it("conserve les dimensions de redimensionnement Writer lors de l’export Word", () => {
+  it("conserve les dimensions exactes du cadre Writer même lorsqu’une image est rognée", () => {
     const image = { id: "rIdImg1", name: "image-redimensionnee", data: new Uint8Array([1, 2, 3]), ext: "png", w: 400, h: 200 };
     const bytes = buildDocxBytes({
       type: "doc",
       content: [{ type: "image", attrs: { src: "image-redimensionnee", width: 200, height: 100, writerCrop: "10,20,5,15" } }],
     }, {}, [image]);
     const archive = new TextDecoder().decode(bytes);
-    // 200 × 100 px affichés, puis rognés à 65 % × 85 % ; jamais 400 × 200 px natifs.
-    expect(archive).toContain('<wp:extent cx="1238250" cy="809625"/>');
+    // Le cadre reste à 200 × 100 px ; le rognage est porté uniquement par a:srcRect.
+    expect(archive).toContain('<wp:extent cx="1905000" cy="952500"/>');
+    expect(archive).toContain('<a:ext cx="1905000" cy="952500"/>');
   });
 
   it("place l'auteur à gauche et le numéro de page à droite sur une seule ligne Word", async () => {
