@@ -1,4 +1,5 @@
 import { WRITER_PAPER_DIMENSIONS_MM, type WriterPaperFormat } from "./writer-viewport";
+import { parseWriterCrop, normalizeWriterRotation, writerCropBounds } from "./writer-image-model";
 import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor, shouldMoveKeptGroup, writerMarginPixels, normalizeWriterPageSettings } from "./writer-layout";
 export { distanceToPixels } from "./writer-layout";
 
@@ -853,11 +854,26 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         if (!img.complete || !(img.naturalWidth || img.width) || !(img.naturalHeight || img.height)) continue;
         try {
           const canvas = document.createElement("canvas");
-          canvas.width = img.naturalWidth || img.width;
-          canvas.height = img.naturalHeight || img.height;
+          const sourceWidth = img.naturalWidth || img.width;
+          const sourceHeight = img.naturalHeight || img.height;
+          const crop = parseWriterCrop(img.getAttribute("data-writer-crop"));
+          const source = writerCropBounds(sourceWidth, sourceHeight, crop);
+          const rotation = normalizeWriterRotation(Number(img.getAttribute("data-writer-rotation")) || 0);
+          const quarterTurn = rotation === 90 || rotation === 270;
+          const croppedWidth = Math.max(1, Math.round(source.width));
+          const croppedHeight = Math.max(1, Math.round(source.height));
+          canvas.width = quarterTurn ? croppedHeight : croppedWidth;
+          canvas.height = quarterTurn ? croppedWidth : croppedHeight;
           const context = canvas.getContext("2d");
           if (!context) continue;
-          context.drawImage(img, 0, 0, canvas.width, canvas.height);
+          // Appliquer le rognage à la source avant la rotation, comme dans Writer.
+          context.translate(canvas.width / 2, canvas.height / 2);
+          context.rotate(rotation * Math.PI / 180);
+          context.drawImage(
+            img,
+            source.x, source.y, source.width, source.height,
+            -croppedWidth / 2, -croppedHeight / 2, croppedWidth, croppedHeight,
+          );
           const rect = rectFor(img);
           pdf.addImage(canvas.toDataURL("image/png"), "PNG", rect.x, rect.y, rect.width, rect.height);
         } catch {
