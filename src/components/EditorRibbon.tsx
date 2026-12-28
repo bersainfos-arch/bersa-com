@@ -334,9 +334,30 @@ export function EditorRibbon({
       return `<rect x="${x}" y="${270 - height}" width="${width}" height="${height}" rx="5" fill="#3976c6"/><text x="${x + width / 2}" y="292" text-anchor="middle" font-size="13" fill="#263447">${safeLabel}</text><text x="${x + width / 2}" y="${260 - height}" text-anchor="middle" font-size="13" font-weight="700" fill="#263447">${value}</text>`;
     }).join("");
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="340" viewBox="0 0 640 340"><rect width="640" height="340" fill="#ffffff"/><path d="M55 270H610" stroke="#64748b" stroke-width="2"/><text x="320" y="32" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#263447">Graphique en colonnes</text>${bars}</svg>`;
-    const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    const inserted = editor.chain().focus().setImage({ src, alt: "Graphique en colonnes créé dans BERSA Writer" }).run();
-    inserted ? toast.success("Graphique inséré dans le document.") : toast.error("Impossible d’insérer le graphique à cet emplacement.");
+    // Stocker un PNG plutôt qu'un SVG embarqué : il reste lisible dans les
+    // liens partagés, les aperçus et les applications qui bloquent les SVG data.
+    const objectUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    const image = new Image();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("Le graphique SVG n’a pas pu être rendu."));
+        image.src = objectUrl;
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = 1280;
+      canvas.height = 680;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Le rendu du graphique n’est pas disponible sur cet appareil.");
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const src = canvas.toDataURL("image/png");
+      const inserted = editor.chain().focus().setImage({ src, alt: "Graphique en colonnes créé dans BERSA Writer" }).run();
+      inserted ? toast.success("Graphique inséré dans le document.") : toast.error("Impossible d’insérer le graphique à cet emplacement.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible de préparer le graphique.");
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
   };
   const insertWordArt = () => {
     const value = window.prompt("Texte décoratif à insérer :");
