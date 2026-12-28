@@ -1430,9 +1430,29 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     .filter(target => !["li", "td", "th"].includes(target.tagName.toLowerCase())
       || !target.querySelector("p,h1,h2,h3,h4,h5,h6"));
   const sources = Array.from(xml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
+  // Reconstruire le texte OOXML dans son ordre réel : Word stocke les tabulations
+  // et retours à la ligne dans des éléments distincts des nœuds w:t.
+  const readParagraphText = (paragraph: Element) => {
+    let value = "";
+    const visit = (node: Node) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as Element;
+      if (element.localName === "t") { value += element.textContent || ""; return; }
+      if (element.localName === "tab") { value += "\t"; return; }
+      if (element.localName === "br" || element.localName === "cr") { value += "\n"; return; }
+      if (element.localName === "noBreakHyphen") { value += "\u2011"; return; }
+      if (element.localName === "softHyphen") { value += "\u00ad"; return; }
+      // Ignorer les instructions de champ, le texte supprimé et les marqueurs
+      // de pagination calculés par Word : ils ne font pas partie du texte visible.
+      if (["instrText", "delText", "lastRenderedPageBreak"].includes(element.localName)) return;
+      Array.from(element.childNodes).forEach(visit);
+    };
+    Array.from(paragraph.childNodes).forEach(visit);
+    return value;
+  };
   let cursor = 0;
   for (const source of sources) {
-    const text = Array.from(source.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
+    const text = readParagraphText(source);
     if (!normalize(text)) continue;
     let index = -1;
     for (let i = cursor; i < targets.length; i++) {
