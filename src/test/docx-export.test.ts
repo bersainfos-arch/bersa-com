@@ -1036,6 +1036,25 @@ describe("fidélité papier des tableaux et formes", () => {
 
 
 describe("sauts de section Writer", () => {
+  it("donne priorité aux dimensions et marges propres à chaque section sur les réglages globaux", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Section globale" }] },
+        { type: "pageBreak", attrs: { sectionBreak: true, sectionLayout: JSON.stringify({
+          type: "nextPage", width: "10000", height: "15000",
+          top: "500", right: "600", bottom: "700", left: "800",
+          header: "300", footer: "350", gutter: "100",
+        }) } },
+        { type: "paragraph", content: [{ type: "text", text: "Section personnalisée" }] },
+      ],
+    }, { format: "A4", landscape: true, marginCm: 3.17 });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:pgSz w:w="10000" w:h="15000"/>');
+    expect(xml).toContain('<w:pgMar w:top="500" w:right="600" w:bottom="700" w:left="800" w:header="300" w:footer="350" w:gutter="100"/>');
+  });
+
   it("exporte et réimporte un saut de section comme marqueur distinct d'un saut de page", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
