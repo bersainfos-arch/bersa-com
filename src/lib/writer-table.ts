@@ -1,4 +1,38 @@
-import { TableCell, TableHeader } from "@tiptap/extension-table";
+import { TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+
+/** Conserve les hauteurs de lignes Word au format CSS px dans le document Writer. */
+export const WriterTableRow = TableRow.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      rowHeight: {
+        default: null as number | null,
+        parseHTML: (element: HTMLElement) => {
+          const value = Number(element.getAttribute("data-writer-row-height") || Number.parseFloat(element.style.height));
+          return Number.isFinite(value) && value > 0 ? value : null;
+        },
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const value = Number(attributes["rowHeight"]);
+          return Number.isFinite(value) && value > 0
+            ? { "data-writer-row-height": String(value), style: `height:${value}px;` }
+            : {};
+        },
+      },
+      rowHeightRule: {
+        default: "atLeast",
+        parseHTML: (element: HTMLElement) => {
+          const value = element.getAttribute("data-writer-row-height-rule");
+          return value === "exact" || value === "atLeast" ? value : "atLeast";
+        },
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const value = attributes["rowHeightRule"];
+          return value === "exact" || value === "atLeast" ? { "data-writer-row-height-rule": value } : {};
+        },
+      },
+    };
+  },
+});
+
 
 function readCellColor(element: HTMLElement): string | null {
   const value = element.getAttribute("data-writer-cell-bg") || element.style.backgroundColor;
