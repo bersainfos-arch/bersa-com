@@ -233,6 +233,127 @@ function xmlParagraphAlign(element: Element | null): "left" | "center" | "right"
   return value === "center" ? "center" : value === "right" || value === "end" ? "right" : "left";
 }
 
+/** Convertit les dimensions et marges OOXML d'une section en réglages Writer contrôlés. */
+export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record<string, unknown> | null {
+  let parsed: unknown;
+  try { parsed = JSON.parse(sectionLayout); } catch { return null; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const section = parsed as Record<string, unknown>;
+  const number = (key: string) => {
+    const value = Number(section[key]);
+    return Number.isFinite(value) && value >= 0 ? value : 0;
+  };
+  const width = number("width");
+  const height = number("height");
+  if (width <= 0 || height <= 0) return null;
+  const landscape = section["orientation"] === "landscape" || width > height;
+  const short = Math.min(width, height);
+  const long = Math.max(width, height);
+  const format = WRITER_PAPER_FORMATS
+    .map(candidate => {
+      const [candidateWidth, candidateHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[candidate];
+      return { candidate, distance: Math.abs(short - Math.min(candidateWidth, candidateHeight)) + Math.abs(long - Math.max(candidateWidth, candidateHeight)) };
+    })
+    .sort((a, b) => a.distance - b.distance)[0];
+  const left = number("left");
+  const right = number("right");
+  const top = number("top");
+  const bottom = number("bottom");
+  const horizontalAverage = left > 0 && right > 0 ? (left + right) / 2 : Math.max(left, right);
+  const marginPresets = [
+    { value: "Étroites", twips: 720 },
+    { value: "Normales", twips: 1440 },
+    { value: "Larges", twips: 1984 },
+  ] as const;
+  const margin = [...marginPresets].sort((a, b) =>
+    Math.abs(a.twips - horizontalAverage) - Math.abs(b.twips - horizontalAverage),
+  )[0]?.value || "Normales";
+  const settings: Record<string, unknown> = {
+    format: format && format.distance <= 360 ? format.candidate : "A4",
+    orientation: landscape ? "Paysage" : "Portrait",
+    margin,
+    pageInsets: { top: top / 15, right: right / 15, bottom: bottom / 15, left: left / 15 },
+  };
+  const header = number("header");
+  const footer = number("footer");
+  if (header > 0) settings["headerDistance"] = (header / 1440 * 2.54).toFixed(2) + "cm";
+  if (footer > 0) settings["footerDistance"] = (footer / 1440 * 2.54).toFixed(2) + "cm";
+  const columns = Math.floor(number("columns"));
+  if (columns >= 1) settings["columns"] = Math.min(12, columns);
+  const columnSpace = number("columnSpace");
+  if (columnSpace > 0) settings["columnGap"] = Math.min(72, Math.max(8, columnSpace / 15));
+  if (section["columnSeparator"] === "1") settings["columnSeparator"] = true;
+  if (section["columnEqualWidth"] === "0") settings["columnEqualWidth"] = false;
+  if (section["columnEqualWidth"] === "1") settings["columnEqualWidth"] = true;
+  if (Array.isArray(section["columnDefinitions"])) settings["columnDefinitions"] = section["columnDefinitions"];
+  if (section["titlePage"] === true) settings["differentFirstPage"] = true;
+  return settings;
+}
+
+/** Transforme les sections DOCX en feuilles structurelles indépendantes. */
+export async function structureDocxSectionPages(html: string, buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const documentPart = zip.file("word/document.xml");
+  if (!documentPart) return html;
+  const xml = new DOMParser().parseFromString(await documentPart.async("string"), "application/xml");
+  if (xml.querySelector("parsererror")) return html;
+  const sectionNodes = Array.from(xml.getElementsByTagNameNS("*", "sectPr"));
+  const finalSection = sectionNodes[sectionNodes.length - 1];
+  const read = (element: Element | undefined, name: string) => getAttributeByLocalName(element, name) || "";
+  const serializeSection = (section: Element | undefined) => {
+    if (!section) return "";
+    const pageSize = section.getElementsByTagNameNS("*", "pgSz")[0];
+    const margins = section.getElementsByTagNameNS("*", "pgMar")[0];
+    const columns = section.getElementsByTagNameNS("*", "cols")[0];
+    return JSON.stringify({
+      type: "nextPage",
+      width: read(pageSize, "w"), height: read(pageSize, "h"), orientation: read(pageSize, "orient"),
+      top: read(margins, "top"), right: read(margins, "right"), bottom: read(margins, "bottom"), left: read(margins, "left"),
+      header: read(margins, "header"), footer: read(margins, "footer"),
+      columns: read(columns, "num"), columnSpace: read(columns, "space"), columnSeparator: read(columns, "sep"),
+      columnEqualWidth: read(columns, "equalWidth"),
+      columnDefinitions: columns ? Array.from(columns.children).filter(column => column.localName === "col").map(column => ({
+        width: getAttributeByLocalName(column, "w") || "",
+        space: getAttributeByLocalName(column, "space") || "",
+      })) : [],
+      titlePage: Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
+    });
+  };
+  const finalSettings = docxSectionLayoutToWriterSettings(serializeSection(finalSection));
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const original = Array.from(doc.body.childNodes);
+  const pages: HTMLElement[] = [];
+  let current = doc.createElement("section");
+  const finishPage = (settings: Record<string, unknown> | null) => {
+    current.setAttribute("data-writer-page", "");
+    current.setAttribute("data-page-id", "imported-docx-section-" + (pages.length + 1));
+    if (settings) current.setAttribute("data-page-settings", JSON.stringify(settings));
+    pages.push(current);
+    current = doc.createElement("section");
+  };
+  for (const child of original) {
+    if (child instanceof Element && child.matches(".page-break[data-section-break='true']")) {
+      const raw = child.getAttribute("data-section-layout") || "";
+      let sectionType = "nextPage";
+      try {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        if (typeof parsed.type === "string") sectionType = parsed.type;
+      } catch { /* Une section invalide reste une frontière de page sécurisée. */ }
+      if (sectionType === "continuous") {
+        current.appendChild(child);
+        continue;
+      }
+      finishPage(docxSectionLayoutToWriterSettings(raw));
+      continue;
+    }
+    current.appendChild(child);
+  }
+  finishPage(finalSettings);
+  doc.body.replaceChildren(...pages);
+  return doc.body.innerHTML;
+}
+
 export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout | undefined> {
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(buffer);
@@ -441,10 +562,22 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     if (match) layout.format = match[0] || "A4";
   }
   const margins = section?.getElementsByTagNameNS("*", "pgMar")[0];
-  const left = Number(getAttributeByLocalName(margins, "left") || margins?.getAttribute("w:left"));
-  if (left > 0) {
-    const cm = left / 1440 * 2.54;
-    layout.margin = cm < 1.8 ? "Étroites" : cm > 2.7 ? "Larges" : "Normales";
+  const sectionSettings = docxSectionLayoutToWriterSettings(JSON.stringify({
+    width: getAttributeByLocalName(pageSize, "w") || pageSize?.getAttribute("w:w"),
+    height: getAttributeByLocalName(pageSize, "h") || pageSize?.getAttribute("w:h"),
+    orientation: getAttributeByLocalName(pageSize, "orient") || pageSize?.getAttribute("w:orient"),
+    top: getAttributeByLocalName(margins, "top") || margins?.getAttribute("w:top"),
+    right: getAttributeByLocalName(margins, "right") || margins?.getAttribute("w:right"),
+    bottom: getAttributeByLocalName(margins, "bottom") || margins?.getAttribute("w:bottom"),
+    left: getAttributeByLocalName(margins, "left") || margins?.getAttribute("w:left"),
+    header: getAttributeByLocalName(margins, "header") || margins?.getAttribute("w:header"),
+    footer: getAttributeByLocalName(margins, "footer") || margins?.getAttribute("w:footer"),
+  }));
+  if (sectionSettings) {
+    layout.pageInsets = sectionSettings["pageInsets"] as SavedLayout["pageInsets"];
+    layout.margin = sectionSettings["margin"] as string;
+    layout.format = sectionSettings["format"] as string;
+    layout.orientation = sectionSettings["orientation"] as string;
   }
   const headerTwips = Number(getAttributeByLocalName(margins, "header") || margins?.getAttribute("w:header"));
   const footerTwips = Number(getAttributeByLocalName(margins, "footer") || margins?.getAttribute("w:footer"));
@@ -1374,7 +1507,9 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const withPageBreaks = await restoreDocxPageBreaks(withNumbering, buffer);
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
     const withComments = await restoreMammothComments(withImageDimensions, buffer);
-    return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withComments, layout)), ...(layout ? { layout } : {}) };
+    const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withComments, layout));
+    const structuredHtml = await structureDocxSectionPages(safeHtml, buffer);
+    return { html: structuredHtml, ...(layout ? { layout } : {}) };
   }
 
   // 2. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
