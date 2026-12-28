@@ -107,7 +107,7 @@ export function WriterDesktopCommandBar(props: Props) {
         </button>
         {fileMenuOpen && typeof document !== "undefined" && createPortal(
           <div className="fixed inset-0 z-[100] bg-slate-950/20" role="presentation" onClick={() => setFileMenuOpen(false)}>
-            <aside role="dialog" aria-modal="true" aria-label="Menu Fichier" className="absolute right-2 top-2 flex max-h-[min(72dvh,34rem)] w-[min(18rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-2xl" onClick={event => event.stopPropagation()}>
+            <aside role="dialog" aria-modal="true" aria-label="Menu Fichier" className="absolute right-2 top-2 flex max-h-[min(58dvh,28rem)] w-[min(17rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-2xl" onClick={event => event.stopPropagation()}>
               <div className="flex h-11 shrink-0 items-center justify-between border-b border-slate-200 px-3">
                 <strong className="text-sm font-semibold text-slate-900">Fichier</strong>
                 <button type="button" aria-label="Fermer le menu Fichier" onClick={() => setFileMenuOpen(false)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button>
