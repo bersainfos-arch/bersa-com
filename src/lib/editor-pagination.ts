@@ -296,8 +296,12 @@ export function resolveWriterUsableHeight(
   // inventer 120 px de zone de texte quand l'en-tête, le pied ou les notes
   // ont réellement réduit l'espace disponible. Cette marge fictive faisait
   // déborder le dernier texte vers la zone des notes / le bas du papier.
-  if (measured > 0) return measured;
-  return Math.max(0, safe(pageHeight) - safe(paddingTop) - safe(paddingBottom));
+  const physicalUsable = Math.max(0, safe(pageHeight) - safe(paddingTop) - safe(paddingBottom));
+  // contentDOM peut grandir avec son texte : sa hauteur mesurée n'est pas
+  // une autorisation d'agrandir la feuille. La pagination reste bornée par
+  // la hauteur physique du papier, tout en respectant une zone mesurée plus courte.
+  if (measured > 0) return Math.min(measured, physicalUsable);
+  return physicalUsable;
 }
 
 /** Ramène une coupure automatique à une frontière de mot, sans modifier le document ProseMirror. */
