@@ -12255,3 +12255,78 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     page-break-before: always !important;
   }
 }
+
+
+/* BERSA Writer — impression isolée du document, sans interface de l’application. */
+@media print {
+  /* Le navigateur ne doit jamais imprimer le tableau de bord ou les commandes.
+     Seul le papier réel (corps ProseMirror + calques d'en-tête/pied) est réactivé. */
+  body * {
+    visibility: hidden !important;
+  }
+  .home-editor,
+  .home-editor .bersa-writer-workspace,
+  .home-editor .writer-paper-host,
+  .home-editor .writer-paper-host * {
+    visibility: visible !important;
+  }
+  .home-editor {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  .home-editor .bersa-writer-workspace {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+  }
+  .home-editor .writer-paper-host {
+    position: relative !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .home-editor .writer-paper-host > :not(.writer-editor-content):not(.writer-margin-layer) {
+    display: none !important;
+  }
+  .home-editor .writer-editor-content {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    zoom: 1 !important;
+    overflow: visible !important;
+  }
+  .home-editor .writer-margin-layer {
+    display: block !important;
+    visibility: visible !important;
+    zoom: 1 !important;
+    overflow: visible !important;
+  }
+  .home-editor .writer-page-node,
+  .home-editor .a4-page {
+    break-inside: auto;
+    page-break-inside: auto;
+    box-shadow: none !important;
+  }
+}
