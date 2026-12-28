@@ -2,10 +2,19 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
+});
+
+describe("frontières de sections Word", () => {
+  it("reconnaît une section continue sans confondre un saut de page classique", () => {
+    expect(isContinuousWriterSectionBreak(true, '{"type":"continuous","columns":"2"}')).toBe(true);
+    expect(isContinuousWriterSectionBreak(true, '{"type":"nextPage"}')).toBe(false);
+    expect(isContinuousWriterSectionBreak(false, '{"type":"continuous"}')).toBe(false);
+    expect(isContinuousWriterSectionBreak(true, "invalid-json")).toBe(false);
+  });
 });
 
 describe("repérage des lignes pour la pagination automatique", () => {
