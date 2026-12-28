@@ -115,6 +115,14 @@ describe("préservation de la mise en forme importée", () => {
     expect(parsed.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
   });
 
+  it("préserve les images raster sûres dans les formes SVG sans accepter les SVG imbriqués", () => {
+    const html = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><image href="data:image/png;base64,AAAA" width="160" height="100"/><image href="data:image/svg+xml;base64,PHN2Zz4=" width="10" height="10"/></svg>';
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
+    const images = Array.from(parsed.querySelectorAll("svg image"));
+    expect(images[0]?.getAttribute("href")).toBe("data:image/png;base64,AAAA");
+    expect(images[1]?.hasAttribute("href")).toBe(false);
+  });
+
   it("préserve exactement les caractères Unicode, les marques et les éléments imbriqués", () => {
     const source = "École · Français · Lingála · Kiswahili · 中文 · العربية · हिन्दी · e\u0301 · 👩🏽‍💻";
     const html = `<p><strong>${source}</strong> <em>italique</em> <u>souligné</u> <sup>2</sup><sub>n</sub></p><ol><li><p>Élément numéroté</p></li></ol><blockquote><p>Une citation</p></blockquote><table><tbody><tr><th><p>Colonne</p></th><td><p>Valeur</p></td></tr></tbody></table>`;
