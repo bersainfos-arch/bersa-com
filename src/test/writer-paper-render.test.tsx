@@ -868,3 +868,29 @@ describe("géométrie horizontale réelle du papier Writer", () => {
     expect(styles).toContain("var(--writer-page-padding-x, calc(96px * var(--writer-margin-scale, 1)))");
   });
 });
+
+
+describe("absence de pseudo-feuilles et d'espaces papier simulés", () => {
+  it("laisse les surfaces DOM physiques dessiner seules les pages et leurs séparations", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* BERSA Writer — les surfaces physiques remplacent les pseudo-feuilles AutoPages.");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const finalRules = styles.slice(start);
+    expect(finalRules).toContain(".writer-page-surface");
+    expect(finalRules).toContain("background-image: none !important;");
+    expect(finalRules).toContain(".auto-page-gap");
+    expect(finalRules).toContain(".writer-explicit-gap");
+    expect(finalRules).toContain(".page-break");
+    expect(finalRules).not.toContain("linear-gradient(");
+  });
+
+  it("neutralise le dégradé mobile et la marge vide sous le bloc papier", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* BERSA Writer — audit complémentaire des espaces et fonds parasites.");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const finalRules = styles.slice(start);
+    expect(finalRules).toContain("background-image: none !important;");
+    expect(finalRules).toContain("margin: 0 auto !important;");
+    expect(finalRules).toContain("background: transparent !important;");
+  });
+});
