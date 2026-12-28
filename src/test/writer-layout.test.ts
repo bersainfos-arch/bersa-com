@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, collectBookmarks, findBookmarkRange, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, collectBookmarks, findBookmarkRange, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, buildWriterSectionLayout, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks, shouldStartNewPageBeforeBlock } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -396,6 +396,36 @@ describe("réservation des zones d'en-tête et de pied", () => {
     expect(distanceToTwips("2cm")).toBe(1134);
     expect(distanceToTwips("1.5cm")).toBe(851);
     expect(distanceToTwips("0.5in")).toBe(720);
+  });
+  it("fige les dimensions, marges et colonnes courantes dans un saut de section", () => {
+    const section = JSON.parse(buildWriterSectionLayout({
+      format: "A4",
+      orientation: "Paysage",
+      margin: "Étroites",
+      columns: 3,
+      columnGap: 20,
+      columnSeparator: true,
+      headerDistance: "0.5in",
+      footerDistance: "1cm",
+      differentFirstPage: true,
+    }));
+    expect(section).toMatchObject({
+      type: "nextPage",
+      width: 16838,
+      height: 11906,
+      orientation: "landscape",
+      top: 720,
+      right: 720,
+      bottom: 720,
+      left: 720,
+      header: 720,
+      footer: 567,
+      columns: 3,
+      columnSpace: 300,
+      columnSeparator: "1",
+      columnEqualWidth: "1",
+      titlePage: true,
+    });
   });
 });
 
