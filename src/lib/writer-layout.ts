@@ -155,6 +155,77 @@ export function pageGeometry(width: number, landscape = false, format: WriterPap
 }
 /** Page layout (header/footer/numbering) saved alongside document HTML as a trailing comment. */
 export type SavedLayout = { version?: 2 | undefined; pageInsets?: { top: number; right: number; bottom: number; left: number } | null | undefined; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberPosition?: "header" | "footer" | undefined; differentFirstPage?: boolean; margin?: string; orientation?: string; format?: string; columns?: number | undefined; columnEqualWidth?: boolean | undefined; columnDefinitions?: Array<{ width: string; space: string }> | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; pageColor?: string | undefined; lineSpacing?: string | undefined; watermark?: string | undefined; lineNumbers?: boolean | undefined; ruler?: boolean | undefined; viewMode?: string | undefined; nightMode?: boolean | undefined; eyeCare?: boolean | undefined; spellcheck?: boolean | undefined; spellcheckLanguage?: string | undefined; showComments?: boolean | undefined; showRevisions?: boolean | undefined; showMarks?: boolean | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; pageNumberAlign?: PageNumberAlign | undefined; pageNumberFormat?: PageNumberFormat | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; footnoteNumberFormat?: "arabic" | "roman" | "letters" | undefined; footnoteStartAt?: number | undefined; footnoteSeparator?: "solid" | "dotted" | "double" | "none" | undefined };
+
+/**
+ * Résout les réglages physiques communs du document avant toute mesure ou export.
+ * Les champs inconnus sont conservés pour ne pas détruire les métadonnées importées ;
+ * seuls les paramètres consommés par la géométrie sont normalisés ici.
+ */
+export function normalizeWriterPageSettings(
+  raw: unknown,
+  fallback: Record<string, unknown> = {},
+): Record<string, unknown> {
+  let parsed = raw;
+  if (typeof parsed === "string") {
+    try { parsed = JSON.parse(parsed) as unknown; } catch { parsed = null; }
+  }
+  const source = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? parsed as Record<string, unknown> : {};
+  const values: Record<string, unknown> = { ...fallback, ...source };
+  const format = values["format"];
+  if (typeof format === "string" && Object.prototype.hasOwnProperty.call(WRITER_PAPER_DIMENSIONS_TWIPS, format)) {
+    values["format"] = format;
+  } else if (typeof fallback["format"] === "string" && Object.prototype.hasOwnProperty.call(WRITER_PAPER_DIMENSIONS_TWIPS, fallback["format"])) {
+    values["format"] = fallback["format"];
+  } else {
+    values["format"] = "A4";
+  }
+  const orientation = values["orientation"];
+  values["orientation"] = orientation === "Paysage" || orientation === "landscape" ? "Paysage" : "Portrait";
+  const margin = values["margin"];
+  if (margin !== "Normales" && margin !== "Étroites" && margin !== "Larges") delete values["margin"];
+  const columns = Number(values["columns"] ?? 1);
+  values["columns"] = Math.max(1, Math.min(12, Number.isFinite(columns) ? Math.floor(columns) : 1));
+  const gap = Number(values["columnGap"] ?? 24);
+  values["columnGap"] = values["columns"] === 1 ? 24 : Math.max(8, Math.min(72, Number.isFinite(gap) ? gap : 24));
+  for (const key of ["columnEqualWidth", "columnSeparator", "pageBorder", "pageNumbers", "differentFirstPage", "differentOddEvenPages", "lineNumbers"] as const) {
+    if (typeof values[key] !== "boolean") delete values[key];
+  }
+  const insets = values["pageInsets"];
+  if (insets && typeof insets === "object" && !Array.isArray(insets)) {
+    const candidate = insets as Record<string, unknown>;
+    const safeInsets: Record<string, number> = {};
+    for (const side of ["top", "right", "bottom", "left"] as const) {
+      const amount = Number(candidate[side]);
+      if (Number.isFinite(amount)) safeInsets[side] = Math.max(0, Math.min(2000, amount));
+    }
+    if (Object.keys(safeInsets).length === 4) values["pageInsets"] = safeInsets;
+    else delete values["pageInsets"];
+  } else if (insets !== undefined) delete values["pageInsets"];
+  for (const key of ["headerDistance", "footerDistance"] as const) {
+    const value = values[key];
+    if (value !== undefined && (typeof value !== "string" || !/^\d+(?:\.\d+)?\s*(?:cm|mm|in|px)?$/i.test(value.trim()))) delete values[key];
+  }
+  const fontFamily = values["fontFamily"];
+  if (fontFamily !== undefined && (typeof fontFamily !== "string" || !/^[\w\s,'-]{1,80}$/.test(fontFamily.trim()))) delete values["fontFamily"];
+  const fontSize = values["fontSize"];
+  if (fontSize !== undefined && (typeof fontSize !== "string" || !/^\d+(?:\.\d+)?(?:pt|px|em|rem|%)?$/i.test(fontSize.trim()))) delete values["fontSize"];
+  const lineSpacing = Number(values["lineSpacing"]);
+  if (values["lineSpacing"] !== undefined && (!Number.isFinite(lineSpacing) || lineSpacing <= 0 || lineSpacing > 10)) delete values["lineSpacing"];
+  const color = values["pageColor"];
+  if (color !== undefined && (typeof color !== "string" || color.length > 64 || !/^(?:#[0-9a-f]{3,8}|rgba?\([\d.,%\s]+\)|[a-z]{3,20})$/i.test(color.trim()))) delete values["pageColor"];
+  if (Array.isArray(values["columnDefinitions"])) {
+    values["columnDefinitions"] = (values["columnDefinitions"] as unknown[]).slice(0, 12).filter(item =>
+      Boolean(item) && typeof item === "object" && !Array.isArray(item)
+      && ["width", "space"].every(key => {
+        const value = (item as Record<string, unknown>)[key];
+        return value === undefined || ((typeof value === "string" || typeof value === "number")
+          && String(value).length <= 32 && /^[\d.]+(?:cm|mm|in|px|%)?$/i.test(String(value)));
+      }));
+  } else if (values["columnDefinitions"] !== undefined) delete values["columnDefinitions"];
+  return values;
+}
+
 const LAYOUT_RE = /<!--BERSA_LAYOUT:([A-Za-z0-9+/=]*)-->\s*$/;
 /** Unifie les mesures des marges de l'écran, du PDF et de Word. */
 export type WriterMarginPreset = "Normales" | "Étroites" | "Larges";
