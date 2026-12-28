@@ -1,5 +1,6 @@
 import { WRITER_PAPER_DIMENSIONS_TWIPS, type WriterPaperFormat } from "./writer-viewport";
 import { distanceToTwips, writerPageReserves, writerInkForColor } from "./writer-layout";
+import { resolveWriterImageDimension } from "./writer-image-model";
 
 // Real Office Open XML (.docx) writer: builds WordprocessingML from Tiptap JSON, including horizontal and vertical table merges
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
@@ -330,10 +331,25 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         let [top = 0, right = 0, bottom = 0, left = 0] = crop;
         if (left + right > 90) { const scale = 90 / (left + right); left *= scale; right *= scale; }
         if (top + bottom > 90) { const scale = 90 / (top + bottom); top *= scale; bottom *= scale; }
-        const visibleWidth = img.w * (100 - left - right) / 100;
-        const visibleHeight = img.h * (100 - top - bottom) / 100;
-        let cx = visibleWidth * 9525, cy = visibleHeight * 9525;
-        if (cx > maxW) { cy = Math.round(cy * maxW / cx); cx = maxW; }
+        // Word doit recevoir la taille réellement affichée dans Writer, pas seulement
+        // les dimensions intrinsèques du fichier image. Sinon une image redimensionnée
+        // dans le document reprend sa taille d'origine à l'export et déforme la page.
+        const contentWidthPx = ctx.widthTwips / 15;
+        const declaredWidth = resolveWriterImageDimension(n.attrs?.width, contentWidthPx);
+        const declaredHeight = resolveWriterImageDimension(n.attrs?.height, img.h);
+        let requestedWidth = declaredWidth ?? (declaredHeight != null ? declaredHeight * img.w / img.h : img.w);
+        let requestedHeight = declaredHeight ?? requestedWidth * img.h / img.w;
+        if (!Number.isFinite(requestedWidth) || requestedWidth <= 0) requestedWidth = img.w;
+        if (!Number.isFinite(requestedHeight) || requestedHeight <= 0) requestedHeight = img.h;
+        const scale = Math.min(1, maxW / Math.max(1, requestedWidth * 9525));
+        requestedWidth *= scale;
+        requestedHeight *= scale;
+        // Le cadre Word représente la zone visible après rognage, comme le cadre
+        // affiché par le node view Writer ; le bitmap source reste incorporé entier.
+        const visibleWidth = requestedWidth * (100 - left - right) / 100;
+        const visibleHeight = requestedHeight * (100 - top - bottom) / 100;
+        const cx = Math.max(1, Math.round(visibleWidth * 9525));
+        const cy = Math.max(1, Math.round(visibleHeight * 9525));
         const sourceCrop = left || right || top || bottom
           ? `<a:srcRect l="${Math.round(left * 1000)}" t="${Math.round(top * 1000)}" r="${Math.round(right * 1000)}" b="${Math.round(bottom * 1000)}"/>`
           : "";
