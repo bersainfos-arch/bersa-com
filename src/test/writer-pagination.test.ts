@@ -2,10 +2,40 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextPositionAcrossLine, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
+});
+
+describe("repérage des lignes pour la pagination automatique", () => {
+  it("trouve le texte même lorsque le bord gauche est dans un retrait DOCX", () => {
+    const probes: number[] = [];
+    const result = findWriterTextPositionAcrossLine(
+      100,
+      500,
+      240,
+      x => {
+        probes.push(x);
+        return x >= 450 ? null : x >= 350 ? 42 : null;
+      },
+      position => position > 0,
+    );
+    expect(result).toBe(42);
+    expect(probes).toEqual([560, 460, 350]);
+  });
+
+  it("sonde aussi les paragraphes centrés et alignés à droite sans inventer de position", () => {
+    const result = findWriterTextPositionAcrossLine(
+      0,
+      400,
+      120,
+      x => x >= 280 ? 0 : x >= 180 ? 17 : null,
+      position => position > 0,
+    );
+    expect(result).toBe(17);
+    expect(findWriterTextPositionAcrossLine(0, 0, 120, () => 1, () => true)).toBeNull();
+  });
 });
 
 describe("moteur canonique expérimental de pagination Writer", () => {
