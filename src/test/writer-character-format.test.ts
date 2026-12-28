@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterCharacterFormat, updateWriterCharacterFormat } from "@/lib/writer-character-format";
+import { buildDocxBytes } from "@/lib/docx-export";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -56,6 +57,35 @@ describe("mise en forme avancée des caractères", () => {
     expect(format?.attrs).toMatchObject({ smallCaps: true, doubleStrike: false, letterSpacing: "1px" });
     expect(editor.getHTML()).toMatch(/font-variant:\s*small-caps/);
     expect(editor.getHTML()).toMatch(/letter-spacing:\s*1px/);
+  });
+
+  it("conserve le barré simple importé, y compris avec un soulignement, dans Word", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterCharacterFormat],
+      content: '<p><span style="text-decoration-line:underline line-through">Passage marqué</span></p>',
+    });
+    const text = editor.getJSON().content?.[0]?.content?.[0];
+    const format = text?.marks?.find(mark => mark.type === "writerCharacterFormat");
+    expect(format?.attrs).toMatchObject({ underline: true, strike: true, doubleStrike: false });
+    expect(editor.getHTML()).toMatch(/text-decoration-line:\\s*underline line-through/);
+
+    const archive = new TextDecoder().decode(buildDocxBytes(editor.getJSON()));
+    expect(archive).toContain('<w:u w:val="single"/>');
+    expect(archive).toContain("<w:strike/>");
+    expect(archive).not.toContain("<w:dstrike/>");
+  });
+
+  it("distingue toujours le barré double du barré simple", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterCharacterFormat],
+      content: '<p><span style="text-decoration-line:line-through;text-decoration-style:double">Barré double</span></p>',
+    });
+    const text = editor.getJSON().content?.[0]?.content?.[0];
+    const format = text?.marks?.find(mark => mark.type === "writerCharacterFormat");
+    expect(format?.attrs).toMatchObject({ strike: false, doubleStrike: true });
+    const archive = new TextDecoder().decode(buildDocxBytes(editor.getJSON()));
+    expect(archive).toContain("<w:dstrike/>");
+    expect(archive).not.toContain("<w:strike/>");
   });
 
 });
