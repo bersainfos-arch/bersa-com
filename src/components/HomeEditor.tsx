@@ -1379,7 +1379,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       blob = await buildDocx(editor.getJSON(), docxExportOptions());
     } else if (format === "pdf") {
       const { buildPdf } = await import("@/lib/pdf-export");
-      blob = await buildPdf(editor.getHTML(), { marginPx, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
+      blob = await buildPdf(editor.getHTML(), { title: baseName, marginPx, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
         landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText,
         evenHeaderText: settings.evenHeaderText, evenFooterText: settings.evenFooterText,
         differentOddEvenPages: !!settings.differentOddEvenPages,
@@ -1400,7 +1400,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setPreparedDocument(null);
     setPreparingDocument(true);
     void prepareDocument().then(file => { if (active) setPreparedDocument(file); })
-      .catch(() => { if (active) toast.error("Préparation du document impossible."); })
+      .catch(error => { if (active) toast.error(error instanceof Error ? `Préparation du document impossible : ${error.message}` : "Préparation du document impossible."); })
       .finally(() => { if (active) setPreparingDocument(false); });
     return () => { active = false; };
   }, [showSaveModal, exportFormat, docFileName, editor, documentRevision, settings]);
