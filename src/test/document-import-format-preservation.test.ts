@@ -29,6 +29,25 @@ describe("contrat unique des formats importables dans Writer", () => {
   });
 });
 
+describe("lecture des réglages DOCX sans relations annexes", () => {
+  it("conserve les paramètres de page lorsque le paquet ne contient pas document.xml.rels", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:r><w:t>Texte</w:t></w:r></w:p>
+          <w:sectPr><w:pgSz w:w="11906" w:h="16838"/>
+            <w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>
+            <w:cols w:num="4" w:space="240"/>
+          </w:sectPr>
+        </w:body>
+      </w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const layout = await readDocxLayout(bytes);
+    expect(layout).toMatchObject({ format: "A4", orientation: "Portrait", columns: 4, margin: "Étroites" });
+  });
+});
+
 describe("préservation des en-têtes et pieds alternés importés", () => {
   it("récupère les réglages des pages paires depuis un fichier DOCX", async () => {
     const bytes = buildDocxBytes(
