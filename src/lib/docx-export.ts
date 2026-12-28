@@ -579,8 +579,34 @@ export function stripTrailingPageBreaks(doc: JNode): JNode {
   return visit(doc, false).node;
 }
 
+function normalizeDocxFootnoteIds(doc: JNode): JNode {
+  const used = new Set<number>();
+  let nextId = 1;
+  const collectMaximum = (node: JNode) => {
+    if (node.type === "footnote") {
+      const value = Number(node.attrs?.number);
+      if (Number.isSafeInteger(value) && value > 0 && value <= 2147483647) nextId = Math.max(nextId, value + 1);
+    }
+    node.content?.forEach(collectMaximum);
+  };
+  collectMaximum(doc);
+  const visit = (node: JNode): JNode => {
+    const children = node.content?.map(visit);
+    if (node.type !== "footnote") return { ...node, ...(children ? { content: children } : {}) };
+    const raw = Number(node.attrs?.number);
+    let number = Number.isSafeInteger(raw) && raw > 0 && raw <= 2147483647 && !used.has(raw) ? raw : 0;
+    if (!number) {
+      while (used.has(nextId) && nextId <= 2147483647) nextId++;
+      number = nextId <= 2147483647 ? nextId++ : used.size + 1;
+    }
+    used.add(number);
+    return { ...node, attrs: { ...(node.attrs ?? {}), number }, ...(children ? { content: children } : {}) };
+  };
+  return visit(doc);
+}
+
 export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] = []): Uint8Array {
-  doc = stripTrailingPageBreaks(doc);
+  doc = normalizeDocxFootnoteIds(stripTrailingPageBreaks(doc));
   const [baseWidth, baseHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[opts.format ?? "A4"] ?? WRITER_PAPER_DIMENSIONS_TWIPS.A4;
   const [pw, ph] = opts.landscape ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
   const marginPx = (opts.marginCm ?? 2.54) * 96 / 2.54;
