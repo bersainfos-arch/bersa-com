@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -10,6 +10,35 @@ const doc = { type: "doc", content: [
   { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Point A" }] }] }] },
   { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule" }] }] }] }] },
 ] };
+
+describe("restauration des styles Word OOXML", () => {
+  it("récupère les styles hérités et les propriétés directes des paragraphes et runs", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<?xml version="1.0"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:pPr><w:pStyle w:val="Body"/><w:spacing w:before="240" w:after="120"/></w:pPr>' +
+      '<w:r><w:t>Texte </w:t></w:r>' +
+      '<w:r><w:rPr><w:color w:val="FF0000"/><w:sz w:val="32"/><w:b/></w:rPr><w:t>rouge</w:t></w:r>' +
+      '</w:p></w:body></w:document>');
+    zip.file("word/styles.xml", '<?xml version="1.0"?>' +
+      '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:style w:type="paragraph" w:styleId="Normal"><w:rPr><w:rFonts w:ascii="Arial"/><w:sz w:val="24"/><w:color w:val="0000FF"/></w:rPr></w:style>' +
+      '<w:style w:type="paragraph" w:styleId="Body"><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/></w:pPr></w:style>' +
+      '</w:styles>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting("<p>Texte rouge</p>", bytes);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const paragraph = parsed.querySelector("p");
+    const styledRun = parsed.querySelector("[data-word-run='true']");
+    expect(paragraph?.style.textAlign).toBe("center");
+    expect(paragraph?.style.marginTop).toBe("12pt");
+    expect(paragraph?.getAttribute("data-word-style")).toBe("Body");
+    expect(styledRun?.textContent).toBe("rouge");
+    expect(styledRun?.style.color).toBe("rgb(255, 0, 0)");
+    expect(styledRun?.style.fontSize).toBe("16pt");
+    expect(styledRun?.style.fontWeight).toBe("700");
+  });
+});
 
 describe("fidélité de la pagination Word à l'import", () => {
   it("restaure les sauts de page explicites et les changements de section", async () => {
