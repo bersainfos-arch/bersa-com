@@ -181,7 +181,12 @@ export function normalizeWriterPageSettings(
     values["format"] = "A4";
   }
   const orientation = values["orientation"];
-  values["orientation"] = orientation === "Paysage" || orientation === "landscape" ? "Paysage" : "Portrait";
+  const fallbackOrientation = fallback["orientation"];
+  values["orientation"] = orientation === "Paysage" || orientation === "landscape"
+    ? "Paysage"
+    : orientation === "Portrait" || orientation === "portrait"
+      ? "Portrait"
+      : fallbackOrientation === "Paysage" || fallbackOrientation === "landscape" ? "Paysage" : "Portrait";
   const margin = values["margin"];
   if (margin !== "Normales" && margin !== "Étroites" && margin !== "Larges") delete values["margin"];
   const columns = Number(values["columns"] ?? 1);
