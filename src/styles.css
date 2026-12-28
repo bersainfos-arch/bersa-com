@@ -12189,66 +12189,74 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .writer-desktop-command-bar [role="dialog"][aria-label="Menu Fichier"] { transform-origin: top right; }
 
 
-/* BERSA Writer — fond réel des coupures ProseMirror.
-   Les widgets de pagination peuvent être des enfants directs ou être insérés
-   au milieu d'un paragraphe. Le fond est peint par le widget lui-même (pas par
-   un pseudo-élément flottant) : papier, bande du bureau, puis papier suivant. */
+/* BERSA Writer — chaque feuille peint son propre fond.
+   Le bureau n'est plus dessiné par-dessus le widget de coupure : le motif
+   périodique appartient à la vraie surface .writer-page-node. Le widget
+   reste transparent et ne sert qu'à réserver la hauteur de continuation. */
 @media screen {
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content
-  .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap) {
-    box-sizing: border-box !important;
-    background-color: var(--writer-paper-surface, var(--writer-page-color, #ffffff)) !important;
-    background-image: linear-gradient(
+  > .writer-page-node {
+    background-color: var(--writer-page-color, #ffffff) !important;
+    background-image: repeating-linear-gradient(
       to bottom,
-      var(--writer-paper-surface, var(--writer-page-color, #ffffff)) 0 var(--writer-gap-separator-start, 0px),
-      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px),
-      var(--writer-paper-surface, var(--writer-page-color, #ffffff)) var(--writer-gap-separator-end, 16px) 100%
+      var(--writer-page-color, #ffffff) 0,
+      var(--writer-page-color, #ffffff) calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1)),
+      var(--editor-desk, #e9eef5) calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1)),
+      var(--editor-desk, #e9eef5) calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1) + 16px)
     ) !important;
-    background-repeat: no-repeat !important;
-    border: 0 !important;
-    box-shadow: none !important;
+    background-repeat: repeat-y !important;
+    background-position: 0 0 !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content .writer-explicit-gap {
-    background: var(--writer-paper-surface, var(--writer-page-color, #ffffff)) !important;
+  :is(.writer-page-node, .a4-page) .writer-page-node-content {
+    background: transparent !important;
+    background-image: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  :is(.writer-page-node, .a4-page) .writer-explicit-gap {
+    box-sizing: border-box !important;
+    background: transparent !important;
+    background-color: transparent !important;
     background-image: none !important;
     border: 0 !important;
     box-shadow: none !important;
   }
 
-  /* Les coupures inline sont de vrais blocs de flux : le texte suivant reste
-     dans ProseMirror et le curseur peut toujours être placé des deux côtés. */
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content
-  .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap) {
+  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap) {
     display: block !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content
-  .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::before,
+  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::before,
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content
-  .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::after,
+  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::after,
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content .writer-explicit-gap::before,
+  :is(.writer-page-node, .a4-page) .writer-explicit-gap::before,
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content .writer-explicit-gap::after {
+  :is(.writer-page-node, .a4-page) .writer-explicit-gap::after {
     content: none !important;
     display: none !important;
   }
 }
 
-/* Impression navigateur : un widget de coupure doit rester dans le flux pour
-   déclencher le saut. display:none annule break-before dans les moteurs PDF. */
+/* Impression : la séparation est portée par les feuilles physiques et leurs
+   sauts de page, jamais par une bande colorée dans le texte éditable. */
 @media print {
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content
-  .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
+  :is(.writer-page-node, .a4-page) {
+    background: var(--writer-page-color, #ffffff) !important;
+    background-image: none !important;
+  }
+
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content .writer-explicit-gap {
+  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  :is(.writer-page-node, .a4-page) .writer-explicit-gap {
     display: block !important;
     height: 0 !important;
     min-height: 0 !important;
