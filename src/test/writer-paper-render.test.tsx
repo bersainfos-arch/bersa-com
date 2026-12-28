@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
-import { WriterPaper } from "@/components/WriterPaper";
+import { WriterPaper, resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -20,6 +20,56 @@ const settings = {
   footerText: "",
   pageNumbers: false,
 } satisfies PageSettings;
+
+describe("géométrie et réglages du papier par feuille", () => {
+  it("conserve les en-têtes, pieds, numéros, bordures et couleurs propres à chaque feuille", () => {
+    const sheet = document.createElement("div");
+    const first = document.createElement("section");
+    first.className = "writer-page-node";
+    first.setAttribute("data-writer-page", "");
+    first.dataset["pageSettings"] = JSON.stringify({
+      format: "A4", orientation: "Portrait", margin: "Larges",
+      pageColor: "#fff7ed", pageBorder: true, watermark: "CONFIDENTIEL",
+      headerText: "En-tête de la première section", footerText: "Pied de la première section",
+      pageNumbers: true, pageNumberPosition: "header", pageNumberFormat: "roman",
+      pageNumberAlign: "right", headerAlign: "left", footerAlign: "right",
+    });
+    const second = document.createElement("section");
+    second.className = "writer-page-node";
+    second.setAttribute("data-writer-page", "");
+    second.dataset["pageSettings"] = JSON.stringify({
+      format: "A5", orientation: "Paysage", margin: "Étroites",
+      pageColor: "#eff6ff", pageBorder: false, watermark: "",
+      headerText: "En-tête de la deuxième section", footerText: "Pied de la deuxième section",
+      pageNumbers: false,
+    });
+    sheet.append(first, second);
+
+    const pages = resolveWriterVisualPageLayouts(sheet, 2, settings);
+    expect(pages).toHaveLength(2);
+    expect(pages[0]).toMatchObject({
+      margin: "Larges", pageColor: "#fff7ed",
+      settings: {
+        headerText: "En-tête de la première section",
+        footerText: "Pied de la première section",
+        pageBorder: true, watermark: "CONFIDENTIEL",
+        pageNumberPosition: "header", pageNumberFormat: "roman",
+        pageNumberAlign: "right", headerAlign: "left", footerAlign: "right",
+      },
+    });
+    expect(pages[1]).toMatchObject({
+      pageColor: "#eff6ff",
+      settings: {
+        format: "A5", orientation: "Paysage", margin: "Étroites",
+        headerText: "En-tête de la deuxième section",
+        footerText: "Pied de la deuxième section",
+        pageBorder: false, pageNumbers: false,
+      },
+    });
+    expect(pages[0]!.width).not.toBe(pages[1]!.width);
+    expect(pages[0]!.height).not.toBe(pages[1]!.height);
+  });
+});
 
 describe("mode Lecture mobile de BERSA Writer", () => {
   it("recompose la lecture mobile à l’écran et masque les repères sans modifier le document sauvegardé", () => {
