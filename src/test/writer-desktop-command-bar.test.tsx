@@ -62,7 +62,7 @@ describe("barre compacte de bureau BERSA Writer", () => {
     expect(screen.getByRole("button", { name: "Annuler" })).toHaveClass("w-10");
     expect(screen.getByRole("button", { name: "Rétablir" })).toHaveClass("w-10");
     expect(screen.getByRole("button", { name: "Retour" }).parentElement).toHaveClass("gap-2");
-    expect(screen.getByRole("button", { name: "Brouillons ouverts et zoom" })).toHaveTextContent("100");
+    expect(screen.getByRole("button", { name: "Documents ouverts" })).toHaveTextContent("0");
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Menu Fichier" })).toBeInTheDocument();
   });
@@ -92,7 +92,8 @@ describe("barre compacte de bureau BERSA Writer", () => {
       onOpenDraft,
       onRefreshDrafts,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Brouillons ouverts et zoom" }));
+    expect(screen.getByRole("button", { name: "Documents ouverts" })).toHaveTextContent("1");
+    fireEvent.click(screen.getByRole("button", { name: "Documents ouverts" }));
     expect(onRefreshDrafts).toHaveBeenCalledOnce();
     const panel = screen.getByText("Documents").parentElement?.parentElement;
     expect(panel).toBeInTheDocument();
