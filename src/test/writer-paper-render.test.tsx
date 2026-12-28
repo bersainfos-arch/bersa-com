@@ -109,6 +109,7 @@ describe("géométrie et réglages du papier par feuille", () => {
     first.setAttribute("data-writer-page", "");
     first.dataset["pageSettings"] = JSON.stringify({
       format: "A4", orientation: "Portrait", margin: "Larges",
+      pageInsets: { top: 60, right: 48, bottom: 72, left: 96 },
       pageColor: "#fff7ed", pageBorder: true, watermark: "CONFIDENTIEL",
       headerText: "En-tête de la première section", footerText: "Pied de la première section",
       pageNumbers: true, pageNumberPosition: "header", pageNumberFormat: "roman",
@@ -130,6 +131,7 @@ describe("géométrie et réglages du papier par feuille", () => {
     expect(pages[0]).toMatchObject({
       margin: "Larges", pageColor: "#fff7ed",
       settings: {
+        pageInsets: { top: 60, right: 48, bottom: 72, left: 96 },
         headerText: "En-tête de la première section",
         footerText: "Pied de la première section",
         pageBorder: true, watermark: "CONFIDENTIEL",
