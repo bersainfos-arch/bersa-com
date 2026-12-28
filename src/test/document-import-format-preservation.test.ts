@@ -104,6 +104,34 @@ describe("import réel des notes de bas de page Word", () => {
   });
 });
 
+  it("ne rattache pas les références sans texte à un paragraphe arbitraire et avance sur les paragraphes identiques", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:footnote w:id="1"><w:p><w:r><w:t>Note de la première occurrence.</w:t></w:r></w:p></w:footnote>
+      <w:footnote w:id="2"><w:p><w:r><w:t>Note de la deuxième occurrence.</w:t></w:r></w:p></w:footnote>
+      <w:footnote w:id="3"><w:p><w:r><w:t>Note sans ancrage textuel.</w:t></w:r></w:p></w:footnote>
+    </w:footnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:footnoteReference w:id="3"/></w:r></w:p>
+      <w:p><w:r><w:t>Phrase répétée</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r></w:p>
+      <w:p><w:r><w:t>Phrase répétée</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxFootnotes(
+      '<p>Premier paragraphe</p><p>Phrase répétée</p><p>Phrase répétée</p>',
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const references = Array.from(parsed.querySelectorAll<HTMLElement>("sup.footnote-ref"));
+    expect(references).toHaveLength(2);
+    expect(references.map(reference => reference.dataset["note"])).toEqual([
+      "Note de la première occurrence.",
+      "Note de la deuxième occurrence.",
+    ]);
+    expect(parsed.querySelector("p:first-child sup.footnote-ref")).toBeNull();
+  });
+
 describe("import réel des notes de fin Word", () => {
   it("importe les vraies notes de fin depuis word/endnotes.xml sans les confondre avec les notes de bas de page", async () => {
     const JSZip = (await import("jszip")).default;
