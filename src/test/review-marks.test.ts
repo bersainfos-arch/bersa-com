@@ -12,6 +12,8 @@ import {
   citation,
   bibliographyHtml,
   parseSources,
+  citationStyleStorageKey,
+  parseCitationStyle,
 } from "@/lib/review-marks";
 
 function makeTrackedEditor(markName = "trackedInsert") {
@@ -208,6 +210,17 @@ describe("sources et bibliographie Writer", () => {
   });
 });
 
+
+describe("persistance du style bibliographique par document", () => {
+  it("utilise une clé distincte par document et revient à APA pour une valeur inconnue", () => {
+    expect(citationStyleStorageKey("document A")).toBe("bersa_writer_citation_style_v1:document%20A");
+    expect(citationStyleStorageKey(undefined)).toBe("bersa_writer_citation_style_v1:document");
+    expect(parseCitationStyle("mla")).toBe("mla");
+    expect(parseCitationStyle("chicago")).toBe("chicago");
+    expect(parseCitationStyle("inconnu")).toBe("apa");
+    expect(parseCitationStyle(null)).toBe("apa");
+  });
+});
 
 describe("styles de citation et bibliographie", () => {
  const source = { id: "s1", author: "Dupont, Marie", year: "2024", title: "Les pratiques documentaires", publisher: "Éditions du Savoir" };
