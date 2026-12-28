@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -373,5 +373,37 @@ describe("sauts manuels entre feuilles structurelles Writer", () => {
       { type: "paragraph", size: 0 },
       { type: "paragraph", size: 0 },
     ]))).toBe(false);
+  });
+});
+
+describe("coupures automatiques aux frontières de mots ProseMirror", () => {
+  const { Schema } = require("@tiptap/pm/model") as typeof import("@tiptap/pm/model");
+  const schema = new Schema({
+    nodes: {
+      doc: { content: "block+" },
+      paragraph: { content: "inline*", group: "block" },
+      text: { group: "inline" },
+    },
+    marks: { strong: {} },
+  });
+
+  it("recule au début du mot suivant sans couper son contenu", () => {
+    const paragraph = schema.nodes.paragraph!.create(null, schema.text("Premier mot suivant"));
+    expect(findWriterWordBoundary(paragraph, 10)).toBe(8);
+    expect(findWriterWordBoundary(paragraph, 8)).toBe(8);
+  });
+
+  it("conserve les positions à travers plusieurs nœuds marqués", () => {
+    const paragraph = schema.nodes.paragraph!.create(null, [
+      schema.text("Premier "),
+      schema.text("mot", [schema.marks["strong"]!.create()]),
+      schema.text(" suivant"),
+    ]);
+    expect(findWriterWordBoundary(paragraph, 10)).toBe(8);
+  });
+
+  it("ne fabrique pas de coupure au milieu du premier mot", () => {
+    const paragraph = schema.nodes.paragraph!.create(null, schema.text("Anticonstitutionnellement"));
+    expect(findWriterWordBoundary(paragraph, 12)).toBeNull();
   });
 });
