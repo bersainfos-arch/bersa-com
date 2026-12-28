@@ -146,7 +146,7 @@ export function resolveWriterPageIndexFromBreaks(
 export type WriterFootnotePageOrderEntry =
   | { kind: "page" }
   | { kind: "break"; page: number }
-  | { kind: "footnote"; number: number };
+  | { kind: "footnote"; number: number; inPage?: boolean };
 
 /** Résout les pages de notes en un seul parcours de l'ordre DOM. */
 export function resolveWriterFootnotePageIndicesInOrder(
@@ -180,6 +180,10 @@ export function resolveWriterFootnotePageIndicesInOrder(
       continue;
     }
     if (!Number.isFinite(entry.number)) continue;
+    if (entry.inPage === false) {
+      result.set(entry.number, 0);
+      continue;
+    }
     const pageNumber = Math.max(1, pageBase, localBreakMax);
     result.set(entry.number, Math.min(lastPageIndex, Math.max(0, pageNumber - 1)));
   }
