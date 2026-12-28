@@ -568,37 +568,15 @@ export const AutoPages = Extension.create({
             // Mesure sur la mise en page sans séparateurs, pour que les hauteurs restent exactes
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
             const pageNode = dom.querySelector<HTMLElement>(".writer-page-node, .a4-page") ?? dom;
-            const style = getComputedStyle(pageNode);
             const rootStyle = getComputedStyle(dom);
-            // WriterPaper mesure les champs réels d'en-tête et de pied puis
-            // publie leurs réserves sur la racine ProseMirror. Lire ces valeurs
-            // plutôt que les anciens paddings CSS fixes évite que la pagination
-            // laisse le texte entrer dans les zones réservées.
-            const pageInsets = resolveWriterPageInsets(
-              rootStyle.getPropertyValue("--writer-page-padding-top"),
-              rootStyle.getPropertyValue("--writer-page-padding-bottom"),
-              style.paddingTop,
-              style.paddingBottom,
-            );
-            paddingTop = pageInsets.top;
-            paddingBottom = pageInsets.bottom;
-            const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 20;
+            const firstPageStyle = getComputedStyle(pageNode);
             const paper = dom.closest<HTMLElement>(".writer-paper-desk");
-            const format = WRITER_PAPER_FORMATS.find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
-            const landscape = !!paper?.classList.contains("orientation-Paysage");
-            const width = parseFloat(rootStyle.getPropertyValue("--writer-page-width")) || pageNode.clientWidth || dom.clientWidth || 794;
+            const defaultFormat = WRITER_PAPER_FORMATS.find(value => paper?.classList.contains(`format-${value}`)) ?? "A4";
+            const defaultLandscape = !!paper?.classList.contains("orientation-Paysage");
+            const defaultWidth = parseFloat(rootStyle.getPropertyValue("--writer-page-width")) || pageNode.clientWidth || dom.clientWidth || 794;
             const pageHeight = parseFloat(rootStyle.getPropertyValue("--writer-page-height"))
-              || pageGeometry(width, landscape, format).height;
-            // Lire la hauteur de la vraie zone éditable du papier, après cascade CSS.
-            // La soustraction pageHeight - paddings n'est qu'un repli si le DOM n'a
-            // pas encore de boîte mesurable (premier rendu / écran masqué).
-            const paperContent = pageNode.querySelector<HTMLElement>(":scope > .writer-page-node-content");
-            const baseUsable = resolveWriterUsableHeight(
-              pageHeight,
-              paddingTop,
-              paddingBottom,
-              paperContent?.clientHeight ?? 0,
-            );
+              || pageGeometry(defaultWidth, defaultLandscape, defaultFormat).height;
+            const lineHeight = parseFloat(firstPageStyle.lineHeight) || parseFloat(firstPageStyle.fontSize) * 1.4 || 20;
             let noteReserves: number[] = [];
             try {
               const parsed: unknown = JSON.parse(dom.dataset["noteReserves"] || "[]");
@@ -624,6 +602,41 @@ export const AutoPages = Extension.create({
                 used = 0;
               }
               pageIndex++;
+              const pageElement = view.nodeDOM(pagePos);
+              const pageStyle = pageElement instanceof HTMLElement ? getComputedStyle(pageElement) : firstPageStyle;
+              let pageSettings: Record<string, unknown> = {};
+              if (pageElement instanceof HTMLElement) {
+                try {
+                  const parsed: unknown = JSON.parse(pageElement.dataset["pageSettings"] || "{}");
+                  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) pageSettings = parsed as Record<string, unknown>;
+                } catch { pageSettings = {}; }
+              }
+              const pageFormat = WRITER_PAPER_FORMATS.find(value => value === pageSettings["format"]) ?? defaultFormat;
+              const pageLandscape = pageSettings["orientation"] === "Paysage"
+                ? true : pageSettings["orientation"] === "Portrait" ? false : defaultLandscape;
+              const pageWidth = parseFloat(pageStyle.getPropertyValue("--writer-page-width"))
+                || pageElement instanceof HTMLElement && pageElement.clientWidth
+                || defaultWidth;
+              const structuralPageHeight = parseFloat(pageStyle.getPropertyValue("--writer-page-height"))
+                || pageGeometry(pageWidth, pageLandscape, pageFormat).height;
+              const pageInsets = resolveWriterPageInsets(
+                pageStyle.getPropertyValue("--writer-page-padding-top") || rootStyle.getPropertyValue("--writer-page-padding-top"),
+                pageStyle.getPropertyValue("--writer-page-padding-bottom") || rootStyle.getPropertyValue("--writer-page-padding-bottom"),
+                pageStyle.paddingTop,
+                pageStyle.paddingBottom,
+              );
+              paddingTop = pageInsets.top;
+              paddingBottom = pageInsets.bottom;
+              const pageLineHeight = parseFloat(pageStyle.lineHeight) || parseFloat(pageStyle.fontSize) * 1.4 || lineHeight;
+              const paperContent = pageElement instanceof HTMLElement
+                ? pageElement.querySelector<HTMLElement>(":scope > .writer-page-node-content")
+                : null;
+              const baseUsable = resolveWriterUsableHeight(
+                structuralPageHeight,
+                paddingTop,
+                paddingBottom,
+                paperContent?.clientHeight ?? 0,
+              );
               page.forEach((node, offset, index) => {
               let noteReserve = noteReserveForPage(number);
               let usable = Math.max(0, baseUsable - noteReserve);
@@ -656,7 +669,7 @@ export const AutoPages = Extension.create({
               const height = calculateWriterBlockHeight(
                 element.offsetHeight,
                 contentHeight,
-                parseFloat(elementStyle.lineHeight) || lineHeight,
+                parseFloat(elementStyle.lineHeight) || pageLineHeight,
                 isFlexibleEndParagraph,
               ) + marginBottom;
 
