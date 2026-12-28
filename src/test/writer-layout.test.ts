@@ -5,6 +5,7 @@ import { WriterLayout, Bookmark, collectBookmarks, findBookmarkRange, setParagra
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks, shouldStartNewPageBeforeBlock } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
+import { writerPageSize } from "@/lib/writer-viewport";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -552,7 +553,6 @@ describe("paramètres de page unifiés", () => {
       format: "A6", orientation: "Paysage",
       pageInsets: { top: 2000, right: 2000, bottom: 2000, left: 2000 },
     });
-    const { writerPageSize } = require("@/lib/writer-viewport") as typeof import("@/lib/writer-viewport");
     for (const [settings, orientation] of [[portrait, "Portrait"], [landscape, "Paysage"]] as const) {
       const size = writerPageSize("A6", orientation);
       const insets = settings["pageInsets"] as { top: number; right: number; bottom: number; left: number };
