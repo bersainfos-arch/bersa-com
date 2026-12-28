@@ -389,7 +389,14 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
 
   return <div ref={host} className="writer-paper-host">
     <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: surfaceHeight }}>
-      {layout.pageLayouts.map((page, index) => <div key={`surface-${index}`} data-writer-page-surface={index + 1} className="writer-page-surface" style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor }} />)}
+      {layout.pageLayouts.map((page, index) => <div
+        key={`surface-${index}`}
+        data-writer-page-surface={index + 1}
+        data-writer-source-page-index={page.structuralPageIndex}
+        data-writer-source-page-id={page.pageId || undefined}
+        className="writer-page-surface"
+        style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor }}
+      />)}
     </div>
     {children}
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt", ["--writer-page-height" as string]: `${layout.height}px` } as React.CSSProperties}>
@@ -430,7 +437,14 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         // vides sur chaque page : seules les pages qui portent une marge réelle
         // (ou la première page, zone d'édition initiale) ont un calque DOM.
         if (index > 0 && !hasMarginContent) return null;
-        return <div key={index} data-writer-page-index={index} className={`writer-page-margins${pageBorder ? " has-page-border" : ""}`} style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}>
+        return <div
+          key={index}
+          data-writer-page-index={index}
+          data-writer-source-page-index={pageLayout.structuralPageIndex}
+          data-writer-source-page-id={pageLayout.pageId || undefined}
+          className={`writer-page-margins${pageBorder ? " has-page-border" : ""}`}
+          style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}
+        >
           {watermark.trim() && <div className="writer-page-watermark" aria-hidden="true">{watermark}</div>}
           {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInset, width: Math.max(1, pageLayout.width - pageInset * 2), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />}
           {headerNumber}
