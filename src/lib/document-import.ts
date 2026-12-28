@@ -898,9 +898,14 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     if (bold && !["0", "false"].includes(val(bold, "val"))) css.push("font-weight:700");
     if (italic && !["0", "false"].includes(val(italic, "val"))) css.push("font-style:italic");
     const underline = val(props(chain, "u"), "val");
-    if (underline && underline !== "none") css.push("text-decoration:underline");
-    const strike = props(chain, "strike") || props(chain, "dstrike");
-    if (strike && !["0", "false"].includes(val(strike, "val"))) css.push("text-decoration:line-through");
+    const strike = props(chain, "strike");
+    const doubleStrike = props(chain, "dstrike");
+    const hasUnderline = Boolean(underline && underline !== "none");
+    const hasStrike = Boolean(strike && !["0", "false"].includes(val(strike, "val")));
+    const hasDoubleStrike = Boolean(doubleStrike && !["0", "false"].includes(val(doubleStrike, "val")));
+    const decorations = [hasUnderline ? "underline" : "", hasStrike || hasDoubleStrike ? "line-through" : ""].filter(Boolean);
+    if (decorations.length) css.push("text-decoration-line:" + decorations.join(" "));
+    if (hasDoubleStrike) css.push("text-decoration-style:double");
     const vertical = val(props(chain, "vertAlign"), "val");
     if (vertical === "superscript") css.push("vertical-align:super;font-size:smaller");
     if (vertical === "subscript") css.push("vertical-align:sub;font-size:smaller");
