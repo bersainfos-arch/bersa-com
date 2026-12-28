@@ -123,7 +123,7 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
 });
 
 describe("fond des pages continuées", () => {
-  it("garde les coupures virtuelles dans la géométrie du papier sans pseudo-surface blanche", () => {
+  it("dessine une feuille complète derrière chaque continuation virtuelle", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.indexOf("/* BERSA Writer — prolonger chaque continuation");
     const end = styles.indexOf("/* BERSA Writer — commandes ancrées", start);
@@ -154,6 +154,15 @@ describe("fond des pages continuées", () => {
     expect(styles).not.toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::after");
     expect(styles).not.toContain(".writer-page-node-content > .writer-explicit-gap::after");
     expect(styles).not.toContain(".writer-page-node-content::before");
+
+    const physicalPages = styles.slice(styles.lastIndexOf("/* BERSA Writer — surface physique des pages virtuelles"));
+    expect(physicalPages).toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::before");
+    expect(physicalPages).toContain(".writer-page-node-content > .writer-explicit-gap::before");
+    expect(physicalPages).toContain("position: absolute !important;");
+    expect(physicalPages).toContain("top: var(--writer-gap-separator-end, 16px) !important;");
+    expect(physicalPages).toContain("height: var(--writer-page-height, 1123px) !important;");
+    expect(physicalPages).toContain(".writer-page-node-content::after");
+    expect(physicalPages).toContain("height: var(--writer-last-page-fill, 0px) !important;");
   });
 });
 
