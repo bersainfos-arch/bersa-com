@@ -158,11 +158,11 @@ export function pdfSectionPageLayout(
   const headerDistance = typeof settings["headerDistance"] === "string" ? settings["headerDistance"] : defaults.headerDistance || "1.25cm";
   const footerDistance = typeof settings["footerDistance"] === "string" ? settings["footerDistance"] : defaults.footerDistance || "1.25cm";
   const fontFamilyValue = typeof settings["fontFamily"] === "string" ? settings["fontFamily"] : defaults.fontFamily || "Aptos";
-  const fontFamily = /^[\\w\\s,'-]+$/.test(fontFamilyValue) ? fontFamilyValue.trim() || "Aptos" : defaults.fontFamily || "Aptos";
+  const fontFamily = /^[\w\s,'-]+$/.test(fontFamilyValue) ? fontFamilyValue.trim() || "Aptos" : defaults.fontFamily || "Aptos";
   const fontSizeValue = String(settings["fontSize"] ?? defaults.fontSize ?? "11pt").trim();
-  const fontSize = /^\\d+(?:\\.\\d+)?(?:pt|px|em|rem|%)?$/i.test(fontSizeValue) ? fontSizeValue : String(defaults.fontSize || "11pt");
+  const fontSize = /^\d+(?:\.\d+)?(?:pt|px|em|rem|%)?$/i.test(fontSizeValue) ? fontSizeValue : String(defaults.fontSize || "11pt");
   const lineSpacingValue = String(settings["lineSpacing"] ?? defaults.lineSpacing ?? 1.15).trim();
-  const lineSpacing = /^\\d+(?:\\.\\d+)?$/.test(lineSpacingValue) ? lineSpacingValue : String(defaults.lineSpacing ?? 1.15);
+  const lineSpacing = /^\d+(?:\.\d+)?$/.test(lineSpacingValue) ? lineSpacingValue : String(defaults.lineSpacing ?? 1.15);
   return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap, pageColor, pageBorder, headerDistance, footerDistance, fontFamily, fontSize, lineSpacing };
 }
 
