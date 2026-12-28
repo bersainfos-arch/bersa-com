@@ -562,7 +562,10 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           node.dataset["sectionBreak"] === "true",
           node.dataset["sectionLayout"],
         );
-        if (!continuousSection && hasContentAfterPageBreak(sourceNodes, nodeIndex)) page = makePage();
+        const nextLayout = node.dataset["writerPageBoundary"] === "true" && node.dataset["pageSettings"]
+          ? pdfSectionPageLayout(node.dataset["pageSettings"], opts)
+          : activeLayout;
+        if (!continuousSection && hasContentAfterPageBreak(sourceNodes, nodeIndex)) page = makePage(nextLayout);
         continue;
       }
       const previousBodyHeight = page.body.getBoundingClientRect().height;
@@ -888,7 +891,10 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const continuationFootnoteLines = Math.max(1, Math.floor((printableHeightMm - 30) / 4.2));
     let renderedPageNumber = 0;
     for (const page of pages) {
-      if (renderedPageNumber) pdf.addPage();
+      activateLayout(page.layout);
+      if (renderedPageNumber) {
+        pdf.addPage([wmm, hmm], page.layout.orientation === "Paysage" ? "landscape" : "portrait");
+      }
       renderedPageNumber++;
       page.notes.style.display = "none";
       drawWatermark();
@@ -916,7 +922,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       drawFootnoteGroup(footnoteGroups[0] || []);
       drawPageMargins(renderedPageNumber);
       for (const continuation of footnoteGroups.slice(1)) {
-        pdf.addPage();
+        pdf.addPage([wmm, hmm], page.layout.orientation === "Paysage" ? "landscape" : "portrait");
         renderedPageNumber++;
         const paperHex = (opts.pageColor || "#ffffff").replace("#", "");
         if (/^[0-9a-f]{6}$/i.test(paperHex)) {
