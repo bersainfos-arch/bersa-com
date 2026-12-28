@@ -123,30 +123,29 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
 });
 
 describe("fond des pages continuées", () => {
-  it("prolonge le fond de la page virtuelle jusqu'aux bords physiques, marges comprises", () => {
+  it("garde les coupures virtuelles dans la géométrie du papier sans pseudo-surface blanche", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.indexOf("/* BERSA Writer — prolonger chaque continuation");
     const end = styles.indexOf("/* BERSA Writer — commandes ancrées", start);
     const continuation = styles.slice(start, end);
-    expect(continuation).toContain("left: calc(-1 * var(--pad-x, 96px)) !important;");
-    expect(continuation).toContain("width: calc(100% + var(--pad-x, 96px) + var(--pad-x, 96px)) !important;");
-    expect(continuation).toContain("background-color: var(--writer-paper-surface, #ffffff) !important;");
-    expect(continuation).toContain("background-image: none !important;");
-    expect(continuation).toContain("position: absolute !important;");
-    expect(continuation).toContain("top: 100% !important;");
     expect(continuation).toContain(".writer-page-node-content .auto-page-gap");
     expect(continuation).toContain(".writer-page-node-content .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
-    expect(continuation).not.toMatch(/\.writer-page-node-content > \.auto-page-gap:not\([^)]*\)::after/);
+    expect(continuation).toContain("position: relative !important;");
+    expect(continuation).toContain("overflow: visible !important;");
+    expect(continuation).toContain("z-index: 1 !important;");
+    expect(continuation).not.toContain("::after");
+    expect(continuation).not.toContain("position: absolute !important;");
+    expect(continuation).not.toContain("width: calc(100% + var(--pad-x");
     const finalBackgroundRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — fond stable sur toutes les pages virtuelles."));
+    expect(finalBackgroundRules).toContain("background-color: var(--writer-page-color, #ffffff) !important;");
+    expect(finalBackgroundRules).toContain(".auto-page-gap:not(.auto-table-page-gap)");
+    expect(finalBackgroundRules).toContain("var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px)");
     expect(finalBackgroundRules).not.toContain(".auto-page-gap::after");
     expect(finalBackgroundRules).not.toContain(".writer-explicit-gap::after");
-    // Une ancienne pseudo-surface blanche prolongeait artificiellement chaque
-    // coupure au-delà du papier. Le widget de coupure peint désormais seulement
-    // la bande du bureau; le papier structurel fournit déjà le fond blanc.
+    // Aucune surface blanche secondaire ne doit déborder de la feuille réelle.
     expect(styles).not.toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::after");
     expect(styles).not.toContain(".writer-page-node-content > .writer-explicit-gap::after");
     expect(styles).not.toContain(".writer-page-node-content::before");
-    expect(styles).toContain("var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px)");
   });
 });
 
