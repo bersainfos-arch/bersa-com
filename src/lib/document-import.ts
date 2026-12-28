@@ -266,9 +266,9 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   // Ne pas les réduire à 40 % : les documents Word peuvent légitimement utiliser
   // des marges de reliure ou des zones de texte étroites. On ne borne que les
   // valeurs qui rendraient la zone de texte négative ou presque inexistante.
-  let left = Math.min(rawLeft / 15, width / 15 * 0.49);
+  let left = Math.min(rawLeft / 15, width / 15 * 0.98);
   let right = Math.min(rawRight / 15, width / 15 * 0.49);
-  let top = Math.min(rawTop / 15, height / 15 * 0.49);
+  let top = Math.min(rawTop / 15, height / 15 * 0.98);
   let bottom = Math.min(rawBottom / 15, height / 15 * 0.49);
   const horizontalTotal = left + right;
   const horizontalLimit = width / 15 * 0.98;
