@@ -1175,7 +1175,7 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
           targetCell.setAttribute("colwidth", pixelWidths.join(","));
           targetCell.setAttribute("data-writer-colwidth", pixelWidths.join(","));
         } else if (Number.isFinite(tcWidth) && tcWidth > 0 && tcWidth <= 31680) {
-          const pixelWidth = Math.round((tcWidth / 15) * 100) / 100;
+          const pixelWidth = Math.max(1, Math.round(tcWidth / 15));
           targetCell.setAttribute("colwidth", String(pixelWidth));
           targetCell.setAttribute("data-writer-colwidth", String(pixelWidth));
         }
