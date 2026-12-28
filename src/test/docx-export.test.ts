@@ -313,6 +313,45 @@ describe("sections Word continues", () => {
   });
 });
 
+describe("colonnes inégales de la dernière section Word", () => {
+  it("importe puis réexporte les largeurs exactes des colonnes de la section finale", async () => {
+    const source = new JSZip();
+    source.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:r><w:t>Texte final</w:t></w:r></w:p>
+          <w:sectPr><w:pgSz w:w="12240" w:h="15840"/>
+            <w:cols w:num="2" w:equalWidth="0" w:sep="1">
+              <w:col w:w="4200" w:space="240"/>
+              <w:col w:w="7200" w:space="0"/>
+            </w:cols>
+          </w:sectPr>
+        </w:body>
+      </w:document>`);
+    const sourceBuffer = await source.generateAsync({ type: "arraybuffer" });
+    const layout = await readDocxLayout(sourceBuffer);
+    expect(layout).toMatchObject({
+      columns: 2,
+      columnEqualWidth: false,
+      columnDefinitions: [
+        { width: "4200", space: "240" },
+        { width: "7200", space: "0" },
+      ],
+    });
+
+    const output = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Texte final" }] }],
+    }, {
+      columns: layout!.columns,
+      columnEqualWidth: layout!.columnEqualWidth,
+      columnDefinitions: layout!.columnDefinitions,
+    });
+    const archive = await JSZip.loadAsync(output);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:cols w:num="2" w:equalWidth="0"><w:col w:w="4200" w:space="240"/><w:col w:w="7200" w:space="0"/></w:cols>');
+  });
+});
+
 describe("export des sections Word", () => {
   it("uniformise le format et les marges de chaque section sur le réglage du document", async () => {
     const sectionDocument = {
