@@ -140,6 +140,12 @@ describe("fond des pages continuées", () => {
     const finalBackgroundRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — fond stable sur toutes les pages virtuelles."));
     expect(finalBackgroundRules).not.toContain(".auto-page-gap::after");
     expect(finalBackgroundRules).not.toContain(".writer-explicit-gap::after");
+    // Une ancienne pseudo-surface blanche prolongeait artificiellement chaque
+    // coupure au-delà du papier. Le widget de coupure peint désormais seulement
+    // la bande du bureau; le papier structurel fournit déjà le fond blanc.
+    expect(styles).not.toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::after");
+    expect(styles).not.toContain(".writer-page-node-content > .writer-explicit-gap::after");
+    expect(styles).toContain("var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px)");
   });
 });
 
