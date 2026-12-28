@@ -479,9 +479,15 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
   }
 
   const sourceParagraphs = Array.from(documentDoc.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
-  const targets = Array.from(new DOMParser().parseFromString(html, "text/html").body.querySelectorAll<HTMLElement>("li"));
-  const used = new Set<HTMLElement>();
-  const assignments: Array<{ item: HTMLElement; format: string; start: number; level: number }> = [];
+  const parsedHtml = new DOMParser().parseFromString(html, "text/html");
+  const targets = Array.from(parsedHtml.body.querySelectorAll<HTMLElement>("li"));
+  const ownText = (item: HTMLElement) => {
+    const clone = item.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll("ol, ul").forEach(nested => nested.remove());
+    return normalize(clone.textContent || "");
+  };
+  const used = new Set<number>();
+  const assignments: Array<{ targetIndex: number; format: string; start: number; level: number }> = [];
   for (const paragraph of sourceParagraphs) {
     const pPr = child(paragraph, "pPr");
     const numPr = child(pPr, "numPr");
@@ -495,32 +501,33 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     if (!format) continue;
     const text = normalize(Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""));
     if (!text) continue;
-    const target = targets.find(item => !used.has(item) && normalize(item.textContent || "") === text);
-    if (!target) continue;
-    used.add(target);
-    assignments.push({ item: target, format, start: definition.start, level });
+    const targetIndex = targets.findIndex((item, index) => !used.has(index) && ownText(item) === text);
+    if (targetIndex < 0) continue;
+    used.add(targetIndex);
+    assignments.push({ targetIndex, format, start: definition.start, level });
   }
 
   const resultDoc = new DOMParser().parseFromString(html, "text/html");
+  const resultItems = Array.from(resultDoc.body.querySelectorAll<HTMLElement>("li"));
+  const byTarget = new Map(assignments.map(assignment => [assignment.targetIndex, assignment]));
   for (const assignment of assignments) {
-    const target = Array.from(resultDoc.body.querySelectorAll<HTMLElement>("li"))
-      .find(item => normalize(item.textContent || "") === normalize(assignment.item.textContent || "") &&
-        !item.hasAttribute("data-writer-numbering-restored"));
+    const target = resultItems[assignment.targetIndex];
     if (!target) continue;
     target.setAttribute("data-writer-numbering-restored", "true");
     target.setAttribute("data-writer-numbering-level", String(assignment.level));
-    const list = target.parentElement;
-    if (!list || list.tagName !== "OL") continue;
-    const siblingItems = Array.from(list.children).filter((item): item is HTMLElement => item.tagName === "LI");
-    const mapped = siblingItems.map(item => assignments.find(entry =>
-      normalize(entry.item.textContent || "") === normalize(item.textContent || ""),
-    )).filter((entry): entry is typeof assignments[number] => Boolean(entry));
+  }
+  const lists = Array.from(resultDoc.body.querySelectorAll<HTMLOListElement>("ol"));
+  for (const list of lists) {
+    const directItems = Array.from(list.children).filter((item): item is HTMLElement => item.tagName === "LI");
+    const mapped = directItems
+      .map(item => byTarget.get(resultItems.indexOf(item)))
+      .filter((entry): entry is typeof assignments[number] => Boolean(entry));
+    if (!mapped.length) continue;
     const formats = new Set(mapped.map(entry => entry.format));
-    if (mapped.length && formats.size === 1) {
-      list.setAttribute("type", mapped[0]!.format);
-      const firstMapped = mapped[0]!;
-      if (firstMapped.start > 1) list.setAttribute("start", String(firstMapped.start));
-    }
+    if (formats.size !== 1 || mapped.length !== directItems.length) continue;
+    list.setAttribute("type", mapped[0]!.format);
+    const first = mapped[0]!;
+    if (first.start !== 1) list.setAttribute("start", String(first.start));
   }
   return resultDoc.body.innerHTML;
 }
