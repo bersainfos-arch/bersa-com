@@ -111,6 +111,8 @@ export type PdfSectionPageLayout = {
   columnGap: number;
   pageColor: string;
   pageBorder: boolean;
+  headerDistance: string;
+  footerDistance: string;
 };
 
 const WRITER_MARGIN_PRESETS = new Set(["Normales", "Étroites", "Larges"]);
@@ -118,7 +120,7 @@ const WRITER_FORMATS = new Set(Object.keys(WRITER_PAPER_DIMENSIONS_MM));
 
 export function pdfSectionPageLayout(
   rawSettings: unknown,
-  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined },
+  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined },
 ): PdfSectionPageLayout {
   let candidate = rawSettings;
   if (typeof candidate === "string") {
@@ -150,7 +152,9 @@ export function pdfSectionPageLayout(
   const pageColor = typeof settings["pageColor"] === "string" && settings["pageColor"].trim()
     ? settings["pageColor"].trim() : defaults.pageColor || "#ffffff";
   const pageBorder = typeof settings["pageBorder"] === "boolean" ? settings["pageBorder"] : defaults.pageBorder === true;
-  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap, pageColor, pageBorder };
+  const headerDistance = typeof settings["headerDistance"] === "string" ? settings["headerDistance"] : defaults.headerDistance || "1.25cm";
+  const footerDistance = typeof settings["footerDistance"] === "string" ? settings["footerDistance"] : defaults.footerDistance || "1.25cm";
+  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap, pageColor, pageBorder, headerDistance, footerDistance };
 }
 
 /** Géométrie de la bordure intérieure appliquée aux pages PDF de continuation. */
@@ -486,7 +490,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   let hmm = initialLayout.heightMm;
   let marginMm = initialLayout.marginPx * wmm / width;
   let printableMarginWidth = Math.max(10, wmm - marginMm * 2);
-  let reserves = pageContentReserves(initialLayout.marginPx, opts.headerDistance, opts.footerDistance, 30, 30);
+  let reserves = pageContentReserves(initialLayout.marginPx, initialLayout.headerDistance, initialLayout.footerDistance, 30, 30);
   let pageInk = writerInkForColor(initialLayout.pageColor).replace("#", "");
   const host = document.createElement("div");
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:${writerInkForColor(opts.pageColor || "#ffffff")};font-family:'${(opts.fontFamily || "Aptos").replace(/[';]/g, "")}',Arial,sans-serif;font-size:${opts.fontSize || "11pt"};line-height:${opts.lineSpacing || 1.15};`;
@@ -538,14 +542,14 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const footerShares = footerPageNumberSharesLine(footerTextLines, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
     const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && opts.pageNumberPosition === "header" && headerTextLines > 0 && !headerShares ? 1 : 0));
     const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && opts.pageNumberPosition !== "header" && footerTextLines > 0 && !footerShares ? 1 : 0));
-    reserves = pageContentReserves(layout.marginPx, opts.headerDistance, opts.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
+    reserves = pageContentReserves(layout.marginPx, layout.headerDistance, layout.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
     pageInk = writerInkForColor(layout.pageColor).replace("#", "");
     host.style.width = `${Math.max(width, host.offsetWidth)}px`;
   };
   const makePage = (layout: PdfSectionPageLayout = activeLayout) => {
     activateLayout(layout);
     const sheet = document.createElement("div");
-    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};padding:${reserves.top}px ${layout.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${writerInkForColor(layout.pageColor)};outline-offset:-28px;` : ""}`;
+    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};color:${writerInkForColor(layout.pageColor)};padding:${reserves.top}px ${layout.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${writerInkForColor(layout.pageColor)};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
     body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;${opts.columnSeparator ? 'column-rule:1px solid #cbd5e1;' : ''}`;
     const notes = document.createElement("div");
