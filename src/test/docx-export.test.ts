@@ -311,6 +311,30 @@ describe("export Word réel", () => {
     expect(value).toContain('id="footnote-1"');
   });
 
+  it("réimporte les appels et le texte des vraies notes DOCX dans le HTML Writer", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", content: [
+        { type: "text", text: "Texte avant la note " },
+        { type: "footnote", attrs: { number: 1, note: "Contenu réel de la note Word" } },
+        { type: "text", text: " et après." },
+      ] }],
+    });
+    const file = {
+      name: "notes-word.docx",
+      size: bytes.byteLength,
+      arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+    } as File;
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const reference = parsed.querySelector<HTMLElement>("sup.footnote-ref");
+    expect(reference?.dataset["note"]).toBe("Contenu réel de la note Word");
+    expect(reference?.dataset["fnNum"]).toBe("1");
+    expect(parsed.body.textContent).toContain("Texte avant la note");
+    expect(parsed.body.textContent).toContain("et après.");
+    expect(parsed.querySelector('li[id^="footnote-"]')).toBeNull();
+  });
+
   it("importe les en-têtes, pieds de page et réglages de page Word dans Writer", async () => {
     const bytes = buildDocxBytes(doc, {
       headerText: "En-tête importé",
