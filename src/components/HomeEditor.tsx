@@ -1349,15 +1349,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setResultSelection(null);
     setImprovePreview(false);
   };
-  const prepareDocument = async () => {
+  const prepareDocument = async (format: "docx" | "pdf" | "txt" = exportFormat) => {
     if (!editor) return null;
-    const name = withDocumentExtension(docFileName, exportFormat).replace(/\.(?:docx|pdf|txt)$/i, "");
+    const name = withDocumentExtension(docFileName, format).replace(/\.(?:docx|pdf|txt)$/i, "");
     const marginPx = writerMarginPixels(settings.margin);
     let blob: Blob;
-    if (exportFormat === "docx") {
+    if (format === "docx") {
       const { buildDocx } = await import("@/lib/docx-export");
       blob = await buildDocx(editor.getJSON(), docxExportOptions());
-    } else if (exportFormat === "pdf") {
+    } else if (format === "pdf") {
       const { buildPdf } = await import("@/lib/pdf-export");
       blob = await buildPdf(editor.getHTML(), { marginPx, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
         landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText,
@@ -1408,6 +1408,59 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       else toast.success("Document téléchargé sur l’appareil (dossier Téléchargements). Votre feuille reste ouverte.");
     } catch {
       toast.error("Enregistrement impossible. Votre document reste ouvert ; réessayez.");
+    }
+  };
+
+  const handleDirectSave = async () => {
+    if (!editor) return;
+    try {
+      const device = window as unknown as {
+        showSaveFilePicker?: (options: unknown) => Promise<{
+          name: string;
+          createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }>;
+        }>;
+      };
+      if (isAcademicGenerated && hasStandardPlan !== true && !(await verifyStandardAccess("exporter"))) return;
+
+      let result: "saved" | "shared" | "downloaded" | "cancelled";
+      if (device.showSaveFilePicker && (!isAcademicGenerated || hasStandardPlan === true)) {
+        // Le sélecteur natif est invoqué immédiatement pendant le geste utilisateur.
+        const handlePromise = device.showSaveFilePicker({
+          suggestedName: withDocumentExtension(docFileName, "docx"),
+          excludeAcceptAllOption: true,
+          types: [
+            { description: "Document Word", accept: { "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] } },
+            { description: "Document PDF", accept: { "application/pdf": [".pdf"] } },
+            { description: "Document texte", accept: { "text/plain": [".txt"] } },
+          ],
+        });
+        const handle = await handlePromise;
+        const extension = handle.name.match(/\.(docx|pdf|txt)$/i)?.[1]?.toLowerCase() as "docx" | "pdf" | "txt" | undefined;
+        const file = await prepareDocument(extension || "docx");
+        if (!file) return;
+        const writable = await handle.createWritable();
+        await writable.write(file.blob);
+        await writable.close();
+        setExportFormat(extension || "docx");
+        result = "saved";
+      } else {
+        const file = await prepareDocument(exportFormat);
+        if (!file) return;
+        result = await saveDeviceFile(file.blob, file.name);
+      }
+      if (result === "cancelled") {
+        toast.info("Enregistrement annulé. Votre document reste ouvert.");
+        return;
+      }
+      saveLocalWriterDraft();
+      const cloudSaved = await cloudSaveNow.current?.();
+      if (!cloudSaved) toast.warning("Fichier enregistré sur l’appareil ; copie BERSA en ligne non confirmée.");
+      if (result === "saved") toast.success("Document enregistré dans le dossier choisi. Votre feuille reste ouverte.");
+      else if (result === "shared") toast.success("Document transmis depuis le menu de partage. Votre feuille reste ouverte.");
+      else toast.success("Document téléchargé dans le dossier Téléchargements du téléphone. Votre feuille reste ouverte.");
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") toast.info("Enregistrement annulé. Votre document reste ouvert.");
+      else toast.error("Enregistrement impossible. Votre document reste ouvert ; réessayez.");
     }
   };
 
@@ -1703,7 +1756,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, [editor, settings.format, settings.orientation]);
 
       const documentMenuActions = {
-    onSave: () => { saveLocalWriterDraft(); void openSaveModal(); },
+    onSave: () => { void handleDirectSave(); },
     onSaveAs: () => { void openSaveModal(); },
     onSaveAsWord: () => { void openSaveModal("docx"); },
     onSaveAsPdf: () => { void openSaveModal("pdf"); },
@@ -1910,6 +1963,29 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           </div>
         )}
 
+        {!embedded && (
+          <WriterDesktopCommandBar
+              editor={editor}
+              zoom={settings.zoom}
+              onBack={() => { const index = Number(window.history.state?.__TSR_index ?? 0); if (index > 0) window.history.back(); else void nav({ to: "/", replace: true }); }}
+              onZoomChange={value => { setFitText(false); setSettings(current => ({ ...current, zoom: value + "%" })); }}
+              drafts={writerDrafts}
+              draftsLoading={writerDraftsLoading}
+              onRefreshDrafts={() => { void refreshWriterDrafts(); }}
+              onOpenDraft={id => { void openWriterDraft(id); }}
+              onSave={() => { void handleDirectSave(); }}
+              onSaveAs={() => { void openSaveModal(); }}
+              onNew={documentMenuActions.onNewDoc!}
+              onOpenFile={documentMenuActions.onOpenFile!}
+              onRename={documentMenuActions.onRename!}
+              onShare={documentMenuActions.onShare!}
+              onShareLink={documentMenuActions.onShareLink!}
+              onDelete={documentMenuActions.onDelete}
+              onExportPdf={() => { void openSaveModal("pdf"); }}
+              onVersions={() => { void openVersions(); }}
+              onProperties={() => setShowDocumentProperties(true)}
+          />
+        )}
         {/* Desk d'écriture A4 rigide */}
         <div
           ref={el => { deskRef.current = el; setDeskEl(el); }}
@@ -1945,28 +2021,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             }
           }}
         >
-          {!embedded && (
-            <WriterDesktopCommandBar
-              editor={editor}
-              zoom={settings.zoom}
-              onBack={() => { const index = Number(window.history.state?.__TSR_index ?? 0); if (index > 0) window.history.back(); else void nav({ to: "/", replace: true }); }}
-              onZoomChange={value => { setFitText(false); setSettings(current => ({ ...current, zoom: value + "%" })); }}
-              drafts={writerDrafts}
-              draftsLoading={writerDraftsLoading}
-              onRefreshDrafts={() => { void refreshWriterDrafts(); }}
-              onOpenDraft={id => { void openWriterDraft(id); }}
-              onSave={() => { saveLocalWriterDraft(); void openSaveModal(); }}
-              onSaveAs={() => { void openSaveModal(); }}
-              onNew={documentMenuActions.onNewDoc!}
-              onOpenFile={documentMenuActions.onOpenFile!}
-              onRename={documentMenuActions.onRename!}
-              onShare={documentMenuActions.onShare!}
-              onShareLink={documentMenuActions.onShareLink!}
-              onExportPdf={() => { void openSaveModal("pdf"); }}
-              onVersions={() => { void openVersions(); }}
-              onProperties={() => setShowDocumentProperties(true)}
-            />
-          )}
+
           {settings.ruler && (
             <div className="bersa-writer-ruler no-print mx-auto mb-2" aria-hidden="true">
               {Array.from({ length: rulerCentimeterCount }).map((_, i) => (
