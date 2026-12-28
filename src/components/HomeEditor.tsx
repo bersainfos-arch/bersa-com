@@ -1112,6 +1112,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const exportPdf = () => { void openSaveModal("pdf"); };
 
   const refreshWriterDrafts = async () => {
+    // Une actualisation explicite réaffiche les documents précédemment retirés de la liste.
+    // Le Set reste actif pendant chaque chargement pour éviter qu'une requête déjà en cours
+    // ne réinsère un document juste après que l'utilisateur a fermé sa vignette.
+    closedWriterDraftIds.current.clear();
     setWriterDraftsLoading(true);
     const localDrafts: WriterOpenDraft[] = [];
     try {
