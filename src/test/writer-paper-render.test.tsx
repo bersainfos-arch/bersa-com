@@ -69,6 +69,44 @@ describe("géométrie et réglages du papier par feuille", () => {
     expect(pages[0]!.width).toBe(pages[1]!.width);
     expect(pages[0]!.height).not.toBe(pages[1]!.height);
   });
+
+  it("fait hériter les réglages de la feuille précédente aux continuations automatiques", () => {
+    const sheet = document.createElement("div");
+    const first = document.createElement("section");
+    first.className = "writer-page-node";
+    first.dataset["pageSettings"] = JSON.stringify({
+      format: "A4", orientation: "Portrait", margin: "Larges",
+      pageColor: "#fff7ed", headerText: "Section 1",
+    });
+    const continuation = document.createElement("div");
+    continuation.className = "auto-page-gap";
+    continuation.dataset["nextPage"] = "3";
+    const second = document.createElement("section");
+    second.className = "writer-page-node";
+    second.dataset["pageSettings"] = JSON.stringify({
+      format: "A5", orientation: "Paysage", margin: "Étroites",
+      pageColor: "#eff6ff", headerText: "Section 2",
+    });
+    sheet.append(first, continuation, second);
+
+    const pages = resolveWriterVisualPageLayouts(sheet, 3, settings);
+    expect(pages).toHaveLength(3);
+    expect(pages[0]?.settings["headerText"]).toBe("Section 1");
+    expect(pages[1]).toMatchObject({
+      format: undefined,
+      pageColor: "#fff7ed",
+      margin: "Larges",
+      structuralPageIndex: 0,
+      settings: { headerText: "Section 1" },
+    });
+    expect(pages[2]).toMatchObject({
+      pageColor: "#eff6ff",
+      margin: "Étroites",
+      structuralPageIndex: 1,
+      settings: { headerText: "Section 2" },
+    });
+  });
+
 });
 
 describe("mode Lecture mobile de BERSA Writer", () => {
