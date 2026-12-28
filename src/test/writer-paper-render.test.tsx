@@ -137,7 +137,9 @@ describe("fond des pages continuées", () => {
     expect(structuralGaps).toContain("background-color: var(--writer-paper-surface, #ffffff)");
     const mobileDesk = styles.slice(styles.indexOf("/* Mobile Writer : la feuille"));
     expect(mobileDesk).toContain("overflow-x: auto !important");
-    expect(mobileDesk).toContain("padding: 12px 8px 20px !important");
+    expect(mobileDesk).toContain("padding: 1px 1px 12px !important");
+    expect(mobileDesk).toContain("width: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;");
+    expect(mobileDesk).toContain("width: var(--writer-page-width, 794px) !important;");
     expect(mobileDesk).toContain(".writer-paper-host");
     expect(mobileDesk).toContain("align-self: center !important");
     expect(mobileDesk).toContain("justify-content: safe center !important");
@@ -147,7 +149,7 @@ describe("fond des pages continuées", () => {
     expect(realPaperPresentation).toContain("align-items: safe center !important;");
     expect(realPaperPresentation).toContain("align-self: safe center !important;");
     expect(realPaperPresentation).toContain("width: max-content !important;");
-    expect(realPaperPresentation).toContain("margin: 12px auto 20px !important;");
+    expect(realPaperPresentation).toContain("margin: 0 auto 12px !important;");
     expect(realPaperPresentation).toContain("border: 1px solid #d9dee6 !important;");
     expect(realPaperPresentation).toContain("box-shadow:");
     expect(realPaperPresentation).toContain("background: #e9edf2 !important;");
