@@ -131,6 +131,7 @@ describe("barre compacte de bureau BERSA Writer", () => {
     const menu = screen.getByRole("dialog", { name: "Menu Fichier" });
     expect(menu).toBeInTheDocument();
     expect(menu.querySelector(".overflow-y-auto")).toBeInTheDocument();
+    expect(menu).toHaveClass("max-h-[min(58dvh,28rem)]", "w-[min(17rem,calc(100vw-1rem))]");
     for (const label of [
       "Enregistrer", "Nouveau document", "Ouvrir un fichier", "Renommer",
       "Enregistrer sous…", "Exporter en PDF", "Partager",
