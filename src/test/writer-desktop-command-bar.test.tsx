@@ -59,6 +59,7 @@ describe("barre compacte de bureau BERSA Writer", () => {
     expect(screen.getByRole("button", { name: "Retour" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rétablir" })).toBeInTheDocument();\n    expect(screen.getByRole("button", { name: "Annuler" })).toHaveClass("w-10");\n    expect(screen.getByRole("button", { name: "Rétablir" })).toHaveClass("w-10");
+    expect(screen.getByRole("button", { name: "Retour" }).parentElement).toHaveClass("gap-2");
     expect(screen.getByRole("button", { name: "Brouillons ouverts et zoom" })).toHaveTextContent("100");
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Menu Fichier" })).toBeInTheDocument();
