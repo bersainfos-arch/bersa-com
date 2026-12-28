@@ -6,9 +6,12 @@ export type FootnoteNumberFormat = "arabic" | "roman" | "letters";
 export type FootnoteSeparatorStyle = "solid" | "dotted" | "double" | "none";
 
 export function formatFootnoteNumber(value: number, format: FootnoteNumberFormat = "arabic"): string {
-  const number = Math.max(1, Math.floor(Number(value) || 1));
+  const rawNumber = Number(value);
+  const number = Number.isFinite(rawNumber) ? Math.max(1, Math.floor(rawNumber)) : 1;
   if (format === "roman") {
-    let remaining = Math.min(3999, number);
+    // Au-delà de la plage romaine classique, conserver un numéro unique.
+    if (number > 3999) return String(number);
+    let remaining = number;
     const values: Array<[number, string]> = [[1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],[90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
     let result = "";
     for (const [amount, numeral] of values) while (remaining >= amount) { result += numeral; remaining -= amount; }
