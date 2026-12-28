@@ -42,6 +42,18 @@ describe("restauration des styles Word OOXML", () => {
     expect(inheritedRun?.style.color).toBe("rgb(0, 0, 255)");
     expect(inheritedRun?.style.fontFamily).toContain("Arial");
   });
+
+  it("applique le style du paragraphe à l'intérieur d'une cellule, pas à toute la cellule", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:tbl><w:tr><w:tc><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>Cellule formatée</w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
+      '</w:body></w:document>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting('<table><tbody><tr><td><p>Cellule formatée</p></td></tr></tbody></table>', bytes);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    expect(parsed.querySelector("td")?.getAttribute("style")).toBeNull();
+    expect(parsed.querySelector("td p")?.style.textAlign).toBe("center");
+  });
 });
 
 describe("fidélité de la pagination Word à l'import", () => {
