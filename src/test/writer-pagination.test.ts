@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -466,6 +466,21 @@ describe("association des notes de bas de page aux feuilles", () => {
     ], 3);
     expect([...pages.entries()]).toEqual([[5, 0], [6, 2]]);
     expect(resolveWriterFootnotePageIndicesInOrder([{ kind: "page" }], 0).size).toBe(0);
+  });
+});
+
+describe("réserve physique des notes de bas de page", () => {
+  it("ne réduit pas le texte lorsque les notes restent entièrement dans la marge basse", () => {
+    expect(calculateWriterNoteOverlapReserve(900, 940, 1, 10)).toBe(0);
+  });
+
+  it("réserve uniquement le chevauchement mesuré à l’échelle réelle du papier", () => {
+    expect(calculateWriterNoteOverlapReserve(900, 860, 0.5, 10)).toBe(30);
+  });
+
+  it("neutralise les mesures invalides et les échelles impossibles", () => {
+    expect(calculateWriterNoteOverlapReserve(Number.NaN, 860, 1)).toBe(0);
+    expect(calculateWriterNoteOverlapReserve(900, 860, 0)).toBe(0);
   });
 });
 
