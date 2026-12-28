@@ -112,6 +112,14 @@ export function writerPageGeometry(
   };
 }
 
+/** Minimum zoom qui garde la largeur visuelle de la feuille au moins égale à la zone du téléphone. */
+export function writerMinimumDisplayZoom(viewportWidth: number, orientation: "Portrait" | "Paysage", format: WriterPaperFormat = "A4", baseScale = MOBILE_BASE_SCALE, horizontalPadding = 16): number {
+  const reference = Number.isFinite(baseScale) && baseScale > 0 ? baseScale : MOBILE_BASE_SCALE;
+  const paperWidth = writerPageSize(format, orientation).width;
+  const availableWidth = Math.max(240, (Number.isFinite(viewportWidth) ? viewportWidth : 240) - horizontalPadding);
+  return Math.min(400, Math.max(20, Math.ceil((availableWidth / paperWidth / reference) * 100)));
+}
+
 export type WriterFitMode = "auto" | "page" | "width";
 
 /** Calcule le scroll pour placer le haut de la page cible après son espace de pagination. */
