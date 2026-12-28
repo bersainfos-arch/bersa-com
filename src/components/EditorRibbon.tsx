@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList, collectBookmarks, findBookmarkRange } from "@/lib/writer-layout";
+import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList, collectBookmarks, findBookmarkRange, buildWriterSectionLayout } from "@/lib/writer-layout";
 import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes, applyFootnoteOptions, deleteFootnote } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
@@ -912,11 +912,15 @@ export function EditorRibbon({
     inserted ? toast.success("Page vierge insérée. Le curseur est prêt sur cette page.") : toast.error("Impossible d’insérer une page ici.");
   };
   const insertSectionBreak = () => {
+    // Le marqueur garde la géométrie de la section qui se termine.
+    // Une modification ultérieure des réglages globaux ne doit pas réécrire
+    // rétroactivement les dimensions de cette section lors de l'export Word.
+    const sectionLayout = buildWriterSectionLayout(settings);
     const inserted = editor.chain().focus().insertContent([
-      { type: "pageBreak", attrs: { sectionBreak: true, forceNextPage: true } },
+      { type: "pageBreak", attrs: { sectionBreak: true, sectionLayout, forceNextPage: true } },
       { type: "paragraph" },
     ]).run();
-    inserted ? toast.success("Saut de section inséré. La nouvelle section commence sur une page.") : toast.error("Impossible d’insérer un saut de section ici.");
+    inserted ? toast.success("Saut de section inséré avec conservation de la mise en page actuelle.") : toast.error("Impossible d’insérer un saut de section ici.");
   };
   const duplicateCurrentPage = () => {
     let pageNode: import("@tiptap/pm/model").Node | null = null;
