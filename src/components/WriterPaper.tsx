@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
-import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves } from "@/lib/writer-layout";
+import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, type WriterMarginPreset } from "@/lib/writer-layout";
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
-type WriterVisualPageLayout = { width: number; height: number; top: number; printTop: number; margin: string; headerDistance: string; footerDistance: string };
+type WriterVisualPageLayout = { width: number; height: number; top: number; printTop: number; margin: WriterMarginPreset; headerDistance: string; footerDistance: string };
 function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, defaults: Pick<PageSettings, "format" | "orientation" | "margin" | "headerDistance" | "footerDistance">, pageSpacing = 16): WriterVisualPageLayout[] {
   const count = Math.max(1, Math.ceil(Number.isFinite(pageCount) ? pageCount : 1));
   const size = writerPageSize(defaults.format, defaults.orientation);
