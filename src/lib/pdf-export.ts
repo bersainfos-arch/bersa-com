@@ -113,6 +113,9 @@ export type PdfSectionPageLayout = {
   pageBorder: boolean;
   headerDistance: string;
   footerDistance: string;
+  fontFamily: string;
+  fontSize: string;
+  lineSpacing: string;
 };
 
 const WRITER_MARGIN_PRESETS = new Set(["Normales", "Étroites", "Larges"]);
@@ -120,7 +123,7 @@ const WRITER_FORMATS = new Set(Object.keys(WRITER_PAPER_DIMENSIONS_MM));
 
 export function pdfSectionPageLayout(
   rawSettings: unknown,
-  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined },
+  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined },
 ): PdfSectionPageLayout {
   let candidate = rawSettings;
   if (typeof candidate === "string") {
@@ -154,7 +157,13 @@ export function pdfSectionPageLayout(
   const pageBorder = typeof settings["pageBorder"] === "boolean" ? settings["pageBorder"] : defaults.pageBorder === true;
   const headerDistance = typeof settings["headerDistance"] === "string" ? settings["headerDistance"] : defaults.headerDistance || "1.25cm";
   const footerDistance = typeof settings["footerDistance"] === "string" ? settings["footerDistance"] : defaults.footerDistance || "1.25cm";
-  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap, pageColor, pageBorder, headerDistance, footerDistance };
+  const fontFamilyValue = typeof settings["fontFamily"] === "string" ? settings["fontFamily"] : defaults.fontFamily || "Aptos";
+  const fontFamily = /^[\\w\\s,'-]+$/.test(fontFamilyValue) ? fontFamilyValue.trim() || "Aptos" : defaults.fontFamily || "Aptos";
+  const fontSizeValue = String(settings["fontSize"] ?? defaults.fontSize ?? "11pt").trim();
+  const fontSize = /^\\d+(?:\\.\\d+)?(?:pt|px|em|rem|%)?$/i.test(fontSizeValue) ? fontSizeValue : String(defaults.fontSize || "11pt");
+  const lineSpacingValue = String(settings["lineSpacing"] ?? defaults.lineSpacing ?? 1.15).trim();
+  const lineSpacing = /^\\d+(?:\\.\\d+)?$/.test(lineSpacingValue) ? lineSpacingValue : String(defaults.lineSpacing ?? 1.15);
+  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap, pageColor, pageBorder, headerDistance, footerDistance, fontFamily, fontSize, lineSpacing };
 }
 
 /** Géométrie de la bordure intérieure appliquée aux pages PDF de continuation. */
@@ -551,7 +560,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const sheet = document.createElement("div");
     sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};color:${writerInkForColor(layout.pageColor)};padding:${reserves.top}px ${layout.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${writerInkForColor(layout.pageColor)};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
-    body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;${opts.columnSeparator ? 'column-rule:1px solid #cbd5e1;' : ''}`;
+    body.style.cssText = `font-family:'${layout.fontFamily.replace(/[';]/g, "")}',Arial,sans-serif;font-size:${layout.fontSize};line-height:${layout.lineSpacing};overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;${opts.columnSeparator ? 'column-rule:1px solid #cbd5e1;' : ''}`;
     const notes = document.createElement("div");
     notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${layout.marginPx}px;right:${layout.marginPx}px;overflow:visible;font-size:9pt;line-height:1.2;overflow-wrap:anywhere;word-break:normal;max-width:100%;`;
     sheet.append(body, notes); host.appendChild(sheet);
