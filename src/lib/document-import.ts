@@ -581,7 +581,13 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
 
   for (const source of sourceParagraphs) {
     const properties = Array.from(source.children).find(node => node.localName === "pPr");
-    const pageBreakBefore = Boolean(properties?.getElementsByTagNameNS("*", "pageBreakBefore").length);
+    const pageBreakBeforeNode = properties?.getElementsByTagNameNS("*", "pageBreakBefore")[0];
+    const pageBreakBeforeValue = pageBreakBeforeNode?.getAttributeNS("*", "val")
+      || pageBreakBeforeNode?.getAttribute("w:val") || "";
+    // OOXML on/off : un élément vide signifie activé, mais val="0"/"false"/"off"
+    // doit explicitement désactiver la coupure héritée d'un style Word.
+    const pageBreakBefore = Boolean(pageBreakBeforeNode)
+      && !["0", "false", "off"].includes(pageBreakBeforeValue.toLowerCase());
     const sectionProperties = properties?.getElementsByTagNameNS("*", "sectPr")[0];
     const sectionType = sectionProperties?.getElementsByTagNameNS("*", "type")[0];
     const sectionTypeValue = sectionType?.getAttributeNS("*", "val") || sectionType?.getAttribute("w:val") || "nextPage";
