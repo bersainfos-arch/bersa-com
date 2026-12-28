@@ -902,6 +902,13 @@ export const AutoPages = Extension.create({
               used += Math.max(0, height - consumed);
               });
               previousPageEndedWithBreak = writerPageEndsWithExplicitBreak(page);
+              // La dernière page virtuelle d'une feuille structurelle doit
+              // conserver sa hauteur papier même si le dernier paragraphe
+              // s'arrête avant le bas de la feuille.
+              const lastPageFill = previousPageEndedWithBreak
+                ? 0
+                : Math.max(0, baseUsable - noteReserveForPage(number) - used);
+              paperContent?.style.setProperty("--writer-last-page-fill", `${lastPageFill}px`);
             });
 
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.create(view.state.doc, decos)));
