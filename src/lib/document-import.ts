@@ -1171,7 +1171,7 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         const cellGridWidths = validGrid.slice(gridColumnCursor, gridColumnCursor + gridSpan);
         const tcWidth = Number(attr(directChildren(properties || sourceCell, "tcW")[0] || null, "w"));
         if (cellGridWidths.length === gridSpan && cellGridWidths.every(value => value > 0)) {
-          const pixelWidths = cellGridWidths.map(value => Math.round((value / 15) * 100) / 100);
+          const pixelWidths = cellGridWidths.map(value => Math.max(1, Math.round(value / 15)));
           targetCell.setAttribute("colwidth", pixelWidths.join(","));
           targetCell.setAttribute("data-writer-colwidth", pixelWidths.join(","));
           targetCell.style.width = (pixelWidths.reduce((sum, value) => sum + value, 0)) + "px";
