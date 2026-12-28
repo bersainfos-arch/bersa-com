@@ -1591,4 +1591,47 @@ describe("mise en page indépendante de chaque feuille dans Word et WPS", () => 
     expect(layout.columnEqualWidth).toBe("0");
     expect(layout.columnDefinitions).toEqual([{ width: "4200", space: "240" }, { width: "4700", space: "0" }]);
   });
+
+  it("conserve les réglages de section lorsqu'un saut manuel termine la page précédente", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "writerPage", attrs: { pageSettings: { format: "A4", margin: "Étroites" } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Avant le saut" }] },
+          { type: "pageBreak" },
+        ] },
+        { type: "writerPage", attrs: { pageSettings: { format: "Letter", orientation: "Paysage" } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Après le saut" }] },
+        ] },
+      ],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:br w:type="page"/>');
+    expect(xml).toContain('<w:type w:val="continuous"/>');
+    expect(xml).toContain('<w:pgSz w:w="11906" w:h="16838"/>');
+    expect((xml.match(/<w:br w:type="page"\/>/g) || [])).toHaveLength(1);
+    expect((xml.match(/<w:sectPr>/g) || [])).toHaveLength(2);
+  });
+
+  it("conserve les réglages de section lorsqu'un saut manuel commence la page suivante", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "writerPage", attrs: { pageSettings: { format: "A4", margin: "Étroites" } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Avant le saut" }] },
+        ] },
+        { type: "writerPage", attrs: { pageSettings: { format: "Letter", orientation: "Paysage" } }, content: [
+          { type: "pageBreak" },
+          { type: "paragraph", content: [{ type: "text", text: "Après le saut" }] },
+        ] },
+      ],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:type w:val="continuous"/>');
+    expect(xml).toContain('<w:pgSz w:w="11906" w:h="16838"/>');
+    expect((xml.match(/<w:br w:type="page"\/>/g) || [])).toHaveLength(1);
+    expect((xml.match(/<w:sectPr>/g) || [])).toHaveLength(2);
+  });
 });
