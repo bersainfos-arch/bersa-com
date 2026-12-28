@@ -1,5 +1,6 @@
 import { Node } from "@tiptap/core";
 import type { Editor } from "@tiptap/react";
+import { closeHistory } from "@tiptap/pm/history";
 
 export type FootnoteNumberFormat = "arabic" | "roman" | "letters";
 export type FootnoteSeparatorStyle = "solid" | "dotted" | "double" | "none";
@@ -135,7 +136,8 @@ export function applyFootnoteOptions(
   if (!items.length) return false;
   const first = editor.state.doc.nodeAt(items[0]!.pos);
   const startAt = Math.max(1, Math.min(999, Math.floor(Number(options.startAt ?? first?.attrs["startAt"] ?? 1) || 1)));
-  let transaction = editor.state.tr;
+  // Isoler les réglages des insertions/suppressions précédentes dans l’historique.
+  let transaction = closeHistory(editor.state.tr);
   items.forEach(item => {
     const node = editor.state.doc.nodeAt(item.pos);
     if (!node) return;
