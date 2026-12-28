@@ -335,7 +335,7 @@ export function buildWriterSectionLayout(settings: {
   headerDistance?: string;
   footerDistance?: string;
   differentFirstPage?: boolean;
-  pageInsets?: { top?: number; right?: number; bottom?: number; left?: number };
+  pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null;
 }): string {
   const requestedFormat = String(settings.format || "");
   const format = (Object.prototype.hasOwnProperty.call(WRITER_PAPER_DIMENSIONS_TWIPS, requestedFormat)
