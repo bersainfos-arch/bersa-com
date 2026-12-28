@@ -3,6 +3,7 @@ import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const workerSource = await readFile(new URL("../../public/sw.js", import.meta.url), "utf8");
+const editorSource = await readFile(new URL("../components/HomeEditor.tsx", import.meta.url), "utf8");
 
 describe("accès hors ligne BERSA Writer", () => {
   it("conserve un service worker syntaxiquement valide", () => {
@@ -30,5 +31,14 @@ describe("accès hors ligne BERSA Writer", () => {
   it("reconnaît correctement les extensions des ressources statiques", () => {
     expect(workerSource).toContain("/\\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|webp|svg|ico)$/i");
     expect(workerSource).not.toContain("/\\\\.(?:js|mjs|css");
+  });
+
+  it("garde la sauvegarde locale active sans réseau et reprend la synchronisation au retour", () => {
+    expect(editorSource).toContain('if (typeof navigator !== "undefined" && !navigator.onLine)');
+    expect(editorSource).toContain("Hors ligne — brouillon conservé sur cet appareil");
+    expect(editorSource).toContain('window.addEventListener("offline", onOffline)');
+    expect(editorSource).toContain('window.addEventListener("online", onOnline)');
+    expect(editorSource).toContain("scheduleCloudSave(0)");
+    expect(editorSource).toContain('localStorage.setItem(key, json)');
   });
 });
