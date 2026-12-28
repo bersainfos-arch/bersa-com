@@ -259,8 +259,8 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   const rawRight = number("right");
   const rawTop = number("top");
   const rawBottom = number("bottom");
-  const maxHorizontal = width / 15 * 0.45;
-  const maxVertical = height / 15 * 0.45;
+  const maxHorizontal = width / 15 * 0.4;
+  const maxVertical = height / 15 * 0.4;
   let left = Math.min(rawLeft / 15, maxHorizontal);
   let right = Math.min(rawRight / 15, maxHorizontal);
   let top = Math.min(rawTop / 15, maxVertical);
