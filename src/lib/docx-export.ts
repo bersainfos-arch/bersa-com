@@ -255,7 +255,23 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         }).join(" ");
         const columnCount = Math.max(1, Math.min(12, safeTwips(section["columns"], 1)));
         const columnSpace = safeTwips(section["columnSpace"], 720);
-        const columns = columnCount > 1 ? `<w:cols w:num="${columnCount}" w:space="${columnSpace}"${section["columnSeparator"] === "1" ? ' w:sep="1"' : ""}/>` : "";
+        const rawColumnDefinitions = Array.isArray(section["columnDefinitions"])
+          ? section["columnDefinitions"].slice(0, 12) : [];
+        const columnDefinitions = rawColumnDefinitions.map(value => {
+          if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+          const definition = value as Record<string, unknown>;
+          const width = safeTwips(definition["width"], 0);
+          const space = safeTwips(definition["space"], columnSpace);
+          return width > 0 ? { width, space } : null;
+        });
+        const hasCustomColumns = columnCount > 1
+          && columnDefinitions.length === columnCount
+          && columnDefinitions.every((definition): definition is { width: number; space: number } => definition !== null);
+        const columns = columnCount > 1
+          ? hasCustomColumns
+            ? `<w:cols w:num="${columnCount}" w:equalWidth="0"${section["columnSeparator"] === "1" ? ' w:sep="1"' : ""}>${columnDefinitions.map(definition => `<w:col w:w="${definition.width}" w:space="${definition.space}"/>`).join("")}</w:cols>`
+            : `<w:cols w:num="${columnCount}" w:space="${columnSpace}"${section["columnSeparator"] === "1" ? ' w:sep="1"' : ""}/>`
+          : "";
         const titlePage = section["titlePage"] === true ? "<w:titlePg/>" : "";
         return `<w:p><w:pPr><w:sectPr><w:type w:val="${type}"/><w:pgSz w:w="${width}" w:h="${height}"${orientation}/><w:pgMar ${margins}/>${columns}${titlePage}</w:sectPr></w:pPr></w:p>`;
       }
