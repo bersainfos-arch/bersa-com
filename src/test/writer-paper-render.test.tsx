@@ -182,17 +182,13 @@ describe("rendu des couches de marge BERSA Writer", () => {
 
   it("évite des milliers de champs de marge vides sur un document long sans en-têtes ni pieds", async () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
-    const editor = { view: { dom: null as unknown as HTMLElement } };
-    const attachSheet = (sheet: HTMLDivElement | null) => {
-      if (!sheet) return;
-      sheet.className = "home-ai-sheet";
-      sheet.dataset["pages"] = "10000";
-      editor.view.dom = sheet;
-    };
+    const sheet = document.createElement("div");
+    sheet.dataset["pages"] = "10000";
+    const editor = { view: { dom: sheet } };
     const { container } = render(
       <div className="writer-paper-desk">
         <WriterPaper editor={editor as never} settings={settings} setSettings={vi.fn() as never} footnotes={[]}>
-          <div ref={attachSheet} className="home-ai-sheet" />
+          <div className="home-ai-sheet" />
         </WriterPaper>
       </div>,
     );
