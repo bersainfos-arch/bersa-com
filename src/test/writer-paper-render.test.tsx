@@ -145,6 +145,7 @@ describe("fond des pages continuées", () => {
     // la bande du bureau; le papier structurel fournit déjà le fond blanc.
     expect(styles).not.toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::after");
     expect(styles).not.toContain(".writer-page-node-content > .writer-explicit-gap::after");
+    expect(styles).not.toContain(".writer-page-node-content::before");
     expect(styles).toContain("var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px)");
   });
 });
