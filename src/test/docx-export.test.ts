@@ -12,6 +12,30 @@ const doc = { type: "doc", content: [
 ] };
 
 describe("restauration des styles Word OOXML", () => {
+  it("associe les éléments imbriqués même lorsque leur texte se répète", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="9"/></w:numPr></w:pPr><w:r><w:t>Élément répété</w:t></w:r></w:p>' +
+      '<w:p><w:pPr><w:numPr><w:ilvl w:val="1"/><w:numId w:val="9"/></w:numPr></w:pPr><w:r><w:t>Élément répété</w:t></w:r></w:p>' +
+      '</w:body></w:document>');
+    zip.file("word/numbering.xml", '<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:abstractNum w:abstractNumId="5">' +
+      '<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/></w:lvl>' +
+      '<w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="upperRoman"/></w:lvl>' +
+      '</w:abstractNum><w:num w:numId="9"><w:abstractNumId w:val="5"/></w:num></w:numbering>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxNumbering(
+      '<ol><li>Élément répété<ol><li>Élément répété</li></ol></li></ol>',
+      bytes,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const lists = Array.from(parsed.querySelectorAll("ol"));
+    expect(lists[0]?.getAttribute("type")).toBe("a");
+    expect(lists[1]?.getAttribute("type")).toBe("I");
+    expect(parsed.querySelectorAll('[data-writer-numbering-restored="true"]')).toHaveLength(2);
+    expect(parsed.querySelector('[data-writer-numbering-level="1"]')).not.toBeNull();
+  });
+
   it("rétablit les styles alphabétiques et romains ainsi que le début de numérotation Word", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
