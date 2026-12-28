@@ -2,10 +2,24 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
+});
+
+describe("mesures DOM de pagination", () => {
+  it("ramène les hauteurs et marges des listes à l'échelle réelle du papier", () => {
+    expect(scaleWriterDomMeasurement(120, 0.5)).toBe(60);
+    expect(scaleWriterDomMeasurement(12, 0.5)).toBe(6);
+  });
+
+  it("neutralise une échelle invalide sans produire de hauteur négative ou infinie", () => {
+    expect(scaleWriterDomMeasurement(120, 0)).toBe(120);
+    expect(scaleWriterDomMeasurement(120, Number.NaN)).toBe(120);
+    expect(scaleWriterDomMeasurement(Number.NaN, 0.5)).toBe(0);
+    expect(scaleWriterDomMeasurement(-10, 0.5)).toBe(0);
+  });
 });
 
 describe("frontières de sections Word", () => {
