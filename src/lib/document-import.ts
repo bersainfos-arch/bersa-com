@@ -1143,6 +1143,42 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         if (!targetCell) return;
         const properties = directChildren(sourceCell, "tcPr")[0];
         if (!properties) return;
+        const gridSpan = Number(attr(directChildren(properties, "gridSpan")[0] || null, "val"));
+        if (Number.isInteger(gridSpan) && gridSpan > 1 && gridSpan <= 64) {
+          targetCell.colSpan = gridSpan;
+          targetCell.setAttribute("data-writer-colspan", String(gridSpan));
+        }
+        const verticalMerge = directChildren(properties, "vMerge")[0];
+        const verticalMergeValue = verticalMerge ? (attr(verticalMerge, "val") || "continue") : "";
+        if (verticalMergeValue === "restart") {
+          let rowSpan = 1;
+          let gridColumn = 0;
+          for (const precedingCell of sourceCells.slice(0, cellIndex)) {
+            const precedingProperties = directChildren(precedingCell, "tcPr")[0];
+            const precedingSpan = Number(attr(directChildren(precedingProperties || sourceCell, "gridSpan")[0] || null, "val"));
+            gridColumn += Number.isInteger(precedingSpan) && precedingSpan > 0 ? precedingSpan : 1;
+          }
+          for (const followingRow of sourceRows.slice(rowIndex + 1)) {
+            const followingCells = directChildren(followingRow, "tc");
+            let followingColumn = 0;
+            let continuationFound = false;
+            for (const followingCell of followingCells) {
+              const followingProperties = directChildren(followingCell, "tcPr")[0];
+              const followingSpan = Number(attr(directChildren(followingProperties || followingCell, "gridSpan")[0] || null, "val"));
+              const span = Number.isInteger(followingSpan) && followingSpan > 0 ? followingSpan : 1;
+              const merge = directChildren(followingProperties || followingCell, "vMerge")[0];
+              const mergeValue = merge ? (attr(merge, "val") || "continue") : "";
+              if (followingColumn === gridColumn && mergeValue === "continue") continuationFound = true;
+              followingColumn += span;
+            }
+            if (!continuationFound) break;
+            rowSpan += 1;
+          }
+          if (rowSpan > 1) {
+            targetCell.rowSpan = rowSpan;
+            targetCell.setAttribute("data-writer-rowspan", String(rowSpan));
+          }
+        }
         const css: string[] = [];
         const shading = directChildren(properties, "shd")[0];
         const fill = attr(shading || null, "fill");
