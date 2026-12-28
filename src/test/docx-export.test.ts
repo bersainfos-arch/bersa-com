@@ -1056,3 +1056,45 @@ describe("formats papier Office à l'import et à l'export", () => {
     },
   );
 });
+
+
+describe("exportation des cellules fusionnées vers Word", () => {
+  it("écrit les fusions horizontales et verticales en OOXML gridSpan et vMerge", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "table",
+        content: [
+          {
+            type: "tableRow",
+            content: [
+              {
+                type: "tableCell",
+                attrs: { colspan: 2, rowspan: 2 },
+                content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule fusionnée" }] }],
+              },
+              {
+                type: "tableCell",
+                content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule droite" }] }],
+              },
+            ],
+          },
+          {
+            type: "tableRow",
+            content: [{
+              type: "tableCell",
+              content: [{ type: "paragraph", content: [{ type: "text", text: "Deuxième ligne" }] }],
+            }],
+          },
+        ],
+      }],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:gridSpan w:val="2"/>');
+    expect(xml).toContain('<w:vMerge w:val="restart"/>');
+    expect(xml).toContain('<w:vMerge w:val="continue"/>');
+    expect(xml).toContain("Cellule fusionnée");
+    expect(xml).toContain("Deuxième ligne");
+  });
+});
