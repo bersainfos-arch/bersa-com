@@ -266,6 +266,17 @@ describe("export Word réel", () => {
     expect(archive).toContain('<wp:extent cx="2476500" cy="1619250"/>');
   });
 
+  it("conserve les dimensions de redimensionnement Writer lors de l’export Word", () => {
+    const image = { id: "rIdImg1", name: "image-redimensionnee", data: new Uint8Array([1, 2, 3]), ext: "png", w: 400, h: 200 };
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "image", attrs: { src: "image-redimensionnee", width: 200, height: 100, writerCrop: "10,20,5,15" } }],
+    }, {}, [image]);
+    const archive = new TextDecoder().decode(bytes);
+    // 200 × 100 px affichés, puis rognés à 65 % × 85 % ; jamais 400 × 200 px natifs.
+    expect(archive).toContain('<wp:extent cx="1238250" cy="809625"/>');
+  });
+
   it("place l'auteur à gauche et le numéro de page à droite sur une seule ligne Word", async () => {
     const zip = await JSZip.loadAsync(buildDocxBytes(doc, {
       footerText: "BERSA-BERCEAU DU SAVOIR",
