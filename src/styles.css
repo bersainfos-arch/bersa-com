@@ -12339,8 +12339,14 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
       var(--writer-page-padding-top, 96px)
       var(--writer-page-padding-x, 96px)
       var(--writer-page-padding-bottom, 96px) !important;
-    background-color: var(--writer-page-color, var(--writer-paper-surface, #ffffff)) !important;
+    /* La feuille visible est peinte une seule fois par .writer-page-surface.
+       Le nœud ProseMirror contient le flux de toutes les pages virtuelles :
+       lui donner un fond, une bordure ou une ombre recrée une grande ancienne
+       feuille qui recouvre les surfaces physiques et coupe leurs séparations. */
+    background: transparent !important;
     background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
     color: var(--writer-ink, var(--paper-ink, #111827)) !important;
   }
 
@@ -12470,11 +12476,12 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .writer-editor-content > .a4-page {
     margin-left: auto !important;
     margin-right: auto !important;
-    border: 1px solid #d9dee6 !important;
-    box-shadow:
-      0 1px 2px rgba(15, 23, 42, .08),
-      0 8px 24px rgba(15, 23, 42, .12) !important;
-    background-color: var(--writer-page-color, #ffffff) !important;
+    /* Le contour et l'ombre appartiennent à .writer-page-surface,
+       jamais au conteneur ProseMirror qui traverse plusieurs pages. */
+    border-color: transparent !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-image: none !important;
   }
 
   .home-editor .bersa-writer-workspace.writer-paper-desk
