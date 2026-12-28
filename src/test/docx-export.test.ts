@@ -1202,6 +1202,47 @@ describe("exportation des cellules fusionnées vers Word", () => {
 });
 
 
+describe("bordures de cellules Word par côté", () => {
+  it("conserve quatre bordures différentes à l'import et à l'export", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "table",
+        content: [{
+          type: "tableRow",
+          content: [{
+            type: "tableCell",
+            attrs: {
+              borderTopColor: "#dc2626", borderTopWidth: 1, borderTopStyle: "solid",
+              borderRightColor: "#2563eb", borderRightWidth: 2, borderRightStyle: "double",
+              borderBottomWidth: 0, borderBottomStyle: "none",
+              borderLeftColor: "#16a34a", borderLeftWidth: 1.5, borderLeftStyle: "dotted",
+            },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Bordures distinctes" }] }],
+          }],
+        }],
+      }],
+    });
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:top w:val="single"');
+    expect(xml).toContain('w:color="DC2626"');
+    expect(xml).toContain('<w:right w:val="double"');
+    expect(xml).toContain('w:color="2563EB"');
+    expect(xml).toContain('<w:bottom w:val="nil"/>');
+    expect(xml).toContain('<w:left w:val="dotted"');
+    const converted = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const restored = await restoreDocxTableFormatting(converted.value, buffer);
+    const cell = new DOMParser().parseFromString(restored, "text/html").querySelector("td, th");
+    expect(cell?.getAttribute("data-writer-cell-border-top-color")).toBe("#dc2626");
+    expect(cell?.getAttribute("data-writer-cell-border-right-style")).toBe("double");
+    expect(cell?.getAttribute("data-writer-cell-border-right-width")).toBe("2");
+    expect(cell?.getAttribute("data-writer-cell-border-bottom-style")).toBe("none");
+    expect(cell?.getAttribute("data-writer-cell-border-left-style")).toBe("dotted");
+  });
+});
+
 describe("restauration des propriétés de cellules Word à l'import", () => {
   it("conserve la couleur de fond et les bordures uniformes", async () => {
     const bytes = buildDocxBytes({
