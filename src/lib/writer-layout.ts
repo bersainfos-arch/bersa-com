@@ -204,8 +204,30 @@ export function normalizeWriterPageSettings(
       const amount = Number(candidate[side]);
       if (Number.isFinite(amount)) safeInsets[side] = Math.max(0, Math.min(2000, amount));
     }
-    if (Object.keys(safeInsets).length === 4) values["pageInsets"] = safeInsets;
-    else delete values["pageInsets"];
+    if (Object.keys(safeInsets).length === 4) {
+      // La somme des marges ne peut jamais écraser la zone de rédaction.
+      // On conserve les proportions demandées, tout en garantissant au moins
+      // 20 % de largeur et de hauteur utiles sur le format/orientation choisis.
+      const paper = writerPageSize(
+        values["format"] as WriterPaperFormat,
+        values["orientation"] === "Paysage" ? "Paysage" : "Portrait",
+      );
+      const clampAxis = (first: "top" | "left", second: "bottom" | "right", extent: number) => {
+        const maximum = Math.max(0, extent * 0.4);
+        safeInsets[first] = Math.min(maximum, safeInsets[first] ?? 0);
+        safeInsets[second] = Math.min(maximum, safeInsets[second] ?? 0);
+        const total = safeInsets[first] + safeInsets[second];
+        const allowed = Math.max(0, extent * 0.8);
+        if (total > allowed && total > 0) {
+          const ratio = allowed / total;
+          safeInsets[first] *= ratio;
+          safeInsets[second] *= ratio;
+        }
+      };
+      clampAxis("left", "right", paper.width);
+      clampAxis("top", "bottom", paper.height);
+      values["pageInsets"] = safeInsets;
+    } else delete values["pageInsets"];
   } else if (insets !== undefined) delete values["pageInsets"];
   for (const key of ["headerDistance", "footerDistance"] as const) {
     const value = values[key];
