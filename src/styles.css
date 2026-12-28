@@ -12150,91 +12150,96 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .writer-desktop-command-bar [role="dialog"][aria-label="Menu Fichier"] { transform-origin: top right; }
 
 
-/* BERSA Writer — fond continu de chaque page virtuelle.
-   Le nœud structurel mesure une seule feuille. Les pages suivantes débordent
-   donc dans le flux après AutoPages : chaque séparateur doit repeindre le bas
-   blanc de la feuille précédente, la bande grise, puis le haut blanc suivant.
-   Ne pas remplacer ces deux zones blanches par du transparent : le bureau
-   réapparaîtrait derrière le texte des pages 2, 3, etc. */
+/* BERSA Writer — surfaces physiques DOM : une feuille mesurée par page.
+   Les surfaces sont des éléments réels de la couche papier, positionnés à partir
+   des dimensions de chaque page. Les séparateurs ne dessinent plus de feuilles
+   avec des dégradés ou des pseudo-éléments. */
 @media screen {
-  .home-editor .bersa-writer-workspace {
-    --writer-paper-surface: var(--writer-page-color, #ffffff) !important;
+  .home-editor .writer-paper-host {
+    position: relative !important;
+    isolation: isolate !important;
   }
 
-  .home-editor .bersa-writer-workspace .writer-editor-content {
+  .home-editor .writer-page-surfaces {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+    zoom: var(--writer-zoom, 1) !important;
+  }
+
+  .home-editor .writer-page-surface {
+    position: absolute !important;
+    box-sizing: border-box !important;
+    background-color: #ffffff;
+    border: 1px solid #d9dee6;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .08), 0 8px 24px rgba(15, 23, 42, .12);
+  }
+
+  .home-editor .writer-editor-content {
+    position: relative !important;
+    z-index: 1 !important;
     background: transparent !important;
     background-image: none !important;
   }
 
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  > :is(.writer-page-node, .a4-page) {
-    background-color: var(--writer-paper-surface, #ffffff) !important;
-    background-repeat: no-repeat !important;
-  }
-
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) > .writer-page-node-content,
-  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node-content {
+  .home-editor .writer-editor-content > :is(.writer-page-node, .a4-page) {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
-  }
-
-  /* Paragraphes, titres, images et sauts manuels : le widget occupe toute
-     la largeur physique du papier, marges comprises, même après zoom. */
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-explicit-gap {
-    display: block !important;
-    position: relative !important;
-    box-sizing: border-box !important;
-    width: calc(100% + var(--pad-x, 96px) + var(--pad-x, 96px)) !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    margin-left: calc(-1 * var(--pad-x, 96px)) !important;
-    margin-right: calc(-1 * var(--pad-x, 96px)) !important;
-    padding: 0 !important;
-    border: 0 !important;
+    border-color: transparent !important;
     box-shadow: none !important;
-    background-color: var(--writer-paper-surface, #ffffff) !important;
-    background-image: linear-gradient(
-      to bottom,
-      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start, 0px),
-      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px),
-      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end, 16px) 100%
-    ) !important;
-    background-repeat: no-repeat !important;
-    background-size: 100% 100% !important;
   }
 
-  /* Les coupures de listes et de tableaux gardent aussi le papier au-dessus
-     et au-dessous de la bande du bureau, sans changer leur structure native. */
-  .home-editor .bersa-writer-workspace .writer-editor-content .auto-list-page-gap,
-  .home-editor .bersa-writer-workspace .writer-editor-content .auto-table-page-gap > td {
-    background-color: var(--writer-paper-surface, #ffffff) !important;
-    background-image: linear-gradient(
-      to bottom,
-      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start, 0px),
-      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px),
-      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end, 16px) 100%
-    ) !important;
-    background-repeat: no-repeat !important;
-    background-size: 100% 100% !important;
+  .home-editor .writer-editor-content .writer-page-node-content,
+  .home-editor .writer-editor-content .writer-page-node-content > .auto-page-gap,
+  .home-editor .writer-editor-content .writer-page-node-content > .writer-explicit-gap,
+  .home-editor .writer-editor-content .writer-page-node-content .auto-table-page-gap > td,
+  .home-editor .writer-editor-content .writer-page-node-content .auto-list-page-gap {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
   }
 
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .auto-list-page-gap {
+  .home-editor .writer-editor-content .writer-page-node-content > .auto-page-gap,
+  .home-editor .writer-editor-content .writer-page-node-content > .writer-explicit-gap {
+    border: 0 !important;
+  }
+
+  .home-editor .writer-editor-content .writer-page-node-content .auto-table-page-gap > td {
+    border-color: transparent !important;
+  }
+
+  .home-editor .writer-editor-content .writer-page-node-content .auto-list-page-gap {
     list-style: none !important;
     counter-increment: none !important;
   }
 
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .auto-page-gap::before,
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-explicit-gap::before {
+  .home-editor .writer-editor-content .writer-page-node-content > .auto-page-gap::before,
+  .home-editor .writer-editor-content .writer-page-node-content > .auto-page-gap::after,
+  .home-editor .writer-editor-content .writer-page-node-content > .writer-explicit-gap::before,
+  .home-editor .writer-editor-content .writer-page-node-content > .writer-explicit-gap::after {
     content: none !important;
     display: none !important;
+  }
+
+  /* Cette réserve invisible maintient la hauteur de défilement jusqu'au bas
+     de la dernière feuille ; elle ne dessine plus une seconde feuille. */
+  .home-editor .writer-editor-content .writer-page-node-content::after {
+    content: "" !important;
+    display: block !important;
+    height: var(--writer-last-page-fill, 0px) !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .home-editor .writer-margin-layer {
+    z-index: 2 !important;
   }
 }
 
@@ -12419,54 +12424,6 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     border-color: transparent !important;
   }
 }
-
-/* BERSA Writer — surface physique des pages virtuelles et fermeture de la dernière page.
-   Chaque auto-page-gap réserve déjà le bas de la feuille courante, l'interstice
-   du bureau et la marge haute de la feuille suivante. Cette pseudo-surface
-   matérialise toute la feuille suivante derrière son texte, sans déplacer
-   le flux ProseMirror ni modifier les coordonnées de coupure. */
-@media screen {
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-page-node-content > .writer-explicit-gap {
-    position: relative !important;
-    overflow: visible !important;
-    isolation: isolate !important;
-  }
-
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::before,
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-page-node-content > .writer-explicit-gap::before {
-    content: "" !important;
-    display: block !important;
-    position: absolute !important;
-    top: var(--writer-gap-separator-end, 16px) !important;
-    left: calc(-1 * var(--pad-x, 96px)) !important;
-    width: calc(100% + var(--pad-x, 96px) + var(--pad-x, 96px)) !important;
-    height: var(--writer-page-height, 1123px) !important;
-    box-sizing: border-box !important;
-    background: var(--writer-paper-surface, #ffffff) !important;
-    border: 1px solid var(--paper-border, #e2e8f0) !important;
-    box-shadow: 0 2px 7px rgba(15, 23, 42, .10) !important;
-    pointer-events: none !important;
-    z-index: 0 !important;
-  }
-
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-page-node-content::after {
-    content: "" !important;
-    display: block !important;
-    height: var(--writer-last-page-fill, 0px) !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border: 0 !important;
-    pointer-events: none !important;
-  }
-}
-
 
 /* Mobile Writer : la feuille est centrée dans la zone visible du téléphone.
    Si sa hauteur dépasse l'écran, l'alignement sûr la replace en haut du défilement ;
