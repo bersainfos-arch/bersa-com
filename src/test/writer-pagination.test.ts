@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
 import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
@@ -377,7 +378,6 @@ describe("sauts manuels entre feuilles structurelles Writer", () => {
 });
 
 describe("coupures automatiques aux frontières de mots ProseMirror", () => {
-  const { Schema } = require("@tiptap/pm/model") as typeof import("@tiptap/pm/model");
   const schema = new Schema({
     nodes: {
       doc: { content: "block+" },
