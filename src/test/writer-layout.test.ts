@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, collectBookmarks, findBookmarkRange, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, buildWriterSectionLayout, writerInkForColor, shouldMoveKeptGroup, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, collectBookmarks, findBookmarkRange, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, buildWriterSectionLayout, writerInkForColor, shouldMoveKeptGroup, normalizeWriterPageSettings, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks, shouldStartNewPageBeforeBlock } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -500,5 +500,45 @@ describe("comptabilisation des blocs déplacés entre pages", () => {
     expect(resolveWriterKeptBlockPlacement(820, 850, 900, {
       keepWithNext: true, hasNext: true, nextBlockHeight: 100, keepTogether: true,
     })).toEqual({ moveToNextPage: true, usedAfter: 850 });
+  });
+});
+
+
+describe("paramètres de page unifiés", () => {
+  it("normalise les dimensions et les paramètres importés sans perdre les métadonnées inconnues", () => {
+    const settings = normalizeWriterPageSettings({
+      format: "A5", orientation: "landscape", columns: 99, columnGap: 500,
+      pageInsets: { top: 48, right: 36, bottom: 48, left: 36 },
+      pageColor: "#fff", pageBorder: true, unknownOfficeFlag: "preserved",
+    }, { format: "A4", orientation: "Portrait" });
+    expect(settings).toMatchObject({
+      format: "A5", orientation: "Paysage", columns: 12, columnGap: 72,
+      pageInsets: { top: 48, right: 36, bottom: 48, left: 36 },
+      pageColor: "#fff", pageBorder: true, unknownOfficeFlag: "preserved",
+    });
+  });
+
+  it("neutralise les valeurs dangereuses ou incohérentes sans casser les autres réglages", () => {
+    const settings = normalizeWriterPageSettings({
+      format: "A0-injected", orientation: "sideways", columns: "NaN", columnGap: -10,
+      pageInsets: { top: -50, right: 30, bottom: 30, left: 30 },
+      fontFamily: "url(javascript:alert(1))", fontSize: "calc(100% + 1px)",
+      headerDistance: "expression(alert(1))", pageColor: "url(http://bad)",
+      pageBorder: true,
+    });
+    expect(settings).toMatchObject({ format: "A4", orientation: "Portrait", columns: 1, columnGap: 24, pageBorder: true });
+    expect(settings).not.toHaveProperty("pageInsets");
+    expect(settings).not.toHaveProperty("fontFamily");
+    expect(settings).not.toHaveProperty("fontSize");
+    expect(settings).not.toHaveProperty("headerDistance");
+    expect(settings).not.toHaveProperty("pageColor");
+  });
+
+  it("utilise les réglages propres à chaque section avant les valeurs de secours", () => {
+    const settings = normalizeWriterPageSettings(
+      { format: "Letter", orientation: "Paysage", columns: 2, pageColor: "#fefefe" },
+      { format: "A4", orientation: "Portrait", columns: 1, pageColor: "#ffffff" },
+    );
+    expect(settings).toMatchObject({ format: "Letter", orientation: "Paysage", columns: 2, pageColor: "#fefefe" });
   });
 });
