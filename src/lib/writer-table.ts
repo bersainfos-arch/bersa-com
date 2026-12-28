@@ -48,7 +48,7 @@ const cellEdgeBorderAttributes = Object.fromEntries(
       }],
       ["border" + cap + "Width", {
         default: null as number | null,
-        parseHTML: (element: HTMLElement) => Number.parseFloat(element.getAttribute("data-writer-cell-border-" + edge + "-width") || (element.style as CSSStyleDeclaration & Record<string, string>)[ "border" + cap + "Width" ]) || null,
+        parseHTML: (element: HTMLElement) => Number.parseFloat(element.getAttribute("data-writer-cell-border-" + edge + "-width") || (element.style as CSSStyleDeclaration & Record<string, string>)[ "border" + cap + "Width" ] || "") || null,
         renderHTML: (attributes: Record<string, unknown>) => {
           const value = Number(attributes["border" + cap + "Width"]);
           return Number.isFinite(value) && value >= 0 ? { ["data-writer-cell-border-" + edge + "-width"]: String(value), style: "border-" + edge + "-width:" + value + "px !important;" } : {};
