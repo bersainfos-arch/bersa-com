@@ -315,37 +315,20 @@
   user-select: none;
 }
 
-/* Adaptation responsive sur smartphone Android / tactile */
+/* Adaptation responsive de l'espace de travail uniquement.
+   La géométrie physique des feuilles est définie par WriterPaper et les
+   réglages du document : aucune règle mobile ne doit la remplacer. */
 @media (max-width: 768px) {
   .bersa-writer-workspace {
-    padding: 4px 4px 36px;
     overflow-x: clip;
   }
   .bersa-writer-ruler {
     display: none;
   }
-  :is(.writer-page-node, .a4-page),
-  :is(.writer-page-node, .a4-page) {
-    width: 100% !important;
-    min-height: auto !important;
-    padding: 20px 14px !important;
-    font-size: 16px !important;
-    margin: 0 auto 8px auto !important;
-  }
-  :is(.writer-page-node, .a4-page) p {
-    text-indent: 0; /* Paragraphe aligné sans alinéa forcé */
-  }
-  :is(.writer-page-node, .a4-page)::before {
-    display: none;
-  }
-  :is(.writer-page-node, .a4-page) .auto-page-gap,
-  :is(.writer-page-node, .a4-page) hr.page-break {
-    margin: 18px 0 !important;
-    width: 100% !important;
-  }
 }
 
-/* Rendu fidèle à l'impression / Export PDF */
+/* Impression : ne jamais forcer A4 ni des marges communes.
+   Le format, l'orientation et les marges proviennent de chaque section. */
 @media print {
   .no-print,
   .bersa-writer-statusbar,
@@ -355,22 +338,6 @@
   .bersa-writer-workspace {
     background: transparent !important;
     padding: 0 !important;
-  }
-  :is(.writer-page-node, .a4-page) {
-    box-shadow: none !important;
-    border: none !important;
-    margin: 0 !important;
-    padding: 2.5cm !important;
-    width: 210mm !important;
-    min-height: 297mm !important;
-  }
-  :is(.writer-page-node, .a4-page)::before {
-    display: none !important;
-  }
-  :is(.writer-page-node, .a4-page) .auto-page-gap,
-  :is(.writer-page-node, .a4-page) hr.page-break {
-    display: none !important;
-    break-before: page;
   }
 }
 
