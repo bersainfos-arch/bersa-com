@@ -302,16 +302,20 @@ export function splitTableByRows(
   if (dataRows.length < 2 || rowHeights.length !== dataRows.length || maxHeight <= 0) return [table];
 
   const safeHeight = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
-  const fixedHeight = safeHeight(headerHeight) + safeHeight(footerHeight) + safeHeight(tableChrome);
+  const repeatedHeight = safeHeight(headerHeight) + safeHeight(tableChrome);
+  const lastPageFooterHeight = safeHeight(footerHeight);
   const groups: HTMLTableRowElement[][] = [];
   let group: HTMLTableRowElement[] = [];
-  let used = fixedHeight;
+  let used = repeatedHeight;
   dataRows.forEach((row, index) => {
     const height = safeHeight(rowHeights[index] ?? 0);
-    if (group.length && used + height > maxHeight) {
+    // Le pied de tableau n'existe que sur le dernier fragment. Le réserver sur
+    // chaque fragment intermédiaire gaspille de la place et peut créer des pages.
+    const footerOnThisRow = index === dataRows.length - 1 ? lastPageFooterHeight : 0;
+    if (group.length && used + height + footerOnThisRow > maxHeight) {
       groups.push(group);
       group = [];
-      used = fixedHeight;
+      used = repeatedHeight;
     }
     group.push(row);
     used += height;
