@@ -368,9 +368,12 @@ export const WriterPageNode = Node.create({
       // pas encore disponible. Utiliser d'abord le parent DOM si présent,
       // sinon l'élément hôte fourni à Tiptap (sans accéder à editor.view).
       const configuredElement = editor.options.element;
-      const parent = dom.parentElement ?? (
-        configuredElement && typeof configuredElement !== "string" ? configuredElement : null
-      );
+      const configuredMount = configuredElement instanceof Element
+        ? configuredElement
+        : configuredElement && typeof configuredElement === "object" && "mount" in configuredElement
+          ? configuredElement.mount
+          : null;
+      const parent = dom.parentElement ?? configuredMount;
       const syncMeasuredReserves = () => syncPageAttributes(currentNode);
       // WriterPaper émet cet événement après avoir mesuré les vraies bandes.
       // L'événement est plus fiable qu'un MutationObserver sur CSSStyleDeclaration
