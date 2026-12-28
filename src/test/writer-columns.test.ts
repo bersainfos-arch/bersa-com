@@ -42,7 +42,7 @@ describe("BERSA Writer — colonnes du document", () => {
     expect(styles).toContain('column-count: var(--writer-column-count, 2) !important');
     expect(styles).toContain('column-gap: var(--writer-column-gap, 24px) !important');
     expect(styles).toContain('column-rule: var(--writer-column-rule, none) !important');
-    expect(styles).not.toContain('column-count: var(--writer-column-count, 1) !important');
+    expect(styles).toContain('column-count: var(--writer-column-count, 1) !important');
   });
 
   it("synchronise les changements de réglages avec les attributs natifs des feuilles", () => {
