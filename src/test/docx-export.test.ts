@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -1096,5 +1096,35 @@ describe("exportation des cellules fusionnées vers Word", () => {
     expect(xml).toContain('<w:vMerge w:val="continue"/>');
     expect(xml).toContain("Cellule fusionnée");
     expect(xml).toContain("Deuxième ligne");
+  });
+});
+
+
+describe("restauration des propriétés de cellules Word à l'import", () => {
+  it("conserve la couleur de fond, les bordures uniformes et l'alignement vertical", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "table",
+        content: [{
+          type: "tableRow",
+          content: [{
+            type: "tableCell",
+            attrs: { backgroundColor: "#fff2cc", borderColor: "#2563eb", borderWidth: 2, borderStyle: "double" },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule à préserver" }] }],
+          }],
+        }],
+      }],
+    });
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const converted = await mammoth.convertToHtml({ arrayBuffer: buffer });
+    const restored = await restoreDocxTableFormatting(converted.value, buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const cell = parsed.querySelector("td, th") as HTMLElement | null;
+    expect(cell?.getAttribute("data-writer-cell-bg")).toBe("#fff2cc");
+    expect(cell?.getAttribute("data-writer-cell-border-color")).toBe("#2563eb");
+    expect(cell?.getAttribute("data-writer-cell-border-style")).toBe("double");
+    expect(cell?.style.backgroundColor).toBe("rgb(255, 242, 204)");
+    expect(cell?.style.borderStyle).toBe("double");
   });
 });
