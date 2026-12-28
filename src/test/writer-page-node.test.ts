@@ -270,6 +270,40 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
+  it("applique la géométrie, le fond et les marges propres à chaque feuille affichée", () => {
+    const element = document.createElement("div");
+    editor = new Editor({
+      element,
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          {
+            type: "writerPage",
+            attrs: { pageSettings: { format: "A4", orientation: "Portrait", margin: "Normales", pageColor: "#ffffff" } },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Page A4" }] }],
+          },
+          {
+            type: "writerPage",
+            attrs: { pageSettings: { format: "Letter", orientation: "Paysage", margin: "Larges", pageColor: "#fff8e6", columns: 2, columnGap: 30, columnSeparator: true } },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Page Letter paysage" }] }],
+          },
+        ],
+      },
+    });
+
+    const pages = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(".writer-page-node"));
+    expect(pages).toHaveLength(2);
+    expect(pages[0]?.style.getPropertyValue("--writer-page-width")).not.toBe("");
+    expect(pages[0]?.style.getPropertyValue("--writer-page-height")).not.toBe("");
+    expect(pages[1]?.style.getPropertyValue("--writer-page-width")).not.toBe(pages[0]?.style.getPropertyValue("--writer-page-width"));
+    expect(pages[1]?.style.getPropertyValue("--writer-page-color")).toBe("#fff8e6");
+    expect(pages[1]?.style.getPropertyValue("--writer-margin-scale")).toBe("1.378");
+    expect(pages[1]?.style.getPropertyValue("--writer-column-count")).toBe("2");
+    expect(pages[1]?.style.getPropertyValue("--writer-column-gap")).toBe("30px");
+    expect(pages[1]?.style.getPropertyValue("--writer-column-rule")).toBe("1px solid #cbd5e1");
+  });
+
   it("monte chaque feuille dans un NodeView avec son propre contentDOM", () => {
     const element = document.createElement("div");
     editor = new Editor({
