@@ -127,23 +127,29 @@ export function flattenWriterPageNodes(source: HTMLElement): ChildNode[] {
   const result: ChildNode[] = [];
   let sawPage = false;
   let previousPageEndedWithBreak = false;
+  let previousPageBoundary: HTMLElement | null = null;
   for (const node of Array.from(source.childNodes)) {
     if (!(node instanceof HTMLElement) || !node.matches("section[data-writer-page]")) {
       result.push(node);
       continue;
     }
-    if (sawPage && !previousPageEndedWithBreak) {
-      const boundary = source.ownerDocument.createElement("div");
+    // Réutiliser le saut manuel existant au lieu d'en créer un second.
+    // Les réglages de la page suivante doivent aussi être attachés à ce saut :
+    // sinon l'export perd le format/marges/colonnes propres à cette section.
+    let boundary: HTMLElement | null = null;
+    if (sawPage && previousPageEndedWithBreak && previousPageBoundary) {
+      boundary = previousPageBoundary;
+    } else if (sawPage) {
+      boundary = source.ownerDocument.createElement("div");
       boundary.className = "page-break";
+      result.push(boundary);
+    }
+    if (boundary) {
       boundary.dataset["writerPageBoundary"] = "true";
-      // La frontière transporte les réglages de la feuille qui commence après
-      // elle. Le moteur PDF peut ainsi changer de géométrie sans deviner la
-      // mise en page à partir des réglages globaux du document.
       const pageSettings = node.getAttribute("data-page-settings");
       const pageId = node.getAttribute("data-page-id");
       if (pageSettings) boundary.dataset["pageSettings"] = pageSettings;
       if (pageId) boundary.dataset["pageId"] = pageId;
-      result.push(boundary);
     }
     const children = Array.from(node.childNodes);
     result.push(...children);
@@ -155,6 +161,7 @@ export function flattenWriterPageNodes(source: HTMLElement): ChildNode[] {
     });
     previousPageEndedWithBreak = lastMeaningful instanceof HTMLElement &&
       (lastMeaningful.classList.contains("page-break") || lastMeaningful.dataset["type"] === "page-break");
+    previousPageBoundary = previousPageEndedWithBreak && lastMeaningful instanceof HTMLElement ? lastMeaningful : null;
     sawPage = true;
   }
   return result;
