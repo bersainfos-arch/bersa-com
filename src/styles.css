@@ -3864,13 +3864,18 @@ img, video, canvas, iframe, table { max-width: 100%; }
     z-index: 0 !important;
     pointer-events: none !important;
     top: 100% !important;
-    left: 0 !important;
-    width: 100% !important;
+    /* Le marqueur est dans la zone de texte : étendre la continuation
+       jusqu'aux deux bords physiques, marges comprises, comme le papier initial. */
+    left: calc(-1 * var(--pad-x, 96px)) !important;
+    right: auto !important;
+    width: calc(100% + 2 * var(--pad-x, 96px)) !important;
     height: calc(
       var(--writer-page-height, 1123px)
       - var(--writer-page-padding-top, 96px)
     ) !important;
     background: var(--writer-paper-surface, #ffffff) !important;
+    background-color: var(--writer-paper-surface, #ffffff) !important;
+    background-image: none !important;
   }
 }
 
