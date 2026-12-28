@@ -409,6 +409,122 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
  * Le rapprochement se fait par le texte normalisé des paragraphes afin de ne pas
  * dépendre des identifiants XML, absents du HTML généré par Mammoth.
  */
+/**
+ * Restaure les formats de numérotation OOXML sur les listes HTML produites par Mammoth.
+ * La structure (imbrication et puces) reste celle du convertisseur ; cette passe
+ * réapplique uniquement les styles de liste et les reprises de numérotation vérifiables.
+ */
+export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const documentPart = zip.file("word/document.xml");
+  const numberingPart = zip.file("word/numbering.xml");
+  if (!documentPart || !numberingPart) return html;
+
+  const [documentXml, numberingXml] = await Promise.all([
+    documentPart.async("string"),
+    numberingPart.async("string"),
+  ]);
+  const documentDoc = new DOMParser().parseFromString(documentXml, "application/xml");
+  const numberingDoc = new DOMParser().parseFromString(numberingXml, "application/xml");
+  if (documentDoc.querySelector("parsererror") || numberingDoc.querySelector("parsererror")) return html;
+
+  const attr = (element: Element | null | undefined, name: string) =>
+    element ? Array.from(element.attributes).find(item => item.localName === name)?.value || "" : "";
+  const child = (element: Element | null | undefined, name: string) =>
+    element ? Array.from(element.children).find(item => item.localName === name) || null : null;
+  const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  const formatTypes: Record<string, string> = {
+    decimal: "1",
+    decimalZero: "1",
+    lowerLetter: "a",
+    upperLetter: "A",
+    lowerRoman: "i",
+    upperRoman: "I",
+  };
+  const levels = new Map<string, Map<number, { format: string; start: number }>>();
+  for (const abstract of Array.from(numberingDoc.getElementsByTagNameNS("*", "abstractNum"))) {
+    const abstractId = attr(abstract, "abstractNumId");
+    if (!abstractId) continue;
+    const byLevel = new Map<number, { format: string; start: number }>();
+    for (const level of Array.from(abstract.children).filter(node => node.localName === "lvl")) {
+      const index = Number(attr(level, "ilvl"));
+      const format = attr(child(level, "numFmt"), "val");
+      const start = Number(attr(child(level, "start"), "val")) || 1;
+      if (Number.isInteger(index) && index >= 0 && format) byLevel.set(index, { format, start });
+    }
+    levels.set(abstractId, byLevel);
+  }
+
+  const instances = new Map<string, Map<number, { format: string; start: number }>>();
+  for (const num of Array.from(numberingDoc.getElementsByTagNameNS("*", "num"))) {
+    const numId = attr(num, "numId");
+    const abstractId = attr(child(num, "abstractNumId"), "val");
+    if (!numId || !abstractId) continue;
+    const byLevel = new Map<number, { format: string; start: number }>();
+    for (const [index, value] of levels.get(abstractId) || []) byLevel.set(index, { ...value });
+    for (const override of Array.from(num.children).filter(node => node.localName === "lvlOverride")) {
+      const index = Number(attr(override, "ilvl"));
+      if (!Number.isInteger(index) || index < 0) continue;
+      const existing = byLevel.get(index) || { format: "", start: 1 };
+      const overrideLevel = child(override, "lvl");
+      const format = attr(child(overrideLevel, "numFmt"), "val") || existing.format;
+      const startOverride = Number(attr(child(override, "startOverride"), "val"));
+      const start = Number.isFinite(startOverride) && startOverride > 0
+        ? startOverride
+        : Number(attr(child(overrideLevel, "start"), "val")) || existing.start;
+      byLevel.set(index, { format, start });
+    }
+    instances.set(numId, byLevel);
+  }
+
+  const sourceParagraphs = Array.from(documentDoc.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
+  const targets = Array.from(new DOMParser().parseFromString(html, "text/html").body.querySelectorAll<HTMLElement>("li"));
+  const used = new Set<HTMLElement>();
+  const assignments: Array<{ item: HTMLElement; format: string; start: number; level: number }> = [];
+  for (const paragraph of sourceParagraphs) {
+    const pPr = child(paragraph, "pPr");
+    const numPr = child(pPr, "numPr");
+    if (!numPr) continue;
+    const numId = attr(child(numPr, "numId"), "val");
+    if (!numId) continue;
+    const level = Number(attr(child(numPr, "ilvl"), "val")) || 0;
+    const definition = instances.get(numId)?.get(level);
+    if (!definition) continue;
+    const format = formatTypes[definition.format];
+    if (!format) continue;
+    const text = normalize(Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""));
+    if (!text) continue;
+    const target = targets.find(item => !used.has(item) && normalize(item.textContent || "") === text);
+    if (!target) continue;
+    used.add(target);
+    assignments.push({ item: target, format, start: definition.start, level });
+  }
+
+  const resultDoc = new DOMParser().parseFromString(html, "text/html");
+  for (const assignment of assignments) {
+    const target = Array.from(resultDoc.body.querySelectorAll<HTMLElement>("li"))
+      .find(item => normalize(item.textContent || "") === normalize(assignment.item.textContent || "") &&
+        !item.hasAttribute("data-writer-numbering-restored"));
+    if (!target) continue;
+    target.setAttribute("data-writer-numbering-restored", "true");
+    target.setAttribute("data-writer-numbering-level", String(assignment.level));
+    const list = target.parentElement;
+    if (!list || list.tagName !== "OL") continue;
+    const siblingItems = Array.from(list.children).filter((item): item is HTMLElement => item.tagName === "LI");
+    const mapped = siblingItems.map(item => assignments.find(entry =>
+      normalize(entry.item.textContent || "") === normalize(item.textContent || ""),
+    )).filter((entry): entry is typeof assignments[number] => Boolean(entry));
+    const formats = new Set(mapped.map(entry => entry.format));
+    if (mapped.length && formats.size === 1) {
+      list.setAttribute("type", mapped[0]!.format);
+      const firstMapped = mapped[0]!;
+      if (firstMapped.start > 1) list.setAttribute("start", String(firstMapped.start));
+    }
+  }
+  return resultDoc.body.innerHTML;
+}
+
 export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): Promise<string> {
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(buffer);
