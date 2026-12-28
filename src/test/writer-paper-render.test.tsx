@@ -188,6 +188,29 @@ describe("rendu des couches de marge BERSA Writer", () => {
   });
 
 
+  it("répartit les notes en un seul passage, même sur un document de 1 000 pages", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
+    const sheet = document.createElement("div");
+    sheet.dataset["pages"] = "1000";
+    const querySpy = vi.spyOn(sheet, "querySelector");
+    const editor = { view: { dom: sheet } };
+    const footnotes = [
+      { number: 1, displayNumber: "1", note: "Première note", pos: 1, separatorStyle: "solid" as const },
+      { number: 2, displayNumber: "2", note: "Deuxième note", pos: 2, separatorStyle: "solid" as const },
+    ];
+    const { container } = render(
+      <div className="writer-paper-desk">
+        <WriterPaper editor={editor as never} settings={settings} setSettings={vi.fn() as never} footnotes={footnotes}>
+          <div className="home-ai-sheet" />
+        </WriterPaper>
+      </div>,
+    );
+    await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(1));
+    // Deux notes × deux rendus (état initial puis mesure du papier), et non
+    // 1 000 pages × deux notes à chaque rendu.
+    expect(querySpy.mock.calls.length).toBeLessThan(10);
+  });
+
   it("évite des milliers de champs de marge vides sur un document long sans en-têtes ni pieds", async () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
     const sheet = document.createElement("div");
