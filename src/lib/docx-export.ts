@@ -6,7 +6,7 @@ import { resolveWriterImageDimension } from "./writer-image-model";
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
 export type JNode = { type: string; attrs?: any; content?: JNode[]; text?: string; marks?: { type: string; attrs?: any }[] };
-export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; differentOddEvenPages?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: WriterPaperFormat; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined };
+export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; differentOddEvenPages?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: WriterPaperFormat; columns?: number | undefined; columnEqualWidth?: boolean | undefined; columnDefinitions?: Array<{ width: string; space: string }> | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined };
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
 type LinkRef = { id: string; href: string };
 const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : "";
@@ -626,6 +626,19 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const requestedColumnGap = Number(opts.columnGap ?? 24);
   const columnSpace = Math.max(120, Math.min(1080, Math.round((Number.isFinite(requestedColumnGap) ? requestedColumnGap : 24) * 15)));
   const columnSeparator = opts.columnSeparator ? ' w:sep="1"' : "";
+  const columnDefinitions = (opts.columnDefinitions || []).filter(column => {
+    const width = Number(column.width);
+    const space = Number(column.space);
+    return Number.isFinite(width) && width > 0 && width <= 31680
+      && Number.isFinite(space) && space >= 0 && space <= 31680;
+  });
+  const columnsXml = columns > 1
+    ? opts.columnEqualWidth === false && columnDefinitions.length === columns
+      ? `<w:cols w:num="${columns}" w:equalWidth="0"${columnSeparator}>${columnDefinitions.map(column =>
+          `<w:col w:w="${Math.round(Number(column.width))}" w:space="${Math.round(Number(column.space))}"/>`,
+        ).join("")}</w:cols>`
+      : `<w:cols w:num="${columns}" w:space="${columnSpace}"${columnSeparator}/>`
+    : "";
   const lineNumbers = opts.lineNumbers ? '<w:lnNumType w:countBy="1" w:restart="continuous" w:distance="360"/>' : "";
   const pageBorderColor = writerInkForColor(opts.pageColor || "#ffffff") === "#f8fafc" ? "F8FAFC" : "1E3A8A";
   const pageBorders = opts.pageBorder ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="single" w:sz="8" w:space="18" w:color="${pageBorderColor}"/><w:left w:val="single" w:sz="8" w:space="18" w:color="${pageBorderColor}"/><w:bottom w:val="single" w:sz="8" w:space="18" w:color="${pageBorderColor}"/><w:right w:val="single" w:sz="8" w:space="18" w:color="${pageBorderColor}"/></w:pgBorders>` : "";
@@ -633,7 +646,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const footnoteNumFmt = ({ arabic: "decimal", roman: "lowerRoman", letters: "lowerLetter" } as Record<string, string>)[footnoteFormat] || "decimal";
   const footnoteStart = Math.max(1, Math.min(999, Number(notes[0]?.attrs?.startAt) || 1));
   const footnotePr = notes.length ? `<w:footnotePr><w:numFmt w:val="${footnoteNumFmt}"/><w:numStart w:val="${footnoteStart}"/></w:footnotePr>` : "";
-  const sect = `<w:sectPr>${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}<w:pgSz w:w="${pw}" w:h="${ph}"${opts.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${topMargin}" w:right="${m}" w:bottom="${bottomMargin}" w:left="${m}" w:header="${distanceToTwips(opts.headerDistance || "1.25cm")}" w:footer="${distanceToTwips(opts.footerDistance || "1.25cm")}" w:gutter="0"/>${pageBorders}${lineNumbers}${columns > 1 ? `<w:cols w:num="${columns}" w:space="${columnSpace}"${columnSeparator}/>` : ""}${opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
+  const sect = `<w:sectPr>${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}<w:pgSz w:w="${pw}" w:h="${ph}"${opts.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${topMargin}" w:right="${m}" w:bottom="${bottomMargin}" w:left="${m}" w:header="${distanceToTwips(opts.headerDistance || "1.25cm")}" w:footer="${distanceToTwips(opts.footerDistance || "1.25cm")}" w:gutter="0"/>${pageBorders}${lineNumbers}${columnsXml}${opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
   const pageBackground = hex(opts.pageColor);
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}>${pageBackground ? `<w:background w:color="${pageBackground}"/>` : ""}<w:body>${body}${sect}</w:body></w:document>`;
   const commentsXml = comments.length ? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments ${NS}>${comments.map(comment => `<w:comment w:id="${comment.id}" w:author="${esc(comment.author)}" w:initials="${esc(comment.author.slice(0, 2).toUpperCase())}"><w:p><w:r><w:t xml:space="preserve">${esc(comment.text)}</w:t></w:r></w:p></w:comment>`).join("")}</w:comments>` : "";
