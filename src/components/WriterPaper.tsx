@@ -6,11 +6,11 @@ import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, w
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
-type WriterVisualPageLayout = { width: number; height: number; top: number; printTop: number; margin: WriterMarginPreset; headerDistance: string; footerDistance: string };
-function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, defaults: Pick<PageSettings, "format" | "orientation" | "margin" | "headerDistance" | "footerDistance">, pageSpacing = 16): WriterVisualPageLayout[] {
+type WriterVisualPageLayout = { width: number; height: number; top: number; printTop: number; margin: WriterMarginPreset; headerDistance: string; footerDistance: string; pageColor: string };
+function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, defaults: Pick<PageSettings, "format" | "orientation" | "margin" | "headerDistance" | "footerDistance" | "pageColor">, pageSpacing = 16): WriterVisualPageLayout[] {
   const count = Math.max(1, Math.ceil(Number.isFinite(pageCount) ? pageCount : 1));
   const size = writerPageSize(defaults.format, defaults.orientation);
-  const fallback: WriterVisualPageLayout = { width: size.width, height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height, top: 0, printTop: 0, margin: defaults.margin, headerDistance: defaults.headerDistance || "1.25cm", footerDistance: defaults.footerDistance || "1.25cm" };
+  const fallback: WriterVisualPageLayout = { width: size.width, height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height, top: 0, printTop: 0, margin: defaults.margin, headerDistance: defaults.headerDistance || "1.25cm", footerDistance: defaults.footerDistance || "1.25cm", pageColor: typeof defaults.pageColor === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(defaults.pageColor) ? defaults.pageColor : "#ffffff" };
   const layouts: Array<WriterVisualPageLayout | undefined> = Array(count).fill(undefined);
   let active = fallback; let visualIndex = 0; let seenPage = false; let breakSincePage = false;
   const elements = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page, .auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]"));
@@ -28,7 +28,7 @@ function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, d
     const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait" ? page["orientation"] : defaults.orientation;
     const pageSize = writerPageSize(format, orientation); const geometry = pageGeometry(pageSize.width, orientation === "Paysage", format);
     const margin = page["margin"] === "Normales" || page["margin"] === "Étroites" || page["margin"] === "Larges" ? page["margin"] : defaults.margin;
-    active = { width: pageSize.width, height: pageSize.height || geometry.height, top: 0, printTop: 0, margin, headerDistance: typeof page["headerDistance"] === "string" ? page["headerDistance"] : (defaults.headerDistance || "1.25cm"), footerDistance: typeof page["footerDistance"] === "string" ? page["footerDistance"] : (defaults.footerDistance || "1.25cm") };
+    active = { width: pageSize.width, height: pageSize.height || geometry.height, top: 0, printTop: 0, margin, headerDistance: typeof page["headerDistance"] === "string" ? page["headerDistance"] : (defaults.headerDistance || "1.25cm"), footerDistance: typeof page["footerDistance"] === "string" ? page["footerDistance"] : (defaults.footerDistance || "1.25cm"), pageColor: typeof page["pageColor"] === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(page["pageColor"]) ? page["pageColor"] : fallback.pageColor };
     if (visualIndex < count) layouts[visualIndex] = active;
   }
   let top = 0; let printTop = 0;
@@ -63,7 +63,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       setLayout(current => {
         const samePages = current.pageLayouts.length === next.pageLayouts.length && current.pageLayouts.every((page, index) => {
           const other = next.pageLayouts[index];
-          return !!other && page.width === other.width && page.height === other.height && page.top === other.top && page.printTop === other.printTop && page.margin === other.margin && page.headerDistance === other.headerDistance && page.footerDistance === other.footerDistance;
+          return !!other && page.width === other.width && page.height === other.height && page.top === other.top && page.printTop === other.printTop && page.margin === other.margin && page.headerDistance === other.headerDistance && page.footerDistance === other.footerDistance && page.pageColor === other.pageColor;
         });
         return current.width === next.width && current.height === next.height && current.pages === next.pages && samePages ? current : next;
       });
@@ -254,7 +254,12 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   const align = settings.pageNumberAlign || "center";
   const pageSpacing = 16; // Espace régulier et net entre les pages A4
 
+  const surfaceHeight = layout.pageLayouts.reduce((maximum, page) => Math.max(maximum, page.top + page.height), 0);
+
   return <div ref={host} className="writer-paper-host">
+    <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: surfaceHeight }}>
+      {layout.pageLayouts.map((page, index) => <div key={`surface-${index}`} data-writer-page-surface={index + 1} className="writer-page-surface" style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor }} />)}
+    </div>
     {children}
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt", ["--writer-page-height" as string]: `${layout.height}px` } as React.CSSProperties}>
       {Array.from({ length: layout.pages }, (_, index) => {
