@@ -2106,6 +2106,43 @@ img, video, canvas, iframe, table { max-width: 100%; }
 @page bersa-legal-landscape { size: Legal landscape; margin: 0; }
 @page bersa-a3-portrait { size: A3 portrait; margin: 0; }
 @page bersa-a3-landscape { size: A3 landscape; margin: 0; }
+/* Tous les autres formats du sélecteur papier disposent aussi de leur vrai format d'impression. */
+.home-editor .bersa-writer-workspace.format-A6.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-a6-portrait; }
+.home-editor .bersa-writer-workspace.format-A6.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-a6-landscape; }
+@page bersa-a6-portrait { size: 105mm 148mm; margin: 0; }
+@page bersa-a6-landscape { size: 148mm 105mm; margin: 0; }
+.home-editor .bersa-writer-workspace.format-B4.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-b4-portrait; }
+.home-editor .bersa-writer-workspace.format-B4.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-b4-landscape; }
+@page bersa-b4-portrait { size: 257mm 364mm; margin: 0; }
+@page bersa-b4-landscape { size: 364mm 257mm; margin: 0; }
+.home-editor .bersa-writer-workspace.format-B4ISO.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-b4iso-portrait; }
+.home-editor .bersa-writer-workspace.format-B4ISO.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-b4iso-landscape; }
+@page bersa-b4iso-portrait { size: 250mm 353mm; margin: 0; }
+@page bersa-b4iso-landscape { size: 353mm 250mm; margin: 0; }
+.home-editor .bersa-writer-workspace.format-Executive.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-executive-portrait; }
+.home-editor .bersa-writer-workspace.format-Executive.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-executive-landscape; }
+@page bersa-executive-portrait { size: 184.15mm 266.7mm; margin: 0; }
+@page bersa-executive-landscape { size: 266.7mm 184.15mm; margin: 0; }
+.home-editor .bersa-writer-workspace.format-Statement.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-statement-portrait; }
+.home-editor .bersa-writer-workspace.format-Statement.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-statement-landscape; }
+@page bersa-statement-portrait { size: 139.7mm 215.9mm; margin: 0; }
+@page bersa-statement-landscape { size: 215.9mm 139.7mm; margin: 0; }
+.home-editor .bersa-writer-workspace.format-Tabloid.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-tabloid-portrait; }
+.home-editor .bersa-writer-workspace.format-Tabloid.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-tabloid-landscape; }
+@page bersa-tabloid-portrait { size: 279.4mm 431.8mm; margin: 0; }
+@page bersa-tabloid-landscape { size: 431.8mm 279.4mm; margin: 0; }
+.home-editor .bersa-writer-workspace.format-Folio.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-folio-portrait; }
+.home-editor .bersa-writer-workspace.format-Folio.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-folio-landscape; }
+@page bersa-folio-portrait { size: 215.9mm 330.2mm; margin: 0; }
+@page bersa-folio-landscape { size: 330.2mm 215.9mm; margin: 0; }
+.home-editor .bersa-writer-workspace.format-Quarto.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-quarto-portrait; }
+.home-editor .bersa-writer-workspace.format-Quarto.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-quarto-landscape; }
+@page bersa-quarto-portrait { size: 215mm 275mm; margin: 0; }
+@page bersa-quarto-landscape { size: 275mm 215mm; margin: 0; }
+.home-editor .bersa-writer-workspace.format-10x14.orientation-Portrait :is(.writer-page-node, .a4-page) { page: bersa-10x14-portrait; }
+.home-editor .bersa-writer-workspace.format-10x14.orientation-Paysage :is(.writer-page-node, .a4-page) { page: bersa-10x14-landscape; }
+@page bersa-10x14-portrait { size: 254mm 355.6mm; margin: 0; }
+@page bersa-10x14-landscape { size: 355.6mm 254mm; margin: 0; }
 
 @media print {
   .home-editor .bersa-writer-workspace {
