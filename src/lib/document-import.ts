@@ -165,7 +165,30 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
 
     const noteContent = item.cloneNode(true) as HTMLElement;
     noteContent.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#_ftnref"], a[href^="#ftnref"]').forEach(link => link.remove());
-    const note = (noteContent.textContent || "").replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "").trim();
+    // Mammoth peut représenter une note Word par plusieurs paragraphes ou
+    // retours <br>. Ne pas les concaténer : la note Writer accepte les lignes.
+    const noteParts: string[] = [];
+    const readNoteText = (node: Node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        noteParts.push(node.nodeValue || "");
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as Element;
+      const tag = element.tagName.toLowerCase();
+      const isBlock = ["p", "div", "li"].includes(tag);
+      if (tag === "br") {
+        noteParts.push("\\n");
+        return;
+      }
+      if (isBlock && noteParts.length && !noteParts[noteParts.length - 1]?.endsWith("\\n")) noteParts.push("\\n");
+      Array.from(element.childNodes).forEach(readNoteText);
+      if (isBlock && !noteParts[noteParts.length - 1]?.endsWith("\\n")) noteParts.push("\\n");
+    };
+    Array.from(noteContent.childNodes).forEach(readNoteText);
+    const note = noteParts.join("")
+      .replace(/^\\s*\\[?\\d+\\]?\\s*[.)]?\\s*/, "")
+      .split("\\n").map(line => line.replace(/[\\t ]+/g, " ").trim()).join("\\n").trim();
     const displayValue = hasStartOverride ? startAt + restoredCount : Math.max(1, Number(number) || restoredCount + 1);
     const displayNumber = formatFootnoteNumber(displayValue, options.footnoteNumberFormat || "arabic");
     const sup = doc.createElement("sup");
