@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 
-const workerSource = await readFile(new URL("../../public/sw.js", import.meta.url), "utf8");
-const editorSource = await readFile(new URL("../components/HomeEditor.tsx", import.meta.url), "utf8");
-const localStoreSource = await readFile(new URL("../lib/writer-local-store.ts", import.meta.url), "utf8");
+const workerSource = await readFile(resolve(process.cwd(), "public/sw.js"), "utf8");
+const editorSource = await readFile(resolve(process.cwd(), "src/components/HomeEditor.tsx"), "utf8");
+const localStoreSource = await readFile(resolve(process.cwd(), "src/lib/writer-local-store.ts"), "utf8");
 
 describe("accès hors ligne BERSA Writer", () => {
   it("conserve un service worker syntaxiquement valide", () => {
