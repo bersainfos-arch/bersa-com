@@ -284,6 +284,12 @@ export function paginateFootnoteLines(lines: string[], firstPageLimit: number, c
 }
 
 /** Choisit le texte de marge selon la page de garde et l'alternance pair/impair. */
+export function pdfFontStyle(fontWeight: string, fontStyle: string): "normal" | "bold" | "italic" | "bolditalic" {
+  const bold = Number.parseInt(fontWeight, 10) >= 600 || fontWeight === "bold";
+  const italic = fontStyle === "italic" || fontStyle === "oblique";
+  return bold ? (italic ? "bolditalic" : "bold") : (italic ? "italic" : "normal");
+}
+
 export function writerPdfMarginText(
   pageNumber: number,
   kind: "header" | "footer",
@@ -336,7 +342,7 @@ export function extractWriterDocumentHtml(html: string): string {
 
 /** Paginate exported blocks and keep each note with its reference page. */
 export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
-  const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
+  // Le PDF est composé avec des objets texte/vectoriels. Aucune capture de feuille complète en PNG.\n  const { jsPDF } = await import("jspdf");
   const [portraitWmm, portraitHmm] = WRITER_PAPER_DIMENSIONS_MM[opts.format ?? "A4"] ?? WRITER_PAPER_DIMENSIONS_MM.A4;
   const portraitWidth = portraitWmm * 96 / 25.4;
   const portraitHeight = portraitHmm * 96 / 25.4;
@@ -603,6 +609,144 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       pdf.setTextColor(175, 175, 175);
       pdf.text(opts.watermark.trim(), wmm / 2, hmm / 2, { align: "center", angle: 315 });
     };
+    const renderVectorPageContent = (sheet: HTMLDivElement, body: HTMLDivElement) => {
+      const sheetRect = sheet.getBoundingClientRect();
+      const toMm = (px: number) => px * mmPerPx;
+      const colorParts = (value: string): [number, number, number] => {
+        const rgb = value.match(/rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i);
+        if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+        const hex = value.match(/^#?([0-9a-f]{6})$/i)?.[1];
+        if (hex) return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+        return [0, 0, 0];
+      };
+      const rectFor = (element: Element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          x: toMm(rect.left - sheetRect.left),
+          y: toMm(rect.top - sheetRect.top),
+          width: toMm(rect.width),
+          height: toMm(rect.height),
+        };
+      };
+
+      // Fond de feuille, puis fonds des blocs et cellules.
+      const paper = colorParts(opts.pageColor || "#ffffff");
+      pdf.setFillColor(...paper);
+      pdf.rect(0, 0, wmm, hmm, "F");
+      const allElements = [body, ...Array.from(body.querySelectorAll<HTMLElement>("*"))];
+      for (const element of allElements) {
+        const style = getComputedStyle(element);
+        const background = style.backgroundColor;
+        if (background && background !== "transparent" && !background.endsWith(", 0)")) {
+          const [r, g, b] = colorParts(background);
+          const rect = rectFor(element);
+          if (rect.width > 0 && rect.height > 0) {
+            pdf.setFillColor(r, g, b);
+            pdf.rect(rect.x, rect.y, rect.width, rect.height, "F");
+          }
+        }
+      }
+
+      // Les images restent des images autonomes dans le PDF ; le texte n'est jamais aplati.
+      for (const img of Array.from(body.querySelectorAll<HTMLImageElement>("img"))) {
+        if (!img.complete || !(img.naturalWidth || img.width) || !(img.naturalHeight || img.height)) continue;
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          const context = canvas.getContext("2d");
+          if (!context) continue;
+          context.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const rect = rectFor(img);
+          pdf.addImage(canvas.toDataURL("image/png"), "PNG", rect.x, rect.y, rect.width, rect.height);
+        } catch {
+          // Une image distante non autorisée par CORS ne doit pas bloquer l'export du texte.
+        }
+      }
+
+      // Bordures des tableaux, cellules, zones de texte et séparateurs.
+      for (const element of Array.from(body.querySelectorAll<HTMLElement>("table,td,th,hr,[data-border=true],p[data-text-box=true]"))) {
+        const rect = rectFor(element);
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        const style = getComputedStyle(element);
+        const borderColor = colorParts(style.borderTopColor || "#64748b");
+        const borderWidth = Math.max(0.15, parseFloat(style.borderTopWidth) || (element.tagName === "HR" ? 0.2 : 0));
+        if (borderWidth > 0 || element.tagName === "HR") {
+          pdf.setDrawColor(...borderColor);
+          pdf.setLineWidth(borderWidth * mmPerPx);
+          if (element.tagName === "HR") pdf.line(rect.x, rect.y, rect.x + rect.width, rect.y);
+          else pdf.rect(rect.x, rect.y, rect.width, rect.height);
+        }
+      }
+
+      // Chaque fragment de texte est placé à partir de ses coordonnées réelles dans le DOM.
+      const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      let current: Node | null;
+      while ((current = walker.nextNode())) {
+        const textNode = current as Text;
+        if (!textNode.data) continue;
+        const parent = textNode.parentElement;
+        if (!parent || parent.closest("script,style,noscript,svg,canvas,[hidden]")) continue;
+        const style = getComputedStyle(parent);
+        if (style.display === "none" || style.visibility === "hidden") continue;
+        const fontSizePx = Math.max(5, parseFloat(style.fontSize) || 14.67);
+        const family = /mono|consolas|courier/i.test(style.fontFamily) ? "courier"
+          : /times|georgia|serif/i.test(style.fontFamily) ? "times" : "helvetica";
+        const fontStyle = pdfFontStyle(style.fontWeight, style.fontStyle);
+        const [red, green, blue] = colorParts(style.color || "#000000");
+        const lines = new Map<number, { x: number; y: number; text: string }>();
+        const range = document.createRange();
+        for (let offset = 0; offset < textNode.data.length; offset++) {
+          range.setStart(textNode, offset);
+          range.setEnd(textNode, offset + 1);
+          const rect = range.getBoundingClientRect();
+          const char = textNode.data[offset] || "";
+          if (!rect.width && !rect.height) {
+            const last = Array.from(lines.keys()).pop();
+            if (last !== undefined && /\\s/.test(char)) {
+              const line = lines.get(last);
+              if (line) line.text += char;
+            }
+            continue;
+          }
+          const key = Math.round(rect.top - sheetRect.top);
+          const existing = lines.get(key);
+          if (existing) existing.text += char;
+          else lines.set(key, {
+            x: toMm(rect.left - sheetRect.left),
+            y: toMm(rect.bottom - sheetRect.top),
+            text: char,
+          });
+        }
+        for (const line of lines.values()) {
+          if (!line.text.trim()) continue;
+          pdf.setFont(family, fontStyle);
+          pdf.setFontSize(fontSizePx * 0.75);
+          pdf.setTextColor(red, green, blue);
+          pdf.text(line.text, line.x, line.y);
+          if (style.textDecorationLine.includes("underline") || style.textDecoration.includes("underline")) {
+            const widthMm = pdf.getTextWidth(line.text) * 25.4 / 72;
+            pdf.setDrawColor(red, green, blue);
+            pdf.setLineWidth(0.15);
+            pdf.line(line.x, line.y + 0.35, line.x + widthMm, line.y + 0.35);
+          }
+          if (style.textDecorationLine.includes("line-through") || style.textDecoration.includes("line-through")) {
+            const widthMm = pdf.getTextWidth(line.text) * 25.4 / 72;
+            pdf.setDrawColor(red, green, blue);
+            pdf.setLineWidth(0.15);
+            pdf.line(line.x, line.y - fontSizePx * 0.75 * 0.12, line.x + widthMm, line.y - fontSizePx * 0.75 * 0.12);
+          }
+        }
+        range.detach?.();
+      }
+      if (opts.pageBorder) {
+        const border = pdfPageBorderGeometry(wmm, hmm);
+        pdf.setDrawColor(...colorParts(writerInkForColor(opts.pageColor || "#ffffff")));
+        pdf.setLineWidth(0.53);
+        pdf.rect(border.x, border.y, border.width, border.height);
+      }
+    };
+
     const printableHeightMm = (pageH - reserves.top - reserves.bottom) * mmPerPx;
     const firstFootnoteLines = Math.max(1, Math.floor((printableHeightMm * 0.35 - 4) / 4.2));
     const continuationFootnoteLines = Math.max(1, Math.floor((printableHeightMm - 30) / 4.2));
@@ -611,9 +755,8 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       if (renderedPageNumber) pdf.addPage();
       renderedPageNumber++;
       page.notes.style.display = "none";
-      const url = await toPng(page.sheet, { pixelRatio: 2, backgroundColor: opts.pageColor || "#ffffff", width, height: pageH });
-      pdf.addImage(url, "PNG", 0, 0, wmm, hmm);
       drawWatermark();
+      renderVectorPageContent(page.sheet, page.body);
 
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(8);
