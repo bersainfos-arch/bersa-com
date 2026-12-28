@@ -153,6 +153,18 @@ export function flattenWriterPageNodes(source: HTMLElement): ChildNode[] {
   return result;
 }
 
+/** A continuous Word section changes layout metadata but must not start a new PDF page. */
+export function isPdfContinuousSectionBreak(sectionBreak: boolean, sectionLayout: unknown): boolean {
+  if (!sectionBreak || typeof sectionLayout !== "string" || !sectionLayout) return false;
+  try {
+    const parsed: unknown = JSON.parse(sectionLayout);
+    return Boolean(parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      && (parsed as Record<string, unknown>)["type"] === "continuous");
+  } catch {
+    return false;
+  }
+}
+
 /** Avoid creating an extra blank PDF page for a trailing manual page break. */
 export function hasContentAfterPageBreak(nodes: readonly ChildNode[], index: number) {
   for (let i = index + 1; i < nodes.length; i++) {
@@ -471,7 +483,11 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const sourceNodes = flattenWriterPageNodes(source);
     for (const [nodeIndex, node] of sourceNodes.entries()) {
       if (node instanceof HTMLElement && (node.classList.contains("page-break") || node.dataset["type"] === "page-break")) {
-        if (hasContentAfterPageBreak(sourceNodes, nodeIndex)) page = makePage();
+        const continuousSection = isPdfContinuousSectionBreak(
+          node.dataset["sectionBreak"] === "true",
+          node.dataset["sectionLayout"],
+        );
+        if (!continuousSection && hasContentAfterPageBreak(sourceNodes, nodeIndex)) page = makePage();
         continue;
       }
       const previousBodyHeight = page.body.getBoundingClientRect().height;
