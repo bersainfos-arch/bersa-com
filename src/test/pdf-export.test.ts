@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
+import { distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
 
 describe("en-têtes et pieds alternés dans les exports PDF", () => {
   const options = {
@@ -25,6 +25,36 @@ describe("en-têtes et pieds alternés dans les exports PDF", () => {
   it("retombe sur les textes standards quand aucun texte pair distinct n'est défini", () => {
     expect(writerPdfMarginText(2, "header", { ...options, evenHeaderText: undefined })).toBe("En-tête impair");
     expect(writerPdfMarginText(2, "footer", { ...options, evenFooterText: undefined })).toBe("Pied impair");
+  });
+});
+
+describe("isolation du contenu lors de l'export PDF", () => {
+  it("exclut le tableau de bord et les commandes pour ne garder que les feuilles du document", () => {
+    const html = `
+      <div class="writer-dashboard"><button>Tableau de bord</button><nav>Accueil Menu</nav></div>
+      <div class="ProseMirror">
+        <section data-writer-page="" data-page-settings='{"format":"A4"}'>
+          <div class="writer-page-node-content">
+            <h1>Titre du document</h1><p>Texte à exporter</p>
+            <div class="writer-page-margins">Commandes de marge</div>
+            <div class="writer-floating-toolbar">Couper Copier</div>
+          </div>
+        </section>
+        <div class="writer-floating-toolbar">Barre flottante</div>
+      </div>`;
+    const exported = extractWriterDocumentHtml(html);
+    const parsed = new DOMParser().parseFromString(exported, "text/html");
+    expect(parsed.body.textContent).toContain("Titre du document");
+    expect(parsed.body.textContent).toContain("Texte à exporter");
+    expect(parsed.body.textContent).not.toContain("Tableau de bord");
+    expect(parsed.body.textContent).not.toContain("Accueil Menu");
+    expect(parsed.body.textContent).not.toContain("Commandes de marge");
+    expect(parsed.body.textContent).not.toContain("Couper Copier");
+    expect(parsed.body.querySelectorAll("section[data-writer-page]")).toHaveLength(1);
+  });
+
+  it("préserve les documents historiques sans feuilles structurelles", () => {
+    expect(extractWriterDocumentHtml("<p>Ancien document</p>")).toBe("<p>Ancien document</p>");
   });
 });
 
