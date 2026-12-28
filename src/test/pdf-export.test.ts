@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
-import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale } from "@/lib/writer-image-model";
+import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("Unicode et couleurs du rendu PDF", () => {
   it("ne sépare pas les paires UTF-16 et conserve les offsets des caractères", () => {
@@ -477,5 +477,15 @@ describe("fidélité des images dans l'export PDF", () => {
     expect(writerImageFlipScale(true, false)).toEqual([-1, 1]);
     expect(writerImageFlipScale(false, true)).toEqual([1, -1]);
     expect(writerImageFlipScale(true, true)).toEqual([-1, -1]);
+  });
+
+  it("conserve les filtres CSS et borne l'opacité pour le canvas PDF", () => {
+    expect(writerImageCanvasEffects("grayscale(1) contrast(1.2)", "0.45")).toEqual({
+      filter: "grayscale(1) contrast(1.2)",
+      alpha: 0.45,
+    });
+    expect(writerImageCanvasEffects("none", 0)).toEqual({ filter: "none", alpha: 0 });
+    expect(writerImageCanvasEffects("", 1.5)).toEqual({ filter: "none", alpha: 1 });
+    expect(writerImageCanvasEffects(null, "invalid")).toEqual({ filter: "none", alpha: 1 });
   });
 });
