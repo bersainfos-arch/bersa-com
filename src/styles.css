@@ -10901,8 +10901,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 /* BERSA Writer — colonnes appliquées au corps éditable, jamais au cadre de la feuille.
    Les pages restent des surfaces fixes ; le texte se répartit dans leurs colonnes internes. */
 @media screen {
-  .bersa-writer-workspace:is(.cols-2, .cols-3, .cols-4, .cols-5, .cols-6, .cols-7, .cols-8, .cols-9, .cols-10, .cols-11, .cols-12)
-  .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content {
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node[data-writer-columns]:not([data-writer-columns="1"]) > .writer-page-node-content {
     display: block !important;
     flex: none !important;
     flex-direction: initial !important;
@@ -10924,8 +10923,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   }
 }
 @media print {
-  .bersa-writer-workspace:is(.cols-2, .cols-3, .cols-4, .cols-5, .cols-6, .cols-7, .cols-8, .cols-9, .cols-10, .cols-11, .cols-12)
-  .writer-editor-content :is(.writer-page-node, .a4-page) > .writer-page-node-content {
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node[data-writer-columns]:not([data-writer-columns="1"]) > .writer-page-node-content {
     display: block !important;
     height: auto !important;
     min-height: 0 !important;
