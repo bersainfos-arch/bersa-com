@@ -8,7 +8,7 @@ import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table
 import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml } from "@/lib/writer-page-node";
 import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -961,6 +961,32 @@ describe("pagination sans réserve fictive", () => {
 
 
 describe("rattachement des notes aux pages visuelles", () => {
+  it("attribue les notes par un seul parcours de l'ordre des feuilles et des coupures", () => {
+    const pages = resolveWriterFootnotePageIndicesInOrder([
+      { kind: "page" },
+      { kind: "footnote", number: 1 },
+      { kind: "break", page: 2 },
+      { kind: "footnote", number: 2 },
+      { kind: "page" },
+      { kind: "footnote", number: 3 },
+      { kind: "break", page: 4 },
+      { kind: "footnote", number: 4 },
+    ], 6);
+    expect([...pages.entries()]).toEqual([[1, 0], [2, 1], [3, 2], [4, 3]]);
+  });
+
+  it("gère un document de 10 000 pages en un seul parcours", () => {
+    const order = Array.from({ length: 10_000 }, (_, index) => [
+      { kind: "page" as const },
+      { kind: "footnote" as const, number: index + 1 },
+    ]).flat();
+    const pages = resolveWriterFootnotePageIndicesInOrder(order, 10_000);
+    expect(pages.size).toBe(10_000);
+    expect(pages.get(1)).toBe(0);
+    expect(pages.get(5_000)).toBe(4_999);
+    expect(pages.get(10_000)).toBe(9_999);
+  });
+
   it("préfère les marqueurs de coupure réels aux distances théoriques", () => {
     expect(resolveWriterPageIndexFromBreaks(0, [], [2], 4)).toBe(1);
     // Une deuxième feuille structurelle commence après trois pages visuelles
