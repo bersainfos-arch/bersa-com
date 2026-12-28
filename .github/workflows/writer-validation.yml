@@ -173,8 +173,8 @@ jobs:
             --secrets-file "$secrets_file" \
             --tag "bersa-writer-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --message "BERSA Writer validated commit ${GITHUB_SHA}" 2>&1)"
-          printf '%s\\n' "$upload_output"
-          version_id="$(printf '%s\\n' "$upload_output" | sed -nE 's/.*Worker Version ID: ([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}).*/\\1/p' | tail -n 1)"
+          printf '%s\n' "$upload_output"
+          version_id="$(printf '%s\n' "$upload_output" | sed -nE 's/.*Worker Version ID: ([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}).*/\1/p' | tail -n 1)"
           if [ -z "$version_id" ]; then
             echo "::error::Cloudflare n'a pas retourné l'identifiant de la version Worker téléversée avec ses secrets."
             exit 1
