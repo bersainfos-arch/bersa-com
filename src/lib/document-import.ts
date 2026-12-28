@@ -926,7 +926,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       if (start < 0) continue;
       offset = start + runText.length;
       const rPr = direct(run, "rPr"), runStyle = val(direct(rPr, "rStyle"), "val");
-      const css = runCss([...(runStyle ? inherited(runStyle, "r") : baseRun), ...(rPr ? [rPr] : [])]);
+      const css = runCss([...baseRun, ...(runStyle ? inherited(runStyle, "r") : []), ...(rPr ? [rPr] : [])]);
       if (!css.length) continue;
       const locate = (position: number): { node: Text; offset: number } | null => {
         const walker = doc.createTreeWalker(target, NodeFilter.SHOW_TEXT);
