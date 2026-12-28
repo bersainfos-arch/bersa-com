@@ -304,6 +304,14 @@ export function pdfVisibleBackgroundColor(value: string): string | null {
   return value;
 }
 
+/** Mappe les polices Writer vers les familles PDF standard les plus proches. */
+export function pdfFontFamily(fontFamily: string): "helvetica" | "times" | "courier" {
+  const family = fontFamily.toLowerCase().replace(/["']/g, " ");
+  if (/mono|consolas|courier/.test(family)) return "courier";
+  if (/times|cambria|georgia|garamond|palatino|book antiqua|serif/.test(family)) return "times";
+  return "helvetica";
+}
+
 export function pdfFontStyle(fontWeight: string, fontStyle: string): "normal" | "bold" | "italic" | "bolditalic" {
   const bold = Number.parseInt(fontWeight, 10) >= 600 || fontWeight === "bold";
   const italic = fontStyle === "italic" || fontStyle === "oblique";
@@ -712,8 +720,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         const style = getComputedStyle(parent);
         if (style.display === "none" || style.visibility === "hidden") continue;
         const fontSizePx = Math.max(5, parseFloat(style.fontSize) || 14.67);
-        const family = /mono|consolas|courier/i.test(style.fontFamily) ? "courier"
-          : /times|georgia|serif/i.test(style.fontFamily) ? "times" : "helvetica";
+        const family = pdfFontFamily(style.fontFamily);
         const fontStyle = pdfFontStyle(style.fontWeight, style.fontStyle);
         const [red, green, blue] = colorParts(style.color || "#000000");
         const lines = new Map<number, { x: number; y: number; text: string }>();
