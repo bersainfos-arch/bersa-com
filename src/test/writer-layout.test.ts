@@ -397,6 +397,31 @@ describe("réservation des zones d'en-tête et de pied", () => {
     expect(distanceToTwips("1.5cm")).toBe(851);
     expect(distanceToTwips("0.5in")).toBe(720);
   });
+  it("normalise les formats et valeurs de colonnes invalides sans casser l'export", () => {
+    const section = JSON.parse(buildWriterSectionLayout({
+      format: "toString",
+      orientation: "Portrait",
+      columns: Number.POSITIVE_INFINITY,
+      columnGap: 0,
+    }));
+    expect(section).toMatchObject({
+      width: 11906,
+      height: 16838,
+      columns: 1,
+      columnSpace: 120,
+    });
+  });
+
+  it("borne le nombre de colonnes aux limites prises en charge", () => {
+    const section = JSON.parse(buildWriterSectionLayout({
+      format: "A4",
+      columns: 99,
+      columnGap: 500,
+    }));
+    expect(section.columns).toBe(12);
+    expect(section.columnSpace).toBe(1080);
+  });
+
   it("fige les dimensions, marges et colonnes courantes dans un saut de section", () => {
     const section = JSON.parse(buildWriterSectionLayout({
       format: "A4",
