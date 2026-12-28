@@ -45,8 +45,10 @@ describe("BERSA Writer — colonnes du document", () => {
     expect(styles).toContain('column-count: var(--writer-column-count, 1) !important');
   });
 
-  it("synchronise les changements de réglages avec les attributs natifs des feuilles", () => {
-    expect(home).toContain("persistWriterPageSettings(editor, settings)");
+  it("synchronise seulement les réglages modifiés sans aplatir les sections", () => {
+    expect(home).toContain("getWriterPageLayoutChangedKeys(previous, settings)");
+    expect(home).toContain("persistWriterPageSettings(editor, settings, undefined, changedKeys)");
+    expect(pageNode).toContain("getWriterPageLayoutChangedKeys");
     expect(home).toContain("}, [editor, settings]);");
   });
 
