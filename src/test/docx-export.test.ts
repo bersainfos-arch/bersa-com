@@ -43,6 +43,29 @@ describe("restauration des styles Word OOXML", () => {
     expect(inheritedRun?.style.fontFamily).toContain("Arial");
   });
 
+  it("respecte l'ordre des styles Word : style dérivé, style de caractère puis mise en forme directe", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:pPr><w:pStyle w:val="Body"/></w:pPr>' +
+      '<w:r><w:t>hérité</w:t></w:r>' +
+      '<w:r><w:rPr><w:rStyle w:val="StrongChar"/><w:color w:val="FF0000"/></w:rPr><w:t>direct</w:t></w:r>' +
+      '</w:p></w:body></w:document>');
+    zip.file("word/styles.xml", '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:style w:type="paragraph" w:styleId="Normal"><w:rPr><w:color w:val="0000FF"/></w:rPr></w:style>' +
+      '<w:style w:type="paragraph" w:styleId="Body"><w:basedOn w:val="Normal"/><w:rPr><w:color w:val="00AA00"/></w:rPr></w:style>' +
+      '<w:style w:type="character" w:styleId="BaseChar"><w:rPr><w:color w:val="FFAA00"/></w:rPr></w:style>' +
+      '<w:style w:type="character" w:styleId="StrongChar"><w:basedOn w:val="BaseChar"/><w:rPr><w:b/></w:rPr></w:style>' +
+      '</w:styles>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting('<p>héritédirect</p>', bytes);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const runs = Array.from(parsed.querySelectorAll<HTMLElement>("[data-word-run='true']"));
+    expect(runs.find(run => run.textContent === "hérité")?.style.color).toBe("rgb(0, 170, 0)");
+    const direct = runs.find(run => run.textContent === "direct");
+    expect(direct?.style.color).toBe("rgb(255, 0, 0)");
+    expect(direct?.style.fontWeight).toBe("700");
+  });
+
   it("applique le style du paragraphe à l'intérieur d'une cellule, pas à toute la cellule", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
