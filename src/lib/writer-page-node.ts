@@ -262,6 +262,7 @@ export const WriterPageNode = Node.create({
           const scale = writerMarginScale(margin);
           const marginPx = writerMarginPixels(margin);
           setPageVariable("--writer-margin-scale", String(scale));
+          setPageVariable("--writer-page-padding-x", `${marginPx}px`);
           const reserves = writerPageReserves(
             marginPx,
             typeof layout?.["headerDistance"] === "string" ? layout["headerDistance"] : "1.25cm",
@@ -271,6 +272,7 @@ export const WriterPageNode = Node.create({
           setPageVariable("--writer-page-padding-bottom", `${reserves.bottom}px`);
         } else {
           setPageVariable("--writer-margin-scale", null);
+          setPageVariable("--writer-page-padding-x", null);
           setPageVariable("--writer-page-padding-top", null);
           setPageVariable("--writer-page-padding-bottom", null);
         }
