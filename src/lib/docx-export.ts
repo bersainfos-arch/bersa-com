@@ -242,14 +242,16 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           const number = Number(value);
           return Number.isFinite(number) && number >= 0 && number <= 31680 ? Math.round(number) : fallback;
         };
-        const width = safeTwips(ctx.pageGeometry?.width, safeTwips(section["width"], 12240));
-        const height = safeTwips(ctx.pageGeometry?.height, safeTwips(section["height"], 15840));
+        // Les dimensions explicites de la section sont prioritaires sur les
+        // réglages globaux du document. Le contexte ne sert que de valeur de repli.
+        const width = safeTwips(section["width"], safeTwips(ctx.pageGeometry?.width, 12240));
+        const height = safeTwips(section["height"], safeTwips(ctx.pageGeometry?.height, 15840));
         const type = ["nextPage", "oddPage", "evenPage"].includes(String(section["type"])) ? String(section["type"]) : "nextPage";
         const orientation = section["orientation"] === "landscape" || width > height ? ' w:orient="landscape"' : "";
         const marginFallbacks: Record<string, number> = { top: 1440, right: 1440, bottom: 1440, left: 1440, header: 708, footer: 708, gutter: 0 };
         const margins = ["top", "right", "bottom", "left", "header", "footer", "gutter"].map(key => {
-          const selected = ctx.pageGeometry?.[key as keyof NonNullable<typeof ctx.pageGeometry>];
-          return `w:${key}="${safeTwips(selected, safeTwips(section[key], marginFallbacks[key] ?? 0))}"`;
+          const selected = section[key] ?? ctx.pageGeometry?.[key as keyof NonNullable<typeof ctx.pageGeometry>];
+          return `w:${key}="${safeTwips(selected, marginFallbacks[key] ?? 0)}"`;
         }).join(" ");
         const columnCount = Math.max(1, Math.min(12, safeTwips(section["columns"], 1)));
         const columnSpace = safeTwips(section["columnSpace"], 720);
