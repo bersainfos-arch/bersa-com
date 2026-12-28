@@ -92,8 +92,17 @@ describe("import réel des notes de fin Word", () => {
           <w:p><w:r><w:t>Complément de la note.</w:t></w:r></w:p></w:endnote>
         <w:endnote w:id="5"><w:p><w:r><w:t>Deuxième note de fin.</w:t></w:r></w:p></w:endnote>
       </w:endnotes>`);
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:t>Texte principal avec deux renvois</w:t></w:r>
+            <w:r><w:endnoteReference w:id="4"/></w:r>
+            <w:r><w:endnoteReference w:id="5"/></w:r>
+          </w:p>
+        </w:body>
+      </w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    const html = await restoreDocxEndnotes("<p>Texte principal</p>", buffer);
+    const html = await restoreDocxEndnotes("<p>Texte principal avec deux renvois</p>", buffer);
     const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
     const section = parsed.querySelector("[data-writer-endnotes]");
     expect(section).not.toBeNull();
@@ -102,6 +111,10 @@ describe("import réel des notes de fin Word", () => {
     expect(section?.querySelector("#endnote-5")?.textContent).toContain("Deuxième note de fin.");
     expect(section?.querySelectorAll("li")).toHaveLength(2);
     expect(parsed.body.textContent).toContain("Texte principal");
+    expect(parsed.querySelector('a[href="#endnote-4"]')?.id).toBe("endnote-ref-4");
+    expect(parsed.querySelector('a[href="#endnote-5"]')?.id).toBe("endnote-ref-5");
+    expect(parsed.querySelector("#endnote-4 a[href=\"#endnote-ref-4\"]')).not.toBeNull();
+    expect(parsed.querySelector("#endnote-5 a[href=\"#endnote-ref-5\"]')).not.toBeNull();
   });
 
 });
