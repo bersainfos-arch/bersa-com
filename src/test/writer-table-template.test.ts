@@ -31,6 +31,10 @@ describe("largeur totale des tableaux Word", () => {
     expect(table?.attrs?.tableWidth).toBe(300);
     expect(e.getHTML()).toContain('data-writer-table-width="300"');
     expect(e.getHTML()).toContain('width: 300px');
+    // La largeur Word d'origine reste enregistrée, mais la table ne peut
+    // jamais dépasser la zone de composition et les marges de la feuille.
+    expect(e.getHTML()).toContain('max-width: 100%');
+    expect(e.getHTML()).toContain('box-sizing: border-box');
   });
 });
 
