@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
-import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { WriterShape } from "@/lib/writer-shape";
@@ -296,6 +296,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [settings, setSettings] = useState<PageSettings>(DEFAULT_WRITER_PAGE_SETTINGS);
   const deskRef = useRef<HTMLDivElement | null>(null);
   const preserveImportedSectionSettings = useRef(false);
+  const previousPageLayoutSettings = useRef<PageSettings | null>(null);
   const [deskEl, setDeskEl] = useState<HTMLDivElement | null>(null);
   const [fitText, setFitText] = useState(true);
   const [fitMode, setFitMode] = useState<WriterFitMode>("auto");
@@ -569,11 +570,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   // afin que les attributs pageSettings restent synchronisés avec l'interface et l'enregistrement.
   useEffect(() => {
     if (!editor) return;
+    const previous = previousPageLayoutSettings.current;
+    previousPageLayoutSettings.current = settings;
     if (preserveImportedSectionSettings.current) {
       preserveImportedSectionSettings.current = false;
       return;
     }
-    persistWriterPageSettings(editor, settings);
+    // Un changement de zoom, d'affichage ou de langue ne doit jamais
+    // uniformiser les réglages natifs des différentes sections Word.
+    if (hasWriterPageLayoutChanged(previous, settings)) {
+      persistWriterPageSettings(editor, settings);
+    }
   }, [editor, settings]);
 
   // L'impression navigateur doit respecter le même format, l'orientation et les marges que le papier affiché.
