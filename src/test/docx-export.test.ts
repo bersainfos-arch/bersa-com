@@ -945,7 +945,7 @@ describe("fidélité des dimensions des images Word importées", () => {
         xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
         xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
         <w:body><w:p>
-          <w:r><w:drawing><wp:inline><wp:extent cx="5715000" cy="2857500"/>
+          <w:r><w:drawing><wp:inline><wp:extent cx="5715000" cy="2857500"/><a:xfrm rot="5400000"/><a:blipFill><a:srcRect t="10000" r="5000" b="0" l="15000"/></a:blipFill>
             <a:graphic><a:graphicData><a:blip r:embed="rId1" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/></a:graphicData></a:graphic>
           </wp:inline></w:drawing></w:r>
           <w:r><w:drawing><wp:inline><wp:extent cx="2857500" cy="5715000"/>
@@ -958,8 +958,12 @@ describe("fidélité des dimensions des images Word importées", () => {
     const images = Array.from(parsed.querySelectorAll("img"));
     expect(images[0]?.getAttribute("width")).toBe("600");
     expect(images[1]?.getAttribute("width")).toBe("300");
-    expect(images[0]?.style.height).toBe("auto");
-    expect(images[1]?.style.height).toBe("auto");
+    expect(images[0]?.getAttribute("height")).toBe("300");
+    expect(images[1]?.getAttribute("height")).toBe("600");
+    expect(images[0]?.getAttribute("data-writer-rotation")).toBe("90");
+    expect(images[0]?.getAttribute("data-writer-crop")).toBe("10,5,0,15");
+    expect(images[1]?.getAttribute("data-writer-rotation")).toBe("0");
+    expect(images[1]?.getAttribute("data-writer-crop")).toBe("0,0,0,0");
     expect(images[0]?.style.maxWidth).toBe("100%");
     expect(images[1]?.style.maxWidth).toBe("100%");
   });
