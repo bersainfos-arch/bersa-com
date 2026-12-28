@@ -798,7 +798,20 @@ describe("limites physiques des fonds de page Writer", () => {
       expect(surface.style.backgroundColor).toBe(index === 0 ? "rgb(255, 255, 255)" : "rgb(239, 246, 255)");
     });
     const paperHost = container.querySelector<HTMLElement>(".writer-paper-host");
-    expect(paperHost?.style.getPropertyValue("--writer-paper-layout-width")).toBe("794px");
+    expect(Number.parseFloat(paperHost?.style.getPropertyValue("--writer-paper-layout-width") || "0")).toBeCloseTo(Math.max(...layouts.map(page => page.width)), 4);
+  });
+
+  it("verrouille le contour physique contre le redimensionnement et les transformations libres", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("verrou physique des quatre limites");
+    const locked = styles.slice(start);
+    expect(locked).toContain(".writer-page-surface");
+    expect(locked).toContain("resize: none !important;");
+    expect(locked).toContain("transform: none !important;");
+    expect(locked).toContain("pointer-events: none !important;");
+    expect(locked).toContain("user-select: none !important;");
+    expect(locked).toContain(".writer-page-node");
+    expect(locked).toContain("resize: none !important;");
   });
 
   it("applique le zoom une seule fois au parent commun du papier", () => {
