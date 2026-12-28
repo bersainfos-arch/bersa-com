@@ -3,7 +3,7 @@ import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
 import { buildWriterSectionLayout } from "@/lib/writer-layout";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, structureDocxSectionPages, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -161,6 +161,26 @@ describe("restauration des styles Word OOXML", () => {
 });
 
 describe("fidélité de la pagination Word à l'import", () => {
+  it("ne crée pas de première page vide pour une section initiale portée par un paragraphe Word vide", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:pPr><w:sectPr><w:type w:val="nextPage"/></w:sectPr></w:pPr></w:p>
+        <w:p><w:r><w:t>Le document commence ici</w:t></w:r></w:p>
+        <w:sectPr/>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const withBreaks = await restoreDocxPageBreaks("<p>Le document commence ici</p>", bytes);
+    const structured = await structureDocxSectionPages(withBreaks, bytes);
+    const parsed = new DOMParser().parseFromString(structured, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+
+    expect(pages).toHaveLength(1);
+    expect(pages[0]?.textContent).toContain("Le document commence ici");
+    expect(parsed.querySelector(".page-break[data-section-start]")).toBeNull();
+  });
+
+
   it("restaure les sauts de page explicites et les changements de section", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0"?>
