@@ -271,6 +271,42 @@ describe("fidélité de la pagination Word à l'import", () => {
   });
 });
 
+describe("sections Word continues", () => {
+  it("importe une frontière continue sans la transformer en saut de page", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:pPr><w:sectPr><w:type w:val="continuous"/><w:pgSz w:w="12240" w:h="15840"/><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr><w:r><w:t>Avant colonnes</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Après colonnes</w:t></w:r></w:p>
+        <w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxPageBreaks("<p>Avant colonnes</p><p>Après colonnes</p>", bytes);
+    const marker = new DOMParser().parseFromString(restored, "text/html").querySelector(".section-break");
+    expect(marker).not.toBeNull();
+    expect(marker?.getAttribute("data-section-layout")).toContain('"type":"continuous"');
+    expect(marker?.getAttribute("data-section-layout")).toContain('"columns":"2"');
+  });
+
+  it("réexporte une section continue sans la convertir en saut de page", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Avant colonnes" }] },
+        { type: "pageBreak", attrs: { sectionBreak: true, sectionLayout: JSON.stringify({
+          type: "continuous", width: "12240", height: "15840", columns: "2", columnSpace: "360",
+        }) } },
+        { type: "paragraph", content: [{ type: "text", text: "Après colonnes" }] },
+      ],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:type w:val="continuous"/>');
+    expect(xml).toContain('<w:cols w:num="2" w:space="360"/>');
+    expect(xml).not.toContain('<w:br w:type="page"/>');
+  });
+});
+
 describe("export des sections Word", () => {
   it("uniformise le format et les marges de chaque section sur le réglage du document", async () => {
     const sectionDocument = {
