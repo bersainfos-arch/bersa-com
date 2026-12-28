@@ -122,6 +122,19 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
   });
 });
 
+describe("fond des pages continuées", () => {
+  it("prolonge le fond de la page virtuelle jusqu'aux bords physiques, marges comprises", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.indexOf("/* BERSA Writer — prolonger chaque continuation");
+    const end = styles.indexOf("/* BERSA Writer — commandes ancrées", start);
+    const continuation = styles.slice(start, end);
+    expect(continuation).toContain("left: calc(-1 * var(--pad-x, 96px)) !important;");
+    expect(continuation).toContain("width: calc(100% + 2 * var(--pad-x, 96px)) !important;");
+    expect(continuation).toContain("background-color: var(--writer-paper-surface, #ffffff) !important;");
+    expect(continuation).toContain("background-image: none !important;");
+  });
+});
+
 describe("rendu des couches de marge BERSA Writer", () => {
   it("dessine toutes les couches de marge au-delà de 40 pages sans plafond fixe", async () => {
     vi.stubGlobal("ResizeObserver", class {
