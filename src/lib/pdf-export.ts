@@ -55,6 +55,14 @@ export function splitParagraphAtOffset(paragraph: HTMLElement, requestedOffset: 
   return [first, second];
 }
 
+/** Retourne l'offset après le dernier espace avant une coupure, jamais au milieu d'un mot. */
+export function findPdfWordBoundary(text: string, candidateOffset: number): number | null {
+  if (!text || !Number.isFinite(candidateOffset)) return null;
+  let offset = Math.max(0, Math.min(text.length, Math.floor(candidateOffset)));
+  while (offset > 0 && !/\\s/u.test(text[offset - 1] || "")) offset -= 1;
+  return offset > 0 ? offset : null;
+}
+
 function splitParagraphToFit(paragraph: HTMLElement, maxHeight: number, width: number): [HTMLElement, HTMLElement] | null {
   const fullText = paragraph.textContent || "";
   if (fullText.length < 2 || maxHeight <= 0 || width <= 0) return null;
@@ -77,9 +85,8 @@ function splitParagraphToFit(paragraph: HTMLElement, maxHeight: number, width: n
   // Ne jamais couper au milieu d'un mot pour remplir artificiellement une page.
   // Si aucun espace ne précède la position mesurée, le paragraphe sera déplacé
   // entier plutôt que de produire un mot tronqué entre deux feuilles.
-  let splitAt = best;
-  while (splitAt > 0 && !/\\s/u.test(fullText[splitAt - 1] || "")) splitAt -= 1;
-  if (splitAt <= 0 || splitAt >= fullText.length) return null;
+  const splitAt = findPdfWordBoundary(fullText, best);
+  if (splitAt === null || splitAt >= fullText.length) return null;
   return splitParagraphAtOffset(paragraph, splitAt);
 }
 
