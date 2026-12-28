@@ -58,6 +58,16 @@ export function hasDistinctWriterPageSettings(settings: Record<string, unknown>[
   return settings.slice(1).some(value => stablePageSettingsValue(value) !== first);
 }
 
+/** Ignore zoom and other view preferences when deciding whether page metadata must be rewritten. */
+export function hasWriterPageLayoutChanged(previous: object | null, next: object): boolean {
+  if (!previous) return true;
+  const before = previous as Record<string, unknown>;
+  const after = next as Record<string, unknown>;
+  return WRITER_PAGE_LAYOUT_KEYS.some(key =>
+    stablePageSettingsValue(before[key]) !== stablePageSettingsValue(after[key]),
+  );
+}
+
 export function extractWriterPageSettingsFromHtml(html: string): Record<string, unknown> | null {
   return extractWriterPageSettingsByPageFromHtml(html)[0] ?? null;
 }
