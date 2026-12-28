@@ -871,6 +871,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   let cursor = 0;
   let lastMatchedTarget: HTMLElement | null = null;
   let pendingSectionBreak = false;
+  let pendingSectionAtStart = false;
   let pendingSectionLayout: string | undefined;
 
   const addBreak = (paragraph: HTMLElement, position: "before" | "after", section = false, sectionLayout?: string) => {
@@ -933,7 +934,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     if (!text) {
       if (sectionBreak) {
         if (lastMatchedTarget) addBreak(lastMatchedTarget, "after", true, sectionLayout);
-        else { pendingSectionBreak = true; pendingSectionLayout = sectionLayout; }
+        else { pendingSectionBreak = true; pendingSectionAtStart = true; pendingSectionLayout = sectionLayout; }
       }
       continue;
     }
@@ -965,7 +966,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     // fige une ancienne mise en page et provoque des pages blanches après changement
     // de format, de police ou d'éditeur. Seuls les sauts explicites sont restaurés.
     if (pendingSectionBreak) {
-      if (lastMatchedTarget) {
+      if (!pendingSectionAtStart) {
         addBreak(target, "before", true, pendingSectionLayout);
       } else {
         // Une propriété sectPr portée par un paragraphe vide avant le premier
@@ -980,6 +981,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
         target.insertAdjacentElement("beforebegin", marker);
       }
       pendingSectionBreak = false;
+      pendingSectionAtStart = false;
       pendingSectionLayout = undefined;
     }
     if (pageBreakBefore) addBreak(target, "before");
