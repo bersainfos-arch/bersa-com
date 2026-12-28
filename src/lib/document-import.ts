@@ -904,6 +904,44 @@ export function isOpenXmlWordFileName(name: string): boolean {
 }
 
 
+/** Lit le format physique et les marges du style de page ODT (OpenDocument). */
+export async function readOdtLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout | undefined> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const stylesFile = zip.file("styles.xml");
+  if (!stylesFile) return undefined;
+  const stylesDoc = new DOMParser().parseFromString(await stylesFile.async("string"), "application/xml");
+  if (stylesDoc.querySelector("parsererror")) return undefined;
+  const attr = (element: Element | null | undefined, name: string) =>
+    Array.from(element?.attributes ?? []).find(attribute => attribute.localName === name)?.value || "";
+  const master = stylesDoc.getElementsByTagNameNS("*", "master-page")[0];
+  const layoutName = attr(master, "page-layout-name");
+  const layouts = Array.from(stylesDoc.getElementsByTagNameNS("*", "page-layout"));
+  const layout = layouts.find(item => attr(item, "name") === layoutName) ?? layouts[0];
+  const properties = layout?.getElementsByTagNameNS("*", "page-layout-properties")[0];
+  if (!properties) return undefined;
+  const toTwips = (raw: string): number => {
+    const match = raw.trim().match(/^([\d.]+)\s*(cm|mm|in|pt|px)$/i);
+    if (!match) return 0;
+    const amount = Number(match[1]);
+    const unit = match[2]!.toLowerCase();
+    const factor = unit === "cm" ? 1440 / 2.54 : unit === "mm" ? 1440 / 25.4
+      : unit === "in" ? 1440 : unit === "pt" ? 20 : 15;
+    return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * factor) : 0;
+  };
+  const width = toTwips(attr(properties, "page-width"));
+  const height = toTwips(attr(properties, "page-height"));
+  if (!width || !height) return undefined;
+  const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+    width, height, orientation: width > height ? "landscape" : "portrait",
+    left: toTwips(attr(properties, "margin-left")),
+    right: toTwips(attr(properties, "margin-right")),
+    top: toTwips(attr(properties, "margin-top")),
+    bottom: toTwips(attr(properties, "margin-bottom")),
+  }));
+  return settings ? { version: 2, ...settings } as ImportedDocxLayout : undefined;
+}
+
 /** Importation ODT native : conserve la structure textuelle et les styles
  * typographiques courants sans exécuter de contenu embarqué. */
 async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
@@ -1536,7 +1574,9 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
 
   // 2. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.openDocument)) {
-    return { html: await readOdtHtml(await file.arrayBuffer()) };
+    const buffer = await file.arrayBuffer();
+    const [html, layout] = await Promise.all([readOdtHtml(buffer), readOdtLayout(buffer).catch(() => undefined)]);
+    return { html, ...(layout ? { layout } : {}) };
   }
 
   // 3. Pages HTML et anciens fichiers .doc exportés en HTML.
