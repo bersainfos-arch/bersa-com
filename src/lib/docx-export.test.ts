@@ -5,6 +5,24 @@ import { buildDocxBytes } from "./docx-export";
 const sample = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Document BERSA de contrôle" }] }] };
 
 describe("export DOCX BERSA", () => {
+  it("préserve la langue et le sens de lecture détectés sur les paragraphes à l’exportation", async () => {
+    const localized = {
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        attrs: { lang: "ar", dir: "rtl", textAlign: "right" },
+        content: [{ type: "text", text: "نص عربي للاختبار" }],
+      }],
+    };
+    const archive = await JSZip.loadAsync(buildDocxBytes(localized, { language: "ar", direction: "rtl" }));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    const styles = await archive.file("word/styles.xml")!.async("string");
+    expect(xml).toContain("<w:bidi/>");
+    expect(xml).toContain('<w:lang w:val="ar" w:eastAsia="ar" w:bidi="ar"/>');
+    expect(xml).toContain('<w:jc w:val="right"/>');
+    expect(styles).toContain('<w:lang w:val="ar" w:eastAsia="ar" w:bidi="ar"/>');
+  });
+
   it("préserve les hyperliens cliquables et rejette les protocoles dangereux", async () => {
     const linked = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Site BERSA", marks: [{ type: "link", attrs: { href: "https://bersa.comai.workers.dev" } }] }] }] };
     const archive = await JSZip.loadAsync(buildDocxBytes(linked));
