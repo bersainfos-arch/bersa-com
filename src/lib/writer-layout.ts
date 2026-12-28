@@ -213,11 +213,13 @@ export function normalizeWriterPageSettings(
         values["orientation"] === "Paysage" ? "Paysage" : "Portrait",
       );
       const clampAxis = (first: "top" | "left", second: "bottom" | "right", extent: number) => {
-        const maximum = Math.max(0, extent * 0.4);
+        // Conserver les marges asymétriques importées. Une seule marge peut
+        // dépasser 40 % ; seule leur somme doit laisser une zone de texte positive.
+        const maximum = Math.max(0, extent * 0.98);
         safeInsets[first] = Math.min(maximum, safeInsets[first] ?? 0);
         safeInsets[second] = Math.min(maximum, safeInsets[second] ?? 0);
         const total = safeInsets[first] + safeInsets[second];
-        const allowed = Math.max(0, extent * 0.8);
+        const allowed = Math.max(0, extent * 0.98);
         if (total > allowed && total > 0) {
           const ratio = allowed / total;
           safeInsets[first] *= ratio;
@@ -374,7 +376,7 @@ export function buildWriterSectionLayout(settings: {
   const readInset = (key: "top" | "right" | "bottom" | "left", dimension: number) => {
     const raw = rawInsets?.[key];
     const px = raw === undefined || raw === null || !Number.isFinite(Number(raw)) ? margin / 15 : Math.max(0, Number(raw));
-    return Math.round(Math.min(dimension * 0.4, px * 15));
+    return Math.round(Math.min(dimension * 0.98, px * 15));
   };
   const insets = {
     top: readInset("top", landscape ? baseWidth : baseHeight),
@@ -384,15 +386,15 @@ export function buildWriterSectionLayout(settings: {
   };
   const horizontalTotal = insets.left + insets.right;
   const pageWidth = landscape ? baseHeight : baseWidth;
-  if (horizontalTotal > pageWidth * 0.8) {
-    const factor = pageWidth * 0.8 / horizontalTotal;
+  if (horizontalTotal > pageWidth * 0.98) {
+    const factor = pageWidth * 0.98 / horizontalTotal;
     insets.left = Math.round(insets.left * factor);
     insets.right = Math.round(insets.right * factor);
   }
   const verticalTotal = insets.top + insets.bottom;
   const pageHeight = landscape ? baseWidth : baseHeight;
-  if (verticalTotal > pageHeight * 0.8) {
-    const factor = pageHeight * 0.8 / verticalTotal;
+  if (verticalTotal > pageHeight * 0.98) {
+    const factor = pageHeight * 0.98 / verticalTotal;
     insets.top = Math.round(insets.top * factor);
     insets.bottom = Math.round(insets.bottom * factor);
   }
