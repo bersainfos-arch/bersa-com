@@ -1295,6 +1295,18 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     return attribute?.value || "";
   };
   const normalize = (text: string) => text.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  const readHtmlBlockText = (block: HTMLElement) => {
+    let value = "";
+    const visit = (node: Node) => {
+      if (node.nodeType === Node.TEXT_NODE) { value += node.nodeValue || ""; return; }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as Element;
+      if (element.tagName.toLowerCase() === "br") { value += "\n"; return; }
+      Array.from(element.childNodes).forEach(visit);
+    };
+    visit(block);
+    return value;
+  };
   const pt = (raw: string) => {
     const n = Number(raw);
     return Number.isFinite(n) && Math.abs(n) <= 28800 ? (n / 20) + "pt" : "";
@@ -1456,7 +1468,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     if (!normalize(text)) continue;
     let index = -1;
     for (let i = cursor; i < targets.length; i++) {
-      if (normalize(targets[i]?.textContent || "") === normalize(text)) { index = i; break; }
+      if (normalize(targets[i] ? readHtmlBlockText(targets[i]) : "") === normalize(text)) { index = i; break; }
     }
     if (index < 0) continue;
     const target = targets[index];
