@@ -1,7 +1,7 @@
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { writerPageSize, WRITER_PAPER_FORMATS, type WriterPaperFormat } from "@/lib/writer-viewport";
-import { writerInkForColor, writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
+import { distanceToPixels, writerInkForColor, writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
 
 /**
  * Feuille structurelle native de BERSA Writer.
@@ -16,7 +16,7 @@ import { writerInkForColor, writerMarginPixels, writerMarginScale, writerPageRes
  * du document et ne contaminent pas les paramètres persistants de chaque page.
  */
 const WRITER_PAGE_LAYOUT_KEYS = [
-  "margin", "orientation", "format", "pageColor", "pageBorder", "columns", "columnEqualWidth", "columnDefinitions", "columnGap", "columnSeparator",
+  "margin", "orientation", "format", "pageInsets", "pageColor", "pageBorder", "columns", "columnEqualWidth", "columnDefinitions", "columnGap", "columnSeparator",
   "headerText", "footerText", "firstHeaderText", "firstFooterText",
   "differentOddEvenPages", "evenHeaderText", "evenFooterText",
   "headerAlign", "footerAlign", "headerDistance", "footerDistance",
@@ -258,25 +258,42 @@ export const WriterPageNode = Node.create({
         }
 
         const margin = layout?.["margin"];
-        if (margin === "Normales" || margin === "Étroites" || margin === "Larges") {
-          const scale = writerMarginScale(margin);
-          const marginPx = writerMarginPixels(margin);
+        const validMargin = margin === "Normales" || margin === "Étroites" || margin === "Larges";
+        const marginPx = validMargin ? writerMarginPixels(margin) : 96;
+        const customInsets = layout?.["pageInsets"] && typeof layout["pageInsets"] === "object"
+          ? layout["pageInsets"] as Record<string, unknown>
+          : null;
+        const readInset = (key: string, fallback: number) => {
+          const value = Number(customInsets?.[key]);
+          return Number.isFinite(value) && value >= 0 && value <= 1200 ? value : fallback;
+        };
+        if (validMargin || customInsets) {
+          const scale = validMargin ? writerMarginScale(margin) : 1;
+          const left = customInsets ? readInset("left", marginPx) : marginPx;
+          const right = customInsets ? readInset("right", marginPx) : marginPx;
+          const top = customInsets ? readInset("top", marginPx) : marginPx;
+          const bottom = customInsets ? readInset("bottom", marginPx) : marginPx;
           setPageVariable("--writer-margin-scale", String(scale));
-          // Corps, en-tête et pied partagent la marge horizontale propre à cette page.
-          setPageVariable("--writer-page-margin", `${marginPx}px`);
-          setPageVariable("--writer-page-padding-x", `${marginPx}px`);
-          setPageVariable("--pad-x", `${marginPx}px`);
-          const reserves = writerPageReserves(
-            marginPx,
-            typeof layout?.["headerDistance"] === "string" ? layout["headerDistance"] : "1.25cm",
-            typeof layout?.["footerDistance"] === "string" ? layout["footerDistance"] : "1.25cm",
-          );
-          setPageVariable("--writer-page-padding-top", `${reserves.top}px`);
-          setPageVariable("--writer-page-padding-bottom", `${reserves.bottom}px`);
+          setPageVariable("--writer-page-margin", `${left}px`);
+          setPageVariable("--writer-page-margin-left", `${left}px`);
+          setPageVariable("--writer-page-margin-right", `${right}px`);
+          setPageVariable("--writer-page-padding-x", `${left}px`);
+          setPageVariable("--writer-page-padding-left", `${left}px`);
+          setPageVariable("--writer-page-padding-right", `${right}px`);
+          setPageVariable("--pad-x", `${left}px`);
+          const headerDistance = typeof layout?.["headerDistance"] === "string" ? layout["headerDistance"] : "1.25cm";
+          const footerDistance = typeof layout?.["footerDistance"] === "string" ? layout["footerDistance"] : "1.25cm";
+          const reserves = writerPageReserves(marginPx, headerDistance, footerDistance);
+          setPageVariable("--writer-page-padding-top", `${Math.max(top, distanceToPixels(headerDistance) + 30, reserves.top)}px`);
+          setPageVariable("--writer-page-padding-bottom", `${Math.max(bottom, distanceToPixels(footerDistance) + 30, reserves.bottom)}px`);
         } else {
           setPageVariable("--writer-margin-scale", null);
           setPageVariable("--writer-page-margin", null);
+          setPageVariable("--writer-page-margin-left", null);
+          setPageVariable("--writer-page-margin-right", null);
           setPageVariable("--writer-page-padding-x", null);
+          setPageVariable("--writer-page-padding-left", null);
+          setPageVariable("--writer-page-padding-right", null);
           setPageVariable("--pad-x", null);
           setPageVariable("--writer-page-padding-top", null);
           setPageVariable("--writer-page-padding-bottom", null);
