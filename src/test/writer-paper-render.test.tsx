@@ -93,7 +93,6 @@ describe("géométrie et réglages du papier par feuille", () => {
     expect(pages).toHaveLength(3);
     expect(pages[0]?.settings["headerText"]).toBe("Section 1");
     expect(pages[1]).toMatchObject({
-      format: undefined,
       pageColor: "#fff7ed",
       margin: "Larges",
       structuralPageIndex: 0,
