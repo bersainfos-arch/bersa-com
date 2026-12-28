@@ -22,6 +22,7 @@ function renderBar(overrides: Record<string, unknown> = {}) {
     onBack: vi.fn(),
     onRefreshDrafts: vi.fn(),
     onOpenDraft: vi.fn(),
+    onCloseDraft: vi.fn(),
     onSave: vi.fn(),
     onSaveAs: vi.fn(),
     onNew: vi.fn(),
@@ -53,7 +54,7 @@ describe("barre compacte de bureau BERSA Writer", () => {
     const { container } = renderBar();
     const bar = container.querySelector(".writer-desktop-command-bar");
     expect(bar).toBeInTheDocument();
-    expect(bar).toHaveClass("sticky", "top-0", "h-7", "shrink-0", "bg-[#f2f3f5]");
+    expect(bar).toHaveClass("sticky", "top-1", "mb-[2px]", "h-7", "shrink-0", "bg-[#f2f3f5]");
     expect(bar).toHaveClass("flex");
     expect(bar).not.toHaveClass("hidden");
     expect(screen.getByRole("button", { name: "Retour" })).toBeInTheDocument();
@@ -84,12 +85,14 @@ describe("barre compacte de bureau BERSA Writer", () => {
     expect(editor.chain).toHaveBeenCalledTimes(2);
   });
 
-  it("ouvre la liste des brouillons, permet de régler le zoom et de rouvrir un document", () => {
+  it("ouvre la liste des documents, permet de les rouvrir ou fermer sans supprimer le fichier", () => {
     const onOpenDraft = vi.fn();
+    const onCloseDraft = vi.fn();
     const onRefreshDrafts = vi.fn();
     renderBar({
       drafts: [{ id: "local:doc-1", title: "Rapport.docx", updatedAt: "2026-12-27T10:00:00.000Z", wordCount: 125, previewText: "Présentation du rapport annuel" }],
       onOpenDraft,
+      onCloseDraft,
       onRefreshDrafts,
     });
     expect(screen.getByRole("button", { name: "Documents ouverts" })).toHaveTextContent("1");
@@ -97,9 +100,13 @@ describe("barre compacte de bureau BERSA Writer", () => {
     expect(onRefreshDrafts).toHaveBeenCalledOnce();
     const panel = screen.getByText("Documents").parentElement?.parentElement;
     expect(panel).toBeInTheDocument();
-    expect(within(panel as HTMLElement).getByRole("button", { name: /Rapport\.docx/ })).toBeInTheDocument();
+    expect(within(panel as HTMLElement).getByRole("button", { name: "Ouvrir Rapport.docx" })).toBeInTheDocument();
+    expect(within(panel as HTMLElement).getByRole("button", { name: "Fermer Rapport.docx" })).toBeInTheDocument();
+    expect(within(panel as HTMLElement).queryByLabelText("Niveau de zoom")).not.toBeInTheDocument();
+    fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: "Fermer Rapport.docx" }));
+    expect(onCloseDraft).toHaveBeenCalledWith("local:doc-1");
     expect(within(panel as HTMLElement).getByText("Présentation du rapport annuel")).toBeInTheDocument();
-    fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: /Rapport\.docx/ }));
+    fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: "Ouvrir Rapport.docx" }));
     expect(onOpenDraft).toHaveBeenCalledWith("local:doc-1");
   });
 
@@ -108,11 +115,11 @@ describe("barre compacte de bureau BERSA Writer", () => {
     renderBar({
       drafts: [{ id: "cloud:doc-2", title: "Cours de français", updatedAt: "date-invalide", wordCount: 42 }],
     });
-    fireEvent.click(screen.getByRole("button", { name: "Brouillons ouverts et zoom" }));
+    fireEvent.click(screen.getByRole("button", { name: "Documents ouverts" }));
     const panel = screen.getByText("Documents").parentElement?.parentElement;
     expect(within(panel as HTMLElement).getByText("Aperçu du document")).toBeInTheDocument();
     expect(within(panel as HTMLElement).getByText("Date inconnue")).toBeInTheDocument();
-    expect(within(panel as HTMLElement).getByRole("button", { name: /Cours de français/ })).toBeInTheDocument();
+    expect(within(panel as HTMLElement).getByRole("button", { name: "Ouvrir Cours de français" })).toBeInTheDocument();
   });
 
   it("ouvre le partage natif Android pour Partager et garde le lien sécurisé séparé", () => {
