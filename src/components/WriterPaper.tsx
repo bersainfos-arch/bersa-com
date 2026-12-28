@@ -20,7 +20,8 @@ function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, d
       if (Number.isFinite(nextPage) && nextPage >= 2) { const target = Math.min(count - 1, Math.floor(nextPage) - 1); while (visualIndex < target) { layouts[visualIndex] ??= active; visualIndex += 1; } breakSincePage = true; }
       continue;
     }
-    if (seenPage && !breakSincePage) visualIndex = Math.min(count - 1, visualIndex + 1);\n    seenPage = true; breakSincePage = false;\n    let page: Record<string, unknown> = {}; const raw = element.dataset["pageSettings"];
+    if (seenPage && !breakSincePage) visualIndex = Math.min(count - 1, visualIndex + 1);
+    seenPage = true; breakSincePage = false;\n    let page: Record<string, unknown> = {}; const raw = element.dataset["pageSettings"];
     if (raw) { try { const parsed: unknown = JSON.parse(raw); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) page = parsed as Record<string, unknown>; } catch { /* anciens documents */ } }
     const format = typeof page["format"] === "string" ? page["format"] as PageSettings["format"] : defaults.format;
     const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait" ? page["orientation"] : defaults.orientation;
