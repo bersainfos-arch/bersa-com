@@ -6,7 +6,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode, type Dispatch, t
 import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
-import { Node, type Editor } from "@tiptap/core";
+import { Extension, Node, type Editor } from "@tiptap/core";
 import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
@@ -94,6 +94,40 @@ import { stripMarkdown } from "@/lib/strip-markdown";
 import { countWriterWords } from "@/lib/writer-statistics";
 import { resolveWriterDocumentBaseName } from "@/lib/writer-document-name";
 import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
+
+const WriterLocaleAttributes = Extension.create({
+  name: "writerLocaleAttributes",
+  addGlobalAttributes() {
+    return [{
+      types: ["paragraph", "heading", "listItem", "blockquote", "tableCell", "tableHeader", "codeBlock"],
+      attributes: {
+        lang: {
+          default: null,
+          parseHTML: element => element.getAttribute("lang"),
+          renderHTML: attributes => attributes["lang"] ? { lang: attributes["lang"] } : {},
+        },
+        dir: {
+          default: null,
+          parseHTML: element => element.getAttribute("dir"),
+          renderHTML: attributes => attributes["dir"] ? { dir: attributes["dir"] } : {},
+        },
+      },
+    }];
+  },
+});
+
+function annotateImportedWritingHtml(html: string): string {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  parsed.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li,td,th,pre").forEach(element => {
+    const text = element.textContent || "";
+    if (text.trim().length < 12) return;
+    const profile = detectDocumentWritingProfile(text);
+    if (profile.confidence === "low" || profile.language === "und") return;
+    element.setAttribute("lang", profile.language);
+    element.setAttribute("dir", profile.direction);
+  });
+  return parsed.body.innerHTML;
+}
 
 function applyImportedWritingProfile(
   editor: Editor,
@@ -536,7 +570,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit.configure({ document: false, orderedList: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, WriterCharacterFormat, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), WriterShape, WriterTextBox, WriterTable.configure({ resizable: true }), WriterTableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, Underline, OrderedListStyle, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, DeletionMark, TrackChanges],
+    extensions: [WriterLocaleAttributes, StarterKit.configure({ document: false, orderedList: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, WriterCharacterFormat, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), WriterShape, WriterTextBox, WriterTable.configure({ resizable: true }), WriterTableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, Underline, OrderedListStyle, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, DeletionMark, TrackChanges],
     content: emptyWriterDocument,
     onUpdate: ({ editor: e }) => {
       refreshToc(e);
@@ -667,7 +701,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           const { data } = await supabase.auth.getUser();
           setIsAcademicGenerated(false);
           try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
-          let savedHtml = result.layout ? attachLayout(result.html, result.layout) : result.html;
+          const annotatedHtml = annotateImportedWritingHtml(result.html);
+          let savedHtml = result.layout ? attachLayout(annotatedHtml, result.layout) : annotatedHtml;
           let sourcePathForDoc = "";
           setSourceFilePath("");
           if (data.user && /\.pdf$/i.test(file.name)) {
@@ -1324,8 +1359,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       setSourceFilePath("");
       setIsAcademicGenerated(false);
       try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
-      loadWithLayout(result.layout ? attachLayout(result.html, result.layout) : result.html);
-      applyImportedWritingProfile(editor, result.html, setSettings);
+      const annotatedHtml = annotateImportedWritingHtml(result.html);
+      loadWithLayout(result.layout ? attachLayout(annotatedHtml, result.layout) : annotatedHtml);
+      applyImportedWritingProfile(editor, annotatedHtml, setSettings);
       let localUid: string | null = currentEditorUserId.current || null;
       if (!localUid) {
         try { const { data: authData } = await supabase.auth.getUser(); localUid = authData.user?.id ?? null; } catch {}
