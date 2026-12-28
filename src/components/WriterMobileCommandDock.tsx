@@ -527,8 +527,12 @@ export function WriterMobileCommandDock({
                   const pos = editor.state.selection.from;
                   insertFootnote(editor, "");
                   const added = collectFootnotes(editor).find(item => item.pos >= pos);
+                  if (!added) {
+                    toast.error("La note n’a pas pu être insérée.");
+                    return;
+                  }
                   toast.success("Note de bas de page insérée.");
-                  if (added) requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
                     const input = document.querySelector<HTMLTextAreaElement>(`[data-fn-input="${added.number}"]`);
                     input?.scrollIntoView({ block: "center" });
                     input?.focus({ preventScroll: true });
