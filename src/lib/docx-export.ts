@@ -6,7 +6,7 @@ import { resolveWriterImageDimension } from "./writer-image-model";
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
 export type JNode = { type: string; attrs?: any; content?: JNode[]; text?: string; marks?: { type: string; attrs?: any }[] };
-export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; differentOddEvenPages?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: WriterPaperFormat; columns?: number | undefined; columnEqualWidth?: boolean | undefined; columnDefinitions?: Array<{ width: string; space: string }> | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined };
+export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; differentOddEvenPages?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: WriterPaperFormat; columns?: number | undefined; columnEqualWidth?: boolean | undefined; columnDefinitions?: Array<{ width: string; space: string }> | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined; language?: string | undefined; direction?: "ltr" | "rtl" | undefined };
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
 type LinkRef = { id: string; href: string };
 const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : "";
@@ -102,7 +102,7 @@ function parseBlockCss(style: unknown): Record<string, string> {
   return parsed;
 }
 
-function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknown = "", comments: Map<JNode, { id: number }> = new Map()): string {
+function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknown = "", comments: Map<JNode, { id: number }> = new Map(), inheritedLanguage = ""): string {
   const inherited = parseBlockCss(inheritedStyle);
   return nodes.map(n => {
     if (n.type === "hardBreak") return "<w:r><w:br/></w:r>";
@@ -110,6 +110,8 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     if (n.type !== "text" || !n.text) return "";
     const textMark = (n.marks ?? []).find(mark => mark.type === "textStyle")?.attrs ?? {};
     let pr = ""; let link = "";
+    const runLanguage = inheritedLanguage.trim();
+    if (/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(runLanguage)) pr += `<w:lang w:val="${esc(runLanguage)}" w:eastAsia="${esc(runLanguage)}" w:bidi="${esc(runLanguage)}"/>`;
     for (const m of n.marks ?? []) {
       if (m.type === "bold") pr += "<w:b/>";
       else if (m.type === "italic") pr += "<w:i/>";
@@ -191,7 +193,7 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments:
   const blockShading = paragraphFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${paragraphFill}"/>` : blockFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${blockFill}"/>` : "";
   const bidi = n.attrs?.paragraphDirection === "rtl" ? "<w:bidi/>" : "";
   const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${widow}${pageBreakBefore}${tabs}${frame}${extra}${border}${shading}${blockShading}${spacingPr}${indentPr}${bidi}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
-  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments)}</w:p>`;
+  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments, String(n.attrs?.lang || ""))}</w:p>`;
 }
 
 function isEmptyDocxParagraph(node: JNode | undefined): boolean {
@@ -735,7 +737,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const headingColor = writerInk === "F8FAFC" ? "F8FAFC" : "1E3A8A";
   const borderColor = writerInk === "F8FAFC" ? "F8FAFC" : "1E3A8A";
   const defaultSize = ptSize(opts.fontSize || "11pt") || 22;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${defaultFont}" w:hAnsi="${defaultFont}" w:cs="${defaultFont}" w:eastAsia="${defaultFont}"/><w:color w:val="${writerInk}"/><w:sz w:val="${defaultSize}"/><w:szCs w:val="${defaultSize}"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="${Math.round((defaultSize / 2) * 0.65 * 20)}" w:line="${line}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hStyle(1, 36)}${hStyle(2, 30)}${hStyle(3, 27)}${hStyle(4, 24)}${hStyle(5, 22)}${hStyle(6, 20)}</w:styles>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${defaultFont}" w:hAnsi="${defaultFont}" w:cs="${defaultFont}" w:eastAsia="${defaultFont}"/><w:color w:val="${writerInk}"/><w:sz w:val="${defaultSize}"/><w:szCs w:val="${defaultSize}"/><w:lang w:val="${/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(String(opts.language || "")) ? esc(String(opts.language)) : "fr-FR"}" w:eastAsia="${/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(String(opts.language || "")) ? esc(String(opts.language)) : "fr-FR"}" w:bidi="${/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(String(opts.language || "")) ? esc(String(opts.language)) : "fr-FR"}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="${Math.round((defaultSize / 2) * 0.65 * 20)}" w:line="${line}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hStyle(1, 36)}${hStyle(2, 30)}${hStyle(3, 27)}${hStyle(4, 24)}${hStyle(5, 22)}${hStyle(6, 20)}</w:styles>`;
   const lvls = (fmt: string) => Array.from({ length: 9 }, (_, i) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${fmt === "bullet" ? (i % 2 ? "◦" : "•") : `%${i + 1}.` }"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`).join("");
   const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0">${lvls("bullet")}</w:abstractNum><w:abstractNum w:abstractNumId="1">${lvls("decimal")}</w:abstractNum><w:abstractNum w:abstractNumId="2">${lvls("lowerLetter")}</w:abstractNum><w:abstractNum w:abstractNumId="3">${lvls("lowerRoman")}</w:abstractNum><w:abstractNum w:abstractNumId="4">${lvls("upperLetter")}</w:abstractNum><w:abstractNum w:abstractNumId="5">${lvls("upperRoman")}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="3"><w:abstractNumId w:val="2"/></w:num><w:num w:numId="4"><w:abstractNumId w:val="3"/></w:num><w:num w:numId="5"><w:abstractNumId w:val="4"/></w:num><w:num w:numId="6"><w:abstractNumId w:val="5"/></w:num>${numberingInstances.map(item => `<w:num w:numId="${item.id}"><w:abstractNumId w:val="${item.abstractId}"/><w:lvlOverride w:ilvl="${item.level}"><w:startOverride w:val="${item.start}"/></w:lvlOverride></w:num>`).join("")}</w:numbering>`;
 
