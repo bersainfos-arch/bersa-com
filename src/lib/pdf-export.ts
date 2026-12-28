@@ -59,7 +59,7 @@ export function splitParagraphAtOffset(paragraph: HTMLElement, requestedOffset: 
 export function findPdfWordBoundary(text: string, candidateOffset: number): number | null {
   if (!text || !Number.isFinite(candidateOffset)) return null;
   let offset = Math.max(0, Math.min(text.length, Math.floor(candidateOffset)));
-  while (offset > 0 && !/\\s/u.test(text[offset - 1] || "")) offset -= 1;
+  while (offset > 0 && !/\s/u.test(text[offset - 1] || "")) offset -= 1;
   return offset > 0 ? offset : null;
 }
 
