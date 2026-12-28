@@ -470,7 +470,9 @@ export function extractWriterDocumentHtml(html: string): string {
 export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   // Le PDF est composé avec des objets texte/vectoriels. Aucune capture de feuille complète en PNG.
   const { jsPDF } = await import("jspdf");
-  const initialLayout = pdfSectionPageLayout(null, opts);
+  const source = document.createElement("div"); source.innerHTML = extractWriterDocumentHtml(html);
+  const firstWriterPage = source.querySelector<HTMLElement>("section[data-writer-page]");
+  const initialLayout = pdfSectionPageLayout(firstWriterPage?.getAttribute("data-page-settings") ?? null, opts);
   let activeLayout = initialLayout;
   let width = initialLayout.widthPx;
   let pageH = initialLayout.heightPx;
@@ -507,7 +509,6 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     ".bersa-pdf-export hr{border:0;border-top:1px solid #94a3b8;margin:8pt 0}"
   ].join("\n");
   host.appendChild(exportStyle);
-  const source = document.createElement("div"); source.innerHTML = extractWriterDocumentHtml(html);
   document.body.appendChild(host);
   // Attendre les fontes web avant la capture des feuilles pour éviter les substitutions visuelles.
   if (document.fonts?.ready) await document.fonts.ready;
