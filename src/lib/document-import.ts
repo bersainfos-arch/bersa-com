@@ -254,6 +254,105 @@ function xmlText(element: Element | null): string {
 }
 
 /**
+ * Restaure les notes de bas de page directement depuis footnotes.xml.
+ * Mammoth ne restitue pas systématiquement le corps des notes : les marqueurs
+ * peuvent alors rester dans le texte sans qu'aucune note éditable soit créée.
+ */
+export async function restoreDocxFootnotes(
+  html: string,
+  buffer: ArrayBuffer,
+  options: Partial<Pick<ImportedDocxLayout, "footnoteNumberFormat" | "footnoteStartAt" | "footnoteSeparator">> = {},
+): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const notesPart = zip.file("word/footnotes.xml");
+  const documentPart = zip.file("word/document.xml");
+  if (!notesPart || !documentPart) return html;
+  const [notesSource, documentSource] = await Promise.all([notesPart.async("string"), documentPart.async("string")]);
+  const notesXml = new DOMParser().parseFromString(notesSource, "application/xml");
+  const documentXml = new DOMParser().parseFromString(documentSource, "application/xml");
+  if (notesXml.querySelector("parsererror") || documentXml.querySelector("parsererror")) return html;
+  const notes = Array.from(notesXml.getElementsByTagNameNS("*", "footnote"))
+    .map(note => ({
+      id: getAttributeByLocalName(note, "id") || note.getAttribute("w:id") || "",
+      type: getAttributeByLocalName(note, "type") || note.getAttribute("w:type") || "",
+      text: xmlText(note),
+    }))
+    .filter(note => /^-?\\d+$/.test(note.id) && !note.type && note.text.trim());
+  if (!notes.length) return html;
+  const referencesByParagraph = Array.from(documentXml.getElementsByTagNameNS("*", "p")).map(paragraph => ({
+    text: xmlText(paragraph),
+    ids: Array.from(paragraph.getElementsByTagNameNS("*", "footnoteReference"))
+      .map(reference => getAttributeByLocalName(reference, "id") || reference.getAttribute("w:id") || "")
+      .filter(id => notes.some(note => note.id === id)),
+  })).filter(entry => entry.ids.length);
+  if (!referencesByParagraph.length) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li"));
+  const normalize = (value: string) => value.replace(/[\\u00a0\\u200b\\ufeff]/g, " ").replace(/\\s+/g, " ").trim();
+  const startAt = Math.max(1, Number(options.footnoteStartAt) || 1);
+  const hasStartOverride = Number.isInteger(options.footnoteStartAt) && Number(options.footnoteStartAt) > 0;
+  let restoredCount = 0;
+  let cursor = 0;
+  for (const source of referencesByParagraph) {
+    const sourceText = normalize(source.text);
+    let matched = -1;
+    for (let index = cursor; index < targets.length; index++) {
+      const targetText = normalize(targets[index]?.textContent || "");
+      if (!sourceText || !targetText || targetText.includes(sourceText) || sourceText.includes(targetText)) {
+        matched = index;
+        break;
+      }
+    }
+    if (matched < 0) continue;
+    const target = targets[matched]!;
+    cursor = matched;
+    const used = new Map<string, number>();
+    for (const id of source.ids) {
+      const note = notes.find(item => item.id === id);
+      if (!note) continue;
+      const occurrence = used.get(id) || 0;
+      const links = Array.from(target.querySelectorAll<HTMLAnchorElement>("a[href]")).filter(anchor => {
+        const href = anchor.getAttribute("href") || "";
+        const fragment = href.slice(href.lastIndexOf("#") + 1);
+        let decoded = fragment;
+        try { decoded = decodeURIComponent(fragment); } catch { /* fragment conservé */ }
+        return new RegExp("^(?:footnote-|_ftn|ftn)" + id.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\/**
+ * Récupère les notes de fin OOXML dans une section documentaire distincte.") + "$", "i").test(decoded);
+      });
+      const anchor = links[occurrence];
+      const displayValue = hasStartOverride ? startAt + restoredCount : Math.max(1, Number(id) || restoredCount + 1);
+      const displayNumber = formatFootnoteNumber(displayValue, options.footnoteNumberFormat || "arabic");
+      const sup = doc.createElement("sup");
+      sup.className = "footnote-ref";
+      sup.id = `fnref-${displayValue}`;
+      sup.setAttribute("data-fn-num", String(displayValue));
+      sup.setAttribute("data-fn-format", options.footnoteNumberFormat || "arabic");
+      sup.setAttribute("data-fn-start", String(startAt));
+      sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
+      sup.setAttribute("data-note", note.text);
+      sup.title = `${note.text} (Cliquer pour voir la note)`;
+      const link = doc.createElement("a");
+      link.href = `#fn-${displayValue}`;
+      link.className = "footnote-link";
+      link.setAttribute("aria-label", `Aller à la note de bas de page ${displayNumber}`);
+      link.textContent = displayNumber;
+      sup.appendChild(link);
+      if (anchor) anchor.replaceWith(sup);
+      else {
+        target.appendChild(doc.createTextNode(" "));
+        target.appendChild(sup);
+      }
+      used.set(id, occurrence + 1);
+      restoredCount++;
+    }
+  }
+  if (!restoredCount) return html;
+  doc.querySelectorAll<HTMLElement>('li[id^="footnote-"],li[id^="_ftn"],li[id^="ftn"]').forEach(item => item.remove());
+  return doc.body.innerHTML;
+}
+
+/**
  * Récupère les notes de fin OOXML dans une section documentaire distincte.
  * Elles ne sont jamais converties en notes de bas de page : leurs identifiants
  * Word sont conservés pour permettre de rétablir les renvois ultérieurement.
@@ -1887,7 +1986,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
     const withComments = await restoreMammothComments(withImageDimensions, buffer);
     const withEndnotes = await restoreDocxEndnotes(withComments, buffer);
-    const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withEndnotes, layout));
+    const withDocxFootnotes = await restoreDocxFootnotes(withEndnotes, buffer, layout).catch(() => withEndnotes);\n    const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withDocxFootnotes, layout));
     const structuredHtml = await structureDocxSectionPages(safeHtml, buffer);
     return { html: structuredHtml, ...(layout ? { layout } : {}) };
   }
