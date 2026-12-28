@@ -9,10 +9,10 @@ function makeEditor() {
   chain.undo = vi.fn(() => chain);
   chain.redo = vi.fn(() => chain);
   chain.run = vi.fn(() => true);
-  return {
+  return Object.assign({
     can: vi.fn(() => ({ undo: () => true, redo: () => true })),
     chain: vi.fn(() => chain),
-  } as unknown as Editor;
+  }, { __chain: chain }) as unknown as Editor & { __chain: typeof chain };
 }
 
 function renderBar(overrides: Record<string, unknown> = {}) {
@@ -78,9 +78,20 @@ describe("barre compacte de bureau BERSA Writer", () => {
   it("relie Annuler et Rétablir aux commandes de l’éditeur", () => {
     const { editor } = renderBar();
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    expect(editor.chain).toHaveBeenCalled();
+    expect(editor.chain).toHaveBeenCalledOnce();
+    expect(editor.__chain.focus).toHaveBeenCalledOnce();
+    expect(editor.__chain.undo).toHaveBeenCalledOnce();
+    expect(editor.__chain.run).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Rétablir" }));
     expect(editor.chain).toHaveBeenCalledTimes(2);
+    expect(editor.__chain.redo).toHaveBeenCalledOnce();
+    expect(editor.__chain.run).toHaveBeenCalledTimes(2);
+  });
+
+  it("désactive Annuler et Rétablir lorsqu’aucun éditeur n’est disponible", () => {
+    renderBar({ editor: null });
+    expect(screen.getByRole("button", { name: "Annuler" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Rétablir" })).toBeDisabled();
   });
 
   it("ouvre la liste des documents, permet de les rouvrir ou fermer sans supprimer le fichier", () => {
