@@ -110,10 +110,22 @@ const PageBreak = Node.create({
         parseHTML: element => element.getAttribute("data-section-layout"),
         renderHTML: attributes => attributes["sectionLayout"] ? { "data-section-layout": attributes["sectionLayout"] } : {},
       },
+      // Un saut explicitement inséré doit réserver la page suivante même si
+      // elle est encore vide : le curseur peut ainsi commencer à y écrire.
+      forceNextPage: {
+        default: false,
+        parseHTML: element => element.getAttribute("data-force-next-page") === "true",
+        renderHTML: attributes => attributes["forceNextPage"] ? { "data-force-next-page": "true" } : {},
+      },
     };
   },
   parseHTML: () => [{ tag: "div.page-break" }],
-  renderHTML: ({ node }) => ["div", { class: node.attrs["sectionBreak"] ? "page-break section-break" : "page-break", ...(node.attrs["sectionBreak"] ? { "data-section-break": "true" } : {}), ...(node.attrs["sectionLayout"] ? { "data-section-layout": node.attrs["sectionLayout"] } : {}) }],
+  renderHTML: ({ node }) => ["div", {
+    class: node.attrs["sectionBreak"] ? "page-break section-break" : "page-break",
+    ...(node.attrs["sectionBreak"] ? { "data-section-break": "true" } : {}),
+    ...(node.attrs["sectionLayout"] ? { "data-section-layout": node.attrs["sectionLayout"] } : {}),
+    ...(node.attrs["forceNextPage"] ? { "data-force-next-page": "true" } : {}),
+  }],
 });
 const WriterImage = Image.extend({
   addNodeView() {
