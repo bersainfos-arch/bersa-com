@@ -45,6 +45,23 @@ describe("export DOCX — styles hérités du paragraphe", () => {
   });
 
 
+  it("exporte ensemble le soulignement et le double barré d'un passage importé", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [{
+          type: "text",
+          text: "Passage souligné et barré",
+          marks: [{ type: "writerCharacterFormat", attrs: { underline: true, doubleStrike: true } }],
+        }],
+      }],
+    });
+    const archive = new TextDecoder().decode(bytes);
+    expect(archive).toContain('<w:u w:val="single"/>');
+    expect(archive).toContain("<w:dstrike/>");
+  });
+
   it("préserve la couleur de fond personnalisée des cellules dans Word", () => {
     const bytes = buildDocxBytes({
       type: "doc",
