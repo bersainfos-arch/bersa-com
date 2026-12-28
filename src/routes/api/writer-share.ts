@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 const noStore = { "cache-control": "no-store, private", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 const allowedTags = new Set(["p","div","span","strong","b","em","i","u","s","br","hr","ul","ol","li","h1","h2","h3","h4","h5","h6","table","thead","tbody","tfoot","tr","th","td","img","blockquote","pre","code","sup","sub","a","svg","g","path","defs","clippath","image","text"]);
 const allowedAttributes = new Set(["class","id","title","colspan","rowspan","scope","width","height","align","dir","lang","style","href","src","alt","loading","xmlns","viewbox","preserveaspectratio","role","aria-label","d","fill","stroke","stroke-width","stroke-linecap","stroke-linejoin","transform","clip-path","clippathunits","x","y","font-size","font-family","text-anchor","dominant-baseline","vector-effect"]);
-const safeStyleProperties = new Set(["color","background-color","font-family","font-size","font-weight","font-style","text-align","text-indent","text-decoration","line-height","letter-spacing","vertical-align","margin","margin-top","margin-right","margin-bottom","margin-left","padding","padding-top","padding-right","padding-bottom","padding-left","border","border-top","border-right","border-bottom","border-left","border-width","border-style","border-color","border-collapse","border-spacing","width","min-width","max-width","height","min-height","max-height","list-style","list-style-type","list-style-position","table-layout","object-fit","white-space"]);
+const safeStyleProperties = new Set(["color","background-color","font-family","font-size","font-weight","font-style","text-align","text-indent","text-decoration","line-height","letter-spacing","vertical-align","margin","margin-top","margin-right","margin-bottom","margin-left","padding","padding-top","padding-right","padding-bottom","padding-left","border","border-top","border-right","border-bottom","border-left","border-width","border-style","border-color","border-collapse","border-spacing","width","min-width","max-width","height","min-height","max-height","list-style","list-style-type","list-style-position","table-layout","object-fit","white-space","aspect-ratio"]);
 
 function safeStyle(value: string): string {
   return value.split(";").flatMap((declaration) => {
@@ -12,6 +12,7 @@ function safeStyle(value: string): string {
     const property = declaration.slice(0, split).trim().toLowerCase();
     const cssValue = declaration.slice(split + 1).trim();
     if (!safeStyleProperties.has(property) || !cssValue || /url\s*\(|expression\s*\(|javascript:|vbscript:|@import|behavior\s*:|-moz-binding|var\s*\(|[{}<>]/i.test(cssValue)) return [];
+    if (property === "aspect-ratio" && !/^(?:auto|[0-9.]+(?:\s*\/\s*[0-9.]+)?)$/i.test(cssValue)) return [];
     return [property + ":" + cssValue];
   }).join(";");
 }
