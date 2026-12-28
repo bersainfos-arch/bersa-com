@@ -90,11 +90,16 @@ export function resolveWriterVisualPageLayouts(
       const nextPage = Number(element.dataset["nextPage"]);
       if (Number.isSafeInteger(nextPage) && nextPage >= 2) {
         const target = Math.min(count - 1, nextPage - 1);
-        while (visualIndex < target) {
-          layouts[visualIndex] ??= active;
-          visualIndex += 1;
+        // Un marqueur ne peut faire avancer le flux que vers une page future.
+        // Un doublon ou un marqueur périmé ne doit pas empêcher la prochaine
+        // vraie feuille structurelle d'occuper sa propre page.
+        if (target > visualIndex) {
+          while (visualIndex < target) {
+            layouts[visualIndex] ??= active;
+            visualIndex += 1;
+          }
+          breakSincePage = true;
         }
-        breakSincePage = true;
       }
       continue;
     }
