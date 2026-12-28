@@ -14,7 +14,7 @@ import { Plugin } from "@tiptap/pm/state";
  * du document et ne contaminent pas les paramètres persistants de chaque page.
  */
 const WRITER_PAGE_LAYOUT_KEYS = [
-  "margin", "orientation", "format", "pageColor", "pageBorder", "columns", "columnGap", "columnSeparator",
+  "margin", "orientation", "format", "pageColor", "pageBorder", "columns", "columnEqualWidth", "columnDefinitions", "columnGap", "columnSeparator",
   "headerText", "footerText", "firstHeaderText", "firstFooterText",
   "differentOddEvenPages", "evenHeaderText", "evenFooterText",
   "headerAlign", "footerAlign", "headerDistance", "footerDistance",
