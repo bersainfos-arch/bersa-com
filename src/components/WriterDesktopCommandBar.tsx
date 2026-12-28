@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
-import { Menu, Redo2, Undo2, Save, FilePlus, FolderOpen, Pencil, Share2, FileDown, History, Printer, Info, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Menu, Redo2, Undo2, Save, FilePlus, FolderOpen, Pencil, Share2, FileDown, History, Printer, Info, X, ZoomIn, ZoomOut, Trash2 } from "lucide-react";
 import { BackGlyph } from "@/components/BackGlyph";
 
 export type WriterOpenDraft = {
@@ -28,6 +28,7 @@ type Props = {
   onRename: () => void;
   onShare: () => void;
   onShareLink: () => void;
+  onDelete: () => void;
   onExportPdf: () => void;
   onVersions: () => void;
   onProperties: () => void;
@@ -46,7 +47,7 @@ export function WriterDesktopCommandBar(props: Props) {
   );
 
   return (
-    <div className="writer-desktop-command-bar no-print sticky top-0 z-40 mx-auto flex h-7 w-full max-w-[1120px] shrink-0 items-center justify-between gap-2 px-1" aria-label="Commandes rapides du document">
+    <div className="writer-desktop-command-bar no-print sticky top-0 z-[60] mx-auto flex h-7 w-full max-w-[1120px] shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-[#f2f3f5] px-1 shadow-[0_1px_2px_rgba(15,23,42,0.06)]" aria-label="Commandes rapides du document">
       <div className="flex shrink-0 items-center gap-1">
         <button type="button" aria-label="Retour" title="Retour" onClick={props.onBack} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200">
           <BackGlyph className="h-4 w-4" />
@@ -64,7 +65,7 @@ export function WriterDesktopCommandBar(props: Props) {
           {zoomValue}
         </button>
         {draftsOpen && (
-          <div className="absolute left-0 top-7 z-[90] flex max-h-[min(76dvh,38rem)] w-[min(25rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-[#f5f6f8] p-3 text-slate-900 shadow-2xl">
+          <div className="absolute left-1/2 top-7 z-[90] flex max-h-[min(68dvh,34rem)] w-[min(25rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-slate-200 bg-[#f5f6f8] p-3 text-slate-900 shadow-2xl">
             <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
               <strong className="text-sm">Documents</strong>
               <button type="button" aria-label="Fermer" onClick={() => setDraftsOpen(false)} className="rounded p-1 hover:bg-slate-200"><X className="h-4 w-4" /></button>
