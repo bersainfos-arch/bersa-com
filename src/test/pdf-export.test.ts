@@ -320,6 +320,18 @@ describe("pagination des grands tableaux PDF", () => {
     expect(splitTableByRows(table, [20, 20], 100)[0]).toBe(table);
   });
 
+  it("ne duplique pas l'identifiant DOM du tableau entre ses fragments", () => {
+    const table = document.createElement("table");
+    table.id = "tableau-principal";
+    table.className = "tableau-rapport";
+    table.innerHTML = "<tbody><tr><td>A</td></tr><tr><td>B</td></tr></tbody>";
+    const chunks = splitTableByRows(table, [60, 60], 80);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0]?.id).toBe("tableau-principal");
+    expect(chunks[1]?.hasAttribute("id")).toBe(false);
+    expect(chunks.every(chunk => chunk.classList.contains("tableau-rapport"))).toBe(true);
+  });
+
   it("ne réserve le pied de tableau que sur la dernière page", () => {
     const table = document.createElement("table");
     table.innerHTML = "<thead><tr><th>En-tête</th></tr></thead><tbody>"
