@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, isOpenXmlWordFileName, readDocxLayout, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, sanitizeDocumentHtml, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -63,6 +63,65 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
     const bytes = await zip.generateAsync({ type: "arraybuffer" });
     const layout = await readDocxLayout(bytes);
     expect(layout).toMatchObject({ format: "A4", orientation: "Portrait", columns: 4, margin: "Étroites" });
+  });
+});
+
+describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
+  it("convertit les quatre marges OOXML sans les réduire à une seule marge horizontale", () => {
+    const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+      type: "nextPage", width: "11906", height: "16838", orientation: "portrait",
+      top: "900", right: "720", bottom: "1080", left: "1440",
+      header: "720", footer: "720",
+    }));
+    expect(settings).toMatchObject({
+      format: "A4",
+      orientation: "Portrait",
+      pageInsets: {
+        top: 60,
+        right: 48,
+        bottom: 72,
+        left: 96,
+      },
+    });
+    expect(["Étroites", "Normales", "Larges"]).toContain(settings?.margin);
+  });
+
+  it("sépare les sections DOCX en feuilles structurelles avec leurs propres réglages", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:t>Première section</w:t></w:r></w:p>
+          <w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>
+        </w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const firstLayout = JSON.stringify({
+      type: "nextPage", width: "11906", height: "16838", orientation: "portrait",
+      top: "720", right: "900", bottom: "720", left: "900", header: "720", footer: "720",
+    });
+    const source = document.createElement("div");
+    source.innerHTML = "<p>Première section</p>";
+    const marker = document.createElement("div");
+    marker.className = "page-break section-break";
+    marker.setAttribute("data-section-break", "true");
+    marker.setAttribute("data-section-layout", firstLayout);
+    source.append(marker, document.createElement("p"));
+    source.lastElementChild!.textContent = "Deuxième section";
+    const html = await structureDocxSectionPages(source.innerHTML, buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(2);
+    expect(pages[0]?.textContent).toContain("Première section");
+    expect(pages[1]?.textContent).toContain("Deuxième section");
+    expect(JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
+      format: "A4", pageInsets: { top: 48, right: 60, bottom: 48, left: 60 },
+    });
+    expect(JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
+      format: "Letter", pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
+    });
+    expect(parsed.querySelector(".page-break")).toBeNull();
   });
 });
 
