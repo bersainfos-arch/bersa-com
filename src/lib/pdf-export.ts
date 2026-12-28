@@ -109,6 +109,8 @@ export type PdfSectionPageLayout = {
   marginPx: number;
   columns: number;
   columnGap: number;
+  pageColor: string;
+  pageBorder: boolean;
 };
 
 const WRITER_MARGIN_PRESETS = new Set(["Normales", "Étroites", "Larges"]);
@@ -116,7 +118,7 @@ const WRITER_FORMATS = new Set(Object.keys(WRITER_PAPER_DIMENSIONS_MM));
 
 export function pdfSectionPageLayout(
   rawSettings: unknown,
-  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined },
+  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined },
 ): PdfSectionPageLayout {
   let candidate = rawSettings;
   if (typeof candidate === "string") {
@@ -145,7 +147,10 @@ export function pdfSectionPageLayout(
   const columns = Math.max(1, Math.min(12, Math.floor(Number.isFinite(rawColumns) ? rawColumns : 1)));
   const rawGap = Number(settings["columnGap"] ?? defaults.columnGap ?? 24);
   const columnGap = columns === 1 ? 24 : Math.max(8, Math.min(72, Number.isFinite(rawGap) ? rawGap : 24));
-  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap };
+  const pageColor = typeof settings["pageColor"] === "string" && settings["pageColor"].trim()
+    ? settings["pageColor"].trim() : defaults.pageColor || "#ffffff";
+  const pageBorder = typeof settings["pageBorder"] === "boolean" ? settings["pageBorder"] : defaults.pageBorder === true;
+  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap, pageColor, pageBorder };
 }
 
 /** Géométrie de la bordure intérieure appliquée aux pages PDF de continuation. */
@@ -482,6 +487,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   let marginMm = initialLayout.marginPx * wmm / width;
   let printableMarginWidth = Math.max(10, wmm - marginMm * 2);
   let reserves = pageContentReserves(initialLayout.marginPx, opts.headerDistance, opts.footerDistance, 30, 30);
+  let pageInk = writerInkForColor(initialLayout.pageColor).replace("#", "");
   const host = document.createElement("div");
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:${writerInkForColor(opts.pageColor || "#ffffff")};font-family:'${(opts.fontFamily || "Aptos").replace(/[';]/g, "")}',Arial,sans-serif;font-size:${opts.fontSize || "11pt"};line-height:${opts.lineSpacing || 1.15};`;
   host.className = "bersa-pdf-export";
@@ -533,12 +539,13 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && opts.pageNumberPosition === "header" && headerTextLines > 0 && !headerShares ? 1 : 0));
     const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && opts.pageNumberPosition !== "header" && footerTextLines > 0 && !footerShares ? 1 : 0));
     reserves = pageContentReserves(layout.marginPx, opts.headerDistance, opts.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
+    pageInk = writerInkForColor(layout.pageColor).replace("#", "");
     host.style.width = `${Math.max(width, host.offsetWidth)}px`;
   };
   const makePage = (layout: PdfSectionPageLayout = activeLayout) => {
     activateLayout(layout);
     const sheet = document.createElement("div");
-    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${layout.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? `outline:2px solid ${writerInkForColor(opts.pageColor || "#ffffff")};outline-offset:-28px;` : ""}`;
+    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};padding:${reserves.top}px ${layout.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${writerInkForColor(layout.pageColor)};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
     body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;${opts.columnSeparator ? 'column-rule:1px solid #cbd5e1;' : ''}`;
     const notes = document.createElement("div");
@@ -700,7 +707,6 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       }
     }
     const mmPerPx = 25.4 / 96;
-    const pageInk = writerInkForColor(opts.pageColor || "#ffffff").replace("#", "");
     const drawPageMargins = (pageNumber: number) => {
       pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
       pdf.setFontSize(9);
@@ -769,7 +775,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       };
 
       // Fond de feuille, puis fonds des blocs et cellules.
-      const paper = colorParts(opts.pageColor || "#ffffff");
+      const paper = colorParts(page.layout.pageColor);
       pdf.setFillColor(...paper);
       pdf.rect(0, 0, wmm, hmm, "F");
       const allElements = [body, ...Array.from(body.querySelectorAll<HTMLElement>("*"))];
@@ -879,9 +885,9 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         }
         range.detach?.();
       }
-      if (opts.pageBorder) {
+      if (page.layout.pageBorder) {
         const border = pdfPageBorderGeometry(wmm, hmm);
-        pdf.setDrawColor(...colorParts(writerInkForColor(opts.pageColor || "#ffffff")));
+        pdf.setDrawColor(...colorParts(writerInkForColor(page.layout.pageColor)));
         pdf.setLineWidth(0.53);
         pdf.rect(border.x, border.y, border.width, border.height);
       }
@@ -925,14 +931,14 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       for (const continuation of footnoteGroups.slice(1)) {
         pdf.addPage([wmm, hmm], page.layout.orientation === "Paysage" ? "landscape" : "portrait");
         renderedPageNumber++;
-        const paperHex = (opts.pageColor || "#ffffff").replace("#", "");
+        const paperHex = page.layout.pageColor.replace("#", "");
         if (/^[0-9a-f]{6}$/i.test(paperHex)) {
           pdf.setFillColor(parseInt(paperHex.slice(0, 2), 16), parseInt(paperHex.slice(2, 4), 16), parseInt(paperHex.slice(4, 6), 16));
           pdf.rect(0, 0, wmm, hmm, "F");
         }
         // Les pages ajoutées pour poursuivre une note doivent conserver
         // le même cadre que les feuilles principales rendues depuis le papier.
-        if (opts.pageBorder) {
+        if (page.layout.pageBorder) {
           const border = pdfPageBorderGeometry(wmm, hmm);
           pdf.setDrawColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
           pdf.setLineWidth(0.53);
