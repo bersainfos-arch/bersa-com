@@ -256,6 +256,28 @@ export function findWriterTextSplitPosition(
   return null;
 }
 
+/** Cherche une position de texte sur plusieurs abscisses de la ligne.
+ * Les documents DOCX peuvent avoir des retraits de première ligne, des alignements
+ * centrés ou à droite : sonder uniquement le bord gauche peut tomber dans le blanc
+ * du retrait et empêcher AutoPages de trouver le dernier mot qui tient sur la feuille.
+ */
+export function findWriterTextPositionAcrossLine(
+  left: number,
+  width: number,
+  y: number,
+  findPositionAtCoords: (x: number, y: number) => number | null,
+  isValidTextPosition: (position: number) => boolean,
+): number | null {
+  if (![left, width, y].every(Number.isFinite) || width <= 0) return null;
+  // Du bord droit vers le gauche : utile pour les paragraphes alignés à droite,
+  // centrés ou indentés, tout en retombant sur les paragraphes classiques.
+  for (const fraction of [0.92, 0.72, 0.5, 0.28, 0.08]) {
+    const position = findPositionAtCoords(left + width * fraction, y);
+    if (position !== null && Number.isFinite(position) && isValidTextPosition(position)) return position;
+  }
+  return null;
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -695,7 +717,13 @@ export const AutoPages = Extension.create({
                   const measuredSplitPosition = findWriterTextSplitPosition(
                     boundaryY,
                     Math.max(2, lineHeight * scale),
-                    probeY => view.posAtCoords({ left: rect.left + 2 * scale, top: probeY })?.pos ?? null,
+                    probeY => findWriterTextPositionAcrossLine(
+                      rect.left,
+                      rect.width,
+                      probeY,
+                      (probeX, y) => view.posAtCoords({ left: probeX, top: y })?.pos ?? null,
+                      candidate => candidate > pos + 1 && candidate < pos + node.nodeSize - 1,
+                    ),
                     candidate => candidate > pos + 1 && candidate < pos + node.nodeSize - 1,
                   );
                   // posAtCoords peut tomber au milieu du dernier mot visible.
