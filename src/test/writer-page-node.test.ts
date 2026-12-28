@@ -134,6 +134,39 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
+  it("propage aux feuilles les réserves mesurées des vrais en-têtes et pieds, même après leur redimensionnement", async () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageSettings: {
+            format: "A4", orientation: "Portrait", margin: "Normales",
+            pageInsets: { top: 60, right: 48, bottom: 72, left: 96 },
+          } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Texte importé" }] }],
+        }],
+      },
+    });
+    try {
+      const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
+      instance.view.dom.style.setProperty("--writer-page-padding-top", "240px");
+      instance.view.dom.style.setProperty("--writer-page-padding-bottom", "220px");
+      await Promise.resolve();
+      expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("240px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("220px");
+      instance.view.dom.style.setProperty("--writer-page-padding-top", "280px");
+      instance.view.dom.style.setProperty("--writer-page-padding-bottom", "260px");
+      await Promise.resolve();
+      expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("280px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("260px");
+    } finally {
+      instance.destroy();
+    }
+  });
+
   it("borne les marges malformées d'un HTML importé à l'intérieur du format physique", () => {
     const instance = new Editor({
       element: document.createElement("div"),
