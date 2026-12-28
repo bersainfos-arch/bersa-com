@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
+import { pdfFontStyle, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
+
+describe("rendu du texte PDF", () => {
+  it("conserve les variantes normales, grasses et italiques en texte PDF", () => {
+    expect(pdfFontStyle("400", "normal")).toBe("normal");
+    expect(pdfFontStyle("700", "normal")).toBe("bold");
+    expect(pdfFontStyle("400", "italic")).toBe("italic");
+    expect(pdfFontStyle("700", "italic")).toBe("bolditalic");
+  });
+});
 
 describe("en-têtes et pieds alternés dans les exports PDF", () => {
   const options = {
