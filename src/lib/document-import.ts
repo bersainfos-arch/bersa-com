@@ -136,9 +136,19 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     const match = item.id.match(/^(?:footnote-|_ftn|ftn)(\d+)$/i);
     if (!match) continue;
     const number = match[1]!;
-    const targets = new Set([`#${item.id}`, `#footnote-${number}`, `#_ftn${number}`, `#ftn${number}`]);
+    // Les liens issus de Word peuvent varier par casse, encodage ou préfixe
+    // (_ftn1 / ftn1 / footnote-1). Comparer le fragment normalisé plutôt que
+    // l'attribut href brut évite de laisser la note dans le flux principal.
+    const normalizeFootnoteReference = (href: string | null): string | null => {
+      if (!href) return null;
+      const fragment = href.slice(href.lastIndexOf("#") + 1);
+      let decoded = fragment;
+      try { decoded = decodeURIComponent(fragment); } catch { /* fragment déjà décodé */ }
+      const match = decoded.trim().match(/^(?:footnote-|_ftn|ftn)(\\d+)$/i);
+      return match?.[1] ?? null;
+    };
     const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
-      .find(anchor => targets.has(anchor.getAttribute("href") || ""));
+      .find(anchor => normalizeFootnoteReference(anchor.getAttribute("href")) === number);
     // Mammoth peut placer l'appel dans un <sup> ou conserver un lien seul.
     // Dans les deux cas, le remplacer par le nœud natif Writer est sûr.
     const referenceSup = reference?.closest("sup");
