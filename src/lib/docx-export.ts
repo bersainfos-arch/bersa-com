@@ -192,15 +192,22 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments:
   return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments)}</w:p>`;
 }
 
+function isEmptyDocxParagraph(node: JNode | undefined): boolean {
+  return node?.type === "paragraph"
+    && !(node.content ?? []).some(child => child.type !== "text" || Boolean(child.text?.trim()));
+}
+
 function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; list?: { num: number; lvl: number } | undefined; widthTwips: number; shapeCounter?: { value: number }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number } }): string {
   return nodes.map((n, index) => {
     switch (n.type) {
       case "writerPage": {
         const previous = nodes[index - 1];
-        const previousContent = previous?.type === "writerPage" ? previous.content ?? [] : [];
-        const previousMeaningful = [...previousContent].reverse().find(item => !(item.type === "paragraph" && !(item.content ?? []).some(child => child.type !== "text" || Boolean(child.text?.trim()))));
-        const previousEndsWithBreak = previousMeaningful?.type === "pageBreak";
-        const pageBreak = index > 0 && !previousEndsWithBreak ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : "";
+        const previousMeaningful = [...(previous?.content ?? [])].reverse().find(item => !isEmptyDocxParagraph(item));
+        const nextMeaningful = (n.content ?? []).find(item => !isEmptyDocxParagraph(item));
+        const alreadyHasBoundary = previousMeaningful?.type === "pageBreak"
+          || nextMeaningful?.type === "pageBreak"
+          || Boolean(nextMeaningful?.attrs?.pageBreakBefore);
+        const pageBreak = index > 0 && !alreadyHasBoundary ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : "";
         return `${pageBreak}${blocks(n.content, ctx)}`;
       }
       case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links, ctx.comments);
