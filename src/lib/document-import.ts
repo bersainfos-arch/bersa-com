@@ -1468,7 +1468,8 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     if (!normalize(text)) continue;
     let index = -1;
     for (let i = cursor; i < targets.length; i++) {
-      if (normalize(targets[i] ? readHtmlBlockText(targets[i]) : "") === normalize(text)) { index = i; break; }
+      const candidate = targets[i];
+      if (candidate && normalize(readHtmlBlockText(candidate)) === normalize(text)) { index = i; break; }
     }
     if (index < 0) continue;
     const target = targets[index];
