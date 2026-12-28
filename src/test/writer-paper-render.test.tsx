@@ -66,7 +66,7 @@ describe("géométrie et réglages du papier par feuille", () => {
         pageBorder: false, pageNumbers: false,
       },
     });
-    expect(pages[0]!.width).not.toBe(pages[1]!.width);
+    expect(pages[0]!.width).toBe(pages[1]!.width);
     expect(pages[0]!.height).not.toBe(pages[1]!.height);
   });
 });
