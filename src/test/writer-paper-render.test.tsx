@@ -144,7 +144,8 @@ describe("fond des pages continuées", () => {
     expect(mobileDesk).toContain("margin-inline: auto !important");
     const realPaperPresentation = styles.slice(styles.lastIndexOf("/* BERSA Writer — présentation « vraie feuille »"));
     expect(realPaperPresentation).toContain("display: flex !important;");
-    expect(realPaperPresentation).toContain("align-items: center !important;");
+    expect(realPaperPresentation).toContain("align-items: safe center !important;");
+    expect(realPaperPresentation).toContain("align-self: safe center !important;");
     expect(realPaperPresentation).toContain("width: max-content !important;");
     expect(realPaperPresentation).toContain("margin: 12px auto 20px !important;");
     expect(realPaperPresentation).toContain("border: 1px solid #d9dee6 !important;");
