@@ -360,7 +360,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       let sectionType = "nextPage";
       try {
         const parsed = JSON.parse(raw) as Record<string, unknown>;
-        if (typeof parsed.type === "string") sectionType = parsed.type;
+        if (typeof parsed["type"] === "string") sectionType = parsed["type"] as string;
       } catch { /* Une section invalide reste une frontière de page sécurisée. */ }
       if (sectionType === "continuous") {
         current.appendChild(child);
@@ -596,7 +596,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     footer: getAttributeByLocalName(margins, "footer") || margins?.getAttribute("w:footer"),
   }));
   if (sectionSettings) {
-    layout.pageInsets = sectionSettings["pageInsets"] as SavedLayout["pageInsets"];
+    layout.pageInsets = sectionSettings["pageInsets"] as import("@/lib/writer-layout").SavedLayout["pageInsets"];
     layout.margin = sectionSettings["margin"] as string;
     layout.format = sectionSettings["format"] as string;
     layout.orientation = sectionSettings["orientation"] as string;
