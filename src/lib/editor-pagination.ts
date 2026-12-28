@@ -161,6 +161,37 @@ export type WriterFootnotePageOrderEntry =
   | { kind: "footnote"; number: number; inPage?: boolean };
 
 /** Résout les pages de notes en un seul parcours de l'ordre DOM. */
+/** Associe chaque feuille structurelle à son premier numéro de page visuelle.
+ * Les coupures automatiques à l'intérieur d'une feuille sont prises en compte :
+ * la feuille structurelle suivante reprend après la dernière coupure rencontrée.
+ */
+export function resolveWriterStructuralPageIndicesInOrder(
+  entries: readonly WriterFootnotePageOrderEntry[],
+  pageCount: number,
+): Map<number, number> {
+  if (!Number.isFinite(pageCount) || pageCount < 1) return new Map();
+  const lastPageIndex = Math.ceil(pageCount) - 1;
+  const result = new Map<number, number>();
+  let structuralPageIndex = -1;
+  let precedingBreakMax = 0;
+  let pendingBreakMax = 0;
+  let pageBase = 0;
+  for (const entry of entries) {
+    if (entry.kind === "page") {
+      structuralPageIndex += 1;
+      precedingBreakMax = Math.max(precedingBreakMax, pendingBreakMax);
+      pageBase = Math.max(structuralPageIndex + 1, precedingBreakMax + 1);
+      result.set(structuralPageIndex, Math.min(lastPageIndex, Math.max(0, pageBase - 1)));
+      pendingBreakMax = 0;
+      continue;
+    }
+    if (entry.kind === "break" && Number.isFinite(entry.page) && entry.page >= 1) {
+      pendingBreakMax = Math.max(pendingBreakMax, Math.floor(entry.page));
+    }
+  }
+  return result;
+}
+
 export function resolveWriterFootnotePageIndicesInOrder(
   entries: readonly WriterFootnotePageOrderEntry[],
   pageCount: number,
