@@ -781,6 +781,167 @@ export async function restoreMammothComments(html: string, buffer: ArrayBuffer):
   return doc.body.innerHTML;
 }
 
+/**
+ * Restaure les propriétés de mise en forme Word qui ne sont pas toujours émises
+ * par la conversion HTML sémantique de Mammoth. Les valeurs proviennent des
+ * propriétés OOXML du paragraphe, des styles hérités et des runs.
+ */
+export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const main = zip.file("word/document.xml");
+  if (!main) return html;
+  const [mainXml, stylesXml] = await Promise.all([
+    main.async("string"),
+    zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
+  ]);
+  const xml = new DOMParser().parseFromString(mainXml, "application/xml");
+  const stylesDoc = stylesXml ? new DOMParser().parseFromString(stylesXml, "application/xml") : null;
+  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror")) return html;
+
+  const direct = (parent: Element | null | undefined, name: string) =>
+    parent ? Array.from(parent.children).find(child => child.localName === name) || null : null;
+  const val = (node: Element | null | undefined, name: string) =>
+    node?.getAttributeNS("*", name) || node?.getAttribute("w:" + name) || "";
+  const normalize = (text: string) => text.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  const pt = (raw: string) => {
+    const n = Number(raw);
+    return Number.isFinite(n) && Math.abs(n) <= 28800 ? (n / 20) + "pt" : "";
+  };
+  const color = (raw: string) => /^[0-9a-f]{6}$/i.test(raw) ? "#" + raw.toLowerCase() : "";
+  const styles = new Map<string, { base: string; p: Element | null; r: Element | null }>();
+  for (const item of Array.from(stylesDoc?.getElementsByTagNameNS("*", "style") || [])) {
+    const id = val(item, "styleId");
+    if (id) styles.set(id, { base: val(direct(item, "basedOn"), "val"), p: direct(item, "pPr"), r: direct(item, "rPr") });
+  }
+  const inherited = (id: string, kind: "p" | "r") => {
+    const chain: Element[] = [], seen = new Set<string>();
+    while (id && !seen.has(id) && seen.size < 24) {
+      seen.add(id);
+      const item = styles.get(id);
+      if (!item) break;
+      if (item[kind]) chain.unshift(item[kind]!);
+      id = item.base;
+    }
+    return chain;
+  };
+  const props = (chain: Element[], name: string) => {
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const found = direct(chain[i], name);
+      if (found) return found;
+    }
+    return null;
+  };
+  const paragraphCss = (chain: Element[]) => {
+    const css: string[] = [];
+    const alignment = val(props(chain, "jc"), "val");
+    if (alignment) css.push("text-align:" + (alignment === "both" || alignment === "distribute" ? "justify" : alignment === "center" ? "center" : alignment === "right" || alignment === "end" ? "right" : "left"));
+    const indent = props(chain, "ind");
+    if (indent) {
+      const left = pt(val(indent, "left") || val(indent, "start"));
+      const right = pt(val(indent, "right") || val(indent, "end"));
+      const first = pt(val(indent, "firstLine"));
+      const hanging = pt(val(indent, "hanging"));
+      if (left) css.push("margin-left:" + left);
+      if (right) css.push("margin-right:" + right);
+      if (first) css.push("text-indent:" + first);
+      else if (hanging) css.push("text-indent:-" + hanging);
+    }
+    const spacing = props(chain, "spacing");
+    if (spacing) {
+      const before = pt(val(spacing, "before")), after = pt(val(spacing, "after"));
+      if (before) css.push("margin-top:" + before);
+      if (after) css.push("margin-bottom:" + after);
+      const line = Number(val(spacing, "line")), rule = val(spacing, "lineRule");
+      if (line > 0 && Number.isFinite(line)) {
+        if (rule === "exact" || rule === "atLeast") css.push("line-height:" + (line / 20) + "pt");
+        else if (!rule || rule === "auto") css.push("line-height:" + Math.max(0.5, Math.min(5, line / 240)));
+      }
+    }
+    const fill = color(val(props(chain, "shd"), "fill"));
+    if (fill) css.push("background-color:" + fill);
+    return css;
+  };
+  const runCss = (chain: Element[]) => {
+    const css: string[] = [];
+    const c = color(val(props(chain, "color"), "val"));
+    if (c) css.push("color:" + c);
+    const highlight = val(props(chain, "highlight"), "val");
+    const highlights: Record<string, string> = { yellow:"#ffff00", green:"#00ff00", cyan:"#00ffff", magenta:"#ff00ff", red:"#ff0000", blue:"#0000ff", white:"#ffffff", black:"#000000", darkBlue:"#000080", darkGreen:"#008000", darkRed:"#800000", darkYellow:"#808000", darkGray:"#808080", lightGray:"#c0c0c0" };
+    if (highlights[highlight]) css.push("background-color:" + highlights[highlight]);
+    const fonts = props(chain, "rFonts");
+    const font = val(fonts, "ascii") || val(fonts, "hAnsi") || val(fonts, "eastAsia");
+    if (font && font.length <= 120 && !/[;{}<>]/.test(font)) css.push("font-family:" + JSON.stringify(font.replace(/["\\]/g, "")));
+    const size = Number(val(props(chain, "sz"), "val"));
+    if (size > 0 && size <= 400) css.push("font-size:" + (size / 2) + "pt");
+    const bold = props(chain, "b"), italic = props(chain, "i");
+    if (bold && !["0", "false"].includes(val(bold, "val"))) css.push("font-weight:700");
+    if (italic && !["0", "false"].includes(val(italic, "val"))) css.push("font-style:italic");
+    const underline = val(props(chain, "u"), "val");
+    if (underline && underline !== "none") css.push("text-decoration:underline");
+    const strike = props(chain, "strike") || props(chain, "dstrike");
+    if (strike && !["0", "false"].includes(val(strike, "val"))) css.push("text-decoration:line-through");
+    const vertical = val(props(chain, "vertAlign"), "val");
+    if (vertical === "superscript") css.push("vertical-align:super;font-size:smaller");
+    if (vertical === "subscript") css.push("vertical-align:sub;font-size:smaller");
+    return css;
+  };
+
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li,td,th"));
+  const sources = Array.from(xml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
+  let cursor = 0;
+  for (const source of sources) {
+    const text = Array.from(source.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
+    if (!normalize(text)) continue;
+    let index = -1;
+    for (let i = cursor; i < targets.length; i++) {
+      if (normalize(targets[i]?.textContent || "") === normalize(text)) { index = i; break; }
+    }
+    if (index < 0) continue;
+    const target = targets[index];
+    if (!target) continue;
+    cursor = index + 1;
+    const pPr = direct(source, "pPr"), styleId = val(direct(pPr, "pStyle"), "val");
+    const pChain = [...inherited(styleId, "p"), ...(pPr ? [pPr] : [])];
+    const pCss = paragraphCss(pChain);
+    if (pCss.length) target.setAttribute("style", [target.getAttribute("style") || "", ...pCss].filter(Boolean).join(";"));
+    if (styleId) target.setAttribute("data-word-style", styleId);
+
+    const baseRun = inherited(styleId, "r");
+    let offset = 0;
+    for (const run of Array.from(source.getElementsByTagNameNS("*", "r"))) {
+      const runText = Array.from(run.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
+      if (!runText) continue;
+      const start = (target.textContent || "").indexOf(runText, offset);
+      if (start < 0) continue;
+      offset = start + runText.length;
+      const rPr = direct(run, "rPr"), runStyle = val(direct(rPr, "rStyle"), "val");
+      const css = runCss([...(runStyle ? inherited(runStyle, "r") : baseRun), ...(rPr ? [rPr] : [])]);
+      if (!css.length) continue;
+      const locate = (position: number): { node: Text; offset: number } | null => {
+        const walker = doc.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+        let consumed = 0, current: Node | null;
+        while ((current = walker.nextNode())) {
+          const node = current as Text, length = node.nodeValue?.length || 0;
+          if (position <= consumed + length) return { node, offset: position - consumed };
+          consumed += length;
+        }
+        return null;
+      };
+      const a = locate(start), b = locate(start + runText.length);
+      if (!a || !b) continue;
+      const range = doc.createRange();
+      range.setStart(a.node, a.offset); range.setEnd(b.node, b.offset);
+      const span = doc.createElement("span");
+      span.setAttribute("style", css.join(";"));
+      span.setAttribute("data-word-run", "true");
+      try { span.appendChild(range.extractContents()); range.insertNode(span); } catch { /* Garder le texte même si une plage est atypique. */ }
+    }
+  }
+  return doc.body.innerHTML;
+}
+
 export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.image)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
@@ -810,7 +971,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
       },
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    const withPageBreaks = await restoreDocxPageBreaks(result.value, buffer);
+    const withDirectFormatting = await restoreDocxDirectFormatting(result.value, buffer).catch(() => result.value);
+    const withPageBreaks = await restoreDocxPageBreaks(withDirectFormatting, buffer);
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
     const withComments = await restoreMammothComments(withImageDimensions, buffer);
     return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withComments, layout)), ...(layout ? { layout } : {}) };
