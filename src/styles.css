@@ -12516,3 +12516,34 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
   }
 }
+
+
+/* BERSA Writer — verrou physique des quatre limites de chaque feuille.
+   Les dimensions sont calculées par writerPageSize et les réglages de page ;
+   aucune poignée, sélection ou règle de redimensionnement ne peut déplacer
+   indépendamment le contour visuel du papier. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-page-surfaces {
+    pointer-events: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-page-surface {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    resize: none !important;
+    transform: none !important;
+    pointer-events: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    flex: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node {
+    resize: none !important;
+    transform: none !important;
+    outline: none !important;
+  }
+}
