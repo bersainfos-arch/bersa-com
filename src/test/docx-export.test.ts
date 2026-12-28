@@ -191,6 +191,28 @@ describe("fidélité de la pagination Word à l'import", () => {
     ]);
   });
 
+  it("respecte les valeurs false explicites de pageBreakBefore dans les styles Word", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:r><w:t>Début</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pageBreakBefore w:val="0"/></w:pPr><w:r><w:t>Sans coupure zéro</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pageBreakBefore w:val="false"/></w:pPr><w:r><w:t>Sans coupure false</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Avec coupure</w:t></w:r></w:p>
+        <w:sectPr/>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxPageBreaks(
+      "<p>Début</p><p>Sans coupure zéro</p><p>Sans coupure false</p><p>Avec coupure</p>",
+      bytes,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const paragraphs = Array.from(parsed.querySelectorAll("p"));
+    expect(parsed.querySelectorAll(".page-break")).toHaveLength(1);
+    expect(paragraphs[1]?.previousElementSibling?.classList.contains("page-break")).toBe(false);
+    expect(paragraphs[2]?.previousElementSibling?.classList.contains("page-break")).toBe(false);
+    expect(paragraphs[3]?.previousElementSibling?.classList.contains("page-break")).toBe(true);
+  });
   it("résout les relations OOXML relatives qui remontent d'un dossier", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0"?>
