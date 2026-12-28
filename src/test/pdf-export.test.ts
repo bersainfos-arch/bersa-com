@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText } from "@/lib/pdf-export";
+import { distanceToPixels, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
 
 describe("en-têtes et pieds alternés dans les exports PDF", () => {
   const options = {
@@ -220,5 +220,19 @@ describe("pagination des notes de bas de page PDF", () => {
   it("gère les notes absentes et sécurise les capacités nulles ou négatives", () => {
     expect(paginateFootnoteLines([], 4, 6)).toEqual([]);
     expect(paginateFootnoteLines(["A", "B", "C"], 0, -2)).toEqual([["A"], ["B"], ["C"]]);
+  });
+});
+
+describe("frontières de mots dans la pagination PDF", () => {
+  it("conserve le mot entier lorsqu'une page se termine au milieu", () => {
+    expect(findPdfWordBoundary("Premier mot suivant", 10)).toBe(8);
+  });
+
+  it("refuse une coupure au milieu du premier mot", () => {
+    expect(findPdfWordBoundary("Anticonstitutionnellement", 12)).toBeNull();
+  });
+
+  it("accepte une position déjà située après un espace", () => {
+    expect(findPdfWordBoundary("Un mot suivant", 3)).toBe(3);
   });
 });
