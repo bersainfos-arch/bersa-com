@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
-import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { WriterShape } from "@/lib/writer-shape";
@@ -579,8 +579,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     }
     // Un changement de zoom, d'affichage ou de langue ne doit jamais
     // uniformiser les réglages natifs des différentes sections Word.
-    if (hasWriterPageLayoutChanged(previous, settings)) {
-      persistWriterPageSettings(editor, settings);
+    const changedKeys = getWriterPageLayoutChangedKeys(previous, settings);
+    if (changedKeys.length) {
+      // Ne recopier que le paramètre explicitement modifié : un changement
+      // d'orientation ne doit pas écraser les marges propres des autres sections.
+      persistWriterPageSettings(editor, settings, undefined, changedKeys);
     }
   }, [editor, settings]);
 
