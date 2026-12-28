@@ -15,7 +15,7 @@ export const WriterTable = Table.extend({
         renderHTML: (attributes: Record<string, unknown>) => {
           const value = Number(attributes["tableWidth"]);
           return Number.isFinite(value) && value > 0
-            ? { "data-writer-table-width": String(Math.round(value)), style: `width:${Math.round(value)}px;` }
+            ? { "data-writer-table-width": String(Math.round(value)), style: `width:${Math.round(value)}px;max-width:100%;box-sizing:border-box;` }
             : {};
         },
       },
