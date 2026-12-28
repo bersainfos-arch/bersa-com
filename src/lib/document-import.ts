@@ -407,8 +407,8 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   if (Number.isFinite(columnCount) && columnCount >= 1) layout.columns = Math.min(12, Math.floor(columnCount));
   if (columns) {
     const equalWidth = getAttributeByLocalName(columns, "equalWidth") || columns.getAttribute("w:equalWidth");
-    if (equalWidth === "0" || equalWidth.toLowerCase() === "false") layout.columnEqualWidth = false;
-    else if (equalWidth === "1" || equalWidth.toLowerCase() === "true") layout.columnEqualWidth = true;
+    if (equalWidth === "0" || equalWidth?.toLowerCase() === "false") layout.columnEqualWidth = false;
+    else if (equalWidth === "1" || equalWidth?.toLowerCase() === "true") layout.columnEqualWidth = true;
     const definitions = Array.from(columns.children)
       .filter(column => column.localName === "col")
       .map(column => ({
