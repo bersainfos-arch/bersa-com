@@ -116,7 +116,7 @@
 :is(.writer-page-node, .a4-page) a { color: var(--primary); text-decoration: underline; }
 :is(.writer-page-node, .a4-page) img { max-width: 100%; }
 :is(.writer-page-node, .a4-page) .footnotes { font-size: 10pt; }
-:is(.writer-page-node, .a4-page) .page-break { border-top: 2px dashed var(--border); margin: 24px -76px; }
+:is(.writer-page-node, .a4-page) .page-break { border-top: 0; margin: 0; }
 /* Aucune hauteur ni marge mobile générique ne remplace le format du document. */
 @media print {
   header, nav, .no-print, [data-sonner-toaster] { display: none !important; }
@@ -704,7 +704,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 .bersa-writer-workspace.format-A3 :is(.writer-page-node, .a4-page) { max-width: 1123px; margin-inline: auto; }
 .bersa-writer-workspace.format-Legal :is(.writer-page-node, .a4-page) { max-width: 816px; margin-inline: auto; }
-.bersa-writer-workspace :is(.writer-page-node, .a4-page) { background-color: var(--writer-page-color, #ffffff); }
+/* Le fond de chaque page est peint par writer-page-surface, jamais par le flux éditorial. */
 
 /* Touch ribbon: one copy of each command, ordered like the supplied references. */
 .writer-tool-panel { padding: 4px; display: flex; gap: 3px; overflow-x: auto; overflow-y: hidden; height: 48px; background: var(--editor-desk); overscroll-behavior-x: contain; }
@@ -12473,11 +12473,6 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     box-shadow: none !important;
     background: transparent !important;
     background-image: none !important;
-  }
-
-  .home-editor .bersa-writer-workspace.writer-paper-desk
-  .writer-editor-content > .writer-page-node[data-page-settings] {
-    border-color: #d9dee6 !important;
   }
 
   .home-editor .bersa-writer-workspace.writer-paper-desk
