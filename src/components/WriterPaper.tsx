@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
-import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, type WriterMarginPreset } from "@/lib/writer-layout";
+import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
@@ -123,6 +123,12 @@ export function resolveWriterVisualPageLayouts(
         // Une feuille mal formée hérite des réglages par défaut sans bloquer les autres.
       }
     }
+
+    // Les attributs importés ne pilotent jamais directement la géométrie :
+    // ils passent d'abord par le normaliseur commun aux moteurs Writer/PDF.
+    // Les champs inconnus restent conservés, mais les valeurs physiques
+    // invalides retombent sur les réglages sûrs du document.
+    page = normalizeWriterPageSettings(page, defaults as unknown as Record<string, unknown>);
 
     const format = typeof page["format"] === "string"
       ? page["format"] as PageSettings["format"]
