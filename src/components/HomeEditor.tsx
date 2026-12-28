@@ -1794,7 +1794,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     },
     onDelete: async () => {
       if (!editor || !confirm("Supprimer ce document enregistré et vider la feuille ? Cette action est définitive.")) return;
-      documentGeneration.current += 1;
       const documentId = cloudId;
       if (documentId) {
         const { data: auth } = await supabase.auth.getUser();
@@ -1802,6 +1801,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         const { data: deleted, error: deleteError } = await supabase.from("user_docs").delete().eq("id", documentId).eq("user_id", auth.user.id).select("id").single();
         if (deleteError || !deleted) { toast.error("Le document n’a pas été supprimé de votre espace ; la feuille reste intacte."); return; }
       }
+      let activeLocalDraftId: string | null = null;
+      try { activeLocalDraftId = localStorage.getItem("bersa_writer_active_local_draft_id"); } catch {}
+      documentGeneration.current += 1;
       setIsAcademicGenerated(false);
       try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
       setSettings(DEFAULT_WRITER_PAGE_SETTINGS);
@@ -1812,9 +1814,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       setSourceFilePath("");
       setCloudState("");
       setSaveState("idle");
-      try { const uid = currentEditorUserId.current; if (uid) localStorage.removeItem("bersa_current_draft_" + uid); } catch {}
-      try { localStorage.removeItem("bersa-home-draft"); } catch {}
-      toast.success(documentId ? "Document supprimé de votre espace et de la feuille." : "Contenu effacé de la feuille.");
+      try {
+        if (activeLocalDraftId) localStorage.removeItem("bersa_writer_draft_" + activeLocalDraftId);
+        localStorage.removeItem("bersa_writer_active_local_draft_id");
+        const uid = currentEditorUserId.current;
+        if (uid) localStorage.removeItem("bersa_current_draft_" + uid);
+        localStorage.removeItem("bersa-home-draft");
+      } catch {}
+      toast.success(documentId || activeLocalDraftId ? "Document supprimé de votre espace et de la feuille." : "Contenu effacé de la feuille.");
     },
   };
 
