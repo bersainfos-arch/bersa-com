@@ -1469,7 +1469,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     void saveDeviceFile(prepared.blob, prepared.name).then(result => {
       if (result === "cancelled") return;
       setShowShareFileModal(false);
-      toast.info("Le fichier est prêt dans vos téléchargements ; joignez-le depuis vos fichiers.");
+      if (result === "saved") toast.info("Le fichier est dans le dossier choisi ; joignez-le depuis vos fichiers.");
+      else toast.info("Le fichier est prêt dans vos téléchargements ; joignez-le depuis vos fichiers.");
     }).catch(() => toast.error("Impossible de préparer le fichier pour le partage."));
   };
 
