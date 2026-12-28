@@ -325,6 +325,10 @@ export function splitTableByRows(
 
   return groups.map((rows, index) => {
     const chunk = table.cloneNode(false) as HTMLTableElement;
+    // Un identifiant DOM ne doit exister qu'une fois dans le document exporté.
+    // Les fragments suivants gardent les classes/styles/attributs du tableau,
+    // mais pas son id, afin d'éviter les collisions entre feuilles PDF.
+    if (index > 0) chunk.removeAttribute("id");
     if (index === 0 && table.caption) chunk.appendChild(table.caption.cloneNode(true));
     table.querySelectorAll(":scope > colgroup").forEach(colgroup => chunk.appendChild(colgroup.cloneNode(true)));
     if (table.tHead) chunk.appendChild(table.tHead.cloneNode(true));
