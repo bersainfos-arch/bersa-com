@@ -1,5 +1,5 @@
 import { WRITER_PAPER_DIMENSIONS_MM, type WriterPaperFormat } from "./writer-viewport";
-import { parseWriterCrop, normalizeWriterRotation, writerCropBounds } from "./writer-image-model";
+import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale } from "./writer-image-model";
 import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor, shouldMoveKeptGroup, writerMarginPixels, normalizeWriterPageSettings } from "./writer-layout";
 export { distanceToPixels } from "./writer-layout";
 
@@ -869,6 +869,11 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           // Appliquer le rognage à la source avant la rotation, comme dans Writer.
           context.translate(canvas.width / 2, canvas.height / 2);
           context.rotate(rotation * Math.PI / 180);
+          const [flipScaleX, flipScaleY] = writerImageFlipScale(
+            img.getAttribute("data-writer-flip-h") === "true",
+            img.getAttribute("data-writer-flip-v") === "true",
+          );
+          context.scale(flipScaleX, flipScaleY);
           context.drawImage(
             img,
             source.x, source.y, source.width, source.height,
