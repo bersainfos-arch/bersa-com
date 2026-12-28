@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 const noStore = { "cache-control": "no-store, private", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
-const allowedTags = new Set(["p","div","span","strong","b","em","i","u","s","br","hr","ul","ol","li","h1","h2","h3","h4","h5","h6","table","thead","tbody","tfoot","tr","th","td","img","blockquote","pre","code","sup","sub","a"]);
-const allowedAttributes = new Set(["class","id","title","colspan","rowspan","scope","width","height","align","dir","lang","style","href","src","alt","loading"]);
+const allowedTags = new Set(["p","div","span","strong","b","em","i","u","s","br","hr","ul","ol","li","h1","h2","h3","h4","h5","h6","table","thead","tbody","tfoot","tr","th","td","img","blockquote","pre","code","sup","sub","a","svg","g","path","defs","clippath","image","text"]);
+const allowedAttributes = new Set(["class","id","title","colspan","rowspan","scope","width","height","align","dir","lang","style","href","src","alt","loading","xmlns","viewbox","preserveaspectratio","role","aria-label","d","fill","stroke","stroke-width","stroke-linecap","stroke-linejoin","transform","clip-path","clippathunits","x","y","font-size","font-family","text-anchor","dominant-baseline","vector-effect"]);
 const safeStyleProperties = new Set(["color","background-color","font-family","font-size","font-weight","font-style","text-align","text-indent","text-decoration","line-height","letter-spacing","vertical-align","margin","margin-top","margin-right","margin-bottom","margin-left","padding","padding-top","padding-right","padding-bottom","padding-left","border","border-top","border-right","border-bottom","border-left","border-width","border-style","border-color","border-collapse","border-spacing","width","min-width","max-width","height","min-height","max-height","list-style","list-style-type","list-style-position","table-layout","object-fit","white-space"]);
 
 function safeStyle(value: string): string {
@@ -20,7 +20,7 @@ async function sanitizeSharedHtml(html: string): Promise<string | null> {
   const RuntimeHTMLRewriter = (globalThis as unknown as { HTMLRewriter?: new () => any }).HTMLRewriter;
   if (!RuntimeHTMLRewriter) return null;
   const rewriter = new RuntimeHTMLRewriter()
-    .on("script,style,iframe,object,embed,form,input,button,link,meta,base,applet,svg,math,template", {
+    .on("script,style,iframe,object,embed,form,input,button,link,meta,base,applet,math,template,foreignObject,animate,set,filter,mask,use", {
       element(element: any) { element.remove(); },
     })
     .on("*", {
@@ -39,8 +39,29 @@ async function sanitizeSharedHtml(html: string): Promise<string | null> {
             const clean = safeStyle(value);
             if (clean) element.setAttribute("style", clean); else element.removeAttribute("style");
           }
-          if (name === "href" && !/^(https?:\/\/|mailto:|#)/i.test(value)) element.removeAttribute(attributeName);
+          if (name === "href") {
+            const safeLink = /^(https:\/\/|mailto:|#)/i.test(value);
+            const safeRaster = tag === "image" && /^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(value);
+            if (!safeLink && !safeRaster) element.removeAttribute(attributeName);
+          }
           if (name === "src" && !/^(https:\/\/|data:image\/(?:png|jpeg|webp|gif);base64,)/i.test(value)) element.removeAttribute(attributeName);
+          if (name === "xmlns" && value !== "http://www.w3.org/2000/svg") element.removeAttribute(attributeName);
+          if (name === "clip-path" && !/^url\(#[A-Za-z0-9_.:-]+\)$/i.test(value)) element.removeAttribute(attributeName);
+          if (name === "clippathunits" && value !== "userSpaceOnUse" && value !== "objectBoundingBox") element.removeAttribute(attributeName);
+          if (name === "d" && (value.length > 20000 || !/^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+$/.test(value))) element.removeAttribute(attributeName);
+          if (name === "transform" && !/^(?:rotate|translate|scale|matrix)\([0-9eE+.,\s-]+\)$/i.test(value)) element.removeAttribute(attributeName);
+          if ((name === "fill" || name === "stroke") && !/^(?:none|transparent|currentColor|#[0-9a-f]{3,8}|rgba?\([0-9.,%\s]+\))$/i.test(value)) element.removeAttribute(attributeName);
+          if (name === "stroke-width" && !/^\d+(?:\.\d+)?$/.test(value)) element.removeAttribute(attributeName);
+          if (name === "stroke-linecap" && !/^(?:butt|round|square)$/.test(value)) element.removeAttribute(attributeName);
+          if (name === "stroke-linejoin" && !/^(?:miter|round|bevel)$/.test(value)) element.removeAttribute(attributeName);
+          if (name === "viewbox" && !/^-?[0-9.eE+\s,]+$/.test(value)) element.removeAttribute(attributeName);
+          if (name === "preserveaspectratio" && !/^(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max)(?: meet| slice)?)$/i.test(value)) element.removeAttribute(attributeName);
+          if ((name === "x" || name === "y" || name === "width" || name === "height" || name === "font-size") && !/^-?[0-9.eE+]+(?:px|pt|%)?$/.test(value)) element.removeAttribute(attributeName);
+          if (name === "font-family" && !/^[a-zA-Z0-9 ,_'"-]{1,80}$/.test(value)) element.removeAttribute(attributeName);
+          if (name === "text-anchor" && !/^(?:start|middle|end)$/.test(value)) element.removeAttribute(attributeName);
+          if (name === "dominant-baseline" && !/^(?:auto|middle|central|hanging|text-before-edge|text-after-edge)$/.test(value)) element.removeAttribute(attributeName);
+          if (name === "vector-effect" && value !== "none" && value !== "non-scaling-stroke") element.removeAttribute(attributeName);
+          if (name === "id" && !/^[A-Za-z_][A-Za-z0-9_.:-]{0,120}$/.test(value)) element.removeAttribute(attributeName);
         }
       },
     });
