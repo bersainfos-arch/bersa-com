@@ -330,6 +330,48 @@ export function findWriterWordBoundary(node: ProseMirrorNode, candidateOffset: n
   return boundary;
 }
 
+/** Trouve une coupure de mot ; si un jeton unique remplit plusieurs pages,
+ * utilise le dernier début/fin de graphème mesuré pour éviter le débordement.
+ * La position reste relative au contenu ProseMirror et ne modifie pas le texte. */
+export function findWriterTextBoundary(node: ProseMirrorNode, candidateOffset: number): number | null {
+  const wordBoundary = findWriterWordBoundary(node, candidateOffset);
+  if (wordBoundary !== null) return wordBoundary;
+  if (!Number.isFinite(candidateOffset)) return null;
+  const limit = Math.max(0, Math.floor(candidateOffset));
+  let fallback: number | null = null;
+  const Segmenter = (Intl as unknown as {
+    Segmenter?: new (locales?: string | string[], options?: { granularity: "grapheme" }) => {
+      segment(input: string): Iterable<{ segment: string; index: number }>;
+    };
+  }).Segmenter;
+  node.descendants((child, childPosition) => {
+    if (child.isText && child.text) {
+      if (Segmenter) {
+        const segmenter = new Segmenter(undefined, { granularity: "grapheme" });
+        for (const part of segmenter.segment(child.text)) {
+          const end = childPosition + part.index + part.segment.length;
+          if (end > limit) break;
+          fallback = end;
+        }
+      } else {
+        let offset = 0;
+        for (const character of child.text) {
+          offset += character.length;
+          const end = childPosition + offset;
+          if (end > limit) break;
+          fallback = end;
+        }
+      }
+      return;
+    }
+    if ((child.type.name === "hardBreak" || (child.isInline && child.isAtom))
+      && childPosition + child.nodeSize <= limit) {
+      fallback = childPosition + child.nodeSize;
+    }
+  });
+  return fallback;
+}
+
 /** Retrouve la dernière position de texte réellement située dans la zone disponible.
  * posAtCoords peut tomber dans la marge située après le dernier glyphe et renvoyer
  * la fin du paragraphe : on remonte alors progressivement dans la dernière ligne
@@ -869,7 +911,7 @@ export const AutoPages = Extension.create({
                   // sélectionnable et modifiable sur la feuille suivante.
                   const textOffset = measuredSplitPosition === null ? -1 : measuredSplitPosition - pos - 1;
                   const wordBoundary = measuredSplitPosition === null ? null
-                    : findWriterWordBoundary(node, textOffset);
+                    : findWriterTextBoundary(node, textOffset);
                   const splitPosition = wordBoundary === null ? null : pos + 1 + wordBoundary;
                   if (splitPosition !== null && splitPosition > lastSplitPosition) {
                     lastSplitPosition = splitPosition;
