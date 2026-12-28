@@ -233,6 +233,31 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(snapshot.safeForExperimentalPreview).toBe(false);
   });
 
+  it("fusionne les fragments de texte marqués qui appartiennent à la même ligne visuelle", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-from="1" data-to="9"><strong>Texte</strong><em> lié</em></p>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [
+        { x: 0, y: 0, top: 0, left: 0, right: 42, bottom: 20, width: 42, height: 20 },
+        { x: 42, y: 0, top: 0, left: 42, right: 100, bottom: 20, width: 58, height: 20 },
+      ],
+    } as unknown as Range);
+    const editor = fakeEditor(root);
+    (editor.view as unknown as { posAtCoords: (coords: { left: number; top: number }) => { pos: number } }).posAtCoords =
+      ({ left }) => ({ pos: left < 50 ? 1 : 9 });
+
+    const measured = measureEditorPaginationFragments(editor, geometry);
+    expect(measured.fragments).toHaveLength(1);
+    expect(measured.fragments[0]).toMatchObject({
+      blockId: "text-0",
+      from: 1,
+      to: 9,
+      kind: "paragraph-line",
+    });
+  });
+
   it("regroupe les lignes d'un même paragraphe sous un identifiant source commun", () => {
     const root = document.createElement("div");
     root.innerHTML = '<p data-from="1" data-to="9">Deux lignes</p>';
