@@ -106,6 +106,14 @@ describe("options de notes de bas de page", () => {
     expect(doc.querySelector("ol li#footnote-1")).toBeNull();
   });
 
+  it("reconnaît les ancres Word encodées dans l’URL", () => {
+    const html = '<p><a href="#%5FFTN1"><sup>1</sup></a></p><ol><li id="footnote-1">1. Note encodée</li></ol>';
+    const restored = restoreMammothFootnotes(html);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    expect(doc.querySelector("sup.footnote-ref")?.dataset["note"]).toBe("Note encodée");
+    expect(doc.querySelector("ol li#footnote-1")).toBeNull();
+  });
+
   it("conserve le numéro de départ d’un document Word sans réglage explicite", () => {
     const html = '<p><a href="#footnote-5"><sup>5</sup></a></p><ol><li id="footnote-5">5. Note cinq</li></ol>';
     const restored = restoreMammothFootnotes(html);
