@@ -162,7 +162,7 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain("<w:pgBorders");
     expect(xml).toContain('<w:background w:color="FFF3CD"/>');
   });
-  it("répète la ligne d’en-tête des tableaux et garde chaque ligne entière", async () => {
+  it("répète la ligne d’en-tête et autorise Word à répartir les lignes trop hautes", async () => {
     const table = { type: "doc", content: [{ type: "table", content: [
       { type: "tableRow", content: [{ type: "tableHeader", content: [{ type: "paragraph", content: [{ type: "text", text: "Colonne" }] }] }] },
       { type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Valeur" }] }] }] },
@@ -170,7 +170,8 @@ describe("export DOCX BERSA", () => {
     const archive = await JSZip.loadAsync(buildDocxBytes(table));
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('<w:tblHeader w:val="true"/>');
-    expect(xml.match(/<w:cantSplit\/>/g)).toHaveLength(2);
+    // Sans w:cantSplit, Word peut répartir une ligne qui dépasse la zone imprimable.
+    expect(xml).not.toContain("<w:cantSplit/>");
   });
 
   it("préserve les cellules fusionnées horizontalement dans les tableaux Word", async () => {
