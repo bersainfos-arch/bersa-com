@@ -465,6 +465,33 @@ describe("éléments du document destinés à la feuille imprimée", () => {
       .toBeCloseTo(physicalPageHeight, 4);
   });
 
+  it("conserve le vrai index des réserves de notes lorsque des pages sans marge sont omises", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
+    const sheet = document.createElement("div");
+    sheet.className = "home-ai-sheet";
+    sheet.dataset["pages"] = "4";
+    const firstPage = document.createElement("section");
+    firstPage.className = "writer-page-node";
+    firstPage.innerHTML = '<div class="auto-page-gap" data-next-page="4"></div>';
+    const fourthPage = document.createElement("section");
+    fourthPage.className = "writer-page-node";
+    fourthPage.innerHTML = '<div class="writer-page-node-content"><sup data-fn-num="1"></sup></div>';
+    sheet.append(firstPage, fourthPage);
+    const editor = { view: { dom: sheet }, commands: { blur: vi.fn() } };
+    const { container } = render(
+      <div className="writer-paper-desk">
+        <WriterPaper editor={editor as never} settings={{ ...settings, footerText: "" }} setSettings={vi.fn() as never}
+          footnotes={[{ number: 1, displayNumber: "1", note: "Note de la quatrième page", pos: 1, separatorStyle: "solid" }]}>
+          <div className="writer-test-content">Contenu</div>
+        </WriterPaper>
+      </div>,
+    );
+    await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(2));
+    const marginPages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
+    expect(marginPages.map(page => page.dataset["writerPageIndex"])).toEqual(["0", "3"]);
+    expect(container.querySelector('[aria-label="Notes de bas de page de la page 4"]')).toHaveTextContent("Note de la quatrième page");
+  });
+
   it("respecte le format romain du numéro de page dans l'en-tête sans le laisser dans le flux du texte", () => {
     const { container } = render(
       <WriterPaper
