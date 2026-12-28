@@ -24,10 +24,10 @@ describe("interface translation compiler", () => {
     expect(output.match(/bersaUseUiLanguage\(\)/g)).toHaveLength(1);
   });
 
-  it("keeps user prompts and API payload strings unchanged", () => {
-    const output = transform('export const SamplePage = () => <main>{prompt("Write my personal letter")}</main>;');
-    expect(output).toContain('prompt("Write my personal letter")');
-    expect(output).toContain("bersaTranslateUi");
+  it("translates built-in interface prompts but preserves payload data", () => {
+    const output = transform('export const SamplePage = () => { const request = { payload: "user document content" }; return <main>{prompt("Choose a template")}{request.payload}</main>; };');
+    expect(output).toContain('prompt(bersaTranslateUi("Choose a template"))');
+    expect(output).toContain('payload: "user document content"');
   });
 
   it("does not transform files outside component and route folders", () => {
