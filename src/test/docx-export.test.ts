@@ -1101,7 +1101,7 @@ describe("exportation des cellules fusionnées vers Word", () => {
 
 
 describe("restauration des propriétés de cellules Word à l'import", () => {
-  it("conserve la couleur de fond, les bordures uniformes et l'alignement vertical", async () => {
+  it("conserve la couleur de fond et les bordures uniformes", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
       content: [{
@@ -1117,7 +1117,7 @@ describe("restauration des propriétés de cellules Word à l'import", () => {
       }],
     });
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-    const converted = await mammoth.convertToHtml({ arrayBuffer: buffer });
+    const converted = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
     const restored = await restoreDocxTableFormatting(converted.value, buffer);
     const parsed = new DOMParser().parseFromString(restored, "text/html");
     const cell = parsed.querySelector("td, th") as HTMLElement | null;
