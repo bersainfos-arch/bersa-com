@@ -25,7 +25,7 @@ function isApiRequest(pathname) {
 function isAppAsset(pathname) {
   return pathname.startsWith("/assets/") ||
     pathname.startsWith("/_build/") ||
-    /\\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|webp|svg|ico)$/i.test(pathname) ||
+    /\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|webp|svg|ico)$/i.test(pathname) ||
     pathname === "/manifest.webmanifest";
 }
 
@@ -94,14 +94,12 @@ self.addEventListener("fetch", event => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(request);
-        if (url.pathname === APP_ENTRY) {
-          await cacheSuccessfulResponse(cache, APP_ENTRY, response);
-        }
+        // Conserver chaque route réellement visitée (Accueil, Rédaction, etc.).
+        // Ainsi le mode avion peut rouvrir la dernière route utilisée, pas seulement "/".
+        await cacheSuccessfulResponse(cache, request, response);
         return response;
       } catch {
-        const cachedPage = url.pathname === APP_ENTRY
-          ? await cache.match(APP_ENTRY)
-          : await cache.match(APP_ENTRY);
+        const cachedPage = await cache.match(request) || await cache.match(APP_ENTRY);
         if (cachedPage) return cachedPage;
         return new Response(
           "<!doctype html><html lang=\"fr\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>BERSA hors ligne</title><body style=\"font:16px system-ui;padding:24px\"><h1>BERSA Writer</h1><p>La connexion est indisponible et la première ouverture de l’application n’a pas encore été mise en cache. Reconnectez-vous une fois pour préparer l’accès hors ligne.</p></body></html>",
