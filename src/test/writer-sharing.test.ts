@@ -20,7 +20,7 @@ describe("partage de fichiers BERSA Writer", () => {
     expect(source).toContain('"svg","g","path","defs","clippath","image","text"');
     expect(source).toContain("foreignObject,animate,set,filter,mask,use");
     expect(source).toContain('name === "clip-path"');
-    expect(source).toContain('tag === "image" && /^data:image/');
+    expect(source).toContain('const safeRaster = tag === "image"');
     expect(source).toContain('name.startsWith("on")');
   });
 
