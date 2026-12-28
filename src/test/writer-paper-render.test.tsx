@@ -799,7 +799,6 @@ describe("limites physiques des fonds de page Writer", () => {
     });
     const paperHost = container.querySelector<HTMLElement>(".writer-paper-host");
     expect(paperHost?.style.getPropertyValue("--writer-paper-layout-width")).toBe("794px");
-    });
   });
 
   it("applique le zoom une seule fois au parent commun du papier", () => {
