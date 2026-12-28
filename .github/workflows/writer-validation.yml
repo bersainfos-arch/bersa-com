@@ -29,6 +29,7 @@ on:
       - "src/lib/toc.ts"
       - "src/lib/pdf-export.ts"
       - "src/lib/docx-export.ts"
+      - "src/lib/docx-export.test.ts"
       - "src/lib/document-import.ts"
       - "src/lib/document-format.tsx"
       - "src/test/writer-*.test.ts"
