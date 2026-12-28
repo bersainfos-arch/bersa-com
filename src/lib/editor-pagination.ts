@@ -105,6 +105,13 @@ export function calculateWriterBlockHeight(boxHeight: number, contentHeight: num
   return Math.max(safe(lineHeight), safe(contentHeight));
 }
 
+/** Convertit une mesure DOM non transformée dans l'échelle logique du papier. */
+export function scaleWriterDomMeasurement(value: number, scale: number): number {
+  const safeValue = Number.isFinite(value) ? Math.max(0, value) : 0;
+  const safeScale = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  return safeValue * safeScale;
+}
+
 /** Borne de sécurité fondée sur la taille réelle du bloc, jamais sur un nombre fixe de pages. */
 export function writerTextPaginationIterationLimit(contentSize: number): number {
   return Math.max(1, Math.floor(Number.isFinite(contentSize) ? contentSize : 0) + 2);
@@ -829,8 +836,8 @@ export const AutoPages = Extension.create({
                   const rowDom = view.nodeDOM(rowPos);
                   if (!(rowDom instanceof HTMLElement)) return;
                   let rowHeight = rowDom.offsetHeight * tableScale;
-                  if (rowIndex === 0) rowHeight += marginTop;
-                  if (rowIndex === node.childCount - 1) rowHeight += marginBottom;
+                  if (rowIndex === 0) rowHeight += scaleWriterDomMeasurement(marginTop, tableScale);
+                  if (rowIndex === node.childCount - 1) rowHeight += scaleWriterDomMeasurement(marginBottom, tableScale);
                   rowEntries.push({ pos: rowPos, height: rowHeight });
                 });
                 if (rowEntries.length === node.childCount) {
@@ -854,6 +861,8 @@ export const AutoPages = Extension.create({
 
               if (node.type.name === "bulletList" || node.type.name === "orderedList") {
                 const itemEntries: Array<{ pos: number; height: number }> = [];
+                const listRect = element.getBoundingClientRect();
+                const listScale = listRect.width / (element.offsetWidth || 1) || 1;
                 const listStyle = getComputedStyle(element);
                 const marginTop = parseFloat(listStyle.marginTop) || 0;
                 const marginBottom = parseFloat(listStyle.marginBottom) || 0;
@@ -861,9 +870,9 @@ export const AutoPages = Extension.create({
                   const itemPos = pos + 1 + itemOffset;
                   const itemDom = view.nodeDOM(itemPos);
                   if (!(itemDom instanceof HTMLElement)) return;
-                  let itemHeight = itemDom.offsetHeight;
-                  if (itemIndex === 0) itemHeight += marginTop;
-                  if (itemIndex === node.childCount - 1) itemHeight += marginBottom;
+                  let itemHeight = scaleWriterDomMeasurement(itemDom.offsetHeight, listScale);
+                  if (itemIndex === 0) itemHeight += scaleWriterDomMeasurement(marginTop, listScale);
+                  if (itemIndex === node.childCount - 1) itemHeight += scaleWriterDomMeasurement(marginBottom, listScale);
                   itemEntries.push({ pos: itemPos, height: itemHeight });
                 });
                 if (itemEntries.length === node.childCount) {
