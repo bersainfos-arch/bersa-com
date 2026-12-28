@@ -130,6 +130,20 @@ describe("préparation PDF des pages Writer", () => {
     expect(nodes.some(node => (node as HTMLElement).matches?.("section[data-writer-page]"))).toBe(false);
   });
 
+  it("attache les réglages de la page suivante au saut manuel déjà présent à la fin de la page précédente", () => {
+    const source = document.createElement("div");
+    source.innerHTML = [
+      '<section data-writer-page="" data-page-id="page-1"><p>Page un</p><div class="page-break"></div></section>',
+      '<section data-writer-page="" data-page-id="page-2" data-page-settings=\'{&quot;format&quot;:&quot;Letter&quot;,&quot;orientation&quot;:&quot;Paysage&quot;}\'><p>Page deux</p></section>',
+    ].join("");
+    const nodes = flattenWriterPageNodes(source);
+    const breaks = nodes.filter(node => node instanceof HTMLElement && node.classList.contains("page-break")) as HTMLElement[];
+    expect(breaks).toHaveLength(1);
+    expect(breaks[0]?.dataset["writerPageBoundary"]).toBe("true");
+    expect(breaks[0]?.dataset["pageId"]).toBe("page-2");
+    expect(breaks[0]?.dataset["pageSettings"]).toBe('{"format":"Letter","orientation":"Paysage"}');
+  });
+
   it("ne crée pas une page PDF vide si un saut explicite est suivi d'un paragraphe technique vide", () => {
     const source = document.createElement("div");
     source.innerHTML = [
