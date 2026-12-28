@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak } from "@/lib/pdf-export";
 
 describe("Unicode et couleurs du rendu PDF", () => {
   it("ne sépare pas les paires UTF-16 et conserve les offsets des caractères", () => {
@@ -95,6 +95,19 @@ describe("isolation du contenu lors de l'export PDF", () => {
 
   it("préserve les documents historiques sans feuilles structurelles", () => {
     expect(extractWriterDocumentHtml("<p>Ancien document</p>")).toBe("<p>Ancien document</p>");
+  });
+});
+
+describe("sections continues dans le PDF", () => {
+  it("ne transforme pas une section continue en saut de page", () => {
+    expect(isPdfContinuousSectionBreak(true, JSON.stringify({ type: "continuous", columns: 2 }))).toBe(true);
+  });
+
+  it("conserve les vrais sauts de section et neutralise les métadonnées invalides", () => {
+    expect(isPdfContinuousSectionBreak(true, JSON.stringify({ type: "nextPage" }))).toBe(false);
+    expect(isPdfContinuousSectionBreak(false, JSON.stringify({ type: "continuous" }))).toBe(false);
+    expect(isPdfContinuousSectionBreak(true, "{invalid")).toBe(false);
+    expect(isPdfContinuousSectionBreak(true, null)).toBe(false);
   });
 });
 
