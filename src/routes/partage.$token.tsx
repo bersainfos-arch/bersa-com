@@ -117,7 +117,7 @@ function SharedWriterDocument() {
         <article className="shared-writer-paper min-h-[70dvh] rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-10">
           <div
             ref={contentRef}
-            className={"document-reader-content min-h-[60dvh] break-words text-[15px] leading-[1.75] text-slate-900 [&_img]:mx-auto [&_img]:h-auto [&_img]:max-w-full [&_table]:w-full [&_table]:max-w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 " + (canEdit ? "outline-none focus-visible:ring-1 focus-visible:ring-blue-200" : "")}
+            className={"document-reader-content min-h-[60dvh] break-words text-[15px] leading-[1.75] text-slate-900 [&_img]:mx-auto [&_img]:h-auto [&_img]:max-w-full [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full [&_table]:w-full [&_table]:max-w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 " + (canEdit ? "outline-none focus-visible:ring-1 focus-visible:ring-blue-200" : "")}
             contentEditable={canEdit}
             suppressContentEditableWarning
             aria-label={canEdit ? "Contenu modifiable du document partagé" : "Contenu du document partagé"}
