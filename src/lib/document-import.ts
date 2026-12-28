@@ -971,6 +971,97 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   return doc.body.innerHTML;
 }
 
+
+/** Restaure les couleurs, bordures uniformes et alignements verticaux des cellules Word. */
+export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const main = zip.file("word/document.xml");
+  if (!main) return html;
+  const xml = new DOMParser().parseFromString(await main.async("string"), "application/xml");
+  if (xml.querySelector("parsererror")) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const sourceTables = Array.from(xml.getElementsByTagNameNS("*", "tbl"));
+  const targetTables = Array.from(doc.querySelectorAll<HTMLTableElement>("table"));
+  const directChildren = (parent: Element, name: string) =>
+    Array.from(parent.children).filter(child => child.localName === name);
+  const attr = (element: Element | null, name: string) => {
+    if (!element) return "";
+    const found = Array.from(element.attributes).find(item => item.localName === name);
+    return found?.value || "";
+  };
+  const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  const borderStyle = (value: string) => ({
+    single: "solid", thick: "solid", double: "double", dotted: "dotted",
+    dashed: "dashed", dashSmallGap: "dashed", dotDash: "dashed", dotDotDash: "dashed",
+  } as Record<string, string>)[value] || "";
+  sourceTables.forEach((sourceTable, tableIndex) => {
+    const targetTable = targetTables[tableIndex];
+    if (!targetTable) return;
+    const sourceRows = directChildren(sourceTable, "tr");
+    const targetRows = Array.from(targetTable.rows);
+    sourceRows.forEach((sourceRow, rowIndex) => {
+      const targetRow = targetRows[rowIndex];
+      if (!targetRow) return;
+      const sourceCells = directChildren(sourceRow, "tc");
+      const targetCells = Array.from(targetRow.cells);
+      let targetCursor = 0;
+      sourceCells.forEach((sourceCell, cellIndex) => {
+        const sourceText = normalize(xmlText(sourceCell));
+        let targetCell: HTMLTableCellElement | undefined;
+        if (sourceText) {
+          const found = targetCells.findIndex((cell, index) => index >= targetCursor && normalize(cell.textContent || "") === sourceText);
+          if (found >= 0) {
+            targetCell = targetCells[found];
+            targetCursor = found + 1;
+          }
+        }
+        targetCell ||= targetCells[cellIndex];
+        if (!targetCell) return;
+        const properties = directChildren(sourceCell, "tcPr")[0];
+        if (!properties) return;
+        const css: string[] = [];
+        const shading = directChildren(properties, "shd")[0];
+        const fill = attr(shading || null, "fill");
+        if (/^[0-9a-f]{6}$/i.test(fill)) {
+          const color = "#" + fill.toLowerCase();
+          targetCell.setAttribute("data-writer-cell-bg", color);
+          css.push("background-color:" + color);
+        }
+        const vertical = attr(directChildren(properties, "vAlign")[0] || null, "val");
+        if (["top", "center", "bottom"].includes(vertical)) css.push("vertical-align:" + (vertical === "center" ? "middle" : vertical));
+        const borders = directChildren(properties, "tcBorders")[0];
+        if (borders) {
+          const edges = ["top", "right", "bottom", "left"].map(edge => {
+            const node = directChildren(borders, edge)[0];
+            const color = attr(node || null, "color");
+            const size = Number(attr(node || null, "sz"));
+            const style = borderStyle(attr(node || null, "val"));
+            if (!node || !style || !/^[0-9a-f]{6}$/i.test(color) || !Number.isFinite(size) || size <= 0) return null;
+            return { color: "#" + color.toLowerCase(), width: Math.max(0.5, size / 6), style };
+          });
+          const valid = edges.filter((edge): edge is NonNullable<typeof edge> => edge !== null);
+          const first = valid[0];
+          const uniform = first && valid.length === 4 && valid.every(edge =>
+            edge.color === first.color && edge.width === first.width && edge.style === first.style,
+          );
+          if (uniform) {
+            targetCell.setAttribute("data-writer-cell-border-color", first.color);
+            targetCell.setAttribute("data-writer-cell-border-width", String(first.width));
+            targetCell.setAttribute("data-writer-cell-border-style", first.style);
+            css.push("border-color:" + first.color, "border-width:" + first.width + "px", "border-style:" + first.style);
+          }
+        }
+        if (css.length) {
+          const existing = targetCell.getAttribute("style") || "";
+          targetCell.setAttribute("style", [existing, ...css].filter(Boolean).join(";"));
+        }
+      });
+    });
+  });
+  return doc.body.innerHTML;
+}
+
 export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.image)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
