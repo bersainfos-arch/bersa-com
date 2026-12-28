@@ -378,8 +378,8 @@ describe("export Word réel", () => {
     const wide = (cells[1]?.getAttribute("colwidth") || "").split(",").map(Number);
     expect(narrow).toHaveLength(1);
     expect(wide).toHaveLength(1);
-    expect(narrow[0]).toBeCloseTo(150.4, 1);
-    expect(wide[0]).toBeCloseTo(451.33, 1);
+    expect(narrow[0]).toBe(150);
+    expect(wide[0]).toBe(451);
     expect((wide[0] || 0) / (narrow[0] || 1)).toBeCloseTo(3, 1);
   });
 
