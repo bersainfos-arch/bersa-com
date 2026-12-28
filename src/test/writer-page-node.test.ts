@@ -298,6 +298,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(pages[0]?.style.getPropertyValue("--writer-page-height")).not.toBe("");
     expect(pages[1]?.style.getPropertyValue("--writer-page-width")).not.toBe(pages[0]?.style.getPropertyValue("--writer-page-width"));
     expect(pages[1]?.style.getPropertyValue("--writer-page-color")).toBe("#fff8e6");
+    expect(pages[1]?.style.getPropertyValue("--writer-paper-surface")).toBe("#fff8e6");
     expect(pages[1]?.style.getPropertyValue("--writer-margin-scale")).toBe("1.378");
     expect(pages[1]?.style.getPropertyValue("--writer-page-padding-x")).toBe("132.288px");
     expect(pages[1]?.style.getPropertyValue("--writer-column-count")).toBe("2");
