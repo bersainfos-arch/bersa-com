@@ -221,7 +221,9 @@ type ImportedDocxLayout = import("@/lib/writer-layout").SavedLayout;
 
 function xmlText(element: Element | null): string {
   if (!element) return "";
-  const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
+  const paragraphs = element.localName === "p"
+    ? [element]
+    : Array.from(element.getElementsByTagNameNS("*", "p"));
   return paragraphs.map(paragraph => {
     const parts: string[] = [];
     let fieldDepth = 0;
