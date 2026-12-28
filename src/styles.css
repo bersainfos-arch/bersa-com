@@ -12125,9 +12125,12 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .home-editor .writer-page-surface {
     position: absolute !important;
     box-sizing: border-box !important;
+    background-clip: border-box !important;
+    background-image: none !important;
     background-color: #ffffff;
     border: 1px solid #d9dee6;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, .08), 0 8px 24px rgba(15, 23, 42, .12);
+    /* Aucun halo peint au-delà du rectangle physique de la feuille. */
+    box-shadow: none !important;
   }
 
   .home-editor .writer-editor-content {
