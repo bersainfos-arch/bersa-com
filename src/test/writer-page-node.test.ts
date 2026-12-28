@@ -134,6 +134,34 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
+  it("borne les marges malformées d'un HTML importé à l'intérieur du format physique", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageSettings: {
+            format: "A4", orientation: "Portrait", margin: "Normales",
+            pageInsets: { top: 5000, right: 5000, bottom: 5000, left: 5000 },
+          } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Cadre protégé" }] }],
+        }],
+      },
+    });
+    try {
+      const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
+      const left = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-left") || "0");
+      const right = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-right") || "0");
+      expect(left + right).toBeLessThanOrEqual(794 * 0.8 + 0.01);
+      expect(Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-top") || "0"))
+        .toBeLessThanOrEqual(1123 * 0.45 + 0.01);
+    } finally {
+      instance.destroy();
+    }
+  });
+
   it("persiste le nombre, l'espacement et le séparateur des colonnes sur les feuilles", () => {
     const instance = new Editor({
       element: document.createElement("div"),
