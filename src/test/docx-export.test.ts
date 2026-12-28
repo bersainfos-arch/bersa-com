@@ -1675,7 +1675,7 @@ describe("sécurisation des identifiants de notes dans DOCX", () => {
       content: [
         { type: "writerPage", attrs: { pageSettings: {
           format: "A4", headerText: "En-tête première section", footerText: "Pied première section",
-          firstHeaderText: "Première page section 1", evenFooterText: "Pied pair section 1",
+          firstHeaderText: "Première page section 1", evenFooterText: "Pied pair section 1", differentOddEvenPages: true,
         } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Section une" }] }] },
         { type: "writerPage", attrs: { pageSettings: {
           format: "Letter", headerText: "En-tête deuxième section", footerText: "Pied deuxième section",
