@@ -12761,3 +12761,20 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     transform: none !important;
   }
 }
+
+
+/* BERSA Writer — une image indivisible ne peut pas dépasser la hauteur utile
+   d'une feuille. La réduction conserve son ratio et respecte les marges propres
+   à chaque page (y compris les sections importées). */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-page-node-content :is(img, .writer-image-node-image) {
+    max-width: 100% !important;
+    max-height: max(1px, calc(
+      var(--writer-page-height, 1123px)
+      - var(--writer-page-padding-top, 96px)
+      - var(--writer-page-padding-bottom, 96px)
+    )) !important;
+    height: auto !important;
+    object-fit: contain !important;
+  }
+}
