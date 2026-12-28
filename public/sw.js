@@ -1,13 +1,110 @@
 const BERSA_APP_VERSION = "__BERSA_BUILD_VERSION__";
+const CACHE_PREFIX = "bersa-writer-shell-";
+const CACHE_NAME = CACHE_PREFIX + BERSA_APP_VERSION;
+const APP_ENTRY = "/";
+const PRECACHE_URLS = [
+  APP_ENTRY,
+  "/manifest.webmanifest",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/favicon.png",
+];
 
-self.addEventListener("install", () => self.skipWaiting());
+function isSameOrigin(requestUrl) {
+  return requestUrl.origin === self.location.origin;
+}
+
+function isApiRequest(pathname) {
+  return pathname.startsWith("/api/") ||
+    pathname.startsWith("/auth/") ||
+    pathname.startsWith("/rest/") ||
+    pathname.startsWith("/functions/") ||
+    pathname.startsWith("/storage/");
+}
+
+function isAppAsset(pathname) {
+  return pathname.startsWith("/assets/") ||
+    pathname.startsWith("/_build/") ||
+    /\\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|webp|svg|ico)$/i.test(pathname) ||
+    pathname === "/manifest.webmanifest";
+}
+
+async function cacheSuccessfulResponse(cache, request, response) {
+  if (!response || !response.ok || response.type === "opaque") return;
+  await cache.put(request, response.clone());
+  const keys = await cache.keys();
+  if (keys.length > 180) {
+    await Promise.all(keys.slice(0, keys.length - 150).map(key => cache.delete(key)));
+  }
+}
+
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.allSettled(PRECACHE_URLS.map(async url => {
+      const response = await fetch(url, { cache: "reload" });
+      await cacheSuccessfulResponse(cache, url, response);
+    }));
+    await self.skipWaiting();
+  })());
+});
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names
+      .filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+      .map(name => caches.delete(name)));
     await self.clients.claim();
     const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of clients) {
       client.postMessage({ type: "BERSA_APP_UPDATED", version: BERSA_APP_VERSION });
+    }
+  })());
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (!isSameOrigin(url) || isApiRequest(url.pathname)) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (url.pathname === APP_ENTRY) {
+          await cacheSuccessfulResponse(cache, APP_ENTRY, response);
+        }
+        return response;
+      } catch {
+        const cachedPage = url.pathname === APP_ENTRY
+          ? await cache.match(APP_ENTRY)
+          : await cache.match(APP_ENTRY);
+        if (cachedPage) return cachedPage;
+        return new Response(
+          "<!doctype html><html lang=\"fr\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>BERSA hors ligne</title><body style=\"font:16px system-ui;padding:24px\"><h1>BERSA Writer</h1><p>La connexion est indisponible et la première ouverture de l’application n’a pas encore été mise en cache. Reconnectez-vous une fois pour préparer l’accès hors ligne.</p></body></html>",
+          { headers: { "Content-Type": "text/html; charset=utf-8" }, status: 200 },
+        );
+      }
+    })());
+    return;
+  }
+
+  if (!isAppAsset(url.pathname)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      await cacheSuccessfulResponse(cache, request, response);
+      return response;
+    } catch {
+      return new Response("", { status: 503, statusText: "Hors ligne" });
     }
   })());
 });
