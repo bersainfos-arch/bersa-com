@@ -1155,23 +1155,36 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         if (["top", "center", "bottom"].includes(vertical)) css.push("vertical-align:" + (vertical === "center" ? "middle" : vertical));
         const borders = directChildren(properties, "tcBorders")[0];
         if (borders) {
-          const edges = ["top", "right", "bottom", "left"].map(edge => {
+          const edgeNames = ["top", "right", "bottom", "left"] as const;
+          const edges = edgeNames.map(edge => {
             const node = directChildren(borders, edge)[0];
-            const color = attr(node || null, "color");
-            const size = Number(attr(node || null, "sz"));
-            const style = borderStyle(attr(node || null, "val"));
-            if (!node || !style || !/^[0-9a-f]{6}$/i.test(color) || !Number.isFinite(size) || size <= 0) return null;
-            return { color: "#" + color.toLowerCase(), width: Math.max(0.5, size / 6), style };
+            if (!node) return null;
+            const rawValue = attr(node, "val");
+            const style = rawValue === "nil" || rawValue === "none" ? "none" : borderStyle(rawValue);
+            const color = attr(node, "color");
+            const size = Number(attr(node, "sz"));
+            const width = Number.isFinite(size) && size > 0 ? Math.max(0.5, size / 6) : 0;
+            const edgeColor = /^[0-9a-f]{6}$/i.test(color) ? "#" + color.toLowerCase() : "";
+            targetCell.setAttribute("data-writer-cell-border-" + edge + "-style", style || "none");
+            if (edgeColor) targetCell.setAttribute("data-writer-cell-border-" + edge + "-color", edgeColor);
+            targetCell.setAttribute("data-writer-cell-border-" + edge + "-width", String(width));
+            if (style && style !== "none" && edgeColor && width > 0) {
+              css.push("border-" + edge + ":" + width + "px " + style + " " + edgeColor);
+            } else if (style === "none") {
+              css.push("border-" + edge + ":none");
+            }
+            return style && style !== "none" && edgeColor && width > 0
+              ? { color: edgeColor, width, style }
+              : null;
           });
           const valid = edges.filter((edge): edge is NonNullable<typeof edge> => edge !== null);
           const first = valid[0];
-          if (first && valid.length === 4 && valid.every(edge =>
+          if (first && valid.length === 4 && edges.every(edge => edge !== null) && valid.every(edge =>
             edge.color === first.color && edge.width === first.width && edge.style === first.style,
           )) {
             targetCell.setAttribute("data-writer-cell-border-color", first.color);
             targetCell.setAttribute("data-writer-cell-border-width", String(first.width));
             targetCell.setAttribute("data-writer-cell-border-style", first.style);
-            css.push("border-color:" + first.color, "border-width:" + first.width + "px", "border-style:" + first.style);
           }
         }
         if (css.length) {
