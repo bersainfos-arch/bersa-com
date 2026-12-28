@@ -102,7 +102,7 @@ describe("isolation du contenu lors de l'export PDF", () => {
 describe("géométrie PDF par section", () => {
   it("résout le format Letter paysage et les colonnes de la section suivante", () => {
     const layout = pdfSectionPageLayout(
-      { format: "Letter", orientation: "Paysage", margin: "Étroites", columns: 2, columnGap: 18 },
+      JSON.stringify({ format: "Letter", orientation: "Paysage", margin: "Étroites", columns: 2, columnGap: 18 }),
       { format: "A4", marginPx: 96, columns: 1, columnGap: 24 },
     );
     expect(layout.format).toBe("Letter");
