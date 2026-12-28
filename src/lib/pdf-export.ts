@@ -485,7 +485,7 @@ export function extractWriterDocumentHtml(html: string): string {
 }
 
 /** Paginate exported blocks and keep each note with its reference page. */
-export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
+export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined; language?: string | undefined; direction?: "ltr" | "rtl" | undefined }) {
   // Le PDF est composé avec des objets texte/vectoriels. Aucune capture de feuille complète en PNG.
   const { jsPDF } = await import("jspdf");
   const source = document.createElement("div"); source.innerHTML = extractWriterDocumentHtml(html);
@@ -504,6 +504,9 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   const host = document.createElement("div");
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:${writerInkForColor(opts.pageColor || "#ffffff")};font-family:'${(opts.fontFamily || "Aptos").replace(/[';]/g, "")}',Arial,sans-serif;font-size:${opts.fontSize || "11pt"};line-height:${opts.lineSpacing || 1.15};`;
   host.className = "bersa-pdf-export";
+  const exportLanguage = String(opts.language || "fr-FR").trim();
+  host.lang = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(exportLanguage) ? exportLanguage : "fr-FR";
+  host.dir = opts.direction === "rtl" ? "rtl" : "ltr";
   const exportStyle = document.createElement("style");
   exportStyle.textContent = [
     ".bersa-pdf-export h1{font-size:18pt;line-height:1.2;font-weight:700;margin:0 0 10pt}",
