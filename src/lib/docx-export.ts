@@ -1,5 +1,5 @@
 import { WRITER_PAPER_DIMENSIONS_TWIPS, type WriterPaperFormat } from "./writer-viewport";
-import { distanceToTwips, writerPageReserves, writerInkForColor } from "./writer-layout";
+import { buildWriterSectionLayout, distanceToTwips, writerPageReserves, writerInkForColor } from "./writer-layout";
 import { resolveWriterImageDimension } from "./writer-image-model";
 
 // Real Office Open XML (.docx) writer: builds WordprocessingML from Tiptap JSON, including horizontal and vertical table merges
@@ -209,7 +209,18 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const alreadyHasBoundary = previousMeaningful?.type === "pageBreak"
           || nextMeaningful?.type === "pageBreak"
           || Boolean(nextMeaningful?.attrs?.pageBreakBefore);
-        const pageBreak = index > 0 && !alreadyHasBoundary ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : "";
+        const previousSettings = previous?.type === "writerPage"
+          && previous.attrs?.pageSettings && typeof previous.attrs.pageSettings === "object"
+          ? previous.attrs.pageSettings as Record<string, unknown>
+          : null;
+        const pageBreak = index > 0 && !alreadyHasBoundary
+          ? previousSettings
+            ? blocks([{
+                type: "pageBreak",
+                attrs: { sectionBreak: true, sectionLayout: buildWriterSectionLayout(previousSettings) },
+              }], ctx)
+            : '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
+          : "";
         return `${pageBreak}${blocks(n.content, ctx)}`;
       }
       case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links, ctx.comments);
