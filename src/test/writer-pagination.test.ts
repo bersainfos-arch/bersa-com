@@ -434,6 +434,41 @@ describe("association des feuilles structurelles aux pages visuelles", () => {
   });
 });
 
+describe("association des notes de bas de page aux feuilles", () => {
+  it("associe chaque note à sa page après les coupures automatiques", () => {
+    const pages = resolveWriterFootnotePageIndicesInOrder([
+      { kind: "page" },
+      { kind: "footnote", number: 1, inPage: true },
+      { kind: "break", page: 2 },
+      { kind: "footnote", number: 2, inPage: true },
+      { kind: "break", page: 3 },
+      { kind: "footnote", number: 3, inPage: true },
+    ], 3);
+    expect([...pages.entries()]).toEqual([[1, 0], [2, 1], [3, 2]]);
+  });
+
+  it("reprend la bonne page après un saut vers une nouvelle feuille structurelle", () => {
+    const pages = resolveWriterFootnotePageIndicesInOrder([
+      { kind: "page" },
+      { kind: "break", page: 2 },
+      { kind: "page" },
+      { kind: "footnote", number: 4, inPage: true },
+    ], 4);
+    expect(pages.get(4)).toBe(2);
+  });
+
+  it("borne les notes à la dernière page et ignore les références hors feuille", () => {
+    const pages = resolveWriterFootnotePageIndicesInOrder([
+      { kind: "footnote", number: 5, inPage: false },
+      { kind: "page" },
+      { kind: "break", page: 99 },
+      { kind: "footnote", number: 6, inPage: true },
+    ], 3);
+    expect([...pages.entries()]).toEqual([[5, 0], [6, 2]]);
+    expect(resolveWriterFootnotePageIndicesInOrder([{ kind: "page" }], 0).size).toBe(0);
+  });
+});
+
 describe("limite réelle des pages visuelles pour les notes", () => {
   it("utilise le marqueur de la page suivante au lieu du bas de la feuille structurelle", () => {
     expect(resolveWriterVisualPageContentBottom(2400, [
