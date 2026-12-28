@@ -118,8 +118,12 @@ export function pdfSectionPageLayout(
   rawSettings: unknown,
   defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number; columnGap?: number },
 ): PdfSectionPageLayout {
-  const settings = rawSettings && typeof rawSettings === "object" && !Array.isArray(rawSettings)
-    ? rawSettings as Record<string, unknown>
+  let candidate = rawSettings;
+  if (typeof candidate === "string") {
+    try { candidate = JSON.parse(candidate) as unknown; } catch { candidate = null; }
+  }
+  const settings = candidate && typeof candidate === "object" && !Array.isArray(candidate)
+    ? candidate as Record<string, unknown>
     : {};
   const requestedFormat = typeof settings["format"] === "string" && WRITER_FORMATS.has(settings["format"])
     ? settings["format"] as WriterPaperFormat
