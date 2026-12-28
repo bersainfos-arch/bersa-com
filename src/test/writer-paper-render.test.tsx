@@ -478,3 +478,21 @@ describe("pagination imprimée des tableaux Writer", () => {
   });
   
 });
+
+
+describe("impression isolée du document BERSA Writer", () => {
+  it("masque toute l'interface et ne réactive que le papier et ses marges éditoriales", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* BERSA Writer — impression isolée du document, sans interface de l’application. */");
+    const printRules = styles.slice(start);
+    expect(printRules).toContain("body * {");
+    expect(printRules).toContain("visibility: hidden !important;");
+    expect(printRules).toContain(".home-editor .writer-paper-host,");
+    expect(printRules).toContain(".home-editor .writer-paper-host *");
+    expect(printRules).toContain("visibility: visible !important;");
+    expect(printRules).toContain(".home-editor .writer-editor-content");
+    expect(printRules).toContain(".home-editor .writer-margin-layer");
+    expect(printRules).toContain("zoom: 1 !important;");
+    expect(printRules).toContain("overflow: visible !important;");
+  });
+});
