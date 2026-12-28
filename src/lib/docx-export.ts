@@ -413,6 +413,11 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const active = new Map<number, { span: number; remaining: number }>();
         const renderedRows = rows.map((r, rowIndex) => {
           const repeatHeader = rowIndex === 0 && (r.content ?? []).some(c => c.type === "tableHeader");
+          const rowHeight = Number(r.attrs?.rowHeight);
+          const rowHeightRule = r.attrs?.rowHeightRule === "exact" ? "exact" : "atLeast";
+          const rowHeightXml = Number.isFinite(rowHeight) && rowHeight > 0 && rowHeight <= 2112
+            ? '<w:trHeight w:val="' + Math.round(rowHeight * 15) + '" w:hRule="' + rowHeightRule + '"/>'
+            : "";
           const next = new Map<number, { span: number; remaining: number }>();
           const cells: string[] = [];
           let col = 0;
@@ -466,7 +471,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           }
           active.clear();
           next.forEach((value, key) => active.set(key, value));
-          return '<w:tr><w:trPr><w:cantSplit/>' + (repeatHeader ? '<w:tblHeader w:val="true"/>' : '') + '</w:trPr>' + cells.join('') + '</w:tr>';
+          return '<w:tr><w:trPr><w:cantSplit/>' + rowHeightXml + (repeatHeader ? '<w:tblHeader w:val="true"/>' : '') + '</w:trPr>' + cells.join('') + '</w:tr>';
         }).join('');
         return '<w:tbl><w:tblPr><w:tblW w:w="' + gridWidths.reduce((sum, value) => sum + value, 0) + '" w:type="dxa"/><w:tblBorders>' + b + '</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + gridWidths.map(width => '<w:gridCol w:w="' + width + '"/>').join('') + '</w:tblGrid>' + renderedRows + '</w:tbl><w:p/>';
       }
