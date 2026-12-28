@@ -63,7 +63,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       setLayout(current => {
         const samePages = current.pageLayouts.length === next.pageLayouts.length && current.pageLayouts.every((page, index) => {
           const other = next.pageLayouts[index];
-          return !!other && page.width === other.width && page.height === other.height && page.top === other.top && page.printTop === other.printTop && page.margin === other.margin && page.headerDistance === other.headerDistance && page.footerDistance === other.footerDistance && page.pageColor === other.pageColor;
+          return !!other && page.width === other.width && page.height === other.height && page.top === other.top && page.printTop === other.printTop && page.margin === other.margin && page.headerDistance === other.headerDistance && page.footerDistance === other.footerDistance && page.pageColor === other.pageColor && JSON.stringify(page.settings) === JSON.stringify(other.settings);
         });
         return current.width === next.width && current.height === next.height && current.pages === next.pages && samePages ? current : next;
       });
@@ -75,7 +75,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     measure();
     return () => { resize.disconnect(); mutation.disconnect(); };
-  }, [editor, settings.orientation, settings.format, settings.margin, settings.headerDistance, settings.footerDistance]);
+  }, [editor, settings.orientation, settings.format, settings.margin, settings.headerDistance, settings.footerDistance, settings.pageColor, settings.pageBorder, settings.watermark, settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.pageNumbers, settings.pageNumberPosition, settings.pageNumberFormat, settings.pageNumberAlign, settings.headerAlign, settings.footerAlign, settings.differentFirstPage, settings.differentOddEvenPages]);
 
   // Une seule lecture de l'ordre DOM attribue les appels de note à leurs pages.
   // Le parcours est recalculé à chaque rendu pour suivre immédiatement les coupures ProseMirror.
