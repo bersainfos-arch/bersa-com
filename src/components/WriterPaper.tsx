@@ -426,10 +426,17 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           : null;
         const pageInsetLeftValue = Number(importedInsets?.["left"]);
         const pageInsetRightValue = Number(importedInsets?.["right"]);
-        const pageInsetLeft = importedInsets && Number.isFinite(pageInsetLeftValue) && pageInsetLeftValue >= 0 && pageInsetLeftValue <= 1200
-          ? pageInsetLeftValue : pageInset;
-        const pageInsetRight = importedInsets && Number.isFinite(pageInsetRightValue) && pageInsetRightValue >= 0 && pageInsetRightValue <= 1200
-          ? pageInsetRightValue : pageInset;
+        let pageInsetLeft = importedInsets && Number.isFinite(pageInsetLeftValue) && pageInsetLeftValue >= 0
+          ? Math.min(pageInsetLeftValue, pageLayout.width * 0.45) : pageInset;
+        let pageInsetRight = importedInsets && Number.isFinite(pageInsetRightValue) && pageInsetRightValue >= 0
+          ? Math.min(pageInsetRightValue, pageLayout.width * 0.45) : pageInset;
+        const horizontalInsetTotal = pageInsetLeft + pageInsetRight;
+        const horizontalInsetLimit = pageLayout.width * 0.8;
+        if (horizontalInsetTotal > horizontalInsetLimit && horizontalInsetTotal > 0) {
+          const factor = horizontalInsetLimit / horizontalInsetTotal;
+          pageInsetLeft *= factor;
+          pageInsetRight *= factor;
+        }
         const pageHeaderTop = distanceToPixels(pageLayout.headerDistance);
         const pageFooterBottom = distanceToPixels(pageLayout.footerDistance);
         const pageOptions = pageLayout.settings;
