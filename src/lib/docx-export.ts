@@ -441,7 +441,26 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
             const borderColor = hex(c.attrs?.["borderColor"]);
             const borderSize = Math.round(Math.max(0.5, Math.min(8, Number(c.attrs?.["borderWidth"]) || 1)) * 6);
             const borderValue = ({ solid: "single", dashed: "dashed", dotted: "dotted", double: "double" } as Record<string, string>)[String(c.attrs?.["borderStyle"] || "solid")] || "single";
-            const cellBorders = borderColor ? '<w:tcBorders>' + ["top", "left", "bottom", "right", "insideH", "insideV"].map(edge => '<w:' + edge + ' w:val="' + borderValue + '" w:sz="' + borderSize + '" w:color="' + borderColor + '"/>').join("") + '</w:tcBorders>' : "";
+            const edgeBorders = (["top", "left", "bottom", "right"] as const).map(edge => {
+              const cap = edge[0]!.toUpperCase() + edge.slice(1);
+              const specificColor = hex(c.attrs?.["border" + cap + "Color"]);
+              const specificStyle = String(c.attrs?.["border" + cap + "Style"] || "");
+              const rawWidth = c.attrs?.["border" + cap + "Width"];
+              const specific = Boolean(specificColor || specificStyle || rawWidth !== undefined && rawWidth !== null);
+              const color = specific ? specificColor : borderColor;
+              const styleRaw = specificStyle || String(c.attrs?.["borderStyle"] || "solid");
+              if (styleRaw === "none") return '<w:' + edge + ' w:val="nil"/>';
+              if (!color) return "";
+              const style = ({ solid: "single", dashed: "dashed", dotted: "dotted", double: "double" } as Record<string, string>)[styleRaw] || "single";
+              const width = specific && rawWidth !== undefined && rawWidth !== null
+                ? Math.max(0, Math.min(8, Number(rawWidth) || 0))
+                : Math.max(0.5, Math.min(8, Number(c.attrs?.["borderWidth"]) || 1));
+              const size = Math.round(width * 6);
+              return '<w:' + edge + ' w:val="' + style + '" w:sz="' + size + '" w:color="' + color + '"/>';
+            }).filter(Boolean);
+            const cellBorders = edgeBorders.length || borderColor
+              ? '<w:tcBorders>' + edgeBorders.join("") + (borderColor ? ["insideH", "insideV"].map(edge => '<w:' + edge + ' w:val="' + borderValue + '" w:sz="' + borderSize + '" w:color="' + borderColor + '"/>').join("") : "") + '</w:tcBorders>'
+              : "";
             cells.push('<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + (span > 1 ? '<w:gridSpan w:val="' + span + '"/>' : '') + (rowSpan > 1 ? '<w:vMerge w:val="restart"/>' : '') + cellBorders + shading + '</w:tcPr>' + (blocks(c.content, { ...ctx, list: undefined, widthTwips: width }) || '<w:p/>') + '</w:tc>');
             col += span;
           }
