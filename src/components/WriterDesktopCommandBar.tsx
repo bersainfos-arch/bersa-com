@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { Menu, Redo2, Undo2, Save, FilePlus, FolderOpen, Pencil, Share2, FileDown, History, Printer, Info, X, Trash2 } from "lucide-react";
 import { BackGlyph } from "@/components/BackGlyph";
+import { sanitizeDocumentHtml } from "@/lib/document-import";
 
 export type WriterOpenDraft = {
   id: string;
@@ -83,7 +84,7 @@ export function WriterDesktopCommandBar(props: Props) {
                         <span className="mb-2 flex h-28 w-full overflow-hidden rounded-md border border-slate-100 bg-white shadow-inner">
                           {draft.previewHtml ? (
                             <span className="pointer-events-none block h-full w-full overflow-hidden bg-white">
-                              <span className="block origin-top-left text-[8px] leading-tight text-slate-700" style={{ width: "520px", minHeight: "620px", transform: "scale(0.19)", transformOrigin: "top left" }} dangerouslySetInnerHTML={{ __html: draft.previewHtml }} />
+                              <span className="block origin-top-left text-[8px] leading-tight text-slate-700" style={{ width: "520px", minHeight: "620px", transform: "scale(0.19)", transformOrigin: "top left" }} dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(draft.previewHtml) }} />
                             </span>
                           ) : (
                             <span className="flex h-full w-full flex-col p-2 text-[8px] leading-[1.35] text-slate-500">
