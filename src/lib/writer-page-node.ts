@@ -375,14 +375,21 @@ export const WriterPageNode = Node.create({
           : null;
       const parent = dom.parentElement ?? configuredMount;
       const syncMeasuredReserves = () => syncPageAttributes(currentNode);
-      // WriterPaper émet cet événement après avoir mesuré les vraies bandes.
-      // L'événement est plus fiable qu'un MutationObserver sur CSSStyleDeclaration
-      // (dont les mutations inline ne sont pas uniformément notifiées).
-      parent?.addEventListener("writer-layout-change", syncMeasuredReserves);
+      // WriterPaper émet cet événement sur EditorView.dom, qui peut être
+      // distinct de l'élément de montage Tiptap. Une écoute en capture sur le
+      // document reçoit aussi les événements personnalisés non-bubbling.
+      const ownerDocument = dom.ownerDocument;
+      const onWriterLayoutChange = (event: Event) => {
+        const target = event.target;
+        if (target instanceof Node && (target === dom || target.contains(dom))) {
+          syncMeasuredReserves();
+        }
+      };
+      ownerDocument.addEventListener("writer-layout-change", onWriterLayoutChange, true);
       const parentObserver = parent && typeof MutationObserver !== "undefined"
         ? new MutationObserver(() => syncMeasuredReserves())
         : null;
-      parentObserver?.observe(parent!, { attributes: true, attributeFilter: ["style"] });
+      parentObserver?.observe(parent!, { attributes: true, attributeFilter: ["style"], subtree: true });
       return {
         dom,
         contentDOM,
@@ -397,7 +404,7 @@ export const WriterPageNode = Node.create({
         ignoreMutation: mutation => mutation.type === "attributes" && mutation.target === dom,
         destroy: () => {
           parentObserver?.disconnect();
-          parent?.removeEventListener("writer-layout-change", syncMeasuredReserves);
+          ownerDocument.removeEventListener("writer-layout-change", onWriterLayoutChange, true);
         },
       };
     };
