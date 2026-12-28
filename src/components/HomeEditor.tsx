@@ -1917,7 +1917,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   };
 
   const paperSize = writerPageSize(settings.format, settings.orientation);
-  const rulerCentimeterCount = writerRulerCentimeterCount(paperSize.width, writerMarginPixels(settings.margin));
+  const marginPx = writerMarginPixels(settings.margin);
+  const rulerCentimeterCount = writerRulerCentimeterCount(paperSize.width, marginPx);
   const headerTextLines = Math.max(0, ...[settings.headerText, settings.firstHeaderText].filter(Boolean).map(value => String(value).split("\n").length));
   const footerTextLines = Math.max(0, ...[settings.footerText, settings.firstFooterText].filter(Boolean).map(value => String(value).split("\n").length));
   const pageNumberInHeader = settings.pageNumberPosition === "header";
@@ -1926,7 +1927,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const headerLines = Math.max(1, headerTextLines + (pageNumberInHeader && settings.pageNumbers && headerTextLines > 0 && !headerSharesPageNumberLine ? 1 : 0));
   const footerLines = Math.max(1, footerTextLines + (!pageNumberInHeader && settings.pageNumbers && footerTextLines > 0 && !footerSharesPageNumberLine ? 1 : 0));
   const pageReserves = writerPageReserves(
-    writerMarginPixels(settings.margin),
+    marginPx,
     settings.headerDistance || "1.25cm",
     settings.footerDistance || "1.25cm",
     Math.max(30, headerLines * 14.4 + 14.7),
