@@ -258,16 +258,20 @@ export function buildWriterSectionLayout(settings: {
   footerDistance?: string;
   differentFirstPage?: boolean;
 }): string {
-  const format = (settings.format && settings.format in WRITER_PAPER_DIMENSIONS_TWIPS
-    ? settings.format
+  const requestedFormat = String(settings.format || "");
+  const format = (Object.prototype.hasOwnProperty.call(WRITER_PAPER_DIMENSIONS_TWIPS, requestedFormat)
+    ? requestedFormat
     : "A4") as WriterPaperFormat;
   const [baseWidth, baseHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[format];
   const landscape = settings.orientation === "Paysage";
   const margin = Math.round(1440 * writerMarginScale(
     settings.margin === "Étroites" || settings.margin === "Larges" ? settings.margin : "Normales",
   ));
-  const columns = Math.max(1, Math.min(12, Math.round(Number(settings.columns) || 1)));
-  const columnSpace = Math.max(0, Math.min(31680, Math.round((Number(settings.columnGap) || 24) * 15)));
+  const requestedColumns = Number(settings.columns);
+  const columns = Math.max(1, Math.min(12, Number.isFinite(requestedColumns) ? Math.floor(requestedColumns) : 1));
+  const requestedGap = Number(settings.columnGap);
+  const columnGap = Number.isFinite(requestedGap) ? requestedGap : 24;
+  const columnSpace = Math.round(Math.max(8, Math.min(72, columnGap)) * 15);
   return JSON.stringify({
     type: "nextPage",
     width: landscape ? baseHeight : baseWidth,
