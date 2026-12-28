@@ -797,6 +797,21 @@ describe("limites physiques des fonds de page Writer", () => {
       expect(Number.parseFloat(surface.style.left)).toBeCloseTo((Math.max(...layouts.map(item => item.width)) - page.width) / 2, 4);
       expect(surface.style.backgroundColor).toBe(index === 0 ? "rgb(255, 255, 255)" : "rgb(239, 246, 255)");
     });
+    const paperHost = container.querySelector<HTMLElement>(".writer-paper-host");
+    expect(paperHost?.style.getPropertyValue("--writer-paper-layout-width")).toBe("794px");
+    });
+  });
+
+  it("applique le zoom une seule fois au parent commun du papier", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("une seule transformation de zoom pour toutes les couches du papier");
+    const unified = styles.slice(start);
+    expect(unified).toContain(".writer-paper-host");
+    expect(unified).toContain("zoom: var(--writer-zoom, 1) !important;");
+    expect(unified).toContain(".writer-page-surfaces");
+    expect(unified).toContain(".writer-editor-content");
+    expect(unified).toContain(".writer-margin-layer");
+    expect(unified).toContain("zoom: 1 !important;");
   });
 
   it("interdit tout fond ou ombre de surface en dehors du rectangle bordé", () => {
