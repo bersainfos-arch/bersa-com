@@ -39,7 +39,7 @@ describe("restauration native des réglages de page Writer", () => {
     ].join("");
     const pages = extractWriterPageSettingsByPageFromHtml(html);
     expect(pages).toHaveLength(3);
-    expect(pages.map(page => page.format)).toEqual(["A4", "Letter", "A5"]);
+    expect(pages.map(page => page["format"])).toEqual(["A4", "Letter", "A5"]);
     expect(hasDistinctWriterPageSettings(pages)).toBe(true);
     expect(hasDistinctWriterPageSettings([pages[0]!, { ...pages[0]! }])).toBe(false);
     expect(extractWriterPageSettingsFromHtml(html)).toEqual(pages[0]);
