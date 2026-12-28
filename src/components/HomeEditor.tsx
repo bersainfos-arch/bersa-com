@@ -29,7 +29,7 @@ import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLin
 import { WriterPaper } from "@/components/WriterPaper";
 import { WriterMultipagePreview } from "@/components/WriterMultipagePreview";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
-import { WRITER_PAPER_FORMATS, writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, type WriterFitMode } from "@/lib/writer-viewport";
+import { WRITER_PAPER_FORMATS, writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerMinimumDisplayZoom, type WriterFitMode } from "@/lib/writer-viewport";
 import { toast } from "sonner";
 import { saveDeviceFile } from "@/lib/device-save";
 import { ArrowUp, Share2,
@@ -303,14 +303,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [baseScale, setBaseScale] = useState(0.435);
   const baseScaleRef = useRef(baseScale);
   baseScaleRef.current = baseScale;
+  const minimumZoom = (reference = baseScaleRef.current) => writerMinimumDisplayZoom(deskRef.current?.clientWidth || window.innerWidth, settings.orientation, settings.format, reference);
   const fitPaper = (mode: WriterFitMode = "auto") => {
     const desk = deskRef.current;
     if (!desk) return;
     setFitMode(mode);
     setFitText(true);
-    setSettings(s => ({ ...s, viewMode: "page", zoom: "100%" }));
     const fit = writerViewportFit(desk.clientWidth, desk.clientHeight, settings.orientation, settings.format, mode);
     setBaseScale(fit.scale);
+    setSettings(s => ({ ...s, viewMode: "page", zoom: `${writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale)}%` }));
     requestAnimationFrame(() => { desk.scrollLeft = fit.scrollLeft; desk.scrollTop = 0; });
   };
   const [recording, setRecording] = useState(false);
@@ -610,7 +611,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const applyFit = () => {
       const fit = writerViewportFit(desk.clientWidth, desk.clientHeight, settings.orientation, settings.format, fitMode);
       setBaseScale(fit.scale);
-      const nextZoom = "100%";
+      const nextZoom = `${writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale)}%`;
       setSettings(s => s.zoom === nextZoom ? s : { ...s, zoom: nextZoom });
       requestAnimationFrame(() => { desk.scrollLeft = fit.scrollLeft; });
     };
@@ -826,7 +827,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const reference = Number.isFinite(baseScaleRef.current) && baseScaleRef.current > 0
         ? baseScaleRef.current
         : 0.435;
-      const next = Math.min(reference * 4, Math.max(reference * 0.2, z));
+      const minimum = writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, reference);
+      const next = Math.min(reference * 4, Math.max(reference * minimum / 100, z));
       const horizontal = (desk.scrollLeft + x) * next / old - x;
       const vertical = (desk.scrollTop + y) * next / old - y;
       desk.style.setProperty("--writer-zoom", String(next));
@@ -853,7 +855,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const onEnd = (e: TouchEvent) => { 
       if (start && e.touches.length < 2) { 
         start = 0; 
-        const v = scaleToDisplayZoom(read(), baseScaleRef.current); 
+        const v = Math.max(writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, baseScaleRef.current), scaleToDisplayZoom(read(), baseScaleRef.current)); 
         setSettings(s => ({ ...s, zoom: `${v}%` })); 
       } 
     };
@@ -864,7 +866,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const mode = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? desk.clientHeight : 1;
       const next = apply(read() * Math.exp(-e.deltaY * mode * 0.0015), e.clientX - rect.left, e.clientY - rect.top) / 100;
       setFitText(false);
-      setSettings(s => ({ ...s, zoom: `${scaleToDisplayZoom(next, baseScaleRef.current)}%` }));
+      setSettings(s => ({ ...s, zoom: `${Math.max(writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, baseScaleRef.current), scaleToDisplayZoom(next, baseScaleRef.current))}%` }));
     };
     desk.addEventListener("touchstart", onStart, { passive: true });
     desk.addEventListener("touchmove", onMove, { passive: false });
@@ -2614,11 +2616,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               <div className="writer-status-popover writer-status-zoom-popover" role="region" aria-label="Réglages du zoom">
                 <strong>Zoom du document</strong>
                 <div className="writer-status-zoom-actions">
-                  <button type="button" aria-label="Réduire le zoom" onClick={() => { setFitText(false); setSettings(s => ({ ...s, zoom: `${Math.max(20, (parseFloat(s.zoom) || 100) - 10)}%` })); }}>−</button>
+                  <button type="button" aria-label="Réduire le zoom" onClick={() => { setFitText(false); setSettings(s => ({ ...s, zoom: `${Math.max(minimumZoom(), (parseFloat(s.zoom) || 100) - 10)}%` })); }}>−</button>
                   <span>{Math.round(parseFloat(settings.zoom) || 100)}%</span>
                   <button type="button" aria-label="Augmenter le zoom" onClick={() => { setFitText(false); setSettings(s => ({ ...s, zoom: `${Math.min(400, (parseFloat(s.zoom) || 100) + 10)}%` })); }}>+</button>
                 </div>
-                <input aria-label="Régler le zoom" type="range" min="20" max="400" step="5" value={Math.round(parseFloat(settings.zoom) || 100)} onChange={e => { setFitText(false); setSettings(s => ({ ...s, zoom: `${e.target.value}%` })); }} />
+                <input aria-label="Régler le zoom" type="range" min={minimumZoom()} max="400" step="5" value={Math.max(minimumZoom(), Math.round(parseFloat(settings.zoom) || 100))} onChange={e => { setFitText(false); setSettings(s => ({ ...s, zoom: `${Math.max(minimumZoom(), Number(e.target.value))}%` })); }} />
               </div>
             )}
             <button type="button" className="writer-status-trigger" aria-expanded={statusPanel === "zoom"} aria-label="Afficher les réglages du zoom" onClick={() => setStatusPanel(value => value === "zoom" ? null : "zoom")}>
