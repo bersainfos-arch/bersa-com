@@ -253,6 +253,47 @@ function xmlText(element: Element | null): string {
   }).filter(Boolean).join("\n");
 }
 
+/**
+ * Récupère les notes de fin OOXML dans une section documentaire distincte.
+ * Elles ne sont jamais converties en notes de bas de page : leurs identifiants
+ * Word sont conservés pour permettre de rétablir les renvois ultérieurement.
+ */
+export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const part = zip.file("word/endnotes.xml");
+  if (!part) return html;
+  const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
+  if (xml.querySelector("parsererror")) return html;
+  const notes = Array.from(xml.getElementsByTagNameNS("*", "endnote"))
+    .map(note => ({
+      id: getAttributeByLocalName(note, "id") || "",
+      type: getAttributeByLocalName(note, "type") || "",
+      text: xmlText(note),
+    }))
+    .filter(note => note.id && !note.type && note.id !== "-1" && note.id !== "-2" && note.text);
+  if (!notes.length) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  if (doc.querySelector("[data-writer-endnotes]")) return doc.body.innerHTML;
+  const section = doc.createElement("section");
+  section.setAttribute("data-writer-endnotes", "true");
+  section.setAttribute("aria-label", "Notes de fin");
+  const heading = doc.createElement("h2");
+  heading.textContent = "Notes de fin";
+  section.appendChild(heading);
+  const list = doc.createElement("ol");
+  for (const note of notes) {
+    const item = doc.createElement("li");
+    item.id = `endnote-${note.id}`;
+    item.setAttribute("data-word-endnote-id", note.id);
+    item.textContent = note.text;
+    list.appendChild(item);
+  }
+  section.appendChild(list);
+  doc.body.appendChild(section);
+  return doc.body.innerHTML;
+}
+
 function xmlParagraphAlign(element: Element | null): "left" | "center" | "right" {
   const value = getAttributeByLocalName(element?.getElementsByTagNameNS("*", "jc")[0], "val")
     || element?.getElementsByTagNameNS("*", "jc")[0]?.getAttribute("w:val");
@@ -1782,7 +1823,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const withPageBreaks = await restoreDocxPageBreaks(withNumbering, buffer);
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
     const withComments = await restoreMammothComments(withImageDimensions, buffer);
-    const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withComments, layout));
+    const withEndnotes = await restoreDocxEndnotes(withComments, buffer);
+    const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withEndnotes, layout));
     const structuredHtml = await structureDocxSectionPages(safeHtml, buffer);
     return { html: structuredHtml, ...(layout ? { layout } : {}) };
   }
