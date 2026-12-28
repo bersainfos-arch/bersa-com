@@ -1950,6 +1950,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             <WriterDesktopCommandBar
               editor={editor}
               zoom={settings.zoom}
+              onBack={() => { const index = Number(window.history.state?.__TSR_index ?? 0); if (index > 0) window.history.back(); else void nav({ to: "/", replace: true }); }}
               onZoomChange={value => { setFitText(false); setSettings(current => ({ ...current, zoom: value + "%" })); }}
               drafts={writerDrafts}
               draftsLoading={writerDraftsLoading}
