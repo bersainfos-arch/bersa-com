@@ -322,22 +322,29 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
         if (!target) continue;
         cursor = matched + 1;
         for (const id of references) {
-          if (target.querySelector(`a[href="#endnote-${id}"]`)) continue;
-          const existing = doc.getElementById(`endnote-ref-${id}`);
-          const referenceId = existing ? `endnote-ref-${id}-${target.querySelectorAll('a[id^="endnote-ref-"]').length + 1}` : `endnote-ref-${id}`;
-          const anchor = doc.createElement("a");
-          anchor.id = referenceId;
-          anchor.href = `#endnote-${id}`;
-          anchor.setAttribute("aria-label", `Aller à la note de fin ${id}`);
-          const marker = doc.createElement("sup");
-          marker.textContent = id;
-          anchor.appendChild(marker);
-          target.appendChild(doc.createTextNode(" "));
-          target.appendChild(anchor);
           const item = doc.getElementById(`endnote-${id}`);
-          if (item && !item.querySelector('a[href^="#endnote-ref-"]')) {
+          if (!item) continue;
+          let anchor = Array.from(target.querySelectorAll<HTMLAnchorElement>(`a[href="#endnote-${id}"]`))[0];
+          if (!anchor) {
+            anchor = doc.createElement("a");
+            anchor.href = `#endnote-${id}`;
+            anchor.setAttribute("aria-label", `Aller à la note de fin ${id}`);
+            const marker = doc.createElement("sup");
+            marker.textContent = id;
+            anchor.appendChild(marker);
+            target.appendChild(doc.createTextNode(" "));
+            target.appendChild(anchor);
+          }
+          if (!anchor.id || (doc.getElementById(anchor.id) && doc.getElementById(anchor.id) !== anchor)) {
+            const baseId = `endnote-ref-${id}`;
+            let referenceId = baseId;
+            let suffix = 2;
+            while (doc.getElementById(referenceId)) referenceId = `${baseId}-${suffix++}`;
+            anchor.id = referenceId;
+          }
+          if (!item.querySelector(`a[href="#${anchor.id}"]`)) {
             const back = doc.createElement("a");
-            back.href = `#${referenceId}`;
+            back.href = `#${anchor.id}`;
             back.setAttribute("aria-label", "Retour au texte");
             back.textContent = " ↩";
             item.appendChild(back);
