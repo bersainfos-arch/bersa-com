@@ -210,6 +210,16 @@ export function resolveWriterUsableHeight(
   return Math.max(0, safe(pageHeight) - safe(paddingTop) - safe(paddingBottom));
 }
 
+/** Ramène une coupure automatique à une frontière de mot, sans modifier le document ProseMirror. */
+export function findWriterWordBoundary(text: string, candidateOffset: number): number | null {
+  if (!text || !Number.isFinite(candidateOffset)) return null;
+  const limit = Math.max(0, Math.min(text.length, Math.floor(candidateOffset)));
+  for (let index = limit - 1; index >= 0; index -= 1) {
+    if (/\\s/u.test(text[index] || "")) return index + 1;
+  }
+  return null;
+}
+
 /** Retrouve la dernière position de texte réellement située dans la zone disponible.
  * posAtCoords peut tomber dans la marge située après le dernier glyphe et renvoyer
  * la fin du paragraphe : on remonte alors progressivement dans la dernière ligne
@@ -666,12 +676,19 @@ export const AutoPages = Extension.create({
                 const avail = usable - used;
                 if (node.isTextblock && node.content.size > 0 && (avail >= lineHeight || consumed > 0)) {
                   const boundaryY = rect.top + (consumed + avail) * scale - 1;
-                  const splitPosition = findWriterTextSplitPosition(
+                  const measuredSplitPosition = findWriterTextSplitPosition(
                     boundaryY,
                     Math.max(2, lineHeight * scale),
                     probeY => view.posAtCoords({ left: rect.left + 2 * scale, top: probeY })?.pos ?? null,
                     candidate => candidate > pos + 1 && candidate < pos + node.nodeSize - 1,
                   );
+                  // posAtCoords peut tomber au milieu du dernier mot visible.
+                  // On recule au dernier espace réel pour garder le mot entier
+                  // sélectionnable et modifiable sur la feuille suivante.
+                  const textOffset = measuredSplitPosition === null ? -1 : measuredSplitPosition - pos - 1;
+                  const wordBoundary = measuredSplitPosition === null ? null
+                    : findWriterWordBoundary(node.textContent || "", textOffset);
+                  const splitPosition = wordBoundary === null ? null : pos + 1 + wordBoundary;
                   if (splitPosition !== null && splitPosition > lastSplitPosition) {
                     lastSplitPosition = splitPosition;
                     const lineTop = (view.coordsAtPos(splitPosition, 1).top - rect.top) / scale;
