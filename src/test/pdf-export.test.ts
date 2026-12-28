@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
-import { parseWriterCrop, normalizeWriterRotation, writerCropBounds } from "@/lib/writer-image-model";
+import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale } from "@/lib/writer-image-model";
 
 describe("Unicode et couleurs du rendu PDF", () => {
   it("ne sépare pas les paires UTF-16 et conserve les offsets des caractères", () => {
@@ -474,5 +474,8 @@ describe("fidélité des images dans l'export PDF", () => {
     expect(normalizeWriterRotation(270)).toBe(270);
     expect(normalizeWriterRotation(44)).toBe(0);
     expect(normalizeWriterRotation(450)).toBe(90);
+    expect(writerImageFlipScale(true, false)).toEqual([-1, 1]);
+    expect(writerImageFlipScale(false, true)).toEqual([1, -1]);
+    expect(writerImageFlipScale(true, true)).toEqual([-1, -1]);
   });
 });
