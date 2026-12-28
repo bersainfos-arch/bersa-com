@@ -27,18 +27,39 @@ const WRITER_PAGE_LAYOUT_KEYS = [
  * pas (ou plus) son commentaire BERSA_LAYOUT externe. Le premier bloc valide
  * fait autorité : Writer synchronise les réglages communs sur toutes les feuilles.
  */
-export function extractWriterPageSettingsFromHtml(html: string): Record<string, unknown> | null {
-  if (typeof DOMParser === "undefined") return null;
+export function extractWriterPageSettingsByPageFromHtml(html: string): Record<string, unknown>[] {
+  if (typeof DOMParser === "undefined") return [];
   const parsed = new DOMParser().parseFromString(html, "text/html");
+  const settings: Record<string, unknown>[] = [];
   for (const page of Array.from(parsed.body.querySelectorAll<HTMLElement>("section[data-writer-page][data-page-settings]"))) {
     const raw = page.getAttribute("data-page-settings");
     if (!raw) continue;
     try {
       const value: unknown = JSON.parse(raw);
-      if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
+      if (value && typeof value === "object" && !Array.isArray(value)) settings.push(value as Record<string, unknown>);
     } catch { /* Une feuille mal formée ne doit pas empêcher de lire la suivante. */ }
   }
-  return null;
+  return settings;
+}
+
+function stablePageSettingsValue(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stablePageSettingsValue).join(",")}]`;
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${stablePageSettingsValue(record[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** Détecte les documents dont les feuilles possèdent réellement des mises en page distinctes. */
+export function hasDistinctWriterPageSettings(settings: Record<string, unknown>[]): boolean {
+  if (settings.length < 2) return false;
+  const first = stablePageSettingsValue(settings[0]);
+  return settings.slice(1).some(value => stablePageSettingsValue(value) !== first);
+}
+
+export function extractWriterPageSettingsFromHtml(html: string): Record<string, unknown> | null {
+  return extractWriterPageSettingsByPageFromHtml(html)[0] ?? null;
 }
 
 export function persistWriterPageSettings(editor: Editor, settings: object): boolean {
