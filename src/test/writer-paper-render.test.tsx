@@ -314,6 +314,21 @@ describe("régression des anciennes feuilles superposées", () => {
   });
 });
 
+describe("verrou de la zone de rédaction et alignement des marges", () => {
+  it("lie le corps éditable et les zones d’en-tête/pied aux marges de la feuille", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* BERSA Writer — verrou de la zone de rédaction");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const locked = styles.slice(start);
+    expect(locked).toContain(".writer-page-node-content");
+    expect(locked).toContain("width: 100% !important;");
+    expect(locked).toContain("resize: none !important;");
+    expect(locked).toContain("transform: none !important;");
+    expect(locked).toContain("left: var(--writer-page-margin, 96px) !important;");
+    expect(locked).toContain("right: var(--writer-page-margin, 96px) !important;");
+  });
+});
+
 describe("surfaces physiques des pages BERSA Writer", () => {
   it("remplace les anciennes feuilles pseudo-dessinées par des surfaces DOM mesurées", () => {
     const styles = readFileSync("src/styles.css", "utf8");
@@ -369,6 +384,7 @@ describe("rendu des couches de marge BERSA Writer", () => {
     expect(Number.parseFloat(surfaces[44]?.style.top || "0")).toBeCloseTo(44 * (physicalHeight + 16), 5);
     const pages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
     expect(pages[0]?.style.top).toBe("0px");
+    expect(pages[0]?.style.getPropertyValue("--writer-page-margin")).toBe("96px");
     expect(new Set(pages.map(page => page.style.height)).size).toBe(1);
     const stride = Number.parseFloat(pages[1]?.style.top || "0") - Number.parseFloat(pages[0]?.style.top || "0");
     pages.forEach((page, index) => expect(Number.parseFloat(page.style.top || "0")).toBeCloseTo(index * stride, 6));
