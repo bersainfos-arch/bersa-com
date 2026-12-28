@@ -64,6 +64,36 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
+  it("uniformise le format, l'orientation et les marges de toutes les feuilles", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", attrs: { pageId: "page-1", pageSettings: { format: "A4", margin: "Normales" } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Page une" }] }] },
+          { type: "writerPage", attrs: { pageId: "page-2", pageSettings: { format: "Letter", margin: "Larges" } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Page deux" }] }] },
+          { type: "writerPage", attrs: { pageId: "page-3", pageSettings: { format: "A5", margin: "Étroites" } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Page trois" }] }] },
+        ],
+      },
+    });
+    try {
+      expect(persistWriterPageSettings(instance, {
+        format: "A4", orientation: "Paysage", margin: "Étroites",
+      })).toBe(true);
+      const pages = Array.from({ length: instance.state.doc.childCount }, (_, index) => instance.state.doc.child(index));
+      expect(pages).toHaveLength(3);
+      expect(pages.map(page => page.attrs["pageSettings"])).toEqual([
+        expect.objectContaining({ format: "A4", orientation: "Paysage", margin: "Étroites" }),
+        expect.objectContaining({ format: "A4", orientation: "Paysage", margin: "Étroites" }),
+        expect.objectContaining({ format: "A4", orientation: "Paysage", margin: "Étroites" }),
+      ]);
+      expect(pages.map(page => page.attrs["pageId"])).toEqual(["page-1", "page-2", "page-3"]);
+    } finally {
+      instance.destroy();
+    }
+  });
+
   it("ignore une première feuille mal formée et récupère la suivante", () => {
     const html = '<section data-writer-page="" data-page-settings="{&quot;broken&quot;:"></section>'
       + '<section data-writer-page="" data-page-settings="{&quot;headerText&quot;:&quot;Récupéré&quot;}"></section>';
