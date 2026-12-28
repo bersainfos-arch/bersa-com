@@ -66,6 +66,20 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
   });
 });
 
+describe("préservation des notes de fin DOCX", () => {
+  it("conserve les appels et le contenu des notes de fin comme section liée", () => {
+    const html = sanitizeDocumentHtml(`
+      <p>Une affirmation<a href="#endnote-1" id="endnote-ref-1"><sup>1</sup></a>.</p>
+      <ol><li id="endnote-1"><p>Référence complète de la note de fin.</p>
+        <a href="#endnote-ref-1">Retour</a></li></ol>
+    `);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.querySelector('a[href="#endnote-1"]')).not.toBeNull();
+    expect(doc.querySelector("#endnote-1")?.textContent).toContain("Référence complète de la note de fin.");
+    expect(doc.querySelector('a[href="#endnote-ref-1"]')).not.toBeNull();
+  });
+});
+
 describe("reconnaissance des cadres de page OpenDocument", () => {
   it("lit le format, l’orientation et les quatre marges du style de page ODT", async () => {
     const JSZip = (await import("jszip")).default;
