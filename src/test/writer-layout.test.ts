@@ -412,6 +412,15 @@ describe("réservation des zones d'en-tête et de pied", () => {
     });
   });
 
+  it("transmet les quatre marges asymétriques au format Word en twips", () => {
+    const section = JSON.parse(buildWriterSectionLayout({
+      format: "A4",
+      orientation: "Portrait",
+      pageInsets: { top: 48, right: 24, bottom: 72, left: 36 },
+    }));
+    expect(section).toMatchObject({ top: 720, right: 360, bottom: 1080, left: 540 });
+  });
+
   it("borne le nombre de colonnes aux limites prises en charge", () => {
     const section = JSON.parse(buildWriterSectionLayout({
       format: "A4",
