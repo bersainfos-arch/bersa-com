@@ -1350,7 +1350,7 @@ describe("restauration des propriétés de cellules Word à l'import", () => {
     expect(cell?.getAttribute("data-writer-cell-border-color")).toBe("#2563eb");
     expect(cell?.getAttribute("data-writer-cell-border-style")).toBe("double");
     expect(cell?.style.backgroundColor).toBe("rgb(255, 242, 204)");
-    expect(cell?.style.borderStyle).toBe("double");
+    expect(cell?.style.borderTopStyle).toBe("double");
   });
 });
 
