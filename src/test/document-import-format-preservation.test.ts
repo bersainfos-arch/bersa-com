@@ -113,8 +113,8 @@ describe("import réel des notes de fin Word", () => {
     expect(parsed.body.textContent).toContain("Texte principal");
     expect(parsed.querySelector('a[href="#endnote-4"]')?.id).toBe("endnote-ref-4");
     expect(parsed.querySelector('a[href="#endnote-5"]')?.id).toBe("endnote-ref-5");
-    expect(parsed.querySelector("#endnote-4 a[href=\"#endnote-ref-4\"]')).not.toBeNull();
-    expect(parsed.querySelector("#endnote-5 a[href=\"#endnote-ref-5\"]')).not.toBeNull();
+    expect(parsed.querySelector('#endnote-4 a[href="#endnote-ref-4"]')).not.toBeNull();
+    expect(parsed.querySelector('#endnote-5 a[href="#endnote-ref-5"]')).not.toBeNull();
   });
 
 });
