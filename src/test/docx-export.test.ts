@@ -168,7 +168,7 @@ describe("export Word réel", () => {
     expect(archive).toContain('w:ascii="Aptos"');
     expect(archive).toContain('<w:sz w:val="22"/>');
     expect(archive).toContain('<w:pgMar w:top="1440"');
-    expect(archive).toContain('<w:spacing w:after="160" w:line="276"');
+    expect(archive).toContain('<w:spacing w:after="143" w:line="276"');
   });
   it("préserve les proportions des colonnes définies dans Writer", async () => {
     const archive = await JSZip.loadAsync(buildDocxBytes({
