@@ -1150,7 +1150,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         title: item.title,
         updatedAt: item.updated_at || new Date().toISOString(),
         wordCount: Number(item.word_count) || 0,
-        previewText: String(item.content || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\\s+/g, " ").trim().slice(0, 220),
+        previewText: String(item.content || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
       }));
       setWriterDrafts([...localDrafts, ...cloudDrafts.filter(item => !localDrafts.some(local => local.title === item.title))]);
     } catch {
