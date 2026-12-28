@@ -140,9 +140,12 @@ export function flattenWriterPageNodes(source: HTMLElement): ChildNode[] {
     }
     const children = Array.from(node.childNodes);
     result.push(...children);
-    const lastMeaningful = [...children].reverse().find(child =>
-      child.nodeType !== Node.TEXT_NODE || Boolean(child.textContent?.trim()),
-    );
+    const lastMeaningful = [...children].reverse().find(child => {
+      if (child.nodeType === Node.TEXT_NODE) return Boolean(child.textContent?.trim());
+      if (!(child instanceof HTMLElement)) return true;
+      if (child.tagName === "P" && !child.textContent?.trim() && !child.querySelector("img,table,svg,canvas,video")) return false;
+      return true;
+    });
     previousPageEndedWithBreak = lastMeaningful instanceof HTMLElement &&
       (lastMeaningful.classList.contains("page-break") || lastMeaningful.dataset["type"] === "page-break");
     sawPage = true;
