@@ -1668,4 +1668,38 @@ describe("sécurisation des identifiants de notes dans DOCX", () => {
     expect(noteIds).toEqual(["7", "8", "9"]);
     expect(new Set(referenceIds).size).toBe(referenceIds.length);
   });
+
+  it("exporte les en-têtes et pieds distincts de chaque section DOCX", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "writerPage", attrs: { pageSettings: {
+          format: "A4", headerText: "En-tête première section", footerText: "Pied première section",
+          firstHeaderText: "Première page section 1", evenFooterText: "Pied pair section 1",
+        } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Section une" }] }] },
+        { type: "writerPage", attrs: { pageSettings: {
+          format: "Letter", headerText: "En-tête deuxième section", footerText: "Pied deuxième section",
+        } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Section deux" }] }] },
+      ],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const documentXml = await archive.file("word/document.xml")!.async("string");
+    const rels = await archive.file("word/_rels/document.xml.rels")!.async("string");
+    const firstHeader = await archive.file("word/section0Header0.xml")!.async("string");
+    const secondHeader = await archive.file("word/section1Header0.xml")!.async("string");
+    const firstFooter = await archive.file("word/section0Footer0.xml")!.async("string");
+    const secondFooter = await archive.file("word/section1Footer0.xml")!.async("string");
+    expect(documentXml).toContain('r:id="rIdSection0Header0"');
+    expect(documentXml).toContain('r:id="rIdSection1Header0"');
+    expect(documentXml).toContain('r:id="rIdSection0Footer0"');
+    expect(documentXml).toContain('r:id="rIdSection1Footer0"');
+    expect(rels).toContain('Target="section0Header0.xml"');
+    expect(rels).toContain('Target="section1Footer0.xml"');
+    expect(firstHeader).toContain("En-tête première section");
+    expect(secondHeader).toContain("En-tête deuxième section");
+    expect(firstFooter).toContain("Pied première section");
+    expect(secondFooter).toContain("Pied deuxième section");
+    expect(await archive.file("word/section0Header1.xml")!.async("string")).toContain("Première page section 1");
+    expect(await archive.file("word/section0Footer2.xml")!.async("string")).toContain("Pied pair section 1");
+  });
 });
