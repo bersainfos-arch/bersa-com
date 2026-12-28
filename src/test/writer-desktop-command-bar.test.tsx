@@ -64,10 +64,12 @@ describe("barre compacte de bureau BERSA Writer", () => {
   });
 
   it("place le bouton Retour de l’application avant Annuler et Rétablir", () => {
-    const { container } = renderBar();
+    const { container, actions } = renderBar();
     const buttons = Array.from(container.querySelectorAll("button[aria-label]")).map(button => button.getAttribute("aria-label"));
     expect(buttons.indexOf("Retour")).toBeLessThan(buttons.indexOf("Annuler"));
     expect(buttons.indexOf("Annuler")).toBeLessThan(buttons.indexOf("Rétablir"));
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+    expect(actions.onBack).toHaveBeenCalledOnce();
   });
 
   it("relie Annuler et Rétablir aux commandes de l’éditeur", () => {
