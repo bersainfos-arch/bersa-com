@@ -284,6 +284,26 @@ export function paginateFootnoteLines(lines: string[], firstPageLimit: number, c
 }
 
 /** Choisit le texte de marge selon la page de garde et l'alternance pair/impair. */
+/** Découpe le texte par points de code Unicode sans séparer les paires UTF-16. */
+export function pdfTextCodePointSegments(value: string): Array<{ text: string; start: number; end: number }> {
+  const segments: Array<{ text: string; start: number; end: number }> = [];
+  let offset = 0;
+  for (const text of value) {
+    const end = offset + text.length;
+    segments.push({ text, start: offset, end });
+    offset = end;
+  }
+  return segments;
+}
+
+/** Ignore les fonds réellement transparents au lieu de les peindre en noir. */
+export function pdfVisibleBackgroundColor(value: string): string | null {
+  if (!value || value === "transparent") return null;
+  const rgba = value.match(/^rgba?\(\s*[^,]+\s*,\s*[^,]+\s*,\s*[^,]+\s*(?:,\s*([\d.]+)\s*)?\)$/i);
+  if (rgba && rgba[1] !== undefined && Number(rgba[1]) <= 0) return null;
+  return value;
+}
+
 export function pdfFontStyle(fontWeight: string, fontStyle: string): "normal" | "bold" | "italic" | "bolditalic" {
   const bold = Number.parseInt(fontWeight, 10) >= 600 || fontWeight === "bold";
   const italic = fontStyle === "italic" || fontStyle === "oblique";
@@ -638,8 +658,9 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       for (const element of allElements) {
         const style = getComputedStyle(element);
         const background = style.backgroundColor;
-        if (background && background !== "transparent" && !background.endsWith(", 0)")) {
-          const [r, g, b] = colorParts(background);
+        const visibleBackground = pdfVisibleBackgroundColor(background);
+        if (visibleBackground) {
+          const [r, g, b] = colorParts(visibleBackground);
           const rect = rectFor(element);
           if (rect.width > 0 && rect.height > 0) {
             pdf.setFillColor(r, g, b);
@@ -697,26 +718,27 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         const [red, green, blue] = colorParts(style.color || "#000000");
         const lines = new Map<number, { x: number; y: number; text: string }>();
         const range = document.createRange();
-        for (let offset = 0; offset < textNode.data.length; offset++) {
-          range.setStart(textNode, offset);
-          range.setEnd(textNode, offset + 1);
+        for (const segment of pdfTextCodePointSegments(textNode.data)) {
+          range.setStart(textNode, segment.start);
+          range.setEnd(textNode, segment.end);
           const rect = range.getBoundingClientRect();
-          const char = textNode.data[offset] || "";
           if (!rect.width && !rect.height) {
+            // Conserver les espaces, accents combinés et sélecteurs Unicode
+            // attachés au caractère visible précédent.
             const last = Array.from(lines.keys()).pop();
-            if (last !== undefined && /\s/.test(char)) {
+            if (last !== undefined) {
               const line = lines.get(last);
-              if (line) line.text += char;
+              if (line) line.text += segment.text;
             }
             continue;
           }
           const key = Math.round(rect.top - sheetRect.top);
           const existing = lines.get(key);
-          if (existing) existing.text += char;
+          if (existing) existing.text += segment.text;
           else lines.set(key, {
             x: toMm(rect.left - sheetRect.left),
             y: toMm(rect.bottom - sheetRect.top),
-            text: char,
+            text: segment.text,
           });
         }
         for (const line of lines.values()) {
