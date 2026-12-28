@@ -21,6 +21,58 @@ const settings = {
   pageNumbers: false,
 } satisfies PageSettings;
 
+describe("identification des vraies pages visuelles", () => {
+  it("reconstruit les continuations depuis les coupures même si data-pages est en retard", () => {
+    const sheet = document.createElement("div");
+    const first = document.createElement("section");
+    first.setAttribute("data-writer-page", "");
+    first.setAttribute("data-page-id", "couverture");
+    first.dataset["pageSettings"] = JSON.stringify({
+      format: "A4", orientation: "Portrait", margin: "Normales", pageColor: "#fff7ed",
+    });
+    const automaticBreak = document.createElement("div");
+    automaticBreak.className = "auto-page-gap";
+    automaticBreak.dataset["nextPage"] = "4";
+    first.append(automaticBreak);
+
+    const second = document.createElement("section");
+    second.className = "writer-page-node";
+    second.setAttribute("data-writer-page", "");
+    second.setAttribute("data-page-id", "annexe");
+    second.dataset["pageSettings"] = JSON.stringify({
+      format: "A5", orientation: "Paysage", margin: "Étroites", pageColor: "#eff6ff",
+    });
+    sheet.append(first, second);
+
+    // data-pages vaut encore 1, mais le document et le marqueur attestent 4 pages.
+    const pages = resolveWriterVisualPageLayouts(sheet, 1, settings);
+    expect(pages).toHaveLength(4);
+    expect(pages.map(page => page.pageId)).toEqual([
+      "couverture", "couverture", "couverture", "annexe",
+    ]);
+    expect(pages.map(page => page.structuralPageIndex)).toEqual([0, 0, 0, 1]);
+    expect(pages.slice(0, 3).every(page => page.pageColor === "#fff7ed")).toBe(true);
+    expect(pages[3]).toMatchObject({
+      pageColor: "#eff6ff",
+      margin: "Étroites",
+      structuralPageIndex: 1,
+    });
+    expect(pages[3]!.height).not.toBe(pages[2]!.height);
+  });
+
+  it("ignore les numéros de coupure mal formés au lieu de créer de fausses pages", () => {
+    const sheet = document.createElement("div");
+    const page = document.createElement("section");
+    page.setAttribute("data-writer-page", "");
+    const invalidBreak = document.createElement("div");
+    invalidBreak.className = "auto-page-gap";
+    invalidBreak.dataset["nextPage"] = "4.5";
+    page.append(invalidBreak);
+    sheet.append(page);
+    expect(resolveWriterVisualPageLayouts(sheet, 1, settings)).toHaveLength(1);
+  });
+});
+
 describe("géométrie et réglages du papier par feuille", () => {
   it("conserve les en-têtes, pieds, numéros, bordures et couleurs propres à chaque feuille", () => {
     const sheet = document.createElement("div");
