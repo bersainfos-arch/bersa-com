@@ -1,5 +1,5 @@
 import { WRITER_PAPER_DIMENSIONS_MM, type WriterPaperFormat } from "./writer-viewport";
-import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale } from "./writer-image-model";
+import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "./writer-image-model";
 import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor, shouldMoveKeptGroup, writerMarginPixels, normalizeWriterPageSettings } from "./writer-layout";
 export { distanceToPixels } from "./writer-layout";
 
@@ -866,6 +866,12 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           canvas.height = quarterTurn ? croppedWidth : croppedHeight;
           const context = canvas.getContext("2d");
           if (!context) continue;
+          // Réutiliser les filtres et l'opacité calculés par le navigateur pour
+          // conserver le rendu Writer lors du raster de l'image dans le PDF.
+          const imageStyle = getComputedStyle(img);
+          const effects = writerImageCanvasEffects(imageStyle.filter, imageStyle.opacity);
+          context.filter = effects.filter;
+          context.globalAlpha = effects.alpha;
           // Appliquer le rognage à la source avant la rotation, comme dans Writer.
           context.translate(canvas.width / 2, canvas.height / 2);
           context.rotate(rotation * Math.PI / 180);
