@@ -102,7 +102,7 @@ describe("isolation du contenu lors de l'export PDF", () => {
 describe("géométrie PDF par section", () => {
   it("résout le format Letter paysage et les colonnes de la section suivante", () => {
     const layout = pdfSectionPageLayout(
-      JSON.stringify({ format: "Letter", orientation: "Paysage", margin: "Étroites", columns: 2, columnGap: 18, pageColor: "#f5f0e6", pageBorder: true }),
+      JSON.stringify({ format: "Letter", orientation: "Paysage", margin: "Étroites", columns: 2, columnGap: 18, pageColor: "#f5f0e6", pageBorder: true, headerDistance: "2cm", footerDistance: "2.5cm" }),
       { format: "A4", marginPx: 96, columns: 1, columnGap: 24 },
     );
     expect(layout.format).toBe("Letter");
@@ -115,12 +115,14 @@ describe("géométrie PDF par section", () => {
     expect(layout.columnGap).toBe(18);
     expect(layout.pageColor).toBe("#f5f0e6");
     expect(layout.pageBorder).toBe(true);
+    expect(layout.headerDistance).toBe("2cm");
+    expect(layout.footerDistance).toBe("2.5cm");
   });
 
   it("retombe sur les dimensions globales si les métadonnées de section sont absentes ou invalides", () => {
     const layout = pdfSectionPageLayout(
       { format: "format-inconnu", orientation: "inconnue", columns: 0 },
-      { format: "A5", landscape: true, marginPx: 72, columns: 3, columnGap: 30, pageColor: "#ffffff", pageBorder: false },
+      { format: "A5", landscape: true, marginPx: 72, columns: 3, columnGap: 30, pageColor: "#ffffff", pageBorder: false, headerDistance: "1cm", footerDistance: "1cm" },
     );
     expect(layout.format).toBe("A5");
     expect(layout.orientation).toBe("Paysage");
@@ -130,6 +132,8 @@ describe("géométrie PDF par section", () => {
     expect(layout.columns).toBe(1);
     expect(layout.pageColor).toBe("#ffffff");
     expect(layout.pageBorder).toBe(false);
+    expect(layout.headerDistance).toBe("1cm");
+    expect(layout.footerDistance).toBe("1cm");
   });
 });
 
