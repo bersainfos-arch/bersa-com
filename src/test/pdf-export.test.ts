@@ -74,6 +74,18 @@ describe("préparation PDF des pages Writer", () => {
     expect(nodes.some(node => (node as HTMLElement).matches?.("section[data-writer-page]"))).toBe(false);
   });
 
+  it("ne crée pas une page PDF vide si un saut explicite est suivi d'un paragraphe technique vide", () => {
+    const source = document.createElement("div");
+    source.innerHTML = [
+      '<section data-writer-page=""><p>Page un</p><div class="page-break"></div><p></p></section>',
+      '<section data-writer-page=""><p>Page deux</p></section>',
+    ].join("");
+    const nodes = flattenWriterPageNodes(source);
+    const boundaries = nodes.filter(node => node instanceof HTMLElement && node.dataset["writerPageBoundary"] === "true");
+    expect(boundaries).toHaveLength(0);
+    expect(nodes.filter(node => node instanceof HTMLElement && node.classList.contains("page-break"))).toHaveLength(1);
+  });
+
   it("conserve les blocs historiques qui ne sont pas dans un conteneur Writer", () => {
     const source = document.createElement("div");
     source.innerHTML = "<p>Ancien document</p>";
