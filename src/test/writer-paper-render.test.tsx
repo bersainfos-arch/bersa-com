@@ -761,6 +761,56 @@ describe("impression isolée du document BERSA Writer", () => {
 });
 
 
+describe("limites physiques des fonds de page Writer", () => {
+  it("dimensionne chaque fond sur sa feuille exacte, même avec des formats mélangés", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
+    const sheet = document.createElement("div");
+    sheet.className = "home-ai-sheet";
+    sheet.dataset["pages"] = "2";
+    const first = document.createElement("section");
+    first.className = "writer-page-node";
+    first.setAttribute("data-writer-page", "");
+    first.dataset["pageSettings"] = JSON.stringify({ format: "A4", orientation: "Portrait", pageColor: "#ffffff" });
+    const second = document.createElement("section");
+    second.className = "writer-page-node";
+    second.setAttribute("data-writer-page", "");
+    second.dataset["pageSettings"] = JSON.stringify({ format: "A5", orientation: "Paysage", pageColor: "#eff6ff" });
+    sheet.append(first, second);
+    const editor = { view: { dom: sheet }, commands: { blur: vi.fn() } };
+
+    const { container } = render(
+      <div className="writer-paper-desk">
+        <WriterPaper editor={editor as never} settings={settings} setSettings={vi.fn() as never} footnotes={[]}>
+          <div className="writer-test-content">Contenu</div>
+        </WriterPaper>
+      </div>,
+    );
+
+    await waitFor(() => expect(container.querySelectorAll(".writer-page-surface")).toHaveLength(2));
+    const surfaces = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-surface"));
+    const layouts = resolveWriterVisualPageLayouts(sheet, 2, settings);
+    surfaces.forEach((surface, index) => {
+      const page = layouts[index]!;
+      expect(Number.parseFloat(surface.style.width)).toBeCloseTo(page.width, 4);
+      expect(Number.parseFloat(surface.style.height)).toBeCloseTo(page.height, 4);
+      expect(Number.parseFloat(surface.style.top)).toBeCloseTo(page.top, 4);
+      expect(Number.parseFloat(surface.style.left)).toBeCloseTo((Math.max(...layouts.map(item => item.width)) - page.width) / 2, 4);
+      expect(surface.style.backgroundColor).toBe(index === 0 ? "#ffffff" : "#eff6ff");
+    });
+  });
+
+  it("interdit tout fond ou ombre de surface en dehors du rectangle bordé", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.indexOf(".home-editor .writer-page-surface {");
+    const end = styles.indexOf("\n  }", start);
+    const surface = styles.slice(start, end);
+    expect(surface).toContain("box-sizing: border-box !important;");
+    expect(surface).toContain("background-clip: border-box !important;");
+    expect(surface).toContain("background-image: none !important;");
+    expect(surface).toContain("box-shadow: none !important;");
+  });
+});
+
 describe("géométrie horizontale réelle du papier Writer", () => {
   it("alimente la marge horizontale avec la même mesure que le réglage de marge", () => {
     const homeEditor = readFileSync("src/components/HomeEditor.tsx", "utf8");
