@@ -760,9 +760,13 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
       return `<w:${group.kind}Reference w:type="${variant === 0 ? "default" : variant === 1 ? "first" : "even"}" r:id="${relationId}"/>`;
     }).join("")).join("");
   };
+  const sectionRefsByIndex = writerPages.map((page, index) => {
+    const settings = page.attrs?.pageSettings && typeof page.attrs.pageSettings === "object" && !Array.isArray(page.attrs.pageSettings)
+      ? page.attrs.pageSettings as Record<string, unknown> : undefined;
+    return buildSectionRefs(settings, index);
+  });
   const finalSectionIndex = Math.max(0, writerPages.length - 1);
-  const finalSectionSettings = finalPageSettings && typeof finalPageSettings === "object" ? finalPageSettings as Record<string, unknown> : undefined;
-  const finalSectionRefs = writerPages.length ? buildSectionRefs(finalSectionSettings, finalSectionIndex) : "";
+  const finalSectionRefs = writerPages.length ? sectionRefsByIndex[finalSectionIndex] || "" : "";
   const sect = `<w:sectPr>${finalSectionRefs}${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}<w:pgSz w:w="${finalWidth}" w:h="${finalHeight}"${finalWidth > finalHeight ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${finalTop}" w:right="${finalRight}" w:bottom="${finalBottom}" w:left="${finalLeft}" w:header="${finalHeader}" w:footer="${finalFooter}" w:gutter="${Number(finalPageLayout?.["gutter"]) || 0}"/>${pageBorders}${lineNumbers}${finalPageLayout ? finalColumnXml : columnsXml}${finalPageLayout?.["titlePage"] === true || !finalPageLayout && opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
   const pageBackground = hex(opts.pageColor);
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}>${pageBackground ? `<w:background w:color="${pageBackground}"/>` : ""}<w:body>${body}${sect}</w:body></w:document>`;
