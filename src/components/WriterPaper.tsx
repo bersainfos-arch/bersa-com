@@ -433,9 +433,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const pageInsetLeftValue = Number(importedInsets?.["left"]);
         const pageInsetRightValue = Number(importedInsets?.["right"]);
         let pageInsetLeft = importedInsets && Number.isFinite(pageInsetLeftValue) && pageInsetLeftValue >= 0
-          ? Math.min(pageInsetLeftValue, pageLayout.width * 0.45) : pageInset;
+          ? Math.min(pageInsetLeftValue, pageLayout.width * 0.4) : pageInset;
         let pageInsetRight = importedInsets && Number.isFinite(pageInsetRightValue) && pageInsetRightValue >= 0
-          ? Math.min(pageInsetRightValue, pageLayout.width * 0.45) : pageInset;
+          ? Math.min(pageInsetRightValue, pageLayout.width * 0.4) : pageInset;
         const horizontalInsetTotal = pageInsetLeft + pageInsetRight;
         const horizontalInsetLimit = pageLayout.width * 0.8;
         if (horizontalInsetTotal > horizontalInsetLimit && horizontalInsetTotal > 0) {
