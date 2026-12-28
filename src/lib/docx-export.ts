@@ -246,7 +246,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         // réglages globaux du document. Le contexte ne sert que de valeur de repli.
         const width = safeTwips(section["width"], safeTwips(ctx.pageGeometry?.width, 12240));
         const height = safeTwips(section["height"], safeTwips(ctx.pageGeometry?.height, 15840));
-        const type = ["nextPage", "oddPage", "evenPage"].includes(String(section["type"])) ? String(section["type"]) : "nextPage";
+        const type = ["nextPage", "oddPage", "evenPage", "continuous"].includes(String(section["type"])) ? String(section["type"]) : "nextPage";
         const orientation = section["orientation"] === "landscape" || width > height ? ' w:orient="landscape"' : "";
         const marginFallbacks: Record<string, number> = { top: 1440, right: 1440, bottom: 1440, left: 1440, header: 708, footer: 708, gutter: 0 };
         const margins = ["top", "right", "bottom", "left", "header", "footer", "gutter"].map(key => {
