@@ -135,7 +135,7 @@ describe("fond des pages continuées", () => {
     expect(structuralGaps).toContain(".auto-table-page-gap > td");
     expect(structuralGaps).toContain(".auto-list-page-gap");
     expect(structuralGaps).toContain("background-color: var(--writer-paper-surface, #ffffff)");
-    const mobileDesk = styles.slice(styles.indexOf("/* Mobile Writer: le bureau"));
+    const mobileDesk = styles.slice(styles.indexOf("/* Mobile Writer : la feuille"));
     expect(mobileDesk).toContain("overflow-x: auto !important");
     expect(mobileDesk).toContain("padding: 12px 8px 20px !important");
     expect(mobileDesk).toContain(".writer-paper-host");
