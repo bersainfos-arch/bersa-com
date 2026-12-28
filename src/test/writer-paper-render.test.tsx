@@ -190,6 +190,50 @@ describe("géométrie et réglages du papier par feuille", () => {
 
 });
 
+
+describe("sécurisation des attributs physiques du papier", () => {
+  it("normalise les attributs de chaque section avant de calculer sa géométrie", () => {
+    const sheet = document.createElement("div");
+    const validPage = document.createElement("section");
+    validPage.setAttribute("data-writer-page", "");
+    validPage.dataset["pageSettings"] = JSON.stringify({
+      format: "A5",
+      orientation: "Paysage",
+      margin: "Étroites",
+      pageInsets: { top: 48, right: 42, bottom: 50, left: 44 },
+      pageColor: "#f8fafc",
+      importedSectionMarker: "section-valide",
+    });
+
+    const malformedPage = document.createElement("section");
+    malformedPage.setAttribute("data-writer-page", "");
+    malformedPage.dataset["pageSettings"] = JSON.stringify({
+      format: "FORMAT-INCONNU",
+      orientation: "diagonal",
+      margin: "MARGE-INCONNUE",
+      pageInsets: { top: "invalide", right: 42, bottom: 50, left: 44 },
+      pageColor: "javascript:alert(1)",
+      importedSectionMarker: "metadata-conservee",
+    });
+    sheet.append(validPage, malformedPage);
+
+    const pages = resolveWriterVisualPageLayouts(sheet, 2, settings);
+    expect(pages).toHaveLength(2);
+    expect(pages[0]!.width).toBeGreaterThan(pages[0]!.height);
+    expect(pages[1]!.width).toBeLessThan(pages[1]!.height);
+    expect(pages[1]).toMatchObject({
+      margin: "Normales",
+      pageColor: "#ffffff",
+      settings: {
+        format: "A4",
+        orientation: "Portrait",
+        importedSectionMarker: "metadata-conservee",
+      },
+    });
+    expect(pages[1]!.settings).not.toHaveProperty("pageInsets");
+  });
+});
+
 describe("mode Lecture mobile de BERSA Writer", () => {
   it("recompose la lecture mobile à l’écran et masque les repères sans modifier le document sauvegardé", () => {
     const styles = readFileSync("src/styles.css", "utf8");
