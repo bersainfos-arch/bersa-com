@@ -71,11 +71,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const resize = new ResizeObserver(measure);
     resize.observe(sheet);
     const mutation = new MutationObserver(measure);
-    mutation.observe(sheet, { attributes: true, attributeFilter: ["data-pages"] });
+    mutation.observe(sheet, { attributes: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings"] });
     sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     measure();
     return () => { resize.disconnect(); mutation.disconnect(); };
-  }, [editor, settings.orientation, settings.format]);
+  }, [editor, settings.orientation, settings.format, settings.margin, settings.headerDistance, settings.footerDistance]);
 
   // Une seule lecture de l'ordre DOM attribue les appels de note à leurs pages.
   // Le parcours est recalculé à chaque rendu pour suivre immédiatement les coupures ProseMirror.
