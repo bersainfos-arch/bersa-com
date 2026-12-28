@@ -218,11 +218,19 @@ export function findWriterWordBoundary(node: ProseMirrorNode, candidateOffset: n
   // Parcourir les vrais nœuds texte conserve les positions ProseMirror même
   // lorsque le paragraphe contient plusieurs marques ou des nœuds inline.
   node.descendants((child, childPosition) => {
-    if (!child.isText || !child.text) return;
-    for (let index = 0; index < child.text.length; index += 1) {
-      const afterCharacter = childPosition + index + 1;
-      if (afterCharacter > limit) break;
-      if (/\s/u.test(child.text[index] || "")) boundary = afterCharacter;
+    if (child.isText && child.text) {
+      for (let index = 0; index < child.text.length; index += 1) {
+        const afterCharacter = childPosition + index + 1;
+        if (afterCharacter > limit) break;
+        if (/\s/u.test(child.text[index] || "")) boundary = afterCharacter;
+      }
+      return;
+    }
+    // Un saut de ligne explicite ou un objet inline atomique est une frontière
+    // structurelle sûre : ne jamais tenter de placer une coupure à l'intérieur.
+    if ((child.type.name === "hardBreak" || (child.isInline && child.isAtom))
+      && childPosition + child.nodeSize <= limit) {
+      boundary = childPosition + child.nodeSize;
     }
   });
   return boundary;
