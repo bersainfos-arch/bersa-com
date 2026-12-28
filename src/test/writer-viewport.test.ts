@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, writerViewportFit, WRITER_PAPER_FORMATS, WRITER_PAPER_DIMENSIONS_MM, WRITER_PAPER_DIMENSIONS_TWIPS, writerPaperLabel } from "@/lib/writer-viewport";
+import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, writerViewportFit, writerMinimumDisplayZoom, WRITER_PAPER_FORMATS, WRITER_PAPER_DIMENSIONS_MM, WRITER_PAPER_DIMENSIONS_TWIPS, writerPaperLabel } from "@/lib/writer-viewport";
 
 it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx", width => {
   const fit = writerTextFit(width, "Portrait", "Normales");
