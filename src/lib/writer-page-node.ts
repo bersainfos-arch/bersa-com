@@ -262,6 +262,8 @@ export const WriterPageNode = Node.create({
           const scale = writerMarginScale(margin);
           const marginPx = writerMarginPixels(margin);
           setPageVariable("--writer-margin-scale", String(scale));
+          // Corps, en-tête et pied partagent la marge horizontale propre à cette page.
+          setPageVariable("--writer-page-margin", `${marginPx}px`);
           setPageVariable("--writer-page-padding-x", `${marginPx}px`);
           setPageVariable("--pad-x", `${marginPx}px`);
           const reserves = writerPageReserves(
@@ -273,6 +275,7 @@ export const WriterPageNode = Node.create({
           setPageVariable("--writer-page-padding-bottom", `${reserves.bottom}px`);
         } else {
           setPageVariable("--writer-margin-scale", null);
+          setPageVariable("--writer-page-margin", null);
           setPageVariable("--writer-page-padding-x", null);
           setPageVariable("--pad-x", null);
           setPageVariable("--writer-page-padding-top", null);
