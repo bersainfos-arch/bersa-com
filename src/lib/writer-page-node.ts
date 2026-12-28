@@ -1,5 +1,7 @@
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
+import { writerPageSize, WRITER_PAPER_FORMATS, type WriterPaperFormat } from "@/lib/writer-viewport";
+import { writerInkForColor, writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
 
 /**
  * Feuille structurelle native de BERSA Writer.
@@ -224,11 +226,67 @@ export const WriterPageNode = Node.create({
         else dom.removeAttribute("data-page-id");
 
         const pageSettings = page.attrs["pageSettings"];
-        if (pageSettings && typeof pageSettings === "object" && !Array.isArray(pageSettings)) {
-          dom.setAttribute("data-page-settings", JSON.stringify(pageSettings));
+        const layout = pageSettings && typeof pageSettings === "object" && !Array.isArray(pageSettings)
+          ? pageSettings as Record<string, unknown>
+          : null;
+        if (layout) {
+          dom.setAttribute("data-page-settings", JSON.stringify(layout));
         } else {
           dom.removeAttribute("data-page-settings");
         }
+
+        // Les feuilles structurelles portent leur propre géométrie visuelle.
+        // Les variables restent locales à la feuille : les anciennes pages sans
+        // métadonnées continuent d'hériter des réglages globaux du document.
+        const setPageVariable = (name: string, value: string | null) => {
+          if (value === null) dom.style.removeProperty(name);
+          else dom.style.setProperty(name, value);
+        };
+        const format = typeof layout?.["format"] === "string"
+          && (WRITER_PAPER_FORMATS as readonly string[]).includes(layout["format"])
+          ? layout["format"] as WriterPaperFormat
+          : null;
+        const orientation = layout?.["orientation"] === "Paysage" ? "Paysage"
+          : layout?.["orientation"] === "Portrait" ? "Portrait" : null;
+        if (format && orientation) {
+          const size = writerPageSize(format, orientation);
+          setPageVariable("--writer-page-width", `${size.width}px`);
+          setPageVariable("--writer-page-height", `${size.height}px`);
+        } else {
+          setPageVariable("--writer-page-width", null);
+          setPageVariable("--writer-page-height", null);
+        }
+
+        const margin = layout?.["margin"];
+        if (margin === "Normales" || margin === "Étroites" || margin === "Larges") {
+          const scale = writerMarginScale(margin);
+          const marginPx = writerMarginPixels(margin);
+          setPageVariable("--writer-margin-scale", String(scale));
+          const reserves = writerPageReserves(
+            marginPx,
+            typeof layout?.["headerDistance"] === "string" ? layout["headerDistance"] : "1.25cm",
+            typeof layout?.["footerDistance"] === "string" ? layout["footerDistance"] : "1.25cm",
+          );
+          setPageVariable("--writer-page-padding-top", `${reserves.top}px`);
+          setPageVariable("--writer-page-padding-bottom", `${reserves.bottom}px`);
+        } else {
+          setPageVariable("--writer-margin-scale", null);
+          setPageVariable("--writer-page-padding-top", null);
+          setPageVariable("--writer-page-padding-bottom", null);
+        }
+
+        const pageColor = typeof layout?.["pageColor"] === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(layout["pageColor"])
+          ? layout["pageColor"] : null;
+        setPageVariable("--writer-page-color", pageColor);
+        setPageVariable("--writer-ink", pageColor ? writerInkForColor(pageColor) : null);
+        setPageVariable("--writer-font-family", typeof layout?.["fontFamily"] === "string" ? layout["fontFamily"] : null);
+        setPageVariable("--writer-font-size", typeof layout?.["fontSize"] === "string" ? layout["fontSize"] : null);
+        setPageVariable("--writer-line", typeof layout?.["lineSpacing"] === "string" ? layout["lineSpacing"] : null);
+        const columns = Number(layout?.["columns"]);
+        setPageVariable("--writer-column-count", Number.isFinite(columns) && columns >= 1 ? String(Math.min(12, Math.floor(columns))) : null);
+        const columnGap = Number(layout?.["columnGap"]);
+        setPageVariable("--writer-column-gap", Number.isFinite(columnGap) && columnGap >= 0 ? `${Math.min(72, Math.max(8, columnGap))}px` : null);
+        setPageVariable("--writer-column-rule", layout?.["columnSeparator"] === true ? "1px solid #cbd5e1" : layout?.["columnSeparator"] === false ? "none" : null);
       };
 
       syncPageAttributes(node);
