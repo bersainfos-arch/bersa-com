@@ -9,6 +9,7 @@ const localStoreSource = await readFile(resolve(process.cwd(), "src/lib/writer-l
 const lettersSource = await readFile(resolve(process.cwd(), "src/routes/lettres.tsx"), "utf8");
 const cvSource = await readFile(resolve(process.cwd(), "src/routes/cv-studio.tsx"), "utf8");
 const antiPlagiarismSource = await readFile(resolve(process.cwd(), "src/routes/anti-plagiat.tsx"), "utf8");
+const documentsSource = await readFile(resolve(process.cwd(), "src/routes/documents.tsx"), "utf8");
 
 describe("accès hors ligne BERSA Writer", () => {
   it("conserve un service worker syntaxiquement valide", () => {
@@ -71,5 +72,13 @@ describe("accès hors ligne BERSA Writer", () => {
     expect(antiPlagiarismSource).toContain('const ANTI_PLAGIAT_DRAFT_KEY = "bersa-anti-plagiat-offline-draft-v1"');
     expect(antiPlagiarismSource).toContain("localStorage.getItem(ANTI_PLAGIAT_DRAFT_KEY)");
     expect(antiPlagiarismSource).toContain("localStorage.setItem(ANTI_PLAGIAT_DRAFT_KEY");
+  });
+
+  it("restaure la liste des documents de l’utilisateur hors ligne sans mélanger les comptes", () => {
+    expect(documentsSource).toContain('bersa-documents-list-v1:${userId}');
+    expect(documentsSource).toContain('if (typeof navigator !== "undefined" && !navigator.onLine)');
+    expect(documentsSource).toContain("localStorage.getItem(cacheKey)");
+    expect(documentsSource).toContain("localStorage.setItem(cacheKey, JSON.stringify(next))");
+    expect(documentsSource).toContain("La création d’un document dans votre espace synchronisé nécessite Internet");
   });
 });
