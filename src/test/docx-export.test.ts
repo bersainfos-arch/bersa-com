@@ -29,7 +29,9 @@ describe("restauration des styles Word OOXML", () => {
     const html = await restoreDocxDirectFormatting("<p>Texte rouge</p>", bytes);
     const parsed = new DOMParser().parseFromString(html, "text/html");
     const paragraph = parsed.querySelector<HTMLElement>("p");
-    const styledRun = parsed.querySelector<HTMLElement>("[data-word-run='true']");
+    const styledRuns = Array.from(parsed.querySelectorAll<HTMLElement>("[data-word-run='true']"));
+    const styledRun = styledRuns.find(run => run.textContent === "rouge");
+    const inheritedRun = styledRuns.find(run => run.textContent === "Texte ");
     expect(paragraph?.style.textAlign).toBe("center");
     expect(paragraph?.style.marginTop).toBe("12pt");
     expect(paragraph?.getAttribute("data-word-style")).toBe("Body");
@@ -37,6 +39,8 @@ describe("restauration des styles Word OOXML", () => {
     expect(styledRun?.style.color).toBe("rgb(255, 0, 0)");
     expect(styledRun?.style.fontSize).toBe("16pt");
     expect(styledRun?.style.fontWeight).toBe("700");
+    expect(inheritedRun?.style.color).toBe("rgb(0, 0, 255)");
+    expect(inheritedRun?.style.fontFamily).toContain("Arial");
   });
 });
 
