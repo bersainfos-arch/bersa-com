@@ -165,7 +165,7 @@ describe("rendu des couches de marge BERSA Writer", () => {
     };
     const { container } = render(
       <div className="writer-paper-desk">
-        <WriterPaper editor={editor as never} settings={settings} setSettings={vi.fn() as never} footnotes={[]}>
+        <WriterPaper editor={editor as never} settings={{ ...settings, headerText: "BERSA" }} setSettings={vi.fn() as never} footnotes={[]}>
           <div ref={attachSheet} className="home-ai-sheet" />
         </WriterPaper>
       </div>,
@@ -179,6 +179,27 @@ describe("rendu des couches de marge BERSA Writer", () => {
     expect(Number.parseFloat(pages[44]?.style.top || "0")).toBeGreaterThan(40 * 1100);
   });
 
+
+  it("évite des milliers de champs de marge vides sur un document long sans en-têtes ni pieds", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
+    const editor = { view: { dom: null as unknown as HTMLElement } };
+    const attachSheet = (sheet: HTMLDivElement | null) => {
+      if (!sheet) return;
+      sheet.className = "home-ai-sheet";
+      sheet.dataset["pages"] = "10000";
+      editor.view.dom = sheet;
+    };
+    const { container } = render(
+      <div className="writer-paper-desk">
+        <WriterPaper editor={editor as never} settings={settings} setSettings={vi.fn() as never} footnotes={[]}>
+          <div ref={attachSheet} className="home-ai-sheet" />
+        </WriterPaper>
+      </div>,
+    );
+    await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(1));
+    expect(container.querySelectorAll(".writer-internal-header")).toHaveLength(1);
+    expect(container.querySelectorAll(".writer-footer-row textarea")).toHaveLength(1);
+  });
 
   it("retire le focus de l'ancien curseur du corps quand l'en-tête est activé", () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
