@@ -294,6 +294,43 @@ export function writerPdfMarginText(
   return kind === "header" ? options.headerText : options.footerText;
 }
 
+/**
+ * Ne conserve que l'arbre du document avant de préparer un PDF.
+ * L'export reçoit normalement editor.getHTML(), mais cette extraction protège
+ * aussi contre un HTML d'éditeur complet contenant le tableau de bord ou ses
+ * commandes : seules les feuilles Writer et leurs blocs éditables sont exportés.
+ */
+export function extractWriterDocumentHtml(html: string): string {
+  if (typeof DOMParser === "undefined") return html;
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const editorRoot = parsed.body.querySelector<HTMLElement>(".ProseMirror") ?? parsed.body;
+  const pages = Array.from(editorRoot.querySelectorAll<HTMLElement>(":scope > section[data-writer-page]"));
+  const output = parsed.createElement("div");
+  const removeEditorOnlyElements = (root: ParentNode) => {
+    root.querySelectorAll(
+      "[data-writer-ui], .writer-page-margins, .auto-page-gap, .writer-explicit-gap, " +
+      ".ProseMirror-gapcursor, .ProseMirror-trailingBreak, .writer-selection-overlay, " +
+      ".writer-floating-toolbar, .writer-image-toolbar, .writer-resize-handles",
+    ).forEach(element => element.remove());
+  };
+
+  if (pages.length) {
+    for (const page of pages) {
+      const content = page.querySelector<HTMLElement>(":scope > .writer-page-node-content") ?? page;
+      const cleanPage = parsed.createElement("section");
+      cleanPage.setAttribute("data-writer-page", "");
+      for (const child of Array.from(content.childNodes)) cleanPage.appendChild(child.cloneNode(true));
+      removeEditorOnlyElements(cleanPage);
+      output.appendChild(cleanPage);
+    }
+    return output.innerHTML;
+  }
+
+  const legacyContent = editorRoot.cloneNode(true) as HTMLElement;
+  removeEditorOnlyElements(legacyContent);
+  return legacyContent.innerHTML;
+}
+
 /** Paginate exported blocks and keep each note with its reference page. */
 export async function buildPdf(html: string, opts: { marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
@@ -332,7 +369,7 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
     ".bersa-pdf-export hr{border:0;border-top:1px solid #94a3b8;margin:8pt 0}"
   ].join("\n");
   host.appendChild(exportStyle);
-  const source = document.createElement("div"); source.innerHTML = html;
+  const source = document.createElement("div"); source.innerHTML = extractWriterDocumentHtml(html);
   document.body.appendChild(host);
   // Attendre les fontes web avant la capture des feuilles pour éviter les substitutions visuelles.
   if (document.fonts?.ready) await document.fonts.ready;
