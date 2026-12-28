@@ -146,3 +146,58 @@ Aucun feu vert avant réussite de tous les cas :
 - Une capture de test JSDOM ne prouve pas le rendu sur Android.
 - Une ressemblance visuelle ne prouve pas la compatibilité WPS.
 - Aucune fonctionnalité BERSA IA ou BERSA Micro ne fait partie de cette refonte.
+
+## 9. Code source officiels examinés — 28 décembre 2026
+
+Cette section consigne les fichiers réellement consultés, et non de simples liens vers des pages de présentation.
+
+### ONLYOFFICE SDKJS — modèle de document paginé
+
+Dépôt officiel : https://github.com/ONLYOFFICE/sdkjs
+
+Fichiers examinés dans la branche `master` :
+
+- `word/Editor/document/document-page.js` : objet page distinct avec largeur, hauteur, marges, limites, positions de début/fin, sections, colonnes, cadres et tables de flux.
+- `word/Editor/document/document-page-section.js` : sections et colonnes propres à une page, bornes verticales et recalcul itératif de la limite inférieure.
+- `word/Editor/sections/section-page.js` : dimensions de page, orientation, marges, gouttière, distances d'en-tête/pied et bordures physiques.
+- `word/Editor/sections/document-sections.js` : association du contenu aux propriétés de section et aux en-têtes/pieds.
+- `word/Editor/Layout/PrintView.js` : calcul de la zone éditable à partir du cadre de section, puis réduction de cette zone lorsque les lignes d'en-tête et de pied l'exigent.
+- `word/Editor/Paragraph_Recalculate.js` : recalcul des paragraphes et gestion des paragraphes répartis sur plusieurs pages.
+
+Constat technique : ONLYOFFICE ne représente pas une page par un simple rectangle blanc placé derrière un long flux. Il maintient un modèle de pages et de sections, des bornes de contenu et des informations de position, puis recalcule les paragraphes dans ce cadre. C'est la référence de code la plus proche du besoin d'un véritable éditeur de documents parmi les sources consultées.
+
+Licence : les fichiers examinés portent l'en-tête AGPL-3.0. Cette licence doit être étudiée intégralement avant toute réutilisation de code. Pour BERSA, cette étude sert d'abord à reproduire les principes d'architecture dans une implémentation indépendante ; aucune copie de fichier ONLYOFFICE n'est ajoutée au dépôt.
+
+Liens directs :
+- https://github.com/ONLYOFFICE/sdkjs/blob/master/word/Editor/document/document-page.js
+- https://github.com/ONLYOFFICE/sdkjs/blob/master/word/Editor/document/document-page-section.js
+- https://github.com/ONLYOFFICE/sdkjs/blob/master/word/Editor/sections/section-page.js
+- https://github.com/ONLYOFFICE/sdkjs/blob/master/word/Editor/sections/document-sections.js
+- https://github.com/ONLYOFFICE/sdkjs/blob/master/word/Editor/Layout/PrintView.js
+- https://github.com/ONLYOFFICE/sdkjs/blob/master/word/Editor/Paragraph_Recalculate.js
+
+### Paged.js / Fragmentainers — algorithme de continuation
+
+Dépôts officiels :
+- https://github.com/pagedjs/pagedjs
+- https://github.com/pagedjs/paged-layout
+- https://github.com/pagedjs/fragmentainers
+
+Les sources et documentations examinées décrivent une composition page par page : un jeton de coupure mémorise la position de reprise et le débordement ; la page suivante reprend à partir de ce jeton. Fragmentainers expose aussi des fragments de nœuds et des jetons de reprise pour poursuivre ou déplacer un nœud.
+
+Cette mécanique est utile pour concevoir la continuité des paragraphes et les fragments de contenu. Elle ne constitue cependant pas à elle seule un éditeur tactile ProseMirror : sélection, transactions, curseur, fusion des fragments et undo/redo doivent rester sous le contrôle du modèle éditorial BERSA.
+
+Références :
+- https://github.com/pagedjs/paged-layout
+- https://github.com/pagedjs/fragmentainers
+- https://github.com/pagedjs/pagedjs/blob/main/README.md
+
+### Décision d'architecture pour BERSA Writer
+
+1. Conserver un document logique ProseMirror unique pour préserver les transactions et la sélection.
+2. Faire évoluer le plan expérimental existant vers des tranches de contenu persistantes en mémoire, liées à des positions source exactes et à des identifiants stables.
+3. Définir les frames physiques à partir des propriétés de page et de section, sur le modèle conceptuel observé dans ONLYOFFICE.
+4. Utiliser un mécanisme explicite de jeton de continuation pour les paragraphes et les nœuds fractionnables ; les tableaux restent découpés par rangées, les objets atomiques sont déplacés ou signalés.
+5. Ne remplacer les widgets `AutoPages` qu'après validation des correspondances position source/fragment, des sélections inter-pages, de la fusion inverse, des notes et de l'import/export.
+
+Aucune de ces références ne prouve une équivalence WPS. Le moteur WPS Android n'a pas été publié dans l'inventaire des composants open source WPS consulté.
