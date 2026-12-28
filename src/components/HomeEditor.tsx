@@ -874,7 +874,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     desk.addEventListener("touchcancel", onEnd);
     desk.addEventListener("wheel", onWheel, { passive: false });
     return () => { desk.removeEventListener("touchstart", onStart); desk.removeEventListener("touchmove", onMove); desk.removeEventListener("touchend", onEnd); desk.removeEventListener("touchcancel", onEnd); desk.removeEventListener("wheel", onWheel); };
-  }, [editor, deskEl]);
+  }, [editor, deskEl, settings.orientation, settings.format]);
   // Maintien automatique de la session lors du retour sur l’application
   useEffect(() => {
     const keepSessionAlive = () => {
