@@ -1542,3 +1542,27 @@ describe("hauteur des lignes de tableaux Word", () => {
     expect(rows[1]?.getAttribute("data-writer-row-height-rule")).toBe("atLeast");
   });
 });
+describe("mise en page indépendante de chaque feuille dans Word et WPS", () => {
+  it("exporte les dimensions, marges et colonnes de chaque page dans des sections OOXML distinctes", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "writerPage", attrs: { pageSettings: { format: "A4", orientation: "Portrait", margin: "Étroites", columns: 2, columnGap: 18, columnSeparator: true } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Première feuille A4" }] },
+        ] },
+        { type: "writerPage", attrs: { pageSettings: { format: "Letter", orientation: "Paysage", margin: "Larges", columns: 3, columnGap: 30, columnSeparator: false } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Deuxième feuille Letter paysage" }] },
+        ] },
+      ],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain("<w:type w:val=\"nextPage\"/>");
+    expect(xml).toContain("<w:pgSz w:w=\"11906\" w:h=\"16838\"/>");
+    expect(xml).toContain("<w:cols w:num=\"2\" w:space=\"270\" w:sep=\"1\"/>");
+    expect(xml).toContain("<w:pgSz w:w=\"15840\" w:h=\"12240\" w:orient=\"landscape\"/>");
+    expect(xml).toContain("w:top=\"1984\" w:right=\"1984\" w:bottom=\"1984\" w:left=\"1984\"");
+    expect(xml).toContain("<w:cols w:num=\"3\" w:space=\"450\"/>");
+    expect((xml.match(/<w:sectPr>/g) || []).length).toBe(2);
+  });
+});
