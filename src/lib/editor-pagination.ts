@@ -656,7 +656,7 @@ export const AutoPages = Extension.create({
                 // Une Range mesure seulement ses lignes réellement écrites, pas le blanc flex.
                 const range = document.createRange();
                 range.selectNodeContents(element);
-                const actualLineHeight = parseFloat(elementStyle.lineHeight) || lineHeight;
+                const actualLineHeight = parseFloat(elementStyle.lineHeight) || pageLineHeight;
                 // Plusieurs fragments inline peuvent partager une ligne : le helper
                 // les regroupe par coordonnée verticale et respecte l'interligne.
                 contentHeight = calculateWriterTextLinesHeight(
@@ -815,11 +815,11 @@ export const AutoPages = Extension.create({
               // arbitraire de pages. Chaque coupure doit avancer dans le document.
               while (used + height - consumed > usable && guard++ < maxIterations) {
                 const avail = usable - used;
-                if (node.isTextblock && node.content.size > 0 && (avail >= lineHeight || consumed > 0)) {
+                if (node.isTextblock && node.content.size > 0 && (avail >= pageLineHeight || consumed > 0)) {
                   const boundaryY = rect.top + (consumed + avail) * scale - 1;
                   const measuredSplitPosition = findWriterTextSplitPosition(
                     boundaryY,
-                    Math.max(2, lineHeight * scale),
+                    Math.max(2, pageLineHeight * scale),
                     probeY => findWriterTextPositionAcrossLine(
                       rect.left,
                       rect.width,
@@ -848,7 +848,7 @@ export const AutoPages = Extension.create({
                       used = 0;
                       noteReserve = noteReserveForPage(number);
                       usable = Math.max(0, baseUsable - noteReserve);
-                      if (placed === 0) consumed += lineHeight;
+                      if (placed === 0) consumed += pageLineHeight;
                       continue;
                     }
                   }
