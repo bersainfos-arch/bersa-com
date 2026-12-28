@@ -117,6 +117,30 @@ describe("import réel des notes de fin Word", () => {
     expect(parsed.querySelector('#endnote-5 a[href="#endnote-ref-5"]')).not.toBeNull();
   });
 
+  it("conserve des renvois distincts et des retours pour une même note citée plusieurs fois", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/endnotes.xml", `<w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:endnote w:id="7"><w:p><w:r><w:t>Note répétée.</w:t></w:r></w:p></w:endnote>
+    </w:endnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Premier passage</w:t></w:r><w:r><w:endnoteReference w:id="7"/></w:r><w:r><w:endnoteReference w:id="7"/></w:r></w:p>
+      <w:p><w:r><w:t>Second passage</w:t></w:r><w:r><w:endnoteReference w:id="7"/></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxEndnotes("<p>Premier passage</p><p>Second passage</p>", buffer);
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
+    const references = Array.from(parsed.querySelectorAll<HTMLAnchorElement>('a[href="#endnote-7"]'));
+    const returns = Array.from(parsed.querySelectorAll('#endnote-7 a[href^="#endnote-ref-7"]'));
+    expect(references).toHaveLength(3);
+    expect(new Set(references.map(reference => reference.id)).size).toBe(3);
+    expect(returns).toHaveLength(3);
+    for (const reference of references) {
+      expect(parsed.getElementById(reference.id)).toBe(reference);
+      expect(parsed.querySelector(`#endnote-7 a[href="#${reference.id}"]`)).not.toBeNull();
+    }
+  });
+
 });
 
 describe("reconnaissance des cadres de page OpenDocument", () => {
