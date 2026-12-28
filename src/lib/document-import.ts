@@ -1092,7 +1092,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
     const withDirectFormatting = await restoreDocxDirectFormatting(result.value, buffer).catch(() => result.value);
-    const withPageBreaks = await restoreDocxPageBreaks(withDirectFormatting, buffer);
+    const withTableFormatting = await restoreDocxTableFormatting(withDirectFormatting, buffer).catch(() => withDirectFormatting);
+    const withPageBreaks = await restoreDocxPageBreaks(withTableFormatting, buffer);
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
     const withComments = await restoreMammothComments(withImageDimensions, buffer);
     return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withComments, layout)), ...(layout ? { layout } : {}) };
