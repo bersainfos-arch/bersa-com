@@ -116,7 +116,7 @@ const WRITER_FORMATS = new Set(Object.keys(WRITER_PAPER_DIMENSIONS_MM));
 
 export function pdfSectionPageLayout(
   rawSettings: unknown,
-  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number; columnGap?: number },
+  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined },
 ): PdfSectionPageLayout {
   let candidate = rawSettings;
   if (typeof candidate === "string") {
