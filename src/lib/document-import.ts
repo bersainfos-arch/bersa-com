@@ -1,4 +1,13 @@
 import { WRITER_PAPER_DIMENSIONS_TWIPS, WRITER_PAPER_FORMATS } from "./writer-viewport";
+/** Lit les attributs OOXML par nom local, quel que soit le préfixe XML utilisé. */
+function getAttributeByLocalName(element: Element | null | undefined, name: string): string | null {
+  if (!element) return null;
+  for (const attribute of Array.from(element.attributes)) {
+    if (attribute.localName === name) return attribute.value;
+  }
+  return null;
+}
+
 import { formatFootnoteNumber } from "@/lib/footnotes";
 
 
@@ -185,7 +194,7 @@ function xmlText(element: Element | null): string {
       if (node.nodeType === Node.TEXT_NODE || node.nodeType !== Node.ELEMENT_NODE) return;
       const el = node as Element;
       if (el.localName === "fldChar") {
-        const fieldType = el.getAttributeNS("*", "fldCharType") || el.getAttribute("w:fldCharType");
+        const fieldType = getAttributeByLocalName(el, "fldCharType") || el.getAttribute("w:fldCharType");
         if (fieldType === "begin") fieldDepth++;
         else if (fieldType === "separate" && fieldDepth > 0) skipFieldResult = true;
         else if (fieldType === "end") {
@@ -258,7 +267,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     for (let index = sectionNodes.length - 1; index >= 0; index -= 1) {
       const refNode = Array.from(sectionNodes[index]!.children)
         .find(node => node.localName === `${kind}Reference`
-          && (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === pageType);
+          && (getAttributeByLocalName(node, "type") || node.getAttribute("w:type") || "default") === pageType);
       if (refNode) return refNode;
     }
     return null;
@@ -266,7 +275,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const readMarginText = async (kind: "header" | "footer", pageType: "default" | "first" | "even" = "default") => {
     const refNode = effectiveSectionReference(kind, pageType);
     if (!refNode) return "";
-    const relId = refNode.getAttributeNS("*", "id") || refNode.getAttribute("r:id");
+    const relId = getAttributeByLocalName(refNode, "id") || refNode.getAttribute("r:id");
     const target = relId ? rels.get(relId) : undefined;
     if (!target) return "";
     const part = zip.file(target);
@@ -276,7 +285,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   };
   const readMarginAlign = async (kind: "header" | "footer"): Promise<"left" | "center" | "right"> => {
     const refNode = effectiveSectionReference(kind, "default");
-    const relId = refNode?.getAttributeNS("*", "id") || refNode?.getAttribute("r:id");
+    const relId = getAttributeByLocalName(refNode, "id") || refNode?.getAttribute("r:id");
     const target = relId ? rels.get(relId) : undefined;
     const part = target ? zip.file(target) : null;
     if (!part) return "left";
@@ -320,10 +329,10 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   if (footnotesPart) {
     const footnotesXml = new DOMParser().parseFromString(await footnotesPart.async("string"), "application/xml");
     const separator = Array.from(footnotesXml.getElementsByTagNameNS("*", "footnote")).find(node =>
-      (node.getAttributeNS("*", "type") || node.getAttribute("w:type")) === "separator",
+      (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "separator",
     );
     const border = separator?.getElementsByTagNameNS("*", "bottom")[0];
-    const borderValue = border?.getAttributeNS("*", "val") || border?.getAttribute("w:val");
+    const borderValue = getAttributeByLocalName(border, "val") || border?.getAttribute("w:val");
     if (borderValue === "dotted") layout.footnoteSeparator = "dotted";
     else if (borderValue === "double") layout.footnoteSeparator = "double";
     else if (borderValue === "nil" || separator && !separator.getElementsByTagNameNS("*", "separator").length) layout.footnoteSeparator = "none";
@@ -334,7 +343,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
       .map(pageType => effectiveSectionReference(kind, pageType))
       .filter((node): node is Element => Boolean(node));
     for (const refNode of refs) {
-      const relId = refNode.getAttributeNS("*", "id") || refNode.getAttribute("r:id");
+      const relId = getAttributeByLocalName(refNode, "id") || refNode.getAttribute("r:id");
       const target = relId ? rels.get(relId) : undefined;
       const part = target ? zip.file(target) : null;
       if (!part) continue;
@@ -344,18 +353,18 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
       const pageParagraph = paragraphs.find(paragraph => {
         const instructions = Array.from(paragraph.getElementsByTagNameNS("*", "instrText")).map(node => node.textContent || "");
         const simpleFields = Array.from(paragraph.getElementsByTagNameNS("*", "fldSimple")).map(node =>
-          node.getAttributeNS("*", "instr") || node.getAttribute("w:instr") || "",
+          getAttributeByLocalName(node, "instr") || node.getAttribute("w:instr") || "",
         );
         return [...instructions, ...simpleFields].some(value => /\bPAGE\b/i.test(value));
       });
       if (!pageParagraph) continue;
       const instructions = Array.from(pageParagraph.getElementsByTagNameNS("*", "instrText")).map(node => node.textContent || "");
       const simpleFields = Array.from(pageParagraph.getElementsByTagNameNS("*", "fldSimple")).map(node =>
-        node.getAttributeNS("*", "instr") || node.getAttribute("w:instr") || "",
+        getAttributeByLocalName(node, "instr") || node.getAttribute("w:instr") || "",
       );
       const instruction = [...instructions, ...simpleFields].find(value => /\bPAGE\b/i.test(value)) || "";
       const tabAlignments = Array.from(pageParagraph.getElementsByTagNameNS("*", "tab"))
-        .map(node => node.getAttributeNS("*", "val") || node.getAttribute("w:val") || "")
+        .map(node => getAttributeByLocalName(node, "val") || node.getAttribute("w:val") || "")
         .filter((value): value is "left" | "center" | "right" => value === "left" || value === "center" || value === "right");
       const explicitTabAlign = tabAlignments[tabAlignments.length - 1];
       return {
@@ -377,20 +386,20 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     layout.pageNumberFormat = footerPage.format;
   }
   const background = documentDoc.getElementsByTagNameNS("*", "background")[0];
-  const backgroundColor = background?.getAttributeNS("*", "color") || background?.getAttribute("w:color") || "";
+  const backgroundColor = getAttributeByLocalName(background, "color") || background?.getAttribute("w:color") || "";
   if (/^[0-9a-f]{6}$/i.test(backgroundColor)) layout.pageColor = `#${backgroundColor.toLowerCase()}`;
   const pageBorders = section?.getElementsByTagNameNS("*", "pgBorders")[0];
   if (pageBorders) {
     const edges = ["top", "right", "bottom", "left"].flatMap(edge => Array.from(pageBorders.getElementsByTagNameNS("*", edge)));
-    layout.pageBorder = edges.some(edge => (edge.getAttributeNS("*", "val") || edge.getAttribute("w:val") || "single") !== "none");
+    layout.pageBorder = edges.some(edge => (getAttributeByLocalName(edge, "val") || edge.getAttribute("w:val") || "single") !== "none");
   }
   const columns = section?.getElementsByTagNameNS("*", "cols")[0];
-  const columnCount = Number(columns?.getAttributeNS("*", "num") || columns?.getAttribute("w:num"));
+  const columnCount = Number(getAttributeByLocalName(columns, "num") || columns?.getAttribute("w:num"));
   if (Number.isFinite(columnCount) && columnCount >= 1) layout.columns = Math.min(3, Math.floor(columnCount));
   layout.lineNumbers = Boolean(section?.getElementsByTagNameNS("*", "lnNumType").length);
   const pageSize = section?.getElementsByTagNameNS("*", "pgSz")[0];
-  const width = Number(pageSize?.getAttributeNS("*", "w") || pageSize?.getAttribute("w:w"));
-  const height = Number(pageSize?.getAttributeNS("*", "h") || pageSize?.getAttribute("w:h"));
+  const width = Number(getAttributeByLocalName(pageSize, "w") || pageSize?.getAttribute("w:w"));
+  const height = Number(getAttributeByLocalName(pageSize, "h") || pageSize?.getAttribute("w:h"));
   if (width > 0 && height > 0) {
     const landscape = width > height;
     layout.orientation = landscape ? "Paysage" : "Portrait";
@@ -401,13 +410,13 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     if (match) layout.format = match[0] || "A4";
   }
   const margins = section?.getElementsByTagNameNS("*", "pgMar")[0];
-  const left = Number(margins?.getAttributeNS("*", "left") || margins?.getAttribute("w:left"));
+  const left = Number(getAttributeByLocalName(margins, "left") || margins?.getAttribute("w:left"));
   if (left > 0) {
     const cm = left / 1440 * 2.54;
     layout.margin = cm < 1.8 ? "Étroites" : cm > 2.7 ? "Larges" : "Normales";
   }
-  const headerTwips = Number(margins?.getAttributeNS("*", "header") || margins?.getAttribute("w:header"));
-  const footerTwips = Number(margins?.getAttributeNS("*", "footer") || margins?.getAttribute("w:footer"));
+  const headerTwips = Number(getAttributeByLocalName(margins, "header") || margins?.getAttribute("w:header"));
+  const footerTwips = Number(getAttributeByLocalName(margins, "footer") || margins?.getAttribute("w:footer"));
   if (Number.isFinite(headerTwips) && headerTwips > 0) layout.headerDistance = `${(headerTwips / 1440 * 2.54).toFixed(2)}cm`;
   if (Number.isFinite(footerTwips) && footerTwips > 0) layout.footerDistance = `${(footerTwips / 1440 * 2.54).toFixed(2)}cm`;
   return layout;
@@ -582,7 +591,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   for (const source of sourceParagraphs) {
     const properties = Array.from(source.children).find(node => node.localName === "pPr");
     const pageBreakBeforeNode = properties?.getElementsByTagNameNS("*", "pageBreakBefore")[0];
-    const pageBreakBeforeValue = pageBreakBeforeNode?.getAttributeNS("*", "val")
+    const pageBreakBeforeValue = getAttributeByLocalName(pageBreakBeforeNode, "val")
       || pageBreakBeforeNode?.getAttribute("w:val") || "";
     // OOXML on/off : un élément vide signifie activé, mais val="0"/"false"/"off"
     // doit explicitement désactiver la coupure héritée d'un style Word.
@@ -590,7 +599,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
       && !["0", "false", "off"].includes(pageBreakBeforeValue.toLowerCase());
     const sectionProperties = properties?.getElementsByTagNameNS("*", "sectPr")[0];
     const sectionType = sectionProperties?.getElementsByTagNameNS("*", "type")[0];
-    const sectionTypeValue = sectionType?.getAttributeNS("*", "val") || sectionType?.getAttribute("w:val") || "nextPage";
+    const sectionTypeValue = getAttributeByLocalName(sectionType, "val") || sectionType?.getAttribute("w:val") || "nextPage";
     const sectionBreak = Boolean(sectionProperties) && sectionTypeValue !== "continuous";
     const sectionLayout = sectionProperties ? (() => {
       const read = (node: Element | undefined, name: string) => node?.getAttributeNS("*", name) || node?.getAttribute("w:" + name) || "";
@@ -632,13 +641,13 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     lastMatchedTarget = target;
 
     const widowNode = properties?.getElementsByTagNameNS("*", "widowControl")[0];
-    const widowValue = widowNode?.getAttributeNS("*", "val") || widowNode?.getAttribute("w:val");
+    const widowValue = getAttributeByLocalName(widowNode, "val") || widowNode?.getAttribute("w:val");
     if (widowNode && (widowValue === "0" || widowValue === "false")) target.setAttribute("data-widow-control", "false");
     const tabNode = properties?.getElementsByTagNameNS("*", "tabs")[0]?.getElementsByTagNameNS("*", "tab")[0];
-    const tabPosition = Number(tabNode?.getAttributeNS("*", "pos") || tabNode?.getAttribute("w:pos"));
+    const tabPosition = Number(getAttributeByLocalName(tabNode, "pos") || tabNode?.getAttribute("w:pos"));
     if (Number.isFinite(tabPosition) && tabPosition > 0) target.setAttribute("data-tab-size", `${Math.round((tabPosition / 567) * 100) / 100}cm`);
     const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br")).some(node =>
-      (node.getAttributeNS("*", "type") || node.getAttribute("w:type")) === "page",
+      (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "page",
     );
     // lastRenderedPageBreak est uniquement une trace du dernier calcul de pagination
     // effectué par Word. Ce n'est pas un saut éditorial : l'importer comme saut fixe
@@ -831,9 +840,9 @@ export async function restoreMammothComments(html: string, buffer: ArrayBuffer):
 
   const commentDetails = new Map<string, { author: string; text: string }>();
   for (const comment of Array.from(commentsDoc.getElementsByTagNameNS("*", "comment"))) {
-    const id = comment.getAttributeNS("*", "id") || comment.getAttribute("w:id");
+    const id = getAttributeByLocalName(comment, "id") || comment.getAttribute("w:id");
     if (!id) continue;
-    const author = comment.getAttributeNS("*", "author") || comment.getAttribute("w:author") || "WPS";
+    const author = getAttributeByLocalName(comment, "author") || comment.getAttribute("w:author") || "WPS";
     const text = Array.from(comment.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
     if (text.trim()) commentDetails.set(id, { author, text });
   }
@@ -845,12 +854,12 @@ export async function restoreMammothComments(html: string, buffer: ArrayBuffer):
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const element = node as Element;
       if (element.localName === "commentRangeStart") {
-        const id = element.getAttributeNS("*", "id") || element.getAttribute("w:id");
+        const id = getAttributeByLocalName(element, "id") || element.getAttribute("w:id");
         if (id) active.set(id, "");
         return;
       }
       if (element.localName === "commentRangeEnd") {
-        const id = element.getAttributeNS("*", "id") || element.getAttribute("w:id");
+        const id = getAttributeByLocalName(element, "id") || element.getAttribute("w:id");
         if (id && active.has(id)) {
           ranges.push({ id, text: active.get(id) || "" });
           active.delete(id);
