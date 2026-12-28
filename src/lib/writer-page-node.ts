@@ -263,6 +263,7 @@ export const WriterPageNode = Node.create({
           const marginPx = writerMarginPixels(margin);
           setPageVariable("--writer-margin-scale", String(scale));
           setPageVariable("--writer-page-padding-x", `${marginPx}px`);
+          setPageVariable("--pad-x", `${marginPx}px`);
           const reserves = writerPageReserves(
             marginPx,
             typeof layout?.["headerDistance"] === "string" ? layout["headerDistance"] : "1.25cm",
@@ -273,6 +274,7 @@ export const WriterPageNode = Node.create({
         } else {
           setPageVariable("--writer-margin-scale", null);
           setPageVariable("--writer-page-padding-x", null);
+          setPageVariable("--pad-x", null);
           setPageVariable("--writer-page-padding-top", null);
           setPageVariable("--writer-page-padding-bottom", null);
         }
@@ -280,6 +282,9 @@ export const WriterPageNode = Node.create({
         const pageColor = typeof layout?.["pageColor"] === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(layout["pageColor"])
           ? layout["pageColor"] : null;
         setPageVariable("--writer-page-color", pageColor);
+        // Les séparateurs AutoPages héritent du papier de la feuille parente :
+        // sans cette variable locale, ils reprennent le fond global du document.
+        setPageVariable("--writer-paper-surface", pageColor);
         setPageVariable("--writer-ink", pageColor ? writerInkForColor(pageColor) : null);
         setPageVariable("--writer-font-family", typeof layout?.["fontFamily"] === "string" ? layout["fontFamily"] : null);
         setPageVariable("--writer-font-size", typeof layout?.["fontSize"] === "string" ? layout["fontSize"] : null);
