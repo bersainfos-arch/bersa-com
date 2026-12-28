@@ -22,6 +22,8 @@ export const Route = createFileRoute("/lettres")({
   component: Lettres,
 });
 
+const LETTER_DRAFT_KEY = "bersa-letters-offline-draft-v1";
+
 const inputCls = "mt-1 w-full rounded-md border bg-background p-2 text-sm text-foreground";
 
 function Lettres() {
@@ -35,6 +37,38 @@ function Lettres() {
   const [scale, setScale] = useState(0.45);
   const [busy, setBusy] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const [draftReady, setDraftReady] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LETTER_DRAFT_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { templateId?: string; data?: Record<string, string>; generated?: string | null };
+        const savedTemplate = LETTER_TEMPLATES.find(item => item.id === saved.templateId);
+        if (savedTemplate) setTpl(savedTemplate);
+        if (saved.data && typeof saved.data === "object") setData(saved.data);
+        if (typeof saved.generated === "string") setGenerated(saved.generated);
+      }
+    } catch {
+      // Un brouillon illisible ne doit pas bloquer l’ouverture de l’atelier.
+    }
+    setDraftReady(true);
+  }, []);
+  useEffect(() => {
+    if (!draftReady) return;
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(LETTER_DRAFT_KEY, JSON.stringify({
+          templateId: tpl?.id ?? null,
+          data,
+          generated,
+          savedAt: new Date().toISOString(),
+        }));
+      } catch {
+        toast.error("Espace local insuffisant : exportez votre lettre pour la conserver.");
+      }
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [tpl, data, generated, draftReady]);
   useEffect(() => {
     const el = boxRef.current; if (!el) return;
     const ro = new ResizeObserver(() => setScale(Math.min(1, el.clientWidth / 794))); ro.observe(el); return () => ro.disconnect();
