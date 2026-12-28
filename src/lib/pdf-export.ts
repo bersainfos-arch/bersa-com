@@ -107,6 +107,7 @@ export type PdfSectionPageLayout = {
   widthPx: number;
   heightPx: number;
   marginPx: number;
+  pageInsetsPx: { top: number; right: number; bottom: number; left: number };
   columns: number;
   columnGap: number;
   pageColor: string;
@@ -150,6 +151,26 @@ export function pdfSectionPageLayout(
   const marginPx = typeof marginValue === "string" && WRITER_MARGIN_PRESETS.has(marginValue)
     ? writerMarginPixels(marginValue as "Normales" | "Étroites" | "Larges")
     : Math.max(0, Number.isFinite(defaults.marginPx) ? defaults.marginPx : 0);
+  const rawInsets = settings["pageInsets"] && typeof settings["pageInsets"] === "object"
+    ? settings["pageInsets"] as Record<string, unknown> : {};
+  const pageInsetsPx = {
+    top: Math.max(0, Math.min(heightPx * 0.4, Number(rawInsets["top"]) || marginPx)),
+    right: Math.max(0, Math.min(widthPx * 0.4, Number(rawInsets["right"]) || marginPx)),
+    bottom: Math.max(0, Math.min(heightPx * 0.4, Number(rawInsets["bottom"]) || marginPx)),
+    left: Math.max(0, Math.min(widthPx * 0.4, Number(rawInsets["left"]) || marginPx)),
+  };
+  const horizontalTotal = pageInsetsPx.left + pageInsetsPx.right;
+  if (horizontalTotal > widthPx * 0.8) {
+    const factor = widthPx * 0.8 / horizontalTotal;
+    pageInsetsPx.left *= factor;
+    pageInsetsPx.right *= factor;
+  }
+  const verticalTotal = pageInsetsPx.top + pageInsetsPx.bottom;
+  if (verticalTotal > heightPx * 0.8) {
+    const factor = heightPx * 0.8 / verticalTotal;
+    pageInsetsPx.top *= factor;
+    pageInsetsPx.bottom *= factor;
+  }
   const columns = Number(settings["columns"]) || 1;
   const columnGap = Number(settings["columnGap"]) || 24;
   const pageColor = String(settings["pageColor"] || "#ffffff");
@@ -159,7 +180,7 @@ export function pdfSectionPageLayout(
   const fontFamily = String(settings["fontFamily"] || "Aptos");
   const fontSize = String(settings["fontSize"] || "11pt");
   const lineSpacing = String(settings["lineSpacing"] ?? 1.15);
-  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap, pageColor, pageBorder, headerDistance, footerDistance, fontFamily, fontSize, lineSpacing };
+  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, pageInsetsPx, columns, columnGap, pageColor, pageBorder, headerDistance, footerDistance, fontFamily, fontSize, lineSpacing };
 }
 
 /** Géométrie de la bordure intérieure appliquée aux pages PDF de continuation. */
@@ -490,11 +511,12 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   let activeLayout = initialLayout;
   let width = initialLayout.widthPx;
   let pageH = initialLayout.heightPx;
-  let columns = pdfColumnGeometry(width, initialLayout.marginPx, initialLayout.columns, initialLayout.columnGap);
+  let columns = pdfColumnGeometry(Math.max(1, width - initialLayout.pageInsetsPx.left - initialLayout.pageInsetsPx.right), 0, initialLayout.columns, initialLayout.columnGap);
   let wmm = initialLayout.widthMm;
   let hmm = initialLayout.heightMm;
-  let marginMm = initialLayout.marginPx * wmm / width;
-  let printableMarginWidth = Math.max(10, wmm - marginMm * 2);
+  let leftMarginMm = initialLayout.pageInsetsPx.left * 25.4 / 96;
+  let rightMarginMm = initialLayout.pageInsetsPx.right * 25.4 / 96;
+  let printableMarginWidth = Math.max(10, wmm - leftMarginMm - rightMarginMm);
   let reserves = pageContentReserves(initialLayout.marginPx, initialLayout.headerDistance, initialLayout.footerDistance, 30, 30);
   let pageInk = writerInkForColor(initialLayout.pageColor).replace("#", "");
   const host = document.createElement("div");
@@ -541,27 +563,29 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     pageH = layout.heightPx;
     wmm = layout.widthMm;
     hmm = layout.heightMm;
-    columns = pdfColumnGeometry(width, layout.marginPx, layout.columns, layout.columnGap);
-    marginMm = layout.marginPx * wmm / width;
-    printableMarginWidth = Math.max(10, wmm - marginMm * 2);
+    columns = pdfColumnGeometry(Math.max(1, width - layout.pageInsetsPx.left - layout.pageInsetsPx.right), 0, layout.columns, layout.columnGap);
+    leftMarginMm = layout.pageInsetsPx.left * 25.4 / 96;
+    rightMarginMm = layout.pageInsetsPx.right * 25.4 / 96;
+    printableMarginWidth = Math.max(10, wmm - leftMarginMm - rightMarginMm);
     const headerTextLines = Math.max(0, ...[opts.headerText, opts.firstHeaderText, opts.evenHeaderText].filter(Boolean).map(value => wrapMarginText(value, printableMarginWidth).length));
     const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText, opts.evenFooterText].filter(Boolean).map(value => wrapMarginText(value, printableMarginWidth).length));
     const headerShares = headerPageNumberSharesLine(headerTextLines, opts.pageNumbers, opts.headerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
     const footerShares = footerPageNumberSharesLine(footerTextLines, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
     const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && opts.pageNumberPosition === "header" && headerTextLines > 0 && !headerShares ? 1 : 0));
     const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && opts.pageNumberPosition !== "header" && footerTextLines > 0 && !footerShares ? 1 : 0));
-    reserves = pageContentReserves(layout.marginPx, layout.headerDistance, layout.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
+    const reserve = pageContentReserves(Math.max(layout.pageInsetsPx.top, layout.pageInsetsPx.bottom), layout.headerDistance, layout.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
+    reserves = { top: Math.max(layout.pageInsetsPx.top, reserve.top), bottom: Math.max(layout.pageInsetsPx.bottom, reserve.bottom) };
     pageInk = writerInkForColor(layout.pageColor).replace("#", "");
     host.style.width = `${Math.max(width, host.offsetWidth)}px`;
   };
   const makePage = (layout: PdfSectionPageLayout = activeLayout) => {
     activateLayout(layout);
     const sheet = document.createElement("div");
-    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};color:${writerInkForColor(layout.pageColor)};padding:${reserves.top}px ${layout.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${writerInkForColor(layout.pageColor)};outline-offset:-28px;` : ""}`;
+    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};color:${writerInkForColor(layout.pageColor)};padding:${reserves.top}px ${layout.pageInsetsPx.right}px ${reserves.bottom}px ${layout.pageInsetsPx.left}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${writerInkForColor(layout.pageColor)};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
     body.style.cssText = `font-family:'${layout.fontFamily.replace(/[';]/g, "")}',Arial,sans-serif;font-size:${layout.fontSize};line-height:${layout.lineSpacing};overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;${opts.columnSeparator ? 'column-rule:1px solid #cbd5e1;' : ''}`;
     const notes = document.createElement("div");
-    notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${layout.marginPx}px;right:${layout.marginPx}px;overflow:visible;font-size:9pt;line-height:1.2;overflow-wrap:anywhere;word-break:normal;max-width:100%;`;
+    notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${layout.pageInsetsPx.left}px;right:${layout.pageInsetsPx.right}px;overflow:visible;font-size:9pt;line-height:1.2;overflow-wrap:anywhere;word-break:normal;max-width:100%;`;
     sheet.append(body, notes); host.appendChild(sheet);
     const page = { sheet, body, notes, footnotes: [] as { number: string; note: string }[], layout }; pages.push(page); return page;
   };
