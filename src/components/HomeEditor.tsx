@@ -1407,7 +1407,14 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setPreparedDocument(null);
     setPreparingDocument(true);
     void prepareDocument().then(file => { if (active) setPreparedDocument(file); })
-      .catch(error => { if (active) toast.error(error instanceof Error ? `Préparation du document impossible : ${error.message}` : "Préparation du document impossible."); })
+      .catch(error => {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : "";
+        const staleModule = /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(message);
+        toast.error(staleModule
+          ? "Le module d’export n’a pas pu être chargé. Actualisez BERSA Writer puis réessayez. Votre document reste ouvert."
+          : message ? `Préparation du document impossible : ${message}` : "Préparation du document impossible.");
+      })
       .finally(() => { if (active) setPreparingDocument(false); });
     return () => { active = false; };
   }, [showSaveModal, exportFormat, docFileName, editor, documentRevision, settings]);
