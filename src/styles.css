@@ -12507,3 +12507,60 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     overflow-x: auto !important;
   }
 }
+
+
+/* BERSA Writer — présentation « vraie feuille » sur téléphone.
+   Le bureau devient une surface neutre et la feuille garde ses proportions
+   physiques : centrage du bloc papier, contour fin, ombre douce et respiration
+   autour de la page. Le défilement reste possible quand le zoom dépasse l'écran. */
+@media screen and (max-width: 640px) {
+  .home-editor .bersa-writer-workspace.writer-paper-desk {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: safe center !important;
+    background: #e9edf2 !important;
+    background-image: linear-gradient(180deg, #eef1f5 0%, #e7ebf0 100%) !important;
+    scroll-padding: 16px 8px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .home-editor .bersa-writer-workspace.writer-paper-desk > .writer-paper-host {
+    position: relative !important;
+    width: max-content !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
+    margin: 12px auto 20px !important;
+    isolation: isolate !important;
+  }
+
+  .home-editor .bersa-writer-workspace.writer-paper-desk
+  .writer-editor-content > .writer-page-node,
+  .home-editor .bersa-writer-workspace.writer-paper-desk
+  .writer-editor-content > .a4-page {
+    margin-left: auto !important;
+    margin-right: auto !important;
+    border: 1px solid #d9dee6 !important;
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, .08),
+      0 8px 24px rgba(15, 23, 42, .12) !important;
+    background-color: var(--writer-page-color, #ffffff) !important;
+  }
+
+  .home-editor .bersa-writer-workspace.writer-paper-desk
+  .writer-editor-content > .writer-page-node[data-page-settings] {
+    border-color: #d9dee6 !important;
+  }
+
+  .home-editor .bersa-writer-workspace.writer-paper-desk
+  .writer-margin-layer {
+    pointer-events: none;
+  }
+
+  .home-editor .bersa-writer-workspace.writer-paper-desk
+  .writer-margin-layer textarea,
+  .home-editor .bersa-writer-workspace.writer-paper-desk
+  .writer-margin-layer a {
+    pointer-events: auto;
+  }
+}
