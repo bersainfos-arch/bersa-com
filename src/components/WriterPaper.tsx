@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
@@ -31,7 +31,14 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       // non zoomés. Le zoom visuel est appliqué une seule fois à chaque couche.
       const physical = writerPageSize(settings.format, settings.orientation);
       const geometry = pageGeometry(physical.width, settings.orientation === "Paysage", settings.format);
-      setLayout({ width: physical.width, height: physical.height || geometry.height, left: 0, top: 0, pages: Number(sheet.dataset["pages"]) || 1 });
+      const next = { width: physical.width, height: physical.height || geometry.height, left: 0, top: 0, pages: Number(sheet.dataset["pages"]) || 1 };
+      setLayout(current => current.width === next.width
+        && current.height === next.height
+        && current.left === next.left
+        && current.top === next.top
+        && current.pages === next.pages
+        ? current
+        : next);
     };
     const resize = new ResizeObserver(measure);
     resize.observe(sheet);
@@ -40,13 +47,14 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     measure();
     return () => { resize.disconnect(); mutation.disconnect(); };
-  }, [editor, footnotes.length, settings.margin, settings.orientation, settings.format]);
+  }, [editor, settings.orientation, settings.format]);
 
   // Une seule lecture de l'ordre DOM attribue les appels de note à leurs pages.
-  // Cela évite de rescanner toutes les feuilles et tous les marqueurs pour chaque note.
-  const notesByPage = new Map<number, FootnoteItem[]>();
-  const sheet = editor?.view.dom;
-  if (sheet && footnotes.length > 0) {
+  // Le résultat est réutilisé tant que l'éditeur, les notes et le nombre de pages restent stables.
+  const notesByPage = useMemo(() => {
+    const grouped = new Map<number, FootnoteItem[]>();
+    const sheet = editor?.view.dom;
+    if (!sheet || footnotes.length === 0) return grouped;
     const pageCount = Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1);
     const orderedElements = Array.from(sheet.querySelectorAll<HTMLElement>(
       ".writer-page-node, .a4-page, .auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page], [data-fn-num]",
@@ -61,11 +69,12 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const pageByFootnote = resolveWriterFootnotePageIndicesInOrder(order, pageCount);
     for (const footnote of footnotes) {
       const pageIndex = pageByFootnote.get(footnote.number) ?? 0;
-      const pageNotes = notesByPage.get(pageIndex);
+      const pageNotes = grouped.get(pageIndex);
       if (pageNotes) pageNotes.push(footnote);
-      else notesByPage.set(pageIndex, [footnote]);
+      else grouped.set(pageIndex, [footnote]);
     }
-  }
+    return grouped;
+  }, [editor, footnotes, layout.pages]);
 
   useEffect(() => {
     const sheet = editor?.view.dom, root = host.current;
