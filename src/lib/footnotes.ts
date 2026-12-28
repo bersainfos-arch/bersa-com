@@ -147,7 +147,7 @@ export function applyFootnoteOptions(
       number: startAt + items.indexOf(item),
     });
   });
-  if (transaction.docChanged) editor.view.dispatch(transaction.setMeta("addToHistory", false));
+  if (transaction.docChanged) editor.view.dispatch(transaction);
   return true;
 }
 
