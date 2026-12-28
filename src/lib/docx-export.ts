@@ -657,7 +657,27 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const footnoteNumFmt = ({ arabic: "decimal", roman: "lowerRoman", letters: "lowerLetter" } as Record<string, string>)[footnoteFormat] || "decimal";
   const footnoteStart = Math.max(1, Math.min(999, Number(notes[0]?.attrs?.startAt) || 1));
   const footnotePr = notes.length ? `<w:footnotePr><w:numFmt w:val="${footnoteNumFmt}"/><w:numStart w:val="${footnoteStart}"/></w:footnotePr>` : "";
-  const sect = `<w:sectPr>${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}<w:pgSz w:w="${pw}" w:h="${ph}"${opts.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${topMargin}" w:right="${m}" w:bottom="${bottomMargin}" w:left="${m}" w:header="${distanceToTwips(opts.headerDistance || "1.25cm")}" w:footer="${distanceToTwips(opts.footerDistance || "1.25cm")}" w:gutter="0"/>${pageBorders}${lineNumbers}${columnsXml}${opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
+  const writerPages = (doc.content ?? []).filter(node => node.type === "writerPage");
+  const finalPageSettings = writerPages.at(-1)?.attrs?.pageSettings;
+  let finalPageLayout: Record<string, unknown> | null = null;
+  if (finalPageSettings && typeof finalPageSettings === "object" && !Array.isArray(finalPageSettings)) {
+    try { finalPageLayout = JSON.parse(buildWriterSectionLayout(finalPageSettings)); }
+    catch { finalPageLayout = null; }
+  }
+  const finalWidth = Number(finalPageLayout?.["width"]) || pw;
+  const finalHeight = Number(finalPageLayout?.["height"]) || ph;
+  const finalTop = Number(finalPageLayout?.["top"]) || topMargin;
+  const finalRight = Number(finalPageLayout?.["right"]) || m;
+  const finalBottom = Number(finalPageLayout?.["bottom"]) || bottomMargin;
+  const finalLeft = Number(finalPageLayout?.["left"]) || m;
+  const finalHeader = Number(finalPageLayout?.["header"]) || distanceToTwips(opts.headerDistance || "1.25cm");
+  const finalFooter = Number(finalPageLayout?.["footer"]) || distanceToTwips(opts.footerDistance || "1.25cm");
+  const finalColumns = Math.max(1, Math.min(12, Number(finalPageLayout?.["columns"]) || columns));
+  const finalColumnSpace = Number(finalPageLayout?.["columnSpace"]) || columnSpace;
+  const finalColumnXml = finalColumns > 1
+    ? `<w:cols w:num="${finalColumns}" w:space="${finalColumnSpace}"${finalPageLayout?.["columnSeparator"] === "1" ? ' w:sep="1"' : ""}/>`
+    : "";
+  const sect = `<w:sectPr>${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}<w:pgSz w:w="${finalWidth}" w:h="${finalHeight}"${finalWidth > finalHeight ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${finalTop}" w:right="${finalRight}" w:bottom="${finalBottom}" w:left="${finalLeft}" w:header="${finalHeader}" w:footer="${finalFooter}" w:gutter="${Number(finalPageLayout?.["gutter"]) || 0}"/>${pageBorders}${lineNumbers}${finalPageLayout ? finalColumnXml : columnsXml}${finalPageLayout?.["titlePage"] === true || !finalPageLayout && opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
   const pageBackground = hex(opts.pageColor);
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}>${pageBackground ? `<w:background w:color="${pageBackground}"/>` : ""}<w:body>${body}${sect}</w:body></w:document>`;
   const commentsXml = comments.length ? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments ${NS}>${comments.map(comment => `<w:comment w:id="${comment.id}" w:author="${esc(comment.author)}" w:initials="${esc(comment.author.slice(0, 2).toUpperCase())}"><w:p><w:r><w:t xml:space="preserve">${esc(comment.text)}</w:t></w:r></w:p></w:comment>`).join("")}</w:comments>` : "";
