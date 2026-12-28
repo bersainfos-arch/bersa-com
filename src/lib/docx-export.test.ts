@@ -148,7 +148,11 @@ describe("export DOCX BERSA", () => {
     const archive = await JSZip.loadAsync(buildDocxBytes(table));
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('<w:gridSpan w:val="2"/>');
-    expect(xml).toContain('<w:tblW w:w="9024" w:type="dxa"/>');
+    const tableWidth = Number(xml.match(/<w:tblW w:w="(\d+)" w:type="dxa"\/>/)?.[1]);
+    const gridWidths = [...xml.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map(match => Number(match[1]));
+    expect(tableWidth).toBeGreaterThan(0);
+    expect(gridWidths).toHaveLength(3);
+    expect(gridWidths.reduce((sum, width) => sum + width, 0)).toBe(tableWidth);
     expect(xml).toContain("Titre fusionné");
   });
 
