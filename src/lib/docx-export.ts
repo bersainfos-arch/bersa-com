@@ -119,6 +119,7 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
       else if (m.type === "superscript") pr += '<w:vertAlign w:val="superscript"/>';
       else if (m.type === "writerCharacterFormat") {
         if (m.attrs?.smallCaps) pr += "<w:smallCaps/>";
+        if (m.attrs?.underline && !n.marks?.some(mark => mark.type === "underline")) pr += '<w:u w:val="single"/>';
         if (m.attrs?.doubleStrike) pr += "<w:dstrike/>";
         const spacing = String(m.attrs?.letterSpacing || "");
         const match = spacing.match(/^(0\.5|1|2)px$/);
