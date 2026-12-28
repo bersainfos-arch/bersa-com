@@ -6,33 +6,163 @@ import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, w
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
-type WriterVisualPageLayout = { width: number; height: number; top: number; printTop: number; margin: WriterMarginPreset; headerDistance: string; footerDistance: string; pageColor: string; settings: Record<string, unknown>; structuralPageIndex: number };
-export function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, defaults: PageSettings, pageSpacing = 16): WriterVisualPageLayout[] {
-  const count = Math.max(1, Math.ceil(Number.isFinite(pageCount) ? pageCount : 1));
+type WriterVisualPageLayout = {
+  width: number;
+  height: number;
+  top: number;
+  printTop: number;
+  margin: WriterMarginPreset;
+  headerDistance: string;
+  footerDistance: string;
+  pageColor: string;
+  settings: Record<string, unknown>;
+  /** Identité de la vraie feuille ProseMirror dont cette page est issue. */
+  pageId: string | null;
+  /** Index de la feuille structurelle source (les continuations le partagent). */
+  structuralPageIndex: number;
+};
+
+const WRITER_STRUCTURAL_PAGE_SELECTOR = "section[data-writer-page], .writer-page-node, .a4-page";
+const WRITER_PAGE_BREAK_SELECTOR = WRITER_PAGE_BREAK_SELECTOR;
+
+/**
+ * Reconstruit l'ordre des pages à partir des feuilles natives et des coupures
+ * réellement émises par AutoPages. data-pages est une indication rapide, pas
+ * l'unique source de vérité : les marqueurs et les feuilles structurelles
+ * permettent de récupérer une pagination pendant une mise à jour asynchrone.
+ */
+export function resolveWriterVisualPageLayouts(
+  sheet: HTMLElement,
+  pageCount: number,
+  defaults: PageSettings,
+  pageSpacing = 16,
+): WriterVisualPageLayout[] {
+  const structuralPages = Array.from(
+    sheet.querySelectorAll<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR),
+  );
+  const breaks = Array.from(
+    sheet.querySelectorAll<HTMLElement>(WRITER_PAGE_BREAK_SELECTOR),
+  );
+  const declaredCount = Number.isFinite(pageCount) && pageCount > 0
+    ? Math.ceil(pageCount)
+    : 1;
+  const highestBreakPage = breaks.reduce((highest, marker) => {
+    const value = Number(marker.dataset["nextPage"]);
+    return Number.isSafeInteger(value) && value >= 2 ? Math.max(highest, value) : highest;
+  }, 1);
+  // Ne jamais perdre une vraie page si data-pages arrive après ses décorations.
+  const count = Math.max(1, declaredCount, structuralPages.length, highestBreakPage);
+
   const size = writerPageSize(defaults.format, defaults.orientation);
-  const fallback: WriterVisualPageLayout = { width: size.width, height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height, top: 0, printTop: 0, margin: defaults.margin, headerDistance: defaults.headerDistance || "1.25cm", footerDistance: defaults.footerDistance || "1.25cm", pageColor: typeof defaults.pageColor === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(defaults.pageColor) ? defaults.pageColor : "#ffffff", settings: { ...defaults }, structuralPageIndex: 0 };
+  const fallback: WriterVisualPageLayout = {
+    width: size.width,
+    height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height,
+    top: 0,
+    printTop: 0,
+    margin: defaults.margin,
+    headerDistance: defaults.headerDistance || "1.25cm",
+    footerDistance: defaults.footerDistance || "1.25cm",
+    pageColor: typeof defaults.pageColor === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(defaults.pageColor)
+      ? defaults.pageColor
+      : "#ffffff",
+    settings: { ...defaults },
+    pageId: null,
+    structuralPageIndex: 0,
+  };
+
   const layouts: Array<WriterVisualPageLayout | undefined> = Array(count).fill(undefined);
-  let active = fallback; let visualIndex = 0; let seenPage = false; let breakSincePage = false; let structuralPageIndex = -1;
-  const elements = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page, .auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]"));
+  let active = fallback;
+  let visualIndex = 0;
+  let seenPage = false;
+  let breakSincePage = false;
+  let structuralPageIndex = -1;
+
+  // querySelectorAll conserve l'ordre documentaire : une coupure placée dans
+  // une feuille est rencontrée avant la feuille structurelle qui la suit.
+  const elements = Array.from(
+    sheet.querySelectorAll<HTMLElement>(
+      `${WRITER_STRUCTURAL_PAGE_SELECTOR}, ${WRITER_PAGE_BREAK_SELECTOR}`,
+    ),
+  );
+
   for (const element of elements) {
-    if (element.matches(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]")) {
+    if (element.matches(WRITER_PAGE_BREAK_SELECTOR)) {
       const nextPage = Number(element.dataset["nextPage"]);
-      if (Number.isFinite(nextPage) && nextPage >= 2) { const target = Math.min(count - 1, Math.floor(nextPage) - 1); while (visualIndex < target) { layouts[visualIndex] ??= active; visualIndex += 1; } breakSincePage = true; }
+      if (Number.isSafeInteger(nextPage) && nextPage >= 2) {
+        const target = Math.min(count - 1, nextPage - 1);
+        while (visualIndex < target) {
+          layouts[visualIndex] ??= active;
+          visualIndex += 1;
+        }
+        breakSincePage = true;
+      }
       continue;
     }
-    if (seenPage && !breakSincePage) visualIndex = Math.min(count - 1, visualIndex + 1);
-    seenPage = true; breakSincePage = false; structuralPageIndex += 1;
-    let page: Record<string, unknown> = {}; const raw = element.dataset["pageSettings"];
-    if (raw) { try { const parsed: unknown = JSON.parse(raw); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) page = parsed as Record<string, unknown>; } catch { /* anciens documents */ } }
-    const format = typeof page["format"] === "string" ? page["format"] as PageSettings["format"] : defaults.format;
-    const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait" ? page["orientation"] : defaults.orientation;
-    const pageSize = writerPageSize(format, orientation); const geometry = pageGeometry(pageSize.width, orientation === "Paysage", format);
-    const margin = page["margin"] === "Normales" || page["margin"] === "Étroites" || page["margin"] === "Larges" ? page["margin"] : defaults.margin;
-    active = { width: pageSize.width, height: pageSize.height || geometry.height, top: 0, printTop: 0, margin, headerDistance: typeof page["headerDistance"] === "string" ? page["headerDistance"] : (defaults.headerDistance || "1.25cm"), footerDistance: typeof page["footerDistance"] === "string" ? page["footerDistance"] : (defaults.footerDistance || "1.25cm"), pageColor: typeof page["pageColor"] === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(page["pageColor"]) ? page["pageColor"] : fallback.pageColor, settings: { ...defaults, ...page }, structuralPageIndex };
+
+    if (seenPage && !breakSincePage) {
+      visualIndex = Math.min(count - 1, visualIndex + 1);
+    }
+    seenPage = true;
+    breakSincePage = false;
+    structuralPageIndex += 1;
+
+    let page: Record<string, unknown> = {};
+    const raw = element.dataset["pageSettings"];
+    if (raw) {
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          page = parsed as Record<string, unknown>;
+        }
+      } catch {
+        // Une feuille mal formée hérite des réglages par défaut sans bloquer les autres.
+      }
+    }
+
+    const format = typeof page["format"] === "string"
+      ? page["format"] as PageSettings["format"]
+      : defaults.format;
+    const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait"
+      ? page["orientation"]
+      : defaults.orientation;
+    const pageSize = writerPageSize(format, orientation);
+    const geometry = pageGeometry(pageSize.width, orientation === "Paysage", format);
+    const margin = page["margin"] === "Normales" || page["margin"] === "Étroites" || page["margin"] === "Larges"
+      ? page["margin"]
+      : defaults.margin;
+    const pageColor = typeof page["pageColor"] === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(page["pageColor"])
+      ? page["pageColor"]
+      : fallback.pageColor;
+
+    active = {
+      width: pageSize.width,
+      height: pageSize.height || geometry.height,
+      top: 0,
+      printTop: 0,
+      margin,
+      headerDistance: typeof page["headerDistance"] === "string"
+        ? page["headerDistance"]
+        : (defaults.headerDistance || "1.25cm"),
+      footerDistance: typeof page["footerDistance"] === "string"
+        ? page["footerDistance"]
+        : (defaults.footerDistance || "1.25cm"),
+      pageColor,
+      settings: { ...defaults, ...page },
+      pageId: element.dataset["pageId"] || null,
+      structuralPageIndex,
+    };
     if (visualIndex < count) layouts[visualIndex] = active;
   }
-  let top = 0; let printTop = 0;
-  return Array.from({ length: count }, (_, index) => { const page = layouts[index] ?? (index > 0 ? layouts[index - 1] : undefined) ?? fallback; const positioned = { ...page, top, printTop }; top += page.height + pageSpacing; printTop += page.height; return positioned; });
+
+  let top = 0;
+  let printTop = 0;
+  return Array.from({ length: count }, (_, index) => {
+    const page = layouts[index] ?? (index > 0 ? layouts[index - 1] : undefined) ?? fallback;
+    const positioned = { ...page, top, printTop };
+    top += page.height + pageSpacing;
+    printTop += page.height;
+    return positioned;
+  });
 }
 function autoGrow(el: HTMLTextAreaElement | null) { 
   if (!el) return; 
@@ -84,17 +214,17 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   if (sheet && footnotes.length > 0) {
     const pageCount = Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1);
     const orderedElements = Array.from(sheet.querySelectorAll<HTMLElement>(
-      ".writer-page-node, .a4-page, .auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page], [data-fn-num]",
+      `${WRITER_STRUCTURAL_PAGE_SELECTOR}, ${WRITER_PAGE_BREAK_SELECTOR}, [data-fn-num]`,
     ));
     const order = orderedElements.map(element => {
-      if (element.matches(".writer-page-node, .a4-page")) return { kind: "page" as const };
-      if (element.matches(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]")) {
+      if (element.matches(WRITER_STRUCTURAL_PAGE_SELECTOR)) return { kind: "page" as const };
+      if (element.matches(WRITER_PAGE_BREAK_SELECTOR)) {
         return { kind: "break" as const, page: Number(element.dataset["nextPage"]) };
       }
       return {
         kind: "footnote" as const,
         number: Number(element.dataset["fnNum"]),
-        inPage: Boolean(element.closest(".writer-page-node, .a4-page")),
+        inPage: Boolean(element.closest(WRITER_STRUCTURAL_PAGE_SELECTOR)),
       };
     });
     const pageByFootnote = resolveWriterFootnotePageIndicesInOrder(order, pageCount);
@@ -112,7 +242,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const measureNotes = () => {
       const marginPages = Array.from(root.querySelectorAll<HTMLElement>(".writer-page-margins"));
       const markers = Array.from(sheet.querySelectorAll<HTMLElement>(
-        ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]",
+        WRITER_PAGE_BREAK_SELECTOR,
       )).map(marker => {
         const rect = marker.getBoundingClientRect();
         const style = getComputedStyle(marker);
@@ -135,7 +265,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const firstInput = notes?.querySelector<HTMLTextAreaElement>("[data-fn-input]");
         const number = firstInput?.dataset["fnInput"];
         const anchor = number ? sheet.querySelector<HTMLElement>(`[data-fn-num="${number}"]`) : null;
-        const paper = anchor?.closest<HTMLElement>(".writer-page-node, .a4-page");
+        const paper = anchor?.closest<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR);
         const content = paper?.querySelector<HTMLElement>(":scope > .writer-page-node-content");
         if (!notes || !paper || !content || notes.offsetHeight <= 0) return;
         const noteRect = notes.getBoundingClientRect();
