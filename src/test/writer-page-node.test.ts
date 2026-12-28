@@ -975,6 +975,15 @@ describe("rattachement des notes aux pages visuelles", () => {
     expect([...pages.entries()]).toEqual([[1, 0], [2, 1], [3, 2], [4, 3]]);
   });
 
+  it("conserve la première page comme repli pour un appel sans feuille structurelle", () => {
+    const pages = resolveWriterFootnotePageIndicesInOrder([
+      { kind: "page" },
+      { kind: "break", page: 4 },
+      { kind: "footnote", number: 99, inPage: false },
+    ], 8);
+    expect(pages.get(99)).toBe(0);
+  });
+
   it("gère un document de 10 000 pages en un seul parcours", () => {
     const order = Array.from({ length: 10_000 }, (_, index) => [
       { kind: "page" as const },
