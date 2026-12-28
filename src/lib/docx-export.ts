@@ -755,7 +755,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
       const align = alignValue === "left" || alignValue === "right" ? alignValue : "center";
       const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:${group.root} ${NS}>${value ? marginParagraph(value, align) : "<w:p/>"}</w:${group.root}>`;
       sectionPartFiles.push({ name: `word/${partName}`, data: enc.encode(xml) });
-      sectionRelationships.push(`<Relationship Id="${relationId}" Type="${R}/${group.kind}" Target="${partName}"/>`);
+      sectionRelationships.push(`<Relationship Id="${relationId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${group.kind}" Target="${partName}"/>`);
       sectionContentTypes.push(`<Override PartName="/word/${partName}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${group.kind}+xml"/>`);
       return `<w:${group.kind}Reference w:type="${variant === 0 ? "default" : variant === 1 ? "first" : "even"}" r:id="${relationId}"/>`;
     }).join("")).join("");
