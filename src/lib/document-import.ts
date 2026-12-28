@@ -1135,6 +1135,18 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
     const grid = directChildren(directChildren(sourceTable, "tblGrid")[0] || sourceTable, "gridCol")
       .map(column => Number(attr(column, "w")));
     const validGrid = grid.map(value => Number.isFinite(value) && value > 0 && value <= 31680 ? value : 0);
+    const tableProperties = directChildren(sourceTable, "tblPr")[0];
+    const tableWidthNode = directChildren(tableProperties || sourceTable, "tblW")[0];
+    const tableWidthType = attr(tableWidthNode || null, "type");
+    const tableWidthValue = Number(attr(tableWidthNode || null, "w"));
+    const tableWidthTwips = tableWidthType === "dxa" && Number.isFinite(tableWidthValue) && tableWidthValue > 0 && tableWidthValue <= 31680
+      ? tableWidthValue
+      : validGrid.length && validGrid.every(value => value > 0) ? validGrid.reduce((sum, value) => sum + value, 0) : 0;
+    if (tableWidthTwips > 0) {
+      const tableWidthPx = Math.max(1, Math.round(tableWidthTwips / 15));
+      targetTable.setAttribute("data-writer-table-width", String(tableWidthPx));
+      targetTable.style.width = tableWidthPx + "px";
+    }
     sourceRows.forEach((sourceRow, rowIndex) => {
       const targetRow = targetRows[rowIndex];
       if (!targetRow) return;
