@@ -206,11 +206,11 @@
   box-sizing: border-box;
   position: relative;
 
-  /* Typographie par défaut : Times New Roman 12 pt (16 px), interligne 1.5 */
-  font-family: "Times New Roman", Times, "Liberation Serif", serif !important;
-  font-size: 16px !important; /* 12 pt */
-  line-height: 1.15 !important;
-  text-align: justify !important;
+  /* Valeurs par défaut Writer proches de WPS : Aptos 11 pt, interligne 1,15, alignement gauche. */
+  font-family: var(--writer-font-family, "Aptos"), Arial, sans-serif !important;
+  font-size: var(--writer-font-size, 11pt) !important;
+  line-height: var(--writer-line, 1.15) !important;
+  text-align: left !important;
   text-justify: inter-word;
   hyphens: none !important; word-break: normal; overflow-wrap: break-word;
   outline: none;
@@ -229,12 +229,12 @@
   pointer-events: none;
 }
 
-/* Paragraphes Word standard : alignés à gauche/justifiés, aucun alinéa forcé, espacement naturel */
+/* Paragraphes standard : alignés à gauche par défaut, sans alinéa forcé. */
 :is(.writer-page-node, .a4-page) p {
   text-indent: 0;
   margin-top: 0;
   margin-bottom: 0.65em;
-  text-align: justify;
+  text-align: left;
 }
 :is(.writer-page-node, .a4-page) p:empty::before {
   content: "\00a0";
@@ -649,7 +649,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   font-family: "Times New Roman", Times, serif;
   font-size: max(7px, calc(var(--sheet-w) * 0.02183)) !important; /* 13 pt réels sur une feuille A4 de 794 px */
   line-height: 1.5 !important;
-  text-align: justify;
+  text-align: left;
   hyphens: none !important; word-break: normal; overflow-wrap: break-word;
   overflow-wrap: break-word;
   border-radius: 0;
@@ -1129,7 +1129,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   box-sizing: border-box !important;
   font-size: inherit !important; 
   line-height: 1.0 !important; 
-  text-align: justify !important; 
+  text-align: left !important; 
   overflow-wrap: break-word !important;
 }
 
