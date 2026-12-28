@@ -213,15 +213,20 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           && previous.attrs?.pageSettings && typeof previous.attrs.pageSettings === "object"
           ? previous.attrs.pageSettings as Record<string, unknown>
           : null;
-        const pageBreak = index > 0 && !alreadyHasBoundary
-          ? previousSettings
-            ? blocks([{
-                type: "pageBreak",
-                attrs: { sectionBreak: true, sectionLayout: buildWriterSectionLayout(previousSettings) },
-              }], ctx)
-            : '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
-          : "";
-        return `${pageBreak}${blocks(n.content, ctx)}`;
+        let sectionBoundary = "";
+        if (index > 0 && previousSettings) {
+          const sectionLayout = JSON.parse(buildWriterSectionLayout(previousSettings)) as Record<string, unknown>;
+          // Un saut manuel déjà présent assure la pagination : terminer la section en continu
+          // conserve ses propriétés sans ajouter un second saut de page.
+          if (alreadyHasBoundary) sectionLayout.type = "continuous";
+          sectionBoundary = blocks([{
+            type: "pageBreak",
+            attrs: { sectionBreak: true, sectionLayout: JSON.stringify(sectionLayout) },
+          }], ctx);
+        } else if (index > 0 && !alreadyHasBoundary) {
+          sectionBoundary = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+        }
+        return `${sectionBoundary}${blocks(n.content, ctx)}`;
       }
       case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links, ctx.comments);
       case "heading": return para(n, "", `Heading${Math.min(6, Math.max(1, Number(n.attrs?.level) || 1))}`, ctx.links, ctx.comments);
