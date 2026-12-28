@@ -342,7 +342,8 @@ export function extractWriterDocumentHtml(html: string): string {
 
 /** Paginate exported blocks and keep each note with its reference page. */
 export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
-  // Le PDF est composé avec des objets texte/vectoriels. Aucune capture de feuille complète en PNG.\n  const { jsPDF } = await import("jspdf");
+  // Le PDF est composé avec des objets texte/vectoriels. Aucune capture de feuille complète en PNG.
+  const { jsPDF } = await import("jspdf");
   const [portraitWmm, portraitHmm] = WRITER_PAPER_DIMENSIONS_MM[opts.format ?? "A4"] ?? WRITER_PAPER_DIMENSIONS_MM.A4;
   const portraitWidth = portraitWmm * 96 / 25.4;
   const portraitHeight = portraitHmm * 96 / 25.4;
