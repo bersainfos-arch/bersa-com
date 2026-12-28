@@ -12684,3 +12684,48 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     outline: 0 !important;
   }
 }
+
+
+/* BERSA Writer — audit complémentaire des espaces et fonds parasites.
+   Neutralise les anciennes règles mobiles plus spécifiques qui réintroduisaient
+   un dégradé de bureau et une marge vide sous le bloc papier. */
+@media screen and (max-width: 640px) {
+  .home-editor .bersa-writer-workspace.writer-paper-desk {
+    background: var(--editor-desk, #e9eef5) !important;
+    background-color: var(--editor-desk, #e9eef5) !important;
+    background-image: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace.writer-paper-desk > .writer-paper-host {
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace.writer-paper-desk .writer-page-surfaces {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+  }
+}
+
+/* Une coupure de pagination ne doit jamais fabriquer une bande blanche.
+   Le fond du bureau reste visible dans l'interstice entre les surfaces physiques. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-table-page-gap,
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-table-page-gap > td,
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-list-page-gap {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+  }
+}
