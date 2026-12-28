@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { Table, TableRow } from "@tiptap/extension-table";
+import { Table } from "@tiptap/extension-table";
 import { CellSelection } from "@tiptap/pm/tables";
-import { WriterTableCell, WriterTableHeader, insertWriterStyledTable, applyWriterTableBorders } from "@/lib/writer-table";
+import { WriterTableCell, WriterTableHeader, WriterTableRow, insertWriterStyledTable, applyWriterTableBorders } from "@/lib/writer-table";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -14,7 +14,7 @@ function makeEditor() {
     extensions: [
       StarterKit,
       Table.configure({ resizable: true }),
-      TableRow,
+      WriterTableRow,
       WriterTableHeader,
       WriterTableCell,
     ],
@@ -22,6 +22,17 @@ function makeEditor() {
   });
   return editor;
 }
+
+describe("hauteurs des lignes de tableaux Writer", () => {
+  it("importe, conserve et réaffiche la hauteur et sa règle Word", () => {
+    const e = makeEditor();
+    e.commands.setContent('<table><tbody><tr data-writer-row-height="42" data-writer-row-height-rule="exact" style="height:42px"><td><p>Ligne</p></td></tr></tbody></table>');
+    const row = (e.getJSON().content?.find(node => node.type === "table") as any)?.content?.[0];
+    expect(row?.attrs).toMatchObject({ rowHeight: 42, rowHeightRule: "exact" });
+    expect(e.getHTML()).toContain('data-writer-row-height="42"');
+    expect(e.getHTML()).toContain('data-writer-row-height-rule="exact"');
+  });
+});
 
 describe("modèles de tableaux réellement insérés dans le document", () => {
   it.each([
