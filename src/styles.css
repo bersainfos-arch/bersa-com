@@ -1526,8 +1526,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: var(--writer-page-color, #ffffff) !important;
   background-color: var(--writer-page-color, #ffffff) !important;
   background-image: none !important;
-  color: #111827 !important;
-  --paper-ink: #111827;
+  color: var(--writer-ink, #111827) !important;
+  --paper-ink: var(--writer-ink, #111827);
   --paper-border: #e2e8f0;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
@@ -1535,8 +1535,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .bersa-writer-workspace .writer-internal-header,
 .home-editor .bersa-writer-workspace .writer-footer-row textarea,
 .home-editor .bersa-writer-workspace .writer-note-row textarea {
-  color: #111827 !important;
-  caret-color: #111827;
+  color: var(--writer-ink, #111827) !important;
+  caret-color: var(--writer-ink, #111827);
   -webkit-tap-highlight-color: transparent;
 }
 .home-editor .bersa-writer-workspace .writer-internal-header::placeholder,
