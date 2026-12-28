@@ -443,6 +443,11 @@ describe("pagination imprimée des tableaux Writer", () => {
     expect(paperInkRules).toContain("--paper-ink: var(--writer-ink, #111827);");
     expect(paperInkRules).not.toContain("color: #111827 !important;");
     expect(paperInkRules).toContain("caret-color: var(--writer-ink, #111827);");
+    const contentTypographyStart = styles.indexOf("/* Typographie de base commune au papier");
+    const contentTypographyEnd = styles.indexOf(".home-editor .bersa-writer-workspace .writer-page-node-content :is", contentTypographyStart);
+    const contentTypography = styles.slice(contentTypographyStart, contentTypographyEnd);
+    expect(contentTypography).toContain("color: var(--writer-ink, #111827);");
+    expect(contentTypography).not.toContain("color: #111827;");
   });
   
 });
