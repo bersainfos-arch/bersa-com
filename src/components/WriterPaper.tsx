@@ -123,14 +123,21 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           scale: rect.width > 0 && marker.offsetWidth > 0 ? rect.width / marker.offsetWidth : 1,
         };
       });
-      const reserves = marginPages.map((page, index) => {
+      // Le calque de marge n'est pas forcément rendu sur chaque page :
+      // les pages sans en-tête, pied ou note sont volontairement omises.
+      // Il faut donc indexer les réserves par le vrai numéro de page, jamais
+      // par la position compacte de l'élément dans marginPages.
+      const reserves = Array.from({ length: Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1) }, () => 0);
+      marginPages.forEach(page => {
+        const pageIndex = Number(page.dataset["writerPageIndex"]);
+        if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= reserves.length) return;
         const notes = page.querySelector<HTMLElement>(".writer-internal-notes");
         const firstInput = notes?.querySelector<HTMLTextAreaElement>("[data-fn-input]");
         const number = firstInput?.dataset["fnInput"];
         const anchor = number ? sheet.querySelector<HTMLElement>(`[data-fn-num="${number}"]`) : null;
         const paper = anchor?.closest<HTMLElement>(".writer-page-node, .a4-page");
         const content = paper?.querySelector<HTMLElement>(":scope > .writer-page-node-content");
-        if (!notes || !paper || !content || notes.offsetHeight <= 0) return 0;
+        if (!notes || !paper || !content || notes.offsetHeight <= 0) return;
         const noteRect = notes.getBoundingClientRect();
         const contentRect = content.getBoundingClientRect();
         const paperRect = paper.getBoundingClientRect();
@@ -138,9 +145,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const visualPageBottom = resolveWriterVisualPageContentBottom(
           contentRect.bottom,
           markers,
-          index + 2,
+          pageIndex + 2,
         );
-        return calculateWriterNoteOverlapReserve(visualPageBottom, noteRect.top, physicalScale, 10);
+        reserves[pageIndex] = calculateWriterNoteOverlapReserve(visualPageBottom, noteRect.top, physicalScale, 10);
       });
       const value = JSON.stringify(reserves);
       if (sheet.dataset["noteReserves"] !== value) {
@@ -273,7 +280,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         // vides sur chaque page : seules les pages qui portent une marge réelle
         // (ou la première page, zone d'édition initiale) ont un calque DOM.
         if (index > 0 && !hasMarginContent) return null;
-        return <div key={index} className={`writer-page-margins${settings.pageBorder ? " has-page-border" : ""}`} style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}>
+        return <div key={index} data-writer-page-index={index} className={`writer-page-margins${settings.pageBorder ? " has-page-border" : ""}`} style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}>
           {settings.watermark?.trim() && <div className="writer-page-watermark" aria-hidden="true">{settings.watermark}</div>}
           {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInset, width: Math.max(1, pageLayout.width - pageInset * 2), textAlign: settings.headerAlign || "center", paddingLeft: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "left" ? 36 : undefined, paddingRight: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />}
           {headerNumber}
