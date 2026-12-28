@@ -820,18 +820,24 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const docDefaults = direct(direct(stylesDoc?.documentElement, "docDefaults"), "pPrDefault");
   const defaultParagraphProperties = direct(docDefaults, "pPr");
   const defaultRunDefaults = direct(direct(direct(stylesDoc?.documentElement, "docDefaults"), "rPrDefault"), "rPr");
-  const inherited = (id: string, kind: "p" | "r") => {
-    const chain: Element[] = kind === "p"
-      ? (defaultParagraphProperties ? [defaultParagraphProperties] : [])
-      : (defaultRunDefaults ? [defaultRunDefaults] : []);
+  const inherited = (id: string, kind: "p" | "r", includeDefaults = true) => {
+    // La cascade OOXML va des valeurs par défaut vers le style parent, puis
+    // le style dérivé. Les propriétés directes sont ajoutées ensuite par l'appelant.
+    const chain: Element[] = includeDefaults
+      ? kind === "p"
+        ? (defaultParagraphProperties ? [defaultParagraphProperties] : [])
+        : (defaultRunDefaults ? [defaultRunDefaults] : [])
+      : [];
+    const styleChain: Element[] = [];
     const seen = new Set<string>();
     while (id && !seen.has(id) && seen.size < 24) {
       seen.add(id);
       const item = styles.get(id);
       if (!item) break;
-      if (item[kind]) chain.unshift(item[kind]!);
+      if (item[kind]) styleChain.push(item[kind]!);
       id = item.base;
     }
+    chain.push(...styleChain.reverse());
     return chain;
   };
   const props = (chain: Element[], name: string) => {
@@ -930,7 +936,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       if (start < 0) continue;
       offset = start + runText.length;
       const rPr = direct(run, "rPr"), runStyle = val(direct(rPr, "rStyle"), "val");
-      const css = runCss([...baseRun, ...(runStyle ? inherited(runStyle, "r") : []), ...(rPr ? [rPr] : [])]);
+      const css = runCss([...baseRun, ...(runStyle ? inherited(runStyle, "r", false) : []), ...(rPr ? [rPr] : [])]);
       if (!css.length) continue;
       const locate = (position: number): { node: Text; offset: number } | null => {
         const walker = doc.createTreeWalker(target, NodeFilter.SHOW_TEXT);
