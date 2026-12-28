@@ -383,6 +383,7 @@ describe("coupures automatiques aux frontières de mots ProseMirror", () => {
       doc: { content: "block+" },
       paragraph: { content: "inline*", group: "block" },
       text: { group: "inline" },
+      hardBreak: { inline: true, group: "inline", atom: true },
     },
     marks: { strong: {} },
   });
@@ -405,5 +406,14 @@ describe("coupures automatiques aux frontières de mots ProseMirror", () => {
   it("ne fabrique pas de coupure au milieu du premier mot", () => {
     const paragraph = schema.nodes.paragraph!.create(null, schema.text("Anticonstitutionnellement"));
     expect(findWriterWordBoundary(paragraph, 12)).toBeNull();
+  });
+
+  it("reconnaît un saut de ligne explicite comme frontière sûre", () => {
+    const paragraph = schema.nodes.paragraph!.create(null, [
+      schema.text("Première ligne"),
+      schema.nodes.hardBreak!.create(),
+      schema.text("Deuxième ligne"),
+    ]);
+    expect(findWriterWordBoundary(paragraph, 15)).toBe(15);
   });
 });
