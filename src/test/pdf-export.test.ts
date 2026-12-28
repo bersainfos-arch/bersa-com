@@ -116,8 +116,8 @@ describe("préparation PDF des pages Writer", () => {
   it("aplatit les conteneurs de pages sans perdre l'ordre ni les sauts manuels", () => {
     const source = document.createElement("div");
     source.innerHTML = [
-      '<section data-writer-page="" data-page-id="page-1" data-page-settings='{"format":"A4"}'><h1>Première feuille</h1><p>Texte un</p></section>',
-      '<section data-writer-page="" data-page-id="page-2" data-page-settings='{"format":"Letter","orientation":"Paysage"}'><p>Texte deux</p><div class="page-break"></div><p>Texte trois</p></section>',
+      `<section data-writer-page="" data-page-id="page-1" data-page-settings='{"format":"A4"}'><h1>Première feuille</h1><p>Texte un</p></section>`,
+      `<section data-writer-page="" data-page-id="page-2" data-page-settings='{"format":"Letter","orientation":"Paysage"}'><p>Texte deux</p><div class="page-break"></div><p>Texte trois</p></section>`,
     ].join("");
     const nodes = flattenWriterPageNodes(source);
     expect(nodes.map(node => (node as HTMLElement).textContent?.trim())).toEqual([
