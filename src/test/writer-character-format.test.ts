@@ -67,7 +67,7 @@ describe("mise en forme avancée des caractères", () => {
     const text = editor.getJSON().content?.[0]?.content?.[0];
     const format = text?.marks?.find(mark => mark.type === "writerCharacterFormat");
     expect(format?.attrs).toMatchObject({ underline: true, strike: true, doubleStrike: false });
-    expect(editor.getHTML()).toMatch(/text-decoration-line:\\s*underline line-through/);
+    expect(editor.getHTML()).toMatch(/text-decoration-line:\s*underline line-through/);
 
     const archive = new TextDecoder().decode(buildDocxBytes(editor.getJSON()));
     expect(archive).toContain('<w:u w:val="single"/>');
