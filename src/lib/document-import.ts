@@ -77,6 +77,9 @@ const SAFE_DOCUMENT_STYLE_PROPERTIES = new Set([
   "width", "min-width", "max-width", "height", "min-height", "max-height",
   "list-style", "list-style-type", "list-style-position",
   "table-layout", "object-fit",
+  "direction", "unicode-bidi", "text-align-last", "tab-size", "hyphens",
+  "font-stretch", "font-variant-caps", "font-kerning", "font-feature-settings",
+  "break-inside", "break-before", "break-after", "orphans", "widows",
 ]);
 
 function sanitizeInlineStyle(value: string): string {
@@ -259,21 +262,23 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   const rawRight = number("right");
   const rawTop = number("top");
   const rawBottom = number("bottom");
-  const maxHorizontal = width / 15 * 0.4;
-  const maxVertical = height / 15 * 0.4;
-  let left = Math.min(rawLeft / 15, maxHorizontal);
-  let right = Math.min(rawRight / 15, maxHorizontal);
-  let top = Math.min(rawTop / 15, maxVertical);
-  let bottom = Math.min(rawBottom / 15, maxVertical);
+  // Les marges OOXML sont des dimensions physiques, pas des préréglages.
+  // Ne pas les réduire à 40 % : les documents Word peuvent légitimement utiliser
+  // des marges de reliure ou des zones de texte étroites. On ne borne que les
+  // valeurs qui rendraient la zone de texte négative ou presque inexistante.
+  let left = Math.min(rawLeft / 15, width / 15 * 0.49);
+  let right = Math.min(rawRight / 15, width / 15 * 0.49);
+  let top = Math.min(rawTop / 15, height / 15 * 0.49);
+  let bottom = Math.min(rawBottom / 15, height / 15 * 0.49);
   const horizontalTotal = left + right;
-  const horizontalLimit = width / 15 * 0.8;
+  const horizontalLimit = width / 15 * 0.98;
   if (horizontalTotal > horizontalLimit && horizontalTotal > 0) {
     const factor = horizontalLimit / horizontalTotal;
     left *= factor;
     right *= factor;
   }
   const verticalTotal = top + bottom;
-  const verticalLimit = height / 15 * 0.8;
+  const verticalLimit = height / 15 * 0.98;
   if (verticalTotal > verticalLimit && verticalTotal > 0) {
     const factor = verticalLimit / verticalTotal;
     top *= factor;
@@ -1338,7 +1343,16 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const paragraphCss = (chain: Element[]) => {
     const css: string[] = [];
     const alignment = val(props(chain, "jc"), "val");
-    if (alignment) css.push("text-align:" + (alignment === "both" || alignment === "distribute" ? "justify" : alignment === "center" ? "center" : alignment === "right" || alignment === "end" ? "right" : "left"));
+    if (alignment) css.push("text-align:" + (
+      alignment === "both" || alignment === "distribute" ? "justify"
+        : alignment === "center" ? "center"
+          : alignment === "right" || alignment === "end" ? "right"
+            : alignment === "start" || alignment === "left" ? "left" : "left"
+    ));
+    const bidi = props(chain, "bidi");
+    if (bidi && !["0", "false", "off"].includes(val(bidi, "val").toLowerCase())) {
+      css.push("direction:rtl", "unicode-bidi:plaintext");
+    }
     const indent = props(chain, "ind");
     if (indent) {
       const left = pt(val(indent, "left") || val(indent, "start"));
@@ -1353,8 +1367,12 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const spacing = props(chain, "spacing");
     if (spacing) {
       const before = pt(val(spacing, "before")), after = pt(val(spacing, "after"));
+      const beforeAuto = ["1", "true", "on"].includes(val(spacing, "beforeAut").toLowerCase());
+      const afterAuto = ["1", "true", "on"].includes(val(spacing, "afterAut").toLowerCase());
       if (before) css.push("margin-top:" + before);
+      else if (beforeAuto) css.push("margin-top:14pt");
       if (after) css.push("margin-bottom:" + after);
+      else if (afterAuto) css.push("margin-bottom:14pt");
       const line = Number(val(spacing, "line")), rule = val(spacing, "lineRule");
       if (line > 0 && Number.isFinite(line)) {
         if (rule === "exact" || rule === "atLeast") css.push("line-height:" + (line / 20) + "pt");
@@ -1373,13 +1391,21 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const highlights: Record<string, string> = { yellow:"#ffff00", green:"#00ff00", cyan:"#00ffff", magenta:"#ff00ff", red:"#ff0000", blue:"#0000ff", white:"#ffffff", black:"#000000", darkBlue:"#000080", darkGreen:"#008000", darkRed:"#800000", darkYellow:"#808000", darkGray:"#808080", lightGray:"#c0c0c0" };
     if (highlights[highlight]) css.push("background-color:" + highlights[highlight]);
     const fonts = props(chain, "rFonts");
-    const font = val(fonts, "ascii") || val(fonts, "hAnsi") || val(fonts, "eastAsia");
-    if (font && font.length <= 120 && !/[;{}<>]/.test(font)) css.push("font-family:" + JSON.stringify(font.replace(/["\\]/g, "")));
-    const size = Number(val(props(chain, "sz"), "val"));
+    // Word peut déclarer une famille différente pour les alphabets latins,
+    // asiatiques et complexes. La pile CSS conserve ces familles comme replis.
+    const fontFamilies = ["ascii", "hAnsi", "eastAsia", "cs"]
+      .map(key => val(fonts, key).trim())
+      .filter((font, index, all) => Boolean(font) && all.indexOf(font) === index && font.length <= 120 && !/[;{}<>]/.test(font));
+    if (fontFamilies.length) css.push("font-family:" + fontFamilies.map(font => JSON.stringify(font.replace(/["\\]/g, ""))).join(","));
+    const size = Number(val(props(chain, "sz"), "val")) || Number(val(props(chain, "szCs"), "val"));
     if (size > 0 && size <= 400) css.push("font-size:" + (size / 2) + "pt");
-    const bold = props(chain, "b"), italic = props(chain, "i");
-    if (bold && !["0", "false"].includes(val(bold, "val"))) css.push("font-weight:700");
-    if (italic && !["0", "false"].includes(val(italic, "val"))) css.push("font-style:italic");
+    const bold = props(chain, "b") || props(chain, "bCs");
+    const italic = props(chain, "i") || props(chain, "iCs");
+    if (bold && !["0", "false", "off"].includes(val(bold, "val").toLowerCase())) css.push("font-weight:700");
+    if (italic && !["0", "false", "off"].includes(val(italic, "val").toLowerCase())) css.push("font-style:italic");
+    const caps = props(chain, "caps"), smallCaps = props(chain, "smallCaps");
+    if (caps && !["0", "false", "off"].includes(val(caps, "val").toLowerCase())) css.push("text-transform:uppercase");
+    else if (smallCaps && !["0", "false", "off"].includes(val(smallCaps, "val").toLowerCase())) css.push("font-variant:small-caps");
     const underline = val(props(chain, "u"), "val");
     const strike = props(chain, "strike");
     const doubleStrike = props(chain, "dstrike");
