@@ -129,7 +129,13 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
       .find(anchor => targets.has(anchor.getAttribute("href") || ""));
     // Mammoth peut placer l'appel dans un <sup> ou conserver un lien seul.
     // Dans les deux cas, le remplacer par le nœud natif Writer est sûr.
-    const referenceContainer = reference?.closest("sup") ?? reference;
+    const referenceSup = reference?.closest("sup");
+    // Word et certains convertisseurs alternent <sup><a>…</a></sup> et
+    // <a><sup>…</sup></a>. Remplacer le conteneur complet évite de laisser
+    // un lien Word externe autour du nœud atomique Writer.
+    const referenceContainer = referenceSup?.parentElement?.tagName === "A"
+      ? referenceSup.parentElement
+      : referenceSup ?? reference;
     if (!reference || !referenceContainer) continue;
 
     const noteContent = item.cloneNode(true) as HTMLElement;
