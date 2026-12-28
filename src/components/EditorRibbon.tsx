@@ -313,7 +313,7 @@ export function EditorRibbon({
     const inserted = editor.chain().focus().insertContent(bibliographyHtml(sources, citationStyle)).run();
     inserted ? toast.success(`Bibliographie ${citationStyle.toUpperCase()} insérée.`) : toast.error("Impossible d’insérer la bibliographie.");
   };
-  const insertSimpleChart = () => {
+  const insertSimpleChart = async () => {
     const labelsInput = window.prompt("Noms des catégories, séparés par des virgules :", "A, B, C");
     if (labelsInput === null) return;
     const valuesInput = window.prompt("Valeurs correspondantes, séparées par des virgules :", "12, 19, 8");
