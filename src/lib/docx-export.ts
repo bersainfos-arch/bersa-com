@@ -160,7 +160,7 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     return comment ? `<w:commentRangeStart w:id="${comment.id}"/>${content}<w:commentRangeEnd w:id="${comment.id}"/><w:r><w:commentReference w:id="${comment.id}"/></w:r>` : content;
   }).join("");
 }
-function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments: Map<JNode, { id: number }> = new Map()): string {
+function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments: Map<JNode, { id: number }> = new Map(), inheritedLocale: { lang?: string; dir?: string } = {}): string {
   const al = n.attrs?.textAlign; const jc = al === "center" ? "center" : al === "right" ? "right" : al === "justify" ? "both" : "";
   const indent = Number(n.attrs?.indent) || 0;
   const spacing = n.attrs?.paragraphSpacing ? Math.round(parseFloat(n.attrs.paragraphSpacing) * 20) : null;
@@ -191,9 +191,9 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments:
   const blockFill = hex(blockCss["background-color"]);
   const paragraphFill = hex(String(n.attrs?.paragraphBackground || ""));
   const blockShading = paragraphFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${paragraphFill}"/>` : blockFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${blockFill}"/>` : "";
-  const bidi = n.attrs?.paragraphDirection === "rtl" || n.attrs?.dir === "rtl" ? "<w:bidi/>" : "";
+  const bidi = n.attrs?.paragraphDirection === "rtl" || n.attrs?.dir === "rtl" || inheritedLocale.dir === "rtl" ? "<w:bidi/>" : "";
   const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${widow}${pageBreakBefore}${tabs}${frame}${extra}${border}${shading}${blockShading}${spacingPr}${indentPr}${bidi}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
-  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments, String(n.attrs?.lang || ""))}</w:p>`;
+  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments, String(n.attrs?.lang || inheritedLocale.lang || ""))}</w:p>`;
 }
 
 function isEmptyDocxParagraph(node: JNode | undefined): boolean {
@@ -201,7 +201,7 @@ function isEmptyDocxParagraph(node: JNode | undefined): boolean {
     && !(node.content ?? []).some(child => child.type !== "text" || Boolean(child.text?.trim()));
 }
 
-function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; list?: { num: number; lvl: number } | undefined; numberingInstances?: Array<{ id: number; abstractId: number; start: number; level: number }>; nextNumberingId?: { value: number }; widthTwips: number; shapeCounter?: { value: number }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number } }): string {
+function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; list?: { num: number; lvl: number } | undefined; numberingInstances?: Array<{ id: number; abstractId: number; start: number; level: number }>; nextNumberingId?: { value: number }; widthTwips: number; shapeCounter?: { value: number }; inheritedLocale?: { lang?: string; dir?: string }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number } }): string {
   return nodes.map((n, index) => {
     switch (n.type) {
       case "writerPage": {
@@ -230,8 +230,8 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         }
         return `${sectionBoundary}${blocks(n.content, ctx)}`;
       }
-      case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links, ctx.comments);
-      case "heading": return para(n, "", `Heading${Math.min(6, Math.max(1, Number(n.attrs?.level) || 1))}`, ctx.links, ctx.comments);
+      case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links, ctx.comments, ctx.inheritedLocale);
+      case "heading": return para(n, "", `Heading${Math.min(6, Math.max(1, Number(n.attrs?.level) || 1))}`, ctx.links, ctx.comments, ctx.inheritedLocale);
       case "blockquote": return blocks(n.content, ctx).replace(/<w:p>(<w:pPr>)?/g, (_m, p) => `<w:p><w:pPr><w:ind w:left="720"/>${p ? "" : "</w:pPr>"}`);
       case "codeBlock": return (n.content?.[0]?.text ?? "").split("\n").map(l => `<w:p><w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/></w:rPr><w:t xml:space="preserve">${esc(l)}</w:t></w:r></w:p>`).join("");
       case "bulletList": case "orderedList": {
@@ -246,7 +246,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           ctx.numberingInstances?.push({ id, abstractId: orderedNum - 1, start: requestedStart, level: lvl });
           num = id;
         }
-        return (n.content ?? []).map(li => blocks(li.content, { ...ctx, list: { num, lvl } })).join("");
+        return (n.content ?? []).map(li => blocks(li.content, { ...ctx, list: { num, lvl }, inheritedLocale: { lang: String(li.attrs?.lang || ctx.inheritedLocale?.lang || ""), dir: String(li.attrs?.dir || ctx.inheritedLocale?.dir || "") } })).join("");
       }
       case "horizontalRule": return '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr></w:pPr></w:p>';
       case "pageBreak": {
@@ -368,10 +368,12 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const shapeId = ctx.shapeCounter ? ctx.shapeCounter.value++ : index + 1;
         const description = esc(name);
         const shapeText = String(n.attrs?.text || "").slice(0, 160);
+        const shapeLanguageRaw = String(n.attrs?.lang || ctx.inheritedLocale?.lang || "fr-FR");
+        const shapeLanguage = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(shapeLanguageRaw) ? esc(shapeLanguageRaw) : "fr-FR";
         const rawTextColor = String(n.attrs?.textColor || "#172033");
         const textColor = /^#[0-9a-f]{6}$/i.test(rawTextColor) ? rawTextColor.slice(1).toUpperCase() : "172033";
         const textSize = Math.round(Math.max(8, Math.min(32, Number(n.attrs?.textSize) || 12)) * 100);
-        const textBody = shapeText ? `<wps:txBody><a:bodyPr wrap="square" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="fr-FR" sz="${textSize}"><a:solidFill><a:srgbClr val="${textColor}"/></a:solidFill><a:latin typeface="Arial"/></a:rPr><a:t xml:space="preserve">${esc(shapeText)}</a:t></a:r><a:endParaRPr lang="fr-FR"/></a:p></wps:txBody>` : "";
+        const textBody = shapeText ? `<wps:txBody><a:bodyPr wrap="square" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="${shapeLanguage}" sz="${textSize}"><a:solidFill><a:srgbClr val="${textColor}"/></a:solidFill><a:latin typeface="Arial"/></a:rPr><a:t xml:space="preserve">${esc(shapeText)}</a:t></a:r><a:endParaRPr lang="${shapeLanguage}"/></a:p></wps:txBody>` : "";
         return `<w:p><w:pPr><w:jc w:val="${alignment}"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${shapeId}" name="${description}" descr="Forme vectorielle BERSA Writer"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr/><wps:spPr><a:xfrm rot="${rotation}"><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom>${fill}<a:ln w="${strokeWidth}"><a:solidFill><a:srgbClr val="${stroke}"/></a:solidFill></a:ln></wps:spPr>${textBody}</wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       }
       case "image": {
