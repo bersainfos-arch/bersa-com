@@ -5,7 +5,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
-import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
 import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
@@ -70,6 +70,68 @@ describe("restauration native des réglages de page Writer", () => {
     expect(hasWriterPageLayoutChanged(original, { ...original, zoom: "150%" })).toBe(false);
     expect(hasWriterPageLayoutChanged(original, { ...original, columns: 2 })).toBe(true);
     expect(hasWriterPageLayoutChanged(null, original)).toBe(true);
+  });
+
+  it("identifie seulement le réglage modifié pour ne pas aplatir les sections importées", () => {
+    const original = {
+      format: "A4", orientation: "Portrait", margin: "Normales",
+      pageInsets: { top: 72, right: 72, bottom: 72, left: 72 },
+    };
+    expect(getWriterPageLayoutChangedKeys(original, { ...original, format: "A5" })).toEqual(["format"]);
+    expect(getWriterPageLayoutChangedKeys(original, { ...original, margin: "Étroites", pageInsets: null }))
+      .toEqual(["margin", "pageInsets"]);
+  });
+
+  it("préserve les marges propres à chaque section quand seul le format est modifié", () => {
+    const firstInsets = { top: 60, right: 48, bottom: 72, left: 96 };
+    const secondInsets = { top: 90, right: 72, bottom: 90, left: 72 };
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", attrs: { pageSettings: { format: "A4", pageInsets: firstInsets } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Page une" }] }] },
+          { type: "writerPage", attrs: { pageSettings: { format: "A5", pageInsets: secondInsets } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Page deux" }] }] },
+        ],
+      },
+    });
+    try {
+      expect(persistWriterPageSettings(instance, { format: "Letter", pageInsets: firstInsets }, undefined, ["format"])).toBe(true);
+      const first = instance.state.doc.child(0).attrs["pageSettings"];
+      const second = instance.state.doc.child(1).attrs["pageSettings"];
+      expect(first).toMatchObject({ format: "Letter", pageInsets: firstInsets });
+      expect(second).toMatchObject({ format: "Letter", pageInsets: secondInsets });
+    } finally {
+      instance.destroy();
+    }
+  });
+
+  it("applique les marges importées aux quatre côtés du cadre de page réel", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageSettings: {
+            format: "A4", orientation: "Portrait", margin: "Normales",
+            pageInsets: { top: 60, right: 48, bottom: 72, left: 96 },
+          } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Cadre verrouillé" }] }],
+        }],
+      },
+    });
+    try {
+      const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
+      expect(page?.style.getPropertyValue("--writer-page-padding-left")).toBe("96px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-right")).toBe("48px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBeTruthy();
+      expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBeTruthy();
+    } finally {
+      instance.destroy();
+    }
   });
 
   it("persiste le nombre, l'espacement et le séparateur des colonnes sur les feuilles", () => {
