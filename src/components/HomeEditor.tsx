@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { Node } from "@tiptap/core";
-import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { WriterShape } from "@/lib/writer-shape";
@@ -933,7 +933,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     // Les versions récentes stockent aussi la mise en page dans les attributs
     // natifs writerPage. Cette source reste récupérable même si le commentaire
     // BERSA_LAYOUT a été supprimé par un éditeur tiers ou un ancien export.
-    const nativePageSettings = extractWriterPageSettingsFromHtml(body);
+    const nativePageSettingsByPage = extractWriterPageSettingsByPageFromHtml(body);
+    const nativePageSettings = nativePageSettingsByPage[0] ?? extractWriterPageSettingsFromHtml(body);
+    const hasSectionSpecificPageSettings = hasDistinctWriterPageSettings(nativePageSettingsByPage);
     let content = sanitizeDocumentHtml(body);
     if (layout && layout.version !== 2) {
       const parsed = new DOMParser().parseFromString(content, "text/html");
@@ -966,7 +968,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const nextSettings = { ...LEGACY_WRITER_PAGE_SETTINGS, ...restoredSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? restoredSettings["lineSpacing"] : normalizeLegacyLineSpacing(restoredSettings["lineSpacing"] as string | undefined)) || LEGACY_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings;
       editor.view.dom.setAttribute("lang", language);
       setSettings(nextSettings);
-      persistWriterPageSettings(editor, nextSettings);
+      // Ne pas écraser à l'ouverture les feuilles dont les réglages natifs
+      // diffèrent : leur géométrie doit rester disponible pour la pagination
+      // et les prochains exports, même si le panneau global affiche la 1re feuille.
+      if (!hasSectionSpecificPageSettings) persistWriterPageSettings(editor, nextSettings);
     } else {
       editor.view.dom.setAttribute("lang", "fr-FR");
       setSettings(LEGACY_WRITER_PAGE_SETTINGS);
