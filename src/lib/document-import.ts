@@ -255,11 +255,31 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
       return { candidate, distance: Math.abs(short - Math.min(candidateWidth, candidateHeight)) + Math.abs(long - Math.max(candidateWidth, candidateHeight)) };
     })
     .sort((a, b) => a.distance - b.distance)[0];
-  const left = number("left");
-  const right = number("right");
-  const top = number("top");
-  const bottom = number("bottom");
-  const horizontalAverage = left > 0 && right > 0 ? (left + right) / 2 : Math.max(left, right);
+  const rawLeft = number("left");
+  const rawRight = number("right");
+  const rawTop = number("top");
+  const rawBottom = number("bottom");
+  const maxHorizontal = width / 15 * 0.45;
+  const maxVertical = height / 15 * 0.45;
+  let left = Math.min(rawLeft / 15, maxHorizontal);
+  let right = Math.min(rawRight / 15, maxHorizontal);
+  let top = Math.min(rawTop / 15, maxVertical);
+  let bottom = Math.min(rawBottom / 15, maxVertical);
+  const horizontalTotal = left + right;
+  const horizontalLimit = width / 15 * 0.8;
+  if (horizontalTotal > horizontalLimit && horizontalTotal > 0) {
+    const factor = horizontalLimit / horizontalTotal;
+    left *= factor;
+    right *= factor;
+  }
+  const verticalTotal = top + bottom;
+  const verticalLimit = height / 15 * 0.8;
+  if (verticalTotal > verticalLimit && verticalTotal > 0) {
+    const factor = verticalLimit / verticalTotal;
+    top *= factor;
+    bottom *= factor;
+  }
+  const horizontalAverage = rawLeft > 0 && rawRight > 0 ? (rawLeft + rawRight) / 2 : Math.max(rawLeft, rawRight);
   const marginPresets = [
     { value: "Étroites", twips: 720 },
     { value: "Normales", twips: 1440 },
@@ -272,8 +292,10 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
     format: format && format.distance <= 360 ? format.candidate : "A4",
     orientation: landscape ? "Paysage" : "Portrait",
     margin,
-    pageInsets: { top: top / 15, right: right / 15, bottom: bottom / 15, left: left / 15 },
   };
+  if (rawLeft > 0 || rawRight > 0 || rawTop > 0 || rawBottom > 0) {
+    settings["pageInsets"] = { top, right, bottom, left };
+  }
   const header = number("header");
   const footer = number("footer");
   if (header > 0) settings["headerDistance"] = (header / 1440 * 2.54).toFixed(2) + "cm";
