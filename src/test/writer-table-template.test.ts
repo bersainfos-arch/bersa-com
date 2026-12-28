@@ -61,9 +61,28 @@ describe("modèles de tableaux réellement insérés dans le document", () => {
 });
 
 describe("tableaux Writer — commandes de lignes et colonnes", () => {
-  it("expose les opérations natives pour ajouter et supprimer lignes et colonnes", () => {
+  it("ajoute et supprime réellement des lignes et colonnes dans le document", () => {
+    const e = makeEditor();
+    expect(insertWriterStyledTable(e, "blue")).toBe(true);
+    const getTable = () => e.getJSON().content?.find(node => node.type === "table") as any;
+
+    expect(getTable().content).toHaveLength(4);
+    expect((e.chain().focus() as any).addRowAfter().run()).toBe(true);
+    expect(getTable().content).toHaveLength(5);
+
+    expect((e.chain().focus() as any).addColumnAfter().run()).toBe(true);
+    expect(getTable().content.every((row: any) => row.content.length === 4)).toBe(true);
+
+    expect((e.chain().focus() as any).deleteColumn().run()).toBe(true);
+    expect(getTable().content.every((row: any) => row.content.length === 3)).toBe(true);
+
+    expect((e.chain().focus() as any).deleteRow().run()).toBe(true);
+    expect(getTable().content).toHaveLength(4);
+  });
+
+  it("expose également les opérations de ligne avant et de colonne avant dans le ruban", () => {
     const source = readFileSync("src/components/EditorRibbon.tsx", "utf8");
-    for (const command of ["addRowBefore", "addRowAfter", "deleteRow", "addColumnBefore", "addColumnAfter", "deleteColumn"]) {
+    for (const command of ["addRowBefore", "addColumnBefore"]) {
       expect(source).toContain(command);
     }
   });
