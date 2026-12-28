@@ -12,15 +12,15 @@ function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, d
   const size = writerPageSize(defaults.format, defaults.orientation);
   const fallback: WriterVisualPageLayout = { width: size.width, height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height, top: 0, printTop: 0, margin: defaults.margin, headerDistance: defaults.headerDistance || "1.25cm", footerDistance: defaults.footerDistance || "1.25cm" };
   const layouts: Array<WriterVisualPageLayout | undefined> = Array(count).fill(undefined);
-  let active = fallback; let visualIndex = 0;
+  let active = fallback; let visualIndex = 0; let seenPage = false; let breakSincePage = false;
   const elements = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page, .auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]"));
   for (const element of elements) {
     if (element.matches(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]")) {
       const nextPage = Number(element.dataset["nextPage"]);
-      if (Number.isFinite(nextPage) && nextPage >= 2) { const target = Math.min(count - 1, Math.floor(nextPage) - 1); while (visualIndex < target) { layouts[visualIndex] ??= active; visualIndex += 1; } }
+      if (Number.isFinite(nextPage) && nextPage >= 2) { const target = Math.min(count - 1, Math.floor(nextPage) - 1); while (visualIndex < target) { layouts[visualIndex] ??= active; visualIndex += 1; } breakSincePage = true; }
       continue;
     }
-    let page: Record<string, unknown> = {}; const raw = element.dataset["pageSettings"];
+    if (seenPage && !breakSincePage) visualIndex = Math.min(count - 1, visualIndex + 1);\n    seenPage = true; breakSincePage = false;\n    let page: Record<string, unknown> = {}; const raw = element.dataset["pageSettings"];
     if (raw) { try { const parsed: unknown = JSON.parse(raw); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) page = parsed as Record<string, unknown>; } catch { /* anciens documents */ } }
     const format = typeof page["format"] === "string" ? page["format"] as PageSettings["format"] : defaults.format;
     const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait" ? page["orientation"] : defaults.orientation;
