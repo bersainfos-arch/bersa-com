@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
+import { buildWriterSectionLayout } from "@/lib/writer-layout";
 import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
@@ -1098,6 +1099,34 @@ describe("fidélité papier des tableaux et formes", () => {
 
 
 describe("sauts de section Writer", () => {
+  it("exporte dans Word les réglages capturés au moment du saut de section", async () => {
+    const sectionLayout = buildWriterSectionLayout({
+      format: "A4",
+      orientation: "Paysage",
+      margin: "Étroites",
+      columns: 3,
+      columnGap: 20,
+      columnSeparator: true,
+      headerDistance: "0.5in",
+      footerDistance: "1cm",
+      differentFirstPage: true,
+    });
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Section précédente" }] },
+        { type: "pageBreak", attrs: { sectionBreak: true, sectionLayout } },
+        { type: "paragraph", content: [{ type: "text", text: "Section suivante" }] },
+      ],
+    }, { format: "A5", landscape: false, marginCm: 3.17 });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>');
+    expect(xml).toContain('<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="720" w:footer="567" w:gutter="0"/>');
+    expect(xml).toContain('<w:cols w:num="3" w:space="300" w:sep="1"/>');
+    expect(xml).toContain("<w:titlePg/>");
+  });
+
   it("donne priorité aux dimensions et marges propres à chaque section sur les réglages globaux", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
