@@ -131,6 +131,10 @@ describe("fond des pages continuées", () => {
     expect(continuation).toContain(".writer-page-node-content .auto-page-gap");
     expect(continuation).toContain(".writer-page-node-content .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
     expect(continuation).toContain("position: relative !important;");
+    const structuralGaps = styles.slice(styles.indexOf("/* Les coupures insérées dans les tableaux"));
+    expect(structuralGaps).toContain(".auto-table-page-gap > td");
+    expect(structuralGaps).toContain(".auto-list-page-gap");
+    expect(structuralGaps).toContain("background-color: var(--writer-paper-surface, #ffffff)");
     expect(continuation).toContain("overflow: visible !important;");
     expect(continuation).toContain("z-index: 1 !important;");
     expect(continuation).not.toContain("::after");
