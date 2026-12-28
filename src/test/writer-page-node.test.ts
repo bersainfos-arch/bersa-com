@@ -5,7 +5,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
-import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings } from "@/lib/writer-page-node";
 import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
@@ -29,6 +29,20 @@ describe("restauration native des réglages de page Writer", () => {
       pageNumbers: true,
       pageNumberPosition: "header",
     });
+  });
+
+  it("préserve les réglages distincts de chaque feuille à l'import", () => {
+    const html = [
+      '<section data-writer-page="" data-page-settings="{&quot;format&quot;:&quot;A4&quot;,&quot;margin&quot;:&quot;Normales&quot;,&quot;columns&quot;:1}"><p>Page une</p></section>',
+      '<section data-writer-page="" data-page-settings="{&quot;format&quot;:&quot;Letter&quot;,&quot;margin&quot;:&quot;Larges&quot;,&quot;columns&quot;:2}"><p>Page deux</p></section>',
+      '<section data-writer-page="" data-page-settings="{&quot;format&quot;:&quot;A5&quot;,&quot;margin&quot;:&quot;Étroites&quot;,&quot;columns&quot;:3}"><p>Page trois</p></section>',
+    ].join("");
+    const pages = extractWriterPageSettingsByPageFromHtml(html);
+    expect(pages).toHaveLength(3);
+    expect(pages.map(page => page.format)).toEqual(["A4", "Letter", "A5"]);
+    expect(hasDistinctWriterPageSettings(pages)).toBe(true);
+    expect(hasDistinctWriterPageSettings([pages[0]!, { ...pages[0]! }])).toBe(false);
+    expect(extractWriterPageSettingsFromHtml(html)).toEqual(pages[0]);
   });
 
   it("persiste le nombre, l'espacement et le séparateur des colonnes sur les feuilles", () => {
