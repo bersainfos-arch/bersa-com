@@ -773,8 +773,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
    const currentEditorUserId = useRef<string>("");
 
   useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => {
-      const uid = data.user?.id ?? "";
+    void supabase.auth.getSession().then(({ data }) => {
+      // getSession lit la session déjà persistée sur l’appareil sans appeler le réseau.
+      // L’identifiant reste donc disponible pour restaurer le brouillon local hors ligne.
+      const uid = data.session?.user.id ?? "";
       currentEditorUserId.current = uid;
       if (!editor || !uid) return;
       const savedDraft = localStorage.getItem(`bersa_current_draft_${uid}`);
