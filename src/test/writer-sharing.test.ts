@@ -24,6 +24,13 @@ describe("partage de fichiers BERSA Writer", () => {
     expect(source).toContain('name.startsWith("on")');
   });
 
+  it("insère les graphiques en PNG pour qu’ils survivent au partage sécurisé", () => {
+    const source = readFileSync("src/components/EditorRibbon.tsx", "utf8");
+    expect(source).toContain('canvas.toDataURL("image/png")');
+    expect(source).toContain('new Blob([svg], { type: "image/svg+xml;charset=utf-8" })');
+    expect(source).not.toContain('data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}');
+  });
+
   it("imprime uniquement le document partagé et télécharge une copie HTML assainie et imprimable", () => {
     const source = readFileSync("src/routes/partage.$token.tsx", "utf8");
     expect(source).toContain("@media print");
