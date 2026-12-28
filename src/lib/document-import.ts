@@ -600,14 +600,15 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     const sectionProperties = properties?.getElementsByTagNameNS("*", "sectPr")[0];
     const sectionType = sectionProperties?.getElementsByTagNameNS("*", "type")[0];
     const sectionTypeValue = getAttributeByLocalName(sectionType, "val") || sectionType?.getAttribute("w:val") || "nextPage";
-    const sectionBreak = Boolean(sectionProperties) && sectionTypeValue !== "continuous";
+    // Une section continue change la mise en page sans démarrer une nouvelle page.
+    const sectionBreak = Boolean(sectionProperties);
     const sectionLayout = sectionProperties ? (() => {
       const read = (node: Element | undefined, name: string) => getAttributeByLocalName(node, name) || "";
       const pageSize = sectionProperties.getElementsByTagNameNS("*", "pgSz")[0];
       const margins = sectionProperties.getElementsByTagNameNS("*", "pgMar")[0];
       const columns = sectionProperties.getElementsByTagNameNS("*", "cols")[0];
       return JSON.stringify({
-        type: ["nextPage", "oddPage", "evenPage"].includes(sectionTypeValue) ? sectionTypeValue : "nextPage",
+        type: ["nextPage", "oddPage", "evenPage", "continuous"].includes(sectionTypeValue) ? sectionTypeValue : "nextPage",
         width: read(pageSize, "w"), height: read(pageSize, "h"), orientation: read(pageSize, "orient"),
         top: read(margins, "top"), right: read(margins, "right"), bottom: read(margins, "bottom"), left: read(margins, "left"),
         header: read(margins, "header"), footer: read(margins, "footer"), gutter: read(margins, "gutter"),
