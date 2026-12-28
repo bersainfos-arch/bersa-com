@@ -144,7 +144,7 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
       const fragment = href.slice(href.lastIndexOf("#") + 1);
       let decoded = fragment;
       try { decoded = decodeURIComponent(fragment); } catch { /* fragment déjà décodé */ }
-      const match = decoded.trim().match(/^(?:footnote-|_ftn|ftn)(\\d+)$/i);
+      const match = decoded.trim().match(/^(?:footnote-|_ftn|ftn)(\d+)$/i);
       return match?.[1] ?? null;
     };
     const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
