@@ -3,7 +3,7 @@ import { Extension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { pageGeometry, shouldMoveKeptGroup } from "./writer-layout";
+import { pageGeometry, shouldMoveKeptGroup, normalizeWriterPageSettings } from "./writer-layout";
 
 /** Identifie une limite de section Word continue, qui ne doit pas créer de nouvelle feuille. */
 export function isContinuousWriterSectionBreak(sectionBreak: boolean, sectionLayout: unknown): boolean {
@@ -681,13 +681,11 @@ export const AutoPages = Extension.create({
               pageIndex++;
               const pageElement = view.nodeDOM(pagePos);
               const pageStyle = pageElement instanceof HTMLElement ? getComputedStyle(pageElement) : firstPageStyle;
-              let pageSettings: Record<string, unknown> = {};
-              if (pageElement instanceof HTMLElement) {
-                try {
-                  const parsed: unknown = JSON.parse(pageElement.dataset["pageSettings"] || "{}");
-                  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) pageSettings = parsed as Record<string, unknown>;
-                } catch { pageSettings = {}; }
-              }
+              const rawPageSettings = pageElement instanceof HTMLElement ? pageElement.dataset["pageSettings"] || "{}" : "{}";
+              const pageSettings = normalizeWriterPageSettings(rawPageSettings, {
+                format: defaultFormat,
+                orientation: defaultLandscape ? "Paysage" : "Portrait",
+              });
               const pageFormat = WRITER_PAPER_FORMATS.find(value => value === pageSettings["format"]) ?? defaultFormat;
               const pageLandscape = pageSettings["orientation"] === "Paysage"
                 ? true : pageSettings["orientation"] === "Portrait" ? false : defaultLandscape;
