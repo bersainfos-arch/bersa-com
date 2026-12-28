@@ -95,9 +95,12 @@
 }
 
 :is(.writer-page-node, .a4-page) {
-  width: 794px; max-width: 100%; min-height: 1123px; padding: 72px 76px;
-  background: var(--card); color: var(--paper-ink); box-shadow: var(--shadow-soft);
-  font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.6; outline: none;
+  /* Dimensions, marges et surface relèvent exclusivement de la géométrie Writer. */
+  color: var(--paper-ink);
+  font-family: "Times New Roman", Times, serif;
+  font-size: 13pt;
+  line-height: 1.6;
+  outline: none;
 }
 :is(.writer-page-node, .a4-page):empty::before { content: attr(data-placeholder); color: var(--muted-foreground); }
 :is(.writer-page-node, .a4-page) h1, :is(.writer-page-node, .a4-page) h2, :is(.writer-page-node, .a4-page) h3 { font-family: inherit; font-weight: 700; margin: 0.8em 0 0.4em; }
@@ -114,12 +117,10 @@
 :is(.writer-page-node, .a4-page) img { max-width: 100%; }
 :is(.writer-page-node, .a4-page) .footnotes { font-size: 10pt; }
 :is(.writer-page-node, .a4-page) .page-break { border-top: 2px dashed var(--border); margin: 24px -76px; }
-@media (max-width: 640px) { :is(.writer-page-node, .a4-page) { padding: 32px 20px; min-height: 70vh; } }
+/* Aucune hauteur ni marge mobile générique ne remplace le format du document. */
 @media print {
-  @page { size: A4; margin: 2cm; }
   header, nav, .no-print, [data-sonner-toaster] { display: none !important; }
   :is(.writer-paper-desk, .a4-desk) { background: none !important; padding: 0 !important; }
-  :is(.writer-page-node, .a4-page) { box-shadow: none; padding: 0; width: auto; min-height: 0; }
   :is(.writer-page-node, .a4-page) .page-break { border: 0; margin: 0; break-after: page; }
 }
 /* Plan de travail : feuille centrée, 4 coins visibles, espace réduit sous la barre d'outils */
@@ -525,20 +526,16 @@
 }
 .home-editor .writer-editor-content { flex-shrink: 0; }
 .home-editor :is(.writer-page-node, .a4-page) {
-  background: var(--paper) !important;
+  /* La seule surface visible est dessinée par writer-page-surface. */
+  background: transparent !important;
+  background-image: none !important;
   color: var(--paper-ink) !important;
-  border-color: var(--paper-border) !important;
-  box-shadow: var(--shadow-paper) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
   margin-bottom: 0;
 }
 @media (max-width: 640px) {
   .home-editor :is(.writer-paper-desk, .a4-desk) { padding: 6px 8px 20px; }
-  .home-editor :is(.writer-page-node, .a4-page) {
-    max-width: 100%;
-    min-height: 780px;
-    height: auto !important;
-    aspect-ratio: auto !important;
-  }
 }
 @media print {
   .home-editor { height: auto; display: block; padding: 0; }
@@ -591,7 +588,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* Anciennes décorations de saut supprimées : le séparateur est peint dans la boîte de page. */
 .home-writing-layout { padding-bottom: env(safe-area-inset-bottom, 0px); }
 @media (max-width: 640px) {
-  .home-editor :is(.writer-page-node, .a4-page) { min-height: calc((100vw - 16px) * 297 / 210); font-size: 13pt; line-height: 1.6; }
+  .home-editor :is(.writer-page-node, .a4-page) { font-size: 13pt; line-height: 1.6; }
   :is(.writer-page-node, .a4-page) .auto-page-gap, :is(.writer-page-node, .a4-page) .page-break { margin-inline: 0 !important; }
   .home-editor-commands { max-height: calc(100dvh - 108px); overflow-y: auto; }
 }
@@ -5542,18 +5539,17 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor .writer-paper-host .writer-header-page-number.align-right { justify-content: flex-end; text-align: right; }
 
 
-/* BERSA Writer — papier stable et séparation physique des feuilles.
-   Le zoom reste porté par le conteneur de présentation : aucune dimension
-   interne de la feuille ni aucun padding du texte n'est recalculé au geste. */
+/* Le conteneur ProseMirror reste transparent : la surface physique dédiée
+   dessine le fond, les quatre bords et l'ombre de chaque feuille. */
 .home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) {
   position: relative;
   isolation: isolate;
   box-sizing: border-box !important;
-  background-color: var(--writer-page-color, #fff) !important;
+  background: transparent !important;
+  background-image: none !important;
   border: 0 !important;
-  outline: 1px solid rgba(100, 116, 139, .58) !important;
-  outline-offset: -1px;
-  box-shadow: 0 2px 5px rgba(15, 23, 42, .08), 0 8px 18px rgba(15, 23, 42, .08) !important;
+  outline: 0 !important;
+  box-shadow: none !important;
 }
 /* Les marqueurs de pagination ne doivent pas dessiner de trait dans la
    marge basse de la feuille : leur bande de bureau est déjà peinte par les
@@ -5571,12 +5567,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
     transparent var(--writer-gap-separator-end, 16px) 100%
   ) !important;
 }
-@media (max-width: 640px) {
-  .home-editor .bersa-writer-workspace.view-page .writer-editor-content :is(.writer-page-node, .a4-page) {
-    outline-width: 1px !important;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, .09), 0 6px 14px rgba(15, 23, 42, .08) !important;
-  }
-}
+/* Le décor mobile est lui aussi porté par la surface physique unique. */
 
 
 /* BERSA Writer — panneau Ajuster à l’écran : disposition validée, fond blanc et commandes tactiles. */
