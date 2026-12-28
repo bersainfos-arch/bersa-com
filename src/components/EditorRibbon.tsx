@@ -19,7 +19,7 @@ import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import"
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion, type Source, type CitationStyle, parseSources, citation, bibliographyHtml } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
-import { WRITER_PAPER_FORMATS, writerPaperLabel, type WriterFitMode, type WriterPaperFormat } from "@/lib/writer-viewport";
+import { WRITER_PAPER_FORMATS, writerPaperLabel, type WriterFitMode, type WriterPaperFormat, type WriterPageInsets } from "@/lib/writer-viewport";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
 import { moveWriterShape } from "@/lib/writer-shape";
 import { cropWriterImageToAspect, estimateWriterBackgroundColor } from "@/lib/writer-image-model";
@@ -29,6 +29,7 @@ export type PageSettings = {
   margin: "Normales" | "Étroites" | "Larges";
   orientation: "Portrait" | "Paysage";
   format: WriterPaperFormat;
+  pageInsets?: WriterPageInsets | null;
   pageColor?: string | undefined;
   pageNumbers?: boolean;
   pageNumberAlign?: "left" | "center" | "right" | undefined;
@@ -799,7 +800,7 @@ export function EditorRibbon({
     };
     const preset = presets[template];
     if (!preset) return;
-    setSettings(current => ({ ...current, ...preset }));
+    setSettings(current => ({ ...current, ...preset, ...(preset.margin ? { pageInsets: null } : {}) }));
     toast.success("Modèle de page appliqué. Votre texte est conservé.");
   };
 
@@ -1923,9 +1924,9 @@ export function EditorRibbon({
 
             <section className="flex flex-wrap items-center gap-2" aria-label="Marges et colonnes">
               {menuPresentation && <div className="flex w-full items-center gap-2 text-xs font-semibold text-muted-foreground"><PanelTop className="h-4 w-4" /> Marges et colonnes</div>}
-              <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "outline"} aria-pressed={settings.margin === "Normales"} aria-label="Marges normales 2,54 cm" title="Marges normales · 2,54 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Normales" }))}><PanelTop className="h-4 w-4" /><span>Normales · 2,54 cm</span></Button>
-              <Button type="button" size="sm" variant={settings.margin === "Étroites" ? "secondary" : "outline"} aria-pressed={settings.margin === "Étroites"} aria-label="Marges étroites 1,27 cm" title="Marges étroites · 1,27 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Étroites" }))}><PanelTop className="h-4 w-4" /><span>Étroites · 1,27 cm</span></Button>
-              <Button type="button" size="sm" variant={settings.margin === "Larges" ? "secondary" : "outline"} aria-pressed={settings.margin === "Larges"} aria-label="Marges larges 3,5 cm" title="Marges larges · 3,5 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Larges" }))}><PanelTop className="h-4 w-4" /><span>Larges · 3,5 cm</span></Button>
+              <Button type="button" size="sm" variant={settings.margin === "Normales" ? "secondary" : "outline"} aria-pressed={settings.margin === "Normales"} aria-label="Marges normales 2,54 cm" title="Marges normales · 2,54 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Normales", pageInsets: null }))}><PanelTop className="h-4 w-4" /><span>Normales · 2,54 cm</span></Button>
+              <Button type="button" size="sm" variant={settings.margin === "Étroites" ? "secondary" : "outline"} aria-pressed={settings.margin === "Étroites"} aria-label="Marges étroites 1,27 cm" title="Marges étroites · 1,27 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Étroites", pageInsets: null }))}><PanelTop className="h-4 w-4" /><span>Étroites · 1,27 cm</span></Button>
+              <Button type="button" size="sm" variant={settings.margin === "Larges" ? "secondary" : "outline"} aria-pressed={settings.margin === "Larges"} aria-label="Marges larges 3,5 cm" title="Marges larges · 3,5 cm" className="h-10 gap-2 px-3" onClick={() => setSettings(s => ({ ...s, margin: "Larges", pageInsets: null }))}><PanelTop className="h-4 w-4" /><span>Larges · 3,5 cm</span></Button>
               <div className="flex w-full max-w-full flex-wrap items-center gap-1 rounded-md border border-border p-1" role="group" aria-label="Nombre de colonnes">
                 <span className="px-1 text-xs text-muted-foreground">Colonnes</span>
                 {Array.from({ length: 12 }, (_, index) => index + 1).map(n => <Button key={n} type="button" size="sm" variant={(settings.columns || 1) === n ? "secondary" : "ghost"} aria-label={`${n} colonne${n > 1 ? "s" : ""}`} aria-pressed={(settings.columns || 1) === n} className="h-8 min-w-8 px-1" onClick={() => setSettings(s => ({ ...s, columns: n }))}><Columns className="h-4 w-4" /><span>{n}</span></Button>)}
@@ -2646,7 +2647,7 @@ export function EditorRibbon({
               {fitPaper && <>{btn(<FileText className="h-4 w-4" />, "Ajuster à la page", () => fitPaper("page"))}{btn(<RectangleHorizontal className="h-4 w-4" />, "Ajuster à la largeur", () => fitPaper("width"))}</>}
             </>}
             {showSubcategory("Maquette et structure") && <><span className="w-full px-1 text-[11px] font-semibold text-muted-foreground">Maquette et structure</span>
-              <label className="flex shrink-0 items-center gap-1 text-xs"><PanelTop className="h-4 w-4" /><span>Marges</span><select aria-label="Marges" value={settings.margin} onChange={e => setSettings(s => ({ ...s, margin: e.target.value as PageSettings["margin"] }))} className="h-8 rounded-md border border-input bg-background px-1"><option value="Normales">Normales</option><option value="Étroites">Étroites</option><option value="Larges">Larges</option></select></label>
+              <label className="flex shrink-0 items-center gap-1 text-xs"><PanelTop className="h-4 w-4" /><span>Marges</span><select aria-label="Marges" value={settings.margin} onChange={e => setSettings(s => ({ ...s, margin: e.target.value as PageSettings["margin"], pageInsets: null }))} className="h-8 rounded-md border border-input bg-background px-1"><option value="Normales">Normales</option><option value="Étroites">Étroites</option><option value="Larges">Larges</option></select></label>
               <label className="writer-select-row"><FileText className="h-4 w-4" /><span>Format</span><select aria-label="Taille du papier" value={settings.format} onChange={e => setSettings(s => ({ ...s, format: e.target.value as PageSettings["format"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs">{WRITER_PAPER_FORMATS.map(f => <option key={f} value={f}>Papier {writerPaperLabel(f)}</option>)}</select></label>
               <label className="writer-select-row"><RectangleHorizontal className="h-4 w-4" /><span>Orientation</span><select aria-label="Orientation" value={settings.orientation} onChange={e => setSettings(s => ({ ...s, orientation: e.target.value as PageSettings["orientation"] }))} className="h-8 rounded-md border border-input bg-background px-1 text-xs"><option value="Portrait">Portrait</option><option value="Paysage">Paysage</option></select></label>
               {btn(<Layout className="w-4 h-4" />, "Règle", () => setSettings(s => ({ ...s, ruler: !s.ruler })), settings.ruler)}
