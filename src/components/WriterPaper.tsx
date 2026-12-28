@@ -6,13 +6,13 @@ import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, w
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
-type WriterVisualPageLayout = { width: number; height: number; top: number; printTop: number; margin: WriterMarginPreset; headerDistance: string; footerDistance: string; pageColor: string };
-function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, defaults: Pick<PageSettings, "format" | "orientation" | "margin" | "headerDistance" | "footerDistance" | "pageColor">, pageSpacing = 16): WriterVisualPageLayout[] {
+type WriterVisualPageLayout = { width: number; height: number; top: number; printTop: number; margin: WriterMarginPreset; headerDistance: string; footerDistance: string; pageColor: string; settings: Record<string, unknown>; structuralPageIndex: number };
+export function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, defaults: PageSettings, pageSpacing = 16): WriterVisualPageLayout[] {
   const count = Math.max(1, Math.ceil(Number.isFinite(pageCount) ? pageCount : 1));
   const size = writerPageSize(defaults.format, defaults.orientation);
-  const fallback: WriterVisualPageLayout = { width: size.width, height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height, top: 0, printTop: 0, margin: defaults.margin, headerDistance: defaults.headerDistance || "1.25cm", footerDistance: defaults.footerDistance || "1.25cm", pageColor: typeof defaults.pageColor === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(defaults.pageColor) ? defaults.pageColor : "#ffffff" };
+  const fallback: WriterVisualPageLayout = { width: size.width, height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height, top: 0, printTop: 0, margin: defaults.margin, headerDistance: defaults.headerDistance || "1.25cm", footerDistance: defaults.footerDistance || "1.25cm", pageColor: typeof defaults.pageColor === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(defaults.pageColor) ? defaults.pageColor : "#ffffff", settings: { ...defaults }, structuralPageIndex: 0 };
   const layouts: Array<WriterVisualPageLayout | undefined> = Array(count).fill(undefined);
-  let active = fallback; let visualIndex = 0; let seenPage = false; let breakSincePage = false;
+  let active = fallback; let visualIndex = 0; let seenPage = false; let breakSincePage = false; let structuralPageIndex = -1;
   const elements = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page, .auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]"));
   for (const element of elements) {
     if (element.matches(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]")) {
@@ -21,14 +21,14 @@ function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, d
       continue;
     }
     if (seenPage && !breakSincePage) visualIndex = Math.min(count - 1, visualIndex + 1);
-    seenPage = true; breakSincePage = false;
+    seenPage = true; breakSincePage = false; structuralPageIndex += 1;
     let page: Record<string, unknown> = {}; const raw = element.dataset["pageSettings"];
     if (raw) { try { const parsed: unknown = JSON.parse(raw); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) page = parsed as Record<string, unknown>; } catch { /* anciens documents */ } }
     const format = typeof page["format"] === "string" ? page["format"] as PageSettings["format"] : defaults.format;
     const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait" ? page["orientation"] : defaults.orientation;
     const pageSize = writerPageSize(format, orientation); const geometry = pageGeometry(pageSize.width, orientation === "Paysage", format);
     const margin = page["margin"] === "Normales" || page["margin"] === "Étroites" || page["margin"] === "Larges" ? page["margin"] : defaults.margin;
-    active = { width: pageSize.width, height: pageSize.height || geometry.height, top: 0, printTop: 0, margin, headerDistance: typeof page["headerDistance"] === "string" ? page["headerDistance"] : (defaults.headerDistance || "1.25cm"), footerDistance: typeof page["footerDistance"] === "string" ? page["footerDistance"] : (defaults.footerDistance || "1.25cm"), pageColor: typeof page["pageColor"] === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(page["pageColor"]) ? page["pageColor"] : fallback.pageColor };
+    active = { width: pageSize.width, height: pageSize.height || geometry.height, top: 0, printTop: 0, margin, headerDistance: typeof page["headerDistance"] === "string" ? page["headerDistance"] : (defaults.headerDistance || "1.25cm"), footerDistance: typeof page["footerDistance"] === "string" ? page["footerDistance"] : (defaults.footerDistance || "1.25cm"), pageColor: typeof page["pageColor"] === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(page["pageColor"]) ? page["pageColor"] : fallback.pageColor, settings: { ...defaults, ...page }, structuralPageIndex };
     if (visualIndex < count) layouts[visualIndex] = active;
   }
   let top = 0; let printTop = 0;
@@ -268,39 +268,53 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const pageInset = writerMarginPixels(pageLayout.margin);
         const pageHeaderTop = distanceToPixels(pageLayout.headerDistance);
         const pageFooterBottom = distanceToPixels(pageLayout.footerDistance);
-        const firstPage = index === 0 && !!settings.differentFirstPage;
+        const pageOptions = pageLayout.settings;
+        const pageAlign = (value: unknown, fallback: "left" | "center" | "right") => value === "left" || value === "center" || value === "right" ? value : fallback;
+        const pageText = (key: string, fallback: string) => typeof pageOptions[key] === "string" ? pageOptions[key] as string : fallback;
+        const pageBoolean = (key: string, fallback: boolean) => typeof pageOptions[key] === "boolean" ? pageOptions[key] as boolean : fallback;
+        const pageNumberAlign = pageAlign(pageOptions["pageNumberAlign"], settings.pageNumberAlign || "center");
+        const pageHeaderAlign = pageAlign(pageOptions["headerAlign"], settings.headerAlign || "center");
+        const pageFooterAlign = pageAlign(pageOptions["footerAlign"], settings.footerAlign || "center");
+        const pageNumberFormat = pageOptions["pageNumberFormat"] === "roman" ? "roman" : pageOptions["pageNumberFormat"] === "arabic" ? "arabic" : settings.pageNumberFormat;
+        const pageNumberPosition = pageOptions["pageNumberPosition"] === "header" ? "header" : pageOptions["pageNumberPosition"] === "footer" ? "footer" : settings.pageNumberPosition || "footer";
+        const pageNumbers = pageBoolean("pageNumbers", Boolean(settings.pageNumbers));
+        const differentFirstPage = pageBoolean("differentFirstPage", Boolean(settings.differentFirstPage));
+        const differentOddEvenPages = pageBoolean("differentOddEvenPages", Boolean(settings.differentOddEvenPages));
+        const firstPage = index === 0 && differentFirstPage;
         const evenPage = (index + 1) % 2 === 0;
-        const useEvenHeaderFooter = Boolean(settings.differentOddEvenPages) && evenPage && !firstPage;
-        const headerValue = firstPage ? (settings.firstHeaderText || "") : useEvenHeaderFooter ? (settings.evenHeaderText ?? settings.headerText) : settings.headerText;
-        const footerValue = firstPage ? (settings.firstFooterText || "") : useEvenHeaderFooter ? (settings.evenFooterText ?? settings.footerText) : settings.footerText;
-        const number = settings.pageNumbers && (settings.pageNumberPosition || "footer") === "footer" ? <span className={`writer-page-number align-${align}`}>{formatPageNumber(index + 1, settings.pageNumberFormat)}</span> : null;
-        const headerNumberSharesLine = settings.headerAlign === "left" && align === "right" && !headerValue.includes("\n");
+        const useEvenHeaderFooter = differentOddEvenPages && evenPage && !firstPage;
+        const headerValue = firstPage ? pageText("firstHeaderText", settings.firstHeaderText || "") : useEvenHeaderFooter ? pageText("evenHeaderText", settings.evenHeaderText ?? pageText("headerText", settings.headerText)) : pageText("headerText", settings.headerText);
+        const footerValue = firstPage ? pageText("firstFooterText", settings.firstFooterText || "") : useEvenHeaderFooter ? pageText("evenFooterText", settings.evenFooterText ?? pageText("footerText", settings.footerText)) : pageText("footerText", settings.footerText);
+        const number = pageNumbers && pageNumberPosition === "footer" ? <span className={`writer-page-number align-${pageNumberAlign}`}>{formatPageNumber(index + 1, pageNumberFormat)}</span> : null;
+        const headerNumberSharesLine = pageHeaderAlign === "left" && pageNumberAlign === "right" && !headerValue.includes("\n");
         const headerNumberTop = pageHeaderTop + (headerValue.trim() && !headerNumberSharesLine ? Math.max(16, headerValue.split("\n").length * 16) : 0);
-        const headerNumber = settings.pageNumbers && settings.pageNumberPosition === "header" ? <span aria-hidden="true" className={`writer-header-page-number align-${align}`} style={{ position: "absolute", display: "block", top: headerNumberTop, left: pageInset, right: pageInset, pointerEvents: "none", whiteSpace: "nowrap", textAlign: align }}>{formatPageNumber(index + 1, settings.pageNumberFormat)}</span> : null;
+        const headerNumber = pageNumbers && pageNumberPosition === "header" ? <span aria-hidden="true" className={`writer-header-page-number align-${pageNumberAlign}`} style={{ position: "absolute", display: "block", top: headerNumberTop, left: pageInset, right: pageInset, pointerEvents: "none", whiteSpace: "nowrap", textAlign: pageNumberAlign }}>{formatPageNumber(index + 1, pageNumberFormat)}</span> : null;
+        const pageBorder = pageBoolean("pageBorder", Boolean(settings.pageBorder));
+        const watermark = pageText("watermark", settings.watermark || "");
         const hasMarginContent = Boolean(
           headerValue.trim() || footerValue.trim() || notes.length || number || headerNumber
-          || settings.pageBorder || settings.watermark?.trim(),
+          || pageBorder || watermark.trim(),
         );
         // Pour les documents très longs, ne pas créer des milliers de champs
         // vides sur chaque page : seules les pages qui portent une marge réelle
         // (ou la première page, zone d'édition initiale) ont un calque DOM.
         if (index > 0 && !hasMarginContent) return null;
-        return <div key={index} data-writer-page-index={index} className={`writer-page-margins${settings.pageBorder ? " has-page-border" : ""}`} style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}>
-          {settings.watermark?.trim() && <div className="writer-page-watermark" aria-hidden="true">{settings.watermark}</div>}
-          {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInset, width: Math.max(1, pageLayout.width - pageInset * 2), textAlign: settings.headerAlign || "center", paddingLeft: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "left" ? 36 : undefined, paddingRight: settings.pageNumbers && settings.pageNumberPosition === "header" && align === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />}
+        return <div key={index} data-writer-page-index={index} className={`writer-page-margins${pageBorder ? " has-page-border" : ""}`} style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}>
+          {watermark.trim() && <div className="writer-page-watermark" aria-hidden="true">{watermark}</div>}
+          {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInset, width: Math.max(1, pageLayout.width - pageInset * 2), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />}
           {headerNumber}
           <div className="writer-internal-bottom" style={{ bottom: pageFooterBottom, left: pageInset, right: pageInset }}>
             {notes.length > 0 && <section className={`writer-internal-notes separator-${notes[0]?.separatorStyle || "solid"}`} aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
               <a href={`#fnref-${fn.number}`} onClick={e => { e.preventDefault(); editor?.view.dom.querySelector(`#fnref-${fn.number}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }} aria-label={`Retour à la note ${fn.number}`}><sup>{fn.displayNumber}</sup></a>
               <textarea ref={autoGrow} rows={1} data-fn-input={fn.number} aria-label={`Note de bas de page ${fn.number}`} value={fn.note} onChange={e => { autoGrow(e.currentTarget); if (editor) updateFootnote(editor, fn.pos, e.target.value); }} />
             </div>)}</section>}
-            <div className={`writer-footer-row align-${align}`}>
+            <div className={`writer-footer-row align-${pageNumberAlign}`}>
               {(footerValue.trim() || index === 0) && <textarea
                 ref={autoGrow}
                 rows={1}
                 aria-label={`Pied de la page ${index + 1}`}
                 value={footerValue}
-                style={{ textAlign: settings.footerAlign || "center" }}
+                style={{ textAlign: pageFooterAlign }}
                 onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }}
                 onFocus={() => editor?.commands.blur()}
                 onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstFooterText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenFooterText: e.target.value }) : ({ ...s, footerText: e.target.value })); }}
