@@ -48,16 +48,18 @@ export function WriterDesktopCommandBar(props: Props) {
 
   return (
     <div className="writer-desktop-command-bar no-print sticky top-0 z-[60] mx-auto flex h-7 w-full max-w-[1120px] shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-[#f2f3f5] px-1 shadow-[0_1px_2px_rgba(15,23,42,0.06)]" aria-label="Commandes rapides du document">
-      <div className="flex shrink-0 items-center gap-1">
-        <button type="button" aria-label="Retour" title="Retour" onClick={props.onBack} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200">
+      <div className="flex min-w-0 shrink-0 items-center gap-2">
+        <button type="button" aria-label="Retour" title="Retour" onClick={props.onBack} className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-slate-700 hover:bg-slate-200">
           <BackGlyph className="h-4 w-4" />
         </button>
-        <button type="button" aria-label="Annuler" title="Annuler" disabled={!props.editor?.can().undo()} onClick={() => props.editor?.chain().focus().undo().run()} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200 disabled:opacity-35">
-          <Undo2 className="h-4 w-4" />
-        </button>
-        <button type="button" aria-label="Rétablir" title="Rétablir" disabled={!props.editor?.can().redo()} onClick={() => props.editor?.chain().focus().redo().run()} className="flex h-7 w-7 items-center justify-center rounded text-slate-700 hover:bg-slate-200 disabled:opacity-35">
-          <Redo2 className="h-4 w-4" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button type="button" aria-label="Annuler" title="Annuler" disabled={!props.editor?.can().undo()} onClick={() => props.editor?.chain().focus().undo().run()} className="flex h-7 w-10 items-center justify-center rounded-md text-slate-700 hover:bg-slate-200 disabled:opacity-35">
+            <Undo2 className="h-5 w-5" />
+          </button>
+          <button type="button" aria-label="Rétablir" title="Rétablir" disabled={!props.editor?.can().redo()} onClick={() => props.editor?.chain().focus().redo().run()} className="flex h-7 w-10 items-center justify-center rounded-md text-slate-700 hover:bg-slate-200 disabled:opacity-35">
+            <Redo2 className="h-5 w-5" />
+          </button>
+        </div>
       </div>
 
       <div className="relative shrink-0">
@@ -120,8 +122,10 @@ export function WriterDesktopCommandBar(props: Props) {
                 {menuAction("Renommer", Pencil, props.onRename)}
                 {menuAction("Enregistrer sous…", Save, props.onSaveAs)}
                 {menuAction("Exporter en PDF", FileDown, props.onExportPdf)}
-                {menuAction("Partager", Share2, props.onShareLink)}
+                {menuAction("Partager", Share2, props.onShare)}
+                {menuAction("Partager par lien", Share2, props.onShareLink)}
                 {menuAction("Envoyer à (Email / WhatsApp)", Share2, props.onShare)}
+                {menuAction("Supprimer", Trash2, props.onDelete)}
                 {menuAction("Historique des versions", History, props.onVersions)}
                 {menuAction("Propriétés", Info, props.onProperties)}
                 {menuAction("Imprimer", Printer, () => window.print())}
