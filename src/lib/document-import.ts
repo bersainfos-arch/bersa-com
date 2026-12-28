@@ -1366,7 +1366,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     }
     const spacing = props(chain, "spacing");
     if (spacing) {
-      const before = pt(val(spacing, "before")), after = pt(val(spacing, "after"));
+      const beforeRaw = val(spacing, "before"), afterRaw = val(spacing, "after");
+      const before = Number(beforeRaw) > 0 ? pt(beforeRaw) : "";
+      const after = Number(afterRaw) > 0 ? pt(afterRaw) : "";
       const beforeAuto = ["1", "true", "on"].includes(val(spacing, "beforeAut").toLowerCase());
       const afterAuto = ["1", "true", "on"].includes(val(spacing, "afterAut").toLowerCase());
       if (before) css.push("margin-top:" + before);
