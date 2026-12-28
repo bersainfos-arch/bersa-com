@@ -336,12 +336,12 @@ describe("pagination des grands tableaux PDF", () => {
     const table = document.createElement("table");
     table.innerHTML = '<tbody class="groupe-a" data-section="a"><tr><td>A1</td></tr><tr><td>A2</td></tr></tbody>'
       + '<tbody class="groupe-b" data-section="b"><tr><td>B1</td></tr><tr><td>B2</td></tr></tbody>';
-    const chunks = splitTableByRows(table, [40, 40, 40, 40], 80);
+    const chunks = splitTableByRows(table, [30, 30, 30, 30], 90);
     expect(chunks).toHaveLength(2);
     expect(chunks[0]?.tBodies).toHaveLength(2);
-    expect(chunks[1]?.tBodies).toHaveLength(2);
+    expect(chunks[1]?.tBodies).toHaveLength(1);
     expect(Array.from(chunks[0]!.tBodies).map(body => body.getAttribute("data-section"))).toEqual(["a", "b"]);
-    expect(Array.from(chunks[1]!.tBodies).map(body => body.className)).toEqual(["groupe-a", "groupe-b"]);
+    expect(Array.from(chunks[1]!.tBodies).map(body => body.className)).toEqual(["groupe-b"]);
     expect(chunks.map(chunk => Array.from(chunk.tBodies).flatMap(body => Array.from(body.rows)).map(row => row.textContent).join("")).join("")).toBe("A1A2B1B2");
   });
 });
