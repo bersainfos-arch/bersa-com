@@ -259,6 +259,43 @@ describe("export Word réel", () => {
     expect(archive).toContain("<w:dstrike/>");
     expect(archive).toContain('<w:spacing w:val="15"/>');
   });
+  it("évite une page Word vide quand la nouvelle page commence déjà par pageBreakBefore", () => {
+    const documentWithPageStart = {
+      type: "doc",
+      content: [
+        { type: "writerPage", content: [
+          { type: "paragraph", content: [{ type: "text", text: "Contenu de la première page" }] },
+        ] },
+        { type: "writerPage", content: [
+          { type: "paragraph" },
+          { type: "paragraph", attrs: { pageBreakBefore: true }, content: [{ type: "text", text: "Texte de la page suivante" }] },
+        ] },
+      ],
+    };
+    const xml = new TextDecoder().decode(buildDocxBytes(documentWithPageStart));
+    expect(xml.match(/<w:br w:type="page"\\/>/g) || []).toHaveLength(0);
+    expect(xml).toContain("<w:pageBreakBefore/>");
+    expect(xml).toContain("Texte de la page suivante");
+  });
+
+  it("n'ajoute pas de saut structurel devant une page qui commence par un saut explicite", () => {
+    const documentWithLeadingBreak = {
+      type: "doc",
+      content: [
+        { type: "writerPage", content: [
+          { type: "paragraph", content: [{ type: "text", text: "Première page" }] },
+        ] },
+        { type: "writerPage", content: [
+          { type: "pageBreak" },
+          { type: "paragraph", content: [{ type: "text", text: "Page après le saut" }] },
+        ] },
+      ],
+    };
+    const xml = new TextDecoder().decode(buildDocxBytes(documentWithLeadingBreak));
+    expect(xml.match(/<w:br w:type="page"\\/>/g) || []).toHaveLength(1);
+    expect(xml).toContain("Page après le saut");
+  });
+
   it("calcule le CRC32 standard", () => {
     expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
   });
