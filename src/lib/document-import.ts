@@ -228,8 +228,11 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const zip = await JSZip.loadAsync(buffer);
   const documentFile = zip.file("word/document.xml");
   const relationshipsFile = zip.file("word/_rels/document.xml.rels");
-  if (!documentFile || !relationshipsFile) return undefined;
-  const [documentXml, relationshipsXml] = await Promise.all([documentFile.async("string"), relationshipsFile.async("string")]);
+  if (!documentFile) return undefined;
+  const [documentXml, relationshipsXml] = await Promise.all([
+    documentFile.async("string"),
+    relationshipsFile ? relationshipsFile.async("string") : Promise.resolve('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>'),
+  ]);
   const documentDoc = new DOMParser().parseFromString(documentXml, "application/xml");
   const relationshipsDoc = new DOMParser().parseFromString(relationshipsXml, "application/xml");
   // Les cibles OOXML sont des URI relatives à la partie source (ici
