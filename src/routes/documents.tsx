@@ -35,13 +35,48 @@ function Page() {
   const [favOnly, setFavOnly] = useState(false);
 
   async function load() {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user.id;
+    const cacheKey = userId ? `bersa-documents-list-v1:${userId}` : null;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      if (cacheKey) {
+        try {
+          const cached = localStorage.getItem(cacheKey);
+          if (cached) {
+            const parsed = JSON.parse(cached) as Doc[];
+            if (Array.isArray(parsed)) setDocs(parsed);
+            else setDocs([]);
+          } else setDocs([]);
+        } catch { setDocs([]); }
+      } else setDocs([]);
+      return;
+    }
     const { data, error } = await supabase.from("user_docs").select("id,title,category,word_count,favorite,tags,updated_at").order("updated_at", { ascending: false });
-    if (error) toast.error(error.message);
-    setDocs((data as Doc[]) ?? []);
+    if (error) {
+      if (cacheKey) {
+        try {
+          const cached = localStorage.getItem(cacheKey);
+          if (cached) {
+            const parsed = JSON.parse(cached) as Doc[];
+            if (Array.isArray(parsed)) { setDocs(parsed); return; }
+          }
+        } catch {}
+      }
+      toast.error(error.message);
+    }
+    const next = (data as Doc[]) ?? [];
+    setDocs(next);
+    if (cacheKey && !error) {
+      try { localStorage.setItem(cacheKey, JSON.stringify(next)); } catch {}
+    }
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, []);
 
   async function create() {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      toast.info("La création d’un document dans votre espace synchronisé nécessite Internet. Vous pouvez toutefois rédiger un brouillon local dans l’Atelier.");
+      return;
+    }
     const { data, error } = await supabase.from("user_docs").insert({}).select("id").single();
     if (error || !data) { toast.error(error?.message ?? "Erreur"); return; }
     try { sessionStorage.setItem("bersa-document-id", data.id); } catch {}
