@@ -48,6 +48,9 @@ export function detectDocumentWritingProfile(source: string): DocumentWritingPro
     .filter(item => item.count > 0)
     .sort((a, b) => b.count - a.count);
   const dominant = counts[0];
+  const kanaCount = countMatches(text, /[\u3040-\u30ff]/gu);
+  const hanCount = countMatches(text, /[\u3400-\u4dbf\u4e00-\u9fff]/gu);
+  if (kanaCount > 0 && hanCount > 0) return { language: "ja", script: "hiragana-katakana", direction: "ltr", confidence: "high" };
   if (!dominant) return { language: "fr-FR", script: "other", direction: "ltr", confidence: "low" };
 
   if (dominant.script === "arabic") return { language: "ar", script: "arabic", direction: "rtl", confidence: "high" };
