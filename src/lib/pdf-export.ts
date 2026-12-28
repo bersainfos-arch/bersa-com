@@ -298,9 +298,24 @@ export function pdfTextCodePointSegments(value: string): Array<{ text: string; s
 
 /** Ignore les fonds réellement transparents au lieu de les peindre en noir. */
 export function pdfVisibleBackgroundColor(value: string): string | null {
-  if (!value || value === "transparent") return null;
-  const rgba = value.match(/^rgba?\(\s*[^,]+\s*,\s*[^,]+\s*,\s*[^,]+\s*(?:,\s*([\d.]+)\s*)?\)$/i);
-  if (rgba && rgba[1] !== undefined && Number(rgba[1]) <= 0) return null;
+  const color = value.trim();
+  if (!color || color.toLowerCase() === "transparent") return null;
+
+  // CSS Color 4 accepte les syntaxes à virgules et à barre oblique.
+  // Les deux formes doivent conserver leur transparence à l'export PDF.
+  const functionMatch = color.match(/^[a-z][a-z0-9-]*\((.*)\)$/i);
+  if (!functionMatch) return value;
+  const body = functionMatch[1] ?? "";
+  const slash = body.lastIndexOf("/");
+  const alphaToken = slash >= 0
+    ? body.slice(slash + 1).trim()
+    : body.includes(",") ? body.split(",").at(-1)?.trim() ?? "" : "";
+  if (alphaToken) {
+    const alpha = alphaToken.endsWith("%")
+      ? Number.parseFloat(alphaToken) / 100
+      : Number.parseFloat(alphaToken);
+    if (Number.isFinite(alpha) && alpha <= 0) return null;
+  }
   return value;
 }
 
