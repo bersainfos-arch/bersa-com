@@ -2513,17 +2513,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
                   </Button>
                   <Button
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={preparingDocument || !preparedDocument}
-                    onClick={handleSharePreparedDocument}
-                    className="min-w-0 flex-1 h-10 rounded-md text-sm font-semibold gap-1.5"
-                  >
-                    <Share2 className="h-3.5 w-3.5" />
-                    Partager
-                  </Button>
-                  <Button
-                    type="button"
                     size="sm"
                     disabled={preparingDocument || !preparedDocument}
                     onClick={() => void handleSaveDocument()}
