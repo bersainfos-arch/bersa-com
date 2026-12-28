@@ -27,7 +27,8 @@ function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, d
     const format = typeof page["format"] === "string" ? page["format"] as PageSettings["format"] : defaults.format;
     const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait" ? page["orientation"] : defaults.orientation;
     const pageSize = writerPageSize(format, orientation); const geometry = pageGeometry(pageSize.width, orientation === "Paysage", format);
-    active = { width: pageSize.width, height: pageSize.height || geometry.height, top: 0, printTop: 0, margin: typeof page["margin"] === "string" ? page["margin"] : defaults.margin, headerDistance: typeof page["headerDistance"] === "string" ? page["headerDistance"] : (defaults.headerDistance || "1.25cm"), footerDistance: typeof page["footerDistance"] === "string" ? page["footerDistance"] : (defaults.footerDistance || "1.25cm") };
+    const margin = page["margin"] === "Normales" || page["margin"] === "Étroites" || page["margin"] === "Larges" ? page["margin"] : defaults.margin;
+    active = { width: pageSize.width, height: pageSize.height || geometry.height, top: 0, printTop: 0, margin, headerDistance: typeof page["headerDistance"] === "string" ? page["headerDistance"] : (defaults.headerDistance || "1.25cm"), footerDistance: typeof page["footerDistance"] === "string" ? page["footerDistance"] : (defaults.footerDistance || "1.25cm") };
     if (visualIndex < count) layouts[visualIndex] = active;
   }
   let top = 0; let printTop = 0;
