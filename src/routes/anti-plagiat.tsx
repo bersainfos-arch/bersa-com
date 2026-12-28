@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useId } from "react";
+import { useEffect, useState, useId } from "react";
 import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,8 @@ export const Route = createFileRoute("/anti-plagiat")({
   component: AntiPlagiatPage,
 });
 
+const ANTI_PLAGIAT_DRAFT_KEY = "bersa-anti-plagiat-offline-draft-v1";
+
 type SimilarityMatch = {
   id: string;
   excerpt: string;
@@ -63,6 +65,32 @@ export function AntiPlagiatPage() {
   const [text, setText] = useState("");
   const [documentTitle, setDocumentTitle] = useState("Mémoire / Travail de recherche");
   const [authorName, setAuthorName] = useState("Chercheur BERSA");
+  const [offlineDraftReady, setOfflineDraftReady] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(ANTI_PLAGIAT_DRAFT_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { text?: string; documentTitle?: string; authorName?: string };
+        if (typeof saved.text === "string") setText(saved.text);
+        if (typeof saved.documentTitle === "string") setDocumentTitle(saved.documentTitle);
+        if (typeof saved.authorName === "string") setAuthorName(saved.authorName);
+      }
+    } catch {
+      // Un brouillon endommagé ne bloque jamais l’ouverture de l’outil.
+    }
+    setOfflineDraftReady(true);
+  }, []);
+  useEffect(() => {
+    if (!offlineDraftReady) return;
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(ANTI_PLAGIAT_DRAFT_KEY, JSON.stringify({ text, documentTitle, authorName }));
+      } catch {
+        toast.error("Stockage local saturé : exportez votre texte pour le conserver.");
+      }
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [text, documentTitle, authorName, offlineDraftReady]);
   const [analyzing, setAnalyzing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [fileName, setFileName] = useState<string | null>(null);
