@@ -1228,4 +1228,34 @@ describe("rattachement des notes aux pages visuelles", () => {
     expect(resolveWriterVisualPageIndex(900, 100, 0, 16, 1, 2)).toBe(0);
     expect(resolveWriterVisualPageIndex(900, 100, 1123, 16, 0, 2)).toBe(0);
   });
+
+  it("normalise les marges sans imposer un format aux feuilles qui héritent du document", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageSettings: {
+            pageInsets: { top: 5000, right: 5000, bottom: 5000, left: 5000 },
+          } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Format hérité" }] }],
+        }],
+      },
+    });
+    try {
+      const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
+      const settings = page?.getAttribute("data-page-settings") || "";
+      expect(settings).not.toContain('"format"');
+      expect(settings).not.toContain('"orientation"');
+      expect(page?.style.getPropertyValue("--writer-page-width")).toBe("");
+      const top = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-top") || "0");
+      const bottom = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-bottom") || "0");
+      expect(top + bottom).toBeLessThanOrEqual(1123 * 0.8 + 0.01);
+    } finally {
+      instance.destroy();
+    }
+  });
+
 });
