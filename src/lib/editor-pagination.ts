@@ -211,13 +211,21 @@ export function resolveWriterUsableHeight(
 }
 
 /** Ramène une coupure automatique à une frontière de mot, sans modifier le document ProseMirror. */
-export function findWriterWordBoundary(text: string, candidateOffset: number): number | null {
-  if (!text || !Number.isFinite(candidateOffset)) return null;
-  const limit = Math.max(0, Math.min(text.length, Math.floor(candidateOffset)));
-  for (let index = limit - 1; index >= 0; index -= 1) {
-    if (/\\s/u.test(text[index] || "")) return index + 1;
-  }
-  return null;
+export function findWriterWordBoundary(node: ProseMirrorNode, candidateOffset: number): number | null {
+  if (!Number.isFinite(candidateOffset)) return null;
+  const limit = Math.max(0, Math.floor(candidateOffset));
+  let boundary: number | null = null;
+  // Parcourir les vrais nœuds texte conserve les positions ProseMirror même
+  // lorsque le paragraphe contient plusieurs marques ou des nœuds inline.
+  node.descendants((child, childPosition) => {
+    if (!child.isText || !child.text) return;
+    for (let index = 0; index < child.text.length; index += 1) {
+      const afterCharacter = childPosition + index + 1;
+      if (afterCharacter > limit) break;
+      if (/\\s/u.test(child.text[index] || "")) boundary = afterCharacter;
+    }
+  });
+  return boundary;
 }
 
 /** Retrouve la dernière position de texte réellement située dans la zone disponible.
@@ -687,7 +695,7 @@ export const AutoPages = Extension.create({
                   // sélectionnable et modifiable sur la feuille suivante.
                   const textOffset = measuredSplitPosition === null ? -1 : measuredSplitPosition - pos - 1;
                   const wordBoundary = measuredSplitPosition === null ? null
-                    : findWriterWordBoundary(node.textContent || "", textOffset);
+                    : findWriterWordBoundary(node, textOffset);
                   const splitPosition = wordBoundary === null ? null : pos + 1 + wordBoundary;
                   if (splitPosition !== null && splitPosition > lastSplitPosition) {
                     lastSplitPosition = splitPosition;
