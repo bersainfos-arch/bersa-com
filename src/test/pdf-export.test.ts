@@ -99,6 +99,7 @@ describe("isolation du contenu lors de l'export PDF", () => {
   });
 });
 
+// Vérifie les réglages physiques et typographiques de chaque section Writer.
 describe("géométrie PDF par section", () => {
   it("résout le format Letter paysage et les colonnes de la section suivante", () => {
     const layout = pdfSectionPageLayout(
