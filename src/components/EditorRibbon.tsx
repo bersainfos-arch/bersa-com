@@ -17,7 +17,7 @@ import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMat
 import { insertFootnote, collectFootnotes, applyFootnoteOptions, deleteFootnote } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
-import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion, type Source, type CitationStyle, parseSources, citation, bibliographyHtml } from "@/lib/review-marks";
+import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion, type Source, type CitationStyle, parseSources, citationStyleStorageKey, parseCitationStyle, citation, bibliographyHtml } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { WRITER_PAPER_FORMATS, writerPaperLabel, type WriterFitMode, type WriterPaperFormat, type WriterPageInsets } from "@/lib/writer-viewport";
 import { applyWriterTableStyle, applyWriterTableBorders } from "@/lib/writer-table";
@@ -169,7 +169,14 @@ export function EditorRibbon({
       return parseSources(window.localStorage.getItem(sourceStorageKey) ?? window.localStorage.getItem("bersa_writer_sources_v1"));
     } catch { return []; }
   });
-  const [citationStyle, setCitationStyle] = useState<CitationStyle>("apa");
+  const citationStyleKey = citationStyleStorageKey(documentKey);
+  const citationStyleKeyRef = useRef(citationStyleKey);
+  const [loadedCitationStyleKey, setLoadedCitationStyleKey] = useState(citationStyleKey);
+  const [citationStyle, setCitationStyle] = useState<CitationStyle>(() => {
+    try {
+      return typeof window === "undefined" ? "apa" : parseCitationStyle(window.localStorage.getItem(citationStyleKey));
+    } catch { return "apa"; }
+  });
   const [sourceFormOpen, setSourceFormOpen] = useState(false);
   const [sourceDraft, setSourceDraft] = useState({ author: "", year: String(new Date().getFullYear()), title: "", publisher: "", url: "", doi: "" });
   const [shapeFamily, setShapeFamily] = useState("Toutes");
@@ -210,6 +217,21 @@ export function EditorRibbon({
     if (typeof window === "undefined" || loadedSourceStorageKey !== sourceStorageKey) return;
     try { window.localStorage.setItem(sourceStorageKey, JSON.stringify(sources)); } catch { /* Les sources restent disponibles pendant la session si le stockage est indisponible. */ }
   }, [sources, sourceStorageKey, loadedSourceStorageKey]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || citationStyleKeyRef.current === citationStyleKey) return;
+    citationStyleKeyRef.current = citationStyleKey;
+    try {
+      setCitationStyle(parseCitationStyle(window.localStorage.getItem(citationStyleKey)));
+    } catch { setCitationStyle("apa"); }
+    setLoadedCitationStyleKey(citationStyleKey);
+  }, [citationStyleKey]);
+
+  useEffect(() => {
+    // Éviter d'écraser le style du document suivant pendant le changement de clé.
+    if (typeof window === "undefined" || loadedCitationStyleKey !== citationStyleKey) return;
+    try { window.localStorage.setItem(citationStyleKey, citationStyle); } catch { /* Le style reste actif pour la session. */ }
+  }, [citationStyle, citationStyleKey, loadedCitationStyleKey]);
 
   useEffect(() => {
     if (!editor) return;
