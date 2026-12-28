@@ -194,10 +194,10 @@ describe("fidélité de la pagination Word à l'import", () => {
   it("respecte les valeurs false explicites de pageBreakBefore dans les styles Word", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0"?>
-      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:x="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
         <w:p><w:r><w:t>Début</w:t></w:r></w:p>
-        <w:p><w:pPr><w:pageBreakBefore w:val="0"/></w:pPr><w:r><w:t>Sans coupure zéro</w:t></w:r></w:p>
-        <w:p><w:pPr><w:pageBreakBefore w:val="false"/></w:pPr><w:r><w:t>Sans coupure false</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pageBreakBefore x:val="0"/></w:pPr><w:r><w:t>Sans coupure zéro</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pageBreakBefore x:val="false"/></w:pPr><w:r><w:t>Sans coupure false</w:t></w:r></w:p>
         <w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Avec coupure</w:t></w:r></w:p>
         <w:sectPr/>
       </w:body></w:document>`);
