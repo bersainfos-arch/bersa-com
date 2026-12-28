@@ -5,6 +5,7 @@ import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
+import { persistWriterPageSettings } from "@/lib/writer-page-node";
 
 type WriterVisualPageLayout = {
   width: number;
@@ -485,7 +486,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-margin" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-left" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-right" as string]: `${pageInsetRight}px`, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}
         >
           {watermark.trim() && <div className="writer-page-watermark" aria-hidden="true">{watermark}</div>}
-          {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInsetLeft, width: Math.max(1, pageLayout.width - pageInsetLeft - pageInsetRight), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />}
+          {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInsetLeft, width: Math.max(1, pageLayout.width - pageInsetLeft - pageInsetRight), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); const key = firstPage ? "firstHeaderText" : useEvenHeaderFooter ? "evenHeaderText" : "headerText"; const value = e.target.value; setSettings(s => ({ ...s, [key]: value })); if (editor) persistWriterPageSettings(editor, { [key]: value }, pageLayout.structuralPageIndex, [key]); }} />}
           {headerNumber}
           <div className="writer-internal-bottom" style={{ bottom: pageFooterBottom, left: pageInsetLeft, right: pageInsetRight }}>
             {notes.length > 0 && <section className={`writer-internal-notes separator-${notes[0]?.separatorStyle || "solid"}`} aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
@@ -501,7 +502,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
                 style={{ textAlign: pageFooterAlign }}
                 onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }}
                 onFocus={() => editor?.commands.blur()}
-                onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstFooterText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenFooterText: e.target.value }) : ({ ...s, footerText: e.target.value })); }}
+                onChange={e => { autoGrow(e.currentTarget); const key = firstPage ? "firstFooterText" : useEvenHeaderFooter ? "evenFooterText" : "footerText"; const value = e.target.value; setSettings(s => ({ ...s, [key]: value })); if (editor) persistWriterPageSettings(editor, { [key]: value }, pageLayout.structuralPageIndex, [key]); }}
               />}
               {number}
             </div>
