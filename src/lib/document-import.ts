@@ -1185,6 +1185,9 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
             targetCell.setAttribute("data-writer-cell-border-color", first.color);
             targetCell.setAttribute("data-writer-cell-border-width", String(first.width));
             targetCell.setAttribute("data-writer-cell-border-style", first.style);
+            // Un raccourci uniforme rend aussi la propriété lisible par les moteurs
+            // CSS qui ne reconstruisent pas borderStyle depuis quatre côtés distincts.
+            css.push("border:" + first.width + "px " + first.style + " " + first.color);
           }
         }
         if (css.length) {
