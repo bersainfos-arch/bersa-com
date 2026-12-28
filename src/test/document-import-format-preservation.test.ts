@@ -83,7 +83,7 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
         left: 96,
       },
     });
-    expect(["Étroites", "Normales", "Larges"]).toContain(settings?.margin);
+    expect(["Étroites", "Normales", "Larges"]).toContain(settings?.["margin"]);
   });
 
   it("sépare les sections DOCX en feuilles structurelles avec leurs propres réglages", async () => {
