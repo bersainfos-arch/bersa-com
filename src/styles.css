@@ -12352,3 +12352,51 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     box-shadow: none !important;
   }
 }
+
+
+/* BERSA Writer — géométrie visuelle réellement propre à chaque feuille.
+   Ces règles tardives neutralisent les anciennes dimensions A4 et les paddings
+   mobiles fixes qui écrasaient les réglages enregistrés dans pageSettings. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node {
+    box-sizing: border-box !important;
+    flex: 0 0 auto !important;
+    width: var(--writer-page-width, 794px) !important;
+    min-width: var(--writer-page-width, 794px) !important;
+    max-width: none !important;
+    min-height: var(--writer-page-height, 1123px) !important;
+    padding:
+      var(--writer-page-padding-top, 96px)
+      var(--writer-page-padding-x, 96px)
+      var(--writer-page-padding-bottom, 96px) !important;
+    background-color: var(--writer-page-color, var(--writer-paper-surface, #ffffff)) !important;
+    background-image: none !important;
+    color: var(--writer-ink, var(--paper-ink, #111827)) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node > .writer-page-node-content {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    color: inherit !important;
+    column-count: var(--writer-column-count, 1) !important;
+    column-gap: var(--writer-column-gap, 24px) !important;
+    column-rule: var(--writer-column-rule, none) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node[data-writer-columns]:not([data-writer-columns="1"]) > .writer-page-node-content {
+    display: block !important;
+    height: calc(
+      var(--writer-page-height, 1123px)
+      - var(--writer-page-padding-top, 96px)
+      - var(--writer-page-padding-bottom, 96px)
+      - 2px
+    ) !important;
+    min-height: 1.5em !important;
+    max-height: none !important;
+    column-fill: auto !important;
+    overflow: visible !important;
+  }
+}
