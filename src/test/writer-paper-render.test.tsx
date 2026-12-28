@@ -209,6 +209,28 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
   });
 });
 
+describe("régression des anciennes feuilles superposées", () => {
+  it("interdit aux anciennes règles globales et mobiles de redessiner ou redimensionner la feuille", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    expect(styles).not.toContain("@page { size: A4; margin: 2cm; }");
+    expect(styles).not.toContain("padding: 32px 20px; min-height: 70vh;");
+    expect(styles).not.toContain("min-height: 780px;");
+    expect(styles).not.toContain("min-height: calc((100vw - 16px) * 297 / 210)");
+    expect(styles).not.toContain("background-color: var(--writer-page-color, #ffffff);");
+    expect(styles).not.toContain("background-color: var(--writer-page-color, #fff) !important;");
+    expect(styles).not.toContain("border-color: #d9dee6 !important;");
+    expect(styles).not.toContain("margin: 24px -76px;");
+    const viewPageStart = styles.indexOf("/* Le conteneur ProseMirror reste transparent");
+    const viewPageEnd = styles.indexOf("/* Les marqueurs de pagination", viewPageStart);
+    expect(viewPageStart).toBeGreaterThanOrEqual(0);
+    expect(viewPageEnd).toBeGreaterThan(viewPageStart);
+    const viewPage = styles.slice(viewPageStart, viewPageEnd);
+    expect(viewPage).toContain("background: transparent !important;");
+    expect(viewPage).toContain("box-shadow: none !important;");
+    expect(viewPage).toContain("outline: 0 !important;");
+  });
+});
+
 describe("surfaces physiques des pages BERSA Writer", () => {
   it("remplace les anciennes feuilles pseudo-dessinées par des surfaces DOM mesurées", () => {
     const styles = readFileSync("src/styles.css", "utf8");
