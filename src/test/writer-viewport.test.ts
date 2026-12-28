@@ -92,6 +92,18 @@ describe("zoom papier protégé", () => {
   });
 });
 
+describe("zoom minimum adapté à la largeur du téléphone", () => {
+  it.each([320, 360, 390, 430])("empêche une feuille A4 portrait de devenir plus étroite que la zone écran sur %ipx", width => {
+    const fit = writerViewportFit(width, 700, "Portrait", "A4", "page");
+    const minimum = writerMinimumDisplayZoom(width, "Portrait", "A4", fit.scale);
+    const actualScale = displayZoomToScale(minimum, fit.scale);
+    expect(writerPageSize("A4", "Portrait").width * actualScale).toBeGreaterThanOrEqual(width - 16);
+  });
+  it("adapte le minimum au format et à l’orientation", () => {
+    expect(writerMinimumDisplayZoom(390, "Portrait", "A4", 0.3)).toBeGreaterThan(writerMinimumDisplayZoom(390, "Paysage", "A4", 0.3));
+  });
+});
+
 describe("modes d'ajustement de la feuille", () => {
   it("ajuste la page sur les deux axes sans dépasser la zone visible", async () => {
     const { writerViewportFit } = await import("@/lib/writer-viewport");
