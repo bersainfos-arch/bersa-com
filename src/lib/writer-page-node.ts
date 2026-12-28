@@ -285,7 +285,10 @@ export const WriterPageNode = Node.create({
         setPageVariable("--writer-font-size", typeof layout?.["fontSize"] === "string" ? layout["fontSize"] : null);
         setPageVariable("--writer-line", typeof layout?.["lineSpacing"] === "string" ? layout["lineSpacing"] : null);
         const columns = Number(layout?.["columns"]);
-        setPageVariable("--writer-column-count", Number.isFinite(columns) && columns >= 1 ? String(Math.min(12, Math.floor(columns))) : null);
+        const columnCount = Number.isFinite(columns) && columns >= 1 ? Math.min(12, Math.floor(columns)) : null;
+        setPageVariable("--writer-column-count", columnCount === null ? null : String(columnCount));
+        if (columnCount !== null) dom.setAttribute("data-writer-columns", String(columnCount));
+        else dom.removeAttribute("data-writer-columns");
         const columnGap = Number(layout?.["columnGap"]);
         setPageVariable("--writer-column-gap", Number.isFinite(columnGap) && columnGap >= 0 ? `${Math.min(72, Math.max(8, columnGap))}px` : null);
         setPageVariable("--writer-column-rule", layout?.["columnSeparator"] === true || layout?.["columnSeparator"] === "1" ? "1px solid #cbd5e1" : layout?.["columnSeparator"] === false || layout?.["columnSeparator"] === "0" ? "none" : null);
