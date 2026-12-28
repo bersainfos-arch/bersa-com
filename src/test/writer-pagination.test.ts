@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextPositionAcrossLine, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -416,6 +416,12 @@ describe("sauts manuels entre feuilles structurelles Writer", () => {
       { type: "paragraph", size: 0 },
     ]))).toBe(false);
   });
+
+  it("ne compte pas deux fois une feuille structurelle après un saut déjà compté", () => {
+    expect(shouldCountStructuralPageAfterPrevious(1, false)).toBe(true);
+    expect(shouldCountStructuralPageAfterPrevious(1, true)).toBe(false);
+    expect(shouldCountStructuralPageAfterPrevious(0, false)).toBe(false);
+  });
 });
 
 describe("coupures automatiques aux frontières de mots ProseMirror", () => {
@@ -425,8 +431,25 @@ describe("coupures automatiques aux frontières de mots ProseMirror", () => {
       paragraph: { content: "inline*", group: "block" },
       text: { group: "inline" },
       hardBreak: { inline: true, group: "inline", atom: true },
+      pageBreak: { group: "block", atom: true },
     },
     marks: { strong: {} },
+  });
+
+  it("préserve une page vide explicitement demandée même sans texte après le saut", () => {
+    const pageBreak = schema.nodes.pageBreak!.create();
+    const emptyParagraph = schema.nodes.paragraph!.create();
+    const doc = schema.nodes.doc!.create(null, [pageBreak, emptyParagraph]);
+    const afterBreak = pageBreak.nodeSize;
+    expect(hasWriterContentAfterPageBreak(doc, afterBreak)).toBe(false);
+    expect(hasWriterContentAfterPageBreak(doc, afterBreak, true)).toBe(true);
+  });
+
+  it("reconnaît normalement le contenu réel après un saut", () => {
+    const pageBreak = schema.nodes.pageBreak!.create();
+    const paragraph = schema.nodes.paragraph!.create(null, schema.text("Suite du document"));
+    const doc = schema.nodes.doc!.create(null, [pageBreak, paragraph]);
+    expect(hasWriterContentAfterPageBreak(doc, pageBreak.nodeSize)).toBe(true);
   });
 
   it("recule au début du mot suivant sans couper son contenu", () => {
