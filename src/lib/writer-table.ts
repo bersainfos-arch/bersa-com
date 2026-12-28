@@ -43,7 +43,7 @@ const cellEdgeBorderAttributes = Object.fromEntries(
         parseHTML: (element: HTMLElement) => element.getAttribute("data-writer-cell-border-" + edge + "-color") || (element.style as CSSStyleDeclaration & Record<string, string>)[ "border" + cap + "Color" ] || null,
         renderHTML: (attributes: Record<string, unknown>) => {
           const value = typeof attributes["border" + cap + "Color"] === "string" ? String(attributes["border" + cap + "Color"]) : "";
-          return value ? { ["data-writer-cell-border-" + edge + "-color"]: value } : {};
+          return value ? { ["data-writer-cell-border-" + edge + "-color"]: value, style: "border-" + edge + "-color:" + value + " !important;" } : {};
         },
       }],
       ["border" + cap + "Width", {
@@ -51,7 +51,7 @@ const cellEdgeBorderAttributes = Object.fromEntries(
         parseHTML: (element: HTMLElement) => Number.parseFloat(element.getAttribute("data-writer-cell-border-" + edge + "-width") || (element.style as CSSStyleDeclaration & Record<string, string>)[ "border" + cap + "Width" ]) || null,
         renderHTML: (attributes: Record<string, unknown>) => {
           const value = Number(attributes["border" + cap + "Width"]);
-          return Number.isFinite(value) && value >= 0 ? { ["data-writer-cell-border-" + edge + "-width"]: String(value) } : {};
+          return Number.isFinite(value) && value >= 0 ? { ["data-writer-cell-border-" + edge + "-width"]: String(value), style: "border-" + edge + "-width:" + value + "px !important;" } : {};
         },
       }],
       ["border" + cap + "Style", {
@@ -60,7 +60,7 @@ const cellEdgeBorderAttributes = Object.fromEntries(
         renderHTML: (attributes: Record<string, unknown>) => {
           const value = String(attributes["border" + cap + "Style"] || "");
           return ["solid", "dashed", "dotted", "double", "none"].includes(value)
-            ? { ["data-writer-cell-border-" + edge + "-style"]: value }
+            ? { ["data-writer-cell-border-" + edge + "-style"]: value, style: "border-" + edge + "-style:" + value + " !important;" }
             : {};
         },
       }],
