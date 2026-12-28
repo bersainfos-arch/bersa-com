@@ -47,6 +47,19 @@ describe("modèles de tableaux réellement insérés dans le document", () => {
     expect(e.getText()).toContain("Avant le tableau");
     expect(e.getJSON().content?.some(node => node.type === "table")).toBe(true);
   });
+  it("importe et garde les quatre bordures distinctes d'une cellule Word", () => {
+    const e = makeEditor();
+    e.commands.setContent('<table><tbody><tr><td data-writer-cell-border-top-color="#dc2626" data-writer-cell-border-top-width="1" data-writer-cell-border-top-style="solid" data-writer-cell-border-right-color="#2563eb" data-writer-cell-border-right-width="2" data-writer-cell-border-right-style="double" data-writer-cell-border-bottom-width="0" data-writer-cell-border-bottom-style="none" data-writer-cell-border-left-color="#16a34a" data-writer-cell-border-left-width="1.5" data-writer-cell-border-left-style="dotted"><p>Cellule</p></td></tr></tbody></table>');
+    const cell = (e.getJSON().content?.find(node => node.type === "table") as any)?.content?.[0]?.content?.[0];
+    expect(cell.attrs).toMatchObject({
+      borderTopColor: "#dc2626", borderTopWidth: 1, borderTopStyle: "solid",
+      borderRightColor: "#2563eb", borderRightWidth: 2, borderRightStyle: "double",
+      borderBottomWidth: 0, borderBottomStyle: "none",
+      borderLeftColor: "#16a34a", borderLeftWidth: 1.5, borderLeftStyle: "dotted",
+    });
+    expect(e.getHTML()).toContain("data-writer-cell-border-right-style");
+  });
+
   it("applique des bordures éditables à toutes les cellules du tableau", () => {
     const e = makeEditor();
     expect(insertWriterStyledTable(e, "blue")).toBe(true);
