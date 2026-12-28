@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, sanitizeDocumentHtml, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -111,6 +111,19 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
       },
     });
     expect(["Étroites", "Normales", "Larges"]).toContain(settings?.["margin"]);
+  });
+
+  it("ne réduit pas les marges Word valides à un préréglage artificiel", () => {
+    const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "11906", height: "16838", left: "6000", right: "720",
+      top: "5400", bottom: "720",
+    }));
+    expect(settings?.["pageInsets"]).toMatchObject({
+      left: 400,
+      right: 48,
+      top: 360,
+      bottom: 48,
+    });
   });
 
   it("conserve les en-têtes et pieds distincts de chaque section DOCX", async () => {
@@ -230,6 +243,35 @@ describe("préservation des en-têtes et pieds alternés importés", () => {
 });
 
 describe("préservation de la mise en forme importée", () => {
+  it("restaure alignement justifié, direction RTL, espacements automatiques et familles de polices Word", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p>
+          <w:pPr><w:jc w:val="both"/><w:bidi w:val="1"/>
+            <w:spacing w:beforeAut="1" w:afterAut="1"/>
+          </w:pPr>
+          <w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Noto Sans CJK" w:cs="Noto Naskh Arabic"/>
+            <w:sz w:val="28"/><w:smallCaps w:val="1"/></w:rPr><w:t>Texte multilingue</w:t></w:r>
+        </w:p></w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting("<p>Texte multilingue</p>", buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const paragraph = parsed.querySelector("p");
+    const paragraphStyle = paragraph?.getAttribute("style") || "";
+    const runStyle = paragraph?.querySelector("[data-word-run]")?.getAttribute("style") || "";
+    expect(paragraphStyle).toContain("text-align:justify");
+    expect(paragraphStyle).toContain("direction:rtl");
+    expect(paragraphStyle).toContain("margin-top:14pt");
+    expect(paragraphStyle).toContain("margin-bottom:14pt");
+    expect(runStyle).toContain("Arial");
+    expect(runStyle).toContain("Noto Sans CJK");
+    expect(runStyle).toContain("Noto Naskh Arabic");
+    expect(runStyle).toContain("font-variant:small-caps");
+    expect(sanitizeDocumentHtml(html)).toContain("direction: rtl");
+  });
+
   it("conserve les propriétés typographiques et de page sûres", () => {
     const html = '<p style="font-family: &quot;Times New Roman&quot;; font-size: 12pt; color: #123456; text-align: justify; text-decoration: underline; line-height: 1.5; letter-spacing: 0.2px; margin-top: 12pt; background-color: #ffff00">Texte</p>';
     const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
