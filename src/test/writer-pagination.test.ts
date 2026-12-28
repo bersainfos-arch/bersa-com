@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -527,6 +527,23 @@ describe("coupures automatiques aux frontières de mots ProseMirror", () => {
   it("ne fabrique pas de coupure au milieu du premier mot", () => {
     const paragraph = schema.nodes.paragraph!.create(null, schema.text("Anticonstitutionnellement"));
     expect(findWriterWordBoundary(paragraph, 12)).toBeNull();
+  });
+
+  it("garde la coupure sur un mot entier, mais autorise un graphème sûr pour un jeton trop long", () => {
+    const longToken = schema.nodes.paragraph!.create(null, schema.text("Anticonstitutionnellement"));
+    expect(findWriterTextBoundary(longToken, 12)).toBe(12);
+  });
+
+  it("ne coupe pas une paire de substitution emoji au milieu", () => {
+    const paragraph = schema.nodes.paragraph!.create(null, schema.text("A🙂B"));
+    expect(findWriterTextBoundary(paragraph, 2)).toBe(1);
+    expect(findWriterTextBoundary(paragraph, 3)).toBe(3);
+  });
+
+  it("préserve les frontières de graphèmes combinés", () => {
+    const paragraph = schema.nodes.paragraph!.create(null, schema.text("Cafe\\u0301XYZ"));
+    expect(findWriterTextBoundary(paragraph, 4)).toBe(3);
+    expect(findWriterTextBoundary(paragraph, 5)).toBe(5);
   });
 
   it("reconnaît un saut de ligne explicite comme frontière sûre", () => {
