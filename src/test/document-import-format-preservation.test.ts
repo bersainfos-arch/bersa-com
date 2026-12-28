@@ -84,15 +84,15 @@ describe("import réel des notes de bas de page Word", () => {
   it("restaure le texte depuis footnotes.xml même si Mammoth ne fournit que le marqueur", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
-    zip.file("word/footnotes.xml", \`<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
       <w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>
       <w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>
       <w:footnote w:id="2"><w:p><w:r><w:t>Texte complet de la note importée.</w:t></w:r></w:p>
         <w:p><w:r><w:t>Deuxième paragraphe de la note.</w:t></w:r></w:p></w:footnote>
-    </w:footnotes>\`);
-    zip.file("word/document.xml", \`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    </w:footnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
       <w:p><w:r><w:t>Affirmation dans le texte</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>
-    </w:body></w:document>\`);
+    </w:body></w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const html = await restoreDocxFootnotes('<p>Affirmation dans le texte<a href="#footnote-2"><sup>2</sup></a></p>', buffer);
     const parsed = new DOMParser().parseFromString(html, "text/html");
