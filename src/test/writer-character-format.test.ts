@@ -3,13 +3,14 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterCharacterFormat, updateWriterCharacterFormat } from "@/lib/writer-character-format";
 import { buildDocxBytes } from "@/lib/docx-export";
+import JSZip from "jszip";
 import { OrderedListStyle } from "@/lib/writer-commands";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
 
 describe("numérotation de listes Word dans le modèle Writer", () => {
-  it("importe et conserve le type et le départ personnalisé d'une liste ordonnée", () => {
+  it("importe et conserve le type et le départ personnalisé d'une liste ordonnée", async () => {
     editor = new Editor({
       extensions: [StarterKit.configure({ orderedList: false }), OrderedListStyle],
       content: '<ol type="I" start="4"><li><p>Quatrième élément</p></li></ol>',
@@ -19,9 +20,11 @@ describe("numérotation de listes Word dans le modèle Writer", () => {
     expect(list?.attrs).toMatchObject({ type: "I", start: 4 });
     expect(editor.getHTML()).toContain('type="I"');
     expect(editor.getHTML()).toContain('start="4"');
-    const archive = new TextDecoder().decode(buildDocxBytes(editor.getJSON()));
-    expect(archive).toContain('<w:numId w:val="7"/>');
-    expect(archive).toContain('<w:startOverride w:val="4"/>');
+    const archive = await JSZip.loadAsync(buildDocxBytes(editor.getJSON()));
+    const documentXml = await archive.file("word/document.xml")!.async("string");
+    const numberingXml = await archive.file("word/numbering.xml")!.async("string");
+    expect(documentXml).toContain('<w:numId w:val="7"/>');
+    expect(numberingXml).toContain('<w:startOverride w:val="4"/>');
   });
 });
 
