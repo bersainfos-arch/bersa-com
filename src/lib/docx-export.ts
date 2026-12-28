@@ -191,7 +191,7 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments:
   const blockFill = hex(blockCss["background-color"]);
   const paragraphFill = hex(String(n.attrs?.paragraphBackground || ""));
   const blockShading = paragraphFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${paragraphFill}"/>` : blockFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${blockFill}"/>` : "";
-  const bidi = n.attrs?.paragraphDirection === "rtl" ? "<w:bidi/>" : "";
+  const bidi = n.attrs?.paragraphDirection === "rtl" || n.attrs?.dir === "rtl" ? "<w:bidi/>" : "";
   const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${widow}${pageBreakBefore}${tabs}${frame}${extra}${border}${shading}${blockShading}${spacingPr}${indentPr}${bidi}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
   return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments, String(n.attrs?.lang || ""))}</w:p>`;
 }
