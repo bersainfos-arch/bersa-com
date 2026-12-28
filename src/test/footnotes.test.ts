@@ -22,7 +22,7 @@ describe("options de notes de bas de page", () => {
     expect(formatFootnoteNumber(27, "letters")).toBe("aa");
     expect(formatFootnoteNumber(4000, "roman")).toBe("4000");
     expect(formatFootnoteNumber(Number.POSITIVE_INFINITY, "letters")).toBe("a");
-    expect(formatFootnoteNumber(Number.NaN, "roman")).toBe("1");
+    expect(formatFootnoteNumber(Number.NaN, "roman")).toBe("i");
   });
 
   it("applique le format, le départ et le séparateur à toutes les notes", () => {
