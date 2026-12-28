@@ -12547,3 +12547,39 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     outline: none !important;
   }
 }
+
+/* BERSA Writer — verrou de la zone de rédaction et alignement sur les marges réelles.
+   Le padding de la feuille fixe les limites du corps ; son contenu ProseMirror
+   ne peut ni se redimensionner ni se décaler indépendamment de ces limites. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  box-sizing: border-box !important;
+  resize: none !important;
+  transform: none !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content {
+  box-sizing: border-box !important;
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  resize: none !important;
+  transform: none !important;
+  overflow-wrap: break-word !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins {
+  --writer-page-margin: 96px;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins .writer-internal-header {
+  left: var(--writer-page-margin, 96px) !important;
+  right: var(--writer-page-margin, 96px) !important;
+  width: auto !important;
+  max-width: calc(100% - var(--writer-page-margin, 96px) - var(--writer-page-margin, 96px)) !important;
+  box-sizing: border-box !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-margins .writer-internal-bottom {
+  left: var(--writer-page-margin, 96px) !important;
+  right: var(--writer-page-margin, 96px) !important;
+  box-sizing: border-box !important;
+}
