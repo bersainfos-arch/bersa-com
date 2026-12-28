@@ -129,7 +129,7 @@ describe("fond des pages continuées", () => {
     const end = styles.indexOf("/* BERSA Writer — commandes ancrées", start);
     const continuation = styles.slice(start, end);
     expect(continuation).toContain("left: calc(-1 * var(--pad-x, 96px)) !important;");
-    expect(continuation).toContain("width: calc(100% + 2 * var(--pad-x, 96px)) !important;");
+    expect(continuation).toContain("width: calc(100% + var(--pad-x, 96px) + var(--pad-x, 96px)) !important;");
     expect(continuation).toContain("background-color: var(--writer-paper-surface, #ffffff) !important;");
     expect(continuation).toContain("background-image: none !important;");
   });
