@@ -14,6 +14,7 @@ import { WriterShape } from "@/lib/writer-shape";
 import { WriterTextBox } from "@/lib/writer-text-box";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
+import { readWriterLocalDraft, saveWriterLocalDraft } from "@/lib/writer-local-store";
 import { navigateToTocTarget, refreshToc } from "@/lib/toc";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyleKit } from "@tiptap/extension-text-style";
@@ -779,7 +780,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const uid = data.session?.user.id ?? "";
       currentEditorUserId.current = uid;
       if (!editor || !uid) return;
-      const savedDraft = localStorage.getItem(`bersa_current_draft_${uid}`);
+      const draftKey = `bersa_current_draft_${uid}`;
+      let savedDraft: string | null = null;
+      try { savedDraft = localStorage.getItem(draftKey); } catch {}
+      if (!savedDraft) savedDraft = await readWriterLocalDraft(draftKey);
+      if (savedDraft) {
+        try { localStorage.setItem(draftKey, savedDraft); } catch {
+          // IndexedDB reste la copie principale si le quota localStorage est dépassé.
+        }
+      }
       if (savedDraft && !editor.getText().trim()) {
         try {
           const draft = parseWriterDraft(savedDraft);
@@ -836,17 +845,19 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       }
       const uid = currentEditorUserId.current;
       if (!uid) return;
+      const key = `bersa_current_draft_${uid}`;
+      const json = serializeWriterDraft(editor.getJSON(), settings);
+      let localStorageSaved = false;
       try {
-        const key = `bersa_current_draft_${uid}`;
-        const json = serializeWriterDraft(editor.getJSON(), settings);
         if (json !== localStorage.getItem(key)) localStorage.setItem(key, json);
-        setDocumentModifiedAt(now);
-        setSaveState("saved");
+        localStorageSaved = true;
       } catch {
-        // Le document reste ouvert ; un stockage local plein ou indisponible
-        // ne doit jamais interrompre la saisie.
-        setSaveState("idle");
+        // Un document volumineux peut dépasser le quota localStorage : IndexedDB prend le relais.
       }
+      setDocumentModifiedAt(now);
+      void saveWriterLocalDraft(key, json).then(indexedDbSaved => {
+        setSaveState(indexedDbSaved || localStorageSaved ? "saved" : "idle");
+      });
     };
     const scheduleLocalDraft = () => {
       setSaveState("saving");
