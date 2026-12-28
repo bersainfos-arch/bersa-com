@@ -301,21 +301,21 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
   if (documentPart) {
     const sourceXml = new DOMParser().parseFromString(await documentPart.async("string"), "application/xml");
     if (!sourceXml.querySelector("parsererror")) {
-      const normalize = (value: string) => value.replace(/[\\u00a0\\u200b\\ufeff]/g, " ").replace(/\\s+/g, " ").trim();
+      const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
       const sourceParagraphs = Array.from(sourceXml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
       const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
       let cursor = 0;
       for (const source of sourceParagraphs) {
         const references = Array.from(source.getElementsByTagNameNS("*", "endnoteReference"))
           .map(reference => getAttributeByLocalName(reference, "id") || "")
-          .filter(id => /^\\d+$/.test(id) && notes.some(note => note.id === id));
+          .filter(id => /^\d+$/.test(id) && notes.some(note => note.id === id));
         if (!references.length) continue;
         const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t"))
           .map(node => node.textContent || "").join(""));
         if (!text) continue;
         let matched = -1;
         for (let index = cursor; index < targets.length; index++) {
-          if (normalize(targets[index]?.textContent || "") === text) { matched = index; break; }
+          if (normalize(targets[index]?.textContent || "").includes(text)) { matched = index; break; }
         }
         if (matched < 0) continue;
         const target = targets[matched];
@@ -854,7 +854,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     element ? Array.from(element.attributes).find(item => item.localName === name)?.value || "" : "";
   const child = (element: Element | null | undefined, name: string) =>
     element ? Array.from(element.children).find(item => item.localName === name) || null : null;
-  const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+      const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   const formatTypes: Record<string, string> = {
     decimal: "1",
     decimalZero: "1",
@@ -961,7 +961,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   const xml = new DOMParser().parseFromString(await documentFile.async("string"), "application/xml");
   if (xml.querySelector("parsererror")) return html;
 
-  const normalize = (value: string) => value
+      const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
     .replace(/[\u00a0\u200b\ufeff]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -1440,7 +1440,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const attribute = Array.from(node.attributes).find(item => item.localName === name);
     return attribute?.value || "";
   };
-  const normalize = (text: string) => text.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+      const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   const readHtmlBlockText = (block: HTMLElement) => {
     let value = "";
     const visit = (node: Node) => {
@@ -1680,7 +1680,7 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
     const found = Array.from(element.attributes).find(item => item.localName === name);
     return found?.value || "";
   };
-  const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+      const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   const borderStyle = (value: string) => ({
     single: "solid", thick: "solid", double: "double", dotted: "dotted",
     dashed: "dashed", dashSmallGap: "dashed", dotDash: "dashed", dotDotDash: "dashed",
