@@ -74,8 +74,12 @@ function splitParagraphToFit(paragraph: HTMLElement, maxHeight: number, width: n
     }
   } finally { probe.remove(); }
   if (!best) return null;
-  const previousSpace = fullText.lastIndexOf(" ", best - 1);
-  const splitAt = previousSpace > Math.max(0, best - 40) ? previousSpace + 1 : best;
+  // Ne jamais couper au milieu d'un mot pour remplir artificiellement une page.
+  // Si aucun espace ne précède la position mesurée, le paragraphe sera déplacé
+  // entier plutôt que de produire un mot tronqué entre deux feuilles.
+  let splitAt = best;
+  while (splitAt > 0 && !/\\s/u.test(fullText[splitAt - 1] || "")) splitAt -= 1;
+  if (splitAt <= 0 || splitAt >= fullText.length) return null;
   return splitParagraphAtOffset(paragraph, splitAt);
 }
 
@@ -425,7 +429,8 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
           }
         }
       }
-      if (page.body.getBoundingClientRect().height > capacity && page.body.childNodes.length > 1) {
+      const canSplitParagraph = node instanceof HTMLElement && node.tagName === "P" && columns.count === 1;
+      if (page.body.getBoundingClientRect().height > capacity && page.body.childNodes.length > 1 && !canSplitParagraph) {
         node.remove(); refreshNotes(page); page = makePage(); page.body.appendChild(node); refreshNotes(page);
         capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
       }
@@ -468,19 +473,35 @@ export async function buildPdf(html: string, opts: { marginPx: number; lineSpaci
           }
         }
       }
-      if (node instanceof HTMLElement && node.tagName === "P" && page.body.childNodes.length === 1 && page.body.getBoundingClientRect().height > capacity) {
-        const parts = splitParagraphToFit(node, capacity, columns.width);
+      if (node instanceof HTMLElement && node.tagName === "P" && columns.count === 1 && page.body.getBoundingClientRect().height > capacity) {
+        let availableHeight = Math.max(0, capacity - previousBodyHeight);
+        let parts = splitParagraphToFit(node, availableHeight, columns.width);
+        // Si aucun fragment complet ne tient après les blocs précédents,
+        // déplacer le paragraphe, puis tenter à nouveau sur une feuille vide.
+        if (!parts && previousBodyHeight > 0) {
+          node.remove();
+          refreshNotes(page);
+          page = makePage();
+          page.body.appendChild(node);
+          refreshNotes(page);
+          capacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
+          availableHeight = capacity;
+          parts = splitParagraphToFit(node, availableHeight, columns.width);
+        }
         if (parts) {
           node.replaceWith(parts[0]);
           refreshNotes(page);
           let remainder = parts[1];
           while (remainder.textContent?.trim()) {
-            page = makePage(); page.body.appendChild(remainder); refreshNotes(page);
+            page = makePage();
+            page.body.appendChild(remainder);
+            refreshNotes(page);
             const nextCapacity = pageH - reserves.top - reserves.bottom - page.notes.offsetHeight;
             if (page.body.getBoundingClientRect().height <= nextCapacity) break;
             const nextParts = splitParagraphToFit(remainder, nextCapacity, columns.width);
             if (!nextParts) break;
-            remainder.replaceWith(nextParts[0]); remainder = nextParts[1];
+            remainder.replaceWith(nextParts[0]);
+            remainder = nextParts[1];
           }
         }
       }
