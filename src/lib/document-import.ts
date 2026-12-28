@@ -463,6 +463,11 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   };
   for (const child of original) {
     if (child instanceof Element && child.matches(".page-break[data-section-break='true']")) {
+      if (child.getAttribute("data-section-start") === "true") {
+        // Une frontière initiale de section ne termine pas une feuille vide.
+        sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
+        continue;
+      }
       const raw = child.getAttribute("data-section-layout") || "";
       let sectionType = "nextPage";
       try {
@@ -960,7 +965,20 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     // fige une ancienne mise en page et provoque des pages blanches après changement
     // de format, de police ou d'éditeur. Seuls les sauts explicites sont restaurés.
     if (pendingSectionBreak) {
-      addBreak(target, "before", true, pendingSectionLayout);
+      if (lastMatchedTarget) {
+        addBreak(target, "before", true, pendingSectionLayout);
+      } else {
+        // Une propriété sectPr portée par un paragraphe vide avant le premier
+        // contenu décrit la section initiale, pas une page blanche à insérer.
+        // Le marqueur sera consommé par structureDocxSectionPages sans finir
+        // la première feuille, tout en avançant vers les réglages de section.
+        const marker = doc.createElement("div");
+        marker.className = "page-break section-break";
+        marker.setAttribute("data-section-break", "true");
+        marker.setAttribute("data-section-start", "true");
+        if (pendingSectionLayout) marker.setAttribute("data-section-layout", pendingSectionLayout);
+        target.insertAdjacentElement("beforebegin", marker);
+      }
       pendingSectionBreak = false;
       pendingSectionLayout = undefined;
     }
