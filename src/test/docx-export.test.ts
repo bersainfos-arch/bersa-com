@@ -302,7 +302,7 @@ describe("export Word réel", () => {
       ],
     };
     const xml = new TextDecoder().decode(buildDocxBytes(documentWithPageStart));
-    expect(xml.match(/<w:br w:type="page"\\/>/g) || []).toHaveLength(0);
+    expect(xml.match(/<w:br w:type="page"\/>/g) || []).toHaveLength(0);
     expect(xml).toContain("<w:pageBreakBefore/>");
     expect(xml).toContain("Texte de la page suivante");
   });
@@ -321,7 +321,7 @@ describe("export Word réel", () => {
       ],
     };
     const xml = new TextDecoder().decode(buildDocxBytes(documentWithLeadingBreak));
-    expect(xml.match(/<w:br w:type="page"\\/>/g) || []).toHaveLength(1);
+    expect(xml.match(/<w:br w:type="page"\/>/g) || []).toHaveLength(1);
     expect(xml).toContain("Page après le saut");
   });
 
