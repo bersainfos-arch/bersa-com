@@ -69,7 +69,7 @@ export function WriterDesktopCommandBar(props: Props) {
         {draftsOpen && (
           <div className="absolute left-1/2 top-7 z-[90] flex max-h-[min(68dvh,34rem)] w-[min(25rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-slate-200 bg-[#f5f6f8] p-3 text-slate-900 shadow-2xl">
             <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-              <strong className="text-sm">Documents ouverts ({props.drafts.length})</strong>
+              <strong className="text-sm">Documents</strong>
               <button type="button" aria-label="Fermer" onClick={() => setDraftsOpen(false)} className="rounded p-1 hover:bg-slate-200"><X className="h-4 w-4" /></button>
             </div>
             <div className="mb-3 flex shrink-0 items-center gap-2 rounded-lg bg-white px-2 py-1.5">
