@@ -178,17 +178,17 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
       const tag = element.tagName.toLowerCase();
       const isBlock = ["p", "div", "li"].includes(tag);
       if (tag === "br") {
-        noteParts.push("\\n");
+        noteParts.push("\n");
         return;
       }
-      if (isBlock && noteParts.length && !noteParts[noteParts.length - 1]?.endsWith("\\n")) noteParts.push("\\n");
+      if (isBlock && noteParts.length && !noteParts[noteParts.length - 1]?.endsWith("\n")) noteParts.push("\n");
       Array.from(element.childNodes).forEach(readNoteText);
-      if (isBlock && !noteParts[noteParts.length - 1]?.endsWith("\\n")) noteParts.push("\\n");
+      if (isBlock && !noteParts[noteParts.length - 1]?.endsWith("\n")) noteParts.push("\n");
     };
     Array.from(noteContent.childNodes).forEach(readNoteText);
     const note = noteParts.join("")
-      .replace(/^\\s*\\[?\\d+\\]?\\s*[.)]?\\s*/, "")
-      .split("\\n").map(line => line.replace(/[\\t ]+/g, " ").trim()).join("\\n").trim();
+      .replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "")
+      .split("\n").map(line => line.replace(/[\t ]+/g, " ").trim()).join("\n").trim();
     const displayValue = hasStartOverride ? startAt + restoredCount : Math.max(1, Number(number) || restoredCount + 1);
     const displayNumber = formatFootnoteNumber(displayValue, options.footnoteNumberFormat || "arabic");
     const sup = doc.createElement("sup");
