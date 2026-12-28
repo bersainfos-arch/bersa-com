@@ -12606,3 +12606,81 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   transform: none !important;
   overflow-wrap: anywhere !important;
 }
+
+
+/* BERSA Writer — une seule frontière physique et un seul bureau.
+   Les surfaces DOM sont les seules feuilles visibles ; tous les anciens fonds,
+   contours et séparateurs du flux éditorial restent transparents. */
+@media screen {
+  .home-editor .bersa-writer-workspace,
+  .home-editor .bersa-writer-workspace.writer-paper-desk,
+  .home-editor .bersa-writer-workspace.a4-desk {
+    background-color: var(--editor-desk, #e9eef5) !important;
+    background-image: none !important;
+  }
+
+  .home-editor .writer-paper-host {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .home-editor .writer-page-surfaces {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .home-editor .writer-page-surface {
+    box-sizing: border-box !important;
+    background-image: none !important;
+    background-clip: border-box !important;
+    border: 1px solid var(--paper-border, #cbd5e1) !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+    border-radius: 0 !important;
+    resize: none !important;
+    transform: none !important;
+  }
+
+  /* Le flux ne peint jamais une feuille concurrente ni ses anciens repères. */
+  .home-editor .writer-editor-content > :is(.writer-page-node, .a4-page),
+  .home-editor .writer-editor-content > :is(.writer-page-node, .a4-page)::after,
+  .home-editor .writer-editor-content > :is(.writer-page-node, .a4-page):not(:empty)::before,
+  .home-editor .writer-editor-content .writer-page-node-content,
+  .home-editor .writer-editor-content .writer-page-node-content::before,
+  .home-editor .writer-editor-content .writer-page-node-content > .auto-page-gap,
+  .home-editor .writer-editor-content .writer-page-node-content > .writer-explicit-gap,
+  .home-editor .writer-editor-content .writer-page-node-content .auto-table-page-gap,
+  .home-editor .writer-editor-content .writer-page-node-content .auto-table-page-gap > td,
+  .home-editor .writer-editor-content .writer-page-node-content .auto-list-page-gap,
+  .home-editor .writer-editor-content .page-break,
+  .home-editor .writer-editor-content .a4-page-break {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+  }
+
+  .home-editor .writer-editor-content > :is(.writer-page-node, .a4-page) {
+    border: 0 !important;
+    border-color: transparent !important;
+    border-radius: 0 !important;
+  }
+
+  .home-editor .writer-editor-content .writer-page-node-content > .auto-page-gap,
+  .home-editor .writer-editor-content .writer-page-node-content > .writer-explicit-gap,
+  .home-editor .writer-editor-content .writer-page-node-content .auto-table-page-gap > td {
+    border-color: transparent !important;
+  }
+
+  .home-editor .writer-editor-content .writer-page-node-content .auto-table-page-gap,
+  .home-editor .writer-editor-content .writer-page-node-content .auto-list-page-gap {
+    box-shadow: none !important;
+    outline: 0 !important;
+  }
+}
