@@ -75,7 +75,17 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1),
     );
   };
-  
+
+  // Regrouper les notes une seule fois par page : filtrer toute la liste pour
+  // chacune des 10 000 pages multipliait inutilement les mesures de pagination.
+  const notesByPage = new Map<number, FootnoteItem[]>();
+  for (const footnote of footnotes) {
+    const pageIndex = pageOf(footnote.number);
+    const pageNotes = notesByPage.get(pageIndex);
+    if (pageNotes) pageNotes.push(footnote);
+    else notesByPage.set(pageIndex, [footnote]);
+  }
+
   useEffect(() => {
     const sheet = editor?.view.dom, root = host.current;
     if (!sheet || !root) return;
@@ -224,7 +234,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     {children}
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt", ["--writer-page-height" as string]: `${layout.height}px` } as React.CSSProperties}>
       {Array.from({ length: layout.pages }, (_, index) => {
-        const notes = footnotes.filter(fn => pageOf(fn.number) === index);
+        const notes = notesByPage.get(index) ?? [];
         const firstPage = index === 0 && !!settings.differentFirstPage;
         const evenPage = (index + 1) % 2 === 0;
         const useEvenHeaderFooter = Boolean(settings.differentOddEvenPages) && evenPage && !firstPage;
