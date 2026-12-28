@@ -326,8 +326,12 @@ describe("verrou de la zone de rédaction et alignement des marges", () => {
     expect(locked).toContain("width: 100% !important;");
     expect(locked).toContain("resize: none !important;");
     expect(locked).toContain("transform: none !important;");
-    expect(locked).toContain("left: var(--writer-page-margin, 96px) !important;");
-    expect(locked).toContain("right: var(--writer-page-margin, 96px) !important;");
+    expect(locked).toContain("padding-top: var(--writer-page-padding-top, 96px) !important;");
+    expect(locked).toContain("padding-right: var(--writer-page-padding-right, var(--writer-page-padding-x, 96px)) !important;");
+    expect(locked).toContain("padding-bottom: var(--writer-page-padding-bottom, 96px) !important;");
+    expect(locked).toContain("padding-left: var(--writer-page-padding-left, var(--writer-page-padding-x, 96px)) !important;");
+    expect(locked).toContain("left: var(--writer-page-margin-left, var(--writer-page-margin, 96px)) !important;");
+    expect(locked).toContain("right: var(--writer-page-margin-right, var(--writer-page-margin, 96px)) !important;");
   });
 });
 
