@@ -25,8 +25,11 @@ export const WriterTableRow = TableRow.extend({
           return value === "exact" || value === "atLeast" ? value : "atLeast";
         },
         renderHTML: (attributes: Record<string, unknown>) => {
+          const height = Number(attributes["rowHeight"]);
           const value = attributes["rowHeightRule"];
-          return value === "exact" || value === "atLeast" ? { "data-writer-row-height-rule": value } : {};
+          return Number.isFinite(height) && height > 0 && (value === "exact" || value === "atLeast")
+            ? { "data-writer-row-height-rule": value }
+            : {};
         },
       },
     };
