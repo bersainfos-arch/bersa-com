@@ -58,16 +58,16 @@ export function WriterShareManager({ open, onOpenChange, documentId, documentTit
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[76dvh] overflow-y-auto p-3 sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Partager le document</DialogTitle>
           <DialogDescription className="break-words">{documentTitle}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="rounded-lg border bg-muted/30 p-3">
+        <div className="space-y-3">
+          <div className="rounded-lg border bg-muted/30 p-2.5">
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="h-4 w-4 text-primary" />Créer un lien sécurisé</div>
             <label className="mb-1 block text-xs font-medium" htmlFor="writer-share-permission">Autorisation</label>
-            <select id="writer-share-permission" value={permission} onChange={event => setPermission(event.target.value as "read" | "edit")} className="mb-3 h-10 w-full rounded-md border bg-background px-3 text-sm">
+            <select id="writer-share-permission" value={permission} onChange={event => setPermission(event.target.value as "read" | "edit")} className="mb-2 h-9 w-full rounded-md border bg-background px-2.5 text-sm">
               <option value="read">Lecture uniquement</option>
               <option value="edit">Autoriser la modification</option>
             </select>
@@ -99,7 +99,7 @@ export function WriterShareManager({ open, onOpenChange, documentId, documentTit
             {loading ? <p className="py-3 text-center text-xs text-muted-foreground">Chargement…</p> : shares.length === 0 ? (
               <p className="rounded-md border border-dashed p-3 text-center text-xs text-muted-foreground">Aucun lien de partage créé pour ce document.</p>
             ) : (
-              <div className="max-h-52 space-y-2 overflow-y-auto">
+              <div className="max-h-40 space-y-1.5 overflow-y-auto">
                 {shares.map(share => (
                   <div key={share.id} className="flex items-center gap-2 rounded-md border p-2">
                     <div className="min-w-0 flex-1">
@@ -112,7 +112,7 @@ export function WriterShareManager({ open, onOpenChange, documentId, documentTit
               </div>
             )}
           </div>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">Toute personne possédant le lien peut accéder au document selon le droit choisi. Vous pouvez révoquer un lien à tout moment. Le lien complet n’est affiché qu’à sa création : si vous le perdez, créez-en un nouveau puis révoquez l’ancien.</p>
+          <p className="text-[10px] leading-snug text-muted-foreground">Toute personne possédant le lien peut accéder au document selon le droit choisi. Vous pouvez révoquer un lien à tout moment. Le lien complet n’est affiché qu’à sa création : si vous le perdez, créez-en un nouveau puis révoquez l’ancien.</p>
         </div>
       </DialogContent>
     </Dialog>
