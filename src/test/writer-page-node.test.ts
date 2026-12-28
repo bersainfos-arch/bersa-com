@@ -978,6 +978,7 @@ describe("rattachement des notes aux pages visuelles", () => {
   it("gère un document de 10 000 pages en un seul parcours", () => {
     const order = Array.from({ length: 10_000 }, (_, index) => [
       { kind: "page" as const },
+      { kind: "break" as const, page: index + 1 },
       { kind: "footnote" as const, number: index + 1 },
     ]).flat();
     const pages = resolveWriterFootnotePageIndicesInOrder(order, 10_000);
