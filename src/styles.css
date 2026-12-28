@@ -12691,6 +12691,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
    un dégradé de bureau et une marge vide sous le bloc papier. */
 @media screen and (max-width: 640px) {
   .home-editor .bersa-writer-workspace.writer-paper-desk {
+    padding-bottom: 0 !important;
     background: var(--editor-desk, #e9eef5) !important;
     background-color: var(--editor-desk, #e9eef5) !important;
     background-image: none !important;
