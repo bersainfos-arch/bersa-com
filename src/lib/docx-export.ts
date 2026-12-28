@@ -369,7 +369,30 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
       case "table": {
         const rows = n.content ?? [];
         const cols = Math.max(1, ...rows.map(r => (r.content ?? []).reduce((sum, cell) => sum + Math.max(1, Number(cell.attrs?.colspan) || 1), 0)));
-        const cw = Math.floor(ctx.widthTwips / cols);
+        // Tiptap stocke les largeurs de colonnes dans tableCell.attrs.colwidth.
+        // Les ignorer force toutes les colonnes à la même largeur et déforme les
+        // tableaux importés ou redimensionnés dans Writer.
+        const columnWeights = Array.from({ length: cols }, () => 0);
+        for (const row of rows) {
+          let column = 0;
+          for (const cell of row.content ?? []) {
+            const span = Math.max(1, Math.min(cols - column, Number(cell.attrs?.colspan) || 1));
+            const widths = Array.isArray(cell.attrs?.colwidth) ? cell.attrs.colwidth : [];
+            for (let offset = 0; offset < span; offset++) {
+              const value = Number(widths[offset]);
+              if (Number.isFinite(value) && value > 0 && columnWeights[column + offset] === 0) columnWeights[column + offset] = value;
+            }
+            column += span;
+          }
+        }
+        const specifiedWeights = columnWeights.filter(value => value > 0);
+        const fallbackWeight = specifiedWeights.length ? specifiedWeights.reduce((sum, value) => sum + value, 0) / specifiedWeights.length : 1;
+        const effectiveWeights = columnWeights.map(value => value > 0 ? value : fallbackWeight);
+        const totalWeight = effectiveWeights.reduce((sum, value) => sum + value, 0);
+        const gridWidths = effectiveWeights.map(value => Math.max(1, Math.floor(ctx.widthTwips * value / totalWeight)));
+        // Corrige l'arrondi pour que la grille Word corresponde exactement à la largeur utile.
+        gridWidths[gridWidths.length - 1] = Math.max(1, gridWidths[gridWidths.length - 1]! + ctx.widthTwips - gridWidths.reduce((sum, value) => sum + value, 0));
+        const cellGridWidth = (start: number, span: number) => gridWidths.slice(start, start + span).reduce((sum, value) => sum + value, 0);
         const b = '<w:top w:val="single" w:sz="4" w:color="888888"/><w:left w:val="single" w:sz="4" w:color="888888"/><w:bottom w:val="single" w:sz="4" w:color="888888"/><w:right w:val="single" w:sz="4" w:color="888888"/><w:insideH w:val="single" w:sz="4" w:color="888888"/><w:insideV w:val="single" w:sz="4" w:color="888888"/>';
         const active = new Map<number, { span: number; remaining: number }>();
         const renderedRows = rows.map((r, rowIndex) => {
@@ -381,7 +404,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           while (col < cols) {
             const merged = active.get(col);
             if (merged) {
-              const width = cw * merged.span;
+              const width = cellGridWidth(col, merged.span);
               cells.push('<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + (merged.span > 1 ? '<w:gridSpan w:val="' + merged.span + '"/>' : '') + '<w:vMerge w:val="continue"/></w:tcPr><w:p/></w:tc>');
               if (merged.remaining > 1) next.set(col, { span: merged.span, remaining: merged.remaining - 1 });
               col += merged.span;
@@ -389,13 +412,13 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
             }
             const c = r.content?.[cellIndex++];
             if (!c) {
-              cells.push('<w:tc><w:tcPr><w:tcW w:w="' + cw + '" w:type="dxa"/></w:tcPr><w:p/></w:tc>');
+              cells.push('<w:tc><w:tcPr><w:tcW w:w="' + cellGridWidth(col, 1) + '" w:type="dxa"/></w:tcPr><w:p/></w:tc>');
               col++;
               continue;
             }
             const span = Math.max(1, Math.min(cols - col, Number(c.attrs?.colspan) || 1));
             const rowSpan = Math.max(1, Math.min(rows.length - rowIndex, Number(c.attrs?.rowspan) || 1));
-            const width = cw * span;
+            const width = cellGridWidth(col, span);
             if (rowSpan > 1) next.set(col, { span, remaining: rowSpan - 1 });
             const cellFill = hex(c.attrs?.["backgroundColor"]) || (c.type === "tableHeader" ? "DBEAFE" : "");
             const shading = cellFill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + cellFill + '"/>' : "";
@@ -410,7 +433,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           next.forEach((value, key) => active.set(key, value));
           return '<w:tr><w:trPr><w:cantSplit/>' + (repeatHeader ? '<w:tblHeader w:val="true"/>' : '') + '</w:trPr>' + cells.join('') + '</w:tr>';
         }).join('');
-        return '<w:tbl><w:tblPr><w:tblW w:w="' + (cw * cols) + '" w:type="dxa"/><w:tblBorders>' + b + '</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + Array.from({ length: cols }, () => '<w:gridCol w:w="' + cw + '"/>').join('') + '</w:tblGrid>' + renderedRows + '</w:tbl><w:p/>';
+        return '<w:tbl><w:tblPr><w:tblW w:w="' + gridWidths.reduce((sum, value) => sum + value, 0) + '" w:type="dxa"/><w:tblBorders>' + b + '</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + gridWidths.map(width => '<w:gridCol w:w="' + width + '"/>').join('') + '</w:tblGrid>' + renderedRows + '</w:tbl><w:p/>';
       }
       default: return n.content ? blocks(n.content, ctx) : "";
     }
