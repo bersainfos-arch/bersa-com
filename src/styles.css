@@ -12517,7 +12517,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .home-editor .bersa-writer-workspace.writer-paper-desk {
     display: flex !important;
     flex-direction: column !important;
-    align-items: center !important;
+    align-items: safe center !important;
     justify-content: safe center !important;
     background: #e9edf2 !important;
     background-image: linear-gradient(180deg, #eef1f5 0%, #e7ebf0 100%) !important;
@@ -12530,6 +12530,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     width: max-content !important;
     max-width: none !important;
     flex: 0 0 auto !important;
+    align-self: safe center !important;
     margin: 12px auto 20px !important;
     isolation: isolate !important;
   }
