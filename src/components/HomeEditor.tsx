@@ -1371,7 +1371,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     } else {
       blob = new Blob([editor.getText({ blockSeparator: "\n\n" })], { type: "text/plain;charset=utf-8" });
     }
-    return { blob, name: `${name}.${exportFormat}` };
+    return { blob, name: `${name}.${format}` };
   };
 
   useEffect(() => {
