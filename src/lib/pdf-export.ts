@@ -153,11 +153,16 @@ export function pdfSectionPageLayout(
     : Math.max(0, Number.isFinite(defaults.marginPx) ? defaults.marginPx : 0);
   const rawInsets = settings["pageInsets"] && typeof settings["pageInsets"] === "object"
     ? settings["pageInsets"] as Record<string, unknown> : {};
+  const readInset = (key: "top" | "right" | "bottom" | "left", limit: number) => {
+    const raw = rawInsets[key];
+    const value = raw === undefined || raw === null || raw === "" ? marginPx : Number(raw);
+    return Math.max(0, Math.min(limit, Number.isFinite(value) ? value : marginPx));
+  };
   const pageInsetsPx = {
-    top: Math.max(0, Math.min(heightPx * 0.4, Number(rawInsets["top"]) || marginPx)),
-    right: Math.max(0, Math.min(widthPx * 0.4, Number(rawInsets["right"]) || marginPx)),
-    bottom: Math.max(0, Math.min(heightPx * 0.4, Number(rawInsets["bottom"]) || marginPx)),
-    left: Math.max(0, Math.min(widthPx * 0.4, Number(rawInsets["left"]) || marginPx)),
+    top: readInset("top", heightPx * 0.4),
+    right: readInset("right", widthPx * 0.4),
+    bottom: readInset("bottom", heightPx * 0.4),
+    left: readInset("left", widthPx * 0.4),
   };
   const horizontalTotal = pageInsetsPx.left + pageInsetsPx.right;
   if (horizontalTotal > widthPx * 0.8) {
