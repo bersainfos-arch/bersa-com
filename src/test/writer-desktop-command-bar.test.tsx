@@ -19,6 +19,7 @@ function renderBar(overrides: Record<string, unknown> = {}) {
   const editor = makeEditor();
   const actions = {
     onZoomChange: vi.fn(),
+    onBack: vi.fn(),
     onRefreshDrafts: vi.fn(),
     onOpenDraft: vi.fn(),
     onSave: vi.fn(),
