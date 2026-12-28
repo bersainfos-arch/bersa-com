@@ -79,7 +79,8 @@ export function buildPaginationPlan(
   const bottomInset = Number.isFinite(options.geometry?.bottom)
     ? Math.max(0, options.geometry!.bottom)
     : Number.isFinite(options.bottomInset) ? Math.max(0, options.bottomInset ?? 0) : 0;
-  const capacity = Math.max(1, options.geometry?.contentHeight ?? pageHeight - topInset - bottomInset);
+  const measuredCapacity = options.geometry?.contentHeight ?? pageHeight - topInset - bottomInset;
+  const capacity = finitePositive(measuredCapacity, Math.max(1, pageHeight - topInset - bottomInset));
   const epsilon = Number.isFinite(options.epsilon) ? Math.max(0, options.epsilon ?? 0.5) : 0.5;
 
   const pages: PaginationPage[] = [];
@@ -99,7 +100,17 @@ export function buildPaginationPlan(
   for (let index = 0; index < normalized.length; index++) {
     const fragment = normalized[index]!;
     const next = normalized[index + 1];
-    const pairHeight = fragment.height + (fragment.keepWithNext && !fragment.breakAfter && next && !next.breakBefore ? next.height : 0);
+    // Une chaîne « conserver avec le suivant » doit être traitée comme un seul
+    // groupe. Ne regarder que le bloc suivant pouvait laisser un titre seul
+    // lorsque le sous-titre était lui-même lié au paragraphe qui suivait.
+    let keepGroupHeight = fragment.height;
+    let keepGroupEnd = index;
+    while (normalized[keepGroupEnd]?.keepWithNext && !normalized[keepGroupEnd]?.breakAfter) {
+      const following = normalized[keepGroupEnd + 1];
+      if (!following || following.breakBefore) break;
+      keepGroupEnd += 1;
+      keepGroupHeight += following.height;
+    }
 
     if (fragment.breakBefore && current?.fragments.length) current = undefined;
     if (!current) startPage();
@@ -114,13 +125,10 @@ export function buildPaginationPlan(
 
     // Un bloc lié au suivant est déplacé ensemble s'il tient sur une page vide.
     if (
-      fragment.keepWithNext &&
-      !fragment.breakAfter &&
-      next &&
-      !next.breakBefore &&
+      keepGroupEnd > index &&
       current!.fragments.length > 0 &&
-      current!.usedHeight + pairHeight > capacity + epsilon &&
-      pairHeight <= capacity + epsilon
+      current!.usedHeight + keepGroupHeight > capacity + epsilon &&
+      keepGroupHeight <= capacity + epsilon
     ) {
       current = undefined;
       startPage();
@@ -203,8 +211,8 @@ export function validatePaginationPlan(
 export function toPageSlices(plan: PaginationPlan): PageSlice[] {
   return plan.pages.map((page) => ({
     pageIndex: page.index,
-    from: Math.min(...page.fragments.map((fragment) => fragment.from)),
-    to: Math.max(...page.fragments.map((fragment) => fragment.to)),
+    from: page.fragments.length ? Math.min(...page.fragments.map((fragment) => fragment.from)) : 0,
+    to: page.fragments.length ? Math.max(...page.fragments.map((fragment) => fragment.to)) : 0,
     fragments: page.fragments,
     usedHeight: page.usedHeight,
     overflow: page.overflow,
