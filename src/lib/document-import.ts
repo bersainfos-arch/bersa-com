@@ -395,7 +395,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   }
   const columns = section?.getElementsByTagNameNS("*", "cols")[0];
   const columnCount = Number(getAttributeByLocalName(columns, "num") || columns?.getAttribute("w:num"));
-  if (Number.isFinite(columnCount) && columnCount >= 1) layout.columns = Math.min(3, Math.floor(columnCount));
+  if (Number.isFinite(columnCount) && columnCount >= 1) layout.columns = Math.min(12, Math.floor(columnCount));
   layout.lineNumbers = Boolean(section?.getElementsByTagNameNS("*", "lnNumType").length);
   const pageSize = section?.getElementsByTagNameNS("*", "pgSz")[0];
   const width = Number(getAttributeByLocalName(pageSize, "w") || pageSize?.getAttribute("w:w"));
