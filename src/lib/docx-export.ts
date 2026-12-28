@@ -405,9 +405,13 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const fallbackWeight = specifiedWeights.length ? specifiedWeights.reduce((sum, value) => sum + value, 0) / specifiedWeights.length : 1;
         const effectiveWeights = columnWeights.map(value => value > 0 ? value : fallbackWeight);
         const totalWeight = effectiveWeights.reduce((sum, value) => sum + value, 0);
-        const gridWidths = effectiveWeights.map(value => Math.max(1, Math.floor(ctx.widthTwips * value / totalWeight)));
-        // Corrige l'arrondi pour que la grille Word corresponde exactement à la largeur utile.
-        gridWidths[gridWidths.length - 1] = Math.max(1, gridWidths[gridWidths.length - 1]! + ctx.widthTwips - gridWidths.reduce((sum, value) => sum + value, 0));
+        const requestedTableWidth = Number(n.attrs?.tableWidth);
+        const tableWidthTwips = Number.isFinite(requestedTableWidth) && requestedTableWidth > 0
+          ? Math.max(1, Math.min(31680, Math.round(requestedTableWidth * 15)))
+          : ctx.widthTwips;
+        const gridWidths = effectiveWeights.map(value => Math.max(1, Math.floor(tableWidthTwips * value / totalWeight)));
+        // Corrige l'arrondi pour que la grille Word corresponde exactement à la largeur réelle du tableau.
+        gridWidths[gridWidths.length - 1] = Math.max(1, gridWidths[gridWidths.length - 1]! + tableWidthTwips - gridWidths.reduce((sum, value) => sum + value, 0));
         const cellGridWidth = (start: number, span: number) => gridWidths.slice(start, start + span).reduce((sum, value) => sum + value, 0);
         const b = '<w:top w:val="single" w:sz="4" w:color="888888"/><w:left w:val="single" w:sz="4" w:color="888888"/><w:bottom w:val="single" w:sz="4" w:color="888888"/><w:right w:val="single" w:sz="4" w:color="888888"/><w:insideH w:val="single" w:sz="4" w:color="888888"/><w:insideV w:val="single" w:sz="4" w:color="888888"/>';
         const active = new Map<number, { span: number; remaining: number }>();
@@ -473,7 +477,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           next.forEach((value, key) => active.set(key, value));
           return '<w:tr><w:trPr><w:cantSplit/>' + rowHeightXml + (repeatHeader ? '<w:tblHeader w:val="true"/>' : '') + '</w:trPr>' + cells.join('') + '</w:tr>';
         }).join('');
-        return '<w:tbl><w:tblPr><w:tblW w:w="' + gridWidths.reduce((sum, value) => sum + value, 0) + '" w:type="dxa"/><w:tblBorders>' + b + '</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + gridWidths.map(width => '<w:gridCol w:w="' + width + '"/>').join('') + '</w:tblGrid>' + renderedRows + '</w:tbl><w:p/>';
+        return '<w:tbl><w:tblPr><w:tblW w:w="' + tableWidthTwips + '" w:type="dxa"/><w:tblBorders>' + b + '</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + gridWidths.map(width => '<w:gridCol w:w="' + width + '"/>').join('') + '</w:tblGrid>' + renderedRows + '</w:tbl><w:p/>';
       }
       default: return n.content ? blocks(n.content, ctx) : "";
     }
