@@ -1,5 +1,5 @@
 import { WRITER_PAPER_DIMENSIONS_MM, type WriterPaperFormat } from "./writer-viewport";
-import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor, shouldMoveKeptGroup, writerMarginPixels } from "./writer-layout";
+import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor, shouldMoveKeptGroup, writerMarginPixels, normalizeWriterPageSettings } from "./writer-layout";
 export { distanceToPixels } from "./writer-layout";
 
 /** Keep the printable text area clear of the header, footer and footnotes. */
@@ -125,21 +125,23 @@ export function pdfSectionPageLayout(
   rawSettings: unknown,
   defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined },
 ): PdfSectionPageLayout {
-  let candidate = rawSettings;
-  if (typeof candidate === "string") {
-    try { candidate = JSON.parse(candidate) as unknown; } catch { candidate = null; }
-  }
-  const settings = candidate && typeof candidate === "object" && !Array.isArray(candidate)
-    ? candidate as Record<string, unknown>
-    : {};
-  const requestedFormat = typeof settings["format"] === "string" && WRITER_FORMATS.has(settings["format"])
-    ? settings["format"] as WriterPaperFormat
-    : defaults.format ?? "A4";
-  const orientationValue = settings["orientation"];
-  const orientation = orientationValue === "Paysage" || orientationValue === "landscape"
-    ? "Paysage" : orientationValue === "Portrait" || orientationValue === "portrait"
-      ? "Portrait" : defaults.landscape ? "Paysage" : "Portrait";
-  const [portraitWidthMm, portraitHeightMm] = WRITER_PAPER_DIMENSIONS_MM[requestedFormat] ?? WRITER_PAPER_DIMENSIONS_MM.A4;
+  const settings = normalizeWriterPageSettings(rawSettings, {
+    format: defaults.format ?? "A4",
+    orientation: defaults.landscape ? "Paysage" : "Portrait",
+    margin: defaults.marginPx,
+    columns: defaults.columns ?? 1,
+    columnGap: defaults.columnGap ?? 24,
+    pageColor: defaults.pageColor || "#ffffff",
+    pageBorder: defaults.pageBorder === true,
+    headerDistance: defaults.headerDistance || "1.25cm",
+    footerDistance: defaults.footerDistance || "1.25cm",
+    fontFamily: defaults.fontFamily || "Aptos",
+    fontSize: defaults.fontSize || "11pt",
+    lineSpacing: defaults.lineSpacing ?? 1.15,
+  });
+  const requestedFormat = settings["format"] as WriterPaperFormat;
+  const orientation = settings["orientation"] as "Portrait" | "Paysage";
+  const [portraitWidthMm, portraitHeightMm] = WRITER_PAPER_DIMENSIONS_MM[requestedFormat];
   const widthMm = orientation === "Paysage" ? portraitHeightMm : portraitWidthMm;
   const heightMm = orientation === "Paysage" ? portraitWidthMm : portraitHeightMm;
   const widthPx = widthMm * 96 / 25.4;
@@ -148,21 +150,15 @@ export function pdfSectionPageLayout(
   const marginPx = typeof marginValue === "string" && WRITER_MARGIN_PRESETS.has(marginValue)
     ? writerMarginPixels(marginValue as "Normales" | "Étroites" | "Larges")
     : Math.max(0, Number.isFinite(defaults.marginPx) ? defaults.marginPx : 0);
-  const rawColumns = Number(settings["columns"] ?? defaults.columns ?? 1);
-  const columns = Math.max(1, Math.min(12, Math.floor(Number.isFinite(rawColumns) ? rawColumns : 1)));
-  const rawGap = Number(settings["columnGap"] ?? defaults.columnGap ?? 24);
-  const columnGap = columns === 1 ? 24 : Math.max(8, Math.min(72, Number.isFinite(rawGap) ? rawGap : 24));
-  const pageColor = typeof settings["pageColor"] === "string" && settings["pageColor"].trim()
-    ? settings["pageColor"].trim() : defaults.pageColor || "#ffffff";
-  const pageBorder = typeof settings["pageBorder"] === "boolean" ? settings["pageBorder"] : defaults.pageBorder === true;
-  const headerDistance = typeof settings["headerDistance"] === "string" ? settings["headerDistance"] : defaults.headerDistance || "1.25cm";
-  const footerDistance = typeof settings["footerDistance"] === "string" ? settings["footerDistance"] : defaults.footerDistance || "1.25cm";
-  const fontFamilyValue = typeof settings["fontFamily"] === "string" ? settings["fontFamily"] : defaults.fontFamily || "Aptos";
-  const fontFamily = /^[\w\s,'-]+$/.test(fontFamilyValue) ? fontFamilyValue.trim() || "Aptos" : defaults.fontFamily || "Aptos";
-  const fontSizeValue = String(settings["fontSize"] ?? defaults.fontSize ?? "11pt").trim();
-  const fontSize = /^\d+(?:\.\d+)?(?:pt|px|em|rem|%)?$/i.test(fontSizeValue) ? fontSizeValue : String(defaults.fontSize || "11pt");
-  const lineSpacingValue = String(settings["lineSpacing"] ?? defaults.lineSpacing ?? 1.15).trim();
-  const lineSpacing = /^\d+(?:\.\d+)?$/.test(lineSpacingValue) ? lineSpacingValue : String(defaults.lineSpacing ?? 1.15);
+  const columns = Number(settings["columns"]) || 1;
+  const columnGap = Number(settings["columnGap"]) || 24;
+  const pageColor = String(settings["pageColor"] || "#ffffff");
+  const pageBorder = settings["pageBorder"] === true;
+  const headerDistance = String(settings["headerDistance"] || "1.25cm");
+  const footerDistance = String(settings["footerDistance"] || "1.25cm");
+  const fontFamily = String(settings["fontFamily"] || "Aptos");
+  const fontSize = String(settings["fontSize"] || "11pt");
+  const lineSpacing = String(settings["lineSpacing"] ?? 1.15);
   return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap, pageColor, pageBorder, headerDistance, footerDistance, fontFamily, fontSize, lineSpacing };
 }
 
