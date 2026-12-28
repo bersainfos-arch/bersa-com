@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontStyle, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
+import { pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
+
+describe("Unicode et couleurs du rendu PDF", () => {
+  it("ne sépare pas les paires UTF-16 et conserve les offsets des caractères", () => {
+    expect(pdfTextCodePointSegments("A😀é")).toEqual([
+      { text: "A", start: 0, end: 1 },
+      { text: "😀", start: 1, end: 3 },
+      { text: "é", start: 3, end: 4 },
+    ]);
+  });
+
+  it("ignore les fonds transparents y compris rgba avec alpha décimal", () => {
+    expect(pdfVisibleBackgroundColor("transparent")).toBeNull();
+    expect(pdfVisibleBackgroundColor("rgba(0, 0, 0, 0)")).toBeNull();
+    expect(pdfVisibleBackgroundColor("rgba(0, 0, 0, 0.0)")).toBeNull();
+    expect(pdfVisibleBackgroundColor("rgb(240, 240, 240)")).toBe("rgb(240, 240, 240)");
+  });
+});
 
 describe("rendu du texte PDF", () => {
   it("conserve les variantes normales, grasses et italiques en texte PDF", () => {
