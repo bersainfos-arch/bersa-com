@@ -191,13 +191,14 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments:
   return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments)}</w:p>`;
 }
 
-function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; list?: { num: number; lvl: number } | undefined; widthTwips: number; shapeCounter?: { value: number } }): string {
+function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; list?: { num: number; lvl: number } | undefined; widthTwips: number; shapeCounter?: { value: number }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number } }): string {
   return nodes.map((n, index) => {
     switch (n.type) {
       case "writerPage": {
         const previous = nodes[index - 1];
         const previousContent = previous?.type === "writerPage" ? previous.content ?? [] : [];
-        const previousEndsWithBreak = previousContent[previousContent.length - 1]?.type === "pageBreak";
+        const previousMeaningful = [...previousContent].reverse().find(item => !(item.type === "paragraph" && !(item.content ?? []).some(child => child.type !== "text" || Boolean(child.text?.trim()))));
+        const previousEndsWithBreak = previousMeaningful?.type === "pageBreak";
         const pageBreak = index > 0 && !previousEndsWithBreak ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : "";
         return `${pageBreak}${blocks(n.content, ctx)}`;
       }
@@ -224,12 +225,15 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           const number = Number(value);
           return Number.isFinite(number) && number >= 0 && number <= 31680 ? Math.round(number) : fallback;
         };
-        const width = safeTwips(section["width"], 12240), height = safeTwips(section["height"], 15840);
+        const width = safeTwips(ctx.pageGeometry?.width, safeTwips(section["width"], 12240));
+        const height = safeTwips(ctx.pageGeometry?.height, safeTwips(section["height"], 15840));
         const type = ["nextPage", "oddPage", "evenPage"].includes(String(section["type"])) ? String(section["type"]) : "nextPage";
         const orientation = section["orientation"] === "landscape" || width > height ? ' w:orient="landscape"' : "";
-        const margins = ["top", "right", "bottom", "left", "header", "footer", "gutter"].map(key =>
-          `w:${key}="${safeTwips(section[key], key === "header" || key === "footer" ? 708 : key === "gutter" ? 0 : 1440)}"`,
-        ).join(" ");
+        const marginFallbacks: Record<string, number> = { top: 1440, right: 1440, bottom: 1440, left: 1440, header: 708, footer: 708, gutter: 0 };
+        const margins = ["top", "right", "bottom", "left", "header", "footer", "gutter"].map(key => {
+          const selected = ctx.pageGeometry?.[key as keyof NonNullable<typeof ctx.pageGeometry>];
+          return `w:${key}="${safeTwips(selected, safeTwips(section[key], marginFallbacks[key] ?? 0))}"`;
+        }).join(" ");
         const columnCount = Math.max(1, Math.min(12, safeTwips(section["columns"], 1)));
         const columnSpace = safeTwips(section["columnSpace"], 720);
         const columns = columnCount > 1 ? `<w:cols w:num="${columnCount}" w:space="${columnSpace}"${section["columnSeparator"] === "1" ? ' w:sep="1"' : ""}/>` : "";
@@ -499,7 +503,14 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
     node.content?.forEach(collectComments);
   };
   collectComments(doc);
-  const body = blocks(doc.content, { imgs, links, comments: commentMap, widthTwips: pw - 2 * m, shapeCounter: { value: 1 } }) || "<w:p/>";
+  const body = blocks(doc.content, {
+    imgs, links, comments: commentMap, widthTwips: pw - 2 * m, shapeCounter: { value: 1 },
+    pageGeometry: {
+      width: pw, height: ph, top: topMargin, right: m, bottom: bottomMargin, left: m,
+      header: distanceToTwips(opts.headerDistance || "1.25cm"),
+      footer: distanceToTwips(opts.footerDistance || "1.25cm"), gutter: 0,
+    },
+  }) || "<w:p/>";
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
   const hasHeader = !!opts.headerText || !!opts.firstHeaderText || !!opts.evenHeaderText || !!opts.watermark?.trim() || (!!opts.pageNumbers && pageNumberInHeader);
   const hasFooter = !!opts.footerText || !!opts.firstFooterText || !!opts.evenFooterText || (!!opts.pageNumbers && !pageNumberInHeader);
