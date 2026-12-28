@@ -1479,11 +1479,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* BERSA Writer — paper must remain a true white document surface, including dark app themes. */
+/* BERSA Writer — l'encre reste indépendante du thème, le fond est peint par la surface physique. */
 .home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) {
-  /* Peindre toute la surface éditable, pas seulement son fond calculé par le thème. */
-  background: var(--writer-page-color, #ffffff) !important;
-  background-color: var(--writer-page-color, #ffffff) !important;
+  background: transparent !important;
+  background-color: transparent !important;
   background-image: none !important;
   color: var(--writer-ink, #111827) !important;
   --paper-ink: var(--writer-ink, #111827);
