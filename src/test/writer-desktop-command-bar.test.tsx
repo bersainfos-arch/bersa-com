@@ -120,9 +120,15 @@ describe("barre compacte de bureau BERSA Writer", () => {
   });
 
 
-  it("affiche le véritable aperçu HTML d’un document cloud et tolère une date invalide", () => {
+  it("affiche l’aperçu HTML d’un document cloud après suppression des contenus actifs", () => {
     renderBar({
-      drafts: [{ id: "cloud:doc-2", title: "Cours de français", updatedAt: "date-invalide", wordCount: 42, previewHtml: "<section><h1>Leçon de français</h1><p>Bonjour à toutes et à tous.</p></section>" }],
+      drafts: [{
+        id: "cloud:doc-2",
+        title: "Cours de français",
+        updatedAt: "date-invalide",
+        wordCount: 42,
+        previewHtml: "<section><h1>Leçon de français</h1><p>Bonjour à toutes et à tous.</p><img src=\"https://example.com/image.png\" onerror=\"alert(1)\"><script>window.__previewAttack = true</script></section>",
+      }],
     });
     fireEvent.click(screen.getByRole("button", { name: "Documents ouverts" }));
     const panel = screen.getByText("Documents").parentElement?.parentElement;
@@ -130,6 +136,8 @@ describe("barre compacte de bureau BERSA Writer", () => {
     expect(within(panel as HTMLElement).getByText("Bonjour à toutes et à tous.")).toBeInTheDocument();
     expect(within(panel as HTMLElement).getByText("Date inconnue")).toBeInTheDocument();
     expect(within(panel as HTMLElement).getByRole("button", { name: "Ouvrir Cours de français" })).toBeInTheDocument();
+    expect((panel as HTMLElement).querySelector("script")).not.toBeInTheDocument();
+    expect((panel as HTMLElement).querySelector("img")?.hasAttribute("onerror")).toBe(false);
   });
 
   it("ouvre le partage natif Android pour Partager et garde le lien sécurisé séparé", () => {
