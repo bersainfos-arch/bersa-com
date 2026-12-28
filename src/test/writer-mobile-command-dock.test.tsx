@@ -830,6 +830,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
   });
 
   it("ne confirme pas une note si l’appel de note n’a pas été créé", () => {
+    vi.mocked(insertFootnote).mockClear();
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
@@ -871,6 +872,7 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
   });
 
   it("exécute l’action de la sous-rubrique Insérer une note", () => {
+    vi.mocked(insertFootnote).mockClear();
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
     fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
