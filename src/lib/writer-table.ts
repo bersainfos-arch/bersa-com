@@ -34,6 +34,40 @@ const cellBorderAttributes = {
   },
 };
 
+const cellEdgeBorderAttributes = Object.fromEntries(
+  (["top", "right", "bottom", "left"] as const).flatMap(edge => {
+    const cap = edge[0]!.toUpperCase() + edge.slice(1);
+    return [
+      ["border" + cap + "Color", {
+        default: null as string | null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-writer-cell-border-" + edge + "-color") || (element.style as CSSStyleDeclaration & Record<string, string>)[ "border" + cap + "Color" ] || null,
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const value = typeof attributes["border" + cap + "Color"] === "string" ? String(attributes["border" + cap + "Color"]) : "";
+          return value ? { ["data-writer-cell-border-" + edge + "-color"]: value } : {};
+        },
+      }],
+      ["border" + cap + "Width", {
+        default: null as number | null,
+        parseHTML: (element: HTMLElement) => Number.parseFloat(element.getAttribute("data-writer-cell-border-" + edge + "-width") || (element.style as CSSStyleDeclaration & Record<string, string>)[ "border" + cap + "Width" ]) || null,
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const value = Number(attributes["border" + cap + "Width"]);
+          return Number.isFinite(value) && value >= 0 ? { ["data-writer-cell-border-" + edge + "-width"]: String(value) } : {};
+        },
+      }],
+      ["border" + cap + "Style", {
+        default: null as string | null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-writer-cell-border-" + edge + "-style") || (element.style as CSSStyleDeclaration & Record<string, string>)[ "border" + cap + "Style" ] || null,
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const value = String(attributes["border" + cap + "Style"] || "");
+          return ["solid", "dashed", "dotted", "double", "none"].includes(value)
+            ? { ["data-writer-cell-border-" + edge + "-style"]: value }
+            : {};
+        },
+      }],
+    ];
+  }),
+);
+
 const cellColorAttribute = {
   backgroundColor: {
     default: null as string | null,
@@ -47,7 +81,7 @@ const cellColorAttribute = {
 
 export const WriterTableCell = TableCell.extend({
   addAttributes() {
-    return { ...this.parent?.(), ...cellColorAttribute, ...cellBorderAttributes };
+    return { ...this.parent?.(), ...cellColorAttribute, ...cellBorderAttributes, ...cellEdgeBorderAttributes };
   },
 });
 
