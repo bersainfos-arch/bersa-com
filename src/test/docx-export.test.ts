@@ -82,7 +82,7 @@ describe("fidélité de la pagination Word à l'import", () => {
 });
 
 describe("export des sections Word", () => {
-  it("réécrit les dimensions, marges, colonnes et le type de saut de section", async () => {
+  it("uniformise le format et les marges de chaque section sur le réglage du document", async () => {
     const sectionDocument = {
       type: "doc",
       content: [
@@ -98,9 +98,27 @@ describe("export des sections Word", () => {
     const zip = await JSZip.loadAsync(buildDocxBytes(sectionDocument));
     const xml = await zip.file("word/document.xml")!.async("string");
     expect(xml).toContain('<w:type w:val="oddPage"/>');
-    expect(xml).toContain('<w:pgSz w:w="12240" w:h="15840"/>');
-    expect(xml).toContain('w:top="720" w:right="900" w:bottom="720" w:left="900"');
+    expect(xml).toContain('<w:pgSz w:w="11906" w:h="16838"/>');
+    expect(xml).toContain('w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"');
     expect(xml).toContain('<w:cols w:num="2" w:space="360" w:sep="1"/>');
+  });
+
+  it("ne double pas le saut de page quand Word place un paragraphe technique après un saut explicite", () => {
+    const documentWithPageEnd = {
+      type: "doc",
+      content: [
+        { type: "writerPage", content: [
+          { type: "paragraph", content: [{ type: "text", text: "Page un" }] },
+          { type: "pageBreak" },
+          { type: "paragraph" },
+        ] },
+        { type: "writerPage", content: [
+          { type: "paragraph", content: [{ type: "text", text: "Page deux" }] },
+        ] },
+      ],
+    };
+    const xml = new TextDecoder().decode(buildDocxBytes(documentWithPageEnd));
+    expect(xml.match(/<w:br w:type="page"\/>/g) || []).toHaveLength(1);
   });
 });
 
