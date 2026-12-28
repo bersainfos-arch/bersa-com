@@ -333,11 +333,17 @@ export function splitTableByRows(
       headerBody.appendChild(inferredHeader.cloneNode(true));
       chunk.appendChild(headerBody);
     }
-    const body = doc.createElement("tbody");
-    const originalBody = table.tBodies[0];
-    if (originalBody) Array.from(originalBody.attributes).forEach(attribute => body.setAttribute(attribute.name, attribute.value));
-    rows.forEach(row => body.appendChild(row.cloneNode(true)));
-    chunk.appendChild(body);
+    const includedRows = new Set(rows);
+    // Préserver chaque groupe tbody, son ordre et ses attributs. Certains DOCX
+    // utilisent plusieurs groupes pour séparer des sections de tableau.
+    Array.from(table.tBodies).forEach(originalBody => {
+      const selectedRows = Array.from(originalBody.rows).filter(row => includedRows.has(row));
+      if (!selectedRows.length) return;
+      const body = doc.createElement("tbody");
+      Array.from(originalBody.attributes).forEach(attribute => body.setAttribute(attribute.name, attribute.value));
+      selectedRows.forEach(row => body.appendChild(row.cloneNode(true)));
+      chunk.appendChild(body);
+    });
     if (index === groups.length - 1 && table.tFoot) chunk.appendChild(table.tFoot.cloneNode(true));
     return chunk;
   });
