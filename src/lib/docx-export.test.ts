@@ -23,6 +23,24 @@ describe("export DOCX BERSA", () => {
     expect(styles).toContain('<w:lang w:val="ar" w:eastAsia="ar" w:bidi="ar"/>');
   });
 
+  it("transmet langue et direction des éléments de liste et des formes vers Word", async () => {
+    const localized = {
+      type: "doc",
+      content: [
+        { type: "bulletList", content: [{
+          type: "listItem", attrs: { lang: "ar", dir: "rtl" },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "عنصر قائمة باللغة العربية" }] }],
+        }] },
+        { type: "writerShape", attrs: { shape: "Rectangle", width: 180, height: 100, text: "عنوان الشكل", lang: "ar" } },
+      ],
+    };
+    const xml = new TextDecoder().decode(buildDocxBytes(localized));
+    expect(xml).toContain("<w:bidi/>");
+    expect(xml).toContain('<w:lang w:val="ar" w:eastAsia="ar" w:bidi="ar"/>');
+    expect(xml).toContain('<a:rPr lang="ar"');
+    expect(xml).toContain('<a:endParaRPr lang="ar"/>');
+  });
+
   it("préserve les hyperliens cliquables et rejette les protocoles dangereux", async () => {
     const linked = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Site BERSA", marks: [{ type: "link", attrs: { href: "https://bersa.comai.workers.dev" } }] }] }] };
     const archive = await JSZip.loadAsync(buildDocxBytes(linked));
