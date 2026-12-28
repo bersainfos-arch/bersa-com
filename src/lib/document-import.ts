@@ -274,23 +274,78 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
     .filter(note => note.id && !note.type && note.id !== "-1" && note.id !== "-2" && note.text);
   if (!notes.length) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
-  if (doc.querySelector("[data-writer-endnotes]")) return doc.body.innerHTML;
-  const section = doc.createElement("section");
-  section.setAttribute("data-writer-endnotes", "true");
-  section.setAttribute("aria-label", "Notes de fin");
-  const heading = doc.createElement("h2");
-  heading.textContent = "Notes de fin";
-  section.appendChild(heading);
-  const list = doc.createElement("ol");
-  for (const note of notes) {
-    const item = doc.createElement("li");
-    item.id = `endnote-${note.id}`;
-    item.setAttribute("data-word-endnote-id", note.id);
-    item.textContent = note.text;
-    list.appendChild(item);
+  let section = doc.querySelector<HTMLElement>("[data-writer-endnotes]");
+  if (!section) {
+    section = doc.createElement("section");
+    section.setAttribute("data-writer-endnotes", "true");
+    section.setAttribute("aria-label", "Notes de fin");
+    const heading = doc.createElement("h2");
+    heading.textContent = "Notes de fin";
+    section.appendChild(heading);
+    const list = doc.createElement("ol");
+    for (const note of notes) {
+      const item = doc.createElement("li");
+      item.id = `endnote-${note.id}`;
+      item.setAttribute("data-word-endnote-id", note.id);
+      item.textContent = note.text;
+      list.appendChild(item);
+    }
+    section.appendChild(list);
+    doc.body.appendChild(section);
   }
-  section.appendChild(list);
-  doc.body.appendChild(section);
+
+  // Rétablir les appels Word à partir de document.xml. Le texte du paragraphe
+  // sert d'ancrage de rapprochement avec le HTML produit par Mammoth ; l'identifiant
+  // OOXML reste la clé stable du lien, sans transformer une note de fin en note de bas.
+  const documentPart = zip.file("word/document.xml");
+  if (documentPart) {
+    const sourceXml = new DOMParser().parseFromString(await documentPart.async("string"), "application/xml");
+    if (!sourceXml.querySelector("parsererror")) {
+      const normalize = (value: string) => value.replace(/[\\u00a0\\u200b\\ufeff]/g, " ").replace(/\\s+/g, " ").trim();
+      const sourceParagraphs = Array.from(sourceXml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
+      const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
+      let cursor = 0;
+      for (const source of sourceParagraphs) {
+        const references = Array.from(source.getElementsByTagNameNS("*", "endnoteReference"))
+          .map(reference => getAttributeByLocalName(reference, "id") || "")
+          .filter(id => /^\\d+$/.test(id) && notes.some(note => note.id === id));
+        if (!references.length) continue;
+        const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t"))
+          .map(node => node.textContent || "").join(""));
+        if (!text) continue;
+        let matched = -1;
+        for (let index = cursor; index < targets.length; index++) {
+          if (normalize(targets[index]?.textContent || "") === text) { matched = index; break; }
+        }
+        if (matched < 0) continue;
+        const target = targets[matched];
+        if (!target) continue;
+        cursor = matched + 1;
+        for (const id of references) {
+          if (target.querySelector(`a[href="#endnote-${id}"]`)) continue;
+          const existing = doc.getElementById(`endnote-ref-${id}`);
+          const referenceId = existing ? `endnote-ref-${id}-${target.querySelectorAll('a[id^="endnote-ref-"]').length + 1}` : `endnote-ref-${id}`;
+          const anchor = doc.createElement("a");
+          anchor.id = referenceId;
+          anchor.href = `#endnote-${id}`;
+          anchor.setAttribute("aria-label", `Aller à la note de fin ${id}`);
+          const marker = doc.createElement("sup");
+          marker.textContent = id;
+          anchor.appendChild(marker);
+          target.appendChild(doc.createTextNode(" "));
+          target.appendChild(anchor);
+          const item = doc.getElementById(`endnote-${id}`);
+          if (item && !item.querySelector('a[href^="#endnote-ref-"]')) {
+            const back = doc.createElement("a");
+            back.href = `#${referenceId}`;
+            back.setAttribute("aria-label", "Retour au texte");
+            back.textContent = " ↩";
+            item.appendChild(back);
+          }
+        }
+      }
+    }
+  }
   return doc.body.innerHTML;
 }
 
