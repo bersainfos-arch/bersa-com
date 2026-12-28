@@ -60,6 +60,34 @@ describe("identification des vraies pages visuelles", () => {
     expect(pages[3]!.height).not.toBe(pages[2]!.height);
   });
 
+  it("n'empêche pas une nouvelle vraie feuille après un marqueur de coupure périmé", () => {
+    const sheet = document.createElement("div");
+    const first = document.createElement("section");
+    first.setAttribute("data-writer-page", "");
+    first.append(Object.assign(document.createElement("div"), {
+      className: "auto-page-gap",
+    }));
+    first.firstElementChild!.setAttribute("data-next-page", "2");
+
+    const second = document.createElement("section");
+    second.setAttribute("data-writer-page", "");
+    second.setAttribute("data-page-id", "page-2");
+    const staleBreak = document.createElement("div");
+    staleBreak.className = "auto-page-gap";
+    staleBreak.dataset["nextPage"] = "2";
+    second.append(staleBreak);
+
+    const third = document.createElement("section");
+    third.setAttribute("data-writer-page", "");
+    third.setAttribute("data-page-id", "page-3");
+    sheet.append(first, second, third);
+
+    const pages = resolveWriterVisualPageLayouts(sheet, 3, settings);
+    expect(pages).toHaveLength(3);
+    expect(pages.map(page => page.pageId)).toEqual([null, "page-2", "page-3"]);
+    expect(pages.map(page => page.structuralPageIndex)).toEqual([0, 1, 2]);
+  });
+
   it("ignore les numéros de coupure mal formés au lieu de créer de fausses pages", () => {
     const sheet = document.createElement("div");
     const page = document.createElement("section");
