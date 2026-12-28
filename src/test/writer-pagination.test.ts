@@ -195,6 +195,28 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     ]);
   });
 
+  it("conserve une chaîne complète de titres liés au paragraphe suivant", () => {
+    const input = [
+      fragment("previous", 0, 10, 60),
+      fragment("heading", 10, 15, 20, { keepWithNext: true }),
+      fragment("subheading", 15, 20, 20, { keepWithNext: true }),
+      fragment("paragraph", 20, 30, 50),
+    ];
+    const plan = buildPaginationPlan(input, { pageHeight: 100 });
+    expect(plan.pages.map(page => page.fragments.map(item => item.blockId))).toEqual([
+      ["previous"], ["heading", "subheading", "paragraph"],
+    ]);
+  });
+
+  it("retombe sur une capacité sûre si la géométrie annonce une hauteur utile invalide", () => {
+    const input = [fragment("a", 0, 5, 50), fragment("b", 5, 10, 60)];
+    const plan = buildPaginationPlan(input, {
+      geometry: { width: 794, height: 1123, top: 80, bottom: 80, contentHeight: Number.NaN } as never,
+    });
+    expect(plan.pages).toHaveLength(1);
+    expect(validatePaginationPlan(input, plan).valid).toBe(true);
+  });
+
   it("ne tente pas de conserver ensemble deux blocs séparés par un saut manuel", () => {
     const input = [
       fragment("heading", 0, 5, 20, { keepWithNext: true, breakAfter: true }),
