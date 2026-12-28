@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary } from "@/lib/pdf-export";
 
 describe("Unicode et couleurs du rendu PDF", () => {
   it("ne sépare pas les paires UTF-16 et conserve les offsets des caractères", () => {
@@ -19,6 +19,16 @@ describe("Unicode et couleurs du rendu PDF", () => {
 });
 
 describe("rendu du texte PDF", () => {
+  it("choisit la famille PDF standard la plus proche des polices Writer courantes", () => {
+    expect(pdfFontFamily("Garamond")).toBe("times");
+    expect(pdfFontFamily("Palatino Linotype")).toBe("times");
+    expect(pdfFontFamily("Cambria, Georgia, serif")).toBe("times");
+    expect(pdfFontFamily("Consolas")).toBe("courier");
+    expect(pdfFontFamily("Courier New")).toBe("courier");
+    expect(pdfFontFamily("Aptos")).toBe("helvetica");
+    expect(pdfFontFamily("Arial")).toBe("helvetica");
+  });
+
   it("conserve les variantes normales, grasses et italiques en texte PDF", () => {
     expect(pdfFontStyle("400", "normal")).toBe("normal");
     expect(pdfFontStyle("700", "normal")).toBe("bold");
