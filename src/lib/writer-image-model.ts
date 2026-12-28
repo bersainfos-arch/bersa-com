@@ -116,6 +116,14 @@ export function writerImageFlipScale(flipH: boolean, flipV: boolean): [number, n
   return [flipH ? -1 : 1, flipV ? -1 : 1];
 }
 
+/** Normalise les effets CSS utilisables par le canvas d’export PDF. */
+export function writerImageCanvasEffects(filter: unknown, opacity: unknown): { filter: string; alpha: number } {
+  const cssFilter = typeof filter === "string" && filter.trim() ? filter.trim() : "none";
+  const parsedOpacity = typeof opacity === "number" ? opacity : Number(opacity);
+  const alpha = Number.isFinite(parsedOpacity) ? Math.max(0, Math.min(1, parsedOpacity)) : 1;
+  return { filter: cssFilter, alpha };
+}
+
 
 export function resizeWriterImageWidth(currentWidth: number, delta: number, minWidth = 40, maxWidth = 2400): number {
   const width = Number.isFinite(currentWidth) ? currentWidth : minWidth;
