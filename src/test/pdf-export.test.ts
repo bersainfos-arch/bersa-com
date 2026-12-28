@@ -319,6 +319,18 @@ describe("pagination des grands tableaux PDF", () => {
     table.innerHTML = "<tbody><tr><td>A</td></tr><tr><td>B</td></tr></tbody>";
     expect(splitTableByRows(table, [20, 20], 100)[0]).toBe(table);
   });
+
+  it("ne réserve le pied de tableau que sur la dernière page", () => {
+    const table = document.createElement("table");
+    table.innerHTML = "<thead><tr><th>En-tête</th></tr></thead><tbody>"
+      + Array.from({ length: 7 }, (_, index) => `<tr><td>Ligne ${index + 1}</td></tr>`).join("")
+      + "</tbody><tfoot><tr><td>Total</td></tr></tfoot>";
+    const chunks = splitTableByRows(table, [20, 20, 20, 20, 20, 20, 20], 100, 10, 20, 0);
+    expect(chunks).toHaveLength(2);
+    expect(chunks.map(chunk => chunk.tBodies[0]?.rows.length)).toEqual([4, 3]);
+    expect(chunks[0]?.tFoot).toBeNull();
+    expect(chunks[1]?.tFoot?.textContent).toBe("Total");
+  });
 });
 
 
