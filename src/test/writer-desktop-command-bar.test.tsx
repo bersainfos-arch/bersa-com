@@ -113,11 +113,12 @@ describe("barre compacte de bureau BERSA Writer", () => {
 
   it("affiche une miniature légère pour un document cloud sans charger son contenu et tolère une date invalide", () => {
     renderBar({
-      drafts: [{ id: "cloud:doc-2", title: "Cours de français", updatedAt: "date-invalide", wordCount: 42 }],
+      drafts: [{ id: "cloud:doc-2", title: "Cours de français", updatedAt: "date-invalide", wordCount: 42, previewHtml: "<section><h1>Leçon de français</h1><p>Bonjour à toutes et à tous.</p></section>" }],
     });
     fireEvent.click(screen.getByRole("button", { name: "Documents ouverts" }));
     const panel = screen.getByText("Documents").parentElement?.parentElement;
-    expect(within(panel as HTMLElement).getByText("Aperçu du document")).toBeInTheDocument();
+    expect(within(panel as HTMLElement).getByText("Leçon de français")).toBeInTheDocument();
+    expect(within(panel as HTMLElement).getByText("Bonjour à toutes et à tous.")).toBeInTheDocument();
     expect(within(panel as HTMLElement).getByText("Date inconnue")).toBeInTheDocument();
     expect(within(panel as HTMLElement).getByRole("button", { name: "Ouvrir Cours de français" })).toBeInTheDocument();
   });
