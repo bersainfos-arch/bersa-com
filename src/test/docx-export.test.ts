@@ -1565,4 +1565,28 @@ describe("mise en page indépendante de chaque feuille dans Word et WPS", () => 
     expect(xml).toContain("<w:cols w:num=\"3\" w:space=\"450\"/>");
     expect((xml.match(/<w:sectPr>/g) || []).length).toBe(2);
   });
+
+  it("réimporte les réglages de section exportés sans perdre le format des deux feuilles", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "writerPage", attrs: { pageSettings: { format: "A4", orientation: "Portrait", margin: "Étroites", columns: 2, columnGap: 18, columnSeparator: true, columnEqualWidth: false, columnDefinitions: [{ width: "4200", space: "240" }, { width: "4700", space: "0" }] } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Contenu A4" }] },
+        ] },
+        { type: "writerPage", attrs: { pageSettings: { format: "Letter", orientation: "Paysage", margin: "Larges", columns: 3, columnGap: 30 } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Contenu Letter" }] },
+        ] },
+      ],
+    });
+    const restored = await restoreDocxPageBreaks("<p>Contenu A4</p><p>Contenu Letter</p>", bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const boundary = parsed.querySelector<HTMLElement>("[data-section-break='true']");
+    expect(boundary).not.toBeNull();
+    const layout = JSON.parse(boundary?.getAttribute("data-section-layout") || "{}");
+    expect(layout.width).toBe("11906");
+    expect(layout.height).toBe("16838");
+    expect(layout.columns).toBe("2");
+    expect(layout.columnEqualWidth).toBe("0");
+    expect(layout.columnDefinitions).toEqual([{ width: "4200", space: "240" }, { width: "4700", space: "0" }]);
+  });
 });
