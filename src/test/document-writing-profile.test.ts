@@ -10,7 +10,7 @@ describe("reconnaissance locale et script des documents importés", () => {
   });
 
   it("reconnaît l'écriture arabe et active le sens droite-à-gauche", () => {
-    expect(detectDocumentWritingProfile("هذا مستند باللغة العربية").toMatchObject({ language: "ar", script: "arabic", direction: "rtl", confidence: "high" });
+    expect(detectDocumentWritingProfile("هذا مستند باللغة العربية")).toMatchObject({ language: "ar", script: "arabic", direction: "rtl", confidence: "high" });
   });
 
   it("distingue le japonais du chinois lorsqu'il y a des kana", () => {
