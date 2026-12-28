@@ -12189,74 +12189,100 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .writer-desktop-command-bar [role="dialog"][aria-label="Menu Fichier"] { transform-origin: top right; }
 
 
-/* BERSA Writer — chaque feuille peint son propre fond.
-   Le bureau n'est plus dessiné par-dessus le widget de coupure : le motif
-   périodique appartient à la vraie surface .writer-page-node. Le widget
-   reste transparent et ne sert qu'à réserver la hauteur de continuation. */
+/* BERSA Writer — fond stable sur toutes les pages virtuelles.
+   Le document ProseMirror est une seule surface structurelle : un dégradé
+   répété sur cette surface dérive après la première page. Le papier garde
+   une couleur uniforme ; chaque widget de coupure ne peint que la bande
+   réelle du bureau, à partir des bornes mesurées par AutoPages. */
 @media screen {
   .home-editor .bersa-writer-workspace .writer-editor-content
   > .writer-page-node {
     background-color: var(--writer-page-color, #ffffff) !important;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      var(--writer-page-color, #ffffff) 0,
-      var(--writer-page-color, #ffffff) calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1)),
-      var(--editor-desk, #e9eef5) calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1)),
-      var(--editor-desk, #e9eef5) calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1) + 16px)
-    ) !important;
-    background-repeat: repeat-y !important;
-    background-position: 0 0 !important;
+    background-image: none !important;
+    background-repeat: no-repeat !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content
   :is(.writer-page-node, .a4-page) .writer-page-node-content {
     background: transparent !important;
-    background-image: none !important;
-  }
-
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-explicit-gap {
-    box-sizing: border-box !important;
-    background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .auto-page-gap:not(.auto-table-page-gap),
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-explicit-gap {
+    display: block !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 !important;
     border: 0 !important;
     box-shadow: none !important;
+    background-color: transparent !important;
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0 var(--writer-gap-separator-start, 0px),
+      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px),
+      transparent var(--writer-gap-separator-end, 16px) 100%
+    ) !important;
+    background-repeat: no-repeat !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap) {
-    display: block !important;
+  .auto-table-page-gap > td {
+    background-color: transparent !important;
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0 var(--writer-gap-separator-start, 0px),
+      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px),
+      transparent var(--writer-gap-separator-end, 16px) 100%
+    ) !important;
+    background-repeat: no-repeat !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::before,
+  .auto-list-page-gap {
+    list-style: none !important;
+    counter-increment: none !important;
+  }
+
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::after,
+  .auto-page-gap::before,
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-explicit-gap::before,
+  .auto-page-gap::after,
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-explicit-gap::after {
+  .writer-explicit-gap::before,
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-explicit-gap::after {
     content: none !important;
     display: none !important;
   }
 }
 
-/* Impression : la séparation est portée par les feuilles physiques et leurs
-   sauts de page, jamais par une bande colorée dans le texte éditable. */
+/* Les documents importés conservent leur couleur de page issue des propriétés
+   du fichier (pageColor/paramètres natifs) ; aucun motif de fond du nouveau
+   document n'est superposé à leur mise en page d'origine. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  > .writer-page-node[data-page-settings] {
+    background-image: none !important;
+  }
+}
+
+/* À l'impression, les widgets ne peignent plus le bureau : ils déclenchent
+   uniquement le saut de page et la couleur issue du document reste intacte. */
 @media print {
   .home-editor .bersa-writer-workspace .writer-editor-content
   :is(.writer-page-node, .a4-page) {
-    background: var(--writer-page-color, #ffffff) !important;
+    background-color: var(--writer-page-color, #ffffff) !important;
     background-image: none !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
+  .auto-page-gap:not(.auto-table-page-gap),
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-explicit-gap {
+  .writer-explicit-gap {
     display: block !important;
     height: 0 !important;
     min-height: 0 !important;
