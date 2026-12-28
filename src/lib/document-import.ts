@@ -302,11 +302,25 @@ export async function restoreDocxFootnotes(
     // fiable : ne jamais la rattacher arbitrairement au premier bloc du document.
     if (!sourceText) continue;
     let matched = -1;
+    // Prioriser une correspondance exacte sur tout le reste du document :
+    // un paragraphe court ne doit pas être capturé par le préfixe d'un bloc
+    // plus long rencontré plus tôt dans le HTML Mammoth.
     for (let index = cursor; index < targets.length; index++) {
-      const targetText = normalize(targets[index]?.textContent || "");
-      if (targetText && (targetText === sourceText || targetText.includes(sourceText) || sourceText.includes(targetText))) {
+      if (normalize(targets[index]?.textContent || "") === sourceText) {
         matched = index;
         break;
+      }
+    }
+    // Mammoth peut ajouter le numéro d'appel ou des espaces autour du texte.
+    // Dans ce cas, accepter uniquement le texte source inclus dans le bloc cible ;
+    // l'inverse ferait correspondre un paragraphe entier à un simple fragment.
+    if (matched < 0) {
+      for (let index = cursor; index < targets.length; index++) {
+        const targetText = normalize(targets[index]?.textContent || "");
+        if (targetText && targetText.includes(sourceText)) {
+          matched = index;
+          break;
+        }
       }
     }
     if (matched < 0) continue;
