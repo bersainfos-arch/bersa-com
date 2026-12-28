@@ -1174,12 +1174,10 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
           const pixelWidths = cellGridWidths.map(value => Math.max(1, Math.round(value / 15)));
           targetCell.setAttribute("colwidth", pixelWidths.join(","));
           targetCell.setAttribute("data-writer-colwidth", pixelWidths.join(","));
-          targetCell.style.width = (pixelWidths.reduce((sum, value) => sum + value, 0)) + "px";
         } else if (Number.isFinite(tcWidth) && tcWidth > 0 && tcWidth <= 31680) {
           const pixelWidth = Math.round((tcWidth / 15) * 100) / 100;
           targetCell.setAttribute("colwidth", String(pixelWidth));
           targetCell.setAttribute("data-writer-colwidth", String(pixelWidth));
-          targetCell.style.width = pixelWidth + "px";
         }
         gridColumnCursor += gridSpan;
         if (!properties) return;
