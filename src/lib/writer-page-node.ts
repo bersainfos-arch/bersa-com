@@ -218,7 +218,7 @@ export const WriterPageNode = Node.create({
   },
 
   addNodeView() {
-    return ({ node }) => {
+    return ({ node, editor }) => {
       const dom = document.createElement("section");
       dom.className = "writer-page-node";
       dom.setAttribute("data-writer-page", "");
@@ -364,7 +364,9 @@ export const WriterPageNode = Node.create({
       // Les en-têtes/pieds peuvent grandir après l'import (textarea auto-grow,
       // chargement des polices ou changement de contenu). Réappliquer alors les
       // réserves au nœud sans attendre une transaction ProseMirror.
-      const parent = dom.parentElement;
+      // Le NodeView peut être construit avant son insertion dans le DOM :
+      // son parent immédiat est alors null. La racine EditorView, elle, est stable.
+      const parent = editor.view.dom;
       const syncMeasuredReserves = () => syncPageAttributes(currentNode);
       // WriterPaper émet cet événement après avoir mesuré les vraies bandes.
       // L'événement est plus fiable qu'un MutationObserver sur CSSStyleDeclaration
