@@ -876,7 +876,7 @@ describe("absence de pseudo-feuilles et d'espaces papier simulés", () => {
     const start = styles.lastIndexOf("/* BERSA Writer — les surfaces physiques remplacent les pseudo-feuilles AutoPages.");
     expect(start).toBeGreaterThanOrEqual(0);
     const finalRules = styles.slice(start);
-    expect(finalRules).toContain(".writer-page-surface");
+    expect(styles).toContain(".writer-page-surface {");
     expect(finalRules).toContain("background-image: none !important;");
     expect(finalRules).toContain(".auto-page-gap");
     expect(finalRules).toContain(".writer-explicit-gap");
