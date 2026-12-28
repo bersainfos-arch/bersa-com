@@ -905,11 +905,17 @@ export function EditorRibbon({
     inserted ? toast.success("Page de garde insérée. Remplacez les textes indicatifs.") : toast.error("Impossible d’insérer la page de garde ici.");
   };
   const insertBlankPage = () => {
-    const inserted = editor.chain().focus().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run();
-    inserted ? toast.success("Page vierge insérée.") : toast.error("Impossible d’insérer une page ici.");
+    const inserted = editor.chain().focus().insertContent([
+      { type: "pageBreak", attrs: { forceNextPage: true } },
+      { type: "paragraph" },
+    ]).run();
+    inserted ? toast.success("Page vierge insérée. Le curseur est prêt sur cette page.") : toast.error("Impossible d’insérer une page ici.");
   };
   const insertSectionBreak = () => {
-    const inserted = editor.chain().focus().insertContent([{ type: "pageBreak", attrs: { sectionBreak: true } }, { type: "paragraph" }]).run();
+    const inserted = editor.chain().focus().insertContent([
+      { type: "pageBreak", attrs: { sectionBreak: true, forceNextPage: true } },
+      { type: "paragraph" },
+    ]).run();
     inserted ? toast.success("Saut de section inséré. La nouvelle section commence sur une page.") : toast.error("Impossible d’insérer un saut de section ici.");
   };
   const duplicateCurrentPage = () => {
@@ -1838,7 +1844,13 @@ export function EditorRibbon({
           <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Pages">
             {showSubcategory("Page de garde") && row(<FilePlus />, "Page de garde", insertCoverPage)}
             {showSubcategory("Page vierge") && row(<FileIcon />, "Page vierge", insertBlankPage)}
-            {showSubcategory("Saut de page") && row(<FilePlus2 />, "Saut de page", () => { const inserted = editor.chain().focus().insertContent({ type: "pageBreak" }).run(); inserted ? toast.success("Saut de page inséré.") : toast.error("Insertion impossible."); })}
+            {showSubcategory("Saut de page") && row(<FilePlus2 />, "Saut de page", () => {
+              const inserted = editor.chain().focus().insertContent([
+                { type: "pageBreak", attrs: { forceNextPage: true } },
+                { type: "paragraph" },
+              ]).run();
+              inserted ? toast.success("Saut de page inséré. Le curseur est placé sur la page suivante.") : toast.error("Insertion impossible.");
+            })}
             {showSubcategory("Saut de section") && row(<Columns2 />, "Saut de section", insertSectionBreak)}
             {showSubcategory("Disposition des pages") && row(<Layout />, "Disposition des pages", () => { setActiveMenu("Mise en page"); setTab("Mise en page"); })}
             {showSubcategory("Dupliquer une page") && row(<Copy />, "Dupliquer une page", duplicateCurrentPage)}
