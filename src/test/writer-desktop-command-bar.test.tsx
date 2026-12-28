@@ -18,7 +18,6 @@ function makeEditor() {
 function renderBar(overrides: Record<string, unknown> = {}) {
   const editor = makeEditor();
   const actions = {
-    onZoomChange: vi.fn(),
     onBack: vi.fn(),
     onRefreshDrafts: vi.fn(),
     onOpenDraft: vi.fn(),
@@ -38,7 +37,6 @@ function renderBar(overrides: Record<string, unknown> = {}) {
   const result = render(
     <WriterDesktopCommandBar
       editor={editor}
-      zoom="100%"
       drafts={[]}
       {...actions}
       {...overrides}
@@ -111,7 +109,7 @@ describe("barre compacte de bureau BERSA Writer", () => {
   });
 
 
-  it("affiche une miniature légère pour un document cloud sans charger son contenu et tolère une date invalide", () => {
+  it("affiche le véritable aperçu HTML d’un document cloud et tolère une date invalide", () => {
     renderBar({
       drafts: [{ id: "cloud:doc-2", title: "Cours de français", updatedAt: "date-invalide", wordCount: 42, previewHtml: "<section><h1>Leçon de français</h1><p>Bonjour à toutes et à tous.</p></section>" }],
     });
