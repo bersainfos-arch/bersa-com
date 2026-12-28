@@ -1135,6 +1135,17 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
     sourceRows.forEach((sourceRow, rowIndex) => {
       const targetRow = targetRows[rowIndex];
       if (!targetRow) return;
+      const rowProperties = directChildren(sourceRow, "trPr")[0];
+      const rowHeight = directChildren(rowProperties || sourceRow, "trHeight")[0];
+      const rowHeightTwips = Number(attr(rowHeight || null, "val"));
+      const rowHeightRule = attr(rowHeight || null, "hRule");
+      if (Number.isFinite(rowHeightTwips) && rowHeightTwips > 0 && rowHeightTwips <= 31680
+        && (rowHeightRule === "exact" || rowHeightRule === "atLeast")) {
+        const heightPx = Math.round((rowHeightTwips / 15) * 100) / 100;
+        targetRow.setAttribute("data-writer-row-height", String(heightPx));
+        targetRow.setAttribute("data-writer-row-height-rule", rowHeightRule);
+        targetRow.style.height = heightPx + "px";
+      }
       const sourceCells = directChildren(sourceRow, "tc");
       const targetCells = Array.from(targetRow.cells);
       let targetCursor = 0;
