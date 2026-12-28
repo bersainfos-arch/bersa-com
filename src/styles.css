@@ -3868,7 +3868,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
        jusqu'aux deux bords physiques, marges comprises, comme le papier initial. */
     left: calc(-1 * var(--pad-x, 96px)) !important;
     right: auto !important;
-    width: calc(100% + 2 * var(--pad-x, 96px)) !important;
+    width: calc(100% + var(--pad-x, 96px) + var(--pad-x, 96px)) !important;
     height: calc(
       var(--writer-page-height, 1123px)
       - var(--writer-page-padding-top, 96px)
