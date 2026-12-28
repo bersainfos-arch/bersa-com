@@ -397,7 +397,13 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     layout.pageBorder = edges.some(edge => (getAttributeByLocalName(edge, "val") || edge.getAttribute("w:val") || "single") !== "none");
   }
   const columns = section?.getElementsByTagNameNS("*", "cols")[0];
-  const columnCount = Number(getAttributeByLocalName(columns, "num") || columns?.getAttribute("w:num"));
+  const declaredColumnCount = Number(getAttributeByLocalName(columns, "num") || columns?.getAttribute("w:num"));
+  const definedColumnCount = columns
+    ? Array.from(columns.children).filter(column => column.localName === "col").length
+    : 0;
+  const columnCount = Number.isFinite(declaredColumnCount) && declaredColumnCount >= 1
+    ? declaredColumnCount
+    : definedColumnCount;
   if (Number.isFinite(columnCount) && columnCount >= 1) layout.columns = Math.min(12, Math.floor(columnCount));
   layout.lineNumbers = Boolean(section?.getElementsByTagNameNS("*", "lnNumType").length);
   const pageSize = section?.getElementsByTagNameNS("*", "pgSz")[0];
