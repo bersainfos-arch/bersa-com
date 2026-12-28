@@ -757,7 +757,7 @@ describe("sauts de section Writer", () => {
     });
     const archive = await JSZip.loadAsync(bytes);
     const xml = await archive.file("word/document.xml")!.async("string");
-    expect(xml).toContain('<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="12240" w:h="15840"/>');
+    expect(xml).toContain('<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="11906" w:h="16838"/>');
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     const restored = await restoreDocxPageBreaks(value, buffer);
