@@ -1,4 +1,27 @@
-import { TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+
+/** Conserve la largeur totale des tableaux Word, distincte de la largeur de page. */
+export const WriterTable = Table.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      tableWidth: {
+        default: null as number | null,
+        parseHTML: (element: HTMLElement) => {
+          const raw = element.getAttribute("data-writer-table-width") || element.style.width;
+          const value = Number.parseFloat(raw || "");
+          return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+        },
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const value = Number(attributes["tableWidth"]);
+          return Number.isFinite(value) && value > 0
+            ? { "data-writer-table-width": String(Math.round(value)), style: `width:${Math.round(value)}px;` }
+            : {};
+        },
+      },
+    };
+  },
+});
 
 /** Conserve les hauteurs de lignes Word au format CSS px dans le document Writer. */
 export const WriterTableRow = TableRow.extend({
