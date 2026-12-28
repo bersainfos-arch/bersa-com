@@ -101,6 +101,7 @@ function renderDock(editor = makeEditor(), overrides: Record<string, unknown> = 
 describe("barre mobile BERSA Writer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(collectFootnotes).mockReturnValue([]);
   });
 
   it("ouvre la barre Texte lorsqu’une commande Format la demande", async () => {
