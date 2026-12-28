@@ -470,14 +470,16 @@ export function extractWriterDocumentHtml(html: string): string {
 export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined }) {
   // Le PDF est composé avec des objets texte/vectoriels. Aucune capture de feuille complète en PNG.
   const { jsPDF } = await import("jspdf");
-  const [portraitWmm, portraitHmm] = WRITER_PAPER_DIMENSIONS_MM[opts.format ?? "A4"] ?? WRITER_PAPER_DIMENSIONS_MM.A4;
-  const portraitWidth = portraitWmm * 96 / 25.4;
-  const portraitHeight = portraitHmm * 96 / 25.4;
-  const width = opts.landscape ? portraitHeight : portraitWidth;
-  const pageH = opts.landscape ? portraitWidth : portraitHeight;
-  const columns = pdfColumnGeometry(width, opts.marginPx, opts.columns, opts.columnGap);
-  const wmm = opts.landscape ? portraitHmm : portraitWmm;
-  const hmm = opts.landscape ? portraitWmm : portraitHmm;
+  const initialLayout = pdfSectionPageLayout(null, opts);
+  let activeLayout = initialLayout;
+  let width = initialLayout.widthPx;
+  let pageH = initialLayout.heightPx;
+  let columns = pdfColumnGeometry(width, initialLayout.marginPx, initialLayout.columns, initialLayout.columnGap);
+  let wmm = initialLayout.widthMm;
+  let hmm = initialLayout.heightMm;
+  let marginMm = initialLayout.marginPx * wmm / width;
+  let printableMarginWidth = Math.max(10, wmm - marginMm * 2);
+  let reserves = pageContentReserves(initialLayout.marginPx, opts.headerDistance, opts.footerDistance, 30, 30);
   const host = document.createElement("div");
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;color:${writerInkForColor(opts.pageColor || "#ffffff")};font-family:'${(opts.fontFamily || "Aptos").replace(/[';]/g, "")}',Arial,sans-serif;font-size:${opts.fontSize || "11pt"};line-height:${opts.lineSpacing || 1.15};`;
   host.className = "bersa-pdf-export";
@@ -509,37 +511,39 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   document.body.appendChild(host);
   // Attendre les fontes web avant la capture des feuilles pour éviter les substitutions visuelles.
   if (document.fonts?.ready) await document.fonts.ready;
-  const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement; footnotes: { number: string; note: string }[] }[] = [];
-  const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: opts.landscape ? "landscape" : "portrait" });
+  const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement; footnotes: { number: string; note: string }[]; layout: PdfSectionPageLayout }[] = [];
+  const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: initialLayout.orientation === "Paysage" ? "landscape" : "portrait" });
   pdf.setProperties({ title: opts.title?.trim() || "Document BERSA", author: "BERSA", creator: "BERSA Writer" });
   pdf.setFontSize(9);
-  const marginMm = opts.marginPx * wmm / width;
-  const printableMarginWidth = Math.max(10, wmm - marginMm * 2);
-  const wrapMarginText = (value?: string) => splitMarginTextLines(value, printableMarginWidth, (line, maxWidth) => pdf.splitTextToSize(line, maxWidth));
-  const headerTextLines = Math.max(0, ...[opts.headerText, opts.firstHeaderText, opts.evenHeaderText].filter(Boolean).map(value => wrapMarginText(value).length));
-  const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText, opts.evenFooterText].filter(Boolean).map(value => wrapMarginText(value).length));
-  const headerSharesLineWithPageNumber = headerPageNumberSharesLine(
-    headerTextLines, opts.pageNumbers, opts.headerAlign, opts.pageNumberAlign, opts.pageNumberPosition,
-  );
-  const footerSharesLineWithPageNumber = footerPageNumberSharesLine(
-    footerTextLines, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition,
-  );
-  const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && opts.pageNumberPosition === "header" && headerTextLines > 0 && !headerSharesLineWithPageNumber ? 1 : 0));
-  const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && opts.pageNumberPosition !== "header" && footerTextLines > 0 && !footerSharesLineWithPageNumber ? 1 : 0));
-  const headerExtraPx = Math.max(30, headerLines * 14.4 + 14.7);
-  const footerExtraPx = Math.max(30, footerLines * 14.4 + 14.7);
-  const reserves = pageContentReserves(opts.marginPx, opts.headerDistance, opts.footerDistance, headerExtraPx, footerExtraPx);
-  const makePage = () => {
+  const wrapMarginText = (value?: string, maxWidth = printableMarginWidth) => splitMarginTextLines(value, maxWidth, (line, lineWidth) => pdf.splitTextToSize(line, lineWidth));
+  const activateLayout = (layout: PdfSectionPageLayout) => {
+    activeLayout = layout;
+    width = layout.widthPx;
+    pageH = layout.heightPx;
+    wmm = layout.widthMm;
+    hmm = layout.heightMm;
+    columns = pdfColumnGeometry(width, layout.marginPx, layout.columns, layout.columnGap);
+    marginMm = layout.marginPx * wmm / width;
+    printableMarginWidth = Math.max(10, wmm - marginMm * 2);
+    const headerTextLines = Math.max(0, ...[opts.headerText, opts.firstHeaderText, opts.evenHeaderText].filter(Boolean).map(value => wrapMarginText(value, printableMarginWidth).length));
+    const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText, opts.evenFooterText].filter(Boolean).map(value => wrapMarginText(value, printableMarginWidth).length));
+    const headerShares = headerPageNumberSharesLine(headerTextLines, opts.pageNumbers, opts.headerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
+    const footerShares = footerPageNumberSharesLine(footerTextLines, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
+    const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && opts.pageNumberPosition === "header" && headerTextLines > 0 && !headerShares ? 1 : 0));
+    const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && opts.pageNumberPosition !== "header" && footerTextLines > 0 && !footerShares ? 1 : 0));
+    reserves = pageContentReserves(layout.marginPx, opts.headerDistance, opts.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
+    host.style.width = `${Math.max(width, host.offsetWidth)}px`;
+  };
+  const makePage = (layout: PdfSectionPageLayout = activeLayout) => {
+    activateLayout(layout);
     const sheet = document.createElement("div");
-    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${opts.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? `outline:2px solid ${writerInkForColor(opts.pageColor || "#ffffff")};outline-offset:-28px;` : ""}`;
+    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${opts.pageColor || "#ffffff"};padding:${reserves.top}px ${layout.marginPx}px ${reserves.bottom}px;box-sizing:border-box;${opts.pageBorder ? `outline:2px solid ${writerInkForColor(opts.pageColor || "#ffffff")};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
     body.style.cssText = `overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;${opts.columnSeparator ? 'column-rule:1px solid #cbd5e1;' : ''}`;
     const notes = document.createElement("div");
-    // Ne jamais couper silencieusement une note longue : sa hauteur réelle
-    // sera déduite de la capacité du corps avant le placement des blocs.
-    notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${opts.marginPx}px;right:${opts.marginPx}px;overflow:visible;font-size:9pt;line-height:1.2;overflow-wrap:anywhere;word-break:normal;max-width:100%;`;
+    notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${layout.marginPx}px;right:${layout.marginPx}px;overflow:visible;font-size:9pt;line-height:1.2;overflow-wrap:anywhere;word-break:normal;max-width:100%;`;
     sheet.append(body, notes); host.appendChild(sheet);
-    const page = { sheet, body, notes, footnotes: [] as { number: string; note: string }[] }; pages.push(page); return page;
+    const page = { sheet, body, notes, footnotes: [] as { number: string; note: string }[], layout }; pages.push(page); return page;
   };
   const refreshNotes = (page: typeof pages[number]) => {
     page.notes.replaceChildren();
