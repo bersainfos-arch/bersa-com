@@ -6,6 +6,9 @@ import { describe, expect, it } from "vitest";
 const workerSource = await readFile(resolve(process.cwd(), "public/sw.js"), "utf8");
 const editorSource = await readFile(resolve(process.cwd(), "src/components/HomeEditor.tsx"), "utf8");
 const localStoreSource = await readFile(resolve(process.cwd(), "src/lib/writer-local-store.ts"), "utf8");
+const lettersSource = await readFile(resolve(process.cwd(), "src/routes/lettres.tsx"), "utf8");
+const cvSource = await readFile(resolve(process.cwd(), "src/routes/cv-studio.tsx"), "utf8");
+const antiPlagiarismSource = await readFile(resolve(process.cwd(), "src/routes/anti-plagiat.tsx"), "utf8");
 
 describe("accès hors ligne BERSA Writer", () => {
   it("conserve un service worker syntaxiquement valide", () => {
@@ -50,5 +53,23 @@ describe("accès hors ligne BERSA Writer", () => {
     expect(localStoreSource).toContain('database.transaction(STORE_NAME, "readwrite")');
     expect(localStoreSource).toContain('database.transaction(STORE_NAME, "readonly")');
     expect(localStoreSource).toContain("onblocked");
+  });
+
+  it("restaure automatiquement les lettres en cours sans connexion", () => {
+    expect(lettersSource).toContain('const LETTER_DRAFT_KEY = "bersa-letters-offline-draft-v1"');
+    expect(lettersSource).toContain("LETTER_TEMPLATES.find(item => item.id === saved.templateId)");
+    expect(lettersSource).toContain("localStorage.setItem(LETTER_DRAFT_KEY");
+  });
+
+  it("maintient l’édition locale du CV et n’exige le réseau que pour vérifier un droit distant", () => {
+    expect(cvSource).toContain("localStorage.setItem(STORE, JSON.stringify(data))");
+    expect(cvSource).toContain('if (typeof navigator !== "undefined" && !navigator.onLine)');
+    expect(cvSource).toContain("Votre CV reste enregistré sur cet appareil");
+  });
+
+  it("conserve localement le texte de travail de l’outil anti-plagiat", () => {
+    expect(antiPlagiarismSource).toContain('const ANTI_PLAGIAT_DRAFT_KEY = "bersa-anti-plagiat-offline-draft-v1"');
+    expect(antiPlagiarismSource).toContain("localStorage.getItem(ANTI_PLAGIAT_DRAFT_KEY)");
+    expect(antiPlagiarismSource).toContain("localStorage.setItem(ANTI_PLAGIAT_DRAFT_KEY");
   });
 });
