@@ -278,7 +278,7 @@ export async function restoreDocxFootnotes(
       type: getAttributeByLocalName(note, "type") || note.getAttribute("w:type") || "",
       text: xmlText(note),
     }))
-    .filter(note => /^-?\\d+$/.test(note.id) && !note.type && note.text.trim());
+    .filter(note => /^-?\d+$/.test(note.id) && !note.type && note.text.trim());
   if (!notes.length) return html;
   const referencesByParagraph = Array.from(documentXml.getElementsByTagNameNS("*", "p")).map(paragraph => ({
     text: xmlText(paragraph),
@@ -289,7 +289,7 @@ export async function restoreDocxFootnotes(
   if (!referencesByParagraph.length) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
   const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li"));
-  const normalize = (value: string) => value.replace(/[\\u00a0\\u200b\\ufeff]/g, " ").replace(/\\s+/g, " ").trim();
+  const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   const startAt = Math.max(1, Number(options.footnoteStartAt) || 1);
   const hasStartOverride = Number.isInteger(options.footnoteStartAt) && Number(options.footnoteStartAt) > 0;
   let restoredCount = 0;
@@ -317,7 +317,42 @@ export async function restoreDocxFootnotes(
         const fragment = href.slice(href.lastIndexOf("#") + 1);
         let decoded = fragment;
         try { decoded = decodeURIComponent(fragment); } catch { /* fragment conservé */ }
-        return new RegExp("^(?:footnote-|_ftn|ftn)" + id.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\/**
+        const normalized = decoded.toLowerCase();
+        return normalized === "footnote-" + id || normalized === "_ftn" + id || normalized === "ftn" + id;
+      });
+      const anchor = links[occurrence];
+      const displayValue = hasStartOverride ? startAt + restoredCount : Math.max(1, Number(id) || restoredCount + 1);
+      const displayNumber = formatFootnoteNumber(displayValue, options.footnoteNumberFormat || "arabic");
+      const sup = doc.createElement("sup");
+      sup.className = "footnote-ref";
+      sup.id = \`fnref-\${displayValue}\`;
+      sup.setAttribute("data-fn-num", String(displayValue));
+      sup.setAttribute("data-fn-format", options.footnoteNumberFormat || "arabic");
+      sup.setAttribute("data-fn-start", String(startAt));
+      sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
+      sup.setAttribute("data-note", note.text);
+      sup.title = \`\${note.text} (Cliquer pour voir la note)\`;
+      const link = doc.createElement("a");
+      link.href = \`#fn-\${displayValue}\`;
+      link.className = "footnote-link";
+      link.setAttribute("aria-label", \`Aller à la note de bas de page \${displayNumber}\`);
+      link.textContent = displayNumber;
+      sup.appendChild(link);
+      if (anchor) anchor.replaceWith(sup);
+      else {
+        target.appendChild(doc.createTextNode(" "));
+        target.appendChild(sup);
+      }
+      used.set(id, occurrence + 1);
+      restoredCount++;
+    }
+  }
+  if (!restoredCount) return html;
+  doc.querySelectorAll<HTMLElement>('li[id^="footnote-"],li[id^="_ftn"],li[id^="ftn"]').forEach(item => item.remove());
+  return doc.body.innerHTML;
+}
+
+/**
  * Récupère les notes de fin OOXML dans une section documentaire distincte.") + "$", "i").test(decoded);
       });
       const anchor = links[occurrence];
