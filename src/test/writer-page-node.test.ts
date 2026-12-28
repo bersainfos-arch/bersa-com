@@ -135,6 +135,32 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
+  it("modifie une seule feuille sans altérer les réglages des autres", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", attrs: { pageSettings: { format: "A4", margin: "Normales" } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Première" }] }] },
+          { type: "writerPage", attrs: { pageSettings: { format: "Letter", margin: "Larges" } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Deuxième" }] }] },
+          { type: "writerPage", attrs: { pageSettings: { format: "A5", margin: "Étroites" } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Troisième" }] }] },
+        ],
+      },
+    });
+    try {
+      expect(persistWriterPageSettings(instance, { format: "Legal", orientation: "Paysage" }, 1)).toBe(true);
+      const pages = Array.from({ length: instance.state.doc.childCount }, (_, index) => instance.state.doc.child(index));
+      expect(pages.map(page => page.attrs["pageSettings"])).toEqual([
+        { format: "A4", margin: "Normales" },
+        { format: "Legal", margin: "Larges", orientation: "Paysage" },
+        { format: "A5", margin: "Étroites" },
+      ]);
+    } finally {
+      instance.destroy();
+    }
+  });
+
   it("ignore une première feuille mal formée et récupère la suivante", () => {
     const html = '<section data-writer-page="" data-page-settings="{&quot;broken&quot;:"></section>'
       + '<section data-writer-page="" data-page-settings="{&quot;headerText&quot;:&quot;Récupéré&quot;}"></section>';
