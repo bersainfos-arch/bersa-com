@@ -801,8 +801,11 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
 
   const direct = (parent: Element | null | undefined, name: string) =>
     parent ? Array.from(parent.children).find(child => child.localName === name) || null : null;
-  const val = (node: Element | null | undefined, name: string) =>
-    node?.getAttributeNS("*", name) || node?.getAttribute("w:" + name) || "";
+  const val = (node: Element | null | undefined, name: string) => {
+    if (!node) return "";
+    const attribute = Array.from(node.attributes).find(item => item.localName === name);
+    return attribute?.value || "";
+  };
   const normalize = (text: string) => text.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   const pt = (raw: string) => {
     const n = Number(raw);
@@ -814,8 +817,14 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const id = val(item, "styleId");
     if (id) styles.set(id, { base: val(direct(item, "basedOn"), "val"), p: direct(item, "pPr"), r: direct(item, "rPr") });
   }
+  const docDefaults = direct(direct(stylesDoc?.documentElement, "docDefaults"), "pPrDefault");
+  const defaultParagraphProperties = direct(docDefaults, "pPr");
+  const defaultRunDefaults = direct(direct(direct(stylesDoc?.documentElement, "docDefaults"), "rPrDefault"), "rPr");
   const inherited = (id: string, kind: "p" | "r") => {
-    const chain: Element[] = [], seen = new Set<string>();
+    const chain: Element[] = kind === "p"
+      ? (defaultParagraphProperties ? [defaultParagraphProperties] : [])
+      : (defaultRunDefaults ? [defaultRunDefaults] : []);
+    const seen = new Set<string>();
     while (id && !seen.has(id) && seen.size < 24) {
       seen.add(id);
       const item = styles.get(id);
