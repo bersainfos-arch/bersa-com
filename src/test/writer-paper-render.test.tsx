@@ -137,6 +137,7 @@ describe("fond des pages continuées", () => {
     expect(continuation).not.toContain("position: absolute !important;");
     expect(continuation).not.toContain("width: calc(100% + var(--pad-x");
     const finalBackgroundRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — fond continu de chaque page virtuelle."));
+    expect(finalBackgroundRules).toContain("> :is(.writer-page-node, .a4-page)");
     expect(finalBackgroundRules).toContain("background-color: var(--writer-paper-surface, #ffffff) !important;");
     expect(finalBackgroundRules).toContain(".writer-page-node[data-page-settings]");
     expect(finalBackgroundRules).toContain("background-image: none !important;");
