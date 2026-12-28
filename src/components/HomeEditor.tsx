@@ -6,7 +6,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
-import { Node } from "@tiptap/core";
+import { Node, type Editor } from "@tiptap/core";
 import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
@@ -71,6 +71,7 @@ import { ArrowUp, Share2,
   Home,
 } from "lucide-react";
 import { importDocumentFile, takeDocumentFile, sanitizeDocumentHtml, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
+import { detectDocumentWritingProfile } from "@/lib/document-writing-profile";
 import { uploadCommunity } from "@/lib/community";
 import { AutoPages } from "@/lib/editor-pagination";
 import { AppShell } from "@/components/AppShell";
@@ -93,6 +94,21 @@ import { stripMarkdown } from "@/lib/strip-markdown";
 import { countWriterWords } from "@/lib/writer-statistics";
 import { resolveWriterDocumentBaseName } from "@/lib/writer-document-name";
 import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
+
+function applyImportedWritingProfile(
+  editor: Editor,
+  html: string,
+  setSettings: React.Dispatch<React.SetStateAction<PageSettings>>,
+) {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const profile = detectDocumentWritingProfile(parsed.body.textContent || "");
+  editor.view.dom.setAttribute("dir", profile.direction);
+  editor.view.dom.setAttribute("data-writer-script", profile.script);
+  if (profile.language !== "und" && profile.confidence !== "low") {
+    editor.view.dom.setAttribute("lang", profile.language);
+    setSettings(previous => ({ ...previous, spellcheckLanguage: profile.language }));
+  }
+}
 
 const PageBreak = Node.create({
   name: "pageBreak",
@@ -661,6 +677,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           }
           const importedLayout = extractLayout(savedHtml).layout;
           loadWithLayout(savedHtml);
+          applyImportedWritingProfile(editor, savedHtml, setSettings);
           savedHtml = attachLayout(editor.getHTML(), importedLayout ?? layoutOf());
           if (sourcePathForDoc) savedHtml = withWriterSourcePath(savedHtml, sourcePathForDoc);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
@@ -1304,6 +1321,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       setIsAcademicGenerated(false);
       try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
       loadWithLayout(result.layout ? attachLayout(result.html, result.layout) : result.html);
+      applyImportedWritingProfile(editor, result.html, setSettings);
       let localUid: string | null = currentEditorUserId.current || null;
       if (!localUid) {
         try { const { data: authData } = await supabase.auth.getUser(); localUid = authData.user?.id ?? null; } catch {}
