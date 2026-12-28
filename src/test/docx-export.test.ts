@@ -54,7 +54,7 @@ describe("restauration des styles Word OOXML", () => {
     const html = await restoreDocxDirectFormatting("<p>Paragraphe normal</p>", bytes);
     const parsed = new DOMParser().parseFromString(html, "text/html");
     expect(parsed.querySelector("p")?.style.textAlign).toBe("center");
-    expect(parsed.querySelector("[data-word-run='true']")?.style.color).toBe("rgb(128, 0, 128)");
+    expect(parsed.querySelector<HTMLElement>("[data-word-run='true']")?.style.color).toBe("rgb(128, 0, 128)");
   });
 
   it("respecte l'ordre des styles Word : style dérivé, style de caractère puis mise en forme directe", async () => {
@@ -89,7 +89,7 @@ describe("restauration des styles Word OOXML", () => {
     const html = await restoreDocxDirectFormatting('<table><tbody><tr><td><p>Cellule formatée</p></td></tr></tbody></table>', bytes);
     const parsed = new DOMParser().parseFromString(html, "text/html");
     expect(parsed.querySelector("td")?.getAttribute("style")).toBeNull();
-    expect(parsed.querySelector("td p")?.style.textAlign).toBe("center");
+    expect(parsed.querySelector<HTMLElement>("td p")?.style.textAlign).toBe("center");
   });
 });
 
