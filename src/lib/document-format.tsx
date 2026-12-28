@@ -20,7 +20,7 @@ export function getDocumentFormat(title: string, category?: string | null, mimeT
   const cleanTitle = ((title || "").trim().split(/[?#]/, 1)[0] ?? "").replace(/\\/g, "/");
   const ext = (cleanTitle.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? "").toLowerCase();
   const byExtension: Record<string, DocumentFormat> = {
-    pdf: "pdf", doc: "word", docx: "word", odt: "word", rtf: "word",
+    pdf: "pdf", doc: "word", docx: "word", docm: "word", dotx: "word", dotm: "word", odt: "word", rtf: "word",
     png: "image", jpg: "image", jpeg: "image", webp: "image", gif: "image", bmp: "image", svg: "image",
     xls: "spreadsheet", xlsx: "spreadsheet", csv: "spreadsheet", ods: "spreadsheet",
     ppt: "presentation", pptx: "presentation", odp: "presentation",
