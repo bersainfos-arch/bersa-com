@@ -1201,7 +1201,7 @@ describe("exportation des cellules fusionnées vers Word", () => {
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     const converted = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
     const restored = await restoreDocxTableFormatting(converted.value, buffer);
-    const mergedCell = new DOMParser().parseFromString(restored, "text/html").querySelector("td, th");
+    const mergedCell = new DOMParser().parseFromString(restored, "text/html").querySelector("td, th") as HTMLTableCellElement | null;
     expect(mergedCell?.colSpan).toBe(2);
     expect(mergedCell?.rowSpan).toBe(2);
     expect(mergedCell?.getAttribute("data-writer-colspan")).toBe("2");
