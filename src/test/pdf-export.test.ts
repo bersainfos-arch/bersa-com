@@ -14,6 +14,10 @@ describe("Unicode et couleurs du rendu PDF", () => {
     expect(pdfVisibleBackgroundColor("transparent")).toBeNull();
     expect(pdfVisibleBackgroundColor("rgba(0, 0, 0, 0)")).toBeNull();
     expect(pdfVisibleBackgroundColor("rgba(0, 0, 0, 0.0)")).toBeNull();
+    expect(pdfVisibleBackgroundColor("rgb(0 0 0 / 0)")).toBeNull();
+    expect(pdfVisibleBackgroundColor("rgb(0 0 0 / 0%)")).toBeNull();
+    expect(pdfVisibleBackgroundColor("hsl(0 0% 0% / 0)")).toBeNull();
+    expect(pdfVisibleBackgroundColor("rgb(0 0 0 / 0.5)")).toBe("rgb(0 0 0 / 0.5)");
     expect(pdfVisibleBackgroundColor("rgb(240, 240, 240)")).toBe("rgb(240, 240, 240)");
   });
 });
