@@ -2021,7 +2021,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
     const withComments = await restoreMammothComments(withImageDimensions, buffer);
     const withEndnotes = await restoreDocxEndnotes(withComments, buffer);
-    const withDocxFootnotes = await restoreDocxFootnotes(withEndnotes, buffer, layout).catch(() => withEndnotes);\n    const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withDocxFootnotes, layout));
+    const withDocxFootnotes = await restoreDocxFootnotes(withEndnotes, buffer, layout).catch(() => withEndnotes);
+    const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withDocxFootnotes, layout));
     const structuredHtml = await structureDocxSectionPages(safeHtml, buffer);
     return { html: structuredHtml, ...(layout ? { layout } : {}) };
   }
