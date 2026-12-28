@@ -59,6 +59,19 @@ describe("options de notes de bas de page", () => {
     const e = makeEditor();
     expect(applyFootnoteOptions(e, { numberFormat: "letters" })).toBe(false);
   });
+  it.each([
+    '<p><sup><a href="#footnote-1">1</a></sup></p><ol><li id="footnote-1">Note importée</li></ol>',
+    '<p><a href="#footnote-1"><sup>1</sup></a></p><ol><li id="footnote-1">Note importée</li></ol>',
+  ])("détache l'appel de note du lien de navigation externe Word", html => {
+    const restored = restoreMammothFootnotes(html);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    const reference = doc.querySelector<HTMLElement>("sup.footnote-ref");
+    expect(reference).not.toBeNull();
+    expect(reference?.parentElement?.tagName).toBe("P");
+    expect(reference?.closest("a:not(.footnote-link)")).toBeNull();
+    expect(reference?.dataset["note"]).toBe("Note importée");
+  });
+
   it("conserve le numéro de départ d’un document Word sans réglage explicite", () => {
     const html = '<p><a href="#footnote-5"><sup>5</sup></a></p><ol><li id="footnote-5">5. Note cinq</li></ol>';
     const restored = restoreMammothFootnotes(html);
