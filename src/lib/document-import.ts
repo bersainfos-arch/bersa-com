@@ -321,10 +321,13 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
         const target = targets[matched];
         if (!target) continue;
         cursor = matched + 1;
+        const usedAnchors = new Map<string, number>();
         for (const id of references) {
           const item = doc.getElementById(`endnote-${id}`);
           if (!item) continue;
-          let anchor = Array.from(target.querySelectorAll<HTMLAnchorElement>(`a[href="#endnote-${id}"]`))[0];
+          const occurrence = usedAnchors.get(id) || 0;
+          const matchingAnchors = Array.from(target.querySelectorAll<HTMLAnchorElement>(`a[href="#endnote-${id}"]`));
+          let anchor = matchingAnchors[occurrence];
           if (!anchor) {
             anchor = doc.createElement("a");
             anchor.href = `#endnote-${id}`;
@@ -335,6 +338,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
             target.appendChild(doc.createTextNode(" "));
             target.appendChild(anchor);
           }
+          usedAnchors.set(id, occurrence + 1);
           if (!anchor.id || (doc.getElementById(anchor.id) && doc.getElementById(anchor.id) !== anchor)) {
             const baseId = `endnote-ref-${id}`;
             let referenceId = baseId;
