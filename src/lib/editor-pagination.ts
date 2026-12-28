@@ -389,8 +389,27 @@ export function writerPageEndsWithExplicitBreak(page: {
   return false;
 }
 
-/** Indique si un saut de page est suivi d'un contenu réellement imprimable. */
-export function hasWriterContentAfterPageBreak(doc: ProseMirrorNode, afterPosition: number): boolean {
+/** Une page structurelle suivante ne doit pas être comptée deux fois si le
+ * saut explicite précédent a déjà avancé le compteur visuel AutoPages. */
+export function shouldCountStructuralPageAfterPrevious(
+  structuralPageIndex: number,
+  previousPageEndedWithBreak: boolean,
+): boolean {
+  return Number.isFinite(structuralPageIndex)
+    && structuralPageIndex > 0
+    && !previousPageEndedWithBreak;
+}
+
+/** Indique si un saut de page est suivi d'un contenu réellement imprimable.
+ * forceFollowingPage préserve aussi une page volontairement vide, notamment
+ * après « Page vierge » ou un saut manuel placé en fin de document.
+ */
+export function hasWriterContentAfterPageBreak(
+  doc: ProseMirrorNode,
+  afterPosition: number,
+  forceFollowingPage = false,
+): boolean {
+  if (forceFollowingPage) return true;
   const start = Math.max(0, Math.min(doc.content.size, Number.isFinite(afterPosition) ? afterPosition : 0));
   let found = false;
   doc.nodesBetween(start, doc.content.size, node => {
@@ -589,7 +608,7 @@ export const AutoPages = Extension.create({
                 // saut a déjà incrémenté le compteur : ne pas compter deux fois.
                 // Les séparateurs automatiques restent réservés aux coupures
                 // à l'intérieur d'une même feuille.
-                if (!previousPageEndedWithBreak) number++;
+                if (shouldCountStructuralPageAfterPrevious(pageIndex, previousPageEndedWithBreak)) number++;
                 used = 0;
               }
               pageIndex++;
@@ -663,7 +682,7 @@ export const AutoPages = Extension.create({
 
               if (node.type.name === "pageBreak") {
                 element.classList.add("writer-explicit-gap");
-                if (hasWriterContentAfterPageBreak(view.state.doc, pos + node.nodeSize)) {
+                if (hasWriterContentAfterPageBreak(view.state.doc, pos + node.nodeSize, Boolean(node.attrs["forceNextPage"]))) {
                   number++;
                   element.dataset["nextPage"] = String(number);
                   const rest = Math.max(0, usable - used);
