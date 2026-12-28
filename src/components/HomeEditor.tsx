@@ -335,6 +335,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [copied, setCopied] = useState(false);
     // Gestion de l'enregistrement Word/PDF et dossier mobile
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showShareFileModal, setShowShareFileModal] = useState(false);
+  const [preparedShareFile, setPreparedShareFile] = useState<{ blob: Blob; name: string } | null>(null);
+  const [preparingShareFile, setPreparingShareFile] = useState(false);
   const [docFileName, setDocFileName] = useState("Mon_Document_BERSA");
   const [exportFormat, setExportFormat] = useState<"docx" | "pdf" | "txt">("docx");
   const [preparedDocument, setPreparedDocument] = useState<{ blob: Blob; name: string } | null>(null);
@@ -1424,8 +1427,23 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     }
   };
 
+  const openShareFileDialog = async () => {
+    if (!editor) return;
+    setPreparedShareFile(null);
+    setShowShareFileModal(true);
+    setPreparingShareFile(true);
+    try {
+      const prepared = await prepareDocument("docx");
+      setPreparedShareFile(prepared);
+    } catch (error) {
+      toast.error(error instanceof Error ? "Préparation du partage impossible : " + error.message : "Préparation du partage impossible.");
+    } finally {
+      setPreparingShareFile(false);
+    }
+  };
+
   const handleSharePreparedDocument = () => {
-    const prepared = preparedDocument;
+    const prepared = preparedShareFile;
     if (!prepared) return;
     const title = prepared.name.replace(/\.(?:docx|pdf|txt)$/i, "");
     const file = new File([prepared.blob], prepared.name, { type: prepared.blob.type || "application/octet-stream" });
@@ -1435,25 +1453,23 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         if (typeof navigator.canShare === "function") canShareFile = navigator.canShare({ files: [file] });
       } catch { canShareFile = false; }
       if (canShareFile) {
-        // L'appel au sélecteur de partage est synchrone dans le clic utilisateur :
-        // la génération du fichier a déjà été faite dans la modale.
         try {
           void navigator.share({ title, files: [file] }).then(() => {
-            setShowSaveModal(false);
+            setShowShareFileModal(false);
             toast.success("Document transmis au menu de partage de votre appareil.");
           }).catch(error => {
-            if ((error as Error)?.name !== "AbortError") toast.error("Le partage du fichier a échoué. Vous pouvez encore l’enregistrer.");
+            if ((error as Error)?.name !== "AbortError") toast.error("Le partage du fichier a échoué. Vous pouvez réessayer.");
           });
           return;
         } catch {
-          // Repli vers un vrai fichier local si le navigateur refuse le sélecteur.
+          // Repli vers une copie locale si le navigateur refuse le partage de fichiers.
         }
       }
     }
     void saveDeviceFile(prepared.blob, prepared.name).then(result => {
       if (result === "cancelled") return;
-      setShowSaveModal(false);
-      toast.info("Le fichier est prêt sur votre appareil ; vous pouvez le joindre depuis vos fichiers.");
+      setShowShareFileModal(false);
+      toast.info("Le fichier est prêt dans vos téléchargements ; joignez-le depuis vos fichiers.");
     }).catch(() => toast.error("Impossible de préparer le fichier pour le partage."));
   };
 
@@ -1781,7 +1797,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const next = prompt("Nouveau nom du document :", docFileName)?.trim();
       if (next) { setDocFileName(next); toast.success("Document renommé."); }
     },
-    onShare: () => { void openSaveModal("docx"); },
+    onShare: () => { void openShareFileDialog(); },
     onShareLink: async () => {
       if (!editor || !(await verifyStandardAccess("exporter"))) return;
       const savedOnline = cloudSaveNow.current ? await cloudSaveNow.current() : false;
@@ -2444,6 +2460,22 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               </dl>
               <div className="mt-4 flex justify-end"><Button type="button" onClick={() => setShowDocumentProperties(false)}>Fermer</Button></div>
             </section>
+          </div>
+        )}
+        {showShareFileModal && (
+          <div role="dialog" aria-modal="true" aria-label="Partager le document" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-4 shadow-2xl">
+              <div className="mb-3 flex items-center justify-between border-b pb-2">
+                <h3 className="flex items-center gap-2 font-serif text-base font-bold text-primary"><Share2 className="h-4 w-4" />Partager le document</h3>
+                <button type="button" aria-label="Fermer le partage" onClick={() => setShowShareFileModal(false)} className="rounded-full p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
+              </div>
+              <p className="text-sm text-muted-foreground">Une copie Word (.docx) sera préparée. Vous pourrez ensuite choisir une application de votre téléphone pour l’envoyer. Votre feuille reste ouverte dans BERSA Writer.</p>
+              <p role="status" className="mt-3 break-all text-xs text-muted-foreground">{preparingShareFile ? "Préparation du fichier Word…" : preparedShareFile?.name || "Le fichier n’a pas pu être préparé."}</p>
+              <div className="mt-4 flex gap-2">
+                <Button type="button" variant="outline" className="flex-1" onClick={() => setShowShareFileModal(false)}>Annuler</Button>
+                <Button type="button" className="flex-1" disabled={preparingShareFile || !preparedShareFile} onClick={handleSharePreparedDocument}><Share2 className="mr-1 h-4 w-4" />Partager</Button>
+              </div>
+            </div>
           </div>
         )}
         {showSaveModal && (
