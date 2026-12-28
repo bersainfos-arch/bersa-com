@@ -680,10 +680,10 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   }
   const finalWidth = Number(finalPageLayout?.["width"]) || pw;
   const finalHeight = Number(finalPageLayout?.["height"]) || ph;
-  const finalTop = Number(finalPageLayout?.["top"]) || topMargin;
-  const finalRight = Number(finalPageLayout?.["right"]) || m;
-  const finalBottom = Number(finalPageLayout?.["bottom"]) || bottomMargin;
-  const finalLeft = Number(finalPageLayout?.["left"]) || m;
+  const finalTop = Number(finalPageLayout?.["top"] ?? topMargin);
+  const finalRight = Number(finalPageLayout?.["right"] ?? m);
+  const finalBottom = Number(finalPageLayout?.["bottom"] ?? bottomMargin);
+  const finalLeft = Number(finalPageLayout?.["left"] ?? m);
   const finalHeader = Number(finalPageLayout?.["header"]) || distanceToTwips(opts.headerDistance || "1.25cm");
   const finalFooter = Number(finalPageLayout?.["footer"]) || distanceToTwips(opts.footerDistance || "1.25cm");
   const finalColumns = Math.max(1, Math.min(12, Number(finalPageLayout?.["columns"]) || columns));
