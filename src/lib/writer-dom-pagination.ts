@@ -15,6 +15,51 @@ function sourcePosition(editor: Editor, x: number, y: number): number | null {
 }
 
 /**
+ * Range.getClientRects() peut renvoyer plusieurs rectangles pour une seule
+ * ligne lorsque le texte contient des marques (gras, liens, exposants, etc.).
+ * Les fusionner avant de chercher les positions ProseMirror évite de compter
+ * ces morceaux comme des lignes distinctes et de créer des plages qui se
+ * chevauchent artificiellement.
+ */
+function mergeInlineLineRects(rectangles: DOMRectList | readonly DOMRect[]): Array<{
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  width: number;
+  height: number;
+}> {
+  const sorted = Array.from(rectangles)
+    .filter(rect => rect.height > 0 && rect.width > 0)
+    .sort((a, b) => a.top - b.top || a.left - b.left);
+  const lines: Array<{ top: number; bottom: number; left: number; right: number }> = [];
+
+  for (const rect of sorted) {
+    const line = lines.find(candidate => {
+      const overlap = Math.min(candidate.bottom, rect.bottom) - Math.max(candidate.top, rect.top);
+      const minHeight = Math.min(candidate.bottom - candidate.top, rect.height);
+      return Math.abs(candidate.top - rect.top) <= 1.5 || overlap >= minHeight * 0.5;
+    });
+    if (line) {
+      line.top = Math.min(line.top, rect.top);
+      line.bottom = Math.max(line.bottom, rect.bottom);
+      line.left = Math.min(line.left, rect.left);
+      line.right = Math.max(line.right, rect.right);
+    } else {
+      lines.push({ top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right });
+    }
+  }
+
+  return lines
+    .sort((a, b) => a.top - b.top || a.left - b.left)
+    .map(line => ({
+      ...line,
+      width: Math.max(0, line.right - line.left),
+      height: Math.max(0, line.bottom - line.top),
+    }));
+}
+
+/**
  * Mesure le document ProseMirror sans le modifier.
  * Les lignes de texte sont mesurées séparément ; les rangées de tableau restent
  * indivisibles. Toute position non résolue rend le résultat impropre au rendu.
@@ -95,7 +140,7 @@ export function measureEditorPaginationFragments(
 
     const range = document.createRange();
     range.selectNodeContents(element);
-    const rects = Array.from(range.getClientRects()).filter(rect => rect.height > 0 && rect.width > 0);
+    const rects = mergeInlineLineRects(range.getClientRects());
 
     if (!rects.length) {
       const from = editor.view.posAtDOM(element, 0);
