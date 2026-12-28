@@ -209,6 +209,26 @@ describe("fidélité de la pagination Word à l'import", () => {
     expect(imported?.headerText).toBe("En-tête conservé");
   });
 
+  it("hérite de l'en-tête et du pied de page de la section précédente si la dernière section ne les redéfinit pas", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>
+        <w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/></w:sectPr></w:pPr><w:r><w:t>Première section</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Dernière section</w:t></w:r></w:p>
+        <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>
+      </w:body></w:document>`);
+    zip.file("word/_rels/document.xml.rels", `<?xml version="1.0"?>
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
+        <Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+      </Relationships>`);
+    zip.file("word/header1.xml", `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>En-tête hérité</w:t></w:r></w:p></w:hdr>`);
+    zip.file("word/footer1.xml", `<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Pied hérité</w:t></w:r></w:p></w:ftr>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const imported = await readDocxLayout(bytes);
+    expect(imported).toMatchObject({ headerText: "En-tête hérité", footerText: "Pied hérité" });
+  });
+
   it("conserve la géométrie de la section intermédiaire et lit la section finale", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0"?>
