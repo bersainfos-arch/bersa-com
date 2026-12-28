@@ -254,6 +254,8 @@ export function buildWriterSectionLayout(settings: {
   columns?: number;
   columnGap?: number;
   columnSeparator?: boolean;
+  columnEqualWidth?: boolean;
+  columnDefinitions?: Array<{ width: string | number; space: string | number }>;
   headerDistance?: string;
   footerDistance?: string;
   differentFirstPage?: boolean;
@@ -284,8 +286,8 @@ export function buildWriterSectionLayout(settings: {
     columns,
     columnSpace,
     columnSeparator: settings.columnSeparator ? "1" : "0",
-    columnEqualWidth: "1",
-    columnDefinitions: [],
+    columnEqualWidth: settings.columnEqualWidth === false ? "0" : "1",
+    columnDefinitions: Array.isArray(settings.columnDefinitions) ? settings.columnDefinitions.slice(0, 12) : [],
     titlePage: Boolean(settings.differentFirstPage),
   });
 }
