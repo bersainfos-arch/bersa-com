@@ -12468,46 +12468,42 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
-/* Mobile Writer: le bureau ne doit jamais créer une seconde zone horizontale
-   vide à droite de la feuille. Le papier reste centré dans la largeur utile du
-   téléphone ; seul le petit retrait de sécurité de 8 px demeure visible. */
+/* Mobile Writer : la feuille est centrée dans la zone visible du téléphone.
+   Si sa hauteur dépasse l'écran, l'alignement sûr la replace en haut du défilement ;
+   à zoom ajusté, elle reste centrée horizontalement et verticalement. */
 @media screen and (max-width: 640px) {
   .home-editor .bersa-writer-workspace {
     box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
-    padding-left: 8px !important;
-    padding-right: 8px !important;
-    overflow-x: clip !important;
+    padding: 12px 8px 20px !important;
+    overflow-x: auto !important;
     align-items: center !important;
-    justify-content: flex-start !important;
+    justify-content: safe center !important;
     overscroll-behavior-x: none !important;
   }
 
   .home-editor .bersa-writer-workspace > .writer-paper-host {
     flex: 0 0 auto !important;
     align-self: center !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    max-width: 100% !important;
+    margin-inline: auto !important;
+    max-width: none !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content {
-    margin-left: auto !important;
-    margin-right: auto !important;
+    margin-inline: auto !important;
   }
 
   .home-editor .bersa-writer-workspace .bersa-writer-ruler {
     align-self: center !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
+    margin-inline: auto !important;
   }
 
   .home-editor .bersa-writer-workspace.view-multiple > .writer-multipage-preview {
     left: 0 !important;
     right: 0 !important;
     max-width: 100% !important;
-    overflow-x: clip !important;
+    overflow-x: auto !important;
   }
 }
