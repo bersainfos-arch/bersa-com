@@ -291,8 +291,9 @@ const LEGACY_WRITER_PAGE_SETTINGS: PageSettings = {
 
 // Le document natif créé dans BERSA Writer est un document Word (.docx).
 // Remplace une extension connue au lieu d'empiler .docx.docx.
-const withDocumentExtension = (value: string, extension: "docx" | "pdf" | "txt") => {
-  const base = (value || "Document_BERSA").trim().replace(/\.(?:docx?|pdf|txt)$/i, "").replace(/[.\s]+$/g, "");
+type WriterFileExtension = "docx" | "docm" | "dotx" | "dotm" | "odt" | "pdf" | "txt" | "md" | "html" | "htm" | "csv" | "png" | "jpg" | "jpeg" | "webp";
+const withDocumentExtension = (value: string, extension: WriterFileExtension) => {
+  const base = (value || "Document_BERSA").trim().replace(/\.(?:docx?|docm|dotx|dotm|odt|pdf|txt|md|html?|csv|png|jpe?g|webp)$/i, "").replace(/[.\s]+$/g, "");
   const safe = (base.replace(/[^a-zA-Z0-9_-]/g, "_") || "Document_BERSA").slice(0, 180);
   return safe + "." + extension;
 };
@@ -681,7 +682,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           savedHtml = attachLayout(editor.getHTML(), importedLayout ?? layoutOf());
           if (sourcePathForDoc) savedHtml = withWriterSourcePath(savedHtml, sourcePathForDoc);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
-          const importedCloudTitle = withDocumentExtension(importedBaseName, "docx").slice(0, 200);
+          const sourceExtension = (file.name.match(/\.([a-z0-9]{1,8})$/i)?.[1] || "docx").toLowerCase();
+          const supportedSourceExtensions: WriterFileExtension[] = ["docx", "docm", "dotx", "dotm", "odt", "pdf", "txt", "md", "html", "htm", "csv", "png", "jpg", "jpeg", "webp"];
+          const importedExtension: WriterFileExtension = supportedSourceExtensions.includes(sourceExtension as WriterFileExtension) ? sourceExtension as WriterFileExtension : "docx";
+          const importedCloudTitle = withDocumentExtension(importedBaseName, importedExtension).slice(0, 200);
           const importedCloudCategory = "general";
           const importedFingerprint = importedCloudTitle + "\u0000" + importedCloudCategory + "\u0000" + savedHtml;
           setDocFileName(importedBaseName);
@@ -692,7 +696,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             localStorage.removeItem("bersa_current_draft_" + data.user.id);
             const { data: saved, error } = await supabase.from("user_docs").insert({ title: importedCloudTitle, content: savedHtml, category: importedCloudCategory, word_count: countWriterWords(editor.getText()), user_id: data.user.id }).select("id,updated_at").single();
             if (error || !saved) { lastCloud.current = ""; toast.error("Fichier ouvert, mais non enregistré en ligne."); }
-            else { setCloudId(saved.id); cloudIdRef.current = saved.id; cloudUpdatedAtRef.current = saved.updated_at; lastCloud.current = importedFingerprint; toast.success("Fichier importé et ajouté à l’accueil BERSA."); }
+            else { setCloudId(saved.id); cloudIdRef.current = saved.id; cloudUpdatedAtRef.current = saved.updated_at; lastCloud.current = importedFingerprint; toast.success("Format reconnu : ouverture dans le lecteur adapté."); nav({ to: "/lecteur/$id", params: { id: saved.id } }); }
           } else lastCloud.current = "";
         } else if (id) {
           const { data, error } = await supabase.from("user_docs").select("content,title,category,updated_at").eq("id", id).single();
