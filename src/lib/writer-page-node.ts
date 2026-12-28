@@ -290,8 +290,14 @@ export const WriterPageNode = Node.create({
           const headerDistance = typeof layout?.["headerDistance"] === "string" ? layout["headerDistance"] : "1.25cm";
           const footerDistance = typeof layout?.["footerDistance"] === "string" ? layout["footerDistance"] : "1.25cm";
           const reserves = writerPageReserves(marginPx, headerDistance, footerDistance);
-          setPageVariable("--writer-page-padding-top", `${Math.max(top, distanceToPixels(headerDistance) + 30, reserves.top)}px`);
-          setPageVariable("--writer-page-padding-bottom", `${Math.max(bottom, distanceToPixels(footerDistance) + 30, reserves.bottom)}px`);
+          const topReserve = customInsets
+            ? Math.max(top, distanceToPixels(headerDistance) + 30)
+            : reserves.top;
+          const bottomReserve = customInsets
+            ? Math.max(bottom, distanceToPixels(footerDistance) + 30)
+            : reserves.bottom;
+          setPageVariable("--writer-page-padding-top", `${topReserve}px`);
+          setPageVariable("--writer-page-padding-bottom", `${bottomReserve}px`);
         } else {
           setPageVariable("--writer-margin-scale", null);
           setPageVariable("--writer-page-margin", null);
