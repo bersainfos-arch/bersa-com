@@ -113,6 +113,19 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
     expect(["Étroites", "Normales", "Larges"]).toContain(settings?.["margin"]);
   });
 
+  it("ajoute la marge de reliure Word à la marge gauche imprimable", () => {
+    const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "11906", height: "16838", left: "720", right: "720",
+      top: "720", bottom: "720", gutter: "360",
+    }));
+    expect(settings?.["pageInsets"]).toMatchObject({
+      left: 72,
+      right: 48,
+      top: 48,
+      bottom: 48,
+    });
+  });
+
   it("ne réduit pas les marges Word valides à un préréglage artificiel", () => {
     const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
       width: "11906", height: "16838", left: "6000", right: "720",
