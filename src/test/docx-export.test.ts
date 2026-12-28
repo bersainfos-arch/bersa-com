@@ -276,7 +276,7 @@ describe("sections Word continues", () => {
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0"?>
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
-        <w:p><w:pPr><w:sectPr><w:type w:val="continuous"/><w:pgSz w:w="12240" w:h="15840"/><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr><w:r><w:t>Avant colonnes</w:t></w:r></w:p>
+        <w:p><w:pPr><w:sectPr><w:type w:val="continuous"/><w:pgSz w:w="12240" w:h="15840"/><w:cols w:num="2" w:equalWidth="0"><w:col w:w="4200" w:space="240"/><w:col w:w="7200" w:space="0"/></w:cols></w:sectPr></w:pPr><w:r><w:t>Avant colonnes</w:t></w:r></w:p>
         <w:p><w:r><w:t>Après colonnes</w:t></w:r></w:p>
         <w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr>
       </w:body></w:document>`);
@@ -286,6 +286,9 @@ describe("sections Word continues", () => {
     expect(marker).not.toBeNull();
     expect(marker?.getAttribute("data-section-layout")).toContain('"type":"continuous"');
     expect(marker?.getAttribute("data-section-layout")).toContain('"columns":"2"');
+    expect(marker?.getAttribute("data-section-layout")).toContain('"columnEqualWidth":"0"');
+    expect(marker?.getAttribute("data-section-layout")).toContain('"width":"4200"');
+    expect(marker?.getAttribute("data-section-layout")).toContain('"width":"7200"');
   });
 
   it("réexporte une section continue sans la convertir en saut de page", async () => {
@@ -295,6 +298,7 @@ describe("sections Word continues", () => {
         { type: "paragraph", content: [{ type: "text", text: "Avant colonnes" }] },
         { type: "pageBreak", attrs: { sectionBreak: true, sectionLayout: JSON.stringify({
           type: "continuous", width: "12240", height: "15840", columns: "2", columnSpace: "360",
+          columnDefinitions: [{ width: "4200", space: "240" }, { width: "7200", space: "0" }],
         }) } },
         { type: "paragraph", content: [{ type: "text", text: "Après colonnes" }] },
       ],
@@ -302,7 +306,7 @@ describe("sections Word continues", () => {
     const archive = await JSZip.loadAsync(bytes);
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain('<w:type w:val="continuous"/>');
-    expect(xml).toContain('<w:cols w:num="2" w:space="360"/>');
+    expect(xml).toContain('<w:cols w:num="2" w:equalWidth="0"><w:col w:w="4200" w:space="240"/><w:col w:w="7200" w:space="0"/></w:cols>');
     expect(xml).not.toContain('<w:br w:type="page"/>');
   });
 });
