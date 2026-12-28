@@ -60,25 +60,31 @@ export function hasDistinctWriterPageSettings(settings: Record<string, unknown>[
   return settings.slice(1).some(value => stablePageSettingsValue(value) !== first);
 }
 
-/** Ignore zoom and other view preferences when deciding whether page metadata must be rewritten. */
-export function hasWriterPageLayoutChanged(previous: object | null, next: object): boolean {
-  if (!previous) return true;
+/** Retourne uniquement les réglages de page réellement modifiés.
+ * Ainsi, changer le format ne remplace pas les marges propres aux autres sections importées. */
+export function getWriterPageLayoutChangedKeys(previous: object | null, next: object): string[] {
+  if (!previous) return [...WRITER_PAGE_LAYOUT_KEYS];
   const before = previous as Record<string, unknown>;
   const after = next as Record<string, unknown>;
-  return WRITER_PAGE_LAYOUT_KEYS.some(key =>
+  return WRITER_PAGE_LAYOUT_KEYS.filter(key =>
     stablePageSettingsValue(before[key]) !== stablePageSettingsValue(after[key]),
   );
+}
+
+/** Ignore zoom and other view preferences when deciding whether page metadata must be rewritten. */
+export function hasWriterPageLayoutChanged(previous: object | null, next: object): boolean {
+  return getWriterPageLayoutChangedKeys(previous, next).length > 0;
 }
 
 export function extractWriterPageSettingsFromHtml(html: string): Record<string, unknown> | null {
   return extractWriterPageSettingsByPageFromHtml(html)[0] ?? null;
 }
 
-export function persistWriterPageSettings(editor: Editor, settings: object, targetPageIndex?: number): boolean {
+export function persistWriterPageSettings(editor: Editor, settings: object, targetPageIndex?: number, changedKeys?: readonly string[]): boolean {
   const source = settings as Record<string, unknown>;
   const pageLayout = Object.fromEntries(
     WRITER_PAGE_LAYOUT_KEYS
-      .filter(key => source[key] !== undefined)
+      .filter(key => (!changedKeys || changedKeys.includes(key)) && source[key] !== undefined)
       .map(key => [key, source[key]]),
   );
   if (Object.keys(pageLayout).length === 0) return false;
