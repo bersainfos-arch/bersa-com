@@ -517,7 +517,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           }
           active.clear();
           next.forEach((value, key) => active.set(key, value));
-          return '<w:tr><w:trPr><w:cantSplit/>' + rowHeightXml + (repeatHeader ? '<w:tblHeader w:val="true"/>' : '') + '</w:trPr>' + cells.join('') + '</w:tr>';
+          return '<w:tr><w:trPr>' + rowHeightXml + (repeatHeader ? '<w:tblHeader w:val="true"/>' : '') + '</w:trPr>' + cells.join('') + '</w:tr>';
         }).join('');
         return '<w:tbl><w:tblPr><w:tblW w:w="' + tableWidthTwips + '" w:type="dxa"/><w:tblBorders>' + b + '</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + gridWidths.map(width => '<w:gridCol w:w="' + width + '"/>').join('') + '</w:tblGrid>' + renderedRows + '</w:tbl><w:p/>';
       }
