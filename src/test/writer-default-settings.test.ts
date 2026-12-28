@@ -22,4 +22,18 @@ describe("BERSA Writer — réglages par défaut des nouveaux documents", () => 
     expect(styles).toContain('font-size: var(--writer-font-size, 11pt) !important;');
   });
 
+  
+  it("reprend l’alignement gauche par défaut de WPS et les valeurs typographiques du document", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.indexOf("/* Valeurs par défaut Writer proches de WPS");
+    const end = styles.indexOf("/* Repères de marges", start);
+    const pageDefaults = styles.slice(start, end);
+    expect(pageDefaults).toContain('font-family: var(--writer-font-family, "Aptos"), Arial, sans-serif !important;');
+    expect(pageDefaults).toContain("font-size: var(--writer-font-size, 11pt) !important;");
+    expect(pageDefaults).toContain("text-align: left !important;");
+    const paragraphStart = styles.indexOf("/* Paragraphes standard : alignés à gauche");
+    const paragraphEnd = styles.indexOf(":is(.writer-page-node, .a4-page) p:empty", paragraphStart);
+    expect(styles.slice(paragraphStart, paragraphEnd)).toContain("text-align: left;");
+  });
+
 });
