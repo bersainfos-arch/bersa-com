@@ -1103,8 +1103,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     toast.success("Version restaurée");
     setVersions(null);
   };
-  const openSaveModal = async (format?: "docx" | "pdf" | "txt") => {
-    if (!(await verifyStandardAccess("exporter"))) return;
+  const openSaveModal = async (format?: "docx" | "pdf" | "txt", checkStandard = true) => {
+    if ((checkStandard || isAcademicGenerated) && !(await verifyStandardAccess("exporter"))) return;
     if (format) setExportFormat(format);
     setShowSaveModal(true);
   };
@@ -1401,6 +1401,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         return;
       }
       setShowSaveModal(false);
+      saveLocalWriterDraft();
 
       // Réutilise la même sauvegarde cloud que l'autosauvegarde, sans seconde écriture concurrente.
       const cloudSaved = await cloudSaveNow.current?.();
@@ -1706,7 +1707,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, [editor, settings.format, settings.orientation]);
 
       const documentMenuActions = {
-    onSave: () => { void openSaveModal(); },
+    onSave: () => { void openSaveModal(undefined, false); },
     onSaveAs: () => { void openSaveModal(); },
     onSaveAsWord: () => { void openSaveModal("docx"); },
     onSaveAsPdf: () => { void openSaveModal("pdf"); },
@@ -1922,7 +1923,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               onRefreshDrafts={() => { void refreshWriterDrafts(); }}
               onOpenDraft={id => { void openWriterDraft(id); }}
               onCloseDraft={id => setWriterDrafts(current => current.filter(draft => draft.id !== id))}
-              onSave={() => { void openSaveModal(); }}
+              onSave={() => { void openSaveModal(undefined, false); }}
               onSaveAs={() => { void openSaveModal(); }}
               onNew={documentMenuActions.onNewDoc!}
               onOpenFile={documentMenuActions.onOpenFile!}
