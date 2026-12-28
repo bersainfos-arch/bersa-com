@@ -99,6 +99,15 @@ describe("options de notes de bas de page", () => {
     expect(reference?.dataset["note"]).toBe("Note importée");
   });
 
+  it("préserve les paragraphes et retours à la ligne d’une note Word importée", () => {
+    const html = '<p><a href="#footnote-1"><sup>1</sup></a></p><ol><li id="footnote-1"><p>Première partie de la note.</p><p>Deuxième partie<br>suite de la note.</p><a href="#footnote-ref-1">↩</a></li></ol>';
+    const restored = restoreMammothFootnotes(html);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    expect(doc.querySelector<HTMLElement>("sup.footnote-ref")?.dataset["note"])
+      .toBe("Première partie de la note.\\nDeuxième partie\\nsuite de la note.");
+    expect(doc.querySelector("li#footnote-1")).toBeNull();
+  });
+
   it("reconnaît les ancres Word historiques même si leur casse diffère", () => {
     const html = '<p><a href="#_FTN1"><sup>1</sup></a></p><ol><li id="footnote-1">1. Note importée depuis Word</li></ol>';
     const restored = restoreMammothFootnotes(html);
