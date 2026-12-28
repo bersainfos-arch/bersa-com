@@ -222,7 +222,7 @@ export function findWriterWordBoundary(node: ProseMirrorNode, candidateOffset: n
     for (let index = 0; index < child.text.length; index += 1) {
       const afterCharacter = childPosition + index + 1;
       if (afterCharacter > limit) break;
-      if (/\\s/u.test(child.text[index] || "")) boundary = afterCharacter;
+      if (/\s/u.test(child.text[index] || "")) boundary = afterCharacter;
     }
   });
   return boundary;
