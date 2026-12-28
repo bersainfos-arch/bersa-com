@@ -28,8 +28,8 @@ describe("restauration des styles Word OOXML", () => {
     const bytes = await zip.generateAsync({ type: "arraybuffer" });
     const html = await restoreDocxDirectFormatting("<p>Texte rouge</p>", bytes);
     const parsed = new DOMParser().parseFromString(html, "text/html");
-    const paragraph = parsed.querySelector("p");
-    const styledRun = parsed.querySelector("[data-word-run='true']");
+    const paragraph = parsed.querySelector<HTMLElement>("p");
+    const styledRun = parsed.querySelector<HTMLElement>("[data-word-run='true']");
     expect(paragraph?.style.textAlign).toBe("center");
     expect(paragraph?.style.marginTop).toBe("12pt");
     expect(paragraph?.getAttribute("data-word-style")).toBe("Body");
