@@ -35,6 +35,30 @@ describe("options de notes de bas de page", () => {
     expect(e.getHTML()).toContain('data-fn-separator="dotted"');
   });
 
+  it("permet d’annuler et de rétablir les réglages des notes dans l’historique", () => {
+    const e = makeEditor();
+    insertFootnote(e, "Première note");
+    insertFootnote(e, "Deuxième note");
+
+    expect(applyFootnoteOptions(e, { numberFormat: "roman", startAt: 5, separatorStyle: "dotted" })).toBe(true);
+    expect(collectFootnotes(e).map(note => [note.number, note.displayNumber, note.separatorStyle])).toEqual([
+      [5, "v", "dotted"],
+      [6, "vi", "dotted"],
+    ]);
+
+    expect(e.commands.undo()).toBe(true);
+    expect(collectFootnotes(e).map(note => [note.number, note.displayNumber, note.separatorStyle])).toEqual([
+      [1, "1", "solid"],
+      [2, "2", "solid"],
+    ]);
+
+    expect(e.commands.redo()).toBe(true);
+    expect(collectFootnotes(e).map(note => [note.number, note.displayNumber, note.separatorStyle])).toEqual([
+      [5, "v", "dotted"],
+      [6, "vi", "dotted"],
+    ]);
+  });
+
   it("supprime une note et renumérote les notes restantes", () => {
     const e = makeEditor();
     insertFootnote(e, "Première note");
