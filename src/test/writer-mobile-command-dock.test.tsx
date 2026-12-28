@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { WriterMobileCommandDock } from "@/components/WriterMobileCommandDock";
-import { insertFootnote, applyFootnoteOptions } from "@/lib/footnotes";
+import { collectFootnotes, insertFootnote, applyFootnoteOptions } from "@/lib/footnotes";
+import { toast } from "sonner";
 import * as LucideIcons from "lucide-react";
 
 vi.mock("@/components/EditorRibbon", () => ({
@@ -825,6 +826,36 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(panel).getByRole("button", { name: "Note suivante" })).toBeInTheDocument();
     expect(within(panel).getByText("Afficher et modifier les notes")).toBeInTheDocument();
     expect(within(panel).getByText(/Numérotation automatique/)).toBeInTheDocument();
+  });
+
+  it("navigue vers la note voisine sans rester bloqué sur la première ou la dernière", () => {
+    const editor = makeEditor();
+    const selection = editor.state.selection as { from: number; to: number; empty: boolean; $from: { depth: number } };
+    vi.mocked(collectFootnotes).mockReturnValue([
+      { number: 1, pos: 10, note: "Première", displayNumber: "1", separatorStyle: "solid" },
+      { number: 2, pos: 20, note: "Deuxième", displayNumber: "2", separatorStyle: "solid" },
+    ] as never);
+    renderDock(editor);
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
+    const panel = screen.getByRole("region", { name: "Panneau autonome Notes de bas de page" });
+
+    selection.from = 10;
+    fireEvent.click(within(panel).getByRole("button", { name: "Note précédente" }));
+    expect(toast.info).toHaveBeenCalledWith("Aucune note précédente.");
+    expect(chain.setNodeSelection).not.toHaveBeenCalled();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Note suivante" }));
+    expect(chain.setNodeSelection).toHaveBeenCalledWith(20);
+
+    vi.mocked(chain.setNodeSelection).mockClear();
+    selection.from = 20;
+    fireEvent.click(within(panel).getByRole("button", { name: "Note suivante" }));
+    expect(toast.info).toHaveBeenCalledWith("Aucune note suivante.");
+    expect(chain.setNodeSelection).not.toHaveBeenCalled();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Note précédente" }));
+    expect(chain.setNodeSelection).toHaveBeenCalledWith(10);
   });
 
   it("exécute l’action de la sous-rubrique Insérer une note", () => {
