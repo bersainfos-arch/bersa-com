@@ -147,6 +147,7 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
+          sed -i "s/__BERSA_BUILD_VERSION__/${GITHUB_SHA}/g" public/sw.js
           bun run build
 
       - name: Téléverser le Worker et ses secrets dans une seule version
