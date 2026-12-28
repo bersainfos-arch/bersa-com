@@ -759,3 +759,14 @@ describe("impression isolée du document BERSA Writer", () => {
     expect(printRules).toContain("overflow: visible !important;");
   });
 });
+
+
+describe("géométrie horizontale réelle du papier Writer", () => {
+  it("alimente la marge horizontale avec la même mesure que le réglage de marge", () => {
+    const homeEditor = readFileSync("src/components/HomeEditor.tsx", "utf8");
+    const styles = readFileSync("src/styles.css", "utf8");
+    expect(homeEditor).toContain('[ "--writer-page-padding-x" as string]:');
+    expect(homeEditor).toContain('["--writer-page-padding-x" as string]: `${marginPx}px`');
+    expect(styles).toContain("var(--writer-page-padding-x, calc(96px * var(--writer-margin-scale, 1)))");
+  });
+});
