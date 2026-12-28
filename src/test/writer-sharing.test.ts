@@ -15,6 +15,15 @@ describe("partage de fichiers BERSA Writer", () => {
     expect(source.slice(savePanelStart, statusBarStart)).not.toContain("onClick={handleSharePreparedDocument}");
   });
 
+  it("conserve les formes SVG Writer sans autoriser les éléments SVG actifs", () => {
+    const source = readFileSync("src/routes/api/writer-share.ts", "utf8");
+    expect(source).toContain('"svg","g","path","defs","clippath","image","text"');
+    expect(source).toContain("foreignObject,animate,set,filter,mask,use");
+    expect(source).toContain('name === "clip-path"');
+    expect(source).toContain('tag === "image" && /^data:image/');
+    expect(source).toContain('name.startsWith("on")');
+  });
+
   it("imprime uniquement le document partagé et télécharge une copie HTML assainie et imprimable", () => {
     const source = readFileSync("src/routes/partage.$token.tsx", "utf8");
     expect(source).toContain("@media print");
