@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const workerSource = await readFile(new URL("../../public/sw.js", import.meta.url), "utf8");
 const editorSource = await readFile(new URL("../components/HomeEditor.tsx", import.meta.url), "utf8");
+const localStoreSource = await readFile(new URL("../lib/writer-local-store.ts", import.meta.url), "utf8");
 
 describe("accès hors ligne BERSA Writer", () => {
   it("conserve un service worker syntaxiquement valide", () => {
@@ -39,6 +40,14 @@ describe("accès hors ligne BERSA Writer", () => {
     expect(editorSource).toContain('window.addEventListener("offline", onOffline)');
     expect(editorSource).toContain('window.addEventListener("online", onOnline)');
     expect(editorSource).toContain("scheduleCloudSave(0)");
-    expect(editorSource).toContain('localStorage.setItem(key, json)');
+    expect(editorSource).toContain("saveWriterLocalDraft(key, json)");
+    expect(editorSource).toContain("await readWriterLocalDraft(draftKey)");
+  });
+
+  it("utilise IndexedDB comme stockage local adapté aux documents volumineux", () => {
+    expect(localStoreSource).toContain('indexedDB.open(DATABASE_NAME, DATABASE_VERSION)');
+    expect(localStoreSource).toContain('database.transaction(STORE_NAME, "readwrite")');
+    expect(localStoreSource).toContain('database.transaction(STORE_NAME, "readonly")');
+    expect(localStoreSource).toContain("onblocked");
   });
 });
