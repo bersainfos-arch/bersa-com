@@ -950,6 +950,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     const target = htmlParagraphs[matchedIndex];
     if (!target) continue;
     cursor = matchedIndex + 1;
+    const isFirstMatchedParagraph = lastMatchedTarget === null;
     lastMatchedTarget = target;
 
     const widowNode = properties?.getElementsByTagNameNS("*", "widowControl")[0];
@@ -984,7 +985,9 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
       pendingSectionAtStart = false;
       pendingSectionLayout = undefined;
     }
-    if (pageBreakBefore) addBreak(target, "before");
+    // Un pageBreakBefore sur le tout premier paragraphe ne doit pas fabriquer
+    // une feuille vide : il n'existe aucune page précédente à quitter.
+    if (pageBreakBefore && !isFirstMatchedParagraph) addBreak(target, "before");
     if (explicitBreak || sectionBreak) addBreak(target, "after", sectionBreak, sectionBreak ? sectionLayout : undefined);
   }
 
