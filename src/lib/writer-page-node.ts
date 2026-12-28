@@ -84,7 +84,7 @@ export function persistWriterPageSettings(editor: Editor, settings: object, targ
   const tr = editor.state.tr;
   let pageIndex = -1;
   editor.state.doc.descendants((node, position) => {
-    if (node.type.name !== "writerPage") return;
+    if (node.type.name !== "writerPage") return true;
     pageIndex += 1;
     if (targetPageIndex !== undefined && pageIndex !== targetPageIndex) return false;
     const current = node.attrs["pageSettings"];
@@ -95,6 +95,7 @@ export function persistWriterPageSettings(editor: Editor, settings: object, targ
     if (JSON.stringify(existing) !== JSON.stringify(next)) {
       tr.setNodeMarkup(position, undefined, { ...node.attrs, pageSettings: next });
     }
+    return false;
   });
   if (!tr.docChanged) return false;
   tr.setMeta("addToHistory", false);
