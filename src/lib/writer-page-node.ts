@@ -308,12 +308,22 @@ export const WriterPageNode = Node.create({
           const headerDistance = typeof layout?.["headerDistance"] === "string" ? layout["headerDistance"] : "1.25cm";
           const footerDistance = typeof layout?.["footerDistance"] === "string" ? layout["footerDistance"] : "1.25cm";
           const reserves = writerPageReserves(marginPx, headerDistance, footerDistance);
-          const topReserve = customInsets
-            ? Math.max(top, distanceToPixels(headerDistance) + 30)
-            : reserves.top;
-          const bottomReserve = customInsets
-            ? Math.max(bottom, distanceToPixels(footerDistance) + 30)
-            : reserves.bottom;
+          // WriterPaper mesure les vraies bandes d'en-tête et de pied sur
+          // l'éditeur parent. Les marges propres à cette feuille restent un
+          // minimum, mais ne doivent jamais écraser ces réserves mesurées.
+          const parentStyle = dom.parentElement?.style;
+          const measuredTop = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-top") || "0") || 0;
+          const measuredBottom = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-bottom") || "0") || 0;
+          const topReserve = Math.max(
+            customInsets ? top : reserves.top,
+            distanceToPixels(headerDistance) + 30,
+            measuredTop,
+          );
+          const bottomReserve = Math.max(
+            customInsets ? bottom : reserves.bottom,
+            distanceToPixels(footerDistance) + 30,
+            measuredBottom,
+          );
           setPageVariable("--writer-page-padding-top", `${topReserve}px`);
           setPageVariable("--writer-page-padding-bottom", `${bottomReserve}px`);
         } else {
@@ -350,6 +360,18 @@ export const WriterPageNode = Node.create({
       };
 
       syncPageAttributes(node);
+      // Les en-têtes/pieds peuvent grandir après l'import (textarea auto-grow,
+      // chargement des polices ou changement de contenu). Réappliquer alors les
+      // réserves au nœud sans attendre une transaction ProseMirror.
+      const parent = dom.parentElement;
+      const parentObserver = parent && typeof MutationObserver !== "undefined"
+        ? new MutationObserver(records => {
+          if (records.some(record => record.type === "attributes" && record.attributeName === "style")) {
+            syncPageAttributes(node);
+          }
+        })
+        : null;
+      parentObserver?.observe(parent!, { attributes: true, attributeFilter: ["style"] });
       return {
         dom,
         contentDOM,
@@ -361,6 +383,7 @@ export const WriterPageNode = Node.create({
         // Les attributs visuels de la feuille sont pilotés par les transactions
         // ProseMirror ; ignorer leur mutation DOM évite une relecture parasite.
         ignoreMutation: mutation => mutation.type === "attributes" && mutation.target === dom,
+        destroy: () => parentObserver?.disconnect(),
       };
     };
   },
