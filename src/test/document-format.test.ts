@@ -5,6 +5,12 @@ describe("document format recognition for file-card icons", () => {
   it.each([
     ["rapport.pdf", "pdf"],
     ["lettre.docx", "word"],
+    ["modele.docm", "word"],
+    ["modele.dotx", "word"],
+    ["modele.dotm", "word"],
+    ["document.odt", "word"],
+    ["texte.md", "text"],
+    ["photo.webp", "image"],
     ["tableau.xlsx", "spreadsheet"],
     ["presentation.pptx", "presentation"],
     ["photo.jpeg", "image"],
