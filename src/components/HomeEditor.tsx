@@ -24,6 +24,7 @@ import { WriterTableCell, WriterTableHeader } from "@/lib/writer-table";
 import Highlight from "@tiptap/extension-highlight";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
+import Underline from "@tiptap/extension-underline";
 import { OrderedListStyle, ParagraphIndent } from "@/lib/writer-commands";
 import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLineSpacing , writerMarginPixels, writerMarginScale, writerPageReserves, writerInkForColor } from "@/lib/writer-layout";
 import { WriterPaper } from "@/components/WriterPaper";
@@ -516,7 +517,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit.configure({ document: false, orderedList: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, WriterCharacterFormat, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), WriterShape, WriterTextBox, Table.configure({ resizable: true }), TableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, OrderedListStyle, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, DeletionMark, TrackChanges],
+    extensions: [StarterKit.configure({ document: false, orderedList: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, WriterCharacterFormat, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), WriterShape, WriterTextBox, Table.configure({ resizable: true }), TableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, Underline, OrderedListStyle, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, DeletionMark, TrackChanges],
     content: emptyWriterDocument,
     onUpdate: ({ editor: e }) => {
       refreshToc(e);
