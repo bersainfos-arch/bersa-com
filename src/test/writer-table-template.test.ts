@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { Table } from "@tiptap/extension-table";
+
 import { CellSelection } from "@tiptap/pm/tables";
-import { WriterTableCell, WriterTableHeader, WriterTableRow, insertWriterStyledTable, applyWriterTableBorders } from "@/lib/writer-table";
+import { WriterTable, WriterTableCell, WriterTableHeader, WriterTableRow, insertWriterStyledTable, applyWriterTableBorders } from "@/lib/writer-table";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -13,7 +13,7 @@ function makeEditor() {
   editor = new Editor({
     extensions: [
       StarterKit,
-      Table.configure({ resizable: true }),
+      WriterTable.configure({ resizable: true }),
       WriterTableRow,
       WriterTableHeader,
       WriterTableCell,
@@ -22,6 +22,17 @@ function makeEditor() {
   });
   return editor;
 }
+
+describe("largeur totale des tableaux Word", () => {
+  it("conserve la largeur importée dans le modèle de page Tiptap", () => {
+    const e = makeEditor();
+    e.commands.setContent('<table data-writer-table-width="300" style="width:300px"><tbody><tr><td colwidth="100"><p>Petit</p></td><td colwidth="200"><p>Grand</p></td></tr></tbody></table>');
+    const table = e.getJSON().content?.find(node => node.type === "table") as any;
+    expect(table?.attrs?.tableWidth).toBe(300);
+    expect(e.getHTML()).toContain('data-writer-table-width="300"');
+    expect(e.getHTML()).toContain('width: 300px');
+  });
+});
 
 describe("hauteurs des lignes de tableaux Writer", () => {
   it("importe, conserve et réaffiche la hauteur et sa règle Word", () => {
