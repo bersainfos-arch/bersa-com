@@ -252,9 +252,19 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   // précédentes sont conservées sur leurs marqueurs de saut dans restoreDocxPageBreaks.
   const sectionNodes = Array.from(documentDoc.getElementsByTagNameNS("*", "sectPr"));
   const section = sectionNodes[sectionNodes.length - 1];
+  // Word hérite des références d'en-tête et de pied de page des sections
+  // précédentes lorsqu'une section ne redéfinit pas le type demandé.
+  const effectiveSectionReference = (kind: "header" | "footer", pageType: "default" | "first" | "even" = "default") => {
+    for (let index = sectionNodes.length - 1; index >= 0; index -= 1) {
+      const refNode = Array.from(sectionNodes[index]!.children)
+        .find(node => node.localName === `${kind}Reference`
+          && (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === pageType);
+      if (refNode) return refNode;
+    }
+    return null;
+  };
   const readMarginText = async (kind: "header" | "footer", pageType: "default" | "first" | "even" = "default") => {
-    const refNode = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || [])
-      .find(node => (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === pageType);
+    const refNode = effectiveSectionReference(kind, pageType);
     if (!refNode) return "";
     const relId = refNode.getAttributeNS("*", "id") || refNode.getAttribute("r:id");
     const target = relId ? rels.get(relId) : undefined;
@@ -265,8 +275,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     return xmlText(xml.documentElement);
   };
   const readMarginAlign = async (kind: "header" | "footer"): Promise<"left" | "center" | "right"> => {
-    const refNode = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || [])
-      .find(node => (node.getAttributeNS("*", "type") || node.getAttribute("w:type") || "default") === "default");
+    const refNode = effectiveSectionReference(kind, "default");
     const relId = refNode?.getAttributeNS("*", "id") || refNode?.getAttribute("r:id");
     const target = relId ? rels.get(relId) : undefined;
     const part = target ? zip.file(target) : null;
@@ -277,10 +286,8 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const settingsPart = zip.file("word/settings.xml");
   const settingsXml = settingsPart ? new DOMParser().parseFromString(await settingsPart.async("string"), "application/xml") : null;
   const hasEvenAndOddHeaders = Boolean(settingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
-  const hasEvenMarginReference = ["headerReference", "footerReference"].some(name =>
-    Array.from(section?.getElementsByTagNameNS("*", name) || []).some(node =>
-      (node.getAttributeNS("*", "type") || node.getAttribute("w:type")) === "even",
-    ),
+  const hasEvenMarginReference = ["header", "footer"].some(kind =>
+    Boolean(effectiveSectionReference(kind as "header" | "footer", "even")),
   );
   const [headerText, footerText, firstHeaderText, firstFooterText, evenHeaderText, evenFooterText, headerAlign, footerAlign] = await Promise.all([
     readMarginText("header"), readMarginText("footer"), readMarginText("header", "first"), readMarginText("footer", "first"),
@@ -323,7 +330,9 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     else if (separator) layout.footnoteSeparator = "solid";
   }
   const pageFieldDetailsIn = async (kind: "header" | "footer"): Promise<{ format: "arabic" | "roman"; align: "left" | "center" | "right" } | null> => {
-    const refs = Array.from(section?.getElementsByTagNameNS("*", `${kind}Reference`) || []);
+    const refs = (["default", "first", "even"] as const)
+      .map(pageType => effectiveSectionReference(kind, pageType))
+      .filter((node): node is Element => Boolean(node));
     for (const refNode of refs) {
       const relId = refNode.getAttributeNS("*", "id") || refNode.getAttribute("r:id");
       const target = relId ? rels.get(relId) : undefined;
