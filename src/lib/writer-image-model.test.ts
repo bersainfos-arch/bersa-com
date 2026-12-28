@@ -90,6 +90,21 @@ describe("BERSA Writer image model", () => {
     expect(resolveWriterImageDimension("auto", 600)).toBeNull();
   });
 
+  it("reconnaît toutes les unités de dimension prises en charge sans altérer leur valeur", () => {
+    expect(resolveWriterImageDimension("25.4mm", 600)).toBeCloseTo(96, 5);
+    expect(resolveWriterImageDimension("1in", 600)).toBe(96);
+    expect(resolveWriterImageDimension("6pc", 600)).toBe(96);
+    expect(resolveWriterImageDimension("6rem", 600, 16)).toBe(96);
+    expect(resolveWriterImageDimension("6em", 600, 16)).toBe(96);
+    expect(resolveWriterImageDimension("75%", 600)).toBe(450);
+  });
+
+  it("refuse les dimensions nulles, négatives, infinies ou les unités non prises en charge", () => {
+    for (const value of ["0px", "-12px", "120%", "12vw", "auto", "", Number.NaN, Infinity, 0, -1]) {
+      expect(resolveWriterImageDimension(value, 600)).toBeNull();
+    }
+  });
+
   it("normalizes rotation and clamps image width", () => {
     expect(normalizeWriterRotation(450)).toBe(90);
     expect(normalizeWriterRotation(-90)).toBe(270);
