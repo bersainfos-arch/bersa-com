@@ -12477,7 +12477,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
-    padding: 12px 8px 20px !important;
+    padding: 1px 1px 12px !important;
     overflow-x: auto !important;
     align-items: center !important;
     justify-content: safe center !important;
@@ -12485,6 +12485,8 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   }
 
   .home-editor .bersa-writer-workspace > .writer-paper-host {
+    width: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;
+    min-width: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;
     flex: 0 0 auto !important;
     align-self: center !important;
     margin-inline: auto !important;
@@ -12492,7 +12494,10 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content {
-    margin-inline: auto !important;
+    width: var(--writer-page-width, 794px) !important;
+    min-width: var(--writer-page-width, 794px) !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
   }
 
   .home-editor .bersa-writer-workspace .bersa-writer-ruler {
@@ -12521,7 +12526,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     justify-content: safe center !important;
     background: #e9edf2 !important;
     background-image: linear-gradient(180deg, #eef1f5 0%, #e7ebf0 100%) !important;
-    scroll-padding: 16px 8px !important;
+    scroll-padding: 2px !important;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -12531,7 +12536,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     max-width: none !important;
     flex: 0 0 auto !important;
     align-self: safe center !important;
-    margin: 12px auto 20px !important;
+    margin: 0 auto 12px !important;
     isolation: isolate !important;
   }
 
