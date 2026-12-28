@@ -1,4 +1,5 @@
 import { WRITER_PAPER_DIMENSIONS_TWIPS, WRITER_PAPER_FORMATS } from "./writer-viewport";
+import { formatFootnoteNumber } from "@/lib/footnotes";
 /** Lit les attributs OOXML par nom local, quel que soit le préfixe XML utilisé. */
 function getAttributeByLocalName(element: Element | null | undefined, name: string): string | null {
   if (!element) return null;
@@ -8,7 +9,6 @@ function getAttributeByLocalName(element: Element | null | undefined, name: stri
   return null;
 }
 
-import { formatFootnoteNumber } from "@/lib/footnotes";
 
 
 /**
@@ -218,7 +218,7 @@ function xmlText(element: Element | null): string {
 }
 
 function xmlParagraphAlign(element: Element | null): "left" | "center" | "right" {
-  const value = element?.getElementsByTagNameNS("*", "jc")[0]?.getAttributeNS("*", "val")
+  const value = getAttributeByLocalName(element?.getElementsByTagNameNS("*", "jc")[0], "val")
     || element?.getElementsByTagNameNS("*", "jc")[0]?.getAttribute("w:val");
   return value === "center" ? "center" : value === "right" || value === "end" ? "right" : "left";
 }
@@ -317,12 +317,12 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     pageNumbers: false,
   };
   const footnotePr = section?.getElementsByTagNameNS("*", "footnotePr")[0];
-  const footnoteNumFmt = footnotePr?.getElementsByTagNameNS("*", "numFmt")[0]?.getAttributeNS("*", "val")
+  const footnoteNumFmt = getAttributeByLocalName(footnotePr?.getElementsByTagNameNS("*", "numFmt")[0], "val")
     || footnotePr?.getElementsByTagNameNS("*", "numFmt")[0]?.getAttribute("w:val");
   if (footnoteNumFmt === "lowerRoman" || footnoteNumFmt === "upperRoman") layout.footnoteNumberFormat = "roman";
   else if (footnoteNumFmt === "lowerLetter" || footnoteNumFmt === "upperLetter") layout.footnoteNumberFormat = "letters";
   else if (footnoteNumFmt) layout.footnoteNumberFormat = "arabic";
-  const footnoteStart = Number(footnotePr?.getElementsByTagNameNS("*", "numStart")[0]?.getAttributeNS("*", "val")
+  const footnoteStart = Number(getAttributeByLocalName(footnotePr?.getElementsByTagNameNS("*", "numStart")[0], "val")
     || footnotePr?.getElementsByTagNameNS("*", "numStart")[0]?.getAttribute("w:val"));
   if (Number.isFinite(footnoteStart) && footnoteStart > 0) layout.footnoteStartAt = footnoteStart;
   const footnotesPart = zip.file("word/footnotes.xml");
@@ -602,7 +602,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     const sectionTypeValue = getAttributeByLocalName(sectionType, "val") || sectionType?.getAttribute("w:val") || "nextPage";
     const sectionBreak = Boolean(sectionProperties) && sectionTypeValue !== "continuous";
     const sectionLayout = sectionProperties ? (() => {
-      const read = (node: Element | undefined, name: string) => node?.getAttributeNS("*", name) || node?.getAttribute("w:" + name) || "";
+      const read = (node: Element | undefined, name: string) => getAttributeByLocalName(node, name) || "";
       const pageSize = sectionProperties.getElementsByTagNameNS("*", "pgSz")[0];
       const margins = sectionProperties.getElementsByTagNameNS("*", "pgMar")[0];
       const columns = sectionProperties.getElementsByTagNameNS("*", "cols")[0];
