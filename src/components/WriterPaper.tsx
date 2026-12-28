@@ -264,7 +264,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt", ["--writer-page-height" as string]: `${layout.height}px` } as React.CSSProperties}>
       {Array.from({ length: layout.pages }, (_, index) => {
         const notes = notesByPage.get(index) ?? [];
-        const pageLayout = layout.pageLayouts[index] ?? layout.pageLayouts[index - 1] ?? { width: layout.width, height: layout.height, top: index * (layout.height + pageSpacing), printTop: index * layout.height, margin: settings.margin, headerDistance: settings.headerDistance || "1.25cm", footerDistance: settings.footerDistance || "1.25cm" };
+        const pageLayout = layout.pageLayouts[index] ?? layout.pageLayouts[index - 1] ?? { width: layout.width, height: layout.height, top: index * (layout.height + pageSpacing), printTop: index * layout.height, margin: settings.margin, headerDistance: settings.headerDistance || "1.25cm", footerDistance: settings.footerDistance || "1.25cm", pageColor: settings.pageColor || "#ffffff", settings: { ...settings }, structuralPageIndex: Math.max(0, index) };
         const pageInset = writerMarginPixels(pageLayout.margin);
         const pageHeaderTop = distanceToPixels(pageLayout.headerDistance);
         const pageFooterBottom = distanceToPixels(pageLayout.footerDistance);
