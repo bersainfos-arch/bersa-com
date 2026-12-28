@@ -243,9 +243,6 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
 
   const align = settings.pageNumberAlign || "center";
   const pageSpacing = 16; // Espace régulier et net entre les pages A4
-  const horizontalInset = writerMarginPixels(settings.margin);
-  const headerTop = distanceToPixels(settings.headerDistance || "1.25cm");
-  const footerBottom = distanceToPixels(settings.footerDistance || "1.25cm");
 
   return <div ref={host} className="writer-paper-host">
     {children}
