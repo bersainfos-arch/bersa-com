@@ -12485,3 +12485,34 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     pointer-events: auto;
   }
 }
+
+
+/* BERSA Writer — une seule transformation de zoom pour toutes les couches du papier.
+   Le fond, le flux ProseMirror et les marges partagent ainsi le même repère physique :
+   aucun arrondi de zoom indépendant ne peut ouvrir des fentes dans le fond. */
+@media screen {
+  .home-editor .bersa-writer-workspace > .writer-paper-host {
+    box-sizing: border-box !important;
+    flex: 0 0 var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+    width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+    min-width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+    max-width: none !important;
+    zoom: var(--writer-zoom, 1) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-page-surfaces,
+  .home-editor .bersa-writer-workspace .writer-editor-content,
+  .home-editor .bersa-writer-workspace .writer-margin-layer {
+    zoom: 1 !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content {
+    flex: 0 0 var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+    width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+    min-width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-margin-layer {
+    width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+  }
+}
