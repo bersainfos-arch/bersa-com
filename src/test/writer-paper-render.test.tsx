@@ -135,7 +135,8 @@ describe("fond des pages continuées", () => {
     expect(continuation).toContain("position: absolute !important;");
     expect(continuation).toContain("top: 100% !important;");
     expect(continuation).toContain(".writer-page-node-content .auto-page-gap");
-    expect(continuation).not.toContain(".writer-page-node-content > .auto-page-gap");
+    expect(continuation).toContain(".writer-page-node-content .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
+    expect(continuation).not.toMatch(/\.writer-page-node-content > \.auto-page-gap:not\([^)]*\)::after/);
     const finalBackgroundRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — fond stable sur toutes les pages virtuelles."));
     expect(finalBackgroundRules).not.toContain(".auto-page-gap::after");
     expect(finalBackgroundRules).not.toContain(".writer-explicit-gap::after");
