@@ -104,7 +104,7 @@ describe("options de notes de bas de page", () => {
     const restored = restoreMammothFootnotes(html);
     const doc = new DOMParser().parseFromString(restored, "text/html");
     expect(doc.querySelector<HTMLElement>("sup.footnote-ref")?.dataset["note"])
-      .toBe("Première partie de la note.\\nDeuxième partie\\nsuite de la note.");
+      .toBe("Première partie de la note.\nDeuxième partie\nsuite de la note.");
     expect(doc.querySelector("li#footnote-1")).toBeNull();
   });
 
