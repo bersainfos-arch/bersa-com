@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { DEFAULT_WRITER_PAGE_SETTINGS } from "@/lib/writer-defaults";
 
 describe("BERSA Writer — réglages par défaut des nouveaux documents", () => {
