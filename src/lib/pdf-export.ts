@@ -1,5 +1,5 @@
 import { WRITER_PAPER_DIMENSIONS_MM, type WriterPaperFormat } from "./writer-viewport";
-import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor, shouldMoveKeptGroup } from "./writer-layout";
+import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor, shouldMoveKeptGroup, writerMarginPixels } from "./writer-layout";
 export { distanceToPixels } from "./writer-layout";
 
 /** Keep the printable text area clear of the header, footer and footnotes. */
@@ -96,6 +96,52 @@ export function pdfColumnGeometry(pageWidth: number, marginPx: number, columns =
   const gap = count === 1 ? 24 : Math.max(8, Math.min(72, Number.isFinite(Number(columnGap)) ? Number(columnGap) : 24));
   const usableWidth = Math.max(1, pageWidth - Math.max(0, marginPx) * 2 - gap * (count - 1));
   return { count, gap, width: Math.max(1, usableWidth / count) };
+}
+
+/** Réglages physiques d'une section Writer, résolus sans dépendre du DOM. */
+export type PdfSectionPageLayout = {
+  format: WriterPaperFormat;
+  orientation: "Portrait" | "Paysage";
+  widthMm: number;
+  heightMm: number;
+  widthPx: number;
+  heightPx: number;
+  marginPx: number;
+  columns: number;
+  columnGap: number;
+};
+
+const WRITER_MARGIN_PRESETS = new Set(["Normales", "Étroites", "Larges"]);
+const WRITER_FORMATS = new Set(Object.keys(WRITER_PAPER_DIMENSIONS_MM));
+
+export function pdfSectionPageLayout(
+  rawSettings: unknown,
+  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number; columnGap?: number },
+): PdfSectionPageLayout {
+  const settings = rawSettings && typeof rawSettings === "object" && !Array.isArray(rawSettings)
+    ? rawSettings as Record<string, unknown>
+    : {};
+  const requestedFormat = typeof settings["format"] === "string" && WRITER_FORMATS.has(settings["format"])
+    ? settings["format"] as WriterPaperFormat
+    : defaults.format ?? "A4";
+  const orientationValue = settings["orientation"];
+  const orientation = orientationValue === "Paysage" || orientationValue === "landscape"
+    ? "Paysage" : orientationValue === "Portrait" || orientationValue === "portrait"
+      ? "Portrait" : defaults.landscape ? "Paysage" : "Portrait";
+  const [portraitWidthMm, portraitHeightMm] = WRITER_PAPER_DIMENSIONS_MM[requestedFormat] ?? WRITER_PAPER_DIMENSIONS_MM.A4;
+  const widthMm = orientation === "Paysage" ? portraitHeightMm : portraitWidthMm;
+  const heightMm = orientation === "Paysage" ? portraitWidthMm : portraitHeightMm;
+  const widthPx = widthMm * 96 / 25.4;
+  const heightPx = heightMm * 96 / 25.4;
+  const marginValue = settings["margin"];
+  const marginPx = typeof marginValue === "string" && WRITER_MARGIN_PRESETS.has(marginValue)
+    ? writerMarginPixels(marginValue as "Normales" | "Étroites" | "Larges")
+    : Math.max(0, Number.isFinite(defaults.marginPx) ? defaults.marginPx : 0);
+  const rawColumns = Number(settings["columns"] ?? defaults.columns ?? 1);
+  const columns = Math.max(1, Math.min(12, Math.floor(Number.isFinite(rawColumns) ? rawColumns : 1)));
+  const rawGap = Number(settings["columnGap"] ?? defaults.columnGap ?? 24);
+  const columnGap = columns === 1 ? 24 : Math.max(8, Math.min(72, Number.isFinite(rawGap) ? rawGap : 24));
+  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, columns, columnGap };
 }
 
 /** Géométrie de la bordure intérieure appliquée aux pages PDF de continuation. */
