@@ -152,7 +152,9 @@ describe("préparation PDF des pages Writer", () => {
     ].join("");
     const nodes = flattenWriterPageNodes(source);
     const boundaries = nodes.filter(node => node instanceof HTMLElement && node.dataset["writerPageBoundary"] === "true");
-    expect(boundaries).toHaveLength(0);
+    // La frontière réutilise le saut manuel existant : elle ne crée pas un
+    // deuxième saut et ne peut donc pas introduire une page PDF vide.
+    expect(boundaries).toHaveLength(1);
     expect(nodes.filter(node => node instanceof HTMLElement && node.classList.contains("page-break"))).toHaveLength(1);
   });
 
