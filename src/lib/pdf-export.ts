@@ -136,6 +136,13 @@ export function flattenWriterPageNodes(source: HTMLElement): ChildNode[] {
       const boundary = source.ownerDocument.createElement("div");
       boundary.className = "page-break";
       boundary.dataset["writerPageBoundary"] = "true";
+      // La frontière transporte les réglages de la feuille qui commence après
+      // elle. Le moteur PDF peut ainsi changer de géométrie sans deviner la
+      // mise en page à partir des réglages globaux du document.
+      const pageSettings = node.getAttribute("data-page-settings");
+      const pageId = node.getAttribute("data-page-id");
+      if (pageSettings) boundary.dataset["pageSettings"] = pageSettings;
+      if (pageId) boundary.dataset["pageId"] = pageId;
       result.push(boundary);
     }
     const children = Array.from(node.childNodes);
@@ -383,6 +390,13 @@ export function extractWriterDocumentHtml(html: string): string {
       const content = page.querySelector<HTMLElement>(":scope > .writer-page-node-content") ?? page;
       const cleanPage = parsed.createElement("section");
       cleanPage.setAttribute("data-writer-page", "");
+      // Les réglages natifs appartiennent à la feuille, pas à ses blocs :
+      // les conserver ici évite de perdre le format, les marges et les colonnes
+      // avant même que le composeur PDF puisse les appliquer.
+      for (const attribute of ["data-page-id", "data-page-settings"]) {
+        const value = page.getAttribute(attribute);
+        if (value) cleanPage.setAttribute(attribute, value);
+      }
       for (const child of Array.from(content.childNodes)) cleanPage.appendChild(child.cloneNode(true));
       removeEditorOnlyElements(cleanPage);
       output.appendChild(cleanPage);
