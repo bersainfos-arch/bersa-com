@@ -63,13 +63,13 @@ export function WriterDesktopCommandBar(props: Props) {
       </div>
 
       <div className="relative shrink-0">
-        <button type="button" aria-label="Brouillons ouverts et zoom" aria-expanded={draftsOpen} onClick={() => { setDraftsOpen(value => !value); setFileMenuOpen(false); if (!draftsOpen) props.onRefreshDrafts(); }} className="flex h-7 min-w-9 items-center justify-center rounded-sm border border-slate-300 bg-white px-1.5 text-xs font-semibold tabular-nums text-slate-800 shadow-sm hover:bg-slate-50">
-          {zoomValue}
+        <button type="button" aria-label="Documents ouverts" title="Documents ouverts" aria-expanded={draftsOpen} onClick={() => { setDraftsOpen(value => !value); setFileMenuOpen(false); if (!draftsOpen) props.onRefreshDrafts(); }} className="flex h-7 min-w-9 items-center justify-center rounded-sm border border-slate-300 bg-white px-1.5 text-xs font-semibold tabular-nums text-slate-800 shadow-sm hover:bg-slate-50">
+          {props.drafts.length}
         </button>
         {draftsOpen && (
           <div className="absolute left-1/2 top-7 z-[90] flex max-h-[min(68dvh,34rem)] w-[min(25rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-slate-200 bg-[#f5f6f8] p-3 text-slate-900 shadow-2xl">
             <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-              <strong className="text-sm">Documents</strong>
+              <strong className="text-sm">Documents ouverts ({props.drafts.length})</strong>
               <button type="button" aria-label="Fermer" onClick={() => setDraftsOpen(false)} className="rounded p-1 hover:bg-slate-200"><X className="h-4 w-4" /></button>
             </div>
             <div className="mb-3 flex shrink-0 items-center gap-2 rounded-lg bg-white px-2 py-1.5">
