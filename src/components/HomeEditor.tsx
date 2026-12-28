@@ -1127,6 +1127,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             updatedAt: draft.updatedAt || new Date().toISOString(),
             wordCount: Number(draft.wordCount) || 0,
             previewText: String(draft.content || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
+            previewHtml: sanitizeDocumentHtml(String(draft.content || "")).slice(0, 16000),
           });
         } catch {}
       }
@@ -1139,7 +1140,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         return;
       }
       const { data, error } = await supabase.from("user_docs")
-        .select("id,title,updated_at,word_count,category")
+        .select("id,title,updated_at,word_count,category,content")
         .eq("user_id", auth.user.id)
         .neq("category", "version")
         .order("updated_at", { ascending: false })
@@ -1150,6 +1151,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         title: item.title,
         updatedAt: item.updated_at || new Date().toISOString(),
         wordCount: Number(item.word_count) || 0,
+        previewHtml: sanitizeDocumentHtml(String(item.content || "")).slice(0, 16000),
+        previewText: String(item.content || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
       }));
       setWriterDrafts([...localDrafts, ...cloudDrafts.filter(item => !localDrafts.some(local => local.title === item.title))]);
     } catch {
@@ -1408,59 +1411,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       else toast.success("Document téléchargé sur l’appareil (dossier Téléchargements). Votre feuille reste ouverte.");
     } catch {
       toast.error("Enregistrement impossible. Votre document reste ouvert ; réessayez.");
-    }
-  };
-
-  const handleDirectSave = async () => {
-    if (!editor) return;
-    try {
-      const device = window as unknown as {
-        showSaveFilePicker?: (options: unknown) => Promise<{
-          name: string;
-          createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }>;
-        }>;
-      };
-      if (isAcademicGenerated && hasStandardPlan !== true && !(await verifyStandardAccess("exporter"))) return;
-
-      let result: "saved" | "shared" | "downloaded" | "cancelled";
-      if (device.showSaveFilePicker && (!isAcademicGenerated || hasStandardPlan === true)) {
-        // Le sélecteur natif est invoqué immédiatement pendant le geste utilisateur.
-        const handlePromise = device.showSaveFilePicker({
-          suggestedName: withDocumentExtension(docFileName, "docx"),
-          excludeAcceptAllOption: true,
-          types: [
-            { description: "Document Word", accept: { "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] } },
-            { description: "Document PDF", accept: { "application/pdf": [".pdf"] } },
-            { description: "Document texte", accept: { "text/plain": [".txt"] } },
-          ],
-        });
-        const handle = await handlePromise;
-        const extension = handle.name.match(/\.(docx|pdf|txt)$/i)?.[1]?.toLowerCase() as "docx" | "pdf" | "txt" | undefined;
-        const file = await prepareDocument(extension || "docx");
-        if (!file) return;
-        const writable = await handle.createWritable();
-        await writable.write(file.blob);
-        await writable.close();
-        setExportFormat(extension || "docx");
-        result = "saved";
-      } else {
-        const file = await prepareDocument(exportFormat);
-        if (!file) return;
-        result = await saveDeviceFile(file.blob, file.name);
-      }
-      if (result === "cancelled") {
-        toast.info("Enregistrement annulé. Votre document reste ouvert.");
-        return;
-      }
-      saveLocalWriterDraft();
-      const cloudSaved = await cloudSaveNow.current?.();
-      if (!cloudSaved) toast.warning("Fichier enregistré sur l’appareil ; copie BERSA en ligne non confirmée.");
-      if (result === "saved") toast.success("Document enregistré dans le dossier choisi. Votre feuille reste ouverte.");
-      else if (result === "shared") toast.success("Document transmis depuis le menu de partage. Votre feuille reste ouverte.");
-      else toast.success("Document téléchargé dans le dossier Téléchargements du téléphone. Votre feuille reste ouverte.");
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") toast.info("Enregistrement annulé. Votre document reste ouvert.");
-      else toast.error("Enregistrement impossible. Votre document reste ouvert ; réessayez.");
     }
   };
 
@@ -1756,7 +1706,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, [editor, settings.format, settings.orientation]);
 
       const documentMenuActions = {
-    onSave: () => { void handleDirectSave(); },
+    onSave: () => { void openSaveModal(); },
     onSaveAs: () => { void openSaveModal(); },
     onSaveAsWord: () => { void openSaveModal("docx"); },
     onSaveAsPdf: () => { void openSaveModal("pdf"); },
@@ -1966,14 +1916,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         {!embedded && (
           <WriterDesktopCommandBar
               editor={editor}
-              zoom={settings.zoom}
               onBack={() => { const index = Number(window.history.state?.__TSR_index ?? 0); if (index > 0) window.history.back(); else void nav({ to: "/", replace: true }); }}
-              onZoomChange={value => { setFitText(false); setSettings(current => ({ ...current, zoom: value + "%" })); }}
               drafts={writerDrafts}
               draftsLoading={writerDraftsLoading}
               onRefreshDrafts={() => { void refreshWriterDrafts(); }}
               onOpenDraft={id => { void openWriterDraft(id); }}
-              onSave={() => { void handleDirectSave(); }}
+              onCloseDraft={id => setWriterDrafts(current => current.filter(draft => draft.id !== id))}
+              onSave={() => { void openSaveModal(); }}
               onSaveAs={() => { void openSaveModal(); }}
               onNew={documentMenuActions.onNewDoc!}
               onOpenFile={documentMenuActions.onOpenFile!}
