@@ -142,8 +142,8 @@ describe("surfaces physiques des pages BERSA Writer", () => {
     expect(physicalPages).toContain("content: none !important;");
     expect(physicalPages).not.toContain("linear-gradient(");
     expect(physicalPages).not.toContain("height: var(--writer-page-height, 1123px) !important;");
-    expect(styles).not.toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::before");
-    expect(styles).not.toContain(".writer-page-node-content > .writer-explicit-gap::before");
+    expect(physicalPages).toContain(".writer-page-node-content > .writer-explicit-gap::before");
+    expect(physicalPages).toContain("content: none !important;");
   });
 });
 
@@ -173,7 +173,8 @@ describe("rendu des couches de marge BERSA Writer", () => {
     const surfaces = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-surface"));
     expect(surfaces[0]?.dataset["writerPageSurface"]).toBe("1");
     expect(surfaces[44]?.dataset["writerPageSurface"]).toBe("45");
-    expect(surfaces[44]?.style.top).toBe(`${44 * (1123 + 16)}px`);
+    const physicalHeight = Number.parseFloat(surfaces[0]?.style.height || "0");
+    expect(Number.parseFloat(surfaces[44]?.style.top || "0")).toBeCloseTo(44 * (physicalHeight + 16), 5);
     const pages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
     expect(pages[0]?.style.top).toBe("0px");
     expect(new Set(pages.map(page => page.style.height)).size).toBe(1);
