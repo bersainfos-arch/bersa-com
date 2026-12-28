@@ -12171,7 +12171,9 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .home-editor .bersa-writer-workspace .writer-editor-content
   > .writer-page-node {
     background-color: var(--writer-paper-surface, #ffffff) !important;
-    background-image: none !important;
+    /* Conserver les couches décoratives du papier neuf (repères de marges).
+       Les pages portant des réglages importés sont neutralisées plus bas,
+       sans effacer les repères des nouveaux documents. */
     background-repeat: no-repeat !important;
   }
 
