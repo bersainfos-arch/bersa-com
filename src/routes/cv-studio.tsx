@@ -191,6 +191,10 @@ function CvStudio() {
     const cvId = `${data.firstName}|${data.lastName}`.trim().toLowerCase();
     const owner = localStorage.getItem(CV_FREE_KEY);
     if (!cvSaveAllowed(owner, cvId, false)) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        toast.info("Votre CV reste enregistré sur cet appareil. La vérification de l’abonnement nécessaire à cet export reprendra avec Internet.");
+        return;
+      }
       const { data: sub } = await supabase.from("subscriptions").select("id").eq("status", "active").gt("expires_at", new Date().toISOString()).limit(1);
       if (!sub?.length) { setPayWall(true); return; }
     }
