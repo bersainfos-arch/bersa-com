@@ -364,9 +364,13 @@ export const WriterPageNode = Node.create({
       // Les en-têtes/pieds peuvent grandir après l'import (textarea auto-grow,
       // chargement des polices ou changement de contenu). Réappliquer alors les
       // réserves au nœud sans attendre une transaction ProseMirror.
-      // Le NodeView peut être construit avant son insertion dans le DOM :
-      // son parent immédiat est alors null. La racine EditorView, elle, est stable.
-      const parent = editor.view.dom;
+      // Pendant la construction initiale de ProseMirror, editor.view n'est
+      // pas encore disponible. Utiliser d'abord le parent DOM si présent,
+      // sinon l'élément hôte fourni à Tiptap (sans accéder à editor.view).
+      const configuredElement = editor.options.element;
+      const parent = dom.parentElement ?? (
+        configuredElement && typeof configuredElement !== "string" ? configuredElement : null
+      );
       const syncMeasuredReserves = () => syncPageAttributes(currentNode);
       // WriterPaper émet cet événement après avoir mesuré les vraies bandes.
       // L'événement est plus fiable qu'un MutationObserver sur CSSStyleDeclaration
