@@ -205,6 +205,12 @@ const escapeSourceHtml = (value: string) => value.replace(/[&<>"']/g, char => ({
 }[char] || char));
 
 export type CitationStyle = "apa" | "mla" | "chicago";
+
+export const citationStyleStorageKey = (documentKey: string | undefined) =>
+  `bersa_writer_citation_style_v1:${encodeURIComponent(documentKey || "document")}`;
+
+export const parseCitationStyle = (value: string | null): CitationStyle =>
+  value === "mla" || value === "chicago" ? value : "apa";
 export const formatSource = (s: Source, style: CitationStyle = "apa") => {
   const author = escapeSourceHtml(s.author), year = escapeSourceHtml(s.year), title = escapeSourceHtml(s.title), publisher = escapeSourceHtml(s.publisher);
   const doi = (s.doi || "").trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
