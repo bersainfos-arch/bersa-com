@@ -381,7 +381,8 @@ export const WriterPageNode = Node.create({
       const ownerDocument = dom.ownerDocument;
       const onWriterLayoutChange = (event: Event) => {
         const target = event.target;
-        if (target instanceof Node && (target === dom || target.contains(dom))) {
+        const HTMLElementCtor = ownerDocument.defaultView?.HTMLElement;
+        if (HTMLElementCtor && target instanceof HTMLElementCtor && (target === dom || target.contains(dom))) {
           syncMeasuredReserves();
         }
       };
