@@ -88,9 +88,10 @@ describe("barre compacte de bureau BERSA Writer", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Brouillons ouverts et zoom" }));
     expect(onRefreshDrafts).toHaveBeenCalledOnce();
-    const panel = screen.getByText("Brouillons et documents").parentElement?.parentElement;
+    const panel = screen.getByText("Documents").parentElement?.parentElement;
     expect(panel).toBeInTheDocument();
     expect(within(panel as HTMLElement).getByRole("button", { name: /Rapport\.docx/ })).toBeInTheDocument();
+    expect(within(panel as HTMLElement).getByText("Présentation du rapport annuel")).toBeInTheDocument();
     fireEvent.click(within(panel as HTMLElement).getByRole("button", { name: /Rapport\.docx/ }));
     expect(onOpenDraft).toHaveBeenCalledWith("local:doc-1");
   });
