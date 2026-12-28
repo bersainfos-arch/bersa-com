@@ -645,7 +645,7 @@ describe("pagination imprimée des tableaux Writer", () => {
   it("respecte la couleur d’encre calculée pour le fond du papier", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const homeEditor = readFileSync("src/components/HomeEditor.tsx", "utf8");
-    const start = styles.indexOf("/* BERSA Writer — paper must remain a true white document surface");
+    const start = styles.indexOf("/* BERSA Writer — l'encre reste indépendante du thème, le fond est peint par la surface physique. */");
     const end = styles.indexOf("/* BERSA Writer — champs de page", start);
     const paperInkRules = styles.slice(start, end);
     expect(homeEditor).toContain('"--writer-ink" as string]: pageInk');
