@@ -122,71 +122,28 @@ describe("commandes de tableau ancrées aux quatre coins", () => {
   });
 });
 
-describe("fond des pages continuées", () => {
-  it("dessine une feuille complète derrière chaque continuation virtuelle", () => {
+describe("surfaces physiques des pages BERSA Writer", () => {
+  it("remplace les anciennes feuilles pseudo-dessinées par des surfaces DOM mesurées", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.indexOf("/* BERSA Writer — prolonger chaque continuation");
-    const end = styles.indexOf("/* BERSA Writer — commandes ancrées", start);
-    const continuation = styles.slice(start, end);
-    expect(continuation).toContain(".writer-page-node-content .auto-page-gap");
-    expect(continuation).toContain(".writer-page-node-content .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
-    expect(continuation).toContain("position: relative !important;");
-    const structuralGaps = styles.slice(styles.indexOf("/* Les coupures insérées dans les tableaux"));
-    expect(structuralGaps).toContain(".auto-table-page-gap > td");
-    expect(structuralGaps).toContain(".auto-list-page-gap");
-    expect(structuralGaps).toContain("background-color: var(--writer-paper-surface, #ffffff)");
-    const mobileDesk = styles.slice(styles.indexOf("/* Mobile Writer : la feuille"));
-    expect(mobileDesk).toContain("overflow-x: auto !important");
-    expect(mobileDesk).toContain("padding: 1px 1px 12px !important");
-    expect(mobileDesk).toContain("width: calc(var(--writer-page-width, 794px) * var(--writer-zoom, 1)) !important;");
-    expect(mobileDesk).toContain("width: var(--writer-page-width, 794px) !important;");
-    expect(mobileDesk).toContain(".writer-paper-host");
-    expect(mobileDesk).toContain("align-self: center !important");
-    expect(mobileDesk).toContain("justify-content: safe center !important");
-    expect(mobileDesk).toContain("margin-inline: auto !important");
-    const realPaperPresentation = styles.slice(styles.lastIndexOf("/* BERSA Writer — présentation « vraie feuille »"));
-    expect(realPaperPresentation).toContain("display: flex !important;");
-    expect(realPaperPresentation).toContain("align-items: safe center !important;");
-    expect(realPaperPresentation).toContain("align-self: safe center !important;");
-    expect(realPaperPresentation).toContain("width: max-content !important;");
-    expect(realPaperPresentation).toContain("margin: 0 auto 12px !important;");
-    expect(realPaperPresentation).toContain("border: 1px solid #d9dee6 !important;");
-    expect(realPaperPresentation).toContain("box-shadow:");
-    expect(realPaperPresentation).toContain("background: #e9edf2 !important;");
-    expect(realPaperPresentation).toContain("-webkit-overflow-scrolling: touch;");
-    expect(mobileDesk).not.toContain("overflow-x: clip !important");
-    expect(continuation).toContain("overflow: visible !important;");
-    expect(continuation).toContain("z-index: 1 !important;");
-    expect(continuation).not.toContain("::after");
-    expect(continuation).not.toContain("position: absolute !important;");
-    expect(continuation).not.toContain("width: calc(100% + var(--pad-x");
-    const finalBackgroundRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — fond continu de chaque page virtuelle."));
-    expect(finalBackgroundRules).toContain("> :is(.writer-page-node, .a4-page)");
-    expect(finalBackgroundRules).toContain("background-color: var(--writer-paper-surface, #ffffff) !important;");
-    expect(finalBackgroundRules).toContain(".writer-page-node[data-page-settings]");
-    expect(finalBackgroundRules).toContain("background-image: none !important;");
-    expect(finalBackgroundRules).toContain(".auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
-    expect(finalBackgroundRules).toContain("var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start, 0px)");
-    expect(finalBackgroundRules).toContain("var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px)");
-    expect(finalBackgroundRules).toContain("var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end, 16px) 100%");
-    expect(finalBackgroundRules).toContain("margin-left: calc(-1 * var(--pad-x, 96px)) !important;");
-    expect(finalBackgroundRules).toContain(".auto-table-page-gap > td");
-    expect(finalBackgroundRules).not.toContain("transparent 0 var(--writer-gap-separator-start");
-    expect(finalBackgroundRules).not.toContain(".auto-page-gap::after");
-    expect(finalBackgroundRules).not.toContain(".writer-explicit-gap::after");
-    // Aucune surface blanche secondaire ne doit déborder de la feuille réelle.
-    expect(styles).not.toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::after");
-    expect(styles).not.toContain(".writer-page-node-content > .writer-explicit-gap::after");
-    expect(styles).not.toContain(".writer-page-node-content::before");
-
-    const physicalPages = styles.slice(styles.lastIndexOf("/* BERSA Writer — surface physique des pages virtuelles"));
-    expect(physicalPages).toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::before");
-    expect(physicalPages).toContain(".writer-page-node-content > .writer-explicit-gap::before");
+    const start = styles.indexOf("/* BERSA Writer — surfaces physiques DOM");
+    const end = styles.indexOf("/* Les documents importés conservent leur couleur", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const physicalPages = styles.slice(start, end);
+    expect(physicalPages).toContain(".writer-page-surfaces");
+    expect(physicalPages).toContain(".writer-page-surface");
     expect(physicalPages).toContain("position: absolute !important;");
-    expect(physicalPages).toContain("top: var(--writer-gap-separator-end, 16px) !important;");
-    expect(physicalPages).toContain("height: var(--writer-page-height, 1123px) !important;");
-    expect(physicalPages).toContain(".writer-page-node-content::after");
-    expect(physicalPages).toContain("height: var(--writer-last-page-fill, 0px) !important;");
+    expect(physicalPages).toContain("zoom: var(--writer-zoom, 1) !important;");
+    expect(physicalPages).toContain("border: 1px solid #d9dee6;");
+    expect(physicalPages).toContain("box-shadow:");
+    expect(physicalPages).toContain(".writer-editor-content");
+    expect(physicalPages).toContain("z-index: 1 !important;");
+    expect(physicalPages).toContain(".writer-page-node-content > .auto-page-gap::before");
+    expect(physicalPages).toContain("content: none !important;");
+    expect(physicalPages).not.toContain("linear-gradient(");
+    expect(physicalPages).not.toContain("height: var(--writer-page-height, 1123px) !important;");
+    expect(styles).not.toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)::before");
+    expect(styles).not.toContain(".writer-page-node-content > .writer-explicit-gap::before");
   });
 });
 
@@ -212,6 +169,11 @@ describe("rendu des couches de marge BERSA Writer", () => {
       </div>,
     );
     await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(45));
+    await waitFor(() => expect(container.querySelectorAll(".writer-page-surface")).toHaveLength(45));
+    const surfaces = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-surface"));
+    expect(surfaces[0]?.dataset["writerPageSurface"]).toBe("1");
+    expect(surfaces[44]?.dataset["writerPageSurface"]).toBe("45");
+    expect(surfaces[44]?.style.top).toBe(`${44 * (1123 + 16)}px`);
     const pages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
     expect(pages[0]?.style.top).toBe("0px");
     expect(new Set(pages.map(page => page.style.height)).size).toBe(1);
