@@ -62,6 +62,8 @@ export type PageSettings = {
   fontFamily?: string;
   fontSize?: string;
   columns?: number;
+  columnEqualWidth?: boolean;
+  columnDefinitions?: Array<{ width: string; space: string }>;
   columnGap?: number;
   columnSeparator?: boolean;
   pageBorder?: boolean;
