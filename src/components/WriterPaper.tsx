@@ -63,7 +63,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       if (element.matches(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]")) {
         return { kind: "break" as const, page: Number(element.dataset["nextPage"]) };
       }
-      return { kind: "footnote" as const, number: Number(element.dataset["fnNum"]) };
+      return {
+        kind: "footnote" as const,
+        number: Number(element.dataset["fnNum"]),
+        inPage: Boolean(element.closest(".writer-page-node, .a4-page")),
+      };
     });
     const pageByFootnote = resolveWriterFootnotePageIndicesInOrder(order, pageCount);
     for (const footnote of footnotes) {
