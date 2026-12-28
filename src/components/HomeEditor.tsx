@@ -1077,6 +1077,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       cloudSaveInFlight.current = true;
       pendingSave = false;
       const generation = documentGeneration.current;
+      // La rédaction reste locale hors réseau : ne pas lancer de requête Auth/Cloud
+      // inutile et annoncer clairement que la synchronisation attend le retour d’Internet.
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        if (!disposed && generation === documentGeneration.current) {
+          setCloudState("Hors ligne — brouillon conservé sur cet appareil");
+        }
+        cloudSaveInFlight.current = false;
+        return false;
+      }
       try {
         const baseHtml = attachLayout(editor.getHTML(), layoutOf());
         const html = sourceFilePath ? withWriterSourcePath(baseHtml, sourceFilePath) : baseHtml;
@@ -1150,11 +1159,25 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     };
     cloudSaveNow.current = saveImmediately;
     const onUpdate = () => scheduleCloudSave();
+    const onOffline = () => {
+      if (!disposed) setCloudState("Hors ligne — brouillon conservé sur cet appareil");
+    };
+    const onOnline = () => {
+      if (!disposed) {
+        setCloudState("Connexion rétablie — synchronisation en cours…");
+        scheduleCloudSave(0);
+      }
+    };
     editor.on("update", onUpdate);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    if (typeof navigator !== "undefined" && !navigator.onLine) onOffline();
     const safetyTimer = setInterval(() => scheduleCloudSave(0), 20000);
     scheduleCloudSave(20000);
     return () => {
       disposed = true;
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
       if (cloudSaveNow.current === saveImmediately) cloudSaveNow.current = null;
       if (saveTimer) clearTimeout(saveTimer);
       clearInterval(safetyTimer);
