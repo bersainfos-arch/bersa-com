@@ -62,7 +62,7 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
       </w:document>`);
     const bytes = await zip.generateAsync({ type: "arraybuffer" });
     const layout = await readDocxLayout(bytes);
-    expect(layout).toMatchObject({ format: "A4", orientation: "Portrait", columns: 4, margin: "Étroites" });
+    expect(layout).toMatchObject({ format: "A4", orientation: "Portrait", columns: 4, margin: "Étroites", pageInsets: { top: 48, right: 48, bottom: 48, left: 48 } });
   });
 });
 
