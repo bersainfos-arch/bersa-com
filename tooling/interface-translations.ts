@@ -17,12 +17,41 @@ export function interfaceTranslations(): Plugin {
       const ast = parse(source, { sourceType: "module", plugins: ["typescript", "jsx"] });
       let changed = false;
       const translated = (node: types.Expression) => types.callExpression(types.identifier("bersaTranslateUi"), [node]);
+      const subscribeComponent = (body: types.BlockStatement) => {
+        const alreadySubscribed = body.body.some(statement =>
+          types.isExpressionStatement(statement) &&
+          types.isCallExpression(statement.expression) &&
+          types.isIdentifier(statement.expression.callee, { name: "bersaUseUiLanguage" })
+        );
+        if (!alreadySubscribed) {
+          body.body.unshift(types.expressionStatement(types.callExpression(types.identifier("bersaUseUiLanguage"), [])));
+          changed = true;
+        }
+      };
+      const containsJsx = (path: { traverse: (visitors: { JSXElement(): void }) => void }) => {
+        let found = false;
+        path.traverse({ JSXElement() { found = true; } });
+        return found;
+      };
       traverse(ast, {
         FunctionDeclaration: { exit(path) {
-          if (!path.node.id || !/^[A-Z]/.test(path.node.id.name)) return;
-          let containsJsx = false;
-          path.traverse({ JSXElement() { containsJsx = true; } });
-          if (containsJsx) { path.node.body.body.unshift(types.expressionStatement(types.callExpression(types.identifier("bersaUseUiLanguage"), []))); changed = true; }
+          if (!path.node.id || !/^[A-Z]/.test(path.node.id.name) || !containsJsx(path)) return;
+          subscribeComponent(path.node.body);
+        } },
+        VariableDeclarator: { exit(path) {
+          if (!types.isIdentifier(path.node.id) || !/^[A-Z]/.test(path.node.id.name)) return;
+          const component = path.node.init;
+          if (!types.isArrowFunctionExpression(component) && !types.isFunctionExpression(component)) return;
+          if (!containsJsx(path.get("init") as never)) return;
+          if (types.isBlockStatement(component.body)) {
+            subscribeComponent(component.body);
+          } else {
+            component.body = types.blockStatement([
+              types.expressionStatement(types.callExpression(types.identifier("bersaUseUiLanguage"), [])),
+              types.returnStatement(component.body),
+            ]);
+            changed = true;
+          }
         } },
         JSXText(path) {
           const value = path.node.value.replace(/\s+/g, " ");
