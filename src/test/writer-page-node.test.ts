@@ -5,7 +5,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
-import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged } from "@/lib/writer-page-node";
 import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
@@ -43,6 +43,13 @@ describe("restauration native des réglages de page Writer", () => {
     expect(hasDistinctWriterPageSettings(pages)).toBe(true);
     expect(hasDistinctWriterPageSettings([pages[0]!, { ...pages[0]! }])).toBe(false);
     expect(extractWriterPageSettingsFromHtml(html)).toEqual(pages[0]);
+  });
+
+  it("ignore les changements de zoom mais détecte les changements de mise en page", () => {
+    const original = { format: "A4", orientation: "Portrait", margin: "Normales", columns: 1, zoom: "100%" };
+    expect(hasWriterPageLayoutChanged(original, { ...original, zoom: "150%" })).toBe(false);
+    expect(hasWriterPageLayoutChanged(original, { ...original, columns: 2 })).toBe(true);
+    expect(hasWriterPageLayoutChanged(null, original)).toBe(true);
   });
 
   it("persiste le nombre, l'espacement et le séparateur des colonnes sur les feuilles", () => {
