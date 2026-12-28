@@ -23,7 +23,7 @@ type WriterVisualPageLayout = {
 };
 
 const WRITER_STRUCTURAL_PAGE_SELECTOR = "section[data-writer-page], .writer-page-node, .a4-page";
-const WRITER_PAGE_BREAK_SELECTOR = WRITER_PAGE_BREAK_SELECTOR;
+const WRITER_PAGE_BREAK_SELECTOR = ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]";
 
 /**
  * Reconstruit l'ordre des pages à partir des feuilles natives et des coupures
@@ -187,13 +187,14 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       if (!host.current) return;
       // Les coordonnées de la couche d'en-tête sont toujours exprimées en pixels papier
       // non zoomés. Le zoom visuel est appliqué une seule fois à chaque couche.
-      const pages = Math.max(1, Number(sheet.dataset["pages"]) || 1);
-      const pageLayouts = resolveWriterVisualPageLayouts(sheet, pages, settings, 16);
+      const declaredPages = Math.max(1, Number(sheet.dataset["pages"]) || 1);
+      const pageLayouts = resolveWriterVisualPageLayouts(sheet, declaredPages, settings, 16);
+      const pages = pageLayouts.length;
       const next = { width: Math.max(...pageLayouts.map(page => page.width)), height: pageLayouts[0]?.height ?? 1123, left: 0, top: 0, pages, pageLayouts };
       setLayout(current => {
         const samePages = current.pageLayouts.length === next.pageLayouts.length && current.pageLayouts.every((page, index) => {
           const other = next.pageLayouts[index];
-          return !!other && page.width === other.width && page.height === other.height && page.top === other.top && page.printTop === other.printTop && page.margin === other.margin && page.headerDistance === other.headerDistance && page.footerDistance === other.footerDistance && page.pageColor === other.pageColor && JSON.stringify(page.settings) === JSON.stringify(other.settings);
+          return !!other && page.width === other.width && page.height === other.height && page.top === other.top && page.printTop === other.printTop && page.margin === other.margin && page.headerDistance === other.headerDistance && page.footerDistance === other.footerDistance && page.pageColor === other.pageColor && page.pageId === other.pageId && page.structuralPageIndex === other.structuralPageIndex && JSON.stringify(page.settings) === JSON.stringify(other.settings);
         });
         return current.width === next.width && current.height === next.height && current.pages === next.pages && samePages ? current : next;
       });
@@ -201,7 +202,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const resize = new ResizeObserver(measure);
     resize.observe(sheet);
     const mutation = new MutationObserver(measure);
-    mutation.observe(sheet, { attributes: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings"] });
+    mutation.observe(sheet, { attributes: true, childList: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings"] });
     sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     measure();
     return () => { resize.disconnect(); mutation.disconnect(); };
@@ -212,7 +213,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   const notesByPage = new Map<number, FootnoteItem[]>();
   const sheet = editor?.view.dom;
   if (sheet && footnotes.length > 0) {
-    const pageCount = Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1);
+    const pageCount = resolveWriterVisualPageLayouts(sheet, Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1), settings, 16).length;
     const orderedElements = Array.from(sheet.querySelectorAll<HTMLElement>(
       `${WRITER_STRUCTURAL_PAGE_SELECTOR}, ${WRITER_PAGE_BREAK_SELECTOR}, [data-fn-num]`,
     ));
@@ -257,7 +258,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       // les pages sans en-tête, pied ou note sont volontairement omises.
       // Il faut donc indexer les réserves par le vrai numéro de page, jamais
       // par la position compacte de l'élément dans marginPages.
-      const reserves = Array.from({ length: Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1) }, () => 0);
+      const reserves = Array.from({ length: resolveWriterVisualPageLayouts(sheet, Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1), settings, 16).length }, () => 0);
       marginPages.forEach(page => {
         const pageIndex = Number(page.dataset["writerPageIndex"]);
         if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= reserves.length) return;
