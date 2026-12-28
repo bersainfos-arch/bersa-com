@@ -383,6 +383,35 @@ describe("export Word réel", () => {
     expect((wide[0] || 0) / (narrow[0] || 1)).toBeCloseTo(3, 1);
   });
 
+  it("conserve la largeur totale d'un tableau Word plus étroit que la page", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "table",
+        attrs: { tableWidth: 300 },
+        content: [{
+          type: "tableRow",
+          content: [
+            { type: "tableCell", attrs: { colwidth: [100] }, content: [{ type: "paragraph", content: [{ type: "text", text: "Petite colonne" }] }] },
+            { type: "tableCell", attrs: { colwidth: [200] }, content: [{ type: "paragraph", content: [{ type: "text", text: "Grande colonne" }] }] },
+          ],
+        }],
+      }],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:tblW w:w="4500" w:type="dxa"/>');
+    expect(xml).toContain('<w:gridCol w:w="1500"/><w:gridCol w:w="3000"/>');
+    const converted = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const restored = await restoreDocxTableFormatting(
+      converted.value,
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+    );
+    const table = new DOMParser().parseFromString(restored, "text/html").querySelector("table");
+    expect(table?.getAttribute("data-writer-table-width")).toBe("300");
+    expect(table?.style.width).toBe("300px");
+  });
+
   it("préserve les styles alphabétiques et romains des listes multiniveaux", async () => {
     const archive = await JSZip.loadAsync(buildDocxBytes({
       type: "doc",
