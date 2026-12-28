@@ -674,8 +674,22 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const finalFooter = Number(finalPageLayout?.["footer"]) || distanceToTwips(opts.footerDistance || "1.25cm");
   const finalColumns = Math.max(1, Math.min(12, Number(finalPageLayout?.["columns"]) || columns));
   const finalColumnSpace = Number(finalPageLayout?.["columnSpace"]) || columnSpace;
+  const finalColumnDefinitions = Array.isArray(finalPageLayout?.["columnDefinitions"])
+    ? finalPageLayout["columnDefinitions"].slice(0, 12).map(value => {
+        if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+        const definition = value as Record<string, unknown>;
+        const width = Number(definition["width"]);
+        const space = Number(definition["space"]);
+        return Number.isFinite(width) && width > 0 && width <= 31680 && Number.isFinite(space) && space >= 0 && space <= 31680
+          ? { width: Math.round(width), space: Math.round(space) } : null;
+      }) : [];
+  const hasFinalCustomColumns = finalPageLayout?.["columnEqualWidth"] === "0"
+    && finalColumnDefinitions.length === finalColumns
+    && finalColumnDefinitions.every((definition): definition is { width: number; space: number } => definition !== null);
   const finalColumnXml = finalColumns > 1
-    ? `<w:cols w:num="${finalColumns}" w:space="${finalColumnSpace}"${finalPageLayout?.["columnSeparator"] === "1" ? ' w:sep="1"' : ""}/>`
+    ? hasFinalCustomColumns
+      ? `<w:cols w:num="${finalColumns}" w:equalWidth="0"${finalPageLayout?.["columnSeparator"] === "1" ? ' w:sep="1"' : ""}>${finalColumnDefinitions.map(definition => `<w:col w:w="${definition.width}" w:space="${definition.space}"/>`).join("")}</w:cols>`
+      : `<w:cols w:num="${finalColumns}" w:space="${finalColumnSpace}"${finalPageLayout?.["columnSeparator"] === "1" ? ' w:sep="1"' : ""}/>`
     : "";
   const sect = `<w:sectPr>${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}<w:pgSz w:w="${finalWidth}" w:h="${finalHeight}"${finalWidth > finalHeight ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${finalTop}" w:right="${finalRight}" w:bottom="${finalBottom}" w:left="${finalLeft}" w:header="${finalHeader}" w:footer="${finalFooter}" w:gutter="${Number(finalPageLayout?.["gutter"]) || 0}"/>${pageBorders}${lineNumbers}${finalPageLayout ? finalColumnXml : columnsXml}${finalPageLayout?.["titlePage"] === true || !finalPageLayout && opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
   const pageBackground = hex(opts.pageColor);
