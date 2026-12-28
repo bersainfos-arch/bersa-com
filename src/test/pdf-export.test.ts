@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { parseWriterCrop, normalizeWriterRotation, writerCropBounds } from "@/lib/writer-image-model";
 
 describe("Unicode et couleurs du rendu PDF", () => {
   it("ne sépare pas les paires UTF-16 et conserve les offsets des caractères", () => {
@@ -458,5 +459,20 @@ describe("frontières de mots dans la pagination PDF", () => {
 
   it("accepte une position déjà située après un espace", () => {
     expect(findPdfWordBoundary("Un mot suivant", 3)).toBe(3);
+  });
+});
+
+describe("fidélité des images dans l'export PDF", () => {
+  it("applique les pourcentages de rognage à la source sans réduire le cadre deux fois", () => {
+    const crop = parseWriterCrop("10,20,5,15");
+    expect(writerCropBounds(400, 200, crop)).toEqual({ x: 60, y: 20, width: 260, height: 170 });
+  });
+
+  it("normalise la rotation des images sur les quarts de tour", () => {
+    expect(normalizeWriterRotation(90)).toBe(90);
+    expect(normalizeWriterRotation(180)).toBe(180);
+    expect(normalizeWriterRotation(270)).toBe(270);
+    expect(normalizeWriterRotation(44)).toBe(0);
+    expect(normalizeWriterRotation(450)).toBe(90);
   });
 });
