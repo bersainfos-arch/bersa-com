@@ -30,8 +30,9 @@ describe("partage sécurisé BERSA Writer", () => {
   });
 
   it("propose Lecture par défaut et permet de créer un lien avec modification", async () => {
-    render(<WriterShareManager open onOpenChange={vi.fn()} documentId="22222222-2222-4222-8222-222222222222" documentTitle="Mémoire.docx" />);
+    const { container } = render(<WriterShareManager open onOpenChange={vi.fn()} documentId="22222222-2222-4222-8222-222222222222" documentTitle="Mémoire.docx" />);
     expect(screen.getByRole("heading", { name: "Partager le document" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveClass("max-h-[68dvh]", "max-w-[22rem]");
     expect(screen.getByLabelText("Autorisation")).toHaveValue("read");
     fireEvent.change(screen.getByLabelText("Autorisation"), { target: { value: "edit" } });
     fireEvent.change(screen.getByLabelText("Validité du lien"), { target: { value: "30" } });
