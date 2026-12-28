@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { Table, TableRow } from "@tiptap/extension-table";
+import { CellSelection } from "@tiptap/pm/tables";
 import { WriterTableCell, WriterTableHeader, insertWriterStyledTable, applyWriterTableBorders } from "@/lib/writer-table";
 
 let editor: Editor | undefined;
@@ -86,4 +87,25 @@ describe("tableaux Writer — commandes de lignes et colonnes", () => {
       expect(source).toContain(command);
     }
   });
+  it("fusionne puis fractionne réellement des cellules sélectionnées", () => {
+    const e = makeEditor();
+    expect(insertWriterStyledTable(e, "blue")).toBe(true);
+    const cellPositions: number[] = [];
+    e.state.doc.descendants((node, pos) => {
+      if (node.type.name === "tableCell" || node.type.name === "tableHeader") cellPositions.push(pos);
+    });
+    expect(cellPositions.length).toBeGreaterThanOrEqual(2);
+    const selection = CellSelection.create(e.state.doc, cellPositions[0]!, cellPositions[1]!);
+    e.view.dispatch(e.state.tr.setSelection(selection));
+    expect((e.chain().focus() as any).mergeCells().run()).toBe(true);
+    const merged = e.getJSON().content?.find(node => node.type === "table") as any;
+    expect(merged.content[0].content[0].attrs.colspan).toBe(2);
+    expect(merged.content[0].content).toHaveLength(2);
+
+    expect((e.chain().focus() as any).splitCell().run()).toBe(true);
+    const split = e.getJSON().content?.find(node => node.type === "table") as any;
+    expect(split.content[0].content).toHaveLength(3);
+    expect(split.content[0].content.every((cell: any) => (cell.attrs.colspan || 1) === 1)).toBe(true);
+  });
+
 });
