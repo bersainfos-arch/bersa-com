@@ -111,6 +111,12 @@ export function normalizeWriterRotation(degrees: number): number {
   return ((Math.round(degrees / 90) * 90) % 360 + 360) % 360;
 }
 
+/** Renvoie les facteurs de symétrie horizontale et verticale d'une image Writer. */
+export function writerImageFlipScale(flipH: boolean, flipV: boolean): [number, number] {
+  return [flipH ? -1 : 1, flipV ? -1 : 1];
+}
+
+
 export function resizeWriterImageWidth(currentWidth: number, delta: number, minWidth = 40, maxWidth = 2400): number {
   const width = Number.isFinite(currentWidth) ? currentWidth : minWidth;
   const change = Number.isFinite(delta) ? delta : 0;
