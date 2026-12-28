@@ -1042,10 +1042,9 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
           });
           const valid = edges.filter((edge): edge is NonNullable<typeof edge> => edge !== null);
           const first = valid[0];
-          const uniform = first && valid.length === 4 && valid.every(edge =>
+          if (first && valid.length === 4 && valid.every(edge =>
             edge.color === first.color && edge.width === first.width && edge.style === first.style,
-          );
-          if (uniform) {
+          )) {
             targetCell.setAttribute("data-writer-cell-border-color", first.color);
             targetCell.setAttribute("data-writer-cell-border-width", String(first.width));
             targetCell.setAttribute("data-writer-cell-border-style", first.style);
