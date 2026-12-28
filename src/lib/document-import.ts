@@ -613,6 +613,13 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
         top: read(margins, "top"), right: read(margins, "right"), bottom: read(margins, "bottom"), left: read(margins, "left"),
         header: read(margins, "header"), footer: read(margins, "footer"), gutter: read(margins, "gutter"),
         columns: read(columns, "num"), columnSpace: read(columns, "space"), columnSeparator: read(columns, "sep"),
+        columnEqualWidth: read(columns, "equalWidth"),
+        columnDefinitions: columns ? Array.from(columns.children)
+          .filter(column => column.localName === "col")
+          .map(column => ({
+            width: getAttributeByLocalName(column, "w") || "",
+            space: getAttributeByLocalName(column, "space") || "",
+          })) : [],
         titlePage: Boolean(sectionProperties.getElementsByTagNameNS("*", "titlePg").length),
       });
     })() : undefined;
