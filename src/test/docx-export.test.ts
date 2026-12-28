@@ -12,6 +12,23 @@ const doc = { type: "doc", content: [
 ] };
 
 describe("restauration des styles Word OOXML", () => {
+  it("conserve simultanément le soulignement et le barré Word, y compris le double barré", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:r><w:rPr><w:u w:val="single"/><w:strike/></w:rPr><w:t>double format</w:t></w:r>' +
+      '<w:r><w:rPr><w:dstrike/></w:rPr><w:t> double barré</w:t></w:r></w:p></w:body></w:document>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting("<p>double format double barré</p>", bytes);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const runs = Array.from(parsed.querySelectorAll<HTMLElement>("[data-word-run='true']"));
+    const combined = runs.find(run => run.textContent === "double format");
+    const double = runs.find(run => run.textContent === " double barré");
+    expect(combined?.style.textDecorationLine).toContain("underline");
+    expect(combined?.style.textDecorationLine).toContain("line-through");
+    expect(double?.style.textDecorationLine).toContain("line-through");
+    expect(double?.style.textDecorationStyle).toBe("double");
+  });
+
   it("récupère les styles hérités et les propriétés directes des paragraphes et runs", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", '<?xml version="1.0"?>' +
