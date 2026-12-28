@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves } from "@/lib/writer-layout";
-import { calculateWriterNoteOverlapReserve, resolveWriterPageIndexFromBreaks, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
+import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize } from "@/lib/writer-viewport";
 
 function autoGrow(el: HTMLTextAreaElement | null) { 
@@ -42,48 +42,29 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     return () => { resize.disconnect(); mutation.disconnect(); };
   }, [editor, footnotes.length, settings.margin, settings.orientation, settings.format]);
 
-  // Les notes suivent les coupures effectivement créées par AutoPages.
-  // On ne divise plus une coordonnée écran par une hauteur théorique : les
-  // marqueurs data-next-page suivent la géométrie réelle, le zoom et les formats.
-  const pageOf = (number: number) => {
-    const sheet = editor?.view.dom;
-    const ref = sheet?.querySelector<HTMLElement>(`[data-fn-num="${number}"]`);
-    if (!sheet || !ref) return 0;
-    const page = ref.closest<HTMLElement>(".writer-page-node, .a4-page");
-    if (!page) return 0;
-    const pages = Array.from(sheet.querySelectorAll<HTMLElement>(".writer-page-node, .a4-page"));
-    const structuralPageIndex = pages.indexOf(page);
-    if (structuralPageIndex < 0) return 0;
-    const markers = Array.from(sheet.querySelectorAll<HTMLElement>(
-      ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]",
-    ));
-    const preceding: number[] = [];
-    const local: number[] = [];
-    for (const marker of markers) {
-      const beforeRef = Boolean(marker.compareDocumentPosition(ref) & Node.DOCUMENT_POSITION_FOLLOWING);
-      if (!beforeRef) continue;
-      const beforePage = Boolean(marker.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING);
-      const afterPage = Boolean(page.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING);
-      const pageNumber = Number(marker.dataset["nextPage"]);
-      if (beforePage) preceding.push(pageNumber);
-      else if (afterPage) local.push(pageNumber);
-    }
-    return resolveWriterPageIndexFromBreaks(
-      structuralPageIndex,
-      preceding,
-      local,
-      Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1),
-    );
-  };
-
-  // Regrouper les notes une seule fois par page : filtrer toute la liste pour
-  // chacune des 10 000 pages multipliait inutilement les mesures de pagination.
+  // Une seule lecture de l'ordre DOM attribue les appels de note à leurs pages.
+  // Cela évite de rescanner toutes les feuilles et tous les marqueurs pour chaque note.
   const notesByPage = new Map<number, FootnoteItem[]>();
-  for (const footnote of footnotes) {
-    const pageIndex = pageOf(footnote.number);
-    const pageNotes = notesByPage.get(pageIndex);
-    if (pageNotes) pageNotes.push(footnote);
-    else notesByPage.set(pageIndex, [footnote]);
+  const sheet = editor?.view.dom;
+  if (sheet && footnotes.length > 0) {
+    const pageCount = Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1);
+    const orderedElements = Array.from(sheet.querySelectorAll<HTMLElement>(
+      ".writer-page-node, .a4-page, .auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page], [data-fn-num]",
+    ));
+    const order = orderedElements.map(element => {
+      if (element.matches(".writer-page-node, .a4-page")) return { kind: "page" as const };
+      if (element.matches(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]")) {
+        return { kind: "break" as const, page: Number(element.dataset["nextPage"]) };
+      }
+      return { kind: "footnote" as const, number: Number(element.dataset["fnNum"]) };
+    });
+    const pageByFootnote = resolveWriterFootnotePageIndicesInOrder(order, pageCount);
+    for (const footnote of footnotes) {
+      const pageIndex = pageByFootnote.get(footnote.number) ?? 0;
+      const pageNotes = notesByPage.get(pageIndex);
+      if (pageNotes) pageNotes.push(footnote);
+      else notesByPage.set(pageIndex, [footnote]);
+    }
   }
 
   useEffect(() => {
