@@ -323,6 +323,80 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   const sectionNodes = Array.from(xml.getElementsByTagNameNS("*", "sectPr"));
   const finalSection = sectionNodes[sectionNodes.length - 1];
   const read = (element: Element | undefined, name: string) => getAttributeByLocalName(element, name) || "";
+  // Chaque section Word peut posséder ses propres en-têtes et pieds. Les
+  // références absentes héritent de la section précédente, comme dans Word.
+  const relationshipsPart = zip.file("word/_rels/document.xml.rels");
+  const relationshipsXml = relationshipsPart
+    ? new DOMParser().parseFromString(await relationshipsPart.async("string"), "application/xml")
+    : null;
+  const relationshipTargets = new Map<string, string>();
+  Array.from(relationshipsXml?.getElementsByTagNameNS("*", "Relationship") || []).forEach(rel => {
+    const id = rel.getAttribute("Id");
+    const target = rel.getAttribute("Target");
+    if (!id || !target || rel.getAttribute("TargetMode") === "External") return;
+    const segments = ["word"];
+    for (const segment of target.replace(/^\//, "").split("/")) {
+      if (!segment || segment === ".") continue;
+      if (segment === "..") segments.pop();
+      else segments.push(segment);
+    }
+    relationshipTargets.set(id, target.startsWith("/") ? target.replace(/^\//, "") : segments.join("/"));
+  });
+  const settingsPart = zip.file("word/settings.xml");
+  const settingsXml = settingsPart
+    ? new DOMParser().parseFromString(await settingsPart.async("string"), "application/xml")
+    : null;
+  const evenOddEnabled = Boolean(settingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
+  const readSectionPart = async (sectionIndex: number, kind: "header" | "footer", pageType: "default" | "first" | "even") => {
+    for (let index = Math.min(sectionIndex, sectionNodes.length - 1); index >= 0; index -= 1) {
+      const reference = Array.from(sectionNodes[index]!.children).find(node =>
+        node.localName === kind + "Reference"
+        && (getAttributeByLocalName(node, "type") || node.getAttribute("w:type") || "default") === pageType,
+      );
+      if (!reference) continue;
+      const relId = getAttributeByLocalName(reference, "id") || reference.getAttribute("r:id");
+      const target = relId ? relationshipTargets.get(relId) : undefined;
+      const part = target ? zip.file(target) : null;
+      if (!part) return "";
+      const partXml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
+      return xmlText(partXml.documentElement);
+    }
+    return "";
+  };
+  const sectionMarginContent = await Promise.all(sectionNodes.map(async (section, index) => {
+    const [headerText, footerText, firstHeaderText, firstFooterText, evenHeaderText, evenFooterText] = await Promise.all([
+      readSectionPart(index, "header", "default"), readSectionPart(index, "footer", "default"),
+      readSectionPart(index, "header", "first"), readSectionPart(index, "footer", "first"),
+      readSectionPart(index, "header", "even"), readSectionPart(index, "footer", "even"),
+    ]);
+    const readAlignment = async (kind: "header" | "footer"): Promise<"left" | "center" | "right"> => {
+      for (let cursor = index; cursor >= 0; cursor -= 1) {
+        const reference = Array.from(sectionNodes[cursor]!.children).find(node =>
+          node.localName === kind + "Reference"
+          && (getAttributeByLocalName(node, "type") || node.getAttribute("w:type") || "default") === "default",
+        );
+        if (!reference) continue;
+        const relId = getAttributeByLocalName(reference, "id") || reference.getAttribute("r:id");
+        const target = relId ? relationshipTargets.get(relId) : undefined;
+        const part = target ? zip.file(target) : null;
+        if (!part) return "left";
+        const partXml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
+        return xmlParagraphAlign(partXml.getElementsByTagNameNS("*", "p")[0] || null);
+      }
+      return "left";
+    };
+    const [headerAlign, footerAlign] = await Promise.all([readAlignment("header"), readAlignment("footer")]);
+    const hasEvenReference = Array.from(section.children).some(node =>
+      (node.localName === "headerReference" || node.localName === "footerReference")
+      && (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "even",
+    );
+    return {
+      headerText, footerText, firstHeaderText, firstFooterText, evenHeaderText, evenFooterText,
+      headerAlign, footerAlign,
+      differentFirstPage: Boolean(section.getElementsByTagNameNS("*", "titlePg").length || firstHeaderText || firstFooterText),
+      differentOddEvenPages: evenOddEnabled || hasEvenReference,
+    };
+  }));
   const serializeSection = (section: Element | undefined) => {
     if (!section) return "";
     const pageSize = section.getElementsByTagNameNS("*", "pgSz")[0];
@@ -342,11 +416,16 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       titlePage: Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
     });
   };
-  const finalSettings = docxSectionLayoutToWriterSettings(serializeSection(finalSection));
+  const finalSectionIndex = Math.max(0, sectionNodes.length - 1);
+  const finalSettings = {
+    ...(docxSectionLayoutToWriterSettings(serializeSection(finalSection)) || {}),
+    ...(sectionMarginContent[finalSectionIndex] || {}),
+  };
   const doc = new DOMParser().parseFromString(html, "text/html");
   const original = Array.from(doc.body.childNodes);
   const pages: HTMLElement[] = [];
   let current = doc.createElement("section");
+  let sectionIndex = 0;
   const finishPage = (settings: Record<string, unknown> | null) => {
     current.setAttribute("data-writer-page", "");
     current.setAttribute("data-page-id", "imported-docx-section-" + (pages.length + 1));
@@ -364,9 +443,14 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       } catch { /* Une section invalide reste une frontière de page sécurisée. */ }
       if (sectionType === "continuous") {
         current.appendChild(child);
+        sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
         continue;
       }
-      finishPage(docxSectionLayoutToWriterSettings(raw));
+      finishPage({
+        ...(docxSectionLayoutToWriterSettings(raw) || {}),
+        ...(sectionMarginContent[sectionIndex] || {}),
+      });
+      sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
       continue;
     }
     current.appendChild(child);
