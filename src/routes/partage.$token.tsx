@@ -62,11 +62,14 @@ function SharedWriterDocument() {
 
   function downloadCopy() {
     if (!documentData) return;
-    const html = "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>" + title.replace(/[<>&"]/g, "") + "</title></head><body>" + (contentRef.current?.innerHTML || documentData.content) + "</body></html>";
+    const safeTitle = (title.trim() || "Document BERSA").replace(/[<>&"]/g, "");
+    const safeName = (title.trim() || "Document_BERSA").replace(/[\\/:*?"<>|]/g, "_").slice(0, 160) || "Document_BERSA";
+    const content = sanitizeDocumentHtml(contentRef.current?.innerHTML || documentData.content);
+    const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeTitle}</title><style>body{max-width:850px;margin:32px auto;padding:0 24px;color:#111827;font:16px/1.65 Arial,sans-serif}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:6px}h1,h2,h3{line-height:1.25}blockquote{margin-inline:0;padding-left:16px;border-left:3px solid #94a3b8}@media print{@page{size:A4;margin:18mm}body{max-width:none;margin:0;padding:0;font-size:11pt}tr,img{break-inside:avoid}}</style></head><body><h1>${safeTitle}</h1>${content}</body></html>`;
     const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = (title.trim() || "Document_BERSA") + ".html";
+    anchor.download = safeName + ".html";
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -77,8 +80,25 @@ function SharedWriterDocument() {
 
   const canEdit = documentData.permission === "edit";
   return (
-    <main className="min-h-[100dvh] bg-slate-100 pb-24 text-slate-900">
-      <header className="sticky top-0 z-20 border-b bg-white/95 shadow-sm backdrop-blur">
+    <main className="shared-writer-document min-h-[100dvh] bg-slate-100 pb-24 text-slate-900">
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: 18mm; }
+          html, body { background: #fff !important; }
+          body * { visibility: hidden !important; }
+          .shared-writer-document, .shared-writer-document * { visibility: visible !important; }
+          .shared-writer-header, .shared-writer-share-hint, .shared-writer-metadata, .shared-writer-error { display: none !important; }
+          .shared-writer-document { min-height: 0 !important; padding: 0 !important; background: #fff !important; }
+          .shared-writer-content { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+          .shared-writer-title { margin: 0 0 12mm !important; padding: 0 !important; border: 0 !important; color: #000 !important; font-size: 20pt !important; }
+          .shared-writer-paper { min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; }
+          .document-reader-content { min-height: 0 !important; color: #000 !important; overflow: visible !important; }
+          .document-reader-content img { max-width: 100% !important; height: auto !important; break-inside: avoid; }
+          .document-reader-content table { width: 100% !important; max-width: 100% !important; border-collapse: collapse !important; }
+          .document-reader-content tr { break-inside: avoid; page-break-inside: avoid; }
+        }
+      `}</style>
+      <header className="shared-writer-header sticky top-0 z-20 border-b bg-white/95 shadow-sm backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2">
           <a href="/" aria-label="Retour à BERSA" className="rounded-md p-2 hover:bg-slate-100"><ArrowLeft className="h-4 w-4" /></a>
           <FileText className="h-5 w-5 shrink-0 text-blue-700" />
@@ -91,10 +111,10 @@ function SharedWriterDocument() {
           {canEdit && <Button type="button" size="sm" disabled={saving} onClick={() => void saveDocument()}>{saving ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : saved ? <Check className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}{saving ? "Enregistrement…" : saved ? "Enregistré" : "Enregistrer"}</Button>}
         </div>
       </header>
-      <section className="mx-auto max-w-4xl px-3 py-5 sm:py-8">
-        {canEdit && <div className="mb-3 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900"><Pencil className="h-4 w-4 shrink-0" />Vous pouvez modifier ce document. Enregistrez vos changements pour les partager.</div>}
-        <input aria-label="Titre du document" value={title} readOnly={!canEdit} onChange={event => setTitle(event.target.value)} className="mb-3 w-full border-0 bg-transparent px-1 text-xl font-bold outline-none read-only:cursor-default focus:border-b focus:border-blue-500" />
-        <article className="min-h-[70dvh] rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-10">
+      <section className="shared-writer-content mx-auto max-w-4xl px-3 py-5 sm:py-8">
+        {canEdit && <div className="shared-writer-share-hint mb-3 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900"><Pencil className="h-4 w-4 shrink-0" />Vous pouvez modifier ce document. Enregistrez vos changements pour les partager.</div>}
+        <input aria-label="Titre du document" value={title} readOnly={!canEdit} onChange={event => setTitle(event.target.value)} className="shared-writer-title mb-3 w-full border-0 bg-transparent px-1 text-xl font-bold outline-none read-only:cursor-default focus:border-b focus:border-blue-500" />
+        <article className="shared-writer-paper min-h-[70dvh] rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-10">
           <div
             ref={contentRef}
             className={"document-reader-content min-h-[60dvh] break-words text-[15px] leading-[1.75] text-slate-900 [&_img]:mx-auto [&_img]:h-auto [&_img]:max-w-full [&_table]:w-full [&_table]:max-w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_p]:my-2 " + (canEdit ? "outline-none focus-visible:ring-1 focus-visible:ring-blue-200" : "")}
@@ -105,8 +125,8 @@ function SharedWriterDocument() {
             onInput={() => setSaved(false)}
           />
         </article>
-        <p className="mt-3 text-center text-[11px] text-slate-500">{countWords(documentData.content.replace(/<[^>]*>/g, " "))} mots · Dernière mise à jour : {new Date(documentData.updatedAt).toLocaleString("fr-FR")}</p>
-        {error && <p role="alert" className="mt-3 text-center text-xs text-red-600">{error}</p>}
+        <p className="shared-writer-metadata mt-3 text-center text-[11px] text-slate-500">{countWords(documentData.content.replace(/<[^>]*>/g, " "))} mots · Dernière mise à jour : {new Date(documentData.updatedAt).toLocaleString("fr-FR")}</p>
+        {error && <p role="alert" className="shared-writer-error mt-3 text-center text-xs text-red-600">{error}</p>}
       </section>
     </main>
   );
