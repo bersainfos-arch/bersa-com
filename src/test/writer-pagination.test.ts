@@ -41,8 +41,19 @@ describe("repérage des lignes pour la pagination automatique", () => {
 describe("moteur canonique expérimental de pagination Writer", () => {
   it("adapte la borne de découpage aux longs paragraphes, sans plafond fixe de pages", () => {
     expect(writerTextPaginationIterationLimit(10_000)).toBe(10_002);
+    expect(writerTextPaginationIterationLimit(10_000_000)).toBeGreaterThan(10_000);
     expect(writerTextPaginationIterationLimit(1_000)).toBeGreaterThan(60);
     expect(writerTextPaginationIterationLimit(Number.NaN)).toBe(2);
+  });
+
+  it("construit 10 000 pages sans plafond arbitraire et sans perdre de fragment", () => {
+    const input = Array.from({ length: 10_000 }, (_, index) =>
+      fragment(`page-${index + 1}`, index, index + 1, 1),
+    );
+    const plan = buildPaginationPlan(input, { pageHeight: 1 });
+    expect(plan.pages).toHaveLength(10_000);
+    expect(plan.fragmentCount).toBe(10_000);
+    expect(plan.pages.every(page => page.fragments.length === 1 && page.usedHeight === 1)).toBe(true);
   });
 
   it("ne crée aucune page pour un document vide", () => {
