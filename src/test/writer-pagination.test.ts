@@ -541,7 +541,7 @@ describe("coupures automatiques aux frontières de mots ProseMirror", () => {
   });
 
   it("préserve les frontières de graphèmes combinés", () => {
-    const paragraph = schema.nodes.paragraph!.create(null, schema.text("Cafe\\u0301XYZ"));
+    const paragraph = schema.nodes.paragraph!.create(null, schema.text("CaféXYZ"));
     expect(findWriterTextBoundary(paragraph, 4)).toBe(3);
     expect(findWriterTextBoundary(paragraph, 5)).toBe(5);
   });
