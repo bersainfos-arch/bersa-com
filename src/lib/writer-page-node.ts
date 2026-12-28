@@ -48,7 +48,7 @@ function stablePageSettingsValue(value: unknown): string {
     const record = value as Record<string, unknown>;
     return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${stablePageSettingsValue(record[key])}`).join(",")}}`;
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? String(value);
 }
 
 /** Détecte les documents dont les feuilles possèdent réellement des mises en page distinctes. */
