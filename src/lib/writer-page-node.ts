@@ -359,7 +359,8 @@ export const WriterPageNode = Node.create({
         setPageVariable("--writer-column-rule", layout?.["columnSeparator"] === true || layout?.["columnSeparator"] === "1" ? "1px solid #cbd5e1" : layout?.["columnSeparator"] === false || layout?.["columnSeparator"] === "0" ? "none" : null);
       };
 
-      syncPageAttributes(node);
+      let currentNode = node;
+      syncPageAttributes(currentNode);
       // Les en-têtes/pieds peuvent grandir après l'import (textarea auto-grow,
       // chargement des polices ou changement de contenu). Réappliquer alors les
       // réserves au nœud sans attendre une transaction ProseMirror.
@@ -367,7 +368,7 @@ export const WriterPageNode = Node.create({
       const parentObserver = parent && typeof MutationObserver !== "undefined"
         ? new MutationObserver(records => {
           if (records.some(record => record.type === "attributes" && record.attributeName === "style")) {
-            syncPageAttributes(node);
+            syncPageAttributes(currentNode);
           }
         })
         : null;
@@ -377,7 +378,8 @@ export const WriterPageNode = Node.create({
         contentDOM,
         update: nextNode => {
           if (nextNode.type !== node.type) return false;
-          syncPageAttributes(nextNode);
+          currentNode = nextNode;
+          syncPageAttributes(currentNode);
           return true;
         },
         // Les attributs visuels de la feuille sont pilotés par les transactions
