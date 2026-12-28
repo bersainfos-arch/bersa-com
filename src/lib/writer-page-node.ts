@@ -72,7 +72,7 @@ export function extractWriterPageSettingsFromHtml(html: string): Record<string, 
   return extractWriterPageSettingsByPageFromHtml(html)[0] ?? null;
 }
 
-export function persistWriterPageSettings(editor: Editor, settings: object): boolean {
+export function persistWriterPageSettings(editor: Editor, settings: object, targetPageIndex?: number): boolean {
   const source = settings as Record<string, unknown>;
   const pageLayout = Object.fromEntries(
     WRITER_PAGE_LAYOUT_KEYS
@@ -82,8 +82,11 @@ export function persistWriterPageSettings(editor: Editor, settings: object): boo
   if (Object.keys(pageLayout).length === 0) return false;
 
   const tr = editor.state.tr;
+  let pageIndex = -1;
   editor.state.doc.descendants((node, position) => {
     if (node.type.name !== "writerPage") return;
+    pageIndex += 1;
+    if (targetPageIndex !== undefined && pageIndex !== targetPageIndex) return false;
     const current = node.attrs["pageSettings"];
     const existing = current && typeof current === "object" && !Array.isArray(current)
       ? current as Record<string, unknown>
