@@ -874,28 +874,48 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
   const extents = Array.from(xml.getElementsByTagNameNS("*", "extent")).filter(extent => {
     const parent = extent.parentElement;
     if (!parent) return false;
-    const drawings = parent.getElementsByTagNameNS("*", "blip");
-    return drawings.length > 0;
+    return parent.getElementsByTagNameNS("*", "blip").length > 0;
   });
   if (!extents.length) return html;
   const dimensions = extents.map(extent => {
     const cx = Number(extent.getAttribute("cx"));
     const cy = Number(extent.getAttribute("cy"));
-    return cx > 0 && cy > 0 ? { width: Math.max(1, Math.round(cx / 9525)), height: Math.max(1, Math.round(cy / 9525)) } : null;
+    if (!(cx > 0 && cy > 0)) return null;
+    const drawing = extent.parentElement;
+    const transform = drawing?.getElementsByTagNameNS("*", "xfrm")[0];
+    const rawRotation = Number(transform?.getAttribute("rot"));
+    const rotation = Number.isFinite(rawRotation) ? ((rawRotation / 60000) % 360 + 360) % 360 : 0;
+    const blipFill = drawing?.getElementsByTagNameNS("*", "blipFill")[0];
+    const sourceCrop = blipFill?.getElementsByTagNameNS("*", "srcRect")[0];
+    const cropValue = (name: string) => {
+      const raw = Number(sourceCrop?.getAttribute(name) || 0);
+      return Number.isFinite(raw) ? Math.max(0, Math.min(90, raw / 1000)) : 0;
+    };
+    const crop = [cropValue("t"), cropValue("r"), cropValue("b"), cropValue("l")];
+    return {
+      width: Math.max(1, Math.round(cx / 9525)),
+      height: Math.max(1, Math.round(cy / 9525)),
+      rotation,
+      crop,
+    };
   });
   const doc = new DOMParser().parseFromString(html, "text/html");
   const images = Array.from(doc.querySelectorAll<HTMLImageElement>("img"));
   images.forEach((image, index) => {
     const size = dimensions[index];
     if (!size) return;
-    // L'attribut width est compris par Tiptap Image ; la hauteur reste automatique.
+    // Conserver les deux dimensions DrawingML : le moteur de page ajuste ensuite
+    // uniformément le cadre à la surface disponible sans perdre sa géométrie.
     image.setAttribute("width", String(size.width));
+    image.setAttribute("height", String(size.height));
+    image.setAttribute("data-writer-rotation", String(size.rotation));
+    image.setAttribute("data-writer-crop", size.crop.join(","));
     image.style.maxWidth = "100%";
-    image.style.height = "auto";
+    image.style.height = "";
+    if (size.rotation) image.style.transform = `rotate(${size.rotation}deg)`;
   });
   return doc.body.innerHTML;
 }
-
 /** Les variantes OOXML Word partagent le même conteneur ZIP et le même document WordprocessingML.
  * Les macros éventuelles des .docm/.dotm ne sont jamais exécutées pendant l'import.
  */
