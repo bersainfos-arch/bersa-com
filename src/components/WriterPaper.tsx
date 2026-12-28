@@ -421,6 +421,15 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           structuralPageIndex: Math.max(0, index),
         };
         const pageInset = writerMarginPixels(pageLayout.margin);
+        const importedInsets = pageLayout.settings["pageInsets"] && typeof pageLayout.settings["pageInsets"] === "object"
+          ? pageLayout.settings["pageInsets"] as Record<string, unknown>
+          : null;
+        const pageInsetLeftValue = Number(importedInsets?.["left"]);
+        const pageInsetRightValue = Number(importedInsets?.["right"]);
+        const pageInsetLeft = importedInsets && Number.isFinite(pageInsetLeftValue) && pageInsetLeftValue >= 0 && pageInsetLeftValue <= 1200
+          ? pageInsetLeftValue : pageInset;
+        const pageInsetRight = importedInsets && Number.isFinite(pageInsetRightValue) && pageInsetRightValue >= 0 && pageInsetRightValue <= 1200
+          ? pageInsetRightValue : pageInset;
         const pageHeaderTop = distanceToPixels(pageLayout.headerDistance);
         const pageFooterBottom = distanceToPixels(pageLayout.footerDistance);
         const pageOptions = pageLayout.settings;
@@ -460,12 +469,12 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           data-writer-source-page-index={pageLayout.structuralPageIndex}
           data-writer-source-page-id={pageLayout.pageId || undefined}
           className={`writer-page-margins${pageBorder ? " has-page-border" : ""}`}
-          style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-margin" as string]: `${pageInset}px`, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}
+          style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-margin" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-left" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-right" as string]: `${pageInsetRight}px`, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}
         >
           {watermark.trim() && <div className="writer-page-watermark" aria-hidden="true">{watermark}</div>}
-          {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInset, width: Math.max(1, pageLayout.width - pageInset * 2), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />}
+          {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInsetLeft, width: Math.max(1, pageLayout.width - pageInsetLeft - pageInsetRight), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); setSettings(s => firstPage ? ({ ...s, firstHeaderText: e.target.value }) : useEvenHeaderFooter ? ({ ...s, evenHeaderText: e.target.value }) : ({ ...s, headerText: e.target.value })); }} />}
           {headerNumber}
-          <div className="writer-internal-bottom" style={{ bottom: pageFooterBottom, left: pageInset, right: pageInset }}>
+          <div className="writer-internal-bottom" style={{ bottom: pageFooterBottom, left: pageInsetLeft, right: pageInsetRight }}>
             {notes.length > 0 && <section className={`writer-internal-notes separator-${notes[0]?.separatorStyle || "solid"}`} aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
               <a href={`#fnref-${fn.number}`} onClick={e => { e.preventDefault(); editor?.view.dom.querySelector(`#fnref-${fn.number}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }} aria-label={`Retour à la note ${fn.number}`}><sup>{fn.displayNumber}</sup></a>
               <textarea ref={autoGrow} rows={1} data-fn-input={fn.number} aria-label={`Note de bas de page ${fn.number}`} value={fn.note} onChange={e => { autoGrow(e.currentTarget); if (editor) updateFootnote(editor, fn.pos, e.target.value); }} />
