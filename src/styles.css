@@ -12152,55 +12152,78 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .writer-desktop-command-bar [role="dialog"][aria-label="Menu Fichier"] { transform-origin: top right; }
 
 
-/* BERSA Writer — fond stable sur toutes les pages virtuelles.
-   Le document ProseMirror conserve une surface papier unique. Les coupures
-   calculées par AutoPages peignent seulement la bande du bureau; le contenu
-   n'ajoute ni pseudo-fond ni extension blanche après les séparateurs. */
+/* BERSA Writer — fond continu de chaque page virtuelle.
+   Le nœud structurel mesure une seule feuille. Les pages suivantes débordent
+   donc dans le flux après AutoPages : chaque séparateur doit repeindre le bas
+   blanc de la feuille précédente, la bande grise, puis le haut blanc suivant.
+   Ne pas remplacer ces deux zones blanches par du transparent : le bureau
+   réapparaîtrait derrière le texte des pages 2, 3, etc. */
 @media screen {
+  .home-editor .bersa-writer-workspace {
+    --writer-paper-surface: var(--writer-page-color, #ffffff) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content {
+    background: transparent !important;
+    background-image: none !important;
+  }
+
   .home-editor .bersa-writer-workspace .writer-editor-content
   > .writer-page-node {
-    background-color: var(--writer-page-color, #ffffff) !important;
+    background-color: var(--writer-paper-surface, #ffffff) !important;
     background-image: none !important;
     background-repeat: no-repeat !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content
-  :is(.writer-page-node, .a4-page) .writer-page-node-content {
+  :is(.writer-page-node, .a4-page) > .writer-page-node-content,
+  .home-editor .bersa-writer-workspace .writer-editor-content .writer-page-node-content {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
   }
 
+  /* Paragraphes, titres, images et sauts manuels : le widget occupe toute
+     la largeur physique du papier, marges comprises, même après zoom. */
   .home-editor .bersa-writer-workspace .writer-editor-content
-  .auto-page-gap:not(.auto-table-page-gap),
+  .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
   .home-editor .bersa-writer-workspace .writer-editor-content
   .writer-explicit-gap {
     display: block !important;
+    position: relative !important;
     box-sizing: border-box !important;
-    margin: 0 !important;
+    width: calc(100% + var(--pad-x, 96px) + var(--pad-x, 96px)) !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin-left: calc(-1 * var(--pad-x, 96px)) !important;
+    margin-right: calc(-1 * var(--pad-x, 96px)) !important;
     padding: 0 !important;
     border: 0 !important;
     box-shadow: none !important;
-    background-color: transparent !important;
+    background-color: var(--writer-paper-surface, #ffffff) !important;
     background-image: linear-gradient(
       to bottom,
-      transparent 0 var(--writer-gap-separator-start, 0px),
+      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start, 0px),
       var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px),
-      transparent var(--writer-gap-separator-end, 16px) 100%
+      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end, 16px) 100%
     ) !important;
     background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
   }
 
-  .home-editor .bersa-writer-workspace .writer-editor-content
-  .auto-table-page-gap > td {
-    background-color: transparent !important;
+  /* Les coupures de listes et de tableaux gardent aussi le papier au-dessus
+     et au-dessous de la bande du bureau, sans changer leur structure native. */
+  .home-editor .bersa-writer-workspace .writer-editor-content .auto-list-page-gap,
+  .home-editor .bersa-writer-workspace .writer-editor-content .auto-table-page-gap > td {
+    background-color: var(--writer-paper-surface, #ffffff) !important;
     background-image: linear-gradient(
       to bottom,
-      transparent 0 var(--writer-gap-separator-start, 0px),
+      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start, 0px),
       var(--editor-desk, #e9eef5) var(--writer-gap-separator-start, 0px) var(--writer-gap-separator-end, 16px),
-      transparent var(--writer-gap-separator-end, 16px) 100%
+      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end, 16px) 100%
     ) !important;
     background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
   }
 
   .home-editor .bersa-writer-workspace .writer-editor-content
