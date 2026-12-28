@@ -139,6 +139,18 @@ describe("barre mobile BERSA Writer", () => {
     expect(portal?.querySelector(".writer-bottom-dock-bar")).toBeInTheDocument();
   });
 
+  it("maintient la barre Insérer dans le dock fixe au-dessus du clavier", () => {
+    renderDock();
+    const dock = document.body.querySelector(".writer-bottom-dock") as HTMLElement;
+    const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
+    const insert = within(bar).getByRole("button", { name: "Insérer" });
+    expect(dock).toHaveStyle({ position: "fixed", bottom: "6px" });
+    fireEvent.click(insert);
+    expect(screen.getByRole("region", { name: "Panneau Insérer" })).toBeInTheDocument();
+    expect(insert).toHaveAttribute("aria-expanded", "true");
+    expect(dock).toContainElement(bar);
+  });
+
   it("applique la même classe de dimension aux neuf icônes de la barre mobile", () => {
     renderDock();
     const bar = screen.getByRole("group", { name: "Barres principales de Writer" });
