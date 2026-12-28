@@ -41,8 +41,8 @@ describe("largeurs de colonnes Word dans Writer", () => {
     const cells = (e.getJSON().content?.find(node => node.type === "table") as any)?.content?.[0]?.content;
     expect(cells?.[0]?.attrs?.colwidth).toEqual([150]);
     expect(cells?.[1]?.attrs?.colwidth).toEqual([451]);
-    expect(e.getHTML()).toContain('colwidth="150.4"');
-    expect(e.getHTML()).toContain('colwidth="451.33"');
+    expect(e.getHTML()).toContain('colwidth="150"');
+    expect(e.getHTML()).toContain('colwidth="451"');
   });
 });
 
