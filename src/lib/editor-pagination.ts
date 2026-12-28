@@ -143,6 +143,49 @@ export function resolveWriterPageIndexFromBreaks(
   return Math.min(Math.max(0, pageNumber - 1), Math.ceil(pageCount) - 1);
 }
 
+export type WriterFootnotePageOrderEntry =
+  | { kind: "page" }
+  | { kind: "break"; page: number }
+  | { kind: "footnote"; number: number };
+
+/** Résout les pages de notes en un seul parcours de l'ordre DOM. */
+export function resolveWriterFootnotePageIndicesInOrder(
+  entries: readonly WriterFootnotePageOrderEntry[],
+  pageCount: number,
+): Map<number, number> {
+  if (!Number.isFinite(pageCount) || pageCount < 1) return new Map();
+  const lastPageIndex = Math.ceil(pageCount) - 1;
+  const result = new Map<number, number>();
+  let structuralPageIndex = -1;
+  let precedingBreakMax = 0;
+  let pendingBreakMax = 0;
+  let pageBase = 0;
+  let localBreakMax = 0;
+
+  for (const entry of entries) {
+    if (entry.kind === "page") {
+      structuralPageIndex += 1;
+      precedingBreakMax = Math.max(precedingBreakMax, pendingBreakMax);
+      pageBase = Math.max(structuralPageIndex + 1, precedingBreakMax + 1);
+      pendingBreakMax = 0;
+      localBreakMax = 0;
+      continue;
+    }
+    if (entry.kind === "break") {
+      if (Number.isFinite(entry.page) && entry.page >= 1) {
+        const page = Math.floor(entry.page);
+        localBreakMax = Math.max(localBreakMax, page);
+        pendingBreakMax = Math.max(pendingBreakMax, page);
+      }
+      continue;
+    }
+    if (!Number.isFinite(entry.number)) continue;
+    const pageNumber = Math.max(1, pageBase, localBreakMax);
+    result.set(entry.number, Math.min(lastPageIndex, Math.max(0, pageNumber - 1)));
+  }
+  return result;
+}
+
 export function resolveWriterVisualPageIndex(
   anchorTop: number,
   firstPageTop: number,
