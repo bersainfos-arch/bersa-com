@@ -119,6 +119,23 @@ describe("géométrie PDF par section", () => {
     expect(layout.footerDistance).toBe("2.5cm");
   });
 
+  it("applique la typographie propre à chaque section et sécurise les valeurs CSS", () => {
+    const layout = pdfSectionPageLayout(
+      { format: "A4", fontFamily: "Garamond", fontSize: "12pt", lineSpacing: "1.5" },
+      { format: "A4", marginPx: 96, fontFamily: "Aptos", fontSize: "11pt", lineSpacing: 1.15 },
+    );
+    expect(layout.fontFamily).toBe("Garamond");
+    expect(layout.fontSize).toBe("12pt");
+    expect(layout.lineSpacing).toBe("1.5");
+    const safe = pdfSectionPageLayout(
+      { fontFamily: "Garamond;position:fixed", fontSize: "expression(alert(1))", lineSpacing: "normal" },
+      { marginPx: 96, fontFamily: "Aptos", fontSize: "11pt", lineSpacing: 1.15 },
+    );
+    expect(safe.fontFamily).toBe("Aptos");
+    expect(safe.fontSize).toBe("11pt");
+    expect(safe.lineSpacing).toBe("1.15");
+  });
+
   it("retombe sur les dimensions globales si les métadonnées de section sont absentes ou invalides", () => {
     const layout = pdfSectionPageLayout(
       { format: "format-inconnu", orientation: "inconnue", columns: 0 },
