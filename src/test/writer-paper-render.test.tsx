@@ -431,4 +431,18 @@ describe("pagination imprimée des tableaux Writer", () => {
     expect(printRules).toContain(".view-multiple > .writer-multipage-preview");
     expect(printRules).toContain("display: none !important;");
   });
+  
+  it("respecte la couleur d’encre calculée pour le fond du papier", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const homeEditor = readFileSync("src/components/HomeEditor.tsx", "utf8");
+    const start = styles.indexOf("/* BERSA Writer — paper must remain a true white document surface");
+    const end = styles.indexOf("/* BERSA Writer — champs de page", start);
+    const paperInkRules = styles.slice(start, end);
+    expect(homeEditor).toContain('"--writer-ink" as string]: pageInk');
+    expect(paperInkRules).toContain("color: var(--writer-ink, #111827) !important;");
+    expect(paperInkRules).toContain("--paper-ink: var(--writer-ink, #111827);");
+    expect(paperInkRules).not.toContain("color: #111827 !important;");
+    expect(paperInkRules).toContain("caret-color: var(--writer-ink, #111827);");
+  });
+  
 });
