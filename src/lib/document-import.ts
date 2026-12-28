@@ -281,7 +281,11 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
       return { candidate, distance: Math.abs(short - Math.min(candidateWidth, candidateHeight)) + Math.abs(long - Math.max(candidateWidth, candidateHeight)) };
     })
     .sort((a, b) => a.distance - b.distance)[0];
-  const rawLeft = number("left");
+  // Dans les documents Word classiques en lecture gauche-à-droite, la marge de reliure
+  // s’ajoute au côté gauche : l’ignorer ferait empiéter le texte dans la zone de reliure.
+  // Elle est intégrée à la marge physique conservée par Writer afin de rester visible
+  // même si l’interface ne propose pas encore un réglage de reliure indépendant.
+  const rawLeft = number("left") + number("gutter");
   const rawRight = number("right");
   const rawTop = number("top");
   const rawBottom = number("bottom");
