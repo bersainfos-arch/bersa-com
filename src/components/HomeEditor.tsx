@@ -91,6 +91,7 @@ import { Footnote, collectFootnotes, renumberFootnotes, updateFootnote, deleteFo
 import { createParser } from "eventsource-parser";
 import { stripMarkdown } from "@/lib/strip-markdown";
 import { countWriterWords } from "@/lib/writer-statistics";
+import { resolveWriterDocumentBaseName } from "@/lib/writer-document-name";
 import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
 
 const PageBreak = Node.create({
@@ -266,15 +267,6 @@ const withDocumentExtension = (value: string, extension: "docx" | "pdf" | "txt")
   const base = (value || "Document_BERSA").trim().replace(/\.(?:docx?|pdf|txt)$/i, "").replace(/[.\s]+$/g, "");
   const safe = (base.replace(/[^a-zA-Z0-9_-]/g, "_") || "Document_BERSA").slice(0, 180);
   return safe + "." + extension;
-};
-
-const resolveWriterDocumentBaseName = (requestedName: string, documentText: string) => {
-  const requested = String(requestedName || "").trim().replace(/\.(?:docx?|pdf|txt)$/i, "");
-  if (requested && requested !== "Mon_Document_BERSA") return requested.slice(0, 120);
-  const firstLine = String(documentText || "").split(/\r?\n/)
-    .map(line => line.replace(/^\s{0,3}#{1,6}\s*/, "").replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
-    .find(Boolean);
-  return (firstLine || "Document_BERSA").slice(0, 120);
 };
 
 export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
