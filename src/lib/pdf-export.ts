@@ -573,7 +573,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const footerShares = footerPageNumberSharesLine(footerTextLines, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
     const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && opts.pageNumberPosition === "header" && headerTextLines > 0 && !headerShares ? 1 : 0));
     const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && opts.pageNumberPosition !== "header" && footerTextLines > 0 && !footerShares ? 1 : 0));
-    const reserve = pageContentReserves(Math.max(layout.pageInsetsPx.top, layout.pageInsetsPx.bottom), layout.headerDistance, layout.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
+    const reserve = pageContentReserves(0, layout.headerDistance, layout.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
     reserves = { top: Math.max(layout.pageInsetsPx.top, reserve.top), bottom: Math.max(layout.pageInsetsPx.bottom, reserve.bottom) };
     pageInk = writerInkForColor(layout.pageColor).replace("#", "");
     host.style.width = `${Math.max(width, host.offsetWidth)}px`;
