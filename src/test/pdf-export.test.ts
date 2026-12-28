@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 
 describe("Unicode et couleurs du rendu PDF", () => {
   it("ne sépare pas les paires UTF-16 et conserve les offsets des caractères", () => {
@@ -96,6 +96,36 @@ describe("isolation du contenu lors de l'export PDF", () => {
 
   it("préserve les documents historiques sans feuilles structurelles", () => {
     expect(extractWriterDocumentHtml("<p>Ancien document</p>")).toBe("<p>Ancien document</p>");
+  });
+});
+
+describe("géométrie PDF par section", () => {
+  it("résout le format Letter paysage et les colonnes de la section suivante", () => {
+    const layout = pdfSectionPageLayout(
+      { format: "Letter", orientation: "Paysage", margin: "Étroites", columns: 2, columnGap: 18 },
+      { format: "A4", marginPx: 96, columns: 1, columnGap: 24 },
+    );
+    expect(layout.format).toBe("Letter");
+    expect(layout.orientation).toBe("Paysage");
+    expect(layout.widthMm).toBe(279.4);
+    expect(layout.heightMm).toBe(215.9);
+    expect(layout.widthPx).toBeCloseTo(279.4 * 96 / 25.4);
+    expect(layout.marginPx).toBe(48);
+    expect(layout.columns).toBe(2);
+    expect(layout.columnGap).toBe(18);
+  });
+
+  it("retombe sur les dimensions globales si les métadonnées de section sont absentes ou invalides", () => {
+    const layout = pdfSectionPageLayout(
+      { format: "format-inconnu", orientation: "inconnue", columns: 0 },
+      { format: "A5", landscape: true, marginPx: 72, columns: 3, columnGap: 30 },
+    );
+    expect(layout.format).toBe("A5");
+    expect(layout.orientation).toBe("Paysage");
+    expect(layout.widthMm).toBe(210);
+    expect(layout.heightMm).toBe(148);
+    expect(layout.marginPx).toBe(72);
+    expect(layout.columns).toBe(1);
   });
 });
 
