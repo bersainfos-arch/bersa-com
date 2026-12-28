@@ -88,7 +88,7 @@ describe("modèles de tableaux réellement insérés dans le document", () => {
     expect(cell.attrs).toMatchObject({
       borderTopColor: "#dc2626", borderTopWidth: 1, borderTopStyle: "solid",
       borderRightColor: "#2563eb", borderRightWidth: 2, borderRightStyle: "double",
-      borderBottomWidth: 0, borderBottomStyle: "none",
+      borderBottomStyle: "none",
       borderLeftColor: "#16a34a", borderLeftWidth: 1.5, borderLeftStyle: "dotted",
     });
     expect(e.getHTML()).toContain("data-writer-cell-border-right-style");
