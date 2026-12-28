@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, writerViewportFit, WRITER_PAPER_FORMATS, WRITER_PAPER_DIMENSIONS_MM, WRITER_PAPER_DIMENSIONS_TWIPS, writerPaperLabel } from "@/lib/writer-viewport";
 
 it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx", width => {
@@ -175,6 +176,21 @@ describe("formats de papier Office et dimensions canoniques", () => {
       const [widthTwips, heightTwips] = WRITER_PAPER_DIMENSIONS_TWIPS[format];
       expect(widthTwips * 25.4 / 1440).toBeCloseTo(widthMm, 1);
       expect(heightTwips * 25.4 / 1440).toBeCloseTo(heightMm, 1);
+    }
+  });
+});
+
+
+describe("règles d’impression des formats papier Writer", () => {
+  it("déclare une page CSS portrait et paysage pour chaque format proposé", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const formats = ["A4", "A5", "A6", "A3", "B4", "B5", "B4ISO", "Letter", "Legal", "Executive", "Statement", "Tabloid", "Folio", "Quarto", "10x14"];
+    for (const format of formats) {
+      const slug = format.toLowerCase();
+      expect(styles).toContain(`.format-${format}.orientation-Portrait`);
+      expect(styles).toContain(`.format-${format}.orientation-Paysage`);
+      expect(styles).toContain(`@page bersa-${slug}-portrait`);
+      expect(styles).toContain(`@page bersa-${slug}-landscape`);
     }
   });
 });
