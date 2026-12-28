@@ -2699,7 +2699,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   font-family: var(--writer-font-family, Aptos), Arial, sans-serif;
   font-size: var(--writer-font-size, 11pt);
   line-height: var(--writer-line, 1.15);
-  color: #111827;
+  color: var(--writer-ink, #111827);
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(p, li, td, th) {
   font-family: inherit;
