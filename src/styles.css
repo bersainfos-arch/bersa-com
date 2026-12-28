@@ -1334,6 +1334,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
   letter-spacing: 0 !important;
   word-spacing: normal !important;
   overflow-wrap: break-word !important;
+  /* Le rendu doit suivre les réglages typographiques réellement choisis dans Writer. */
+  font-family: var(--writer-font-family, "Aptos") !important;
+  font-size: var(--writer-font-size, 11pt) !important;
 }
 .home-editor .bersa-writer-workspace.orientation-Paysage .writer-editor-content :is(.writer-page-node, .a4-page) {
   min-height: var(--writer-page-height, 794px) !important;
