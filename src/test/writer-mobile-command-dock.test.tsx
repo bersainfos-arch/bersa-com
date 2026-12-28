@@ -828,6 +828,17 @@ describe("panneau Insérer — rubriques et notes autonomes", () => {
     expect(within(panel).getByText(/Numérotation automatique/)).toBeInTheDocument();
   });
 
+  it("ne confirme pas une note si l’appel de note n’a pas été créé", () => {
+    renderDock();
+    fireEvent.click(screen.getByRole("button", { name: "Insérer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Notes de bas de page" }));
+    const panel = screen.getByRole("region", { name: "Panneau autonome Notes de bas de page" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Insérer une note" }));
+    expect(insertFootnote).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith("La note n’a pas pu être insérée.");
+    expect(toast.success).not.toHaveBeenCalledWith("Note de bas de page insérée.");
+  });
+
   it("navigue vers la note voisine sans rester bloqué sur la première ou la dernière", () => {
     const editor = makeEditor();
     const selection = editor.state.selection as { from: number; to: number; empty: boolean; $from: { depth: number } };
