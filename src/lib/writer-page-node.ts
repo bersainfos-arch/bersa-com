@@ -365,12 +365,13 @@ export const WriterPageNode = Node.create({
       // chargement des polices ou changement de contenu). Réappliquer alors les
       // réserves au nœud sans attendre une transaction ProseMirror.
       const parent = dom.parentElement;
+      const syncMeasuredReserves = () => syncPageAttributes(currentNode);
+      // WriterPaper émet cet événement après avoir mesuré les vraies bandes.
+      // L'événement est plus fiable qu'un MutationObserver sur CSSStyleDeclaration
+      // (dont les mutations inline ne sont pas uniformément notifiées).
+      parent?.addEventListener("writer-layout-change", syncMeasuredReserves);
       const parentObserver = parent && typeof MutationObserver !== "undefined"
-        ? new MutationObserver(records => {
-          if (records.some(record => record.type === "attributes" && record.attributeName === "style")) {
-            syncPageAttributes(currentNode);
-          }
-        })
+        ? new MutationObserver(() => syncMeasuredReserves())
         : null;
       parentObserver?.observe(parent!, { attributes: true, attributeFilter: ["style"] });
       return {
@@ -385,7 +386,10 @@ export const WriterPageNode = Node.create({
         // Les attributs visuels de la feuille sont pilotés par les transactions
         // ProseMirror ; ignorer leur mutation DOM évite une relecture parasite.
         ignoreMutation: mutation => mutation.type === "attributes" && mutation.target === dom,
-        destroy: () => parentObserver?.disconnect(),
+        destroy: () => {
+          parentObserver?.disconnect();
+          parent?.removeEventListener("writer-layout-change", syncMeasuredReserves);
+        },
       };
     };
   },
