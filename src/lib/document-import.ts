@@ -897,7 +897,11 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   };
 
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li,td,th"));
+  // Mammoth place souvent un <p> dans les cellules et les éléments de liste.
+  // Exclure le conteneur parent évite d'appliquer le style du paragraphe à toute la cellule.
+  const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li,td,th"))
+    .filter(target => !["li", "td", "th"].includes(target.tagName.toLowerCase())
+      || !target.querySelector("p,h1,h2,h3,h4,h5,h6"));
   const sources = Array.from(xml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
   let cursor = 0;
   for (const source of sources) {
