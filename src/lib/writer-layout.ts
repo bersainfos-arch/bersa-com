@@ -1,4 +1,4 @@
-import { writerPageSize, type WriterPaperFormat } from "./writer-viewport";
+import { WRITER_PAPER_DIMENSIONS_TWIPS, writerPageSize, type WriterPaperFormat } from "./writer-viewport";
 import { Extension, Mark, type Editor } from "@tiptap/core";
 
 export const WriterLayout = Extension.create({
@@ -241,6 +241,49 @@ export function distanceToTwips(value = "1.25cm"): number {
     : unit === "in" ? amount * 1440
     : unit === "px" ? amount * 15
     : amount * 567);
+}
+
+/** Capture les paramètres physiques de la section qui précède un saut Word.
+ * Les valeurs sont enregistrées en twips afin que l'export ne dépende pas
+ * des réglages globaux modifiés après l'insertion du saut.
+ */
+export function buildWriterSectionLayout(settings: {
+  format?: string;
+  orientation?: string;
+  margin?: string;
+  columns?: number;
+  columnGap?: number;
+  columnSeparator?: boolean;
+  headerDistance?: string;
+  footerDistance?: string;
+  differentFirstPage?: boolean;
+}): string {
+  const format = (settings.format && settings.format in WRITER_PAPER_DIMENSIONS_TWIPS
+    ? settings.format
+    : "A4") as WriterPaperFormat;
+  const [baseWidth, baseHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[format];
+  const landscape = settings.orientation === "Paysage";
+  const margin = Math.round(1440 * writerMarginScale(
+    settings.margin === "Étroites" || settings.margin === "Larges" ? settings.margin : "Normales",
+  ));
+  const columns = Math.max(1, Math.min(12, Math.round(Number(settings.columns) || 1)));
+  const columnSpace = Math.max(0, Math.min(31680, Math.round((Number(settings.columnGap) || 24) * 15)));
+  return JSON.stringify({
+    type: "nextPage",
+    width: landscape ? baseHeight : baseWidth,
+    height: landscape ? baseWidth : baseHeight,
+    orientation: landscape ? "landscape" : "portrait",
+    top: margin, right: margin, bottom: margin, left: margin,
+    header: distanceToTwips(settings.headerDistance || "1.25cm"),
+    footer: distanceToTwips(settings.footerDistance || "1.25cm"),
+    gutter: 0,
+    columns,
+    columnSpace,
+    columnSeparator: settings.columnSeparator ? "1" : "0",
+    columnEqualWidth: "1",
+    columnDefinitions: [],
+    titlePage: Boolean(settings.differentFirstPage),
+  });
 }
 
 export const normalizeLegacyLineSpacing = (value?: string) => {
