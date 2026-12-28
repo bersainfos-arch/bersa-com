@@ -100,6 +100,23 @@ describe("isolation du contenu lors de l'export PDF", () => {
 });
 
 // Vérifie les réglages physiques et typographiques de chaque section Writer.
+describe("marges personnalisées PDF", () => {
+  it("conserve les quatre marges asymétriques et les borne à la feuille physique", () => {
+    const layout = pdfSectionPageLayout(
+      { format: "A5", pageInsets: { top: 42, right: 28, bottom: 54, left: 36 } },
+      { format: "A4", marginPx: 96 },
+    );
+    expect(layout.pageInsetsPx).toEqual({ top: 42, right: 28, bottom: 54, left: 36 });
+    expect(layout.widthMm).toBe(148);
+    expect(layout.heightMm).toBe(210);
+  });
+
+  it("retombe sur les marges du réglage de secours quand les marges importées sont absentes", () => {
+    const layout = pdfSectionPageLayout({}, { marginPx: 72 });
+    expect(layout.pageInsetsPx).toEqual({ top: 72, right: 72, bottom: 72, left: 72 });
+  });
+});
+
 describe("géométrie PDF par section", () => {
   it("résout le format Letter paysage et les colonnes de la section suivante", () => {
     const layout = pdfSectionPageLayout(
