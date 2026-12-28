@@ -7,7 +7,7 @@ import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOr
 import { writerPageSize } from "@/lib/writer-viewport";
 
 type WriterVisualPageLayout = { width: number; height: number; top: number; printTop: number; margin: string; headerDistance: string; footerDistance: string };
-function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, defaults: Pick<PageSettings, "format" | "orientation" | "margin" | "headerDistance" | "footerDistance">): WriterVisualPageLayout[] {
+function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, defaults: Pick<PageSettings, "format" | "orientation" | "margin" | "headerDistance" | "footerDistance">, pageSpacing = 16): WriterVisualPageLayout[] {
   const count = Math.max(1, Math.ceil(Number.isFinite(pageCount) ? pageCount : 1));
   const size = writerPageSize(defaults.format, defaults.orientation);
   const fallback: WriterVisualPageLayout = { width: size.width, height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height, top: 0, printTop: 0, margin: defaults.margin, headerDistance: defaults.headerDistance || "1.25cm", footerDistance: defaults.footerDistance || "1.25cm" };
@@ -30,7 +30,7 @@ function resolveWriterVisualPageLayouts(sheet: HTMLElement, pageCount: number, d
     if (visualIndex < count) layouts[visualIndex] = active;
   }
   let top = 0; let printTop = 0;
-  return Array.from({ length: count }, (_, index) => { const page = layouts[index] ?? (index > 0 ? layouts[index - 1] : undefined) ?? fallback; const positioned = { ...page, top, printTop }; top += page.height + 16; printTop += page.height; return positioned; });
+  return Array.from({ length: count }, (_, index) => { const page = layouts[index] ?? (index > 0 ? layouts[index - 1] : undefined) ?? fallback; const positioned = { ...page, top, printTop }; top += page.height + pageSpacing; printTop += page.height; return positioned; });
 }
 function autoGrow(el: HTMLTextAreaElement | null) { 
   if (!el) return; 
@@ -56,7 +56,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       // Les coordonnées de la couche d'en-tête sont toujours exprimées en pixels papier
       // non zoomés. Le zoom visuel est appliqué une seule fois à chaque couche.
       const pages = Math.max(1, Number(sheet.dataset["pages"]) || 1);
-      const pageLayouts = resolveWriterVisualPageLayouts(sheet, pages, settings);
+      const pageLayouts = resolveWriterVisualPageLayouts(sheet, pages, settings, 16);
       const next = { width: Math.max(...pageLayouts.map(page => page.width)), height: pageLayouts[0]?.height ?? 1123, left: 0, top: 0, pages, pageLayouts };
       setLayout(current => {
         const samePages = current.pageLayouts.length === next.pageLayouts.length && current.pageLayouts.every((page, index) => {
