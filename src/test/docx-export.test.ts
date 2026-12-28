@@ -1578,7 +1578,9 @@ describe("mise en page indépendante de chaque feuille dans Word et WPS", () => 
         ] },
       ],
     });
-    const restored = await restoreDocxPageBreaks("<p>Contenu A4</p><p>Contenu Letter</p>", bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const docxBuffer = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(docxBuffer).set(bytes);
+    const restored = await restoreDocxPageBreaks("<p>Contenu A4</p><p>Contenu Letter</p>", docxBuffer);
     const parsed = new DOMParser().parseFromString(restored, "text/html");
     const boundary = parsed.querySelector<HTMLElement>("[data-section-break='true']");
     expect(boundary).not.toBeNull();
