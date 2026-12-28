@@ -82,12 +82,12 @@ export function WriterDesktopCommandBar(props: Props) {
                     <button type="button" key={draft.id} onClick={() => { setDraftsOpen(false); props.onOpenDraft(draft.id); }} className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-2 text-left shadow-sm transition hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                       <span className="mb-2 flex h-28 w-full flex-col overflow-hidden rounded-md border border-slate-100 bg-white p-2 text-[8px] leading-[1.35] text-slate-500 shadow-inner">
                         <span className="mb-1 block truncate border-b border-slate-100 pb-1 text-[9px] font-bold text-slate-800">{draft.title}</span>
-                        <span className="line-clamp-6 break-words">{draft.previewText || "Document BERSA Writer"}</span>
+                        <span className="line-clamp-6 break-words">{draft.previewText || "Aperçu du document"}</span>
                         <span className="mt-auto flex flex-col gap-1 pt-1 opacity-60"><span className="h-px w-full bg-slate-200" /><span className="h-px w-4/5 bg-slate-200" /><span className="h-px w-3/5 bg-slate-200" /></span>
                       </span>
                       <span className="block w-full truncate text-xs font-semibold text-slate-800">{draft.title}</span>
                       <span className="mt-1 block text-[10px] text-slate-500">{draft.wordCount} mots</span>
-                      <span className="mt-0.5 block text-[9px] text-slate-400">{new Date(draft.updatedAt).toLocaleDateString("fr-FR")}</span>
+                      <span className="mt-0.5 block text-[9px] text-slate-400">{Number.isNaN(new Date(draft.updatedAt).getTime()) ? "Date inconnue" : new Date(draft.updatedAt).toLocaleDateString("fr-FR")}</span>
                     </button>
                   ))}
                 </div>
