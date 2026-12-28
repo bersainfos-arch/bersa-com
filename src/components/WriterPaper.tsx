@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
@@ -50,11 +50,10 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   }, [editor, settings.orientation, settings.format]);
 
   // Une seule lecture de l'ordre DOM attribue les appels de note à leurs pages.
-  // Le résultat est réutilisé tant que l'éditeur, les notes et le nombre de pages restent stables.
-  const notesByPage = useMemo(() => {
-    const grouped = new Map<number, FootnoteItem[]>();
-    const sheet = editor?.view.dom;
-    if (!sheet || footnotes.length === 0) return grouped;
+  // Le parcours est recalculé à chaque rendu pour suivre immédiatement les coupures ProseMirror.
+  const notesByPage = new Map<number, FootnoteItem[]>();
+  const sheet = editor?.view.dom;
+  if (sheet && footnotes.length > 0) {
     const pageCount = Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1);
     const orderedElements = Array.from(sheet.querySelectorAll<HTMLElement>(
       ".writer-page-node, .a4-page, .auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page], [data-fn-num]",
@@ -69,12 +68,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const pageByFootnote = resolveWriterFootnotePageIndicesInOrder(order, pageCount);
     for (const footnote of footnotes) {
       const pageIndex = pageByFootnote.get(footnote.number) ?? 0;
-      const pageNotes = grouped.get(pageIndex);
+      const pageNotes = notesByPage.get(pageIndex);
       if (pageNotes) pageNotes.push(footnote);
-      else grouped.set(pageIndex, [footnote]);
+      else notesByPage.set(pageIndex, [footnote]);
     }
-    return grouped;
-  }, [editor, footnotes, layout.pages]);
+  }
 
   useEffect(() => {
     const sheet = editor?.view.dom, root = host.current;
