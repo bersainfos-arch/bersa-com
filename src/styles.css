@@ -12400,6 +12400,26 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
+/* Les coupures insérées dans les tableaux et les listes ne peuvent pas
+   porter la pseudo-feuille commune (TR/LI ont une mise en page native).
+   Leur propre zone de séparation doit au minimum rester blanche, sans laisser
+   transparaître le fond du bureau au milieu d'un tableau ou d'une liste. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-table-page-gap,
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-table-page-gap > td,
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-list-page-gap {
+    background-color: var(--writer-paper-surface, #ffffff) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-table-page-gap > td {
+    border-color: transparent !important;
+  }
+}
+
 /* BERSA Writer — surface physique des pages virtuelles et fermeture de la dernière page.
    Chaque auto-page-gap réserve déjà le bas de la feuille courante, l'interstice
    du bureau et la marge haute de la feuille suivante. Cette pseudo-surface
