@@ -233,7 +233,12 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
       case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links, ctx.comments, ctx.inheritedLocale);
       case "heading": return para(n, "", `Heading${Math.min(6, Math.max(1, Number(n.attrs?.level) || 1))}`, ctx.links, ctx.comments, ctx.inheritedLocale);
       case "blockquote": return blocks(n.content, ctx).replace(/<w:p>(<w:pPr>)?/g, (_m, p) => `<w:p><w:pPr><w:ind w:left="720"/>${p ? "" : "</w:pPr>"}`);
-      case "codeBlock": return (n.content?.[0]?.text ?? "").split("\n").map(l => `<w:p><w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/></w:rPr><w:t xml:space="preserve">${esc(l)}</w:t></w:r></w:p>`).join("");
+      case "codeBlock": {
+        const codeLanguageRaw = String(n.attrs?.lang || ctx.inheritedLocale?.lang || "");
+        const codeLanguage = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(codeLanguageRaw) ? `<w:lang w:val="${esc(codeLanguageRaw)}" w:eastAsia="${esc(codeLanguageRaw)}" w:bidi="${esc(codeLanguageRaw)}"/>` : "";
+        const codeBidi = n.attrs?.dir === "rtl" || ctx.inheritedLocale?.dir === "rtl" ? "<w:bidi/>" : "";
+        return (n.content?.[0]?.text ?? "").split("\n").map(line => `<w:p><w:pPr>${codeBidi}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>${codeLanguage}</w:rPr><w:t xml:space="preserve">${esc(line)}</w:t></w:r></w:p>`).join("");
+      }
       case "bulletList": case "orderedList": {
         const lvl = ctx.list ? Math.min(ctx.list.lvl + 1, 8) : 0;
         const orderedType = String(n.attrs?.type || "1");
