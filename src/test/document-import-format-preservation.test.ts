@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -78,6 +78,32 @@ describe("préservation des notes de fin DOCX", () => {
     expect(doc.querySelector("#endnote-1")?.textContent).toContain("Référence complète de la note de fin.");
     expect(doc.querySelector('a[href="#endnote-ref-1"]')).not.toBeNull();
   });
+});
+
+describe("import réel des notes de fin Word", () => {
+  it("importe les vraies notes de fin depuis word/endnotes.xml sans les confondre avec les notes de bas de page", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/endnotes.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:endnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:endnote>
+        <w:endnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:endnote>
+        <w:endnote w:id="4"><w:p><w:r><w:t>Première note de fin.</w:t></w:r></w:p>
+          <w:p><w:r><w:t>Complément de la note.</w:t></w:r></w:p></w:endnote>
+        <w:endnote w:id="5"><w:p><w:r><w:t>Deuxième note de fin.</w:t></w:r></w:p></w:endnote>
+      </w:endnotes>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxEndnotes("<p>Texte principal</p>", buffer);
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
+    const section = parsed.querySelector("[data-writer-endnotes]");
+    expect(section).not.toBeNull();
+    expect(section?.querySelector("#endnote-4")?.textContent).toContain("Première note de fin.");
+    expect(section?.querySelector("#endnote-4")?.textContent).toContain("Complément de la note.");
+    expect(section?.querySelector("#endnote-5")?.textContent).toContain("Deuxième note de fin.");
+    expect(section?.querySelectorAll("li")).toHaveLength(2);
+    expect(parsed.body.textContent).toContain("Texte principal");
+  });
+
 });
 
 describe("reconnaissance des cadres de page OpenDocument", () => {
