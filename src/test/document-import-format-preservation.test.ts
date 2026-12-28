@@ -30,6 +30,24 @@ describe("contrat unique des formats importables dans Writer", () => {
 });
 
 describe("lecture des réglages DOCX sans relations annexes", () => {
+  it("déduit le nombre de colonnes des définitions individuelles si w:num est absent", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p/><w:sectPr>
+          <w:cols w:equalWidth="0">
+            <w:col w:w="3600" w:space="180"/>
+            <w:col w:w="3600" w:space="180"/>
+            <w:col w:w="3600" w:space="0"/>
+          </w:cols>
+        </w:sectPr></w:body>
+      </w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const layout = await readDocxLayout(bytes);
+    expect(layout?.columns).toBe(3);
+  });
+
   it("conserve les paramètres de page lorsque le paquet ne contient pas document.xml.rels", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
