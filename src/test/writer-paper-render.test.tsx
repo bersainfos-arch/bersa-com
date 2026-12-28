@@ -218,6 +218,9 @@ describe("régression des anciennes feuilles superposées", () => {
     expect(styles).not.toContain("min-height: calc((100vw - 16px) * 297 / 210)");
     expect(styles).not.toContain("background-color: var(--writer-page-color, #ffffff);");
     expect(styles).not.toContain("background-color: var(--writer-page-color, #fff) !important;");
+    expect(styles).not.toContain("background: var(--writer-page-color, #fff) !important;");
+    expect(styles).not.toContain("border: 1px solid var(--paper-border, #d8dee8) !important;");
+    expect(styles).not.toContain("size: A4 portrait;");
     expect(styles).not.toContain("border-color: #d9dee6 !important;");
     expect(styles).not.toContain("margin: 24px -76px;");
     const viewPageStart = styles.indexOf("/* Le conteneur ProseMirror reste transparent");
