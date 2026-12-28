@@ -132,6 +132,27 @@ describe("import réel des notes de bas de page Word", () => {
     expect(parsed.querySelector("p:first-child sup.footnote-ref")).toBeNull();
   });
 
+
+it("privilégie le paragraphe exact plutôt qu’un bloc contenant seulement son préfixe", async () => {
+  const JSZip = (await import("jszip")).default;
+  const zip = new JSZip();
+  zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:footnote w:id="1"><w:p><w:r><w:t>Note liée au paragraphe exact.</w:t></w:r></w:p></w:footnote>
+  </w:footnotes>`);
+  zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:p><w:r><w:t>Phrase courte</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r></w:p>
+  </w:body></w:document>`);
+  const buffer = await zip.generateAsync({ type: "arraybuffer" });
+  const html = await restoreDocxFootnotes(
+    "<p>Phrase courte avec une suite différente.</p><p>Phrase courte</p>",
+    buffer,
+  );
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  expect(parsed.querySelector("p:first-child sup.footnote-ref")).toBeNull();
+  expect(parsed.querySelector("p:last-child sup.footnote-ref")?.dataset["note"])
+    .toBe("Note liée au paragraphe exact.");
+});
+
 describe("import réel des notes de fin Word", () => {
   it("importe les vraies notes de fin depuis word/endnotes.xml sans les confondre avec les notes de bas de page", async () => {
     const JSZip = (await import("jszip")).default;
