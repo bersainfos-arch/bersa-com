@@ -40,7 +40,9 @@ export function resolveWriterKeptBlockPlacement(
   return { moveToNextPage, usedAfter: moveToNextPage ? block : used + block };
 }
 
-export function calculatePageGapGeometry(rest: number, paddingTop: number, paddingBottom: number, separator = 16, reservedFootnotes = 0) {
+export const WRITER_PAGE_SEPARATOR_GAP = 24;
+
+export function calculatePageGapGeometry(rest: number, paddingTop: number, paddingBottom: number, separator = WRITER_PAGE_SEPARATOR_GAP, reservedFootnotes = 0) {
   const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
   const remaining = safe(rest);
   const top = safe(paddingTop);
@@ -725,7 +727,7 @@ export const AutoPages = Extension.create({
                 ? document.createElement("tr")
                 : listItem ? document.createElement("li") : document.createElement(inline ? "span" : "div");
               el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : listItem ? "auto-page-gap auto-list-page-gap" : "auto-page-gap";
-              const gap = calculatePageGapGeometry(rest, pagePaddingTop, pagePaddingBottom, 16, noteReserve);
+              const gap = calculatePageGapGeometry(rest, pagePaddingTop, pagePaddingBottom, WRITER_PAGE_SEPARATOR_GAP, noteReserve);
               el.style.height = `${gap.height}px`;
               el.style.setProperty("--writer-gap-height", `${gap.height}px`);
               el.style.setProperty("--writer-gap-separator-start", `${gap.separatorStart}px`);
@@ -947,7 +949,7 @@ export const AutoPages = Extension.create({
                   number++;
                   element.dataset["nextPage"] = String(number);
                   const rest = Math.max(0, usable - used);
-                  const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, 16, noteReserve);
+                  const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, WRITER_PAGE_SEPARATOR_GAP, noteReserve;
                   element.style.height = `${gap.height}px`;
                   element.style.setProperty("--writer-gap-height", `${gap.height}px`);
                   element.style.setProperty("--writer-gap-separator-start", `${gap.separatorStart}px`);
