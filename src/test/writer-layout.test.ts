@@ -582,6 +582,14 @@ describe("paramètres de page unifiés", () => {
     });
   });
 
+  it("ne plafonne pas les marges physiques importées au-delà de 2000 px", () => {
+    const requested = { top: 2400, right: 2200, bottom: 2600, left: 2100 };
+    const settings = normalizeWriterPageSettings({
+      format: "A4", orientation: "Portrait", pageInsets: requested,
+    });
+    expect(settings["pageInsets"]).toEqual(requested);
+  });
+
   it("préserve une marge asymétrique supérieure à 40 % sans la rabattre", () => {
     const settings = normalizeWriterPageSettings({
       format: "A4", orientation: "Portrait",
