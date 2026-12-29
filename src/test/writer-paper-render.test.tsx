@@ -848,7 +848,7 @@ describe("géométrie du contenu identique à la surface physique par section", 
   it("utilise les dimensions propres à chaque feuille au lieu d'imposer A4 portrait à toutes", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.indexOf(".home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {");
-    const end = styles.indexOf("\\n}", start);
+    const end = styles.indexOf("\n}", start);
     const pageRule = styles.slice(start, end);
     expect(pageRule).toContain("--sheet-w: min(100cqw, var(--writer-page-width, 794px));");
     expect(pageRule).toContain("min-height: var(--writer-page-height, calc(var(--sheet-w) * 297 / 210)) !important;");
