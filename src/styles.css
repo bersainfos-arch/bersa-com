@@ -12778,3 +12778,15 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     object-fit: contain !important;
   }
 }
+
+/* BERSA Writer — le contenu et le fond blanc partagent le même axe.
+   Les surfaces physiques sont centrées dans writer-paper-host ; les feuilles
+   de formats différents doivent donc l'être aussi, sans toucher à leur largeur,
+   à leurs marges ni à l'espace vertical entre deux pages. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node,
+  .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
