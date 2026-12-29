@@ -22,6 +22,16 @@ describe("mesures DOM de pagination", () => {
   });
 });
 
+describe("géométrie des coupures par feuille", () => {
+  it("conserve les réserves propres à chaque page au lieu de réutiliser celles de la dernière feuille", () => {
+    const first = calculatePageGapGeometry(50, 100, 200, 16, 20);
+    const second = calculatePageGapGeometry(30, 40, 60, 16, 10);
+    expect(first).toEqual({ height: 386, separatorStart: 270, separatorEnd: 286 });
+    expect(second).toEqual({ height: 156, separatorStart: 100, separatorEnd: 116 });
+    expect(first.height).not.toBe(second.height);
+  });
+});
+
 describe("frontières de sections Word", () => {
   it("reconnaît une section continue sans confondre un saut de page classique", () => {
     expect(isContinuousWriterSectionBreak(true, '{"type":"continuous","columns":"2"}')).toBe(true);
