@@ -571,7 +571,8 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: initialLayout.orientation === "Paysage" ? "landscape" : "portrait" });
   pdf.setProperties({ title: opts.title?.trim() || "Document BERSA", author: "BERSA", creator: "BERSA Writer" });
   pdf.setFontSize(9);
-  const wrapMarginText = (value?: string, maxWidth = printableMarginWidth) => splitMarginTextLines(value, maxWidth, (line, lineWidth) => pdf.splitTextToSize(line, lineWidth));
+  const wrapMarginText = (value?: string, maxWidth = printableMarginWidth) =>
+    maxWidth > 0 ? splitMarginTextLines(value, maxWidth, (line, lineWidth) => pdf.splitTextToSize(line, lineWidth)) : [];
   const activateLayout = (layout: PdfSectionPageLayout) => {
     activeLayout = layout;
     width = layout.widthPx;
@@ -639,6 +640,15 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           if (!node.style.marginBottom) node.style.marginBottom = "8pt";
         }
         images.forEach(img => {
+          if (printableWidth <= 0 || printableHeight <= 0) {
+            // Une feuille sans zone imprimable ne doit pas réintroduire une
+            // dimension intrinsèque qui ferait déborder l'image.
+            img.style.width = "0px";
+            img.style.height = "0px";
+            img.style.maxWidth = "0px";
+            img.style.maxHeight = "0px";
+            return;
+          }
           const fitted = fitImageToPage(img.naturalWidth || img.width, img.naturalHeight || img.height, printableWidth, printableHeight);
           img.style.width = `${fitted.width}px`;
           img.style.height = `${fitted.height}px`;
