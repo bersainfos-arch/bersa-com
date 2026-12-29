@@ -773,3 +773,28 @@ describe("restauration des formes DrawingML sans texte", () => {
     expect(shape?.getAttribute("data-bersa-rotation")).toBe("90");
   });
 });
+
+describe("préservation des formes décoratives VML", () => {
+  it("importe une forme VML sans zone de texte avec ses dimensions, couleur et rotation", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:v="urn:schemas-microsoft-com:vml">
+        <w:body><w:p><w:r><w:pict>
+          <v:oval style="width:120pt;height:60pt;margin-left:8pt;margin-top:4pt;rotation:45"
+            fillcolor="#00aa44" strokecolor="#112233"/>
+        </w:pict></w:r></w:p></w:body>
+      </w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxTextBoxes("<p>Texte avant la forme</p>", bytes);
+    const shape = new DOMParser().parseFromString(html, "text/html").querySelector("svg[data-bersa-vector-shape]");
+    expect(shape).not.toBeNull();
+    expect(shape?.getAttribute("data-bersa-shape")).toBe("Cercle");
+    expect(shape?.getAttribute("width")).toBe("160");
+    expect(shape?.getAttribute("height")).toBe("80");
+    expect(shape?.getAttribute("data-bersa-fill")).toBe("#00aa44");
+    expect(shape?.getAttribute("data-bersa-rotation")).toBe("45");
+    expect(shape?.getAttribute("data-bersa-text")).toBe("");
+  });
+});
