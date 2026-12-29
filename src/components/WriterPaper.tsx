@@ -264,21 +264,23 @@ export function resolveWriterVisualPageTops(
   // Indexer les pages structurelles une seule fois : findIndex dans cette
   // boucle coûtait O(pages × sections) et ralentissait fortement les mémoires
   // de plusieurs milliers de pages à chaque mesure du papier.
-  const pageIndexesByStructure = new Map<number, number[]>();
+  const firstPageIndexByStructure = new Map<number, number>();
+  const pageIndexById = new Map<string, number>();
   pages.forEach((page, index) => {
-    const indexes = pageIndexesByStructure.get(page.structuralPageIndex) ?? [];
-    indexes.push(index);
-    pageIndexesByStructure.set(page.structuralPageIndex, indexes);
+    if (!firstPageIndexByStructure.has(page.structuralPageIndex)) {
+      firstPageIndexByStructure.set(page.structuralPageIndex, index);
+    }
+    if (page.pageId !== null) pageIndexById.set(page.pageId, index);
   });
 
   // Les vraies frontières de section sont les ancres les plus fiables :
-  // elles donnent directement le haut de leur première feuille physique.
+  // les deux index permettent une résolution O(1), même si 10 000 pages
+  // appartiennent à une seule section structurelle.
   for (const measured of structuralPages) {
     if (!Number.isFinite(measured.top) || !Number.isFinite(measured.scale) || measured.scale <= 0) continue;
-    const candidates = pageIndexesByStructure.get(measured.structuralPageIndex) ?? [];
     const pageIndex = measured.pageId === null
-      ? candidates[0]
-      : candidates.find(index => pages[index]?.pageId === measured.pageId);
+      ? firstPageIndexByStructure.get(measured.structuralPageIndex)
+      : pageIndexById.get(measured.pageId);
     // La première section commence déjà à l'origine du papier (page 1).
     // Ne jamais réutiliser sa mesure pour ancrer sa continuation page 2.
     if (pageIndex === undefined || pageIndex <= 0 || tops[pageIndex] !== undefined) continue;
