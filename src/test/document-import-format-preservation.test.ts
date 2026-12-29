@@ -840,3 +840,52 @@ describe("préservation des formes décoratives VML", () => {
     expect(shape?.getAttribute("data-bersa-text")).toBe("");
   });
 });
+
+describe("affectation du contenu aux pages et marges propres à chaque section", () => {
+  it("conserve le contenu de chaque page dans sa section et applique ses quatre marges détectées", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:t>Texte de la première page</w:t></w:r><w:pPr><w:sectPr>
+            <w:pgSz w:w="11906" w:h="16838"/>
+            <w:pgMar w:top="900" w:right="720" w:bottom="1080" w:left="1440"/>
+          </w:sectPr></w:pPr></w:p>
+          <w:p><w:r><w:t>Texte de la deuxième page</w:t></w:r></w:p>
+          <w:sectPr>
+            <w:pgSz w:w="11906" w:h="16838"/>
+            <w:pgMar w:top="720" w:right="900" w:bottom="720" w:left="1080"/>
+          </w:sectPr>
+        </w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const source = document.createElement("div");
+    source.innerHTML = "<p>Texte de la première page</p>";
+    const marker = document.createElement("div");
+    marker.className = "page-break section-break";
+    marker.setAttribute("data-section-break", "true");
+    marker.setAttribute("data-section-layout", JSON.stringify({
+      type: "nextPage", width: "11906", height: "16838",
+      top: "900", right: "720", bottom: "1080", left: "1440",
+    }));
+    const second = document.createElement("p");
+    second.textContent = "Texte de la deuxième page";
+    source.append(marker, second);
+
+    const html = await structureDocxSectionPages(source.innerHTML, buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(2);
+    expect(pages[0]?.textContent).toContain("Texte de la première page");
+    expect(pages[0]?.textContent).not.toContain("Texte de la deuxième page");
+    expect(pages[1]?.textContent).toContain("Texte de la deuxième page");
+    expect(pages[1]?.textContent).not.toContain("Texte de la première page");
+    expect(JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}")["pageInsets"]).toEqual({
+      top: 60, right: 48, bottom: 72, left: 96,
+    });
+    expect(JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}")["pageInsets"]).toEqual({
+      top: 48, right: 60, bottom: 48, left: 72,
+    });
+  });
+});
