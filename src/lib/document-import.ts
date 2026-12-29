@@ -1311,11 +1311,37 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
       return Number.isFinite(raw) ? Math.max(0, Math.min(90, raw / 1000)) : 0;
     };
     const crop = [cropValue("t"), cropValue("r"), cropValue("b"), cropValue("l")];
+    const anchor = extent.parentElement?.localName === "anchor" ? extent.parentElement : null;
+    const positionNode = (axis: "H" | "V") =>
+      Array.from(anchor?.children ?? []).find(child => child.localName === "position" + axis) ?? null;
+    const readPosition = (axis: "H" | "V") => {
+      const node = positionNode(axis);
+      const align = Array.from(node?.children ?? []).find(child => child.localName === "align")?.textContent?.trim();
+      const offset = Array.from(node?.children ?? []).find(child => child.localName === "posOffset")?.textContent?.trim();
+      const emu = Number(offset);
+      return {
+        align: ["left", "right", "center"].includes(align || "") ? align || "" : "",
+        offset: Number.isFinite(emu) ? Math.round(emu / 9525) : 0,
+      };
+    };
+    const horizontal = readPosition("H");
+    const vertical = readPosition("V");
+    const wrapNode = Array.from(anchor?.children ?? []).find(child => /^wrap/.test(child.localName));
+    const wrap = wrapNode?.localName === "wrapSquare" ? "square"
+      : wrapNode?.localName === "wrapTight" ? "tight"
+      : wrapNode?.localName === "wrapThrough" ? "through"
+      : wrapNode?.localName === "wrapTopAndBottom" ? "top-bottom" : "inline";
+    const behind = anchor?.getAttribute("behindDoc") === "1";
     return {
       width: Math.max(1, Math.round(cx / 9525)),
       height: Math.max(1, Math.round(cy / 9525)),
       rotation,
       crop,
+      position: anchor ? (horizontal.align || (horizontal.offset ? "left" : "inline")) : "inline",
+      wrap,
+      offsetX: horizontal.offset,
+      offsetY: vertical.offset,
+      layer: behind ? "back" : "front",
     };
   });
   const doc = new DOMParser().parseFromString(html, "text/html");
@@ -1329,6 +1355,11 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
     image.setAttribute("height", String(size.height));
     image.setAttribute("data-writer-rotation", String(size.rotation));
     image.setAttribute("data-writer-crop", size.crop.join(","));
+    image.setAttribute("data-writer-position", size.position);
+    image.setAttribute("data-writer-wrap", size.wrap);
+    image.setAttribute("data-writer-offset-x", String(size.offsetX));
+    image.setAttribute("data-writer-offset-y", String(size.offsetY));
+    image.setAttribute("data-writer-layer", size.layer);
     image.style.maxWidth = "100%";
     image.style.height = "";
     if (size.rotation) image.style.transform = `rotate(${size.rotation}deg)`;
