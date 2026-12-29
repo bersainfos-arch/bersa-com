@@ -25,8 +25,8 @@ type WriterVisualPageLayout = {
 
 const WRITER_STRUCTURAL_PAGE_SELECTOR = "section[data-writer-page], .writer-page-node, .a4-page";
 const WRITER_PAGE_BREAK_SELECTOR = ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]";
-/** Conserve les marges horizontales importées, y compris asymétriques.
- * Seule leur somme est réduite si elle ne laisse pas au moins 20 % de zone utile.
+/** Conserve exactement les marges horizontales importées, y compris asymétriques.
+ * Aucune réduction n'est appliquée pour fabriquer une largeur de texte minimale.
  */
 export function resolveWriterPageHorizontalInsets(
   pageWidth: number,
