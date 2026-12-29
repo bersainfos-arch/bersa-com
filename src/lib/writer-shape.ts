@@ -264,6 +264,9 @@ export const WriterShape = Node.create({
         const text = String(attrs["text"] || "").slice(0, 12000);
         const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
         const textSize = Math.max(8, Math.min(32, Number(attrs["textSize"]) || 12));
+        const textAlign = ["left", "center", "right"].includes(String(attrs["textAlign"])) ? String(attrs["textAlign"]) : "center";
+        const textAnchor = textAlign === "left" ? "start" : textAlign === "right" ? "end" : "middle";
+        const textX = textAlign === "left" ? 8 : textAlign === "right" ? 152 : 80;
         const textLayout = layoutWriterShapeText(text, 160, 100, textSize);
         if (textEditor) {
           if (document.activeElement !== textEditor) textEditor.textContent = text;
