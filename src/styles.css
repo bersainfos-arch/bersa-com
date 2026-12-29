@@ -12641,6 +12641,22 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   word-break: normal !important;
 }
 
+/* Un style importé « nowrap » ne doit pas autoriser un bloc à traverser les marges.
+   Les retours restent automatiques dans les paragraphes et cellules ; les blocs
+   de code gardent leurs espaces et retours explicites sans déborder de la feuille. */
+.home-editor .bersa-writer-workspace .writer-page-node-content
+:is([style*="white-space: nowrap"], [style*="white-space:nowrap"]) {
+  white-space: normal !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(pre, pre *) {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+}
+
 
 /* BERSA Writer — une seule frontière physique et un seul bureau.
    Les surfaces DOM sont les seules feuilles visibles ; tous les anciens fonds,
