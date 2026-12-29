@@ -1276,13 +1276,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
    La feuille garde ses dimensions physiques; seul le conteneur visuel est zoomé.
    Cela conserve les retours à la ligne, les positions et la pagination à chaque zoom. */
 .home-editor .bersa-writer-workspace .writer-paper-host {
-  width: var(--writer-page-width, 794px) !important;
-  min-width: var(--writer-page-width, 794px) !important;
+  width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+  min-width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
   max-width: none !important;
 }
 .home-editor .bersa-writer-workspace .writer-editor-content {
-  width: var(--writer-page-width, 794px) !important;
-  min-width: var(--writer-page-width, 794px) !important;
+  width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+  min-width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
   max-width: none !important;
   zoom: var(--writer-zoom, 1) !important;
 }
@@ -2253,9 +2253,9 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .home-editor .bersa-writer-workspace .writer-paper-host {
   position: relative !important;
-  flex: 0 0 var(--writer-page-width, 794px) !important;
-  width: var(--writer-page-width, 794px) !important;
-  min-width: var(--writer-page-width, 794px) !important;
+  flex: 0 0 var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+  width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+  min-width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
   max-width: none !important;
   margin: 0 auto !important;
   padding: 0 !important;
@@ -2294,7 +2294,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   overflow-wrap: break-word !important;
 }
 .home-editor .bersa-writer-workspace .writer-margin-layer {
-  width: var(--writer-page-width, 794px) !important;
+  width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
   max-width: none !important;
   zoom: var(--writer-zoom, 1) !important;
 }
