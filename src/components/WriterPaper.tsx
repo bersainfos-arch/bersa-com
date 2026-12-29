@@ -253,7 +253,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const resize = new ResizeObserver(measure);
     resize.observe(sheet);
     const mutation = new MutationObserver(measure);
-    mutation.observe(sheet, { attributes: true, childList: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings"] });
+    mutation.observe(sheet, { attributes: true, childList: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings", "data-next-page"] });
     sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     measure();
     return () => { resize.disconnect(); mutation.disconnect(); };
