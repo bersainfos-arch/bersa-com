@@ -17,7 +17,6 @@ import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMat
 import { insertFootnote, collectFootnotes, applyFootnoteOptions, deleteFootnote } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { insertWriterPagesAtSelection } from "@/lib/writer-page-node";
-import { insertWriterPagesAtSelection } from "@/lib/writer-page-node";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion, type Source, type CitationStyle, parseSources, citationStyleStorageKey, parseCitationStyle, citation, bibliographyHtml } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
