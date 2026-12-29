@@ -12613,6 +12613,34 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   overflow-wrap: anywhere !important;
 }
 
+/* BERSA Writer — les blocs DOCX ne peuvent pas agrandir la zone de rédaction.
+   Les retraits de paragraphe restent pris en compte par le calcul de largeur
+   automatique, mais une largeur fixe importée ne peut dépasser les marges.
+   Les tableaux utilisent une grille contrainte pour que le texte des cellules
+   revienne à la ligne au lieu de pousser la feuille hors de sa zone utile. */
+.home-editor .bersa-writer-workspace .writer-page-node-content > :is(p, h1, h2, h3, h4, h5, h6, blockquote, pre, ul, ol, figure, dl, hr) {
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(table) {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+  overflow-wrap: anywhere !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(td, th) {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
+
 
 /* BERSA Writer — une seule frontière physique et un seul bureau.
    Les surfaces DOM sont les seules feuilles visibles ; tous les anciens fonds,
