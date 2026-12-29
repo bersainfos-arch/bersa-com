@@ -59,6 +59,15 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain("<wp:posOffset>228600</wp:posOffset>");
     expect(xml).toContain("<wp:posOffset>342900</wp:posOffset>");
   });
+  it("préserve les coordonnées des formes vectorielles déplacées", async () => {
+    const bytes = buildDocxBytes({ type: "doc", content: [{ type: "writerShape", attrs: { shape: "Rectangle", width: 180, height: 90, align: "right", offsetX: 17, offsetY: 21 } }] });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain("<wp:anchor");
+    expect(xml).toContain('<wp:positionH relativeFrom="rightMargin">');
+    expect(xml).toContain("<wp:posOffset>161925</wp:posOffset>");
+    expect(xml).toContain("<wp:posOffset>200025</wp:posOffset>");
+  });
   it("préserve les hyperliens cliquables et rejette les protocoles dangereux", async () => {
     const linked = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Site BERSA", marks: [{ type: "link", attrs: { href: "https://bersa.comai.workers.dev" } }] }] }] };
     const archive = await JSZip.loadAsync(buildDocxBytes(linked));
