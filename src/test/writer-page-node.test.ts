@@ -1126,6 +1126,26 @@ describe("mesure des lignes de texte dans le pied de feuille", () => {
       { top: 40, height: 0 },
     ], 0)).toBe(20);
   });
+
+  it("normalise les rectangles de texte agrandis par le zoom avant de calculer la hauteur", () => {
+    const visualRects = [
+      { top: 20, height: 28 },
+      { top: 21, height: 28 },
+      { top: 64, height: 28 },
+    ];
+    expect(calculateWriterTextLinesHeight(visualRects, 22, 2)).toBe(44);
+    expect(calculateWriterTextLinesHeight(visualRects.map(rect => ({
+      top: rect.top / 2,
+      height: rect.height / 2,
+    })), 22)).toBe(44);
+  });
+
+  it("conserve la hauteur CSS réelle quand le zoom visuel est inférieur à 100 %", () => {
+    expect(calculateWriterTextLinesHeight([
+      { top: 5, height: 7 },
+      { top: 16, height: 7 },
+    ], 22, 0.5)).toBe(44);
+  });
 });
 
 describe("mesure du texte dans la réserve basse du papier", () => {
