@@ -506,7 +506,7 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
         <w:body>
           <w:p><w:r><w:t>Première section</w:t></w:r></w:p>
-          <w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>
+          <w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/><w:pgNumType w:fmt="lowerRoman" w:start="3"/></w:sectPr>
         </w:body>
       </w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
@@ -529,7 +529,7 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
     expect(pages[0]?.textContent).toContain("Première section");
     expect(pages[1]?.textContent).toContain("Deuxième section");
     expect(JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
-      format: "A4", pageInsets: { top: 48, right: 60, bottom: 48, left: 60 },
+      format: "A4", pageInsets: { top: 48, right: 60, bottom: 48, left: 60 }, pageNumberFormat: "roman", pageNumberStart: 3,
     });
     expect(JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
       format: "Letter", pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
