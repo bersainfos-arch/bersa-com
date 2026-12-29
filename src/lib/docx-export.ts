@@ -43,7 +43,14 @@ function structuredFootnoteParagraphsXml(content: JNode[] | undefined, links: Li
     const fontSize = ptSize(String(attrs.fontSize || ""));
     const language = String(attrs.lang || "");
     const lang = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(language) ? language : "";
-    const paragraphProperties = `${styleId ? `<w:pStyle w:val="${esc(styleId)}"/>` : ""}${fontFamily || fontSize || lang ? `<w:rPr>${fontFamily ? `<w:rFonts w:ascii="${esc(fontFamily)}" w:hAnsi="${esc(fontFamily)}" w:cs="${esc(fontFamily)}"/>` : ""}${fontSize ? `<w:sz w:val="${fontSize}"/><w:szCs w:val="${fontSize}"/>` : ""}${lang ? `<w:lang w:val="${esc(lang)}"/>` : ""}</w:rPr>` : ""}`;
+    // L'alignement appartient au paragraphe de note lui-même : le perdre ici
+    // rendait l'export DOCX différent du document importé/édité dans Writer.
+    const textAlign = String(attrs.textAlign || "");
+    const alignment = textAlign === "left" || textAlign === "start" ? "left"
+      : textAlign === "center" ? "center"
+      : textAlign === "right" || textAlign === "end" ? "right"
+      : textAlign === "justify" ? "both" : "";
+    const paragraphProperties = `${styleId ? `<w:pStyle w:val="${esc(styleId)}"/>` : ""}${alignment ? `<w:jc w:val="${alignment}"/>` : ""}${fontFamily || fontSize || lang ? `<w:rPr>${fontFamily ? `<w:rFonts w:ascii="${esc(fontFamily)}" w:hAnsi="${esc(fontFamily)}" w:cs="${esc(fontFamily)}"/>` : ""}${fontSize ? `<w:sz w:val="${fontSize}"/><w:szCs w:val="${fontSize}"/>` : ""}${lang ? `<w:lang w:val="${esc(lang)}"/>` : ""}</w:rPr>` : ""}`;
     const body = runs(children, links, "", new Map(), lang);
     const reference = index === 0 ? '<w:r><w:footnoteRef/></w:r>' : "";
     return `<w:p>${paragraphProperties ? `<w:pPr>${paragraphProperties}</w:pPr>` : ""}${reference}${body}</w:p>`;
