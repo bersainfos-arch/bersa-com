@@ -813,7 +813,7 @@ export const AutoPages = Extension.create({
               const collapsedMargin = previousNode
                 ? calculateWriterCollapsedVerticalMargin(previousMarginBottom, marginTop)
                 : marginTop;
-              const marginAdjustment = collapsedMargin - previousMarginBottom;
+              let marginAdjustment = collapsedMargin - previousMarginBottom;
               const isFlexibleEndParagraph = index === page.childCount - 1 && node.type.name === "paragraph";
               const elementRect = element.getBoundingClientRect();
               const elementScale = elementRect.width / (element.offsetWidth || 1) || 1;
@@ -850,6 +850,7 @@ export const AutoPages = Extension.create({
                 decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve, paddingTop, paddingBottom));
                 used = 0;
                 height = heightOnFreshPage;
+                marginAdjustment = marginTop;
                 noteReserve = noteReserveForPage(number);
                 usable = Math.max(0, baseUsable - noteReserve);
               }
