@@ -267,6 +267,10 @@ export const WriterPageNode = Node.create({
           : null;
         const orientation = layout?.["orientation"] === "Paysage" ? "Paysage"
           : layout?.["orientation"] === "Portrait" ? "Portrait" : null;
+        // Dimensions explicites pour toutes les feuilles, même les anciennes.
+        const pageDimensions = writerPageSize(format ?? "A4", orientation ?? "Portrait");
+        const pageWidthLimit = pageDimensions.width;
+        const pageHeightLimit = pageDimensions.height;
         if (format && orientation) {
           const size = writerPageSize(format, orientation);
           setPageVariable("--writer-page-width", `${size.width}px`);
@@ -306,8 +310,8 @@ export const WriterPageNode = Node.create({
           const top = customInsets ? readInset("top", marginPx) : marginPx;
           const bottom = customInsets ? readInset("bottom", marginPx) : marginPx;
           // Les mesures importées décrivent la géométrie physique du document.
-          // On borne chaque valeur à l'intérieur de sa feuille, mais on ne
-          // redistribue jamais les marges pour fabriquer une zone de texte.
+          // On conserve chaque valeur physique sans la plafonner à la feuille
+          // ni redistribuer les marges pour fabriquer une zone de texte.
           // Si elles se croisent, la zone utile devient nulle : aucun texte
           // ne doit être poussé dans l'en-tête, le pied ou hors de la feuille.
           setPageVariable("--writer-margin-scale", String(scale));
