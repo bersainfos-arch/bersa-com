@@ -95,8 +95,8 @@ function splitParagraphToFit(paragraph: HTMLElement, maxHeight: number, width: n
 export function pdfColumnGeometry(pageWidth: number, marginPx: number, columns = 1, columnGap = 24) {
   const count = Math.max(1, Math.min(12, Math.floor(Number(columns) || 1)));
   const gap = count === 1 ? 24 : Math.max(8, Math.min(72, Number.isFinite(Number(columnGap)) ? Number(columnGap) : 24));
-  const usableWidth = Math.max(1, pageWidth - Math.max(0, marginPx) * 2 - gap * (count - 1));
-  return { count, gap, width: Math.max(1, usableWidth / count) };
+  const usableWidth = Math.max(0, pageWidth - Math.max(0, marginPx) * 2 - gap * (count - 1));
+  return { count, gap, width: Math.max(0, usableWidth / count) };
 }
 
 /** Réglages physiques d'une section Writer, résolus sans dépendre du DOM. */
@@ -158,29 +158,19 @@ export function pdfSectionPageLayout(
     : Math.max(0, Number.isFinite(defaults.marginPx) ? defaults.marginPx : 0);
   const rawInsets = settings["pageInsets"] && typeof settings["pageInsets"] === "object"
     ? settings["pageInsets"] as Record<string, unknown> : {};
-  const readInset = (key: "top" | "right" | "bottom" | "left", limit: number) => {
+  const readInset = (key: "top" | "right" | "bottom" | "left") => {
     const raw = rawInsets[key];
     const value = raw === undefined || raw === null || raw === "" ? marginPx : Number(raw);
-    return Math.max(0, Math.min(limit, Number.isFinite(value) ? value : marginPx));
+    return Number.isFinite(value) ? Math.max(0, value) : marginPx;
   };
+  // Les quatre marges sont physiques et restent inchangées à l'export.
+  // Si elles consomment la feuille, la zone imprimable est nulle.
   const pageInsetsPx = {
-    top: readInset("top", heightPx * 0.4),
-    right: readInset("right", widthPx * 0.4),
-    bottom: readInset("bottom", heightPx * 0.4),
-    left: readInset("left", widthPx * 0.4),
+    top: readInset("top"),
+    right: readInset("right"),
+    bottom: readInset("bottom"),
+    left: readInset("left"),
   };
-  const horizontalTotal = pageInsetsPx.left + pageInsetsPx.right;
-  if (horizontalTotal > widthPx * 0.8) {
-    const factor = widthPx * 0.8 / horizontalTotal;
-    pageInsetsPx.left *= factor;
-    pageInsetsPx.right *= factor;
-  }
-  const verticalTotal = pageInsetsPx.top + pageInsetsPx.bottom;
-  if (verticalTotal > heightPx * 0.8) {
-    const factor = heightPx * 0.8 / verticalTotal;
-    pageInsetsPx.top *= factor;
-    pageInsetsPx.bottom *= factor;
-  }
   const columns = Number(settings["columns"]) || 1;
   const columnGap = Number(settings["columnGap"]) || 24;
   const pageColor = String(settings["pageColor"] || "#ffffff");
@@ -536,12 +526,12 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   let activeLayout = initialLayout;
   let width = initialLayout.widthPx;
   let pageH = initialLayout.heightPx;
-  let columns = pdfColumnGeometry(Math.max(1, width - initialLayout.pageInsetsPx.left - initialLayout.pageInsetsPx.right), 0, initialLayout.columns, initialLayout.columnGap);
+  let columns = pdfColumnGeometry(Math.max(0, width - initialLayout.pageInsetsPx.left - initialLayout.pageInsetsPx.right), 0, initialLayout.columns, initialLayout.columnGap);
   let wmm = initialLayout.widthMm;
   let hmm = initialLayout.heightMm;
   let leftMarginMm = initialLayout.pageInsetsPx.left * 25.4 / 96;
   let rightMarginMm = initialLayout.pageInsetsPx.right * 25.4 / 96;
-  let printableMarginWidth = Math.max(10, wmm - leftMarginMm - rightMarginMm);
+  let printableMarginWidth = Math.max(0, wmm - leftMarginMm - rightMarginMm);
   let reserves = pageContentReserves(initialLayout.marginPx, initialLayout.headerDistance, initialLayout.footerDistance, 30, 30);
   let pageInk = writerInkForColor(initialLayout.pageColor).replace("#", "");
   const host = document.createElement("div");
@@ -588,7 +578,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     pageH = layout.heightPx;
     wmm = layout.widthMm;
     hmm = layout.heightMm;
-    columns = pdfColumnGeometry(Math.max(1, width - layout.pageInsetsPx.left - layout.pageInsetsPx.right), 0, layout.columns, layout.columnGap);
+    columns = pdfColumnGeometry(Math.max(0, width - layout.pageInsetsPx.left - layout.pageInsetsPx.right), 0, layout.columns, layout.columnGap);
     leftMarginMm = layout.pageInsetsPx.left * 25.4 / 96;
     rightMarginMm = layout.pageInsetsPx.right * 25.4 / 96;
     printableMarginWidth = Math.max(10, wmm - leftMarginMm - rightMarginMm);
@@ -641,7 +631,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       page.body.appendChild(node);
       if (node instanceof HTMLElement) {
         const printableWidth = columns.width;
-        const printableHeight = Math.max(120, pageH - reserves.top - reserves.bottom - 64);
+        const printableHeight = Math.max(0, pageH - reserves.top - reserves.bottom - 64);
         const images = Array.from(node.querySelectorAll("img"));
         await Promise.all(images.map(img => img.decode().catch(() => undefined)));
         if (node.tagName === "P") {
