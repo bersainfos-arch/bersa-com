@@ -6,7 +6,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
-import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
+import { WriterPageNode, resolveWriterPageVerticalReserves, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
 import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
@@ -19,6 +19,23 @@ const WriterDocument = Node.create({
   content: "writerPage+",
 });
 const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode];
+
+describe("réserves verticales du papier réel", () => {
+  it("conserve au moins 20 % de zone de rédaction même avec un en-tête et un pied démesurés", () => {
+    const reserves = resolveWriterPageVerticalReserves(1123, 900, 800);
+    expect(reserves.top + reserves.bottom).toBeCloseTo(1123 * 0.8, 6);
+    expect(1123 - reserves.top - reserves.bottom).toBeCloseTo(1123 * 0.2, 6);
+    expect(reserves.top / reserves.bottom).toBeCloseTo(900 / 800, 6);
+  });
+
+  it("préserve les réserves normales sans les modifier", () => {
+    expect(resolveWriterPageVerticalReserves(1123, 180, 120)).toEqual({ top: 180, bottom: 120 });
+  });
+
+  it("neutralise les mesures invalides sans produire de réserve négative", () => {
+    expect(resolveWriterPageVerticalReserves(1123, Number.NaN, -40)).toEqual({ top: 0, bottom: 0 });
+  });
+});
 
 describe("restauration native des réglages de page Writer", () => {
   it("récupère en-tête, pied et numérotation sans commentaire BERSA_LAYOUT", () => {
@@ -240,9 +257,9 @@ describe("restauration native des réglages de page Writer", () => {
       const top = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-top") || "0");
       const bottom = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-bottom") || "0");
       expect(left + right).toBeLessThanOrEqual(794 * 0.8 + 0.01);
-      expect(top + bottom).toBeLessThanOrEqual(1123 * 0.98 + 0.01);
+      expect(top + bottom).toBeLessThanOrEqual(1123 * 0.8 + 0.01);
       expect(794 - left - right).toBeGreaterThanOrEqual(794 * 0.2 - 0.01);
-      expect(1123 - top - bottom).toBeGreaterThanOrEqual(1123 * 0.02 - 0.01);
+      expect(1123 - top - bottom).toBeGreaterThanOrEqual(1123 * 0.2 - 0.01);
     } finally {
       instance.destroy();
     }
