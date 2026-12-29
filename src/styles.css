@@ -13057,11 +13057,10 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
-/* BERSA Writer — protection finale des limites horizontales du texte importé.
-   La zone contentDOM est déjà réduite par les marges physiques de sa page ;
-   tous ses descendants doivent rester dans cette largeur, sans largeur minimale
-   héritée, bloc fixe, mot interminable ou nowrap importé qui pousse le texte dehors.
-   Le débordement vertical reste géré par le moteur de pagination AutoPages. */
+/* BERSA Writer — protection horizontale du couloir de texte importé.
+   La zone contentDOM est déjà réduite par les quatre marges physiques.
+   On bloque les largeurs minimales et les jetons trop longs, sans écraser
+   les dimensions explicites des images ni les transformations des objets ancrés. */
 .home-editor .bersa-writer-workspace .writer-page-node-content,
 .home-editor .bersa-writer-workspace .writer-page-node-content * {
   box-sizing: border-box !important;
@@ -13069,7 +13068,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   max-width: 100% !important;
   overflow-wrap: anywhere !important;
 }
-.home-editor .bersa-writer-workspace .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, li, td, th, figcaption, span, a, strong, em) {
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, li, td, th, figcaption) {
   white-space: normal !important;
   word-break: normal !important;
   overflow-wrap: anywhere !important;
@@ -13081,11 +13080,4 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(img, svg, video, canvas, iframe, table) {
   max-inline-size: 100% !important;
-}
-.home-editor .bersa-writer-workspace .writer-page-node-content :is(img, video, canvas) {
-  height: auto !important;
-  object-fit: contain !important;
-}
-.home-editor .bersa-writer-workspace .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, figure, table, pre) {
-  transform: none !important;
 }
