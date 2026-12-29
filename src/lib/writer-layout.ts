@@ -205,29 +205,10 @@ export function normalizeWriterPageSettings(
       if (Number.isFinite(amount)) safeInsets[side] = Math.max(0, Math.min(2000, amount));
     }
     if (Object.keys(safeInsets).length === 4) {
-      // La somme des marges ne peut jamais écraser la zone de rédaction.
-      // On conserve les proportions demandées, tout en garantissant au moins
-      // 20 % de largeur et de hauteur utiles sur le format/orientation choisis.
-      const paper = writerPageSize(
-        values["format"] as WriterPaperFormat,
-        values["orientation"] === "Paysage" ? "Paysage" : "Portrait",
-      );
-      const clampAxis = (first: "top" | "left", second: "bottom" | "right", extent: number) => {
-        // Conserver les marges asymétriques importées tout en garantissant
-        // une zone de rédaction d'au moins 20 % sur chaque axe.
-        const maximum = Math.max(0, extent * 0.8);
-        safeInsets[first] = Math.min(maximum, safeInsets[first] ?? 0);
-        safeInsets[second] = Math.min(maximum, safeInsets[second] ?? 0);
-        const total = safeInsets[first] + safeInsets[second];
-        const allowed = Math.max(0, extent * 0.8);
-        if (total > allowed && total > 0) {
-          const ratio = allowed / total;
-          safeInsets[first] *= ratio;
-          safeInsets[second] *= ratio;
-        }
-      };
-      clampAxis("left", "right", paper.width);
-      clampAxis("top", "bottom", paper.height);
+      // Les marges importées sont des mesures documentaires, pas une préférence
+      // d'affichage. Ne jamais les réduire pour inventer une zone de rédaction
+      // minimale : si elles occupent toute la feuille, le moteur doit signaler
+      // l'absence d'espace utile plutôt que faire chevaucher ou déplacer le texte.
       values["pageInsets"] = safeInsets;
     } else delete values["pageInsets"];
   } else if (insets !== undefined) delete values["pageInsets"];
