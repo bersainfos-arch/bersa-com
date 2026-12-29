@@ -530,7 +530,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       .forEach(el => observer.observe(el));
     // N'observer que les surfaces des pages ayant un calque de marge :
     // observer les 10 000 surfaces d'un long document ralentirait le rendu.
-    marginPages.forEach(page => {
+    root.querySelectorAll<HTMLElement>(".writer-page-margins").forEach(page => {
       const pageIndex = Number(page.dataset["writerPageIndex"]);
       if (!Number.isInteger(pageIndex) || pageIndex < 0) return;
       const surface = root.querySelector<HTMLElement>(
