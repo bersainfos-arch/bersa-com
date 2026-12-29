@@ -451,12 +451,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           className="writer-page-surface"
           style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, ["--writer-screen-paper-edge" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "1px solid #111111", ["--writer-page-border" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent" }}
         >
-          <div className="writer-page-margin-guides" style={{ inset: `${inset}px ${right}px ${inset}px ${left}px` }}>
-            <span className="writer-margin-corner writer-margin-corner-top-left" />
-            <span className="writer-margin-corner writer-margin-corner-top-right" />
-            <span className="writer-margin-corner writer-margin-corner-bottom-left" />
-            <span className="writer-margin-corner writer-margin-corner-bottom-right" />
-          </div>
+          <div className="writer-page-margin-guides" style={{ inset: `${inset}px ${right}px ${inset}px ${left}px` }} />
         </div>;
       })}
     </div>
