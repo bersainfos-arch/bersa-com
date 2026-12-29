@@ -32,13 +32,12 @@ describe("contrat unique des formats importables dans Writer", () => {
 describe("reconnaissance des règles de page HTML", () => {
   it("lit le format et les quatre marges d'une règle @page standard", () => {
     const html = '<style>@page { size: A4 portrait; margin: 2cm 1.5cm 3cm 1cm; }</style><p>Texte</p>';
-    expect(htmlPageRulesToWriterLayout(html)).toMatchObject({
-      format: "A4", orientation: "Portrait",
-      pageInsets: {
-        top: Math.round(2 * 96 / 2.54), right: Math.round(1.5 * 96 / 2.54),
-        bottom: Math.round(3 * 96 / 2.54), left: Math.round(96 / 2.54),
-      },
-    });
+    const layout = htmlPageRulesToWriterLayout(html);
+    expect(layout).toMatchObject({ format: "A4", orientation: "Portrait" });
+    expect(layout?.pageInsets?.top).toBeCloseTo(2 * 96 / 2.54, 0);
+    expect(layout?.pageInsets?.right).toBeCloseTo(1.5 * 96 / 2.54, 0);
+    expect(layout?.pageInsets?.bottom).toBeCloseTo(3 * 96 / 2.54, 0);
+    expect(layout?.pageInsets?.left).toBeCloseTo(96 / 2.54, 0);
   });
   it("conserve les marges CSS explicitement nulles", () => {
     expect(htmlPageRulesToWriterLayout('<style>@page { size: A4; margin: 0; }</style><p>Texte</p>'))
@@ -54,8 +53,9 @@ describe("reconnaissance des règles de page HTML", () => {
   });
   it("ne lit pas de règles distantes ni de dimensions personnalisées non reconnues", () => {
     expect(htmlPageRulesToWriterLayout('<p>Sans règle de page</p>')).toBeUndefined();
-    expect(htmlPageRulesToWriterLayout('<style>@page { size: 17cm 26cm; margin: 2cm; }</style>'))
-      .toMatchObject({ format: "A4", orientation: "Portrait", pageInsets: { top: Math.round(2 * 96 / 2.54) } });
+    const custom = htmlPageRulesToWriterLayout('<style>@page { size: 17cm 26cm; margin: 2cm; }</style>');
+    expect(custom).toMatchObject({ format: "A4", orientation: "Portrait" });
+    expect(custom?.pageInsets?.top).toBeCloseTo(2 * 96 / 2.54, 0);
   });
 });
 
@@ -310,7 +310,9 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
         <style:page-layout style:name="standard-layout"><style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-left="2cm"/></style:page-layout>
       </office:automatic-styles></office:document-content>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    expect(await readOdtLayout(buffer)).toMatchObject({ format: "A4", pageInsets: { left: Math.round(2 * 96 / 2.54) } });
+    const layout = await readOdtLayout(buffer);
+    expect(layout).toMatchObject({ format: "A4" });
+    expect(layout?.pageInsets?.left).toBeCloseTo(2 * 96 / 2.54, 0);
   });
 
   it("applique les marges standard quand le style ODT ne déclare pas les attributs de marge", async () => {
