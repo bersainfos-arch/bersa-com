@@ -1518,7 +1518,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       const halfPoints = Number(getAttributeByLocalName(textRun?.getElementsByTagNameNS("*", "sz")[0], "val"));
       const textSize = Number.isFinite(halfPoints) && halfPoints > 0 ? Math.max(8, Math.min(32, halfPoints / 1.5)) : 12;
       const color = getAttributeByLocalName(textRun?.getElementsByTagNameNS("*", "color")[0], "val");
-      const textColor = /^[0-9a-f]{6}$/i.test(color) ? "#" + color : "#172033";
+      const textColor = /^[0-9a-f]{6}$/i.test(color || "") ? "#" + color : "#172033";
       const jc = getAttributeByLocalName(textParagraphs[0]?.getElementsByTagNameNS("*", "jc")[0], "val");
       const textAlign = jc === "left" || jc === "start" ? "left" : jc === "right" || jc === "end" ? "right" : "center";
       const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
