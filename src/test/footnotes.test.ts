@@ -120,6 +120,34 @@ describe("options de notes de bas de page", () => {
     expect(doc.querySelector("sup.footnote-ref")?.id).toBe("fnref-1");
   });
 
+  it("restaure les 225 notes d’un document DOCX long avec plusieurs sections", async () => {
+    const zip = new JSZip();
+    const references = Array.from({ length: 225 }, (_, index) =>
+      `<w:p><w:r><w:footnoteReference w:id="${index + 1}"/></w:r></w:p>`,
+    ).join("");
+    const notes = Array.from({ length: 225 }, (_, index) =>
+      `<w:footnote w:id="${index + 1}"><w:p><w:r><w:t>Contenu de la note ${index + 1}</w:t></w:r></w:p></w:footnote>`,
+    ).join("");
+    const sections = Array.from({ length: 6 }, () => "<w:sectPr/>").join("");
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>${references}${sections}</w:body>
+      </w:document>`);
+    zip.file("word/footnotes.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>
+        ${notes}
+      </w:footnotes>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = Array.from({ length: 225 }, (_, index) =>
+      `<p><a href="#footnote-${index + 1}"><sup>${index + 1}</sup></a></p>`,
+    ).join("");
+    const restored = await restoreDocxFootnotes(html, buffer);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    expect(doc.querySelectorAll("sup.footnote-ref")).toHaveLength(225);
+    expect(doc.querySelector('sup.footnote-ref[data-note="Contenu de la note 225"]')).not.toBeNull();
+  });
+
   it("préserve les paragraphes et retours à la ligne d’une note Word importée", () => {
     const html = '<p><a href="#footnote-1"><sup>1</sup></a></p><ol><li id="footnote-1"><p>Première partie de la note.</p><p>Deuxième partie<br>suite de la note.</p><a href="#footnote-ref-1">↩</a></li></ol>';
     const restored = restoreMammothFootnotes(html);
