@@ -8983,6 +8983,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
+  /* Les séparateurs de liste sont des li techniques. À l'impression, les
+     masquer et reporter le saut sur le véritable élément suivant conserve
+     une seule numérotation continue dans les listes ordonnées. */
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(ul, ol) > li.auto-list-page-gap {
+    display: none !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(ul, ol) > li.auto-list-page-gap + li:not(.auto-list-page-gap) {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
 }
 
 /* BERSA Writer — alignement exact des couches de marge à l'impression.
