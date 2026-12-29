@@ -782,7 +782,7 @@ export const AutoPages = Extension.create({
               });
               if (keptPlacement.moveToNextPage) {
                 number++;
-                decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve));
+                decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve, paddingTop, paddingBottom));
                 used = keptPlacement.usedAfter;
                 return;
               }
