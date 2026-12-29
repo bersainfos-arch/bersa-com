@@ -1463,13 +1463,20 @@ describe("rattachement des notes aux pages visuelles", () => {
     expect([...pages.entries()]).toEqual([[1, 0], [2, 1], [3, 2], [4, 3]]);
   });
 
-  it("conserve la première page comme repli pour un appel sans feuille structurelle", () => {
+  it("suit les coupures même lorsque l'appel n'est pas dans une feuille structurelle", () => {
     const pages = resolveWriterFootnotePageIndicesInOrder([
       { kind: "page" },
       { kind: "break", page: 4 },
       { kind: "footnote", number: 99, inPage: false },
     ], 8);
-    expect(pages.get(99)).toBe(0);
+    expect(pages.get(99)).toBe(3);
+  });
+
+  it("garde la première page comme repli lorsqu'aucune coupure ne précède l'appel", () => {
+    const pages = resolveWriterFootnotePageIndicesInOrder([
+      { kind: "footnote", number: 100, inPage: false },
+    ], 8);
+    expect(pages.get(100)).toBe(0);
   });
 
   it("gère un document de 10 000 pages en un seul parcours", () => {
