@@ -2116,12 +2116,8 @@ export function htmlPageRulesToWriterLayout(html: string): ImportedDocxLayout | 
   if (width == null || height == null || width <= 0 || height <= 0) return undefined;
   const landscape = orientationToken ? orientationToken.toLowerCase() === "landscape" : width > height;
   if (landscape !== (width > height)) [width, height] = [height, width];
-  const nearest = WRITER_PAPER_FORMATS.map(format => {
-    const [candidateWidth, candidateHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[format];
-    return { format, distance: Math.abs(Math.min(width!, height!) - Math.min(candidateWidth, candidateHeight))
-      + Math.abs(Math.max(width!, height!) - Math.max(candidateWidth, candidateHeight)) };
-  }).sort((a, b) => a.distance - b.distance)[0];
-  if (!nearest || nearest.distance > 360) return undefined;
+  // Le convertisseur de section bascule sur A4 si le format mesuré est inconnu.
+  // Les marges CSS explicitement reconnues restent indépendamment applicables.
   const marginTokens = (declarations.get("margin") || "").split(/\s+/).filter(Boolean);
   const shorthand = marginTokens.length === 1 ? [marginTokens[0], marginTokens[0], marginTokens[0], marginTokens[0]]
     : marginTokens.length === 2 ? [marginTokens[0], marginTokens[1], marginTokens[0], marginTokens[1]]
