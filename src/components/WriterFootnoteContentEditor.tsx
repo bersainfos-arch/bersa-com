@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/react";
 import { DOMParser as ProseMirrorDOMParser, DOMSerializer } from "@tiptap/pm/model";
 import type { FootnoteItem } from "@/lib/footnotes";
-import { updateFootnoteContent } from "@/lib/footnotes";
+import { preserveFootnoteParagraphAttributes, updateFootnoteContent } from "@/lib/footnotes";
 
 type Props = {
   editor: Editor;
@@ -47,18 +47,10 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
     try {
       const parsed = ProseMirrorDOMParser.fromSchema(editor.schema).parse(root);
       const parsedContent = parsed.content.toJSON() as Array<Record<string, unknown>>;
-      const defaultAttrs = content[0] && typeof content[0]["attrs"] === "object"
-        ? content[0]["attrs"] as Record<string, unknown>
-        : {};
-      const nextContent = parsedContent.map((paragraph, index) => {
-        const previousAttrs = content[index] && typeof content[index]?.["attrs"] === "object"
-          ? content[index]!["attrs"] as Record<string, unknown>
-          : defaultAttrs;
-        return {
-          ...paragraph,
-          attrs: { ...defaultAttrs, ...previousAttrs, ...(paragraph["attrs"] as Record<string, unknown> | undefined) },
-        };
-      });
+      // Ne pas propager les attributs du premier paragraphe à toute la note :
+      // chaque paragraphe garde ses propres réglages Word (style, langue, taille).
+      // Un paragraphe nouvellement créé hérite du dernier paragraphe existant.
+      const nextContent = preserveFootnoteParagraphAttributes(parsedContent, content);
       const note = parsed.textBetween(0, parsed.content.size, "\n");
       lastRenderedKey.current = JSON.stringify({ note, content: nextContent });
       updateFootnoteContent(editor, item.pos, note, nextContent);
