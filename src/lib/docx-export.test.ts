@@ -178,6 +178,8 @@ describe("export DOCX BERSA", () => {
     expect(noteXml.match(/<w:p>/g)).toHaveLength(2);
     expect(noteXml).toContain("<w:b/>");
     expect(noteXml).toContain('<w:pStyle w:val="Notedebasdepage"/>');
+    expect(noteXml).toContain('<w:jc w:val="center"/>');
+    expect(noteXml).toContain('<w:jc w:val="right"/>');
     expect(noteXml).toContain('<w:lang w:val="fr-FR"/>');
     expect(noteXml).toContain('<w:sz w:val="20"/>');
     expect(noteXml).toContain("<w:i/>");
