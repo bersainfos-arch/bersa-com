@@ -12929,7 +12929,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   margin-bottom: 0 !important;
 }
 .home-editor .writer-paper-host {
-  margin-top: 0 !important;
+  margin-top: 16px !important;
 }
 @media (max-width: 640px) {
   .home-editor .bersa-writer-workspace.writer-paper-desk,
@@ -13054,4 +13054,38 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     caret-shape: bar;
     -webkit-tap-highlight-color: transparent;
   }
+}
+
+
+/* BERSA Writer — protection finale des limites horizontales du texte importé.
+   La zone contentDOM est déjà réduite par les marges physiques de sa page ;
+   tous ses descendants doivent rester dans cette largeur, sans largeur minimale
+   héritée, bloc fixe, mot interminable ou nowrap importé qui pousse le texte dehors.
+   Le débordement vertical reste géré par le moteur de pagination AutoPages. */
+.home-editor .bersa-writer-workspace .writer-page-node-content,
+.home-editor .bersa-writer-workspace .writer-page-node-content * {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, li, td, th, figcaption, span, a, strong, em) {
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: anywhere !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(pre, pre *) {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  max-width: 100% !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(img, svg, video, canvas, iframe, table) {
+  max-inline-size: 100% !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(img, video, canvas) {
+  height: auto !important;
+  object-fit: contain !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, figure, table, pre) {
+  transform: none !important;
 }
