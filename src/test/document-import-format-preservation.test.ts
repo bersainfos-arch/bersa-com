@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -907,5 +907,18 @@ describe("affectation du contenu aux pages et marges propres à chaque section",
     expect(JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}")["pageInsets"]).toEqual({
       top: 48, right: 60, bottom: 48, left: 72,
     });
+  });
+});
+
+describe("conservation du nombre de pages Word source", () => {
+  it("attache le nombre de pages à la première page importée sans imposer la pagination Writer", () => {
+    const html = '<section data-writer-page=""><p>Première page</p></section><section data-writer-page=""><p>Deuxième page</p></section>';
+    const retained = retainDocxSourcePageCount(html, 95);
+    const parsed = new DOMParser().parseFromString(retained, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(2);
+    expect(pages[0]?.getAttribute("data-source-page-count")).toBe("95");
+    expect(pages[1]?.hasAttribute("data-source-page-count")).toBe(false);
+    expect(retainDocxSourcePageCount(html, 0)).toBe(html);
   });
 });
