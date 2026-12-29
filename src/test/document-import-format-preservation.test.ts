@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -118,6 +118,30 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
   });
 });
 
+describe("restauration de la position des images Word", () => {
+  it("récupère alignement, décalages, habillage et calque des images ancrées", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+      <w:body><w:p><w:r><w:drawing><wp:anchor behindDoc="1">
+        <wp:positionH relativeFrom="rightMargin"><wp:posOffset>228600</wp:posOffset></wp:positionH>
+        <wp:positionV relativeFrom="paragraph"><wp:posOffset>342900</wp:posOffset></wp:positionV>
+        <wp:extent cx="1143000" cy="762000"/><wp:wrapSquare wrap="both"/>
+        <a:graphic><a:graphicData><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+          <pic:blipFill><a:blip r:embed="rId1"/></pic:blipFill>
+          <pic:spPr><a:xfrm rot="0"><a:ext cx="1143000" cy="762000"/></a:xfrm></pic:spPr>
+        </pic:pic></a:graphicData></a:graphic>
+      </wp:anchor></w:drawing></w:r></w:p></w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxImageDimensions(`<p><img src="data:image/png;base64,AA==" /></p>`, buffer);
+    const image = new DOMParser().parseFromString(html, "text/html").querySelector("img");
+    expect(image?.getAttribute("data-writer-position")).toBe("right");
+    expect(image?.getAttribute("data-writer-wrap")).toBe("square");
+    expect(image?.getAttribute("data-writer-offset-x")).toBe("24");
+    expect(image?.getAttribute("data-writer-offset-y")).toBe("36");
+    expect(image?.getAttribute("data-writer-layer")).toBe("back");
+  });
+});
 describe("préservation des notes de fin DOCX", () => {
   it("conserve les appels et le contenu des notes de fin comme section liée", () => {
     const html = sanitizeDocumentHtml(`
