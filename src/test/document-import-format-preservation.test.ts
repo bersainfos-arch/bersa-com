@@ -123,6 +123,26 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
   });
 });
 
+describe("reconnaissance du nombre de pages source Word", () => {
+  it("lit le nombre de pages calculé par Word sans le confondre avec la pagination recalculée de Writer", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p/><w:sectPr/></w:body></w:document>`);
+    zip.file("docProps/app.xml", `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Pages>95</Pages></Properties>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readDocxLayout(buffer)).toMatchObject({ sourcePageCount: 95 });
+  });
+
+  it("ignore un nombre de pages absent, nul ou invalide", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p/><w:sectPr/></w:body></w:document>`);
+    zip.file("docProps/app.xml", `<Properties><Pages>0</Pages></Properties>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readDocxLayout(buffer)).not.toHaveProperty("sourcePageCount");
+  });
+});
+
 describe("restauration de la position des images Word", () => {
   it("récupère alignement, décalages, habillage et calque des images ancrées", async () => {
     const JSZip = (await import("jszip")).default;
