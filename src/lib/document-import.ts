@@ -1233,7 +1233,19 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
         titlePage: Boolean(sectionProperties.getElementsByTagNameNS("*", "titlePg").length),
       });
     })() : undefined;
-    const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""));
+    const isInsideTextBox = (node: Element) => {
+      let parent: Element | null = node.parentElement;
+      while (parent && parent !== source) {
+        if (parent.localName === "txbxContent") return true;
+        parent = parent.parentElement;
+      }
+      return false;
+    };
+    // Le texte des zones flottantes appartient à la forme, jamais au texte du
+    // paragraphe porteur : l’inclure fausse la correspondance avec Mammoth.
+    const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t"))
+      .filter(node => !isInsideTextBox(node))
+      .map(node => node.textContent || "").join(""));
 
     // Un saut de section Word peut être porté par un paragraphe OOXML vide.
     // On le rattache à la dernière ligne reconnue, ou à la prochaine si c'est le premier bloc.
@@ -1265,9 +1277,9 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     const tabNode = properties?.getElementsByTagNameNS("*", "tabs")[0]?.getElementsByTagNameNS("*", "tab")[0];
     const tabPosition = Number(getAttributeByLocalName(tabNode, "pos") || tabNode?.getAttribute("w:pos"));
     if (Number.isFinite(tabPosition) && tabPosition > 0) target.setAttribute("data-tab-size", `${Math.round((tabPosition / 567) * 100) / 100}cm`);
-    const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br")).some(node =>
-      (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "page",
-    );
+    const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br"))
+      .filter(node => !isInsideTextBox(node))
+      .some(node => (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "page");
     // lastRenderedPageBreak est uniquement une trace du dernier calcul de pagination
     // effectué par Word. Ce n'est pas un saut éditorial : l'importer comme saut fixe
     // fige une ancienne mise en page et provoque des pages blanches après changement
