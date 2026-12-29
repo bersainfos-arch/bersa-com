@@ -261,9 +261,25 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
     if (Object.keys(textStyle).length) result.push({ type: "textStyle", attrs: textStyle });
     return result;
   };
+  // Word stocke fréquemment le format réel dans w:rStyle plutôt que dans
+  // w:rPr. Résoudre aussi la chaîne basedOn, en évitant les cycles de styles.
+  const readStyleProperties = (styleId: string, visited = new Set<string>()): any[] => {
+    if (!styleId || visited.has(styleId)) return [];
+    visited.add(styleId);
+    const style = styles.get(styleId);
+    if (!style) return [];
+    const basedOn = Array.from(style.children).find(child => child.localName === "basedOn");
+    const parentId = basedOn ? getAttributeByLocalName(basedOn, "val") || "" : "";
+    const properties = Array.from(style.children).find(child => child.localName === "rPr") || null;
+    return [...readStyleProperties(parentId, visited), ...readProperties(properties)];
+  };
   const readRun = (run: Element, href = "", inheritedMarks: any[] = []): any[] => {
     const properties = Array.from(run.children).find(child => child.localName === "rPr") || null;
-    const marks = mergeMarks([...inheritedMarks, ...readProperties(properties)]);
+    const characterStyle = properties
+      ? Array.from(properties.children).find(child => child.localName === "rStyle")
+      : null;
+    const characterStyleId = characterStyle ? getAttributeByLocalName(characterStyle, "val") || "" : "";
+    const marks = mergeMarks([...inheritedMarks, ...readStyleProperties(characterStyleId), ...readProperties(properties)]);
     const children: any[] = [];
     const appendText = (value: string) => {
       if (value) children.push({ type: "text", text: value, marks: [...marks, ...(href ? [{ type: "link", attrs: { href } }] : [])] });
@@ -298,7 +314,7 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
     const style = styles.get(styleId);
     const styleRPr = style ? Array.from(style.children).find(child => child.localName === "rPr") || null : null;
     const paragraphRPr = pPr ? Array.from(pPr.children).find(child => child.localName === "rPr") || null : null;
-    const inheritedMarks = mergeMarks([...readProperties(styleRPr), ...readProperties(paragraphRPr)]);
+    const inheritedMarks = mergeMarks([...readStyleProperties(styleId), ...readProperties(paragraphRPr)]);
     const textStyle = Object.assign({}, ...inheritedMarks.filter(mark => mark.type === "textStyle").map(mark => mark.attrs));
     const languageNode = paragraphRPr ? Array.from(paragraphRPr.children).find(child => child.localName === "lang") : null;
     const styleLanguageNode = styleRPr ? Array.from(styleRPr.children).find(child => child.localName === "lang") : null;
