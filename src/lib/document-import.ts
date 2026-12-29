@@ -1167,6 +1167,11 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const sectionFootnotePr = section?.getElementsByTagNameNS("*", "footnotePr")[0];
   const globalFootnotePr = settingsXml?.getElementsByTagNameNS("*", "footnotePr")[0];
   const footnotePr = sectionFootnotePr || globalFootnotePr;
+  const footnotePosition = getAttributeByLocalName(footnotePr?.getElementsByTagNameNS("*", "pos")[0], "val")
+    || footnotePr?.getElementsByTagNameNS("*", "pos")[0]?.getAttribute("w:val");
+  if (footnotePosition === "beneathText" || footnotePosition === "pageBottom") {
+    layout.footnotePosition = footnotePosition;
+  }
   const footnoteNumFmt = getAttributeByLocalName(footnotePr?.getElementsByTagNameNS("*", "numFmt")[0], "val")
     || footnotePr?.getElementsByTagNameNS("*", "numFmt")[0]?.getAttribute("w:val");
   if (footnoteNumFmt === "lowerRoman" || footnoteNumFmt === "upperRoman") layout.footnoteNumberFormat = "roman";
