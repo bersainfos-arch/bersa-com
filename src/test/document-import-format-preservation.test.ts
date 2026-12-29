@@ -241,6 +241,25 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
     expect(layout?.pageInsets?.top).toBeCloseTo(2.5 * 96 / 2.54, 0);
     expect(layout?.pageInsets?.bottom).toBeCloseTo(3 * 96 / 2.54, 0);
   });
+
+  it("applique les marges standard quand le style ODT ne déclare pas les attributs de marge", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("styles.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+        xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+        xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0">
+        <office:master-styles><style:master-page style:name="Standard" style:page-layout-name="pm1"/></office:master-styles>
+        <office:automatic-styles><style:page-layout style:name="pm1"><style:page-layout-properties
+          fo:page-width="21cm" fo:page-height="29.7cm"/>
+        </style:page-layout></office:automatic-styles>
+      </office:document-styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readOdtLayout(buffer)).toMatchObject({
+      format: "A4", orientation: "Portrait", margin: "Normales",
+      pageInsets: { left: 96, right: 96, top: 96, bottom: 96 },
+    });
+  });
 });
 
 describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
