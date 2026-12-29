@@ -533,9 +533,9 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
     orientation: landscape ? "Paysage" : "Portrait",
     margin,
   };
-  if (rawLeft > 0 || rawRight > 0 || rawTop > 0 || rawBottom > 0) {
-    settings["pageInsets"] = { top, right, bottom, left };
-  }
+  // Les quatre côtés doivent toujours être enregistrés : quatre zéros sont
+  // des marges explicitement nulles, et non l'absence de métadonnées.
+  settings["pageInsets"] = { top, right, bottom, left };
   const header = number("header");
   const footer = number("footer");
   if (header > 0) settings["headerDistance"] = (header / 1440 * 2.54).toFixed(2) + "cm";
