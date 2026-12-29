@@ -127,6 +127,17 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
     expect(await readDocxLayout(bytes)).toMatchObject({ footnotePosition: "pageBottom" });
   });
 
+  it("hérite la position globale si le réglage de section ne la remplace pas", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:footnotePr><w:numFmt w:val="lowerRoman"/></w:footnotePr></w:sectPr>
+    </w:body></w:document>`);
+    zip.file("word/settings.xml", `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnotePr><w:pos w:val="pageBottom"/></w:footnotePr></w:settings>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readDocxLayout(bytes)).toMatchObject({ footnotePosition: "pageBottom", footnoteNumberFormat: "roman" });
+  });
+
   it("conserve les paramètres de page lorsque le paquet ne contient pas document.xml.rels", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
