@@ -91,6 +91,13 @@ export function resolveWriterVisualPageLayouts(
   const count = Math.max(1, declaredCount, structuralPages.length, highestBreakPage);
 
   const size = writerPageSize(defaults.format, defaults.orientation);
+  // Une seule couleur de papier est définie au niveau du document : les sections
+  // importées peuvent garder leurs réglages de mise en page, mais ne peignent
+  // jamais une feuille d’une couleur différente.
+  const paperBackground = typeof defaults.pageColor === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(defaults.pageColor)
+    ? defaults.pageColor
+    : "#ffffff";
+
   const fallback: WriterVisualPageLayout = {
     width: size.width,
     height: size.height || pageGeometry(size.width, defaults.orientation === "Paysage", defaults.format).height,
@@ -99,9 +106,7 @@ export function resolveWriterVisualPageLayouts(
     margin: defaults.margin,
     headerDistance: defaults.headerDistance || "1.25cm",
     footerDistance: defaults.footerDistance || "1.25cm",
-    pageColor: typeof defaults.pageColor === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(defaults.pageColor)
-      ? defaults.pageColor
-      : "#ffffff",
+    pageColor: paperBackground,
     settings: { ...defaults },
     pageId: null,
     structuralPageIndex: 0,
@@ -180,9 +185,9 @@ export function resolveWriterVisualPageLayouts(
     const margin = page["margin"] === "Normales" || page["margin"] === "Étroites" || page["margin"] === "Larges"
       ? page["margin"]
       : defaults.margin;
-    const pageColor = typeof page["pageColor"] === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(page["pageColor"])
-      ? page["pageColor"]
-      : fallback.pageColor;
+    // La couleur visuelle est globale : les anciennes couleurs par section
+    // ne doivent pas créer de pages de teintes différentes.
+    const pageColor = paperBackground;
 
     active = {
       width: pageSize.width,
