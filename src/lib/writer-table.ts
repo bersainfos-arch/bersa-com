@@ -225,3 +225,44 @@ export function applyWriterTableBorders(
   }
   return false;
 }
+
+
+/**
+ * Divise prudemment une ligne de tableau à une frontière commune de blocs.
+ * La fonction refuse les fusions verticales et les hauteurs Word imposées :
+ * ces cas nécessitent une redistribution de géométrie que le modèle ne peut
+ * pas déduire sans mesure du rendu. Les types, attributs de cellules et
+ * attributs de ligne sont conservés sur les deux fragments.
+ */
+export function splitWriterTableRowAtBlockBoundary(
+  row: import("@tiptap/pm/model").Node,
+  blockIndex: number,
+): [import("@tiptap/pm/model").Node, import("@tiptap/pm/model").Node] | null {
+  if (row.type.name !== "tableRow" || !Number.isInteger(blockIndex) || blockIndex < 1) return null;
+  if (Number(row.attrs["rowHeight"]) > 0) return null;
+  const firstCells: import("@tiptap/pm/model").Node[] = [];
+  const secondCells: import("@tiptap/pm/model").Node[] = [];
+  let valid = row.childCount > 0;
+  row.forEach(cell => {
+    if (!valid) return;
+    if (cell.type.name !== "tableCell" && cell.type.name !== "tableHeader") { valid = false; return; }
+    if (Number(cell.attrs["rowspan"] ?? 1) !== 1 || blockIndex >= cell.childCount) { valid = false; return; }
+    const before = Array.from({ length: blockIndex }, (_, index) => cell.child(index));
+    const after = Array.from({ length: cell.childCount - blockIndex }, (_, index) => cell.child(blockIndex + index));
+    try {
+      firstCells.push(cell.type.createChecked(cell.attrs, before, cell.marks));
+      secondCells.push(cell.type.createChecked(cell.attrs, after, cell.marks));
+    } catch {
+      valid = false;
+    }
+  });
+  if (!valid || firstCells.length !== row.childCount || secondCells.length !== row.childCount) return null;
+  try {
+    return [
+      row.type.createChecked(row.attrs, firstCells, row.marks),
+      row.type.createChecked(row.attrs, secondCells, row.marks),
+    ];
+  } catch {
+    return null;
+  }
+}
