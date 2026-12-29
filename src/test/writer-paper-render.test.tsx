@@ -169,6 +169,23 @@ describe("géométrie et réglages du papier par feuille", () => {
     expect(pages[0]!.height).not.toBe(pages[1]!.height);
   });
 
+  it("applique aussi une couleur globale personnalisée à toutes les feuilles sans exception", () => {
+    const sheet = document.createElement("div");
+    const first = document.createElement("section");
+    first.className = "writer-page-node";
+    first.dataset["pageSettings"] = JSON.stringify({ pageColor: "#fff7ed" });
+    const second = document.createElement("section");
+    second.className = "writer-page-node";
+    second.dataset["pageSettings"] = JSON.stringify({ pageColor: "#eff6ff" });
+    sheet.append(first, second);
+
+    const pages = resolveWriterVisualPageLayouts(sheet, 2, {
+      ...settings,
+      pageColor: "#f8fafc",
+    } as PageSettings);
+    expect(pages.map(page => page.pageColor)).toEqual(["#f8fafc", "#f8fafc"]);
+  });
+
   it("fait hériter les réglages de la feuille précédente aux continuations automatiques", () => {
     const sheet = document.createElement("div");
     const first = document.createElement("section");
