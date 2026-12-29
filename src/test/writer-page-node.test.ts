@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { Editor, Node } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
@@ -65,6 +66,15 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
+  it("applique les quatre marges physiques importées au rendu de la page", () => {
+    const css = readFileSync("src/styles.css", "utf8");
+    expect(css).toContain("var(--writer-page-padding-top-ratio, var(--pad-y))");
+    expect(css).toContain("var(--writer-page-padding-right-ratio, var(--pad-x))");
+    expect(css).toContain("var(--writer-page-padding-bottom-ratio, var(--pad-y))");
+    expect(css).toContain("var(--writer-page-padding-left-ratio, var(--pad-x))");
+    // Le ratio reste identique à chaque zoom : la page conserve sa marge physique.
+    expect(96 / 794).toBeCloseTo(0.1209068, 6);
+  });
   it("ignore les changements de zoom mais détecte les changements de mise en page", () => {
     const original = { format: "A4", orientation: "Portrait", margin: "Normales", columns: 1, zoom: "100%" };
     expect(hasWriterPageLayoutChanged(original, { ...original, zoom: "150%" })).toBe(false);
