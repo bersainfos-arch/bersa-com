@@ -1117,9 +1117,12 @@ describe("fond et limites des surfaces physiques de page", () => {
     const physicalStart = styles.indexOf("/* BERSA Writer — surfaces physiques DOM");
     const physicalEnd = styles.indexOf("/* Les documents importés conservent", physicalStart);
     const surfaceRules = styles.slice(physicalStart, physicalEnd);
-    expect(surfaceRules).toContain("overflow: hidden !important;");
-    expect(surfaceRules).toContain("background-clip: border-box !important;");
-    expect(surfaceRules).toContain("contain: paint !important;");
+    const physicalBoundsStart = styles.lastIndexOf("/* BERSA Writer — fond strictement limité au rectangle physique de chaque page.");
+    expect(physicalBoundsStart).toBeGreaterThanOrEqual(0);
+    const physicalBounds = styles.slice(physicalBoundsStart);
+    expect(physicalBounds).toContain("overflow: hidden !important;");
+    expect(physicalBounds).toContain("background-clip: border-box !important;");
+    expect(physicalBounds).toContain("contain: paint !important;");
     expect(surfaceRules).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(styles).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(styles).toContain(".writer-page-margin-guides,");
