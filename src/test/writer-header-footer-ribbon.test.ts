@@ -178,10 +178,12 @@ describe("BERSA Writer — Menu Mise en page", () => {
     expect(layoutStart).toBeGreaterThanOrEqual(0);
     expect(layoutEnd).toBeGreaterThan(layoutStart);
     const panel = ribbon.slice(layoutStart, layoutEnd);
-    for (const label of ["Modèles et affichage", "Papier et orientation", "Marges et colonnes", "Apparence de la page", "Format du papier", "Espacement entre les colonnes", "Afficher un séparateur entre les colonnes", "Bordure de page", "Filigrane", "Couleur de page"]) expect(panel).toContain(label);
+    for (const label of ["Modèles et affichage", "Papier et orientation", "Marges et colonnes", "Apparence de la page", "Format du papier", "Espacement entre les colonnes", "Afficher un séparateur entre les colonnes", "Bordure de page", "Filigrane", "Couleur de bordure", "Couleur de page"]) expect(panel).toContain(label);
     expect(panel).toContain('aria-pressed={settings.orientation === "Portrait"}');
     expect(panel).toContain('aria-pressed={settings.orientation === "Paysage"}');
     expect(panel).toContain('aria-pressed={!!settings.pageBorder}');
+    expect(panel).toContain('aria-label="Couleur de bordure"');
+    expect(panel).toContain('aria-label="Couleur de page"');
     expect(panel).toContain('writer-menu-layout-panel');
     expect(panel).toContain('<Columns className="h-4 w-4" />');
     expect(panel).toContain('className="flex w-full max-w-full flex-wrap items-center gap-1 rounded-md border border-border p-1"');
