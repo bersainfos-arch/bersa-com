@@ -122,16 +122,16 @@ describe("options de notes de bas de page", () => {
 
   it("restaure les 225 notes d’un document DOCX long avec plusieurs sections", async () => {
     const zip = new JSZip();
-    const references = Array.from({ length: 225 }, (_, index) =>
-      `<w:p><w:r><w:footnoteReference w:id="${index + 1}"/></w:r></w:p>`,
-    ).join("");
+    const references = Array.from({ length: 225 }, (_, index) => {
+      const sectionBreak = (index + 1) % 37 === 0 ? "<w:pPr><w:sectPr/></w:pPr>" : "";
+      return `<w:p>${sectionBreak}<w:r><w:footnoteReference w:id="${index + 1}"/></w:r></w:p>`;
+    }).join("");
     const notes = Array.from({ length: 225 }, (_, index) =>
       `<w:footnote w:id="${index + 1}"><w:p><w:r><w:t>Contenu de la note ${index + 1}</w:t></w:r></w:p></w:footnote>`,
     ).join("");
-    const sections = Array.from({ length: 6 }, () => "<w:sectPr/>").join("");
     zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-        <w:body>${references}${sections}</w:body>
+        <w:body>${references}</w:body>
       </w:document>`);
     zip.file("word/footnotes.xml", `<?xml version="1.0" encoding="UTF-8"?>
       <w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
