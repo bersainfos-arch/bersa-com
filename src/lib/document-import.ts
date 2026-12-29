@@ -309,7 +309,7 @@ export async function restoreDocxFootnotes(
   ]);
   const relationshipsXml = relationshipsSource ? new DOMParser().parseFromString(relationshipsSource, "application/xml") : null;
   const noteRelationships = new Map<string, string>();
-  relationshipsXml?.getElementsByTagNameNS("*", "Relationship").forEach(relation => {
+  Array.from(relationshipsXml?.getElementsByTagNameNS("*", "Relationship") ?? []).forEach((relation: Element) => {
     const id = relation.getAttribute("Id") || "";
     const target = relation.getAttribute("Target") || "";
     const type = relation.getAttribute("Type") || "";
