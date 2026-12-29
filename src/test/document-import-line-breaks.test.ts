@@ -48,7 +48,8 @@ describe("correspondance du texte Word avec les tabulations et retours à la lig
           <w:p><w:r><w:t>Deuxième paragraphe</w:t></w:r></w:p>
         </w:footnote>
       </w:footnotes>`);
-    zip.file("word/styles.xml", `<?xml version="1.0"?>\n      <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Notedebasdepage"><w:rPr><w:sz w:val="20"/></w:rPr></w:style></w:styles>`);\n    zip.file("word/_rels/footnotes.xml.rels", `<?xml version="1.0"?>
+    zip.file("word/styles.xml", `<?xml version="1.0"?>\n      <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Notedebasdepage"><w:rPr><w:sz w:val="20"/></w:rPr></w:style></w:styles>`);
+    zip.file("word/_rels/footnotes.xml.rels", `<?xml version="1.0"?>
       <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
         <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.org/note" TargetMode="External"/>
       </Relationships>`);
@@ -58,7 +59,8 @@ describe("correspondance du texte Word avec les tabulations et retours à la lig
     const marker = parsed.querySelector("sup.footnote-ref");
     const content = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
 
-    expect(content).toHaveLength(2);\n    expect(content[0]?.attrs).toMatchObject({ styleId: "Notedebasdepage", lang: "fr-FR", fontFamily: "Times New Roman", fontSize: "10pt" });
+    expect(content).toHaveLength(2);
+    expect(content[0]?.attrs).toMatchObject({ styleId: "Notedebasdepage", lang: "fr-FR", fontFamily: "Times New Roman", fontSize: "10pt" });
     expect(content[0]?.content?.some((node: { text?: string }) => node.text === "\t")).toBe(true);
     expect(content[0]?.content?.some((node: { marks?: Array<{ type: string }> }) =>
       node.marks?.some(mark => mark.type === "bold"))).toBe(true);
