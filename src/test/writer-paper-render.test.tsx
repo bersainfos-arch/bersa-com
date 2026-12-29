@@ -842,12 +842,13 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     firstPage.className = "writer-page-node";
     firstPage.dataset["pageSettings"] = JSON.stringify({
       footnotePosition: "beneathText",
+      footerDistance: "2cm",
       pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
     });
     firstPage.innerHTML = '<sup data-fn-num="1"></sup>';
     const secondPage = document.createElement("section");
     secondPage.className = "writer-page-node";
-    secondPage.dataset["pageSettings"] = JSON.stringify({ footnotePosition: "pageBottom" });
+    secondPage.dataset["pageSettings"] = JSON.stringify({ footnotePosition: "pageBottom", footerDistance: "3cm" });
     secondPage.innerHTML = '<sup data-fn-num="2"></sup>';
     sheet.append(firstPage, secondPage);
     const editor = { view: { dom: sheet }, commands: { blur: vi.fn() } };
@@ -899,6 +900,9 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     expect(beneathTextNotes?.style.position).toBe("absolute");
     expect(pageBottomNotes).toBeInTheDocument();
     expect(pageBottomNotes?.style.position).toBe("");
+    const pageBottomLayers = Array.from(container.querySelectorAll<HTMLElement>(".writer-internal-bottom"));
+    expect(Number.parseFloat(pageBottomLayers[0]?.style.bottom || "0")).toBeCloseTo(2 * 96 / 2.54, 2);
+    expect(Number.parseFloat(pageBottomLayers[1]?.style.bottom || "0")).toBeCloseTo(3 * 96 / 2.54, 2);
     const marginLayer = container.querySelector<HTMLElement>(".writer-margin-layer");
     const marginPages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
     const physicalPageHeight = Number.parseFloat(marginLayer?.style.getPropertyValue("--writer-page-height") || "0");
