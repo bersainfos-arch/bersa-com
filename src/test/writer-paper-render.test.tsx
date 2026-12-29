@@ -1411,3 +1411,19 @@ describe("compteur de page visible pendant le défilement", () => {
     expect(counter).not.toContain("selectionUpdate");
   });
 });
+
+
+describe("fonds uniques des pages physiques Writer", () => {
+  it("empêche les coupures de repeindre les fonds des feuilles", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("les coupures ne peignent aucune feuille");
+    const end = styles.indexOf("DOCX Word", start);
+    const finalRules = styles.slice(start, end < 0 ? undefined : end);
+    expect(start).toBeGreaterThan(-1);
+    expect(finalRules).toContain("background: transparent !important;");
+    expect(finalRules).toContain("background-image: none !important;");
+    expect(finalRules).not.toContain("linear-gradient(");
+    expect(finalRules).not.toContain("var(--writer-gap-separator-end, 16px)");
+    expect(finalRules).not.toContain("var(--writer-gap-separator-end, 24px)");
+  });
+});
