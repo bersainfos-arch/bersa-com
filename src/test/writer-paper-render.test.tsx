@@ -558,6 +558,8 @@ describe("rendu des couches de marge BERSA Writer", () => {
       </div>,
     );
     await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(1));
+    expect(container.querySelectorAll(".writer-page-surface")).toHaveLength(10000);
+    expect(container.querySelectorAll(".writer-page-margin-guides")).toHaveLength(10000);
     expect(container.querySelectorAll(".writer-internal-header")).toHaveLength(1);
     expect(container.querySelectorAll(".writer-footer-row textarea")).toHaveLength(1);
   });
