@@ -177,7 +177,9 @@ describe("export DOCX BERSA", () => {
     const noteXml = footnotes.match(/<w:footnote w:id="1">([\s\S]*?)<\/w:footnote>/)?.[1] ?? "";
     expect(noteXml.match(/<w:p>/g)).toHaveLength(2);
     expect(noteXml).toContain("<w:b/>");
-    expect(noteXml).toContain('<w:pStyle w:val="Notedebasdepage"/>');\n    expect(noteXml).toContain('<w:lang w:val="fr-FR"/>');\n    expect(noteXml).toContain('<w:sz w:val="20"/>');
+    expect(noteXml).toContain('<w:pStyle w:val="Notedebasdepage"/>');
+    expect(noteXml).toContain('<w:lang w:val="fr-FR"/>');
+    expect(noteXml).toContain('<w:sz w:val="20"/>');
     expect(noteXml).toContain("<w:i/>");
     expect(noteXml).toContain("Deuxième");
     expect(noteXml).toContain("<w:tab/>");
