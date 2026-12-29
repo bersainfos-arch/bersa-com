@@ -1149,7 +1149,7 @@ describe("fond et limites des surfaces physiques de page", () => {
 describe("centrage du papier sans double réduction", () => {
   it("applique le zoom une seule fois au conteneur physique sans rétrécir deux fois sa largeur", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.lastIndexOf("/* BERSA Writer — le papier est zoomé une seule fois");
+    const start = styles.lastIndexOf("/* BERSA Writer — papier ancré au bord gauche du viewport");
     expect(start).toBeGreaterThanOrEqual(0);
     const rules = styles.slice(start);
     expect(rules).toContain("align-items: flex-start !important;");
@@ -1214,7 +1214,7 @@ describe("curseur de saisie BERSA Writer", () => {
 describe("protection horizontale intégrale des pages importées", () => {
   it("contraint les descendants au couloir de texte intérieur sans modifier les marges", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.lastIndexOf("/* BERSA Writer — protection finale des limites horizontales du texte importé.");
+    const start = styles.lastIndexOf("/* BERSA Writer — protection horizontale du couloir de texte importé.");
     expect(start).toBeGreaterThanOrEqual(0);
     const rules = styles.slice(start);
     expect(rules).toContain(".writer-page-node-content *");
