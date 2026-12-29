@@ -393,6 +393,13 @@ describe("réservation des zones d'en-tête et de pied", () => {
   it("augmente la réserve uniquement si le pied exige plus que la marge", () => {
     expect(writerPageReserves(96, "1.25cm", "2.5cm", 30, 60).bottom).toBeCloseTo(154.488, 2);
   });
+  it("garde des réserves finies si la mesure de hauteur d'un en-tête ou pied est invalide", () => {
+    const reserves = writerPageReserves(48, "1.25cm", "1.25cm", Number.NaN, Number.POSITIVE_INFINITY);
+    expect(Number.isFinite(reserves.top)).toBe(true);
+    expect(Number.isFinite(reserves.bottom)).toBe(true);
+    expect(reserves.top).toBeCloseTo(77.244, 2);
+    expect(reserves.bottom).toBeCloseTo(77.244, 2);
+  });
   it("convertit les distances en unités Word", () => {
     expect(distanceToTwips("2cm")).toBe(1134);
     expect(distanceToTwips("1.5cm")).toBe(851);
