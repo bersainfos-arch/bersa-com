@@ -2257,10 +2257,15 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const indent = props(chain, "ind");
     if (indent) {
       const left = pt(val(indent, "left") || val(indent, "start"));
-      const right = pt(val(indent, "right") || val(indent, "end"));
+      const rightRaw = val(indent, "right") || val(indent, "end");
+      const right = Number(rightRaw) < 0 ? "" : pt(rightRaw);
       const first = pt(val(indent, "firstLine"));
       const hanging = pt(val(indent, "hanging"));
       if (left) css.push("margin-left:" + left);
+      // Word autorise les retraits droits négatifs. Sur une feuille mobile,
+      // ils élargissent le paragraphe au-delà du bord physique et coupent le
+      // texte (ex. le bloc de présentation de la page de couverture). On
+      // conserve les retraits positifs, mais on neutralise cet débordement.
       if (right) css.push("margin-right:" + right);
       if (first) css.push("text-indent:" + first);
       else if (hanging) css.push("text-indent:-" + hanging);
