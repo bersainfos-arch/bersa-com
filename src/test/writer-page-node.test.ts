@@ -58,6 +58,49 @@ describe("insertion de documents sans écraser le papier hôte", () => {
   });
 });
 
+  it("remplace une feuille hote vide pour que le document importé commence en page 1", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", attrs: { pageId: "papier-vide" }, content: [{ type: "paragraph" }] }],
+      },
+    });
+    try {
+      instance.commands.setTextSelection(1);
+      const imported = '<section data-writer-page="" data-page-id="import-page-1"><p>Première page importée</p></section><section data-writer-page="" data-page-id="import-page-2"><p>Deuxième page importée</p></section>';
+      expect(insertWriterPagesAtSelection(instance, imported)).toBe(true);
+      expect(instance.state.doc.childCount).toBe(2);
+      expect(instance.state.doc.child(0).textContent).toBe("Première page importée");
+      expect(instance.state.doc.child(1).textContent).toBe("Deuxième page importée");
+      expect(instance.state.doc.child(0).attrs["pageId"]).toBe("import-page-1");
+    } finally {
+      instance.destroy();
+    }
+  });
+
+  it("conserve le contenu après insertion sans créer une page vide avant les pages importées", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{ type: "writerPage", attrs: { pageId: "papier-hote" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Après" }] }] }],
+      },
+    });
+    try {
+      instance.commands.setTextSelection(1);
+      const imported = '<section data-writer-page="" data-page-id="import-page"><p>Importé</p></section>';
+      expect(insertWriterPagesAtSelection(instance, imported)).toBe(true);
+      expect(instance.state.doc.childCount).toBe(2);
+      expect(instance.state.doc.child(0).textContent).toBe("Importé");
+      expect(instance.state.doc.child(1).textContent).toBe("Après");
+    } finally {
+      instance.destroy();
+    }
+  });
+
 describe("réserves verticales du papier réel", () => {
   it("ne compresse jamais les réserves réelles même si elles ne laissent plus de zone de rédaction", () => {
     const reserves = resolveWriterPageVerticalReserves(1123, 900, 800);
