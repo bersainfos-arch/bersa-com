@@ -1018,11 +1018,9 @@ describe("conservation des marges horizontales importées", () => {
       .toEqual({ left: 400, right: 24 });
   });
 
-  it("réduit proportionnellement les deux marges seulement si leur somme dépasse 80 %", () => {
-    const result = resolveWriterPageHorizontalInsets(794, { left: 700, right: 100 }, 96);
-    expect(result.left / result.right).toBeCloseTo(7, 8);
-    expect(result.left + result.right).toBeCloseTo(794 * 0.8, 8);
-    expect(794 - result.left - result.right).toBeCloseTo(794 * 0.2, 8);
+  it("préserve les deux marges horizontales même si elles occupent presque toute la feuille", () => {
+    expect(resolveWriterPageHorizontalInsets(794, { left: 700, right: 100 }, 96))
+      .toEqual({ left: 700, right: 100 });
   });
 
   it("utilise les marges de secours pour les valeurs absentes ou invalides", () => {
