@@ -376,6 +376,16 @@ describe("sécurisation des attributs physiques du papier", () => {
   });
 });
 
+describe("fidélité des espacements Word importés", () => {
+  it("n'ajoute pas les espacements natifs Writer quand Word ne les définit pas", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    expect(styles).toContain('[data-word-style]:not([style*="margin-top"])');
+    expect(styles).toContain('[data-word-style]:not([style*="margin-bottom"])');
+    expect(styles).toContain("margin-top: 0 !important");
+    expect(styles).toContain("margin-bottom: 0 !important");
+  });
+});
+
 describe("mode Lecture mobile de BERSA Writer", () => {
   it("recompose la lecture mobile à l’écran et masque les repères sans modifier le document sauvegardé", () => {
     const styles = readFileSync("src/styles.css", "utf8");
