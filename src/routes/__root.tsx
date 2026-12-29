@@ -93,7 +93,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "preload", href: "/outils-icon.png", as: "image", fetchPriority: "high" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -101,8 +100,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/icon-512.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -140,9 +137,7 @@ function RootComponent() {
       window.location.reload();
     };
     navigator.serviceWorker.addEventListener("message", onWorkerMessage);
-    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
-      .then(registration => registration.update())
-      .catch(() => {});
+    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
     return () => navigator.serviceWorker.removeEventListener("message", onWorkerMessage);
   }, []);
 
