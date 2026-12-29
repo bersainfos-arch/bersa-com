@@ -791,6 +791,9 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   if (typeof section["pageNumberFormatWord"] === "string" && section["pageNumberFormatWord"]) settings["pageNumberFormatWord"] = section["pageNumberFormatWord"];
   const pageNumberStart = Number(section["pageNumberStart"]);
   if (Number.isInteger(pageNumberStart) && pageNumberStart > 0 && pageNumberStart <= 32767) settings["pageNumberStart"] = pageNumberStart;
+  if (section["footnotePosition"] === "beneathText" || section["footnotePosition"] === "pageBottom") {
+    settings["footnotePosition"] = section["footnotePosition"];
+  }
   if (section["titlePage"] === true) settings["differentFirstPage"] = true;
   return settings;
 }
@@ -927,6 +930,17 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       top: inherited("pgMar", "top", "top"), right: inherited("pgMar", "right", "right"), bottom: inherited("pgMar", "bottom", "bottom"), left: inherited("pgMar", "left", "left"),
       header: inherited("pgMar", "header", "header"), footer: inherited("pgMar", "footer", "footer"),
       gutter: inherited("pgMar", "gutter", "gutter"),
+      footnotePosition: (() => {
+        if (explicit["footnotePosition"] === "beneathText" || explicit["footnotePosition"] === "pageBottom") return explicit["footnotePosition"];
+        for (let index = sectionIndex; index >= 0; index -= 1) {
+          const owner = sectionNodes[index];
+          const node = owner ? Array.from(owner.getElementsByTagNameNS("*", "footnotePr"))[0] : undefined;
+          const position = node ? Array.from(node.children).find(child => child.localName === "pos") : undefined;
+          const value = read(position, "val");
+          if (value === "beneathText" || value === "pageBottom") return value;
+        }
+        return "";
+      })(),
       columns: inherited("cols", "num", "columns"), columnSpace: inherited("cols", "space", "columnSpace"), columnSeparator: inherited("cols", "sep", "columnSeparator"),
       columnEqualWidth: inherited("cols", "equalWidth", "columnEqualWidth"),
       columnDefinitions: explicitDefinitions,
