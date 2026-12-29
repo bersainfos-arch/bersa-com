@@ -3,7 +3,7 @@ import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
 import { buildWriterSectionLayout } from "@/lib/writer-layout";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, structureDocxSectionPages, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreDocxTextBoxes, structureDocxSectionPages, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -1036,6 +1036,26 @@ describe("fidélité des dimensions des images Word importées", () => {
     expect(images[1]?.getAttribute("data-writer-crop")).toBe("0,0,0,0");
     expect(images[0]?.style.maxWidth).toBe("100%");
     expect(images[1]?.style.maxWidth).toBe("100%");
+  });
+
+  it("reconstruit une forme Word avec zone de texte, dimensions et position", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><w:body>
+        <w:p><w:r><w:t>Couverture</w:t><w:drawing><wp:anchor><wp:positionH><wp:posOffset>95250</wp:posOffset></wp:positionH><wp:positionV><wp:posOffset>190500</wp:posOffset></wp:positionV><a:graphic><a:graphicData><wps:wsp><wps:spPr><a:xfrm rot="5400000"><a:off x="0" y="0"/><a:ext cx="1905000" cy="952500"/></a:xfrm><a:prstGeom prst="rect"/><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="2457C5"/></a:solidFill></a:ln></wps:spPr><wps:txBody><a:bodyPr/><a:lstStyle/><w:txbxContent><w:p><w:r><w:t>Texte de la couverture dans la forme</w:t></w:r></w:p></w:txbxContent></wps:txBody></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>
+        <w:sectPr/>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxTextBoxes("<p>Couverture</p>", bytes);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const shape = parsed.querySelector("svg[data-bersa-vector-shape]");
+    expect(shape?.getAttribute("data-bersa-shape")).toBe("Rectangle");
+    expect(shape?.getAttribute("width")).toBe("200");
+    expect(shape?.getAttribute("height")).toBe("100");
+    expect(shape?.getAttribute("data-bersa-text")).toBe("Texte de la couverture dans la forme");
+    expect(shape?.getAttribute("data-bersa-stroke")).toBe("#2457C5");
+    expect(shape?.getAttribute("data-bersa-offset-x")).toBe("10");
+    expect(shape?.getAttribute("data-bersa-offset-y")).toBe("20");
   });
 
   it("laisse intact le HTML lorsque le DOCX ne contient pas de dimensions d’image", async () => {
