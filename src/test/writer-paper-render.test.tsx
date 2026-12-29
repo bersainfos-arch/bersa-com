@@ -1013,7 +1013,7 @@ describe("proximité de la première feuille sous la rangée supérieure", () =>
     expect(start).toBeGreaterThanOrEqual(0);
     const rules = styles.slice(start);
     expect(rules).toContain("margin-bottom: 0 !important;");
-    expect(rules).toContain("padding-top: 2px !important;");
+    expect(rules).toContain("padding-top: 16px !important;");
     expect(rules).toContain("gap: 0 !important;");
     expect(rules).toContain(".writer-paper-host");
     expect(rules).toContain("margin-top: 0 !important;");
