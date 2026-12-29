@@ -122,6 +122,13 @@ export function writerMinimumDisplayZoom(viewportWidth: number, orientation: "Po
 
 export type WriterFitMode = "auto" | "page" | "width";
 
+/** Réinitialise la zone de lecture lorsqu'un nouveau document remplace le précédent. */
+export function resetWriterViewportToFirstPage(desk: Pick<HTMLElement, "scrollTop" | "scrollLeft"> | null | undefined): void {
+  if (!desk) return;
+  desk.scrollTop = 0;
+  desk.scrollLeft = 0;
+}
+
 /** Calcule le scroll pour placer le haut de la page cible après son espace de pagination. */
 export function writerPageMarkerScrollTop(currentScrollTop: number, markerBottom: number, containerTop = 0): number {
   const current = Number.isFinite(currentScrollTop) ? currentScrollTop : 0;
