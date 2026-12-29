@@ -16,7 +16,7 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
   it("keeps the general home page as the unconditional application entry", () => {
-    const source = readFileSync(new URL("../routes/index.tsx", import.meta.url), "utf8");
+    const source = readFileSync("src/routes/index.tsx", "utf8");
 
     expect(source).toContain("component: HomeRoute");
     expect(source).toContain("<Home />");
