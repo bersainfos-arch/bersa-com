@@ -16,6 +16,7 @@ import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhi
 import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes, applyFootnoteOptions, deleteFootnote } from "@/lib/footnotes";
 import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
+import { insertWriterPagesAtSelection } from "@/lib/writer-page-node";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion, type Source, type CitationStyle, parseSources, citationStyleStorageKey, parseCitationStyle, citation, bibliographyHtml } from "@/lib/review-marks";
 import { updateWriterCharacterFormat } from "@/lib/writer-character-format";
@@ -1268,7 +1269,8 @@ export function EditorRibbon({
           try {
             const result = await importDocumentFile(file);
             if (!result.html.trim()) throw new Error("Le fichier ne contient aucun contenu importable.");
-            importedParts.push(result.html);
+            const hasStructuralPages = /<section\\b[^>]*data-writer-page/i.test(result.html);
+            importedParts.push(hasStructuralPages ? result.html : `<section data-writer-page="">${result.html}</section>`);
             insertedCount += 1;
           } catch (error) {
             failures.push(`${file.name} : ${error instanceof Error ? error.message : "import impossible"}`);
