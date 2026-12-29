@@ -553,10 +553,16 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
     expect(pages[0]?.textContent).toContain("Première section");
     expect(pages[1]?.textContent).toContain("Deuxième section");
     expect(JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
-      format: "A4", pageInsets: { top: 48, right: 60, bottom: 48, left: 60 },
+      format: "A4",
+      pageWidthPx: 11906 / 15,
+      pageHeightPx: 16838 / 15,
+      pageInsets: { top: 48, right: 60, bottom: 48, left: 60 },
     });
     expect(JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
-      format: "Letter", pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
+      format: "Letter",
+      pageWidthPx: 816,
+      pageHeightPx: 1056,
+      pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
     });
     expect(parsed.querySelector(".page-break")).toBeNull();
   });
