@@ -422,7 +422,25 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const geometry = shape === "circle" || shape === "oval" ? "ellipse" : shape === "rounded" ? "roundRect" : "rect";
         const grayscale = n.attrs?.writerFilter === "grayscale" ? "<a:grayscl/>" : "";
         const transform = rotation ? ` rot="${rotation * 60000}"` : "";
-        return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img.id.replace("rIdImg", "")}" name="Image"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="img"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${img.id}">${grayscale}</a:blip>${sourceCrop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm${transform}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+        const position = String(n.attrs?.writerPosition || "inline");
+        const wrap = String(n.attrs?.writerWrap || "inline");
+        const offsetX = Number.isFinite(Number(n.attrs?.writerOffsetX)) ? Math.round(Number(n.attrs?.writerOffsetX) * 9525) : 0;
+        const offsetY = Number.isFinite(Number(n.attrs?.writerOffsetY)) ? Math.round(Number(n.attrs?.writerOffsetY) * 9525) : 0;
+        const floating = position !== "inline" || wrap !== "inline" || offsetX !== 0 || offsetY !== 0;
+        const anchorPosition = (axis: "H" | "V", align: string, offset: number) => {
+          if (align === "left" || align === "right" || align === "center") return `<wp:position${axis} relativeFrom="${axis === "H" ? "column" : "paragraph"}"><wp:align>${align}</wp:align></wp:position`;
+          return `<wp:position${axis} relativeFrom="${axis === "H" ? "column" : "paragraph"}"><wp:posOffset>${offset}</wp:posOffset></wp:position`;
+        };
+        const wrapXml = wrap === "top-bottom" ? '<wp:wrapTopAndBottom/>'
+          : wrap === "tight" ? '<wp:wrapTight wrap="both"><wp:wrapPolygon edited="0"><wp:start x="0" y="0"/><wp:lineTo x="21600" y="0"/><wp:lineTo x="21600" y="21600"/><wp:lineTo x="0" y="21600"/><wp:lineTo x="0" y="0"/></wp:wrapPolygon></wp:wrapTight>'
+          : wrap === "through" ? '<wp:wrapThrough wrap="both"><wp:wrapPolygon edited="0"><wp:start x="0" y="0"/><wp:lineTo x="21600" y="0"/><wp:lineTo x="21600" y="21600"/><wp:lineTo x="0" y="21600"/><wp:lineTo x="0" y="0"/></wp:wrapPolygon></wp:wrapThrough>'
+          : wrap === "square" ? '<wp:wrapSquare wrap="both"/>'
+          : '<wp:wrapNone/>';
+        const placement = floating
+          ? `<wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="${n.attrs?.writerLayer === "back" ? 0 : 251658240}" behindDoc="${n.attrs?.writerLayer === "back" ? 1 : 0}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>${anchorPosition("H", position, offsetX)}${anchorPosition("V", "", offsetY)}<wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${wrapXml}<wp:docPr id="${img.id.replace("rIdImg", "")}" name="Image"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="img"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${img.id}">${grayscale}</a:blip>${sourceCrop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm${transform}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor>`
+          : `<wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img.id.replace("rIdImg", "")}" name="Image"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="img"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${img.id}">${grayscale}</a:blip>${sourceCrop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm${transform}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline>`;
+        const paragraphAlign = position === "right" || position === "center" || position === "left" ? position : "left";
+        return `<w:p><w:pPr><w:jc w:val="${paragraphAlign}"/></w:pPr><w:r><w:drawing>${placement}</w:drawing></w:r></w:p>`;
       }
       case "writerTextBox": {
         const border = /^#[0-9a-f]{6}$/i.test(String(n.attrs?.borderColor || "")) ? String(n.attrs.borderColor).slice(1) : "64748B";
