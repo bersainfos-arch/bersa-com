@@ -2359,7 +2359,11 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   let cursor = 0;
   for (const source of sources) {
     const text = readParagraphText(source);
-    if (!normalize(text)) continue;
+    // Les paragraphes vides sont fréquents dans les documents Word et peuvent
+    // porter une hauteur de ligne, un espacement ou un style de titre essentiel.
+    // Les ignorer perdait leur géométrie et resserrait artificiellement le document.
+    // Leur texte vide est recherché dans le même ordre documentaire que les autres
+    // paragraphes ; les paragraphes avec images restent également appariables.
     let index = -1;
     for (let i = cursor; i < targets.length; i++) {
       const candidate = targets[i];
