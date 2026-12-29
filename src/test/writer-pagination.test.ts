@@ -30,6 +30,8 @@ describe("mesures DOM de pagination", () => {
   it("neutralise les marges verticales non finies", () => {
     expect(calculateWriterCollapsedVerticalMargin(Number.NaN, 12)).toBe(12);
     expect(calculateWriterCollapsedVerticalMargin(8, Number.POSITIVE_INFINITY)).toBe(8);
+    expect(calculateWriterCollapsedVerticalMargin(Number.NEGATIVE_INFINITY, -5)).toBe(-5);
+    expect(calculateWriterCollapsedVerticalMargin(0, 0)).toBe(0);
   });
 
   it("ramène les hauteurs et marges des listes à l'échelle réelle du papier", () => {
