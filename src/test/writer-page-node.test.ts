@@ -235,7 +235,7 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
-  it("borne les marges malformées d'un HTML importé à l'intérieur du format physique", () => {
+  it("borne chaque marge malformée à la feuille sans les compresser proportionnellement", () => {
     const instance = new Editor({
       element: document.createElement("div"),
       extensions: writerExtensions,
@@ -253,14 +253,10 @@ describe("restauration native des réglages de page Writer", () => {
     });
     try {
       const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
-      const left = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-left") || "0");
-      const right = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-right") || "0");
-      const top = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-top") || "0");
-      const bottom = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-bottom") || "0");
-      expect(left + right).toBeLessThanOrEqual(794 * 0.8 + 0.01);
-      expect(top + bottom).toBeLessThanOrEqual(1123 * 0.8 + 0.01);
-      expect(794 - left - right).toBeGreaterThanOrEqual(794 * 0.2 - 0.01);
-      expect(1123 - top - bottom).toBeGreaterThanOrEqual(1123 * 0.2 - 0.01);
+      const values = ["left", "right", "top", "bottom"].map(side =>
+        Number.parseFloat(page?.style.getPropertyValue(`--writer-page-padding-${side}`) || "0"),
+      );
+      expect(values).toEqual([1123 * 0.98, 1123 * 0.98, 1123 * 0.98, 1123 * 0.98]);
     } finally {
       instance.destroy();
     }
