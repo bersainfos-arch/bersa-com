@@ -143,6 +143,29 @@ describe("reconnaissance du nombre de pages source Word", () => {
   });
 });
 
+describe("préservation des paragraphes Word vides", () => {
+  it("restaure les espacements et l'interligne des paragraphes vides dans leur ordre", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:pStyle w:val="Normal"/><w:spacing w:after="240" w:line="360" w:lineRule="auto"/></w:pPr></w:p>
+      <w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:t>Texte suivant</w:t></w:r></w:p>
+      <w:sectPr/>
+    </w:body></w:document>`);
+    zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+    </w:styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting("<p></p><p>Texte suivant</p>", buffer);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const paragraphs = Array.from(doc.querySelectorAll("p"));
+    expect(paragraphs[0]?.getAttribute("data-word-style")).toBe("Normal");
+    expect(paragraphs[0]?.getAttribute("style")).toContain("margin-bottom:12pt");
+    expect(paragraphs[0]?.getAttribute("style")).toContain("line-height:1.5");
+    expect(paragraphs[1]?.textContent).toBe("Texte suivant");
+  });
+});
+
 describe("restauration de la position des images Word", () => {
   it("récupère alignement, décalages, habillage et calque des images ancrées", async () => {
     const JSZip = (await import("jszip")).default;
