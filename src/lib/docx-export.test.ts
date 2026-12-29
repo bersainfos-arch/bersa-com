@@ -41,6 +41,24 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain('<a:endParaRPr lang="ar"/>');
   });
 
+  it("préserve la position, les décalages, l’habillage et le calque des images flottantes", async () => {
+    const document = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{
+        type: "image",
+        attrs: { src: "image-source", width: 120, height: 80, writerPosition: "right", writerWrap: "square", writerOffsetX: 24, writerOffsetY: 36, writerLayer: "back" },
+      }] }],
+    };
+    const bytes = buildDocxBytes(document, {}, [{ id: "rIdImg1", name: "image-source", data: new Uint8Array([1, 2, 3]), ext: "png", w: 120, h: 80 }]);
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain("<wp:anchor");
+    expect(xml).toContain("<wp:align>right</wp:align>");
+    expect(xml).toContain("<wp:wrapSquare wrap=\"both\"/>");
+    expect(xml).toContain("behindDoc=\"1\"");
+    expect(xml).toContain("<wp:posOffset>228600</wp:posOffset>");
+    expect(xml).toContain("<wp:posOffset>342900</wp:posOffset>");
+  });
   it("préserve les hyperliens cliquables et rejette les protocoles dangereux", async () => {
     const linked = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Site BERSA", marks: [{ type: "link", attrs: { href: "https://bersa.comai.workers.dev" } }] }] }] };
     const archive = await JSZip.loadAsync(buildDocxBytes(linked));
