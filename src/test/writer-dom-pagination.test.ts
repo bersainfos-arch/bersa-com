@@ -108,6 +108,22 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(measured.unmappedElements).toBe(0);
   });
 
+  it("bloque l'aperçu si une rangée de tableau dépasse la hauteur utile d'une page", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="tableWrapper"><table><tbody><tr><td>Rangée très haute</td></tr></tbody></table></div>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    const row = root.querySelector("tr")!;
+    vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 300, bottom: 2000, width: 300, height: 2000, toJSON: () => ({}),
+    });
+    const editor = fakeEditor(root);
+    (editor.view as unknown as { posAtDOM: (node: globalThis.Node, offset: number) => number }).posAtDOM =
+      (node, offset) => node === row ? (offset === 0 ? 1 : 8) : 1;
+    const snapshot = createEditorPaginationSnapshot(editor, geometry);
+    expect(snapshot.plan?.pages[0]?.overflow).toBe(true);
+    expect(snapshot.safeForExperimentalPreview).toBe(false);
+  });
+
   it("ne déclare l'aperçu expérimental sûr que si le plan est cohérent", () => {
     const root = document.createElement("div");
     root.innerHTML = '<p data-from="1" data-to="5">Texte mesuré</p>';
