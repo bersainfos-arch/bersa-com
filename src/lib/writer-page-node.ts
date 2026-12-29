@@ -337,9 +337,9 @@ export const WriterPageNode = Node.create({
             distanceToPixels(footerDistance) + 30,
             measuredBottom,
           );
-          // La hauteur cumulée des bandes réelles (marges, en-tête, pied)
-          // ne peut pas supprimer la zone de rédaction, quelle que soit la
-          // valeur importée ou la hauteur mesurée d'un champ.
+          // Les réserves de marge et les bandes d'en-tête/pied restent exactes.
+          // Si leur somme dépasse la feuille, la zone de rédaction est nulle :
+          // le moteur de pagination ne doit pas déplacer le texte dans ces bandes.
           const verticalReserves = resolveWriterPageVerticalReserves(
             pageHeightLimit,
             requestedTopReserve,
