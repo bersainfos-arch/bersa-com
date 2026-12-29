@@ -1367,7 +1367,8 @@ describe("compteur de page visible pendant le défilement", () => {
     expect(start).toBeGreaterThanOrEqual(0);
     const counter = source.slice(start, end);
     expect(counter).toContain('".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]"');
-    expect(counter).toContain("getBoundingClientRect().top <= targetY");
+    expect(counter).toContain("resolveWriterVisiblePage(pageLimit, targetY, markers)");
+    expect(counter).toContain("isWriterVerticalScrollContainer");
     expect(counter).toContain('addEventListener("scroll", onScroll');
     expect(counter).toContain("setTotalPages");
     expect(counter).not.toContain("coordsAtPos");
