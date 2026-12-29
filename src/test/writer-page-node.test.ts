@@ -10,6 +10,7 @@ import { WriterPageNode, resolveWriterPageVerticalReserves, persistWriterPageSet
 import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
+import { resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -1381,4 +1382,45 @@ describe("rattachement des notes aux pages visuelles", () => {
     }
   });
 
+});
+
+
+describe("géométrie du papier sur les documents très longs", () => {
+  it("conserve exactement le format, le fond et les marges sur 10 000 pages", () => {
+    const sheet = document.createElement("div");
+    const pageSettings = JSON.stringify({
+      format: "A4",
+      orientation: "Portrait",
+      margin: "Normales",
+      pageColor: "#ffffff",
+      pageInsets: { left: 72, right: 84 },
+    });
+    sheet.innerHTML = Array.from({ length: 10_000 }, (_, index) =>
+      `<section class="writer-page-node" data-writer-page="true" data-page-id="page-${index + 1}" data-page-settings='${pageSettings}'></section>`,
+    ).join("");
+
+    const defaults = {
+      format: "A4",
+      orientation: "Portrait",
+      margin: "Normales",
+      pageColor: "#ffffff",
+      pageInsets: { left: 72, right: 84 },
+      zoom: "100%",
+      ruler: false,
+      watermark: "",
+      lineNumbers: false,
+      viewMode: "page",
+      headerText: "",
+      footerText: "",
+    } as Parameters<typeof resolveWriterVisualPageLayouts>[2];
+
+    const layouts = resolveWriterVisualPageLayouts(sheet, 10_000, defaults, 16);
+
+    expect(layouts).toHaveLength(10_000);
+    expect(layouts[0]).toMatchObject({ width: 794, height: 1123, margin: "Normales", pageColor: "#ffffff" });
+    expect(layouts[9_999]).toMatchObject({ width: 794, height: 1123, margin: "Normales", pageColor: "#ffffff" });
+    expect(layouts[9_999]?.top).toBe(9_999 * (1123 + 16));
+    expect(layouts[9_999]?.settings["pageInsets"]).toEqual({ left: 72, right: 84 });
+    expect(layouts.every(page => page.width === 794 && page.height === 1123 && page.pageColor === "#ffffff")).toBe(true);
+  });
 });
