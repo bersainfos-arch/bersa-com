@@ -1281,8 +1281,8 @@ export function EditorRibbon({
         // évite que les insertions successives déplacent le curseur de façon
         // différente selon le type de bloc (tableau, image, liste ou texte).
         if (importedParts.length) {
-          const combinedHtml = importedParts.join("<div class=\"page-break\" data-imported-file-break=\"true\"></div>");
-          const inserted = editor.chain().focus().insertContent(combinedHtml).run();
+          const combinedHtml = importedParts.join("");
+          const inserted = Boolean(editor) && insertWriterPagesAtSelection(editor, combinedHtml);
           if (!inserted) {
             failures.unshift("Les fichiers ont été lus, mais leur insertion dans le document a été refusée.");
             insertedCount = 0;
