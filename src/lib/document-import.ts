@@ -1393,7 +1393,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
         .map(paragraph => Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""))
         .join("\n").trim();
       if (!text) continue;
-      const firstRunProperties = textBox.getElementsByTagNameNS("*", "rPr")[0];
+      const firstRunProperties = textParagraphs.map(paragraph => paragraph.getElementsByTagNameNS("*", "rPr")[0]).find(Boolean) || null;
       const wordHalfPoints = Number(getAttributeByLocalName(firstRunProperties?.getElementsByTagNameNS("*", "sz")[0], "val"));
       const drawingPoints = Number(firstRunProperties?.getAttribute("sz"));
       const textSize = Number.isFinite(wordHalfPoints) && wordHalfPoints > 0
