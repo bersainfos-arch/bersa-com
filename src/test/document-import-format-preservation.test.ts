@@ -122,7 +122,7 @@ describe("restauration de la position des images Word", () => {
   it("récupère alignement, décalages, habillage et calque des images ancrées", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
-    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
       <w:body><w:p><w:r><w:drawing><wp:anchor behindDoc="1">
         <wp:positionH relativeFrom="rightMargin"><wp:posOffset>228600</wp:posOffset></wp:positionH>
         <wp:positionV relativeFrom="paragraph"><wp:posOffset>342900</wp:posOffset></wp:positionV>
