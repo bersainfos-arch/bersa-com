@@ -1407,7 +1407,7 @@ describe("options des notes de bas de page", () => {
       type: "doc",
       content: [{ type: "paragraph", content: [
         { type: "text", text: "Texte " },
-        { type: "footnote", attrs: { note: "Première partie\\tSuite\\nDeuxième paragraphe", number: 1 } },
+        { type: "footnote", attrs: { note: "Première partie\tSuite\nDeuxième paragraphe", number: 1 } },
       ] }],
     });
     const archive = await JSZip.loadAsync(bytes);
