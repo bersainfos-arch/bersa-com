@@ -256,7 +256,7 @@ describe("restauration native des réglages de page Writer", () => {
       const values = ["left", "right", "top", "bottom"].map(side =>
         Number.parseFloat(page?.style.getPropertyValue(`--writer-page-padding-${side}`) || "0"),
       );
-      expect(values).toEqual([1123 * 0.98, 1123 * 0.98, 1123 * 0.98, 1123 * 0.98]);
+      expect(values).toEqual([794 * 0.98, 794 * 0.98, 1123 * 0.98, 1123 * 0.98]);
     } finally {
       instance.destroy();
     }
