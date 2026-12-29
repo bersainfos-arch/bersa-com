@@ -70,9 +70,14 @@ describe("reconnaissance du format physique des PDF", () => {
     expect(pdfPageSizesToWriterLayout([{ width: 792, height: 612 }, { width: 792, height: 612 }]))
       .toMatchObject({ format: "Letter", orientation: "Paysage" });
   });
-  it("utilise les réglages par défaut BERSA pour les pages mixtes ou les formats personnalisés inconnus", () => {
+  it("refuse les pages PDF mixtes mais conserve les dimensions d'un format personnalisé", () => {
     expect(pdfPageSizesToWriterLayout([{ width: 595.28, height: 841.89 }, { width: 612, height: 792 }])).toBeUndefined();
-    expect(pdfPageSizesToWriterLayout([{ width: 500, height: 700 }])).toBeUndefined();
+    expect(pdfPageSizesToWriterLayout([{ width: 500, height: 700 }])).toMatchObject({
+      format: "A4",
+      orientation: "Portrait",
+      pageWidthPx: 500,
+      pageHeightPx: 700,
+    });
   });
   it("ignore les dimensions absentes, nulles ou invalides", () => {
     expect(pdfPageSizesToWriterLayout([])).toBeUndefined();
@@ -398,7 +403,10 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
     const unknownPaper = docxSectionLayoutToWriterSettings(JSON.stringify({
       width: "9000", height: "16000", orientation: "landscape", left: "720", right: "720", top: "720", bottom: "720",
     }));
-    expect(unknownPaper).toMatchObject({ format: "A4", orientation: "Portrait" });
+    expect(unknownPaper).toMatchObject({
+      format: "A4", orientation: "Paysage",
+      pageWidthPx: 600, pageHeightPx: 1066.6666666666667,
+    });
     expect(unknownPaper?.["pageInsets"]).toMatchObject({ left: 48, right: 48, top: 48, bottom: 48 });
   });
 
