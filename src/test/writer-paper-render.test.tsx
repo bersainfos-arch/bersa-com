@@ -1113,6 +1113,14 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(surfaceRules).toContain("overflow: hidden !important;");
     expect(surfaceRules).toContain("background-clip: border-box !important;");
     expect(surfaceRules).toContain("contain: paint !important;");
+    expect(surfaceRules).toContain("border: 1px solid #111111 !important;");
+    expect(surfaceRules).toContain(".writer-page-margin-guides");
+    expect(surfaceRules).toContain(".writer-margin-corner-top-left");
+    expect(surfaceRules).toContain(".writer-margin-corner-top-right");
+    expect(surfaceRules).toContain(".writer-margin-corner-bottom-left");
+    expect(surfaceRules).toContain(".writer-margin-corner-bottom-right");
+    expect(paper).toContain('className="writer-page-margin-guides"');
+    expect(paper).toContain('className="writer-margin-corner writer-margin-corner-bottom-right"');
     expect(styles).toContain("background: transparent !important;");
   });
 });
