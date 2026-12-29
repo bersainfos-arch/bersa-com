@@ -1042,7 +1042,7 @@ describe("fidélité des dimensions des images Word importées", () => {
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0"?>
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><w:body>
-        <w:p><w:r><w:t>Couverture</w:t><w:drawing><wp:anchor><wp:positionH><wp:posOffset>95250</wp:posOffset></wp:positionH><wp:positionV><wp:posOffset>190500</wp:posOffset></wp:positionV><a:graphic><a:graphicData><wps:wsp><wps:spPr><a:xfrm rot="5400000"><a:off x="0" y="0"/><a:ext cx="1905000" cy="952500"/></a:xfrm><a:prstGeom prst="rect"/><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="2457C5"/></a:solidFill></a:ln></wps:spPr><wps:txBody><a:bodyPr/><a:lstStyle/><w:txbxContent><w:p><w:r><w:t>Texte de la couverture dans la forme</w:t></w:r></w:p></w:txbxContent></wps:txBody></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>
+        <w:p><w:r><w:t>Couverture</w:t><w:drawing><wp:anchor><wp:positionH><wp:posOffset>95250</wp:posOffset></wp:positionH><wp:positionV><wp:posOffset>190500</wp:posOffset></wp:positionV><a:graphic><a:graphicData><wps:wsp><wps:spPr><a:xfrm rot="5400000"><a:off x="0" y="0"/><a:ext cx="1905000" cy="952500"/></a:xfrm><a:prstGeom prst="rect"/><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="2457C5"/></a:solidFill></a:ln></wps:spPr><wps:txBody><a:bodyPr/><a:lstStyle/><w:txbxContent><w:p><w:pPr><w:jc w:val="left"/></w:pPr><w:r><w:rPr><w:sz w:val="36"/><w:color w:val="C02020"/></w:rPr><w:t>Texte de la couverture dans la forme</w:t></w:r></w:p></w:txbxContent></wps:txBody></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>
         <w:sectPr/>
       </w:body></w:document>`);
     const bytes = await zip.generateAsync({ type: "arraybuffer" });
@@ -1056,6 +1056,10 @@ describe("fidélité des dimensions des images Word importées", () => {
     expect(shape?.getAttribute("data-bersa-stroke")).toBe("#2457C5");
     expect(shape?.getAttribute("data-bersa-offset-x")).toBe("10");
     expect(shape?.getAttribute("data-bersa-offset-y")).toBe("20");
+    expect(shape?.getAttribute("data-bersa-text-size")).toBe("24");
+    expect(shape?.getAttribute("data-bersa-text-color")).toBe("#C02020");
+    expect(shape?.getAttribute("data-bersa-align")).toBe("left");
+    expect(shape?.parentElement?.tagName.toLowerCase()).toBe("body");
   });
 
   it("laisse intact le HTML lorsque le DOCX ne contient pas de dimensions d’image", async () => {
