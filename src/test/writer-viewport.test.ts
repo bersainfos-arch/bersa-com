@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, resetWriterViewportToFirstPage, writerViewportFit, writerMinimumDisplayZoom, WRITER_PAPER_FORMATS, WRITER_PAPER_DIMENSIONS_MM, WRITER_PAPER_DIMENSIONS_TWIPS, writerPaperLabel } from "@/lib/writer-viewport";
+import { writerTextFit, writerPageSize, writerPaperLayoutWidth, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, resetWriterViewportToFirstPage, writerViewportFit, writerMinimumDisplayZoom, WRITER_PAPER_FORMATS, WRITER_PAPER_DIMENSIONS_MM, WRITER_PAPER_DIMENSIONS_TWIPS, writerPaperLabel } from "@/lib/writer-viewport";
 
 it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx", width => {
   const fit = writerTextFit(width, "Portrait", "Normales");
@@ -28,6 +28,16 @@ test("téléphone 360 px : le texte reste entièrement visible", () => {
 });
 it.each([1, 1.15, 1.5, 2, 3])("preserves the actual Word line spacing %s", value => expect(writerLineSpacing(value)).toBe(value));
 
+it("calcule la largeur commune à partir de toutes les feuilles importées", () => {
+  expect(writerPaperLayoutWidth([559, 794, 612])).toBe(794);
+  expect(writerPaperLayoutWidth([559, 559])).toBe(559);
+  expect(writerPaperLayoutWidth([Number.NaN, -1])).toBe(794);
+});
+it("relie le conteneur du texte à la largeur commune des surfaces de page", () => {
+  const css = readFileSync("src/styles.css", "utf8");
+  expect(css).toContain("width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;");
+  expect(css).toContain("flex: 0 0 var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;");
+});
 it.each(WRITER_PAPER_FORMATS.map(format => [format, WRITER_PAPER_DIMENSIONS_MM[format][0] * 96 / 25.4, WRITER_PAPER_DIMENSIONS_MM[format][1] * 96 / 25.4] as const))("uses the real %s paper dimensions", (format, width, height) => {
   expect(writerPageSize(format, "Portrait")).toEqual({ width, height });
   expect(writerPageSize(format, "Paysage")).toEqual({ width: height, height: width });
