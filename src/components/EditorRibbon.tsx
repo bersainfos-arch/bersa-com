@@ -1269,7 +1269,7 @@ export function EditorRibbon({
           try {
             const result = await importDocumentFile(file);
             if (!result.html.trim()) throw new Error("Le fichier ne contient aucun contenu importable.");
-            const hasStructuralPages = /<section\\b[^>]*data-writer-page/i.test(result.html);
+            const hasStructuralPages = /<section\b[^>]*data-writer-page/i.test(result.html);
             importedParts.push(hasStructuralPages ? result.html : `<section data-writer-page="">${result.html}</section>`);
             insertedCount += 1;
           } catch (error) {
