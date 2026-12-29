@@ -2405,7 +2405,11 @@ img, video, canvas, iframe, table { max-width: 100%; }
   max-width: none !important;
   min-height: var(--writer-page-height, 1123px) !important;
   margin: 0 0 16px !important;
-  padding: calc(96px * var(--writer-margin-scale, 1)) !important;
+  padding:
+    var(--writer-page-padding-top-ratio, var(--writer-page-padding-top, calc(96px * var(--writer-margin-scale, 1))))
+    var(--writer-page-padding-right-ratio, var(--writer-page-padding-right, var(--writer-page-padding-x, calc(96px * var(--writer-margin-scale, 1)))))
+    var(--writer-page-padding-bottom-ratio, var(--writer-page-padding-bottom, calc(96px * var(--writer-margin-scale, 1))))
+    var(--writer-page-padding-left-ratio, var(--writer-page-padding-left, var(--writer-page-padding-x, calc(96px * var(--writer-margin-scale, 1))))) !important;
   /* Surface unique : le nœud éditorial reste transparent. */
   background: transparent !important;
   background-image: none !important;
