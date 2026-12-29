@@ -2082,7 +2082,9 @@ export function htmlPageRulesToWriterLayout(html: string): ImportedDocxLayout | 
   });
   const toTwips = (raw: string | undefined): number | undefined => {
     if (!raw) return undefined;
-    const match = raw.trim().match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(cm|mm|in|pt|px|pc)$/i);
+    const normalized = raw.trim();
+    if (/^[+-]?0(?:\.0+)?$/.test(normalized)) return 0;
+    const match = normalized.match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(cm|mm|in|pt|px|pc)$/i);
     if (!match) return undefined;
     const amount = Number(match[1]);
     if (!Number.isFinite(amount) || amount < 0) return undefined;
