@@ -284,7 +284,7 @@ export function EditorRibbon({
     if (after.length <= beforeCount) { toast.error("La note n’a pas pu être insérée à cet emplacement."); return; }
     const inserted = after.reduce((best, item) => Math.abs(item.pos - position) < Math.abs(best.pos - position) ? item : best, after[0]!);
     toast.success("Note de bas de page ajoutée. Saisissez son contenu.");
-    setTimeout(() => { const el = document.querySelector<HTMLTextAreaElement>(`[data-fn-input="${inserted.number}"]`); el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true }); }, 350);
+    setTimeout(() => { const el = document.querySelector<HTMLElement>(`[data-fn-input="${inserted.number}"]`); el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true }); }, 350);
   };
   const editMargin = (part: "header" | "footer") => {
     document.querySelector<HTMLTextAreaElement>(part === "header" ? ".writer-internal-header" : ".writer-footer-row textarea")?.focus();
