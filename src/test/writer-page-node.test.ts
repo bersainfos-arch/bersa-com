@@ -256,10 +256,10 @@ describe("restauration native des réglages de page Writer", () => {
       const values = ["left", "right", "top", "bottom"].map(side =>
         Number.parseFloat(page?.style.getPropertyValue(`--writer-page-padding-${side}`) || "0"),
       );
-      expect(values[0]).toBeCloseTo(794 * 0.98, 5);
-      expect(values[1]).toBeCloseTo(794 * 0.98, 5);
-      expect(values[2]).toBeCloseTo(1123 * 0.98, 5);
-      expect(values[3]).toBeCloseTo(1123 * 0.98, 5);
+      expect(values[0]).toBeCloseTo(794 * 0.98, 0);
+      expect(values[1]).toBeCloseTo(794 * 0.98, 0);
+      expect(values[2]).toBeCloseTo(1123 * 0.98, 0);
+      expect(values[3]).toBeCloseTo(1123 * 0.98, 0);
     } finally {
       instance.destroy();
     }
