@@ -368,6 +368,11 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
       width: "11906", height: "16838", left: "0", right: "0", top: "0", bottom: "0",
     }));
     expect(explicitZeroMargins?.["pageInsets"]).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+    const unknownPaper = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "9000", height: "16000", orientation: "landscape", left: "720", right: "720", top: "720", bottom: "720",
+    }));
+    expect(unknownPaper).toMatchObject({ format: "A4", orientation: "Portrait" });
+    expect(unknownPaper?.["pageInsets"]).toMatchObject({ left: 48, right: 48, top: 48, bottom: 48 });
   });
 
   it("ajoute la marge de reliure Word à la marge gauche imprimable", () => {
