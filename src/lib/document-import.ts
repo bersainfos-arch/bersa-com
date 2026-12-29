@@ -752,6 +752,42 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   return doc.body.innerHTML;
 }
 
+/** Détecte le format physique d'un PDF uniquement si toutes ses pages
+ * utilisent la même dimension et correspondent à un format Writer connu.
+ * Les PDF ne déclarent pas de marges de rédaction : les marges standard BERSA
+ * sont donc appliquées par docxSectionLayoutToWriterSettings.
+ */
+export function pdfPageSizesToWriterLayout(
+  pageSizes: readonly { width: number; height: number }[],
+): ImportedDocxLayout | undefined {
+  if (!pageSizes.length) return undefined;
+  const first = pageSizes[0];
+  if (!first || !Number.isFinite(first.width) || !Number.isFinite(first.height)
+    || first.width <= 0 || first.height <= 0) return undefined;
+  const short = Math.min(first.width, first.height);
+  const long = Math.max(first.width, first.height);
+  // Une variation supérieure à un point indique un document à formats mixtes.
+  if (pageSizes.some(page => !Number.isFinite(page.width) || !Number.isFinite(page.height)
+    || page.width <= 0 || page.height <= 0
+    || Math.abs(Math.min(page.width, page.height) - short) > 1
+    || Math.abs(Math.max(page.width, page.height) - long) > 1)) return undefined;
+  const widthTwips = Math.round(first.width * 20);
+  const heightTwips = Math.round(first.height * 20);
+  const formatDistance = WRITER_PAPER_FORMATS.reduce((best, candidate) => {
+    const [candidateWidth, candidateHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[candidate];
+    const distance = Math.abs(Math.min(widthTwips, heightTwips) - Math.min(candidateWidth, candidateHeight))
+      + Math.abs(Math.max(widthTwips, heightTwips) - Math.max(candidateWidth, candidateHeight));
+    return Math.min(best, distance);
+  }, Number.POSITIVE_INFINITY);
+  // Ne pas transformer silencieusement un format personnalisé en A4.
+  if (formatDistance > 360) return undefined;
+  const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+    width: widthTwips, height: heightTwips,
+    orientation: first.width > first.height ? "landscape" : "portrait",
+  }));
+  return settings ? { version: 2, ...settings } as ImportedDocxLayout : undefined;
+}
+
 export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout | undefined> {
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(buffer);
@@ -2071,17 +2107,24 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     } catch {}
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const pages: string[] = [];
+    const pageSizes: Array<{ width: number; height: number }> = [];
     try {
       for (let n = 1; n <= pdf.numPages; n++) {
         const page = await pdf.getPage(n);
+        const viewport = page.getViewport({ scale: 1 });
+        pageSizes.push({ width: viewport.width, height: viewport.height });
         const text = await page.getTextContent();
-        pages.push(text.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "")).join(""));
+        pages.push(text.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\\n" : " ") : "")).join(""));
       }
     } finally {
       await pdf.cleanup();
     }
     if (!pages.join("").trim()) throw new Error("PDF numérisé sans texte modifiable.");
-    return { html: pages.map((t) => textHtml(t)).join('<div class="page-break"></div>') };
+    const layout = pdfPageSizesToWriterLayout(pageSizes);
+    return {
+      html: pages.map((value) => textHtml(value)).join('<div class="page-break"></div>'),
+      ...(layout ? { layout } : {}),
+    };
   }
 
   // 5. CSV : tableau lisible avec détection du séparateur et des champs entre guillemets
