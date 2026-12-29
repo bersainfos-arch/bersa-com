@@ -105,6 +105,18 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
     expect(layout?.columns).toBe(3);
   });
 
+  it("préserve la couleur de fond déclarée dans le document Word", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:background w:color="F3F0E8"/>
+        <w:body><w:p><w:r><w:t>Document avec fond</w:t></w:r></w:p><w:sectPr/></w:body>
+      </w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readDocxLayout(bytes)).toMatchObject({ pageColor: "#f3f0e8" });
+  });
+
   it("préserve la position Word des notes de bas de page et respecte la priorité de section", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
