@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
-import { splitWriterTableRowAtBlockBoundary, splitWriterTableRowAtCellBlockBoundaries } from "@/lib/writer-table";
+import { findWriterTableRowBlockBoundaries, splitWriterTableRowAtBlockBoundary, splitWriterTableRowAtCellBlockBoundaries } from "@/lib/writer-table";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
 import { calculatePageGapGeometry, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
@@ -824,5 +824,29 @@ describe("découpage structurel prudent des lignes de tableau", () => {
     ]);
     expect(splitWriterTableRowAtBlockBoundary(verticalMerge, 1)).toBeNull();
     expect(splitWriterTableRowAtBlockBoundary(fixedHeight, 1)).toBeNull();
+  });
+});
+
+
+describe("planification des coupures mesurées par cellule", () => {
+  it("choisit la dernière frontière de blocs tenant dans la hauteur disponible pour chaque cellule", () => {
+    expect(findWriterTableRowBlockBoundaries([
+      [24, 28, 30, 26],
+      [18, 22, 24, 20, 16],
+    ], 52)).toEqual([2, 2]);
+  });
+
+  it("accepte des frontières différentes selon les hauteurs réelles des cellules", () => {
+    expect(findWriterTableRowBlockBoundaries([
+      [20, 20, 20, 20],
+      [12, 12, 12, 12, 12],
+    ], 36)).toEqual([1, 3]);
+  });
+
+  it("refuse les cellules sans frontière intérieure sûre et les mesures invalides", () => {
+    expect(findWriterTableRowBlockBoundaries([[40]], 20)).toBeNull();
+    expect(findWriterTableRowBlockBoundaries([[10, 20]], 5)).toBeNull();
+    expect(findWriterTableRowBlockBoundaries([[10, Number.NaN, 20]], 30)).toBeNull();
+    expect(findWriterTableRowBlockBoundaries([[10, 20]], 0)).toBeNull();
   });
 });
