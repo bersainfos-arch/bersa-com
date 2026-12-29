@@ -547,10 +547,49 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
   if (!part) return html;
   const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
   if (xml.querySelector("parsererror")) return html;
+  const [stylesSource, relationshipsSource] = await Promise.all([
+    zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
+    zip.file("word/_rels/endnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
+  ]);
+  const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
+  const relationshipsXml = relationshipsSource ? new DOMParser().parseFromString(relationshipsSource, "application/xml") : null;
+  const noteRelationships = new Map<string, string>();
+  Array.from(relationshipsXml?.getElementsByTagNameNS("*", "Relationship") ?? []).forEach((relation: Element) => {
+    const id = relation.getAttribute("Id") || "";
+    const target = relation.getAttribute("Target") || "";
+    const type = relation.getAttribute("Type") || "";
+    if (id && /\/hyperlink$/i.test(type) && relation.getAttribute("TargetMode") === "External" && /^(https?:\/\/|mailto:|tel:)/i.test(target)) noteRelationships.set(id, target);
+  });
+  const escapeNoteHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const renderNoteNodes = (nodes: any[]): string => nodes.map(node => {
+    if (node.type === "hardBreak") return "<br>";
+    if (node.type !== "text") return "";
+    let value = escapeNoteHtml(String(node.text || "")).replace(/\n/g, "<br>");
+    for (const mark of node.marks || []) {
+      const attrs = mark.attrs || {};
+      if (mark.type === "bold") value = "<strong>" + value + "</strong>";
+      else if (mark.type === "italic") value = "<em>" + value + "</em>";
+      else if (mark.type === "underline") value = "<u>" + value + "</u>";
+      else if (mark.type === "strike") value = "<s>" + value + "</s>";
+      else if (mark.type === "superscript") value = "<sup>" + value + "</sup>";
+      else if (mark.type === "subscript") value = "<sub>" + value + "</sub>";
+      else if (mark.type === "link" && /^(https?:\/\/|mailto:|tel:)/i.test(String(attrs.href || ""))) value = '<a href="' + escapeNoteHtml(String(attrs.href)) + '">' + value + "</a>";
+      else if (mark.type === "highlight" && /^#[0-9a-f]{6}$/i.test(String(attrs.color || ""))) value = '<mark style="background-color:' + attrs.color + '">' + value + "</mark>";
+      else if (mark.type === "textStyle") {
+        const styles: string[] = [];
+        if (/^#[0-9a-f]{6}$/i.test(String(attrs.color || ""))) styles.push("color:" + attrs.color);
+        if (/^[\w ,'-]{1,80}$/.test(String(attrs.fontFamily || ""))) styles.push("font-family:" + attrs.fontFamily);
+        if (/^\d+(?:\.\d+)?(?:pt|px|em|rem)$/.test(String(attrs.fontSize || ""))) styles.push("font-size:" + attrs.fontSize);
+        if (styles.length) value = '<span style="' + styles.join(";") + '">' + value + "</span>";
+      }
+    }
+    return value;
+  }).join("");
   const notes = Array.from(xml.getElementsByTagNameNS("*", "endnote"))
     .map(note => ({
       id: getAttributeByLocalName(note, "id") || "",
       type: getAttributeByLocalName(note, "type") || "",
+      element: note,
       text: xmlText(note),
     }))
     .filter(note => note.id && !note.type && note.id !== "-1" && note.id !== "-2" && note.text);
@@ -569,7 +608,12 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
       const item = doc.createElement("li");
       item.id = `endnote-${note.id}`;
       item.setAttribute("data-word-endnote-id", note.id);
-      item.textContent = note.text;
+      const paragraphs = xmlFootnoteContent(note.element, noteRelationships, stylesXml) as any[];
+      if (paragraphs.length) {
+        item.innerHTML = paragraphs.map(paragraph => "<p>" + renderNoteNodes(paragraph.content || []) + "</p>").join("");
+      } else {
+        item.textContent = note.text;
+      }
       list.appendChild(item);
     }
     section.appendChild(list);
