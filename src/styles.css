@@ -13172,17 +13172,26 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
-/* BERSA Writer — les coupures ne peignent aucune feuille.
-   Les surfaces physiques calculées par WriterPaper sont l'unique source du
-   papier blanc ; les widgets de pagination ne font que réserver le flux. */
+/* BERSA Writer — les coupures AutoPages couvrent exactement le bas et le haut
+   des feuilles voisines, avec un interstice de bureau de 16px. Les widgets de
+   pagination peignent uniquement les deux extrémités du saut ; la géométrie
+   provient de calculatePageGapGeometry, sans agrandir la page physique. */
 @media screen {
   .home-editor .bersa-writer-workspace .writer-editor-content
   .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap) {
     box-sizing: border-box !important;
-    background: transparent !important;
-    background-color: transparent !important;
-    background-image: none !important;
-    box-shadow: none !important;
+    width: calc(100% + var(--writer-page-padding-left, var(--pad-x, 96px)) + var(--writer-page-padding-right, var(--pad-x, 96px))) !important;
+    max-width: none !important;
+    margin-left: calc(-1 * var(--writer-page-padding-left, var(--pad-x, 96px))) !important;
+    margin-right: calc(-1 * var(--writer-page-padding-right, var(--pad-x, 96px))) !important;
+    background: linear-gradient(
+      to bottom,
+      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start),
+      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start) var(--writer-gap-separator-end),
+      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end) 100%
+    ) !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
   }
 }
 
@@ -13199,8 +13208,8 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   margin-bottom: 0 !important;
 }
 
-/* Les coupures dans les tableaux et les listes restent transparentes :
-   elles réservent la pagination, sans dessiner un fond concurrent des feuilles. */
+/* Les coupures qui traversent un tableau ou une liste doivent elles aussi
+   peindre les deux bandes de papier, sans étendre le blanc dans l'interstice. */
 @media screen {
   .home-editor .bersa-writer-workspace .writer-editor-content
   .writer-page-node-content .auto-table-page-gap,
@@ -13208,9 +13217,14 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .writer-page-node-content .auto-table-page-gap > td,
   .home-editor .bersa-writer-workspace .writer-editor-content
   .writer-page-node-content .auto-list-page-gap {
-    background: transparent !important;
-    background-color: transparent !important;
-    background-image: none !important;
+    background: linear-gradient(
+      to bottom,
+      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start),
+      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start) var(--writer-gap-separator-end),
+      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end) 100%
+    ) !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
     border-color: transparent !important;
     box-shadow: none !important;
     outline: 0 !important;
