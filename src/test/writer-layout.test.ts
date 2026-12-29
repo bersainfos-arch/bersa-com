@@ -429,6 +429,16 @@ describe("réservation des zones d'en-tête et de pied", () => {
     });
   });
 
+  it("conserve les dimensions exactes d'un papier Word personnalisé à l'export", () => {
+    const section = JSON.parse(buildWriterSectionLayout({
+      format: "A4",
+      orientation: "Portrait",
+      pageWidthPx: 13000 / 15,
+      pageHeightPx: 19000 / 15,
+    }));
+    expect(section).toMatchObject({ width: 13000, height: 19000, orientation: "portrait" });
+  });
+
   it("transmet les quatre marges asymétriques au format Word en twips", () => {
     const section = JSON.parse(buildWriterSectionLayout({
       format: "A4",
