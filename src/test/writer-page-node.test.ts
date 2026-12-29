@@ -180,7 +180,8 @@ describe("restauration native des réglages de page Writer", () => {
     expect(css).toContain(".writer-editor-content > :is(.writer-page-node, .a4-page)");
     // L'en-tête reste dans la marge supérieure, le pied dans la marge inférieure.
     expect(css).toContain("top: var(--writer-header-distance, 1.25cm) !important");
-    expect(css).toContain("bottom: var(--writer-footer-distance, 1.25cm) !important");
+    expect(css).toContain("bottom: var(--writer-footer-distance, 1.25cm);");
+    expect(css).not.toContain("bottom: var(--writer-footer-distance, 1.25cm) !important");
     // Les notes affichées gagnent une réserve de sécurité avant de remonter dans le corps.
     expect(readFileSync("src/lib/editor-pagination.ts", "utf8")).toContain("safetyGap = 10");
     const noteCss = readFileSync("src/styles.css", "utf8");
