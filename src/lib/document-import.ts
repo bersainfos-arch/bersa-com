@@ -1478,7 +1478,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
     const unit = (match[2] || "pt").toLowerCase();
     const factor = unit === "pt" ? 96 / 72 : unit === "in" ? 96
       : unit === "cm" ? 96 / 2.54 : unit === "mm" ? 96 / 25.4 : 1;
-    return Math.max(24, Math.min(1200, Math.round(amount * factor)));
+    return Math.max(fallback === 0 ? -1200 : 24, Math.min(1200, Math.round(amount * factor)));
   };
   sourceParagraphs.forEach((sourceParagraph, sourceIndex) => {
     const legacyShapes = Array.from(sourceParagraph.getElementsByTagNameNS("*", "shape"))
