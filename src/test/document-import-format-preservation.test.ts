@@ -289,6 +289,25 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
     expect(layout?.pageInsets?.bottom).toBeCloseTo(3 * 96 / 2.54, 0);
   });
 
+  it("choisit le master Standard plutôt que FirstPage et résout les styles automatiques de content.xml", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("styles.xml", `<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+      xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0">
+      <office:master-styles>
+        <style:master-page style:name="FirstPage" style:page-layout-name="first-layout"/>
+        <style:master-page style:name="Standard" style:page-layout-name="standard-layout"/>
+      </office:master-styles></office:document-styles>`);
+    zip.file("content.xml", `<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+      xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0">
+      <office:automatic-styles>
+        <style:page-layout style:name="first-layout"><style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-left="4cm"/></style:page-layout>
+        <style:page-layout style:name="standard-layout"><style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-left="2cm"/></style:page-layout>
+      </office:automatic-styles></office:document-content>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readOdtLayout(buffer)).toMatchObject({ format: "A4", pageInsets: { left: Math.round(2 * 96 / 2.54) } });
+  });
+
   it("applique les marges standard quand le style ODT ne déclare pas les attributs de marge", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
