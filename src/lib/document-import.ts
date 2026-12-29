@@ -633,20 +633,44 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   }));
   const serializeSection = (section: Element | undefined) => {
     if (!section) return "";
-    const pageSize = section.getElementsByTagNameNS("*", "pgSz")[0];
-    const margins = section.getElementsByTagNameNS("*", "pgMar")[0];
-    const columns = section.getElementsByTagNameNS("*", "cols")[0];
-    return JSON.stringify({
-      type: "nextPage",
-      width: read(pageSize, "w"), height: read(pageSize, "h"), orientation: read(pageSize, "orient"),
-      top: read(margins, "top"), right: read(margins, "right"), bottom: read(margins, "bottom"), left: read(margins, "left"),
-      header: read(margins, "header"), footer: read(margins, "footer"),
-      columns: read(columns, "num"), columnSpace: read(columns, "space"), columnSeparator: read(columns, "sep"),
-      columnEqualWidth: read(columns, "equalWidth"),
-      columnDefinitions: columns ? Array.from(columns.children).filter(column => column.localName === "col").map(column => ({
+    const sectionIndex = sectionNodes.indexOf(section);
+    // Certains producteurs OOXML omettent les propriétés de page inchangées
+    // dans les sections suivantes. Résoudre chaque propriété depuis la dernière
+    // section qui la définit évite de réinitialiser les marges au préréglage A4.
+    const inherited = (elementName: string, attributeName: string) => {
+      for (let index = sectionIndex; index >= 0; index -= 1) {
+        const owner = sectionNodes[index];
+        const element = owner
+          ? Array.from(owner.getElementsByTagNameNS("*", elementName))[0]
+          : undefined;
+        const value = read(element, attributeName);
+        if (value !== "") return value;
+      }
+      return "";
+    };
+    const columns = (() => {
+      for (let index = sectionIndex; index >= 0; index -= 1) {
+        const owner = sectionNodes[index];
+        const element = owner ? Array.from(owner.getElementsByTagNameNS("*", "cols"))[0] : undefined;
+        if (element) return element;
+      }
+      return undefined;
+    })();
+    const columnDefinitions = columns
+      ? Array.from(columns.children).filter(column => column.localName === "col").map(column => ({
         width: getAttributeByLocalName(column, "w") || "",
         space: getAttributeByLocalName(column, "space") || "",
-      })) : [],
+      }))
+      : [];
+    return JSON.stringify({
+      type: read(section, "val") || "nextPage",
+      width: inherited("pgSz", "w"), height: inherited("pgSz", "h"), orientation: inherited("pgSz", "orient"),
+      top: inherited("pgMar", "top"), right: inherited("pgMar", "right"), bottom: inherited("pgMar", "bottom"), left: inherited("pgMar", "left"),
+      header: inherited("pgMar", "header"), footer: inherited("pgMar", "footer"),
+      gutter: inherited("pgMar", "gutter"),
+      columns: inherited("cols", "num"), columnSpace: inherited("cols", "space"), columnSeparator: inherited("cols", "sep"),
+      columnEqualWidth: inherited("cols", "equalWidth"),
+      columnDefinitions,
       titlePage: Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
     });
   };
@@ -685,8 +709,11 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
         continue;
       }
+      // Le marqueur indique le type de rupture ; les dimensions et marges
+      // viennent de la section OOXML résolue avec ses propriétés héritées.
+      const effectiveLayout = serializeSection(sectionNodes[sectionIndex]);
       finishPage({
-        ...(docxSectionLayoutToWriterSettings(raw) || {}),
+        ...(docxSectionLayoutToWriterSettings(effectiveLayout || raw) || {}),
         ...(sectionMarginContent[sectionIndex] || {}),
       });
       sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
