@@ -529,20 +529,24 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       if (sheet.dataset["noteReserve"] !== undefined) delete sheet.dataset["noteReserve"];
     };
     const observer = new ResizeObserver(measureNotes);
-    // Une modification des marges ou de la hauteur du papier déplace le bord
-    // inférieur éditable sans nécessairement redimensionner la note elle-même.
-    // Observer les deux géométries évite de conserver une ancienne réserve.
-    root.querySelectorAll(".writer-internal-notes, .writer-page-margins, .writer-page-node-content, .writer-page-node, .a4-page")
-      .forEach(el => observer.observe(el));
-    // N'observer que les surfaces des pages ayant un calque de marge :
-    // observer les 10 000 surfaces d'un long document ralentirait le rendu.
+    // Le calcul des notes ne dépend que des pages qui en portent réellement.
+    // Observer tous les nœuds du document multipliait inutilement les
+    // observateurs sur les mémoires très longs (plusieurs milliers de pages).
     root.querySelectorAll<HTMLElement>(".writer-page-margins").forEach(page => {
+      const notes = page.querySelector<HTMLElement>(".writer-internal-notes");
+      if (!notes) return;
+      observer.observe(page);
+      observer.observe(notes);
       const pageIndex = Number(page.dataset["writerPageIndex"]);
       if (!Number.isInteger(pageIndex) || pageIndex < 0) return;
       const surface = root.querySelector<HTMLElement>(
         ".writer-page-surface[data-writer-page-surface=\"" + (pageIndex + 1) + "\"]",
       );
       if (surface) observer.observe(surface);
+      const marker = sheet.querySelector<HTMLElement>(
+        WRITER_PAGE_BREAK_SELECTOR + '[data-next-page="' + (pageIndex + 2) + '"]',
+      );
+      if (marker) observer.observe(marker);
     });
     measureNotes();
     return () => observer.disconnect();
