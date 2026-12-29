@@ -12957,3 +12957,27 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     max-width: 100% !important;
   }
 }
+
+/* Les notes riches utilisent un bloc éditable à la place de l’ancienne zone textarea. */
+.writer-note-row .writer-footnote-content {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.writer-note-row .writer-footnote-content p {
+  margin: 0;
+}
+.writer-note-row .writer-footnote-content:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 1px;
+}
