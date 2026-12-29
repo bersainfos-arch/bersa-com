@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
-import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
+import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterVisualPageDimensions, resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -20,6 +20,35 @@ const settings = {
   footerText: "",
   pageNumbers: false,
 } satisfies PageSettings;
+
+describe("dimensions physiques importées", () => {
+  it("utilise les dimensions DOCX personnalisées au lieu du preset A4 de l'interface", () => {
+    expect(resolveWriterVisualPageDimensions({
+      format: "A4",
+      orientation: "Portrait",
+      pageWidthPx: 612,
+      pageHeightPx: 1008,
+    }, "A4", "Portrait")).toEqual({ width: 612, height: 1008 });
+  });
+
+  it("conserve le format et l'orientation standard lorsqu'aucune dimension personnalisée n'existe", () => {
+    const size = resolveWriterVisualPageDimensions({
+      format: "A5",
+      orientation: "Paysage",
+    }, "A4", "Portrait");
+    expect(size.width).toBeGreaterThan(size.height);
+  });
+
+  it("ignore une paire de dimensions personnalisées incomplète ou invalide", () => {
+    const size = resolveWriterVisualPageDimensions({
+      format: "A5",
+      orientation: "Portrait",
+      pageWidthPx: 612,
+      pageHeightPx: 0,
+    }, "A4", "Portrait");
+    expect(size.width).toBeLessThan(size.height);
+  });
+});
 
 describe("identification des vraies pages visuelles", () => {
   it("reconstruit les continuations depuis les coupures même si data-pages est en retard", () => {
