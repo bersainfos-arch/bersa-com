@@ -229,6 +229,7 @@ export const WriterShape = Node.create({
       text: { default: "", parseHTML: el => el.getAttribute("data-bersa-text") || "", renderHTML: a => ({ "data-bersa-text": String(a["text"] || "") }) },
       textColor: { default: "#172033", parseHTML: el => el.getAttribute("data-bersa-text-color") || "#172033", renderHTML: a => ({ "data-bersa-text-color": String(a["textColor"] || "#172033") }) },
       textSize: { default: 12, parseHTML: el => Number(el.getAttribute("data-bersa-text-size")) || 12, renderHTML: a => ({ "data-bersa-text-size": String(a["textSize"] || 12) }) },
+      textAlign: { default: "center", parseHTML: el => ["left", "center", "right"].includes(el.getAttribute("data-bersa-text-align") || "") ? el.getAttribute("data-bersa-text-align") : "center", renderHTML: a => ({ "data-bersa-text-align": String(a["textAlign"] || "center") }) },
       imageSrc: { default: "", parseHTML: el => el.getAttribute("data-bersa-image-src") || "", renderHTML: a => ({ "data-bersa-image-src": String(a["imageSrc"] || "") }) },
       shapeId: { default: "", parseHTML: el => el.getAttribute("data-bersa-shape-id") || "", renderHTML: a => ({ "data-bersa-shape-id": String(a["shapeId"] || "") }) },
       customPath: { default: "", parseHTML: el => el.getAttribute("data-bersa-custom-path") || "", renderHTML: a => ({ "data-bersa-custom-path": String(a["customPath"] || "") }) },
@@ -325,7 +326,7 @@ export const WriterShape = Node.create({
         if (text) {
           const label = document.createElementNS(ns, "text");
           const lines = textLayout.lines;
-          label.setAttribute("text-anchor", "middle");
+          label.setAttribute("text-anchor", textAnchor);
           label.setAttribute("font-size", String(textLayout.fontSize));
           label.setAttribute("clip-path", `url(#${clipId})`);
           label.setAttribute("font-family", "Arial, sans-serif");
@@ -333,7 +334,7 @@ export const WriterShape = Node.create({
           label.setAttribute("pointer-events", "none");
           lines.forEach((line, index) => {
             const tspan = document.createElementNS(ns, "tspan");
-            tspan.setAttribute("x", "80");
+            tspan.setAttribute("x", String(textX));
             tspan.setAttribute("y", String(textLayout.firstY + index * textLayout.lineHeight));
             tspan.textContent = line;
             label.append(tspan);
@@ -647,6 +648,9 @@ export const WriterShape = Node.create({
     const text = String(node.attrs["text"] || "").slice(0, 12000);
     const textColor = typeof node.attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(node.attrs["textColor"])) ? String(node.attrs["textColor"]) : "#172033";
     const textSize = Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12));
+    const textAlign = ["left", "center", "right"].includes(String(node.attrs["textAlign"])) ? String(node.attrs["textAlign"]) : "center";
+    const textAnchor = textAlign === "left" ? "start" : textAlign === "right" ? "end" : "middle";
+    const textX = textAlign === "left" ? 8 : textAlign === "right" ? 152 : 80;
     const textLayout = layoutWriterShapeText(text, shape.width, shape.height, textSize);
     const imageSrc = String(node.attrs["imageSrc"] || "");
     const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
@@ -669,7 +673,7 @@ export const WriterShape = Node.create({
       ["g", { transform: `rotate(${shape.rotation} 80 50)` },
         ...(safeImage ? [["image", { href: safeImage, x: 0, y: 0, width: 160, height: 100, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
         ["path", { d: shape.path, fill: safeImage ? "none" : shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }],
-        ...(text ? [["text", { "text-anchor": "middle", "font-size": textLayout.fontSize, "font-family": "Arial, sans-serif", fill: textColor, "pointer-events": "none", "clip-path": `url(#${clipId})` }, ...textLayout.lines.map((line, index) => ["tspan", { x: 80, y: textLayout.firstY + index * textLayout.lineHeight }, line] as const)] as const] : []),
+        ...(text ? [["text", { "text-anchor": textAnchor, "font-size": textLayout.fontSize, "font-family": "Arial, sans-serif", fill: textColor, "pointer-events": "none", "clip-path": `url(#${clipId})` }, ...textLayout.lines.map((line, index) => ["tspan", { x: textX, y: textLayout.firstY + index * textLayout.lineHeight }, line] as const)] as const] : []),
       ],
     ];
   },
