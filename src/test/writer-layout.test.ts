@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WriterLayout, Bookmark, collectBookmarks, findBookmarkRange, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, buildWriterSectionLayout, writerInkForColor, shouldMoveKeptGroup, normalizeWriterPageSettings, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
+import { WriterLayout, Bookmark, collectBookmarks, findBookmarkRange, setParagraphLayout, changeCase, pageGeometry, formatPageNumber, formatWordSectionPageNumber, normalizeLegacyLineSpacing, attachLayout, extractLayout, distanceToPixels, writerMarginPixels, writerPageReserves, distanceToTwips, buildWriterSectionLayout, writerInkForColor, shouldMoveKeptGroup, normalizeWriterPageSettings, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList } from "@/lib/writer-layout";
 import { Footnote, insertFootnote, collectFootnotes, deleteFootnote } from "@/lib/footnotes";
 import { calculateTableRowBreaks, shouldStartNewPageBeforeBlock } from "@/lib/editor-pagination";
 import { fitImageToPage, hasContentAfterPageBreak } from "@/lib/pdf-export";
@@ -19,6 +19,19 @@ const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, 
     const invalid = normalizeWriterPageSettings({ pageBorderColor: "url(javascript:alert(1))" }, { format: "A4", orientation: "Portrait" });
     expect(invalid["pageBorderColor"]).toBeUndefined();
   });
+
+describe("numérotation Word par section", () => {
+  it("redémarre à la valeur demandée et respecte les formats romains, alphabétiques et décimaux", () => {
+    expect(formatWordSectionPageNumber(1, "lowerRoman", 1)).toBe("i");
+    expect(formatWordSectionPageNumber(2, "lowerRoman", 1)).toBe("ii");
+    expect(formatWordSectionPageNumber(1, "upperRoman", 4)).toBe("IV");
+    expect(formatWordSectionPageNumber(2, "decimal", 7)).toBe("8");
+    expect(formatWordSectionPageNumber(1, "lowerLetter", 1)).toBe("a");
+    expect(formatWordSectionPageNumber(27, "lowerLetter", 1)).toBe("aa");
+    expect(formatWordSectionPageNumber(1, "decimalZero", 3)).toBe("03");
+    expect(formatWordSectionPageNumber(1, "decimal", 0)).toBe("1");
+  });
+});
 
 describe("signets du document", () => {
   it("collecte les noms depuis le document, sans dépendre du DOM rendu", () => {
