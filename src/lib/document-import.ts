@@ -194,6 +194,30 @@ function xmlText(element: Element | null): string {
     return parts.join("").trim();
   }).filter(Boolean).join("\n");
 }
+/**
+ * Extrait le contenu textuel des notes sans supprimer les espaces significatifs,
+ * tabulations ou paragraphes vides. Le modèle texte historique reste inchangé,
+ * mais ces caractères ne sont plus perdus dès l'importation.
+ */
+function xmlFootnoteText(element: Element): string {
+  const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
+  return paragraphs.map(paragraph => {
+    const parts: string[] = [];
+    const walk = (node: Node) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const el = node as Element;
+      if (el.localName === "t" || el.localName === "delText") parts.push(el.textContent || "");
+      else if (el.localName === "tab") parts.push("\\t");
+      else if (el.localName === "br" || el.localName === "cr") parts.push("\\n");
+      else if (el.localName === "noBreakHyphen") parts.push("‑");
+      else if (el.localName === "softHyphen") parts.push("­");
+      else Array.from(el.childNodes).forEach(walk);
+    };
+    Array.from(paragraph.childNodes).forEach(walk);
+    return parts.join("");
+  }).join("\\n");
+}
+
 
 /**
  * Restaure les notes de bas de page directement depuis footnotes.xml.
@@ -218,7 +242,7 @@ export async function restoreDocxFootnotes(
     .map(note => ({
       id: getAttributeByLocalName(note, "id") || note.getAttribute("w:id") || "",
       type: getAttributeByLocalName(note, "type") || note.getAttribute("w:type") || "",
-      text: xmlText(note),
+      text: xmlFootnoteText(note),
     }))
     .filter(note => /^-?\d+$/.test(note.id) && !note.type && note.text.trim());
   if (!notes.length) return html;
