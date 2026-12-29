@@ -189,6 +189,26 @@ describe("positionnement des fonds sur les vraies feuilles", () => {
     expect(tops).toEqual([0, 1000, 2200, 3116]);
   });
 
+  it("rejette une ancre située à l'intérieur de la feuille précédente", () => {
+    const pages = [
+      { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
+      { height: 900, structuralPageIndex: 0, pageId: "section-a" },
+      { height: 800, structuralPageIndex: 0, pageId: "section-a" },
+    ];
+    const tops = resolveWriterVisualPageTops(
+      pages,
+      [
+        { nextPage: 2, top: 360, scale: 1.5, separatorEnd: 760 },
+        // Cette mesure tombe dans la page 2 (1000–1900) : elle ne peut
+        // pas servir de début à la page 3 et doit déclencher le secours.
+        { nextPage: 3, top: 1200, scale: 1, separatorEnd: 0 },
+      ],
+      [],
+      16,
+    );
+    expect(tops).toEqual([0, 1000, 1916]);
+  });
+
   it("normalise le zoom et écarte une mesure qui ferait remonter une feuille", () => {
     const pages = [
       { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
