@@ -51,7 +51,6 @@ export function resolveWriterPageHorizontalInsets(
 }
 /** Résout les quatre marges physiques sans jamais les réduire pour l'affichage. */
 export function resolveWriterPageInsets(
-  pageSize: { width: number; height: number },
   importedInsets: unknown,
   fallbackInset: number,
 ): { top: number; right: number; bottom: number; left: number } {
@@ -458,7 +457,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: surfaceHeight }}>
       {layout.pageLayouts.map((page, index) => {
         const inset = writerMarginPixels(page.margin);
-        const { top, right, bottom, left } = resolveWriterPageInsets({ width: page.width, height: page.height }, page.settings["pageInsets"], inset);
+        const { top, right, bottom, left } = resolveWriterPageInsets(page.settings["pageInsets"], inset);
         return <div
           key={`surface-${index}`}
           data-writer-page-surface={index + 1}
