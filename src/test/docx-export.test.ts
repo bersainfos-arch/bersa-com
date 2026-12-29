@@ -224,6 +224,26 @@ describe("fidélité de la pagination Word à l'import", () => {
     }
   });
 
+  it("conserve un saut de page Word porté par un paragraphe vide", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:r><w:t>Première page</w:t></w:r></w:p>
+        <w:p><w:r><w:br w:type="page"/></w:r></w:p>
+        <w:p><w:r><w:t>Deuxième page</w:t></w:r></w:p>
+        <w:sectPr/>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxPageBreaks("<p>Première page</p><p>Deuxième page</p>", bytes);
+    const structured = await structureDocxSectionPages(restored, bytes);
+    const parsed = new DOMParser().parseFromString(structured, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+
+    expect(pages).toHaveLength(2);
+    expect(pages[0]?.textContent).toContain("Première page");
+    expect(pages[1]?.textContent).toContain("Deuxième page");
+  });
+
   it("restaure les sauts de page explicites et les changements de section", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0"?>
