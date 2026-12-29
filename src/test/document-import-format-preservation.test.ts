@@ -40,6 +40,10 @@ describe("reconnaissance des règles de page HTML", () => {
       },
     });
   });
+  it("conserve les marges CSS explicitement nulles", () => {
+    expect(htmlPageRulesToWriterLayout('<style>@page { size: A4; margin: 0; }</style><p>Texte</p>'))
+      .toMatchObject({ pageInsets: { top: 0, right: 0, bottom: 0, left: 0 } });
+  });
   it("reconnaît les règles @page nommées des documents Word exportés en HTML", () => {
     const html = '<style>@page WordSection1 { size: Letter landscape; margin: 1in; } .WordSection1 { page: WordSection1; }</style><div class="WordSection1">Texte</div>';
     expect(htmlPageRulesToWriterLayout(html)).toMatchObject({ format: "Letter", orientation: "Paysage" });
