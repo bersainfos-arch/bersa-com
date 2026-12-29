@@ -531,11 +531,28 @@ export function calculateTableRowBreaksWithPageReserves(
       page += 1;
       used = 0;
     }
-    // Une rangée/un élément plus haut que toute la zone utile reste indivisible
-    // dans ce moteur : on le signale explicitement au lieu de laisser croire
-    // que le plan tient dans la page.
-    if (height > usable(page)) overflowIndices.push(index);
-    used += height;
+
+    const firstPageCapacity = usable(page);
+    // Les rangées/listes restent indivisibles dans le document ProseMirror,
+    // mais leur hauteur physique peut couvrir plusieurs feuilles. Le compteur
+    // doit donc avancer sur chaque feuille traversée, sinon Writer ne crée pas
+    // les surfaces blanches correspondantes et sous-compte le document.
+    if (height > firstPageCapacity) {
+      overflowIndices.push(index);
+      let remaining = height;
+      let capacity = firstPageCapacity;
+      while (capacity > 0 && remaining > capacity) {
+        remaining -= capacity;
+        page += 1;
+        capacity = usable(page);
+      }
+      used = remaining;
+      // Si une réserve de notes annule toute la zone utile, on conserve la
+      // hauteur restante sans boucle infinie ni fausse page supplémentaire.
+      if (capacity <= 0) used += 0;
+    } else {
+      used += height;
+    }
   });
   return { breaks, used, pageNumber: page, overflowIndices };
 }
