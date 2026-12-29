@@ -264,10 +264,9 @@ export function resolveWriterFootnotePageIndicesInOrder(
       continue;
     }
     if (!Number.isFinite(entry.number)) continue;
-    if (entry.inPage === false) {
-      result.set(entry.number, 0);
-      continue;
-    }
+    // Un appel hors d'une feuille structurelle n'est pas nécessairement sur
+    // la première page : les marqueurs de coupure précédents restent la source
+    // de vérité pour les continuations d'une feuille ou les imports sans wrapper.
     const pageNumber = Math.max(1, pageBase, localBreakMax);
     result.set(entry.number, Math.min(lastPageIndex, Math.max(0, pageNumber - 1)));
   }
