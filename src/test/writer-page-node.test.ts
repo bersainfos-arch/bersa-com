@@ -265,7 +265,7 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
-  it("propage aux feuilles les réserves mesurées des vrais en-têtes et pieds, même après leur redimensionnement", async () => {
+  it("préserve les marges verticales DOCX explicites au lieu de les écraser par les réserves globales", async () => {
     const instance = new Editor({
       element: document.createElement("div"),
       extensions: writerExtensions,
@@ -287,14 +287,36 @@ describe("restauration native des réglages de page Writer", () => {
       instance.view.dom.style.setProperty("--writer-page-padding-bottom", "220px");
       instance.view.dom.dispatchEvent(new CustomEvent("writer-layout-change"));
       await Promise.resolve();
-      expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("240px");
-      expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("220px");
-      instance.view.dom.style.setProperty("--writer-page-padding-top", "280px");
-      instance.view.dom.style.setProperty("--writer-page-padding-bottom", "260px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("60px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("72px");
+    } finally {
+      instance.destroy();
+    }
+  });
+
+  it("propage les réserves mesurées aux documents sans marges importées explicites", async () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageSettings: {
+            format: "A4", orientation: "Portrait", margin: "Normales",
+          } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Texte standard" }] }],
+        }],
+      },
+    });
+    try {
+      const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
+      instance.view.dom.style.setProperty("--writer-page-padding-top", "240px");
+      instance.view.dom.style.setProperty("--writer-page-padding-bottom", "220px");
       instance.view.dom.dispatchEvent(new CustomEvent("writer-layout-change"));
       await Promise.resolve();
-      expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("280px");
-      expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("260px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("240px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("220px");
     } finally {
       instance.destroy();
     }
