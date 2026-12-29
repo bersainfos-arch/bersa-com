@@ -263,7 +263,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   const notesByPage = new Map<number, FootnoteItem[]>();
   const sheet = editor?.view.dom;
   if (sheet && footnotes.length > 0) {
-    const pageCount = resolveWriterVisualPageLayouts(sheet, Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1), settings, 16).length;
+    const pageCount = layout.pages;
     const orderedElements = Array.from(sheet.querySelectorAll<HTMLElement>(
       `${WRITER_STRUCTURAL_PAGE_SELECTOR}, ${WRITER_PAGE_BREAK_SELECTOR}, [data-fn-num]`,
     ));
@@ -308,7 +308,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       // les pages sans en-tête, pied ou note sont volontairement omises.
       // Il faut donc indexer les réserves par le vrai numéro de page, jamais
       // par la position compacte de l'élément dans marginPages.
-      const reserves = Array.from({ length: resolveWriterVisualPageLayouts(sheet, Math.max(layout.pages, Number(sheet.dataset["pages"]) || 1), settings, 16).length }, () => 0);
+      const reserves = Array.from({ length: layout.pages }, () => 0);
       marginPages.forEach(page => {
         const pageIndex = Number(page.dataset["writerPageIndex"]);
         if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= reserves.length) return;
