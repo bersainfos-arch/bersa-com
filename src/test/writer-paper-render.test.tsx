@@ -1099,6 +1099,9 @@ describe("fond réellement attaché aux feuilles éditables", () => {
     const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
     expect(styles).toContain("background-color: var(--writer-page-color, #ffffff) !important;");
     expect(paper).toContain('["--writer-page-color" as string]: layout.pageLayouts[0]?.pageColor || "#ffffff"');
-    expect(styles).not.toContain(".writer-page-node, .a4-page) {\\n  background: transparent !important;\\n  background-color: transparent !important;");
+    const realPagePaint = styles.lastIndexOf("/* BERSA Writer — le fond appartient aussi au vrai nœud de page ProseMirror.");
+    expect(realPagePaint).toBeGreaterThanOrEqual(0);
+    expect(styles.slice(realPagePaint)).toContain("background: var(--writer-page-color, #ffffff) !important;");
+    expect(styles.slice(realPagePaint)).toContain("background-image: none !important;");
   });
 });
