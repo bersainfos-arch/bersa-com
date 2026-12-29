@@ -1723,8 +1723,11 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
     return Math.max(fallback === 0 ? -1200 : 24, Math.min(1200, Math.round(amount * factor)));
   };
   sourceParagraphs.forEach((sourceParagraph, sourceIndex) => {
-    const legacyShapes = Array.from(sourceParagraph.getElementsByTagNameNS("*", "shape"))
-      .filter(shape => /vml|schemas-microsoft-com:vml/i.test(shape.namespaceURI || ""));
+    const legacyShapes = Array.from(sourceParagraph.getElementsByTagName("*"))
+      .filter(shape =>
+        /vml|schemas-microsoft-com:vml/i.test(shape.namespaceURI || "")
+        && ["shape", "rect", "roundrect", "oval", "ellipse", "arc", "line", "polyline", "curve"].includes((shape.localName || "").toLowerCase()),
+      );
     for (const legacyShape of legacyShapes) {
       const textBox = legacyShape.getElementsByTagNameNS("*", "textbox")[0];
       const textContent = textBox?.getElementsByTagNameNS("*", "txbxContent")[0] || null;
