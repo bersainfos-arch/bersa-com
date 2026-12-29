@@ -1377,6 +1377,20 @@ describe("fonds des coupures automatiques entre pages physiques", () => {
     expect(finalRules).toContain("margin-left: calc(-1 * var(--writer-page-padding-left");
     expect(finalRules).not.toContain("height:");
   });
+
+  it("repeint aussi les coupures qui traversent les tableaux et les listes", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const repair = styles.lastIndexOf("les coupures qui traversent un tableau ou une liste doivent");
+    expect(repair).toBeGreaterThanOrEqual(0);
+    const finalRules = styles.slice(repair);
+    expect(finalRules).toContain(".auto-table-page-gap");
+    expect(finalRules).toContain(".auto-table-page-gap > td");
+    expect(finalRules).toContain(".auto-list-page-gap");
+    expect(finalRules).toContain("var(--writer-paper-surface, #ffffff)");
+    expect(finalRules).toContain("var(--writer-gap-separator-start)");
+    expect(finalRules).toContain("var(--writer-gap-separator-end)");
+    expect(finalRules).toContain("background: linear-gradient(");
+  });
 });
 
 
