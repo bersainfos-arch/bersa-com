@@ -113,6 +113,7 @@ export type PdfSectionPageLayout = {
   columnGap: number;
   pageColor: string;
   pageBorder: boolean;
+  pageBorderColor: string;
   headerDistance: string;
   footerDistance: string;
   fontFamily: string;
@@ -125,7 +126,7 @@ const WRITER_FORMATS = new Set(Object.keys(WRITER_PAPER_DIMENSIONS_MM));
 
 export function pdfSectionPageLayout(
   rawSettings: unknown,
-  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined },
+  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined },
 ): PdfSectionPageLayout {
   const settings = normalizeWriterPageSettings(rawSettings, {
     format: defaults.format ?? "A4",
@@ -135,6 +136,7 @@ export function pdfSectionPageLayout(
     columnGap: defaults.columnGap ?? 24,
     pageColor: defaults.pageColor || "#ffffff",
     pageBorder: defaults.pageBorder === true,
+    pageBorderColor: defaults.pageBorderColor || "#cbd5e1",
     headerDistance: defaults.headerDistance || "1.25cm",
     footerDistance: defaults.footerDistance || "1.25cm",
     fontFamily: defaults.fontFamily || "Aptos",
@@ -181,12 +183,13 @@ export function pdfSectionPageLayout(
   const columnGap = Number(settings["columnGap"]) || 24;
   const pageColor = String(settings["pageColor"] || "#ffffff");
   const pageBorder = settings["pageBorder"] === true;
+  const pageBorderColor = String(settings["pageBorderColor"] || "#cbd5e1");
   const headerDistance = String(settings["headerDistance"] || "1.25cm");
   const footerDistance = String(settings["footerDistance"] || "1.25cm");
   const fontFamily = String(settings["fontFamily"] || "Aptos");
   const fontSize = String(settings["fontSize"] || "11pt");
   const lineSpacing = String(settings["lineSpacing"] ?? 1.15);
-  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, pageInsetsPx, columns, columnGap, pageColor, pageBorder, headerDistance, footerDistance, fontFamily, fontSize, lineSpacing };
+  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, pageInsetsPx, columns, columnGap, pageColor, pageBorder, pageBorderColor, headerDistance, footerDistance, fontFamily, fontSize, lineSpacing };
 }
 
 /** Géométrie de la bordure intérieure appliquée aux pages PDF de continuation. */
@@ -522,7 +525,7 @@ export function extractWriterDocumentHtml(html: string): string {
 }
 
 /** Paginate exported blocks and keep each note with its reference page. */
-export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined; language?: string | undefined; direction?: "ltr" | "rtl" | undefined }) {
+export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; pageBorderColor?: string | undefined; watermark?: string | undefined; language?: string | undefined; direction?: "ltr" | "rtl" | undefined }) {
   // Le PDF est composé avec des objets texte/vectoriels. Aucune capture de feuille complète en PNG.
   const { jsPDF } = await import("jspdf");
   const source = document.createElement("div"); source.innerHTML = extractWriterDocumentHtml(html);
@@ -601,7 +604,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   const makePage = (layout: PdfSectionPageLayout = activeLayout) => {
     activateLayout(layout);
     const sheet = document.createElement("div");
-    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};color:${writerInkForColor(layout.pageColor)};padding:${reserves.top}px ${layout.pageInsetsPx.right}px ${reserves.bottom}px ${layout.pageInsetsPx.left}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${writerInkForColor(layout.pageColor)};outline-offset:-28px;` : ""}`;
+    sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};color:${writerInkForColor(layout.pageColor)};padding:${reserves.top}px ${layout.pageInsetsPx.right}px ${reserves.bottom}px ${layout.pageInsetsPx.left}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${layout.pageBorderColor};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
     body.style.cssText = `font-family:'${layout.fontFamily.replace(/[';]/g, "")}',Arial,sans-serif;font-size:${layout.fontSize};line-height:${layout.lineSpacing};overflow-wrap:anywhere;column-count:${columns.count};column-gap:${columns.gap}px;column-fill:balance;${opts.columnSeparator ? 'column-rule:1px solid #cbd5e1;' : ''}`;
     const notes = document.createElement("div");
@@ -969,7 +972,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       }
       if (page.layout.pageBorder) {
         const border = pdfPageBorderGeometry(wmm, hmm);
-        pdf.setDrawColor(...colorParts(writerInkForColor(page.layout.pageColor)));
+        pdf.setDrawColor(...colorParts(page.layout.pageBorderColor));
         pdf.setLineWidth(0.53);
         pdf.rect(border.x, border.y, border.width, border.height);
       }
@@ -1022,7 +1025,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         // le même cadre que les feuilles principales rendues depuis le papier.
         if (page.layout.pageBorder) {
           const border = pdfPageBorderGeometry(wmm, hmm);
-          pdf.setDrawColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
+          pdf.setDrawColor(...colorParts(page.layout.pageBorderColor));
           pdf.setLineWidth(0.53);
           pdf.rect(border.x, border.y, border.width, border.height);
         }
