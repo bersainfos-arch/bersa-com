@@ -259,9 +259,15 @@ export const WriterPageNode = Node.create({
       const dom = document.createElement("section");
       dom.className = "writer-page-node";
       dom.setAttribute("data-writer-page", "");
+      const contentStyles = document.createElement("style");
+      contentStyles.textContent = ".writer-page-node-content{box-sizing:border-box;width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere}.writer-page-node-content img,.writer-page-node-content svg,.writer-page-node-content video,.writer-page-node-content canvas{max-width:100%!important;height:auto}.writer-page-node-content table{box-sizing:border-box;width:100%!important;max-width:100%!important;table-layout:fixed;border-collapse:collapse}.writer-page-node-content th,.writer-page-node-content td{box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere}.writer-page-node-content pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}";
       const contentDOM = document.createElement("div");
       contentDOM.className = "writer-page-node-content";
-      dom.append(contentDOM);
+      contentDOM.style.boxSizing = "border-box";
+      contentDOM.style.width = "100%";
+      contentDOM.style.minWidth = "0";
+      contentDOM.style.maxWidth = "100%";
+      dom.append(contentStyles, contentDOM);
 
       const syncPageAttributes = (page: typeof node) => {
         const pageId = page.attrs["pageId"];
@@ -555,18 +561,27 @@ export function insertWriterPagesAtSelection(editor: Editor, html: string): bool
     { ...importedPage.attrs, pageId: uniquePageId(importedPage.attrs["pageId"]) },
     importedPage.content,
   ));
-  const beforePage = pageType.createChecked(
-    page.attrs,
-    beforeContent.size ? beforeContent : paragraph ? Fragment.from(paragraph) : Fragment.empty,
-  );
-  const afterPage = pageType.createChecked(
-    { ...page.attrs, pageId: uniquePageId(null) },
-    afterContent.size ? afterContent : paragraph ? Fragment.from(paragraph) : Fragment.empty,
-  );
-  const replacement = [beforePage, ...importedPages, afterPage];
+  // Une feuille hote vide avant le point d insertion ne doit pas devenir la page 1.
+  // Les pages importees prennent sa place; tout contenu existant est conserve.
+  const beforePage = beforeContent.size ? pageType.createChecked(page.attrs, beforeContent) : null;
+  const afterPage = afterContent.size
+    ? pageType.createChecked({ ...page.attrs, pageId: uniquePageId(null) }, afterContent)
+    : null;
+  const replacement = [
+    ...(beforePage ? [beforePage] : []),
+    ...importedPages,
+    ...(afterPage ? [afterPage] : []),
+  ];
   let transaction = state.tr.replaceWith(pagePos, pagePos + page.nodeSize, replacement);
-  const afterPagePos = pagePos + beforePage.nodeSize + importedPages.reduce((sum, node) => sum + node.nodeSize, 0);
-  const cursor = TextSelection.near(transaction.doc.resolve(Math.min(afterPagePos + 1, transaction.doc.content.size)), 1);
+  const importedStart = pagePos + (beforePage?.nodeSize ?? 0);
+  const lastImported = importedPages[importedPages.length - 1]!;
+  const lastImportedEnd = importedStart
+    + importedPages.slice(0, -1).reduce((sum, node) => sum + node.nodeSize, 0)
+    + lastImported.nodeSize - 1;
+  const cursor = TextSelection.near(
+    transaction.doc.resolve(Math.min(lastImportedEnd, transaction.doc.content.size)),
+    1,
+  );
   transaction = transaction.setSelection(cursor).scrollIntoView();
   view.dispatch(transaction);
   return true;
