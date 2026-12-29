@@ -2,6 +2,29 @@ import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { writerPageSize, WRITER_PAPER_FORMATS, type WriterPaperFormat } from "@/lib/writer-viewport";
 import { distanceToPixels, normalizeWriterPageSettings, writerInkForColor, writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
+const registeredCustomPrintPages = new Set<string>();
+
+/** Enregistre une règle @page exacte pour les dimensions physiques importées. */
+function ensureWriterCustomPrintPage(widthPx: number, heightPx: number): string {
+  const name = "bersa-custom-" + Math.round(widthPx * 100) + "-" + Math.round(heightPx * 100);
+  if (typeof document === "undefined" || !document.head) return name;
+  let style = document.getElementById("bersa-writer-custom-print-pages") as HTMLStyleElement | null;
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "bersa-writer-custom-print-pages";
+    style.media = "print";
+    document.head.appendChild(style);
+    registeredCustomPrintPages.clear();
+  }
+  if (!registeredCustomPrintPages.has(name)) {
+    const widthMm = widthPx * 25.4 / 96;
+    const heightMm = heightPx * 25.4 / 96;
+    style.appendChild(document.createTextNode("@page " + name + " { size: " + widthMm.toFixed(4) + "mm " + heightMm.toFixed(4) + "mm; margin: 0; }\n"));
+    registeredCustomPrintPages.add(name);
+  }
+  return name;
+}
+
 
 /**
  * Feuille structurelle native de BERSA Writer.
@@ -288,9 +311,10 @@ export const WriterPageNode = Node.create({
         // Chaque section choisit sa propre règle @page à l'impression.
         // Cela évite que le format global du document écrase une section importée.
         const printOrientation = orientation === "Paysage" ? "landscape" : "portrait";
-        setPageVariable("page", format
-          ? `bersa-${format.toLowerCase()}-${printOrientation}`
-          : null);
+        const printPageName = hasCustomDimensions
+          ? ensureWriterCustomPrintPage(pageDimensions.width, pageDimensions.height)
+          : format ? `bersa-${format.toLowerCase()}-${printOrientation}` : null;
+        setPageVariable("page", printPageName);
 
         const margin = layout?.["margin"];
         const validMargin = margin === "Normales" || margin === "Étroites" || margin === "Larges";
