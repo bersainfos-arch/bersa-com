@@ -351,19 +351,19 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const previousPageLayoutSettings = useRef<PageSettings | null>(null);
   const [deskEl, setDeskEl] = useState<HTMLDivElement | null>(null);
   const [fitText, setFitText] = useState(true);
-  const [fitMode, setFitMode] = useState<WriterFitMode>("auto");
+  const [fitMode, setFitMode] = useState<WriterFitMode>("page");
   const [baseScale, setBaseScale] = useState(0.435);
   const baseScaleRef = useRef(baseScale);
   baseScaleRef.current = baseScale;
-  const minimumZoom = (reference = baseScaleRef.current) => writerMinimumDisplayZoom(deskRef.current?.clientWidth || window.innerWidth, settings.orientation, settings.format, reference);
-  const fitPaper = (mode: WriterFitMode = "auto") => {
+  const minimumZoom = (reference = baseScaleRef.current, mode: WriterFitMode = fitMode) => writerMinimumDisplayZoom(deskRef.current?.clientWidth || window.innerWidth, settings.orientation, settings.format, reference, 16, mode);
+  const fitPaper = (mode: WriterFitMode = "page") => {
     const desk = deskRef.current;
     if (!desk) return;
     setFitMode(mode);
     setFitText(true);
     const fit = writerViewportFit(desk.clientWidth, desk.clientHeight, settings.orientation, settings.format, mode);
     setBaseScale(fit.scale);
-    setSettings(s => ({ ...s, viewMode: "page", zoom: `${writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale)}%` }));
+    setSettings(s => ({ ...s, viewMode: "page", zoom: `${writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale, 16, mode)}%` }));
     requestAnimationFrame(() => { desk.scrollLeft = fit.scrollLeft; desk.scrollTop = 0; });
   };
   const [recording, setRecording] = useState(false);
@@ -666,7 +666,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const applyFit = () => {
       const fit = writerViewportFit(desk.clientWidth, desk.clientHeight, settings.orientation, settings.format, fitMode);
       setBaseScale(fit.scale);
-      const nextZoom = `${writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale)}%`;
+      const nextZoom = `${writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale, 16, fitMode)}%`;
       setSettings(s => s.zoom === nextZoom ? s : { ...s, zoom: nextZoom });
       requestAnimationFrame(() => { desk.scrollLeft = fit.scrollLeft; });
     };
@@ -899,7 +899,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const reference = Number.isFinite(baseScaleRef.current) && baseScaleRef.current > 0
         ? baseScaleRef.current
         : 0.435;
-      const minimum = writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, reference);
+      const minimum = writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, reference, 16, fitMode);
       const next = Math.min(reference * 4, Math.max(reference * minimum / 100, z));
       const horizontal = (desk.scrollLeft + x) * next / old - x;
       const vertical = (desk.scrollTop + y) * next / old - y;
@@ -927,7 +927,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const onEnd = (e: TouchEvent) => { 
       if (start && e.touches.length < 2) { 
         start = 0; 
-        const v = Math.max(writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, baseScaleRef.current), scaleToDisplayZoom(read(), baseScaleRef.current)); 
+        const v = Math.max(writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, baseScaleRef.current, 16, fitMode), scaleToDisplayZoom(read(), baseScaleRef.current)); 
         setSettings(s => ({ ...s, zoom: `${v}%` })); 
       } 
     };
@@ -938,7 +938,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const mode = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? desk.clientHeight : 1;
       const next = apply(read() * Math.exp(-e.deltaY * mode * 0.0015), e.clientX - rect.left, e.clientY - rect.top) / 100;
       setFitText(false);
-      setSettings(s => ({ ...s, zoom: `${Math.max(writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, baseScaleRef.current), scaleToDisplayZoom(next, baseScaleRef.current))}%` }));
+      setSettings(s => ({ ...s, zoom: `${Math.max(writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, baseScaleRef.current, 16, fitMode), scaleToDisplayZoom(next, baseScaleRef.current))}%` }));
     };
     desk.addEventListener("touchstart", onStart, { passive: true });
     desk.addEventListener("touchmove", onMove, { passive: false });
