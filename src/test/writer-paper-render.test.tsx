@@ -180,13 +180,13 @@ describe("positionnement des fonds sur les vraies feuilles", () => {
       pages,
       [{ nextPage: 2, top: 360, scale: 1.5, separatorEnd: 760 }],
       [{ structuralPageIndex: 0, pageId: "section-a", top: 0, scale: 1.5 }, { structuralPageIndex: 1, pageId: "section-b", top: 3300, scale: 1.5 }],
-      16,
+      WRITER_PAGE_SEPARATOR_GAP,
     );
 
     // Page 2 : (360 / 1,5) + 760 = 1 000px, selon la vraie coupure.
     // Page 3 : 3 300 / 1,5 = 2 200px, selon la vraie section DOCX.
     // Seule la page 4, sans ancre mesurée, utilise le secours géométrique.
-    expect(tops).toEqual([0, 1000, 2200, 3116]);
+    expect(tops).toEqual([0, 1000, 2200, 3124]);
   });
 
   it("normalise le zoom et écarte une mesure qui ferait remonter une feuille", () => {
@@ -202,9 +202,8 @@ describe("positionnement des fonds sur les vraies feuilles", () => {
         { nextPage: 3, top: 100, scale: 1, separatorEnd: 20 },
       ],
       [],
-      16,
     );
-    expect(tops).toEqual([0, 1500, 2516]);
+    expect(tops).toEqual([0, 1500, 2524]);
   });
 });
 
