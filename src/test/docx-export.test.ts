@@ -200,6 +200,30 @@ describe("fidélité de la pagination Word à l'import", () => {
     expect(parsed.body.textContent).toContain("Suite du document");
   });
 
+  it.each([
+    ["oddPage", 3],
+    ["evenPage", 2],
+  ] as const)("respecte le début de section Word %s sans décaler les pages", async (sectionType, expectedPages) => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:r><w:t>Première section</w:t></w:r><w:pPr><w:sectPr><w:type w:val="${sectionType}"/></w:sectPr></w:pPr></w:p>
+        <w:p><w:r><w:t>Nouvelle section</w:t></w:r></w:p>
+        <w:sectPr/>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxPageBreaks("<p>Première section</p><p>Nouvelle section</p>", bytes);
+    const structured = await structureDocxSectionPages(restored, bytes);
+    const parsed = new DOMParser().parseFromString(structured, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(expectedPages);
+    expect(pages[0]?.textContent).toContain("Première section");
+    expect(pages[expectedPages - 1]?.textContent).toContain("Nouvelle section");
+    if (sectionType === "oddPage") {
+      expect(pages[1]?.textContent?.trim()).toBe("");
+    }
+  });
+
   it("restaure les sauts de page explicites et les changements de section", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0"?>
