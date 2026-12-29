@@ -493,7 +493,7 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
         <Relationship Id="rIdHeader2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/>
         <Relationship Id="rIdFooter2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/>
       </Relationships>`);
-    zip.file("word/header1.xml", `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>En-tête première section</w:t></w:r></w:p></w:hdr>`);
+    zip.file("word/header1.xml", `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>En-tête première section </w:t></w:r><w:fldSimple w:instr=" PAGE \\* MERGEFORMAT "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:hdr>`);
     zip.file("word/footer1.xml", `<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Pied première section</w:t></w:r></w:p></w:ftr>`);
     zip.file("word/header2.xml", `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>En-tête deuxième section</w:t></w:r></w:p></w:hdr>`);
     zip.file("word/footer2.xml", `<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Pied deuxième section</w:t></w:r></w:p></w:ftr>`);
@@ -516,6 +516,7 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
       headerText: "En-tête première section",
       footerText: "Pied première section",
     });
+    expect(JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}")["headerText"]).not.toContain("1");
     expect(JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
       headerText: "En-tête deuxième section",
       footerText: "Pied deuxième section",
