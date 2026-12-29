@@ -170,6 +170,43 @@ export function writerShapeSvg(attrs: Record<string, unknown> = {}) {
   return { name, width, height, fill: safeFill, stroke, strokeWidth, rotation, align, markup, path };
 }
 
+/** Ajuste le texte d'une forme à sa surface : retours à la ligne selon la largeur réelle,
+ * puis réduction proportionnelle de la police si nécessaire pour rester dans la hauteur.
+ */
+export function layoutWriterShapeText(text: string, width: number, height: number, requestedSize: number) {
+  const safeWidth = Math.max(24, Math.min(1200, Number(width) || 240));
+  const safeHeight = Math.max(24, Math.min(1200, Number(height) || 150));
+  const sourceSize = Math.max(6, Math.min(32, Number(requestedSize) || 12));
+  const wrap = (size: number) => {
+    const capacity = Math.max(1, Math.floor((safeWidth - 16) / (size * 0.56)));
+    const lines: string[] = [];
+    for (const paragraph of String(text || "").split(/\\r?\\n/)) {
+      let line = "";
+      for (const word of paragraph.split(/\\s+/).filter(Boolean)) {
+        if (word.length > capacity) {
+          if (line) { lines.push(line); line = ""; }
+          for (let offset = 0; offset < word.length; offset += capacity) lines.push(word.slice(offset, offset + capacity));
+        } else {
+          const candidate = line ? line + " " + word : word;
+          if (candidate.length > capacity && line) { lines.push(line); line = word; }
+          else line = candidate;
+        }
+      }
+      if (line) lines.push(line);
+    }
+    return lines.length ? lines : [""];
+  };
+  let fontSize = sourceSize;
+  let lines = wrap(fontSize);
+  const availableHeight = Math.max(8, safeHeight - 12);
+  if (lines.length * fontSize * 1.2 > availableHeight) {
+    fontSize = Math.max(6, Math.min(sourceSize, availableHeight / (lines.length * 1.2)));
+    lines = wrap(fontSize);
+  }
+  const lineHeight = fontSize * 1.2;
+  return { lines, fontSize, lineHeight, firstY: 50 - ((lines.length - 1) * lineHeight) / 2 };
+}
+
 /** Forme vectorielle native : un véritable nœud atomique dans le document ProseMirror. */
 let writerShapeNodeViewSequence = 0;
 
@@ -226,6 +263,7 @@ export const WriterShape = Node.create({
         const text = String(attrs["text"] || "").slice(0, 160);
         const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
         const textSize = Math.max(8, Math.min(32, Number(attrs["textSize"]) || 12));
+        const textLayout = layoutWriterShapeText(text, shape.width, shape.height, textSize);
         if (textEditor) {
           if (document.activeElement !== textEditor) textEditor.textContent = text;
           textEditor.style.color = textColor;
@@ -286,29 +324,17 @@ export const WriterShape = Node.create({
         group.append(path);
         if (text) {
           const label = document.createElementNS(ns, "text");
-          const lines = text.split(/\r?\n/).flatMap(line => {
-            const words = line.split(/\s+/).filter(Boolean);
-            const wrapped: string[] = [];
-            let currentLine = "";
-            for (const word of words) {
-              const candidate = currentLine ? currentLine + " " + word : word;
-              if (candidate.length > 20 && currentLine) { wrapped.push(currentLine); currentLine = word; }
-              else currentLine = candidate;
-            }
-            if (currentLine) wrapped.push(currentLine);
-            return wrapped;
-          }).slice(0, 4);
+          const lines = textLayout.lines;
           label.setAttribute("text-anchor", "middle");
-          label.setAttribute("font-size", String(textSize));
+          label.setAttribute("font-size", String(textLayout.fontSize));
+          label.setAttribute("clip-path", `url(#${clipId})`);
           label.setAttribute("font-family", "Arial, sans-serif");
           label.setAttribute("fill", textColor);
           label.setAttribute("pointer-events", "none");
-          const lineHeight = textSize * 1.2;
-          const firstY = 50 - ((lines.length - 1) * lineHeight) / 2;
           lines.forEach((line, index) => {
             const tspan = document.createElementNS(ns, "tspan");
             tspan.setAttribute("x", "80");
-            tspan.setAttribute("y", String(firstY + index * lineHeight));
+            tspan.setAttribute("y", String(textLayout.firstY + index * textLayout.lineHeight));
             tspan.textContent = line;
             label.append(tspan);
           });
@@ -621,6 +647,7 @@ export const WriterShape = Node.create({
     const text = String(node.attrs["text"] || "").slice(0, 160);
     const textColor = typeof node.attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(node.attrs["textColor"])) ? String(node.attrs["textColor"]) : "#172033";
     const textSize = Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12));
+    const textLayout = layoutWriterShapeText(text, shape.width, shape.height, textSize);
     const imageSrc = String(node.attrs["imageSrc"] || "");
     const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
     const shapeId = String(node.attrs["shapeId"] || "writer-shape");
@@ -642,7 +669,7 @@ export const WriterShape = Node.create({
       ["g", { transform: `rotate(${shape.rotation} 80 50)` },
         ...(safeImage ? [["image", { href: safeImage, x: 0, y: 0, width: 160, height: 100, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
         ["path", { d: shape.path, fill: safeImage ? "none" : shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }],
-        ...(text ? [["text", { x: 80, y: 52, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": textSize, "font-family": "Arial, sans-serif", fill: textColor, "pointer-events": "none" }, text] as const] : []),
+        ...(text ? [["text", { "text-anchor": "middle", "font-size": textLayout.fontSize, "font-family": "Arial, sans-serif", fill: textColor, "pointer-events": "none", "clip-path": `url(#${clipId})` }, ...textLayout.lines.map((line, index) => ["tspan", { x: 80, y: textLayout.firstY + index * textLayout.lineHeight }, line] as const)] as const] : []),
       ],
     ];
   },
