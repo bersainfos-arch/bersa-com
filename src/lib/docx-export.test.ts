@@ -149,6 +149,40 @@ describe("export DOCX BERSA", () => {
     expect(evenFooter).toContain("Pied pair");
     expect(settings).toContain("<w:evenAndOddHeaders/>");
   });
+  it("exporte les paragraphes riches des notes avec marques et liens", async () => {
+    const structured = {
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [{
+          type: "footnote",
+          attrs: {
+            number: 1,
+            note: "Compatibilité texte",
+            noteContent: [
+              { type: "paragraph", content: [
+                { type: "text", text: "Gras", marks: [{ type: "bold" }] },
+                { type: "text", text: " et italique", marks: [{ type: "italic" }] },
+                { type: "text", text: "source", marks: [{ type: "link", attrs: { href: "https://example.org/source" } }] },
+              ] },
+              { type: "paragraph", content: [{ type: "text", text: "Deuxième paragraphe" }] },
+            ],
+          },
+        }],
+      }],
+    };
+    const archive = await JSZip.loadAsync(buildDocxBytes(structured));
+    const footnotes = await archive.file("word/footnotes.xml")!.async("string");
+    const rels = await archive.file("word/_rels/footnotes.xml.rels")?.async("string") ?? "";
+    const noteXml = footnotes.match(/<w:footnote w:id="1">([\\s\\S]*?)<\\/w:footnote>/)?.[1] ?? "";
+    expect(noteXml.match(/<w:p>/g)).toHaveLength(2);
+    expect(noteXml).toContain("<w:b/>");
+    expect(noteXml).toContain("<w:i/>");
+    expect(noteXml).toContain("Deuxième paragraphe");
+    expect(noteXml).toContain("<w:hyperlink");
+    expect(rels).toContain("https://example.org/source");
+  });
+
   it("préserve les retours à la ligne des en-têtes, pieds et notes Word", async () => {
     const note = "Note première ligne\nNote deuxième ligne";
     const bytes = buildDocxBytes({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Corps" }, { type: "footnote", attrs: { number: 1, note } }] }] }, { headerText: "En-tête ligne 1\nEn-tête ligne 2", footerText: "Pied ligne 1\nPied ligne 2" });
