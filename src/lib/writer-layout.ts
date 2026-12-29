@@ -213,13 +213,13 @@ export function normalizeWriterPageSettings(
         values["orientation"] === "Paysage" ? "Paysage" : "Portrait",
       );
       const clampAxis = (first: "top" | "left", second: "bottom" | "right", extent: number) => {
-        // Conserver les marges asymétriques importées. Une seule marge peut
-        // dépasser 40 % ; seule leur somme doit laisser une zone de texte positive.
-        const maximum = Math.max(0, extent * 0.98);
+        // Conserver les marges asymétriques importées tout en garantissant
+        // une zone de rédaction d'au moins 20 % sur chaque axe.
+        const maximum = Math.max(0, extent * 0.8);
         safeInsets[first] = Math.min(maximum, safeInsets[first] ?? 0);
         safeInsets[second] = Math.min(maximum, safeInsets[second] ?? 0);
         const total = safeInsets[first] + safeInsets[second];
-        const allowed = Math.max(0, extent * 0.98);
+        const allowed = Math.max(0, extent * 0.8);
         if (total > allowed && total > 0) {
           const ratio = allowed / total;
           safeInsets[first] *= ratio;
@@ -375,12 +375,12 @@ export function buildWriterSectionLayout(settings: {
     settings.margin === "Étroites" || settings.margin === "Larges" ? settings.margin : "Normales",
   ));
   // Les pageInsets sont stockés en pixels CSS dans Writer ; Word attend des twips.
-  // On conserve chaque côté indépendamment et on borne la zone imprimable à 20 % minimum.
+  // On conserve chaque côté indépendamment et on garantit au moins 20 % de zone imprimable.
   const rawInsets = settings.pageInsets;
   const readInset = (key: "top" | "right" | "bottom" | "left", dimension: number) => {
     const raw = rawInsets?.[key];
     const px = raw === undefined || raw === null || !Number.isFinite(Number(raw)) ? margin / 15 : Math.max(0, Number(raw));
-    return Math.round(Math.min(dimension * 0.98, px * 15));
+    return Math.round(Math.min(dimension * 0.8, px * 15));
   };
   const insets = {
     top: readInset("top", landscape ? baseWidth : baseHeight),
@@ -390,15 +390,15 @@ export function buildWriterSectionLayout(settings: {
   };
   const horizontalTotal = insets.left + insets.right;
   const pageWidth = landscape ? baseHeight : baseWidth;
-  if (horizontalTotal > pageWidth * 0.98) {
-    const factor = pageWidth * 0.98 / horizontalTotal;
+  if (horizontalTotal > pageWidth * 0.8) {
+    const factor = pageWidth * 0.8 / horizontalTotal;
     insets.left = Math.round(insets.left * factor);
     insets.right = Math.round(insets.right * factor);
   }
   const verticalTotal = insets.top + insets.bottom;
   const pageHeight = landscape ? baseWidth : baseHeight;
-  if (verticalTotal > pageHeight * 0.98) {
-    const factor = pageHeight * 0.98 / verticalTotal;
+  if (verticalTotal > pageHeight * 0.8) {
+    const factor = pageHeight * 0.8 / verticalTotal;
     insets.top = Math.round(insets.top * factor);
     insets.bottom = Math.round(insets.bottom * factor);
   }
