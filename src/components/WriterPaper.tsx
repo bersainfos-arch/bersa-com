@@ -481,13 +481,35 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const anchor = number ? sheet.querySelector<HTMLElement>(`[data-fn-num="${number}"]`) : null;
         const paper = anchor?.closest<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR);
         const content = paper?.querySelector<HTMLElement>(":scope > .writer-page-node-content");
-        if (!notes || !paper || !content || notes.offsetHeight <= 0) return;
+        if (!notes || notes.offsetHeight <= 0) return;
         const noteRect = notes.getBoundingClientRect();
-        const contentRect = content.getBoundingClientRect();
-        const paperRect = paper.getBoundingClientRect();
-        const physicalScale = paperRect.width > 0 ? paper.offsetWidth / paperRect.width : 1;
+        let contentBottom = 0;
+        let physicalScale = 1;
+        if (paper && content) {
+          const contentRect = content.getBoundingClientRect();
+          const paperRect = paper.getBoundingClientRect();
+          physicalScale = paperRect.width > 0 ? paper.offsetWidth / paperRect.width : 1;
+          contentBottom = contentRect.bottom;
+        } else {
+          // Les documents importés sans wrapper structurel ont tout de même
+          // une vraie surface papier et un calque de marge par page. Utiliser
+          // cette géométrie évite de désactiver silencieusement la réserve.
+          const surface = root.querySelector<HTMLElement>(
+            `.writer-page-surface[data-writer-page-surface="${pageIndex + 1}"]`,
+          );
+          if (!surface) return;
+          const pageRect = page.getBoundingClientRect();
+          const surfaceRect = surface.getBoundingClientRect();
+          physicalScale = pageRect.width > 0 && page.offsetWidth > 0
+            ? page.offsetWidth / pageRect.width
+            : 1;
+          const bottomInset = Number.parseFloat(
+            getComputedStyle(page).getPropertyValue("--writer-guide-bottom"),
+          ) || 0;
+          contentBottom = surfaceRect.bottom - bottomInset / physicalScale;
+        }
         const visualPageBottom = resolveWriterVisualPageContentBottom(
-          contentRect.bottom,
+          contentBottom,
           markers,
           pageIndex + 2,
         );
@@ -504,7 +526,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     // Une modification des marges ou de la hauteur du papier déplace le bord
     // inférieur éditable sans nécessairement redimensionner la note elle-même.
     // Observer les deux géométries évite de conserver une ancienne réserve.
-    root.querySelectorAll(".writer-internal-notes, .writer-page-node-content, .writer-page-node, .a4-page")
+    root.querySelectorAll(".writer-internal-notes, .writer-page-surface, .writer-page-margins, .writer-page-node-content, .writer-page-node, .a4-page")
       .forEach(el => observer.observe(el));
     measureNotes();
     return () => observer.disconnect();
