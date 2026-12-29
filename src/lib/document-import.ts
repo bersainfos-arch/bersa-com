@@ -923,7 +923,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     const footnotesXml = new DOMParser().parseFromString(await footnotesPart.async("string"), "application/xml");
     // Certains parseurs DOM ne renvoient pas les descendants avec le joker
     // namespace "*". Le parcours par nom local reste fiable quel que soit le préfixe.
-    const footnoteNodes = Array.from(footnotesXml.getElementsByTagName("*"));
+    const footnoteNodes = Array.from(footnotesXml.querySelectorAll("*"));
     const separator = footnoteNodes.find(node =>
       (node.localName === "footnote" || node.nodeName.endsWith(":footnote") || node.nodeName === "footnote")
       && (getAttributeByLocalName(node, "type") || node.getAttribute("w:type") || node.getAttribute("type")) === "separator",
