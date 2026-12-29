@@ -13083,3 +13083,17 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(img, svg, video, canvas, iframe, table) {
   max-inline-size: 100% !important;
 }
+
+
+/* Espace visuel volontaire entre la rangée supérieure fixe et le papier :
+   une seule ligne de 16px, sans espace supplémentaire ajouté par le bureau mobile. */
+@media screen {
+  .home-editor .bersa-writer-workspace > .writer-paper-host {
+    margin-top: 16px !important;
+  }
+}
+@media screen and (max-width: 640px) {
+  .home-editor .bersa-writer-workspace.writer-paper-desk {
+    padding-top: 0 !important;
+  }
+}
