@@ -534,8 +534,18 @@ export function insertWriterPagesAtSelection(editor: Editor, html: string): bool
   const contentStart = pagePos + 1;
   const beforeOffset = Math.max(0, Math.min(page.content.size, state.selection.from - contentStart));
   const afterOffset = Math.max(beforeOffset, Math.min(page.content.size, state.selection.to - contentStart));
-  const beforeContent = page.content.cut(0, beforeOffset);
-  const afterContent = page.content.cut(afterOffset);
+  const stripEmptyPlaceholder = (content: Fragment) => {
+    if (
+      content.childCount === 1
+      && content.firstChild?.isTextblock
+      && content.firstChild.content.size === 0
+    ) {
+      return Fragment.empty;
+    }
+    return content;
+  };
+  const beforeContent = stripEmptyPlaceholder(page.content.cut(0, beforeOffset));
+  const afterContent = stripEmptyPlaceholder(page.content.cut(afterOffset));
   const paragraph = state.schema.nodes["paragraph"]?.createAndFill() ?? null;
   const existingPageIds = new Set<string>();
   state.doc.descendants(node => {
