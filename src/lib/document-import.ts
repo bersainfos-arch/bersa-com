@@ -1178,6 +1178,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   let lastMatchedTarget: HTMLElement | null = null;
   let pendingSectionBreak = false;
   let pendingSectionAtStart = false;
+  let pendingExplicitBreak = false;
   let pendingSectionLayout: string | undefined;
 
   const addBreak = (paragraph: HTMLElement, position: "before" | "after", section = false, sectionLayout?: string) => {
@@ -1246,13 +1247,20 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t"))
       .filter(node => !isInsideTextBox(node))
       .map(node => node.textContent || "").join(""));
+    const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br"))
+      .filter(node => !isInsideTextBox(node))
+      .some(node => (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "page");
 
-    // Un saut de section Word peut être porté par un paragraphe OOXML vide.
-    // On le rattache à la dernière ligne reconnue, ou à la prochaine si c'est le premier bloc.
+    // Un saut de section ou un saut de page explicite peut occuper à lui seul
+    // un paragraphe Word vide. Ne pas le perdre : il sépare la dernière ligne
+    // reconnue de la suivante, sans confondre le contenu des formes flottantes.
     if (!text) {
       if (sectionBreak) {
         if (lastMatchedTarget) addBreak(lastMatchedTarget, "after", true, sectionLayout);
         else { pendingSectionBreak = true; pendingSectionAtStart = true; pendingSectionLayout = sectionLayout; }
+      } else if (explicitBreak) {
+        if (lastMatchedTarget) addBreak(lastMatchedTarget, "after");
+        else pendingExplicitBreak = true;
       }
       continue;
     }
@@ -1277,9 +1285,6 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     const tabNode = properties?.getElementsByTagNameNS("*", "tabs")[0]?.getElementsByTagNameNS("*", "tab")[0];
     const tabPosition = Number(getAttributeByLocalName(tabNode, "pos") || tabNode?.getAttribute("w:pos"));
     if (Number.isFinite(tabPosition) && tabPosition > 0) target.setAttribute("data-tab-size", `${Math.round((tabPosition / 567) * 100) / 100}cm`);
-    const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br"))
-      .filter(node => !isInsideTextBox(node))
-      .some(node => (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "page");
     // lastRenderedPageBreak est uniquement une trace du dernier calcul de pagination
     // effectué par Word. Ce n'est pas un saut éditorial : l'importer comme saut fixe
     // fige une ancienne mise en page et provoque des pages blanches après changement
@@ -1302,6 +1307,10 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
       pendingSectionBreak = false;
       pendingSectionAtStart = false;
       pendingSectionLayout = undefined;
+    }
+    if (pendingExplicitBreak) {
+      addBreak(target, "before");
+      pendingExplicitBreak = false;
     }
     // Un pageBreakBefore sur le tout premier paragraphe ne doit pas fabriquer
     // une feuille vide : il n'existe aucune page précédente à quitter.
