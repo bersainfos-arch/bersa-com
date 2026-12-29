@@ -234,21 +234,33 @@ export function applyWriterTableBorders(
  * pas déduire sans mesure du rendu. Les types, attributs de cellules et
  * attributs de ligne sont conservés sur les deux fragments.
  */
-export function splitWriterTableRowAtBlockBoundary(
+export function splitWriterTableRowAtCellBlockBoundaries(
   row: import("@tiptap/pm/model").Node,
-  blockIndex: number,
+  blockIndexes: readonly number[],
 ): [import("@tiptap/pm/model").Node, import("@tiptap/pm/model").Node] | null {
-  if (row.type.name !== "tableRow" || !Number.isInteger(blockIndex) || blockIndex < 1) return null;
+  if (row.type.name !== "tableRow" || row.childCount === 0 || blockIndexes.length !== row.childCount) return null;
+  // Une hauteur Word explicitement imposée ne peut pas être recopiée sur deux
+  // fragments : cela doublerait artificiellement la hauteur de la rangée.
   if (Number(row.attrs["rowHeight"]) > 0) return null;
+
   const firstCells: import("@tiptap/pm/model").Node[] = [];
   const secondCells: import("@tiptap/pm/model").Node[] = [];
-  let valid = row.childCount > 0;
-  row.forEach(cell => {
+  let valid = true;
+  row.forEach((cell, index) => {
     if (!valid) return;
-    if (cell.type.name !== "tableCell" && cell.type.name !== "tableHeader") { valid = false; return; }
-    if (Number(cell.attrs["rowspan"] ?? 1) !== 1 || blockIndex >= cell.childCount) { valid = false; return; }
-    const before = Array.from({ length: blockIndex }, (_, index) => cell.child(index));
-    const after = Array.from({ length: cell.childCount - blockIndex }, (_, index) => cell.child(blockIndex + index));
+    const blockIndex = blockIndexes[index];
+    if (
+      (cell.type.name !== "tableCell" && cell.type.name !== "tableHeader") ||
+      !Number.isInteger(blockIndex) ||
+      blockIndex! < 1 ||
+      blockIndex! >= cell.childCount ||
+      Number(cell.attrs["rowspan"] ?? 1) !== 1
+    ) {
+      valid = false;
+      return;
+    }
+    const before = Array.from({ length: blockIndex! }, (_, childIndex) => cell.child(childIndex));
+    const after = Array.from({ length: cell.childCount - blockIndex! }, (_, childIndex) => cell.child(blockIndex! + childIndex));
     try {
       firstCells.push(cell.type.createChecked(cell.attrs, before, cell.marks));
       secondCells.push(cell.type.createChecked(cell.attrs, after, cell.marks));
@@ -256,6 +268,7 @@ export function splitWriterTableRowAtBlockBoundary(
       valid = false;
     }
   });
+
   if (!valid || firstCells.length !== row.childCount || secondCells.length !== row.childCount) return null;
   try {
     return [
@@ -265,4 +278,15 @@ export function splitWriterTableRowAtBlockBoundary(
   } catch {
     return null;
   }
+}
+
+/** Compatibilité : même frontière de blocs dans toutes les cellules. */
+export function splitWriterTableRowAtBlockBoundary(
+  row: import("@tiptap/pm/model").Node,
+  blockIndex: number,
+): [import("@tiptap/pm/model").Node, import("@tiptap/pm/model").Node] | null {
+  return splitWriterTableRowAtCellBlockBoundaries(
+    row,
+    Array.from({ length: row.childCount }, () => blockIndex),
+  );
 }
