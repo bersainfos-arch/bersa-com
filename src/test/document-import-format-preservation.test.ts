@@ -975,3 +975,31 @@ describe("conservation du nombre de pages Word source", () => {
     expect(retainDocxSourcePageCount(html, 0)).toBe(html);
   });
 });
+
+
+describe("format de caractères défini au niveau du paragraphe Word", () => {
+  it("applique w:pPr/w:rPr aux runs sans écraser leurs formats locaux", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:rPr><w:b/><w:color w:val="FF0000"/><w:sz w:val="28"/></w:rPr></w:pPr>
+        <w:r><w:t>Texte hérité du paragraphe</w:t></w:r>
+        <w:r><w:rPr><w:i/><w:color w:val="0000FF"/></w:rPr><w:t>format local</w:t></w:r>
+      </w:p><w:sectPr/>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting(
+      "<p>Texte hérité du paragrapheformat local</p>",
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const spans = Array.from(parsed.querySelectorAll("span[data-word-run]"));
+    expect(spans).toHaveLength(2);
+    expect(spans[0]?.getAttribute("style")).toContain("font-weight:700");
+    expect(spans[0]?.getAttribute("style")).toContain("color:#ff0000");
+    expect(spans[0]?.getAttribute("style")).toContain("font-size:14pt");
+    expect(spans[1]?.getAttribute("style")).toContain("font-weight:700");
+    expect(spans[1]?.getAttribute("style")).toContain("font-style:italic");
+    expect(spans[1]?.getAttribute("style")).toContain("color:#0000ff");
+  });
+});
