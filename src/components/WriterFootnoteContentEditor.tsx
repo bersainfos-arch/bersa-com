@@ -47,16 +47,16 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
     try {
       const parsed = ProseMirrorDOMParser.fromSchema(editor.schema).parse(root);
       const parsedContent = parsed.content.toJSON() as Array<Record<string, unknown>>;
-      const defaultAttrs = content[0] && typeof content[0].attrs === "object"
+      const defaultAttrs = content[0] && typeof content[0]["attrs"] === "object"
         ? content[0].attrs as Record<string, unknown>
         : {};
       const nextContent = parsedContent.map((paragraph, index) => {
-        const previousAttrs = content[index] && typeof content[index]?.attrs === "object"
-          ? content[index]!.attrs as Record<string, unknown>
+        const previousAttrs = content[index] && typeof content[index]?.["attrs"] === "object"
+          ? content[index]!["attrs"] as Record<string, unknown>
           : defaultAttrs;
         return {
           ...paragraph,
-          attrs: { ...defaultAttrs, ...previousAttrs, ...(paragraph.attrs as Record<string, unknown> | undefined) },
+          attrs: { ...defaultAttrs, ...previousAttrs, ...(paragraph["attrs"] as Record<string, unknown> | undefined) },
         };
       });
       const note = parsed.textBetween(0, parsed.content.size, "\n");
