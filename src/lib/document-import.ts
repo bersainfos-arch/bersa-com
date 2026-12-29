@@ -423,25 +423,40 @@ export async function restoreDocxFootnotes(
   const hasStartOverride = Number.isInteger(options.footnoteStartAt) && Number(options.footnoteStartAt) > 0;
   let restoredCount = 0;
   let cursor = 0;
+  const hasReferenceAnchor = (target: HTMLElement, ids: string[]) => {
+    const expected = new Set(ids.flatMap(id => ["footnote-" + id, "_ftn" + id, "ftn" + id]));
+    return Array.from(target.querySelectorAll<HTMLAnchorElement>("a[href]")).some(anchor => {
+      const href = anchor.getAttribute("href") || "";
+      const fragment = href.slice(href.lastIndexOf("#") + 1);
+      let decoded = fragment;
+      try { decoded = decodeURIComponent(fragment); } catch { /* fragment conservé */ }
+      return expected.has(decoded.toLowerCase());
+    });
+  };
   for (const source of referencesByParagraph) {
     const sourceText = normalize(source.text);
-    // Une référence sans texte d'ancrage ne permet pas d'identifier un paragraphe
-    // fiable : ne jamais la rattacher arbitrairement au premier bloc du document.
-    if (!sourceText) continue;
     let matched = -1;
-    // Prioriser une correspondance exacte sur tout le reste du document :
-    // un paragraphe court ne doit pas être capturé par le préfixe d'un bloc
-    // plus long rencontré plus tôt dans le HTML Mammoth.
+    // Les ancres Word sont plus fiables que le texte : elles restent identifiables
+    // même lorsque le paragraphe est vide, traduit, découpé par Mammoth ou enrichi
+    // de marques. Elles évitent aussi de rattacher deux paragraphes identiques.
     for (let index = cursor; index < targets.length; index++) {
-      if (normalize(targets[index]?.textContent || "") === sourceText) {
+      const target = targets[index];
+      if (target && hasReferenceAnchor(target, source.ids)) {
         matched = index;
         break;
       }
     }
-    // Mammoth peut ajouter le numéro d'appel ou des espaces autour du texte.
-    // Dans ce cas, accepter uniquement le texte source inclus dans le bloc cible ;
-    // l'inverse ferait correspondre un paragraphe entier à un simple fragment.
-    if (matched < 0) {
+    // Sans ancre HTML exploitable, utiliser le texte OOXML comme solution de repli.
+    // Une source sans texte et sans ancre ne doit jamais être rattachée au hasard.
+    if (matched < 0 && sourceText) {
+      for (let index = cursor; index < targets.length; index++) {
+        if (normalize(targets[index]?.textContent || "") === sourceText) {
+          matched = index;
+          break;
+        }
+      }
+    }
+    if (matched < 0 && sourceText) {
       for (let index = cursor; index < targets.length; index++) {
         const targetText = normalize(targets[index]?.textContent || "");
         if (targetText && targetText.includes(sourceText)) {
