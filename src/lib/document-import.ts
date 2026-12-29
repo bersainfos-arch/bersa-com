@@ -219,6 +219,67 @@ function xmlFootnoteText(element: Element): string {
 }
 
 
+/** Convertit les paragraphes OOXML d'une note en contenu Tiptap structuré. */
+function xmlFootnoteContent(element: Element, relationships: Map<string, string>): unknown[] {
+  const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
+  const readRun = (run: Element, href = ""): any[] => {
+    const properties = Array.from(run.children).find(child => child.localName === "rPr");
+    const marks: any[] = [];
+    if (properties) {
+      for (const property of Array.from(properties.children)) {
+        if (property.localName === "b" && getAttributeByLocalName(property, "val") !== "0" && getAttributeByLocalName(property, "val") !== "false") marks.push({ type: "bold" });
+        else if (property.localName === "i" && getAttributeByLocalName(property, "val") !== "0" && getAttributeByLocalName(property, "val") !== "false") marks.push({ type: "italic" });
+        else if (property.localName === "u" && getAttributeByLocalName(property, "val") !== "none") marks.push({ type: "underline" });
+        else if (property.localName === "strike" || property.localName === "dstrike") marks.push({ type: "strike" });
+        else if (property.localName === "vertAlign") {
+          const value = getAttributeByLocalName(property, "val");
+          if (value === "superscript" || value === "subscript") marks.push({ type: value });
+        } else if (property.localName === "color") {
+          const value = getAttributeByLocalName(property, "val");
+          if (value && /^[0-9a-f]{6}$/i.test(value)) marks.push({ type: "textStyle", attrs: { color: "#" + value } });
+        } else if (property.localName === "rFonts") {
+          const value = getAttributeByLocalName(property, "ascii") || getAttributeByLocalName(property, "hAnsi");
+          if (value) marks.push({ type: "textStyle", attrs: { fontFamily: value } });
+        } else if (property.localName === "sz") {
+          const value = Number(getAttributeByLocalName(property, "val"));
+          if (Number.isFinite(value) && value > 0) marks.push({ type: "textStyle", attrs: { fontSize: (value / 2) + "pt" } });
+        }
+      }
+    }
+    const children: any[] = [];
+    const appendText = (value: string) => {
+      if (value) children.push({ type: "text", text: value, marks: [...marks, ...(href ? [{ type: "link", attrs: { href } }] : [])] });
+    };
+    const walk = (node: Element) => {
+      if (node.localName === "rPr") return;
+      if (node.localName === "t" || node.localName === "delText") appendText(node.textContent || "");
+      else if (node.localName === "tab") appendText("\t");
+      else if (node.localName === "br" || node.localName === "cr") children.push({ type: "hardBreak" });
+      else if (node.localName === "noBreakHyphen") appendText("‑");
+      else if (node.localName === "softHyphen") appendText("­");
+      else if (node.localName === "drawing" || node.localName === "pict" || node.localName === "object") return;
+      else Array.from(node.children).forEach(walk);
+    };
+    Array.from(run.children).forEach(walk);
+    return children;
+  };
+  const readContainer = (container: Element, output: any[]) => {
+    for (const child of Array.from(container.children)) {
+      if (child.localName === "r") output.push(...readRun(child));
+      else if (child.localName === "hyperlink") {
+        const id = getAttributeByLocalName(child, "id") || "";
+        const href = relationships.get(id) || "";
+        for (const run of Array.from(child.children).filter(item => item.localName === "r")) output.push(...readRun(run, href));
+      } else if (child.localName === "smartTag" || child.localName === "sdtContent" || child.localName === "customXml") readContainer(child, output);
+    }
+  };
+  return paragraphs.map(paragraph => {
+    const content: any[] = [];
+    readContainer(paragraph, content);
+    return { type: "paragraph", content };
+  });
+}
+
 /**
  * Restaure les notes de bas de page directement depuis footnotes.xml.
  * Mammoth ne restitue pas systématiquement le corps des notes : les marqueurs
@@ -234,7 +295,19 @@ export async function restoreDocxFootnotes(
   const notesPart = zip.file("word/footnotes.xml");
   const documentPart = zip.file("word/document.xml");
   if (!notesPart || !documentPart) return html;
-  const [notesSource, documentSource] = await Promise.all([notesPart.async("string"), documentPart.async("string")]);
+  const [notesSource, documentSource, relationshipsSource] = await Promise.all([
+    notesPart.async("string"),
+    documentPart.async("string"),
+    zip.file("word/_rels/footnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
+  ]);
+  const relationshipsXml = relationshipsSource ? new DOMParser().parseFromString(relationshipsSource, "application/xml") : null;
+  const noteRelationships = new Map<string, string>();
+  relationshipsXml?.getElementsByTagNameNS("*", "Relationship").forEach(relation => {
+    const id = relation.getAttribute("Id") || "";
+    const target = relation.getAttribute("Target") || "";
+    const type = relation.getAttribute("Type") || "";
+    if (id && /\/hyperlink$/i.test(type) && relation.getAttribute("TargetMode") === "External" && /^(https?:\/\/|mailto:|tel:)/i.test(target)) noteRelationships.set(id, target);
+  });
   const notesXml = new DOMParser().parseFromString(notesSource, "application/xml");
   const documentXml = new DOMParser().parseFromString(documentSource, "application/xml");
   if (notesXml.querySelector("parsererror") || documentXml.querySelector("parsererror")) return html;
@@ -243,6 +316,7 @@ export async function restoreDocxFootnotes(
       id: getAttributeByLocalName(note, "id") || note.getAttribute("w:id") || "",
       type: getAttributeByLocalName(note, "type") || note.getAttribute("w:type") || "",
       text: xmlFootnoteText(note),
+      content: xmlFootnoteContent(note, noteRelationships),
     }))
     .filter(note => /^-?\d+$/.test(note.id) && !note.type && note.text.trim());
   if (!notes.length) return html;
@@ -316,6 +390,7 @@ export async function restoreDocxFootnotes(
       sup.setAttribute("data-fn-start", String(startAt));
       sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
       sup.setAttribute("data-note", note.text);
+      if (note.content.length) sup.setAttribute("data-note-content", JSON.stringify(note.content));
       sup.title = `${note.text} (Cliquer pour voir la note)`;
       const link = doc.createElement("a");
       link.href = `#fn-${displayValue}`;
