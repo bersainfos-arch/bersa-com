@@ -150,10 +150,10 @@ describe("identification des vraies pages visuelles", () => {
 
 describe("compteur de page visible au défilement", () => {
   it("ignore les ancêtres qui débordent sans être de vrais conteneurs de défilement", () => {
-    expect(isWriterVerticalScrollContainer("visible", 4000, 500)).toBe(false);
-    expect(isWriterVerticalScrollContainer("hidden", 4000, 500)).toBe(false);
-    expect(isWriterVerticalScrollContainer("auto", 4000, 500)).toBe(true);
-    expect(isWriterVerticalScrollContainer("scroll", 500, 500)).toBe(false);
+    expect(isWriterVerticalScrollContainer("visible")).toBe(false);
+    expect(isWriterVerticalScrollContainer("hidden")).toBe(false);
+    expect(isWriterVerticalScrollContainer("auto")).toBe(true);
+    expect(isWriterVerticalScrollContainer("scroll")).toBe(true);
   });
 
   it("sélectionne la feuille qui traverse la ligne de lecture et ignore les marqueurs invalides", () => {
