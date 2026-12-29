@@ -13153,3 +13153,16 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     background-size: 100% 100% !important;
   }
 }
+
+
+/* DOCX Word : ne pas ajouter l'espacement natif de Writer aux paragraphes importés.
+   Les espacements Word explicites sont déjà restaurés en style inline par
+   restoreDocxDirectFormatting ; lorsqu'ils sont absents, Word n'ajoute pas
+   automatiquement les 8pt du thème Writer. Cette règle corrige notamment les
+   sommaires, bibliographies et titres qui étaient artificiellement repoussés. */
+.home-editor .bersa-writer-workspace .writer-page-node-content [data-word-style]:not([style*="margin-top"]) {
+  margin-top: 0 !important;
+}
+.home-editor .bersa-writer-workspace .writer-page-node-content [data-word-style]:not([style*="margin-bottom"]) {
+  margin-bottom: 0 !important;
+}
