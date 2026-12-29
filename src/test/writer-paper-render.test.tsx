@@ -347,7 +347,7 @@ describe("géométrie et réglages du papier par feuille", () => {
       expect(page.settings["orientation"]).toBe("Portrait");
       expect(page.structuralPageIndex).toBe(0);
     }
-    expect(pages[7]!.top).toBeCloseTo(7 * (firstPage.height + 16), 8);
+    expect(pages[7]!.top).toBeCloseTo(7 * (firstPage.height + WRITER_PAGE_SEPARATOR_GAP), 8);
     expect(pages[7]!.printTop).toBeCloseTo(7 * firstPage.height, 8);
   });
 });
@@ -610,7 +610,7 @@ describe("rendu des couches de marge BERSA Writer", () => {
     expect(surfaces[44]?.dataset["writerPageSurface"]).toBe("45");
     expect(surfaces.every(surface => surface.style.backgroundColor === "rgb(255, 255, 255)")).toBe(true);
     const physicalHeight = Number.parseFloat(surfaces[0]?.style.height || "0");
-    expect(Number.parseFloat(surfaces[44]?.style.top || "0")).toBeCloseTo(44 * (physicalHeight + 16), 5);
+    expect(Number.parseFloat(surfaces[44]?.style.top || "0")).toBeCloseTo(44 * (physicalHeight + WRITER_PAGE_SEPARATOR_GAP), 5);
     const pages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
     expect(pages[0]?.style.top).toBe("0px");
     expect(pages[0]?.style.getPropertyValue("--writer-page-margin")).toBe("96px");
