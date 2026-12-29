@@ -1381,7 +1381,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
   if (!body) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
   const htmlParagraphs = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
-  const normalize = (value: string) => value.replace(/[\\u00a0\\u200b\\ufeff]/g, " ").replace(/\\s+/g, " ").trim();
+  const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   const sourceParagraphs = Array.from(body.getElementsByTagNameNS("*", "p"));
   let inserted = 0;
   sourceParagraphs.forEach((sourceParagraph, sourceIndex) => {
@@ -1390,7 +1390,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       if (!textBox) continue;
       const text = Array.from(textBox.getElementsByTagNameNS("*", "p"))
         .map(paragraph => Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""))
-        .join("\\n").trim();
+        .join("\n").trim();
       if (!text) continue;
       const properties = shape.getElementsByTagNameNS("*", "spPr")[0];
       const transform = properties?.getElementsByTagNameNS("*", "xfrm")[0];
@@ -1439,7 +1439,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
         .map(node => node.textContent || "").join(""));
       const target = sourceText ? htmlParagraphs.find(paragraph => normalize(paragraph.textContent || "") === sourceText)
         : htmlParagraphs[Math.min(sourceIndex, Math.max(0, htmlParagraphs.length - 1))];
-      if (target) target.appendChild(svg);
+      if (target) target.insertAdjacentElement("afterend", svg);
       else if (sourceIndex === 0 || htmlParagraphs.length === 0) doc.body.insertBefore(svg, doc.body.firstChild);
       else doc.body.appendChild(svg);
       inserted++;
