@@ -6,7 +6,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
-import { WriterPageNode, resolveWriterPageVerticalReserves, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
+import { WriterPageNode, insertWriterPagesAtSelection, resolveWriterPageVerticalReserves, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
 import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
@@ -20,6 +20,41 @@ const WriterDocument = Node.create({
   content: "writerPage+",
 });
 const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode];
+
+
+describe("insertion de documents sans écraser le papier hôte", () => {
+  it("insère les feuilles importées à la racine et conserve le contenu avant/après ainsi que leurs réglages", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageId: "papier-hote", pageSettings: { format: "A4", margin: "Normales" } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "AvantAprès" }] }],
+        }],
+      },
+    });
+    try {
+      instance.commands.setTextSelection(7);
+      const imported = [
+        '<section data-writer-page="" data-page-id="import-1" data-page-settings="{&quot;format&quot;:&quot;Letter&quot;,&quot;margin&quot;:&quot;Larges&quot;}"><p>Texte importé un</p></section>',
+        '<section data-writer-page="" data-page-id="import-2" data-page-settings="{&quot;format&quot;:&quot;A5&quot;,&quot;margin&quot;:&quot;Étroites&quot;}"><p>Texte importé deux</p></section>',
+      ].join("");
+      expect(insertWriterPagesAtSelection(instance, imported)).toBe(true);
+      expect(instance.state.doc.childCount).toBe(4);
+      const pages = Array.from({ length: instance.state.doc.childCount }, (_, index) => instance.state.doc.child(index));
+      expect(pages.map(page => page.textContent)).toEqual(["Avant", "Texte importé un", "Texte importé deux", "Après"]);
+      expect(pages[0]?.attrs["pageSettings"]).toEqual({ format: "A4", margin: "Normales" });
+      expect(pages[1]?.attrs["pageSettings"]).toEqual({ format: "Letter", margin: "Larges" });
+      expect(pages[2]?.attrs["pageSettings"]).toEqual({ format: "A5", margin: "Étroites" });
+      expect(pages[3]?.attrs["pageSettings"]).toEqual({ format: "A4", margin: "Normales" });
+    } finally {
+      instance.destroy();
+    }
+  });
+});
 
 describe("réserves verticales du papier réel", () => {
   it("ne compresse jamais les réserves réelles même si elles ne laissent plus de zone de rédaction", () => {
