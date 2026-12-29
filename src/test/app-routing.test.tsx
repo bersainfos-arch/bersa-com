@@ -18,6 +18,7 @@ describe("App routing", () => {
   it("keeps the general home page as the unconditional application entry", () => {
     const source = readFileSync(new URL("../routes/index.tsx", import.meta.url), "utf8");
 
+    expect(source).toContain("component: HomeRoute");
     expect(source).toContain("<Home />");
     expect(source).toContain("<AuthGate>");
     expect(source).not.toContain("readActiveGeneration");
