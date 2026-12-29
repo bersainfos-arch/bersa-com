@@ -47,7 +47,7 @@ export function WriterDesktopCommandBar(props: Props) {
   );
 
   return (
-    <div className="writer-desktop-command-bar no-print sticky top-1 z-[60] mx-auto mb-[2px] flex h-7 w-full max-w-[1120px] shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-[#f2f3f5] px-1 shadow-[0_1px_2px_rgba(15,23,42,0.06)]" aria-label="Commandes rapides du document">
+    <div className="writer-desktop-command-bar no-print sticky top-1 z-[60] mx-auto mb-0 flex h-7 w-full max-w-[1120px] shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-[#f2f3f5] px-1 shadow-[0_1px_2px_rgba(15,23,42,0.06)]" aria-label="Commandes rapides du document">
       <div className="flex min-w-0 shrink-0 items-center gap-2">
         <button type="button" aria-label="Retour" title="Retour" onClick={props.onBack} className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-slate-700 hover:bg-slate-200">
           <BackGlyph className="h-4 w-4" />
