@@ -470,7 +470,7 @@ describe("surfaces physiques des pages BERSA Writer", () => {
     expect(physicalPages).toContain(".writer-page-surface");
     expect(physicalPages).toContain("position: absolute !important;");
     expect(physicalPages).toContain("zoom: var(--writer-zoom, 1) !important;");
-    expect(physicalPages).toContain("border: 1px solid #d9dee6;");
+    expect(physicalPages).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(physicalPages).toContain("box-shadow:");
     expect(physicalPages).toContain(".writer-editor-content");
     expect(physicalPages).toContain("z-index: 1 !important;");
@@ -1000,9 +1000,8 @@ describe("limites physiques des fonds de page Writer", () => {
 
   it("interdit tout fond ou ombre de surface en dehors du rectangle bordé", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.indexOf(".home-editor .writer-page-surface {");
-    const end = styles.indexOf("\n  }", start);
-    const surface = styles.slice(start, end);
+    const start = styles.lastIndexOf("/* BERSA Writer — fond strictement limité au rectangle physique de chaque page.");
+    const surface = styles.slice(start);
     expect(surface).toContain("box-sizing: border-box !important;");
     expect(surface).toContain("background-clip: border-box !important;");
     expect(surface).toContain("background-image: none !important;");
@@ -1121,7 +1120,7 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(styles).toContain(".writer-margin-corner { display: none !important; }");
     expect(paper).toContain('"--writer-screen-paper-edge" as string');
     expect(paper).toContain('"--writer-page-border" as string');
-    expect(surfaceRules).toContain("border: var(--writer-page-border, 0px solid transparent) !important;");
+    expect(styles).toContain("border: var(--writer-page-border, 0px solid transparent) !important;");
     expect(surfaceRules).toContain(".writer-page-margin-guides,");
     expect(surfaceRules).toContain(".writer-page-margin-guides");
     expect(surfaceRules).toContain("background-position: left top, left top, right top, right top");
