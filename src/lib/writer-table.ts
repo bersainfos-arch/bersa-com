@@ -282,6 +282,33 @@ export function splitWriterTableRowAtCellBlockBoundaries(
   }
 }
 
+/**
+ * Choisit une frontière de blocs indépendante pour chaque cellule à partir
+ * des hauteurs mesurées dans le DOM. Chaque fragment conserve au moins un bloc
+ * par cellule ; les cellules trop courtes ou les mesures invalides font refuser
+ * la coupure plutôt que de créer une rangée vide.
+ */
+export function findWriterTableRowBlockBoundaries(
+  blockHeightsByCell: readonly (readonly number[])[],
+  availableHeight: number,
+): number[] | null {
+  if (!Number.isFinite(availableHeight) || availableHeight <= 0 || blockHeightsByCell.length === 0) return null;
+  const boundaries: number[] = [];
+  for (const heights of blockHeightsByCell) {
+    if (heights.length < 2 || heights.some(height => !Number.isFinite(height) || height < 0)) return null;
+    let consumed = 0;
+    let boundary = 0;
+    for (let index = 0; index < heights.length - 1; index += 1) {
+      consumed += heights[index]!;
+      if (consumed <= availableHeight) boundary = index + 1;
+      else break;
+    }
+    if (boundary < 1 || boundary >= heights.length) return null;
+    boundaries.push(boundary);
+  }
+  return boundaries;
+}
+
 /** Compatibilité : même frontière de blocs dans toutes les cellules. */
 export function splitWriterTableRowAtBlockBoundary(
   row: import("@tiptap/pm/model").Node,
