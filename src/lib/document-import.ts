@@ -609,6 +609,11 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
     zip.file("word/_rels/endnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
   ]);
   const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
+  const endnoteStyles = new Map<string, Element>();
+  Array.from(stylesXml?.getElementsByTagNameNS("*", "style") ?? []).forEach(style => {
+    const id = getAttributeByLocalName(style, "styleId");
+    if (id) endnoteStyles.set(id, style);
+  });
   const relationshipsXml = relationshipsSource ? new DOMParser().parseFromString(relationshipsSource, "application/xml") : null;
   const noteRelationships = new Map<string, string>();
   Array.from(relationshipsXml?.getElementsByTagNameNS("*", "Relationship") ?? []).forEach((relation: Element) => {
@@ -665,7 +670,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
       const item = doc.createElement("li");
       item.id = `endnote-${note.id}`;
       item.setAttribute("data-word-endnote-id", note.id);
-      const paragraphs = xmlFootnoteContent(note.element, noteRelationships, stylesXml) as any[];
+      const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles) as any[];
       if (paragraphs.length) {
         item.innerHTML = paragraphs.map(paragraph => "<p>" + renderNoteNodes(paragraph.content || []) + "</p>").join("");
       } else {
