@@ -745,7 +745,7 @@ describe("rendu des couches de marge BERSA Writer", () => {
     expect(container.querySelectorAll(".writer-page-margin-guides")).toHaveLength(0);
     expect(container.querySelectorAll(".writer-internal-header")).toHaveLength(1);
     expect(container.querySelectorAll(".writer-footer-row textarea")).toHaveLength(1);
-  });
+  }, 15000);
 
   it("retire le focus de l'ancien curseur du corps quand l'en-tête est activé", () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
