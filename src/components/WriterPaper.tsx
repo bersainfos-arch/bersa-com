@@ -506,18 +506,22 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           headerValue.trim() || footerValue.trim() || notes.length || number || headerNumber
           || pageBorder || watermark.trim(),
         );
-        // Pour les documents très longs, ne pas créer des milliers de champs
-        // vides sur chaque page : seules les pages qui portent une marge réelle
-        // (ou la première page, zone d'édition initiale) ont un calque DOM.
-        if (index > 0 && !hasMarginContent) return null;
+        // Chaque page reçoit aussi ses repères visuels de marge, même sans
+        // en-tête/pied de page. Ces repères n'occupent aucune place dans le flux.
         return <div
           key={index}
           data-writer-page-index={index}
           data-writer-source-page-index={pageLayout.structuralPageIndex}
           data-writer-source-page-id={pageLayout.pageId || undefined}
           className={`writer-page-margins${pageBorder ? " has-page-border" : ""}`}
-          style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-margin" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-left" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-right" as string]: `${pageInsetRight}px`, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px` }}
+          style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-margin" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-left" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-right" as string]: `${pageInsetRight}px`, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px`, ["--writer-guide-top" as string]: `${pageInset}px`, ["--writer-guide-bottom" as string]: `${pageInset}px` }}
         >
+          <div className="writer-page-margin-guides" aria-hidden="true">
+            <span className="writer-margin-corner writer-margin-corner-top-left" />
+            <span className="writer-margin-corner writer-margin-corner-top-right" />
+            <span className="writer-margin-corner writer-margin-corner-bottom-left" />
+            <span className="writer-margin-corner writer-margin-corner-bottom-right" />
+          </div>
           {watermark.trim() && <div className="writer-page-watermark" aria-hidden="true">{watermark}</div>}
           {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInsetLeft, width: Math.max(1, pageLayout.width - pageInsetLeft - pageInsetRight), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); const key = firstPage ? "firstHeaderText" : useEvenHeaderFooter ? "evenHeaderText" : "headerText"; const value = e.target.value; setSettings(s => ({ ...s, [key]: value })); if (editor) persistWriterPageSettings(editor, { [key]: value }, pageLayout.structuralPageIndex, [key]); }} />}
           {headerNumber}
