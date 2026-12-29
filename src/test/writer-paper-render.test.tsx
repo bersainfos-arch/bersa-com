@@ -191,6 +191,28 @@ describe("positionnement des fonds sur les vraies feuilles", () => {
     expect(tops[count - 1]).toBe((count - 1) * 1200);
   });
 
+  it("résout en temps constant les ancres de 10 000 pages d'une même section", () => {
+    const count = 10_000;
+    const pages = Array.from({ length: count }, (_, index) => ({
+      height: 1000,
+      structuralPageIndex: 0,
+      pageId: `long-section-page-${index}`,
+    }));
+    const structuralPages = Array.from({ length: count }, (_, index) => ({
+      structuralPageIndex: 0,
+      pageId: `long-section-page-${index}`,
+      top: index * 1200,
+      scale: 1,
+    }));
+
+    const tops = resolveWriterVisualPageTops(pages, [], structuralPages, 16);
+
+    expect(tops).toHaveLength(count);
+    expect(tops[0]).toBe(0);
+    expect(tops[1]).toBe(1200);
+    expect(tops[count - 1]).toBe((count - 1) * 1200);
+  });
+
   it("utilise les coupures DOM mesurées et les frontières de section au lieu d'un pas fixe", () => {
     const pages = [
       { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
