@@ -12990,28 +12990,30 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   outline-offset: 1px;
 }
 
-/* BERSA Writer — le papier est zoomé une seule fois, par son conteneur physique.
-   Le host conserve sa largeur papier non zoomée : la propriété CSS zoom ci-dessus
-   réduit/agrandit ensemble le fond, le texte et les repères, sans double facteur.
-   Le bureau n'impose aucune largeur de panneau au papier ; le zoom agrandi reste
-   défilable, tandis qu'un papier ajusté ne laisse pas de largeur fantôme à droite. */
+/* BERSA Writer — papier ancré au bord gauche du viewport, sans bureau vide à droite.
+   La largeur logique A4 reste intacte et le zoom n'agit que sur la feuille.
+   Le bureau ne centre plus une feuille étroite dans une grande zone résiduelle :
+   à zoom ajusté, son bord gauche est celui de l'écran ; au zoom agrandi,
+   le défilement horizontal sert uniquement à parcourir la feuille agrandie. */
 @media screen {
   .home-editor .bersa-writer-workspace.writer-paper-desk {
     overflow-x: auto !important;
-    align-items: center !important;
-    justify-content: safe center !important;
+    overflow-y: auto !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
     overscroll-behavior-x: contain;
     padding: 0 !important;
     gap: 0 !important;
+    scroll-padding-inline: 0 !important;
   }
 
   .home-editor .bersa-writer-workspace > .writer-paper-host {
     width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
     min-width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
     max-width: none !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    align-self: center !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    align-self: flex-start !important;
     flex: 0 0 var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
     zoom: var(--writer-zoom, 1) !important;
   }
