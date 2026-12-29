@@ -4,7 +4,7 @@ import type { PageSettings } from "./EditorRibbon";
 import type { FootnoteItem } from "@/lib/footnotes";
 import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
 import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
-import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
+import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
 
@@ -585,7 +585,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.differentOddEvenPages, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign, layout.pages]);
 
   const align = settings.pageNumberAlign || "center";
-  const pageSpacing = 16; // Espace régulier et net entre les pages A4
+  const pageSpacing = WRITER_PAGE_SEPARATOR_GAP; // Interstice de bureau renforcé entre deux feuilles physiques
 
   const surfaceHeight = layout.pageLayouts.reduce((maximum, page) => Math.max(maximum, page.top + page.height), 0);
 
