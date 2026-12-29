@@ -148,10 +148,17 @@ export function pdfSectionPageLayout(
   const requestedFormat = settings["format"] as WriterPaperFormat;
   const orientation = settings["orientation"] as "Portrait" | "Paysage";
   const [portraitWidthMm, portraitHeightMm] = WRITER_PAPER_DIMENSIONS_MM[requestedFormat];
-  const widthMm = orientation === "Paysage" ? portraitHeightMm : portraitWidthMm;
-  const heightMm = orientation === "Paysage" ? portraitWidthMm : portraitHeightMm;
-  const widthPx = widthMm * 96 / 25.4;
-  const heightPx = heightMm * 96 / 25.4;
+  const customWidthPx = Number(settings["pageWidthPx"]);
+  const customHeightPx = Number(settings["pageHeightPx"]);
+  const hasCustomDimensions = Number.isFinite(customWidthPx) && customWidthPx > 0
+    && Number.isFinite(customHeightPx) && customHeightPx > 0;
+  // Les dimensions OOXML importées priment sur le nom de preset (A4 de repli).
+  const widthMm = hasCustomDimensions ? customWidthPx * 25.4 / 96
+    : orientation === "Paysage" ? portraitHeightMm : portraitWidthMm;
+  const heightMm = hasCustomDimensions ? customHeightPx * 25.4 / 96
+    : orientation === "Paysage" ? portraitWidthMm : portraitHeightMm;
+  const widthPx = hasCustomDimensions ? customWidthPx : widthMm * 96 / 25.4;
+  const heightPx = hasCustomDimensions ? customHeightPx : heightMm * 96 / 25.4;
   const marginValue = settings["margin"];
   const marginPx = typeof marginValue === "string" && WRITER_MARGIN_PRESETS.has(marginValue)
     ? writerMarginPixels(marginValue as "Normales" | "Étroites" | "Larges")
