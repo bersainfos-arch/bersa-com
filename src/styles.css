@@ -12796,3 +12796,29 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     margin-right: auto !important;
   }
 }
+
+
+/* BERSA Writer — styles de séparateur des notes réellement enregistrés dans le document. */
+.home-editor .writer-paper-host .writer-internal-notes.separator-solid hr {
+  display: block !important;
+  border: 0 !important;
+  border-top: 0.75px solid var(--paper-ink, #111827) !important;
+}
+.home-editor .writer-paper-host .writer-internal-notes.separator-dotted hr {
+  display: block !important;
+  border: 0 !important;
+  border-top: 0.75px dotted var(--paper-ink, #111827) !important;
+}
+.home-editor .writer-paper-host .writer-internal-notes.separator-double hr {
+  display: block !important;
+  border: 0 !important;
+  border-top: 2px double var(--paper-ink, #111827) !important;
+}
+.home-editor .writer-paper-host .writer-internal-notes.separator-none hr {
+  display: none !important;
+}
+.home-editor .writer-paper-host .writer-internal-notes hr {
+  height: 0 !important;
+  margin: 0 0 5px !important;
+  width: 33% !important;
+}
