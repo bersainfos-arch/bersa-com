@@ -449,6 +449,10 @@ describe("verrou de la zone de rédaction et alignement des marges", () => {
     expect(locked).toContain("padding-left: var(--writer-page-padding-left, var(--writer-page-padding-x, 96px)) !important;");
     expect(locked).toContain("left: var(--writer-page-margin-left, var(--writer-page-margin, 96px)) !important;");
     expect(locked).toContain("right: var(--writer-page-margin-right, var(--writer-page-margin, 96px)) !important;");
+    expect(locked).toContain("width: auto !important;");
+    expect(locked).toContain("max-width: 100% !important;");
+    expect(locked).toContain("table-layout: fixed !important;");
+    expect(locked).toContain("overflow-wrap: anywhere !important;");
   });
 });
 
