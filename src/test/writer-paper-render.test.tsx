@@ -88,6 +88,23 @@ describe("identification des vraies pages visuelles", () => {
     expect(pages.map(page => page.structuralPageIndex)).toEqual([0, 1, 2]);
   });
 
+  it("ignore une coupure orpheline avant la première feuille et conserve le contenu en page 1", () => {
+    const sheet = document.createElement("div");
+    const leadingBreak = document.createElement("div");
+    leadingBreak.className = "auto-page-gap";
+    leadingBreak.dataset["nextPage"] = "2";
+    const first = document.createElement("section");
+    first.className = "writer-page-node";
+    first.setAttribute("data-writer-page", "");
+    first.setAttribute("data-page-id", "premiere-page");
+    first.dataset["pageSettings"] = JSON.stringify({ format: "A4", orientation: "Portrait" });
+    sheet.append(leadingBreak, first);
+
+    const pages = resolveWriterVisualPageLayouts(sheet, 1, settings);
+    expect(pages).toHaveLength(1);
+    expect(pages[0]).toMatchObject({ pageId: "premiere-page", structuralPageIndex: 0 });
+  });
+
   it("ignore les numéros de coupure mal formés au lieu de créer de fausses pages", () => {
     const sheet = document.createElement("div");
     const page = document.createElement("section");
@@ -826,6 +843,17 @@ describe("impression isolée du document BERSA Writer", () => {
   });
 });
 
+
+describe("géométrie du contenu identique à la surface physique par section", () => {
+  it("utilise les dimensions propres à chaque feuille au lieu d'imposer A4 portrait à toutes", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.indexOf(".home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {");
+    const end = styles.indexOf("\\n}", start);
+    const pageRule = styles.slice(start, end);
+    expect(pageRule).toContain("--sheet-w: min(100cqw, var(--writer-page-width, 794px));");
+    expect(pageRule).toContain("min-height: var(--writer-page-height, calc(var(--sheet-w) * 297 / 210)) !important;");
+  });
+});
 
 describe("limites physiques des fonds de page Writer", () => {
   it("dimensionne chaque fond sur sa feuille exacte, même avec des formats mélangés", async () => {
