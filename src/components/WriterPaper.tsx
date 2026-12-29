@@ -4,7 +4,7 @@ import type { PageSettings } from "./EditorRibbon";
 import type { FootnoteItem } from "@/lib/footnotes";
 import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
 import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
-import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
+import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
 
@@ -485,19 +485,13 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const noteRect = notes.getBoundingClientRect();
         let contentBottom = 0;
         let physicalScale = 1;
-        if (paper && content) {
-          const contentRect = content.getBoundingClientRect();
-          const paperRect = paper.getBoundingClientRect();
-          physicalScale = paperRect.width > 0 ? paper.offsetWidth / paperRect.width : 1;
-          contentBottom = contentRect.bottom;
-        } else {
-          // Les documents importés sans wrapper structurel ont tout de même
-          // une vraie surface papier et un calque de marge par page. Utiliser
-          // cette géométrie évite de désactiver silencieusement la réserve.
-          const surface = root.querySelector<HTMLElement>(
-            `.writer-page-surface[data-writer-page-surface="${pageIndex + 1}"]`,
-          );
-          if (!surface) return;
+        // La limite de secours doit toujours appartenir à la feuille visuelle
+        // courante. Un wrapper structurel peut contenir plusieurs pages : son
+        // contentDOM.bottom ne représente donc pas le bas de chacune d'elles.
+        const surface = root.querySelector<HTMLElement>(
+          `.writer-page-surface[data-writer-page-surface="${pageIndex + 1}"]`,
+        );
+        if (surface) {
           const pageRect = page.getBoundingClientRect();
           const surfaceRect = surface.getBoundingClientRect();
           physicalScale = pageRect.width > 0 && page.offsetWidth > 0
@@ -506,7 +500,19 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           const bottomInset = Number.parseFloat(
             getComputedStyle(page).getPropertyValue("--writer-guide-bottom"),
           ) || 0;
-          contentBottom = surfaceRect.bottom - bottomInset / physicalScale;
+          contentBottom = resolveWriterPageContentBottomFromSurface(
+            surfaceRect.bottom,
+            bottomInset,
+            physicalScale,
+          );
+        } else if (paper && content) {
+          // Dernier secours si la surface physique n'est pas encore montée.
+          const contentRect = content.getBoundingClientRect();
+          const paperRect = paper.getBoundingClientRect();
+          physicalScale = paperRect.width > 0 ? paper.offsetWidth / paperRect.width : 1;
+          contentBottom = contentRect.bottom;
+        } else {
+          return;
         }
         const visualPageBottom = resolveWriterVisualPageContentBottom(
           contentBottom,
@@ -673,7 +679,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const pageFooterBottom = distanceToPixels(pageLayout.footerDistance);
         const pageOptions = pageLayout.settings;
         const footnotePosition = pageOptions["footnotePosition"] === "beneathText" ? "beneathText" : "pageBottom";
-        const pageBottomInset = resolveWriterPageInsets(pageOptions["pageInsets"], pageInset).bottom;
+        const pageInsets = resolveWriterPageInsets(pageOptions["pageInsets"], pageInset);
+        const pageTopInset = pageInsets.top;
+        const pageBottomInset = pageInsets.bottom;
         // beneathText ancre les notes à la limite basse de la zone de texte,
         // tandis que pageBottom conserve leur placement au-dessus du pied de page.
         // Le décalage est calculé dans les dimensions physiques de la feuille,
@@ -721,7 +729,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           data-writer-source-page-index={pageLayout.structuralPageIndex}
           data-writer-source-page-id={pageLayout.pageId || undefined}
           className={`writer-page-margins${pageBorder ? " has-page-border" : ""}`}
-          style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-margin" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-left" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-right" as string]: `${pageInsetRight}px`, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px`, ["--writer-guide-top" as string]: `${pageInset}px`, ["--writer-guide-bottom" as string]: `${pageInset}px` }}
+          style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-margin" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-left" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-right" as string]: `${pageInsetRight}px`, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px`, ["--writer-guide-top" as string]: `${pageTopInset}px`, ["--writer-guide-bottom" as string]: `${pageBottomInset}px` }}
         >
           {watermark.trim() && <div className="writer-page-watermark" aria-hidden="true">{watermark}</div>}
           {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInsetLeft, width: Math.max(1, pageLayout.width - pageInsetLeft - pageInsetRight), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); const key = firstPage ? "firstHeaderText" : useEvenHeaderFooter ? "evenHeaderText" : "headerText"; const value = e.target.value; setSettings(s => ({ ...s, [key]: value })); if (editor) persistWriterPageSettings(editor, { [key]: value }, pageLayout.structuralPageIndex, [key]); }} />}
