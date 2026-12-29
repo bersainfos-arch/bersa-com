@@ -53,7 +53,7 @@ describe("export DOCX BERSA", () => {
     const archive = await JSZip.loadAsync(bytes);
     const xml = await archive.file("word/document.xml")!.async("string");
     expect(xml).toContain("<wp:anchor");
-    expect(xml).toContain("<wp:align>right</wp:align>");
+    expect(xml).toContain('<wp:positionH relativeFrom="rightMargin">');
     expect(xml).toContain("<wp:wrapSquare wrap=\"both\"/>");
     expect(xml).toContain("behindDoc=\"1\"");
     expect(xml).toContain("<wp:posOffset>228600</wp:posOffset>");
