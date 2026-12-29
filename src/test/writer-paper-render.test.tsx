@@ -860,6 +860,9 @@ describe("pagination imprimée des tableaux Writer", () => {
     const printRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — pagination imprimée des tableaux."));
     expect(printRules).toContain("table tr.auto-table-page-gap + tr:not(.auto-table-page-gap)");
     expect(printRules).toContain("break-before: page !important;");
+    expect(printRules).toContain(":is(ul, ol) > li.auto-list-page-gap");
+    expect(printRules).toContain("li.auto-list-page-gap + li:not(.auto-list-page-gap)");
+    expect(printRules).toContain("display: none !important;");
     expect(printRules).toContain(".writer-editor-content .tableWrapper");
     expect(printRules).toContain("overflow: visible !important;");
     expect(printRules).toContain(".writer-margin-layer {");
