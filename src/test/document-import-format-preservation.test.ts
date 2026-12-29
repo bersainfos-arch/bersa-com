@@ -710,3 +710,40 @@ describe("dimensions des images importées", () => {
     expect(parseWriterImageDimension(null)).toBeNull();
   });
 });
+
+describe("styles de caractères des notes Word", () => {
+  it("résout les styles w:rStyle et leur chaîne basedOn dans le contenu riche importé", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <w:footnote w:id="1"><w:p><w:pPr><w:pStyle w:val="Notedebasdepage"/></w:pPr>
+        <w:r><w:rPr><w:rStyle w:val="Appelnotedebasdep"/></w:rPr><w:t>Appel en exposant</w:t></w:r>
+        <w:hyperlink r:id="rId1"><w:r><w:rPr><w:rStyle w:val="Lienhypertexte"/></w:rPr><w:t>source liée</w:t></w:r></w:hyperlink>
+      </w:p></w:footnote>
+    </w:footnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Texte ancre</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r></w:p>
+    </w:body></w:document>`);
+    zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:styleId="Notedebasdepage"><w:rPr><w:sz w:val="20"/></w:rPr></w:style>
+      <w:style w:type="character" w:styleId="BaseNote"><w:rPr><w:rFonts w:ascii="Times New Roman"/><w:lang w:val="fr-FR"/></w:rPr></w:style>
+      <w:style w:type="character" w:styleId="Appelnotedebasdep"><w:basedOn w:val="BaseNote"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
+      <w:style w:type="character" w:styleId="Lienhypertexte"><w:rPr><w:color w:val="0000FF"/><w:u w:val="single"/></w:rPr></w:style>
+    </w:styles>`);
+    zip.file("word/_rels/footnotes.xml.rels", `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.org/source" TargetMode="External"/>
+    </Relationships>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxFootnotes("<p>Texte ancre</p>", buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const marker = parsed.querySelector("sup.footnote-ref");
+    const content = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
+    expect(content).toHaveLength(1);
+    expect(content[0].attrs.styleId).toBe("Notedebasdepage");
+    expect(content[0].content[0].marks).toContainEqual({ type: "superscript" });
+    expect(content[0].content[0].marks).toContainEqual({ type: "textStyle", attrs: { fontFamily: "Times New Roman", lang: "fr-FR" } });
+    expect(content[0].content[1].marks).toContainEqual({ type: "link", attrs: { href: "https://example.org/source" } });
+    expect(content[0].content[1].marks).toContainEqual({ type: "underline" });
+  });
+});
+
