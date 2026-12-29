@@ -69,6 +69,17 @@ describe("en-têtes et pieds alternés dans les exports PDF", () => {
   });
 });
 
+describe("couleurs globales du papier en PDF", () => {
+  it("impose le même fond et la même couleur de bordure aux sections importées", () => {
+    const layout = pdfSectionPageLayout(
+      { pageColor: "#eff6ff", pageBorderColor: "#ef4444", pageBorder: true },
+      { format: "A4", marginPx: 72, pageColor: "#f8fafc", pageBorderColor: "#2563eb", pageBorder: true },
+    );
+    expect(layout.pageColor).toBe("#f8fafc");
+    expect(layout.pageBorderColor).toBe("#2563eb");
+  });
+});
+
 describe("isolation du contenu lors de l'export PDF", () => {
   it("exclut le tableau de bord et les commandes pour ne garder que les feuilles du document", () => {
     const html = `
