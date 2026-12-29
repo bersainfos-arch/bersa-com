@@ -173,6 +173,16 @@ describe("restauration native des réglages de page Writer", () => {
     expect(css).toContain("var(--writer-page-padding-left, var(--pad-x, 96px)) + var(--writer-page-padding-right, var(--pad-x, 96px))");
     expect(css).toContain("margin-left: calc(-1 * var(--writer-page-padding-left, var(--pad-x, 96px)))");
     expect(css).toContain("margin-right: calc(-1 * var(--writer-page-padding-right, var(--pad-x, 96px)))");
+    // La règle structurelle tardive ne doit jamais réimposer 96px sur les quatre côtés.
+    const structuralPageRule = css.slice(
+      css.indexOf(".home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) {"),
+      css.indexOf(".home-editor .bersa-writer-workspace .writer-page-node-content {", css.indexOf(".home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) {")),
+    );
+    expect(structuralPageRule).toContain("var(--writer-page-padding-top-ratio");
+    expect(structuralPageRule).toContain("var(--writer-page-padding-right-ratio");
+    expect(structuralPageRule).toContain("var(--writer-page-padding-bottom-ratio");
+    expect(structuralPageRule).toContain("var(--writer-page-padding-left-ratio");
+    expect(structuralPageRule).not.toContain("padding: calc(96px * var(--writer-margin-scale, 1)) !important;");
     // La règle finale doit conserver les quatre marges physiques, même asymétriques.
     expect(css).toContain("var(--writer-page-padding-right-ratio, var(--writer-page-padding-right");
     expect(css).toContain("var(--writer-page-padding-left-ratio, var(--writer-page-padding-left");
