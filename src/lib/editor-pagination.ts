@@ -129,6 +129,13 @@ export function calculateWriterLogicalDomHeight(
   return safe(boxHeight) + safe(marginTop) + safe(marginBottom);
 }
 
+/** Reproduit la fusion CSS des marges verticales entre deux blocs frères. */
+export function calculateWriterCollapsedVerticalMargin(previousBottom: number, currentTop: number): number {
+  const previous = Number.isFinite(previousBottom) ? previousBottom : 0;
+  const current = Number.isFinite(currentTop) ? currentTop : 0;
+  return Math.max(0, previous, current) + Math.min(0, previous, current);
+}
+
 /** Convertit une mesure DOM non transformée dans l'échelle logique du papier. */
 export function scaleWriterDomMeasurement(value: number, scale: number): number {
   const safeValue = Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -793,7 +800,20 @@ export const AutoPages = Extension.create({
               // comme du texte, sinon AutoPages le repousserait sur la page suivante.
               if (index === page.childCount - 1 && node.type.name === "paragraph" && node.content.size === 0) return;
               const elementStyle = getComputedStyle(element);
+              const marginTop = parseFloat(elementStyle.marginTop || "0") || 0;
               const marginBottom = parseFloat(elementStyle.marginBottom || "0") || 0;
+              const previousNode = index > 0 ? page.child(index - 1) : null;
+              let previousMarginBottom = 0;
+              if (previousNode && previousNode.type.name !== "pageBreak") {
+                const previousElement = view.nodeDOM(pos - previousNode.nodeSize);
+                if (previousElement instanceof HTMLElement) {
+                  previousMarginBottom = parseFloat(getComputedStyle(previousElement).marginBottom || "0") || 0;
+                }
+              }
+              const collapsedMargin = previousNode
+                ? calculateWriterCollapsedVerticalMargin(previousMarginBottom, marginTop)
+                : marginTop;
+              const marginAdjustment = collapsedMargin - previousMarginBottom;
               const isFlexibleEndParagraph = index === page.childCount - 1 && node.type.name === "paragraph";
               const elementRect = element.getBoundingClientRect();
               const elementScale = elementRect.width / (element.offsetWidth || 1) || 1;
@@ -815,17 +835,21 @@ export const AutoPages = Extension.create({
                 contentHeight = Math.max(contentHeight, range.getBoundingClientRect().height / elementScale);
                 range.detach?.();
               }
-              const height = calculateWriterBlockHeight(
+              const blockContentHeight = calculateWriterBlockHeight(
                 element.offsetHeight,
                 contentHeight,
                 parseFloat(elementStyle.lineHeight) || pageLineHeight,
                 isFlexibleEndParagraph,
-              ) + marginBottom;
+              );
+              const heightOnCurrentPage = blockContentHeight + marginBottom + marginAdjustment;
+              const heightOnFreshPage = blockContentHeight + marginTop + marginBottom;
+              let height = heightOnCurrentPage;
 
               if (shouldStartNewPageBeforeBlock(used, Boolean(node.attrs["pageBreakBefore"]))) {
                 number++;
                 decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve, paddingTop, paddingBottom));
                 used = 0;
+                height = heightOnFreshPage;
                 noteReserve = noteReserveForPage(number);
                 usable = Math.max(0, baseUsable - noteReserve);
               }
@@ -850,7 +874,9 @@ export const AutoPages = Extension.create({
               if (keptPlacement.moveToNextPage) {
                 number++;
                 decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve, paddingTop, paddingBottom));
-                used = keptPlacement.usedAfter;
+                // Une fois déplacé, le bloc repart avec sa marge haute complète :
+                // la marge basse du bloc précédent ne traverse pas la coupure.
+                used = heightOnFreshPage;
                 return;
               }
 
