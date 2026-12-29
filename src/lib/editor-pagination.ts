@@ -539,6 +539,13 @@ export function calculateTableRowBreaksWithPageReserves(
     // les surfaces blanches correspondantes et sous-compte le document.
     if (height > firstPageCapacity) {
       overflowIndices.push(index);
+      // Avant le premier vrai calcul de géométrie, base peut être nul.
+      // Ne pas parcourir artificiellement des milliers de pages sans hauteur
+      // imprimable : conserver le bloc comme débordement mesuré sur la page.
+      if (base <= 0) {
+        used += height;
+        return;
+      }
       let remaining = height;
       let capacity = firstPageCapacity;
       let zeroCapacityPages = 0;
