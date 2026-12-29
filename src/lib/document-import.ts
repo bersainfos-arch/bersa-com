@@ -921,10 +921,18 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const footnotesPart = zip.file("word/footnotes.xml");
   if (footnotesPart) {
     const footnotesXml = new DOMParser().parseFromString(await footnotesPart.async("string"), "application/xml");
-    const separator = Array.from(footnotesXml.getElementsByTagNameNS("*", "footnote")).find(node =>
-      (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "separator",
-    );
-    const border = separator?.getElementsByTagNameNS("*", "bottom")[0];
+    // Certains parseurs DOM ne renvoient pas les descendants avec le joker
+    // namespace "*". Le parcours par nom local reste fiable quel que soit le préfixe.
+    const footnoteNodes = Array.from(footnotesXml.getElementsByTagName("*"));
+    const separator = footnoteNodes.find(node =>
+      (node.localName === "footnote" || node.nodeName.endsWith(":footnote") || node.nodeName === "footnote")
+      && (getAttributeByLocalName(node, "type") || node.getAttribute("w:type") || node.getAttribute("type")) === "separator",
+    ) as Element | undefined;
+    const border = separator
+      ? Array.from(separator.getElementsByTagName("*")).find(node =>
+          node.localName === "bottom" || node.nodeName.endsWith(":bottom") || node.nodeName === "bottom",
+        ) as Element | undefined
+      : undefined;
     const borderValue = getAttributeByLocalName(border, "val") || border?.getAttribute("w:val");
     const borderColor = getAttributeByLocalName(border, "color") || border?.getAttribute("w:color");
     const borderSize = Number(getAttributeByLocalName(border, "sz") || border?.getAttribute("w:sz"));
