@@ -438,6 +438,20 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
     expect(layout?.pageInsets?.left).toBeCloseTo(2 * 96 / 2.54, 0);
   });
 
+  it("préserve la couleur de fond de page ODT", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("styles.xml", `<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+      xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+      xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0">
+      <office:master-styles><style:master-page style:name="Standard" style:page-layout-name="pm1"/></office:master-styles>
+      <office:automatic-styles><style:page-layout style:name="pm1"><style:page-layout-properties
+        fo:page-width="21cm" fo:page-height="29.7cm" fo:background-color="#f3f0e8"/></style:page-layout></office:automatic-styles>
+    </office:document-styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readOdtLayout(buffer)).toMatchObject({ pageColor: "#f3f0e8" });
+  });
+
   it("applique les marges standard quand le style ODT ne déclare pas les attributs de marge", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
