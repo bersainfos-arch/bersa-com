@@ -1185,7 +1185,10 @@ describe("conservation des marges horizontales importées", () => {
 describe("actualisation des anciennes pages après pagination", () => {
   it("réactualise les surfaces quand le numéro d'une coupure automatique change", () => {
     const source = readFileSync("src/components/WriterPaper.tsx", "utf8");
-    expect(source).toContain('attributeFilter: ["data-pages", "data-page-settings", "data-next-page"]');
+    expect(source).toContain('attributeFilter: ["data-pages", "data-page-settings", "data-next-page", "style"]');
+    expect(source).toContain("characterData: true");
+    expect(source).toContain("observePageGeometry();");
+    expect(source).toContain("resolveWriterVisualPageTops");
   });
 });
 
