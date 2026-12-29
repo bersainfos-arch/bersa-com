@@ -4,6 +4,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry, shouldMoveKeptGroup, normalizeWriterPageSettings } from "./writer-layout";
+import { findWriterTableRowBlockBoundaries, splitWriterTableRowAtCellBlockBoundaries } from "./writer-table";
 
 /** Identifie une limite de section Word continue, qui ne doit pas créer de nouvelle feuille. */
 export function isContinuousWriterSectionBreak(sectionBreak: boolean, sectionLayout: unknown): boolean {
@@ -789,8 +790,9 @@ export const AutoPages = Extension.create({
 
             let pageIndex = 0;
             let previousPageEndedWithBreak = false;
+            let pendingTableSplit: { pos: number; row: ProseMirrorNode; fragments: [ProseMirrorNode, ProseMirrorNode] } | null = null;
             view.state.doc.forEach((page, pagePos) => {
-              if (page.type.name !== "writerPage") return;
+              if (pendingTableSplit || page.type.name !== "writerPage") return;
               if (pageIndex > 0) {
                 // Une feuille structurelle suivante est déjà une nouvelle page.
                 // Si la feuille précédente se terminait par un saut manuel, ce
@@ -835,6 +837,7 @@ export const AutoPages = Extension.create({
                 paperContent?.clientHeight ?? 0,
               );
               page.forEach((node, offset, index) => {
+              if (pendingTableSplit) return;
               let noteReserve = noteReserveForPage(number);
               let usable = Math.max(0, baseUsable - noteReserve);
               const pos = pagePos + 1 + offset;
@@ -972,6 +975,30 @@ export const AutoPages = Extension.create({
                   const rowPos = pos + 1 + rowOffset;
                   const rowDom = view.nodeDOM(rowPos);
                   if (!(rowDom instanceof HTMLElement)) return;
+                  // Si la rangée dépasse la place restante, tenter une vraie coupure
+                  // ProseMirror entre blocs de cellules. Les rangées avec fusion
+                  // verticale, hauteur Word fixe ou bloc indivisible restent intactes.
+                  const availableForRow = Math.max(0, usable - used - (rowIndex === 0 ? marginAdjustment : 0));
+                  if (!pendingTableSplit && rowDom.offsetHeight > availableForRow && row.childCount > 0) {
+                    const cellElements = Array.from(rowDom.children).filter((child): child is HTMLElement =>
+                      child instanceof HTMLElement && (child.tagName === "TD" || child.tagName === "TH"));
+                    if (cellElements.length === row.childCount) {
+                      const heightsByCell = cellElements.map(cellElement =>
+                        Array.from(cellElement.children).map(block => {
+                          const blockElement = block as HTMLElement;
+                          const blockStyle = getComputedStyle(blockElement);
+                          return calculateWriterLogicalDomHeight(
+                            blockElement.offsetHeight,
+                            parseFloat(blockStyle.marginTop) || 0,
+                            parseFloat(blockStyle.marginBottom) || 0,
+                          );
+                        }),
+                      );
+                      const boundaries = findWriterTableRowBlockBoundaries(heightsByCell, availableForRow);
+                      const fragments = boundaries ? splitWriterTableRowAtCellBlockBoundaries(row, boundaries) : null;
+                      if (fragments) pendingTableSplit = { pos: rowPos, row, fragments };
+                    }
+                  }
                   const rowHeight = calculateWriterLogicalDomHeight(
                     rowDom.offsetHeight,
                     rowIndex === 0 ? marginAdjustment : 0,
@@ -1121,6 +1148,22 @@ export const AutoPages = Extension.create({
               paperContent?.style.setProperty("--writer-last-page-fill", `${lastPageFill}px`);
             });
 
+            if (pendingTableSplit) {
+              // La transaction modifie le vrai document, pas seulement le DOM.
+              // Une seule rangée est divisée par mesure ; le recalcul suivant
+              // traite le fragment restant avec les nouvelles positions stables.
+              const { pos, row, fragments } = pendingTableSplit;
+              const transaction = view.state.tr
+                .replaceWith(pos, pos + row.nodeSize, fragments[0], fragments[1])
+                .setMeta("addToHistory", false);
+              if (transaction.docChanged) {
+                if (desk) desk.scrollTop = scrollTop;
+                running = false;
+                view.dispatch(transaction);
+                schedule(true);
+                return;
+              }
+            }
             view.dispatch(view.state.tr.setMeta(key, DecorationSet.create(view.state.doc, decos)));
             if (desk) desk.scrollTop = scrollTop;
             dom.dataset["pages"] = String(number);
