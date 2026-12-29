@@ -44,7 +44,6 @@ const HOME_CV_SLIDES = HOME_CV_TEMPLATES.map(t => renderCvHtml(t, sampleCvFor(t)
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { queueDocumentFile } from "@/lib/document-import";
 import { HomeDocActions } from "@/components/HomeDocActions";
 import { getDocumentFormat, getStoredDocumentFormat, getDocumentType, type DocumentFormat, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
@@ -209,12 +208,14 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
   };
 
   // Import de fichier depuis l'appareil
-  const handleDeviceImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDeviceImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    queueDocumentFile(file);
     e.target.value = "";
-    navigate({ to: "/redaction" });
+    // Le parseur DOCX/PDF est chargé uniquement après le choix d'un fichier.
+    const { queueDocumentFile } = await import("@/lib/document-import");
+    queueDocumentFile(file);
+    void navigate({ to: "/redaction" });
   };
 
   const orderedTemplates = [...templates].sort((a,b) => TEMPLATE_DOMAINS.indexOf(templateDomain(a.label)) - TEMPLATE_DOMAINS.indexOf(templateDomain(b.label)));

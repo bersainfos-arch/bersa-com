@@ -90,8 +90,30 @@ self.addEventListener("fetch", event => {
   if (!isSameOrigin(url) || isApiRequest(url.pathname)) return;
 
   if (request.mode === "navigate") {
+    // La page d'accueil est une coque SSR sans données privées : la servir depuis
+    // le cache évite d'attendre le réseau à chaque lancement de l'application.
+    // La version fraîche est récupérée en arrière-plan et remplace le cache.
+    const isPlainHome = url.pathname === APP_ENTRY && !url.search;
+    const cachePromise = caches.open(CACHE_NAME);
+    const cachedHomePromise = isPlainHome
+      ? cachePromise.then(cache => cache.match(APP_ENTRY))
+      : Promise.resolve(undefined);
+    const refreshHomePromise = cachedHomePromise.then(cached => {
+      if (!cached) return null;
+      return fetch(request, { cache: "no-cache" }).then(async response => {
+        const cache = await cachePromise;
+        await cacheSuccessfulResponse(cache, APP_ENTRY, response);
+        return response;
+      }).catch(() => null);
+    });
+    event.waitUntil(refreshHomePromise.then(() => undefined));
+
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
+      const cache = await cachePromise;
+      if (isPlainHome) {
+        const cachedHome = await cachedHomePromise;
+        if (cachedHome) return cachedHome;
+      }
       try {
         const response = await fetch(request);
         // Conserver chaque route réellement visitée (Accueil, Rédaction, etc.).

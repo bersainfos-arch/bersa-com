@@ -8,7 +8,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { sanitizeDocumentHtml } from "@/lib/document-import";
+import { sanitizeDocumentHtml } from "@/lib/document-html-sanitizer";
 
 export interface DocRef { id: string; title: string; }
 
