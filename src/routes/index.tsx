@@ -1,7 +1,3 @@
-import { useEffect } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
-import { readActiveGeneration } from "@/lib/redaction-center/generation-session";
 import { createFileRoute } from "@tanstack/react-router";
 import { Home } from "@/components/Home";
 import { AuthGate } from "@/components/AuthGate";
@@ -21,12 +17,9 @@ export const Route = createFileRoute("/")({
 });
 
 function HomeRoute() {
-  const navigate = useNavigate();
-  useEffect(() => {
-    void supabase.auth.getSession().then(({ data: auth }) => {
-      if (auth.session && readActiveGeneration(auth.session.user.id)) void navigate({ to: "/redaction" });
-    });
-  }, [navigate]);
+  // L'accueil général est toujours la première page après l'ouverture.
+  // Une session de rédaction sauvegardée reste intacte et peut être reprise
+  // volontairement depuis l'Atelier ; elle ne doit jamais détourner le démarrage.
   return (
     <AuthGate>
       <Home />
