@@ -15,24 +15,17 @@ import { distanceToPixels, normalizeWriterPageSettings, writerInkForColor, write
  * Les préférences d'affichage (zoom, thème, règle, langue, etc.) restent hors
  * du document et ne contaminent pas les paramètres persistants de chaque page.
  */
-/** Garantit une zone de rédaction physique d'au moins 20 % après réserves réelles. */
+/** Préserve les réserves physiques réelles : elles ne sont jamais réduites pour inventer une zone de rédaction minimale. */
 export function resolveWriterPageVerticalReserves(
-  pageHeight: number,
+  _pageHeight: number,
   requestedTop: number,
   requestedBottom: number,
 ): { top: number; bottom: number } {
   const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
-  const height = safe(pageHeight);
-  let top = safe(requestedTop);
-  let bottom = safe(requestedBottom);
-  const total = top + bottom;
-  const limit = height * 0.8;
-  if (total > limit && total > 0) {
-    const factor = limit / total;
-    top *= factor;
-    bottom *= factor;
-  }
-  return { top, bottom };
+  return {
+    top: safe(requestedTop),
+    bottom: safe(requestedBottom),
+  };
 }
 
 const WRITER_PAGE_LAYOUT_KEYS = [
