@@ -546,6 +546,7 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   const wordNumberFormat = String(section["pageNumberFormatWord"] || "");
   const numberFormats: Record<string, string> = { decimal: "arabic", lowerRoman: "roman", upperRoman: "roman", lowerLetter: "letters", upperLetter: "letters" };
   if (numberFormats[wordNumberFormat]) settings["pageNumberFormat"] = numberFormats[wordNumberFormat];
+  if (wordNumberFormat) settings["pageNumberFormatWord"] = wordNumberFormat;
   const pageNumberStart = Number(section["pageNumberStart"]);
   if (Number.isInteger(pageNumberStart) && pageNumberStart >= 1 && pageNumberStart <= 32767) settings["pageNumberStart"] = pageNumberStart;
   return settings;

@@ -506,13 +506,13 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
         <w:body>
           <w:p><w:r><w:t>Première section</w:t></w:r></w:p>
-          <w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>
+          <w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/><w:pgNumType w:fmt="lowerRoman" w:start="3"/></w:sectPr>
         </w:body>
       </w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const firstLayout = JSON.stringify({
       type: "nextPage", width: "11906", height: "16838", orientation: "portrait",
-      top: "720", right: "900", bottom: "720", left: "900", header: "720", footer: "720", pageNumberFormatWord: "lowerRoman", pageNumberStart: "3",
+      top: "720", right: "900", bottom: "720", left: "900", header: "720", footer: "720",
     });
     const source = document.createElement("div");
     source.innerHTML = "<p>Première section</p>";
