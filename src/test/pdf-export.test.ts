@@ -133,7 +133,7 @@ describe("géométrie PDF par section", () => {
   it("résout le format Letter paysage et les colonnes de la section suivante", () => {
     const layout = pdfSectionPageLayout(
       JSON.stringify({ format: "Letter", orientation: "Paysage", margin: "Étroites", columns: 2, columnGap: 18, pageColor: "#f5f0e6", pageBorder: true, headerDistance: "2cm", footerDistance: "2.5cm" }),
-      { format: "A4", marginPx: 96, columns: 1, columnGap: 24 },
+      { format: "A4", marginPx: 96, columns: 1, columnGap: 24, pageColor: "#f5f0e6" },
     );
     expect(layout.format).toBe("Letter");
     expect(layout.orientation).toBe("Paysage");
