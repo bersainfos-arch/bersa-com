@@ -1369,6 +1369,78 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
   });
   return doc.body.innerHTML;
 }
+/** Restaure les formes Word qui contiennent une zone de texte DrawingML. */
+export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const part = zip.file("word/document.xml");
+  if (!part) return html;
+  const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
+  if (xml.querySelector("parsererror")) return html;
+  const body = xml.getElementsByTagNameNS("*", "body")[0];
+  if (!body) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const htmlParagraphs = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
+  const normalize = (value: string) => value.replace(/[\\u00a0\\u200b\\ufeff]/g, " ").replace(/\\s+/g, " ").trim();
+  const sourceParagraphs = Array.from(body.getElementsByTagNameNS("*", "p"));
+  let inserted = 0;
+  sourceParagraphs.forEach((sourceParagraph, sourceIndex) => {
+    for (const shape of Array.from(sourceParagraph.getElementsByTagNameNS("*", "wsp"))) {
+      const textBox = shape.getElementsByTagNameNS("*", "txbxContent")[0];
+      if (!textBox) continue;
+      const text = Array.from(textBox.getElementsByTagNameNS("*", "p"))
+        .map(paragraph => Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""))
+        .join("\\n").trim();
+      if (!text) continue;
+      const properties = shape.getElementsByTagNameNS("*", "spPr")[0];
+      const transform = properties?.getElementsByTagNameNS("*", "xfrm")[0];
+      const extent = transform?.getElementsByTagNameNS("*", "ext")[0] || properties?.getElementsByTagNameNS("*", "ext")[0];
+      const emuToPx = (value: string | null, fallback: number) => {
+        const numeric = Number(value);
+        return Number.isFinite(numeric) && numeric > 0 ? Math.max(24, Math.min(1200, Math.round(numeric / 9525))) : fallback;
+      };
+      const width = emuToPx(extent?.getAttribute("cx") || null, 240);
+      const height = emuToPx(extent?.getAttribute("cy") || null, 150);
+      const preset = properties?.getElementsByTagNameNS("*", "prstGeom")[0]?.getAttribute("prst") || "rect";
+      const presetNames: Record<string, string> = { rect:"Rectangle", roundRect:"Rectangle arrondi", ellipse:"Ellipse", triangle:"Triangle", rtTriangle:"Triangle rectangle", diamond:"Losange", hexagon:"Hexagone", pentagon:"Pentagone", parallelogram:"Parallélogramme", trapezoid:"Trapèze", leftBrace:"Accolade gauche", rightBrace:"Accolade droite", leftArrow:"Flèche gauche", rightArrow:"Flèche droite", upArrow:"Flèche haut", downArrow:"Flèche bas", cloud:"Nuage", heart:"Cœur" };
+      const fillColor = properties?.getElementsByTagNameNS("*", "solidFill")[0]?.getElementsByTagNameNS("*", "srgbClr")[0]?.getAttribute("val");
+      const lineNode = properties?.getElementsByTagNameNS("*", "ln")[0];
+      const strokeColor = lineNode?.getElementsByTagNameNS("*", "solidFill")[0]?.getElementsByTagNameNS("*", "srgbClr")[0]?.getAttribute("val");
+      const rawRotation = Number(transform?.getAttribute("rot") || 0);
+      const rotation = Number.isFinite(rawRotation) ? Math.round(rawRotation / 60000) : 0;
+      const anchor = sourceParagraph.getElementsByTagNameNS("*", "anchor")[0];
+      const offset = (axis: "H" | "V") => {
+        const position = Array.from(anchor?.children || []).find(node => node.localName === "position" + axis);
+        const raw = Array.from(position?.children || []).find(node => node.localName === "posOffset")?.textContent || "0";
+        const value = Number(raw);
+        return Number.isFinite(value) ? Math.max(-1200, Math.min(1200, Math.round(value / 9525))) : 0;
+      };
+      const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("data-bersa-vector-shape", "true");
+      svg.setAttribute("data-bersa-shape", presetNames[preset] || "Rectangle");
+      svg.setAttribute("width", String(width)); svg.setAttribute("height", String(height));
+      svg.setAttribute("data-bersa-text", text.slice(0, 12000));
+      svg.setAttribute("data-bersa-text-size", "12"); svg.setAttribute("data-bersa-text-color", "#172033");
+      svg.setAttribute("data-bersa-fill", fillColor ? "#" + fillColor : "none");
+      svg.setAttribute("data-bersa-stroke", strokeColor ? "#" + strokeColor : "#1e3a8a");
+      svg.setAttribute("data-bersa-stroke-width", "1"); svg.setAttribute("data-bersa-rotation", String(rotation));
+      svg.setAttribute("data-bersa-offset-x", String(offset("H"))); svg.setAttribute("data-bersa-offset-y", String(offset("V")));
+      svg.setAttribute("data-bersa-shape-id", "docx-shape-" + sourceIndex + "-" + inserted);
+      svg.setAttribute("aria-label", "Forme Word importée");
+      const sourceText = normalize(Array.from(sourceParagraph.getElementsByTagNameNS("*", "t"))
+        .filter(node => !node.parentElement?.closest("*|txbxContent"))
+        .map(node => node.textContent || "").join(""));
+      const target = sourceText ? htmlParagraphs.find(paragraph => normalize(paragraph.textContent || "") === sourceText)
+        : htmlParagraphs[Math.min(sourceIndex, Math.max(0, htmlParagraphs.length - 1))];
+      if (target) target.appendChild(svg);
+      else if (sourceIndex === 0 || htmlParagraphs.length === 0) doc.body.insertBefore(svg, doc.body.firstChild);
+      else doc.body.appendChild(svg);
+      inserted++;
+    }
+  });
+  return inserted ? doc.body.innerHTML : html;
+}
+
 /** Les variantes OOXML Word partagent le même conteneur ZIP et le même document WordprocessingML.
  * Les macros éventuelles des .docm/.dotm ne sont jamais exécutées pendant l'import.
  */
@@ -2193,7 +2265,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const withNumbering = await restoreDocxNumbering(withTableFormatting, buffer).catch(() => withTableFormatting);
     const withPageBreaks = await restoreDocxPageBreaks(withNumbering, buffer);
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
-    const withComments = await restoreMammothComments(withImageDimensions, buffer);
+    const withTextBoxes = await restoreDocxTextBoxes(withImageDimensions, buffer);
+    const withComments = await restoreMammothComments(withTextBoxes, buffer);
     const withEndnotes = await restoreDocxEndnotes(withComments, buffer);
     const withDocxFootnotes = await restoreDocxFootnotes(withEndnotes, buffer, layout).catch(() => withEndnotes);
     const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withDocxFootnotes, layout));
