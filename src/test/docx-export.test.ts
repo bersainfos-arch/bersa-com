@@ -242,6 +242,7 @@ describe("fidélité de la pagination Word à l'import", () => {
     expect(pages).toHaveLength(2);
     expect(pages[0]?.textContent).toContain("Première page");
     expect(pages[1]?.textContent).toContain("Deuxième page");
+    expect(pages[0]?.getAttribute("data-page-settings")).toBeTruthy();
   });
 
   it("restaure les sauts de page explicites et les changements de section", async () => {
