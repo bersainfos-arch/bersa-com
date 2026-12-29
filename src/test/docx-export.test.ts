@@ -3,7 +3,7 @@ import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
 import { buildWriterSectionLayout } from "@/lib/writer-layout";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreDocxTextBoxes, structureDocxSectionPages, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreDocxTextBoxes, structureDocxSectionPages, docxSectionLayoutToWriterSettings, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -1929,5 +1929,21 @@ describe("héritage des dimensions de page entre sections DOCX", () => {
     });
     expect(pages[0]?.textContent).toContain("Contenu de la première section");
     expect(pages[1]?.textContent).toContain("Contenu de la deuxième section");
+  });
+});
+
+describe("dimensions physiques DOCX", () => {
+  it("conserve les dimensions exactes d'un format Word personnalisé", () => {
+    const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "13000", height: "19000", orientation: "portrait",
+      left: "900", right: "1100", top: "1200", bottom: "1300",
+    }));
+    expect(settings).not.toBeNull();
+    expect(settings?.["pageWidthPx"]).toBeCloseTo(13000 / 15);
+    expect(settings?.["pageHeightPx"]).toBeCloseTo(19000 / 15);
+    expect(settings?.["format"]).toBe("A4");
+    expect(settings?.["pageInsets"]).toEqual({
+      top: 80, right: 1100 / 15, bottom: 1300 / 15, left: 60,
+    });
   });
 });
