@@ -161,7 +161,7 @@ export function writerViewportFit(
 ) {
   const paper = writerPageSize(format, orientation);
   const availableWidth = Math.max(240, (Number.isFinite(width) ? width : 240) - 16);
-  const availableHeight = Math.max(240, (Number.isFinite(height) ? height : 240) - 24);
+  const availableHeight = Math.max(240, (Number.isFinite(height) ? height : 240) - (mode === "page" ? 8 : 24));
   const widthScale = availableWidth / paper.width;
   const heightScale = availableHeight / paper.height;
   // Auto conserve le comportement historique (page adaptée à la largeur).
