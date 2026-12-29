@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -747,3 +747,29 @@ describe("styles de caractères des notes Word", () => {
   });
 });
 
+
+
+describe("restauration des formes DrawingML sans texte", () => {
+  it("importe une forme décorative Word même sans zone de texte", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+      <w:body><w:p><w:r><w:drawing><wp:anchor>
+        <wp:extent cx="1143000" cy="762000"/>
+        <a:graphic><a:graphicData><wps:wsp><wps:spPr>
+          <a:xfrm rot="5400000"><a:ext cx="1143000" cy="762000"/></a:xfrm>
+          <a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>
+          <a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>
+        </wps:spPr></wps:wsp></a:graphicData></a:graphic>
+      </wp:anchor></w:drawing></w:r><w:r><w:t>Texte d’ancrage</w:t></w:r></w:p></w:body>
+    </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxTextBoxes("<p>Texte d’ancrage</p>", buffer);
+    const shape = new DOMParser().parseFromString(html, "text/html")
+      .querySelector('svg[data-bersa-vector-shape][data-bersa-shape="Cercle"]');
+    expect(shape).not.toBeNull();
+    expect(shape?.getAttribute("data-bersa-text")).toBe("");
+    expect(shape?.getAttribute("data-bersa-fill")).toBe("#FF0000");
+    expect(shape?.getAttribute("data-bersa-rotation")).toBe("90");
+  });
+});
