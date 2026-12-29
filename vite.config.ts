@@ -25,6 +25,9 @@ export default defineConfig({
     },
   },
   tanstackStart: {
+    // Split route components into on-demand chunks so mobile startup only loads
+    // the UI for the requested page, not every feature in the application.
+    router: { autoCodeSplitting: true },
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
