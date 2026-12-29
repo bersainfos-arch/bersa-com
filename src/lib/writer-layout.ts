@@ -347,6 +347,8 @@ export function buildWriterSectionLayout(settings: {
   footerDistance?: string;
   differentFirstPage?: boolean;
   pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null;
+  pageWidthPx?: number;
+  pageHeightPx?: number;
 }): string {
   const requestedFormat = String(settings.format || "");
   const format = (Object.prototype.hasOwnProperty.call(WRITER_PAPER_DIMENSIONS_TWIPS, requestedFormat)
@@ -354,6 +356,15 @@ export function buildWriterSectionLayout(settings: {
     : "A4") as WriterPaperFormat;
   const [baseWidth, baseHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[format];
   const landscape = settings.orientation === "Paysage";
+  // Les dimensions importées sont déjà orientées et stockées en pixels CSS.
+  // Les convertir directement en twips évite de remplacer un papier Word
+  // personnalisé par le preset A4 utilisé uniquement pour les menus.
+  const customWidth = Number(settings.pageWidthPx);
+  const customHeight = Number(settings.pageHeightPx);
+  const hasCustomDimensions = Number.isFinite(customWidth) && customWidth > 0
+    && Number.isFinite(customHeight) && customHeight > 0;
+  const pageWidthTwips = hasCustomDimensions ? Math.round(customWidth * 15) : landscape ? baseHeight : baseWidth;
+  const pageHeightTwips = hasCustomDimensions ? Math.round(customHeight * 15) : landscape ? baseWidth : baseHeight;
   const margin = Math.round(1440 * writerMarginScale(
     settings.margin === "Étroites" || settings.margin === "Larges" ? settings.margin : "Normales",
   ));
@@ -381,8 +392,8 @@ export function buildWriterSectionLayout(settings: {
   const columnSpace = Math.round(Math.max(8, Math.min(72, columnGap)) * 15);
   return JSON.stringify({
     type: "nextPage",
-    width: landscape ? baseHeight : baseWidth,
-    height: landscape ? baseWidth : baseHeight,
+    width: pageWidthTwips,
+    height: pageHeightTwips,
     orientation: landscape ? "landscape" : "portrait",
     top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left,
     header: distanceToTwips(settings.headerDistance || "1.25cm"),
