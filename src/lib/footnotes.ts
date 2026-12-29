@@ -187,6 +187,18 @@ export function updateFootnote(editor: Editor, pos: number, note: string) {
   editor.view.dispatch(tr);
 }
 
+/** Met à jour une note à partir de son contenu riche éditable, sans aplatir ses marques. */
+export function updateFootnoteContent(editor: Editor, pos: number, note: string, noteContent: unknown[]) {
+  const node = editor.state.doc.nodeAt(pos);
+  if (!node || node.type.name !== "footnote") return;
+  const tr = editor.state.tr.setNodeMarkup(pos, undefined, {
+    ...node.attrs,
+    note,
+    noteContent: Array.isArray(noteContent) && noteContent.length ? noteContent : null,
+  });
+  editor.view.dispatch(tr);
+}
+
 /** Supprime une note (l'appel de note dans le texte). */
 export function deleteFootnote(editor: Editor, pos: number) {
   const node = editor.state.doc.nodeAt(pos);
