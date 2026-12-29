@@ -119,7 +119,6 @@
 :is(.writer-page-node, .a4-page) .page-break { border-top: 0; margin: 0; }
 /* Aucune hauteur ni marge mobile générique ne remplace le format du document. */
 @media print {
-  .home-editor .writer-page-margin-guides, .home-editor .writer-margin-corner { display: none !important; }
   header, nav, .no-print, [data-sonner-toaster] { display: none !important; }
   :is(.writer-paper-desk, .a4-desk) { background: none !important; padding: 0 !important; }
   :is(.writer-page-node, .a4-page) .page-break { border: 0; margin: 0; break-after: page; }
@@ -2495,8 +2494,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
   /* Les repères de marge ne sortent jamais sur papier.
      Le contour extérieur ne s'imprime que si une couleur personnalisée
      a été explicitement choisie dans les réglages de bordure. */
-  .home-editor .writer-page-margin-guides,
-  .home-editor .writer-margin-corner { display: none !important; }
   .home-editor .writer-page-surfaces { display: block !important; }
   .home-editor .writer-page-surface {
     border: var(--writer-page-border, 0px solid transparent) !important;
@@ -12154,23 +12151,6 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     box-shadow: none !important;
   }
 
-  .home-editor .writer-page-margin-guides {
-    position: absolute !important;
-    pointer-events: none !important;
-    z-index: 3 !important;
-    background-image:
-      linear-gradient(#111111, #111111), linear-gradient(#111111, #111111),
-      linear-gradient(#111111, #111111), linear-gradient(#111111, #111111),
-      linear-gradient(#111111, #111111), linear-gradient(#111111, #111111),
-      linear-gradient(#111111, #111111), linear-gradient(#111111, #111111);
-    background-repeat: no-repeat !important;
-    background-size: 12px 1px, 1px 12px, 12px 1px, 1px 12px,
-      12px 1px, 1px 12px, 12px 1px, 1px 12px !important;
-    /* Les branches s'éloignent de la zone de texte et entrent dans les marges. */
-    background-position: left -12px top, left top -12px, right -12px top, right top -12px,
-      left -12px bottom, left bottom -12px, right -12px bottom, right bottom -12px !important;
-    opacity: 0.72 !important;
-  }
   .home-editor .writer-editor-content {
     position: relative !important;
     z-index: 1 !important;
