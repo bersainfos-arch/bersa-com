@@ -523,6 +523,7 @@ export function calculateTableRowBreaksWithPageReserves(
   // listes dans les notes quand l'espace physique disponible est inférieur.
   const usable = (pageNumber: number) => Math.max(0, base - reserve(pageNumber));
   const breaks: Array<{ index: number; usedBefore: number; noteReserve: number }> = [];
+  const overflowIndices: number[] = [];
   rowHeights.forEach((rawHeight, index) => {
     const height = Number.isFinite(rawHeight) ? Math.max(0, rawHeight) : 0;
     if (used > 0 && used + height > usable(page)) {
@@ -530,9 +531,13 @@ export function calculateTableRowBreaksWithPageReserves(
       page += 1;
       used = 0;
     }
+    // Une rangée/un élément plus haut que toute la zone utile reste indivisible
+    // dans ce moteur : on le signale explicitement au lieu de laisser croire
+    // que le plan tient dans la page.
+    if (height > usable(page)) overflowIndices.push(index);
     used += height;
   });
-  return { breaks, used, pageNumber: page };
+  return { breaks, used, pageNumber: page, overflowIndices };
 }
 
 /** Reconnaît un saut manuel à la fin d'une feuille structurelle.
@@ -919,7 +924,7 @@ export const AutoPages = Extension.create({
               }
 
               if (node.type.name === "table") {
-                const rowEntries: Array<{ pos: number; height: number }> = [];
+                const rowEntries: Array<{ pos: number; height: number; element: HTMLElement }> = [];
                 const tableStyle = getComputedStyle(element);
                 const marginTop = parseFloat(tableStyle.marginTop) || 0;
                 const marginBottom = parseFloat(tableStyle.marginBottom) || 0;
@@ -932,10 +937,15 @@ export const AutoPages = Extension.create({
                     rowIndex === 0 ? marginAdjustment : 0,
                     rowIndex === node.childCount - 1 ? marginBottom : 0,
                   );
-                  rowEntries.push({ pos: rowPos, height: rowHeight });
+                  delete rowDom.dataset["paginationOverflow"];
+                  rowEntries.push({ pos: rowPos, height: rowHeight, element: rowDom });
                 });
                 if (rowEntries.length === node.childCount) {
                   const rowLayout = calculateTableRowBreaksWithPageReserves(rowEntries.map(row => row.height), baseUsable, used, number, noteReserveForPage);
+                  rowLayout.overflowIndices.forEach(index => {
+                    const row = rowEntries[index];
+                    if (row) row.element.dataset["paginationOverflow"] = "true";
+                  });
                   const columns = Math.max(1, ...Array.from({ length: node.childCount }, (_, index) => {
                     const row = node.child(index);
                     let count = 0;
@@ -954,7 +964,7 @@ export const AutoPages = Extension.create({
               }
 
               if (node.type.name === "bulletList" || node.type.name === "orderedList") {
-                const itemEntries: Array<{ pos: number; height: number }> = [];
+                const itemEntries: Array<{ pos: number; height: number; element: HTMLElement }> = [];
                 const listStyle = getComputedStyle(element);
                 const marginTop = parseFloat(listStyle.marginTop) || 0;
                 const marginBottom = parseFloat(listStyle.marginBottom) || 0;
@@ -967,10 +977,15 @@ export const AutoPages = Extension.create({
                     itemIndex === 0 ? marginAdjustment : 0,
                     itemIndex === node.childCount - 1 ? marginBottom : 0,
                   );
-                  itemEntries.push({ pos: itemPos, height: itemHeight });
+                  delete itemDom.dataset["paginationOverflow"];
+                  itemEntries.push({ pos: itemPos, height: itemHeight, element: itemDom });
                 });
                 if (itemEntries.length === node.childCount) {
                   const itemLayout = calculateTableRowBreaksWithPageReserves(itemEntries.map(item => item.height), baseUsable, used, number, noteReserveForPage);
+                  itemLayout.overflowIndices.forEach(index => {
+                    const item = itemEntries[index];
+                    if (item) item.element.dataset["paginationOverflow"] = "true";
+                  });
                   itemLayout.breaks.forEach(point => {
                     number++;
                     const item = itemEntries[point.index];
