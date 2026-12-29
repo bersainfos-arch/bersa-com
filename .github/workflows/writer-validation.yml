@@ -238,6 +238,19 @@ jobs:
             exit 1
           fi
           echo "BERSA Writer répond en HTTP 200 après publication."
+          home_response="$(mktemp)"
+          home_status="000"
+          for attempt in 1 2 3 4 5; do
+            home_status="$(curl --silent --show-error --location --max-time 25 --output "$home_response" --write-out "%{http_code}" https://bersa.comai.workers.dev/ || true)"
+            if [ "$home_status" = "200" ] && [ -s "$home_response" ]; then break; fi
+            sleep 2
+          done
+          if [ "$home_status" != "200" ] || [ ! -s "$home_response" ] || ! grep -qiE '<(html|!doctype)' "$home_response" || ! grep -qi 'BERSA' "$home_response"; then
+            echo "::error::L'accueil général BERSA n'est pas accessible après publication (HTTP $home_status)."
+            head -c 3000 "$home_response" || true
+            exit 1
+          fi
+          echo "Accueil général BERSA : HTTP 200 et document HTML confirmés."
           share_response="$(mktemp)"
           share_status="$(curl --silent --show-error --max-time 20 --output "$share_response" --write-out "%{http_code}" "https://bersa.comai.workers.dev/api/writer-share?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")"
           if [ "$share_status" != "404" ]; then
