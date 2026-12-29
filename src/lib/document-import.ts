@@ -1464,7 +1464,79 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       inserted++;
     }
   });
-  return inserted ? doc.body.innerHTML : html;
+
+  // Les anciens documents Word utilisent VML (w:pict/v:shape) au lieu de
+  // DrawingML (wp:anchor/wps:wsp). Restaurer ces zones de texte séparément,
+  // sans traiter les shapetype comme des formes visibles.
+  let legacyInserted = 0;
+  const cssLengthToPx = (raw: string | undefined, fallback: number) => {
+    if (!raw) return fallback;
+    const match = raw.trim().match(/^(-?[\\d.]+)\\s*(pt|px|in|cm|mm)?$/i);
+    if (!match) return fallback;
+    const amount = Number(match[1]);
+    if (!Number.isFinite(amount)) return fallback;
+    const unit = (match[2] || "pt").toLowerCase();
+    const factor = unit === "pt" ? 96 / 72 : unit === "in" ? 96
+      : unit === "cm" ? 96 / 2.54 : unit === "mm" ? 96 / 25.4 : 1;
+    return Math.max(24, Math.min(1200, Math.round(amount * factor)));
+  };
+  sourceParagraphs.forEach((sourceParagraph, sourceIndex) => {
+    const legacyShapes = Array.from(sourceParagraph.getElementsByTagNameNS("*", "shape"))
+      .filter(shape => /vml|schemas-microsoft-com:vml/i.test(shape.namespaceURI || ""));
+    for (const legacyShape of legacyShapes) {
+      const textBox = legacyShape.getElementsByTagNameNS("*", "textbox")[0];
+      const textContent = textBox?.getElementsByTagNameNS("*", "txbxContent")[0];
+      if (!textContent) continue;
+      const textParagraphs = Array.from(textContent.getElementsByTagNameNS("*", "p"));
+      const text = textParagraphs.map(paragraph =>
+        Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("")
+      ).join("\\n").trim();
+      if (!text) continue;
+      const style = legacyShape.getAttribute("style") || "";
+      const css = new Map(Array.from(style.matchAll(/([\\w-]+)\\s*:\\s*([^;]+)/g))
+        .map(match => [match[1]!.toLowerCase(), match[2]!.trim()]));
+      const width = cssLengthToPx(css.get("width"), 240);
+      const height = cssLengthToPx(css.get("height"), 150);
+      const marginX = cssLengthToPx(css.get("margin-left"), 0);
+      const marginY = cssLengthToPx(css.get("margin-top"), 0);
+      const rotationRaw = Number(css.get("rotation") || 0);
+      const rotation = Number.isFinite(rotationRaw) ? Math.max(-360, Math.min(360, Math.round(rotationRaw))) : 0;
+      const fill = legacyShape.getAttribute("fillcolor") || legacyShape.getAttribute("fill") || "none";
+      const stroke = legacyShape.getAttribute("strokecolor") || "#1e3a8a";
+      const textRun = textParagraphs.map(paragraph => paragraph.getElementsByTagNameNS("*", "rPr")[0]).find(Boolean) || null;
+      const halfPoints = Number(getAttributeByLocalName(textRun?.getElementsByTagNameNS("*", "sz")[0], "val"));
+      const textSize = Number.isFinite(halfPoints) && halfPoints > 0 ? Math.max(8, Math.min(32, halfPoints / 1.5)) : 12;
+      const color = getAttributeByLocalName(textRun?.getElementsByTagNameNS("*", "color")[0], "val");
+      const textColor = /^[0-9a-f]{6}$/i.test(color) ? "#" + color : "#172033";
+      const jc = getAttributeByLocalName(textParagraphs[0]?.getElementsByTagNameNS("*", "jc")[0], "val");
+      const textAlign = jc === "left" || jc === "start" ? "left" : jc === "right" || jc === "end" ? "right" : "center";
+      const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("data-bersa-vector-shape", "true");
+      svg.setAttribute("data-bersa-shape", "Rectangle");
+      svg.setAttribute("width", String(width)); svg.setAttribute("height", String(height));
+      svg.setAttribute("data-bersa-text", text.slice(0, 12000));
+      svg.setAttribute("data-bersa-text-size", String(textSize));
+      svg.setAttribute("data-bersa-text-color", textColor);
+      svg.setAttribute("data-bersa-text-align", textAlign);
+      svg.setAttribute("data-bersa-fill", /^(none|transparent)$/i.test(fill) ? "none" : fill);
+      svg.setAttribute("data-bersa-stroke", stroke);
+      svg.setAttribute("data-bersa-rotation", String(rotation));
+      svg.setAttribute("data-bersa-offset-x", String(marginX));
+      svg.setAttribute("data-bersa-offset-y", String(marginY));
+      svg.setAttribute("data-bersa-shape-id", "docx-vml-shape-" + sourceIndex + "-" + legacyInserted);
+      svg.setAttribute("aria-label", "Forme Word VML importée");
+      const sourceText = normalize(Array.from(sourceParagraph.getElementsByTagNameNS("*", "t"))
+        .filter(node => !textContent.contains(node))
+        .map(node => node.textContent || "").join(""));
+      const target = sourceText ? htmlParagraphs.find(paragraph => normalize(paragraph.textContent || "") === sourceText)
+        : htmlParagraphs[Math.min(sourceIndex, Math.max(0, htmlParagraphs.length - 1))];
+      if (target) target.insertAdjacentElement("afterend", svg);
+      else if (sourceIndex === 0 || htmlParagraphs.length === 0) doc.body.insertBefore(svg, doc.body.firstChild);
+      else doc.body.appendChild(svg);
+      legacyInserted++;
+    }
+  });
+  return inserted + legacyInserted ? doc.body.innerHTML : html;
 }
 
 /** Les variantes OOXML Word partagent le même conteneur ZIP et le même document WordprocessingML.
