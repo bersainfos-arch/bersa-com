@@ -15,6 +15,26 @@ import { distanceToPixels, normalizeWriterPageSettings, writerInkForColor, write
  * Les préférences d'affichage (zoom, thème, règle, langue, etc.) restent hors
  * du document et ne contaminent pas les paramètres persistants de chaque page.
  */
+/** Garantit une zone de rédaction physique d'au moins 20 % après réserves réelles. */
+export function resolveWriterPageVerticalReserves(
+  pageHeight: number,
+  requestedTop: number,
+  requestedBottom: number,
+): { top: number; bottom: number } {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  const height = safe(pageHeight);
+  let top = safe(requestedTop);
+  let bottom = safe(requestedBottom);
+  const total = top + bottom;
+  const limit = height * 0.8;
+  if (total > limit && total > 0) {
+    const factor = limit / total;
+    top *= factor;
+    bottom *= factor;
+  }
+  return { top, bottom };
+}
+
 const WRITER_PAGE_LAYOUT_KEYS = [
   "margin", "orientation", "format", "pageInsets", "pageColor", "pageBorder", "columns", "columnEqualWidth", "columnDefinitions", "columnGap", "columnSeparator",
   "headerText", "footerText", "firstHeaderText", "firstFooterText",
@@ -324,16 +344,26 @@ export const WriterPageNode = Node.create({
           const parentStyle = dom.parentElement?.style;
           const measuredTop = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-top") || "0") || 0;
           const measuredBottom = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-bottom") || "0") || 0;
-          const topReserve = Math.max(
+          const requestedTopReserve = Math.max(
             customInsets ? top : reserves.top,
             distanceToPixels(headerDistance) + 30,
             measuredTop,
           );
-          const bottomReserve = Math.max(
+          const requestedBottomReserve = Math.max(
             customInsets ? bottom : reserves.bottom,
             distanceToPixels(footerDistance) + 30,
             measuredBottom,
           );
+          // La hauteur cumulée des bandes réelles (marges, en-tête, pied)
+          // ne peut pas supprimer la zone de rédaction, quelle que soit la
+          // valeur importée ou la hauteur mesurée d'un champ.
+          const verticalReserves = resolveWriterPageVerticalReserves(
+            pageHeightLimit,
+            requestedTopReserve,
+            requestedBottomReserve,
+          );
+          const topReserve = verticalReserves.top;
+          const bottomReserve = verticalReserves.bottom;
           setPageVariable("--writer-page-padding-top", `${topReserve}px`);
           setPageVariable("--writer-page-padding-bottom", `${bottomReserve}px`);
           // Les valeurs en pixels restent disponibles au moteur de mesure.
