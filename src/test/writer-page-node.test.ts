@@ -1400,9 +1400,11 @@ describe("pagination sans réserve fictive", () => {
     expect(layout.used).toBe(6);
   });
 
-  it("ne fabrique aucune hauteur utile si le contenu mesuré est nul", () => {
+  it("ne fabrique aucune page quand la géométrie mesurée est nulle", () => {
     const layout = calculateTableRowBreaksWithPageReserves([20], 0, 0, 1, () => 0);
     expect(layout.breaks).toEqual([]);
+    expect(layout.overflowIndices).toEqual([0]);
+    expect(layout.pageNumber).toBe(1);
     expect(layout.used).toBe(20);
   });
 });
