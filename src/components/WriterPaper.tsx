@@ -255,7 +255,7 @@ export function resolveWriterVisualPageTops(
   pages: Array<Pick<WriterVisualPageLayout, "height" | "structuralPageIndex" | "pageId">>,
   markers: WriterPageSurfaceMarkerMeasurement[],
   structuralPages: WriterStructuralPageMeasurement[],
-  pageSpacing = 16,
+  pageSpacing = WRITER_PAGE_SEPARATOR_GAP,
 ): number[] {
   if (!pages.length) return [];
   const tops: Array<number | undefined> = Array(pages.length).fill(undefined);
