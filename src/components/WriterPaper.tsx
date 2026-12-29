@@ -293,13 +293,13 @@ export function resolveWriterVisualPageTops(
     const previousHeight = Math.max(1, pages[index - 1]?.height || 1123);
     const previousBottom = previousTop + previousHeight;
     const candidate = tops[index];
-    // Une ancre peut être valide numériquement tout en tombant à l'intérieur
-    // de la feuille précédente (DOM transitoire, zoom ou mesure obsolète).
-    // Une surface physique ne peut jamais chevaucher la précédente : on
-    // conserve l'ancre seulement si elle commence après son bord inférieur.
-    tops[index] = candidate !== undefined && Number.isFinite(candidate) && candidate >= previousBottom
+    // Une ancre peut être numériquement valide tout en tombant dans la feuille
+    // précédente ou dans son interstice de séparation (DOM transitoire, zoom
+    // ou mesure obsolète). Une vraie feuille doit respecter le gap minimal.
+    const minimumNextTop = previousBottom + Math.max(0, pageSpacing);
+    tops[index] = candidate !== undefined && Number.isFinite(candidate) && candidate >= minimumNextTop
       ? candidate
-      : previousBottom + Math.max(0, pageSpacing);
+      : minimumNextTop;
   }
   return tops as number[];
 }
