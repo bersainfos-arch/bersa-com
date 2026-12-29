@@ -326,6 +326,14 @@ export const WriterPageNode = Node.create({
           );
           setPageVariable("--writer-page-padding-top", `${topReserve}px`);
           setPageVariable("--writer-page-padding-bottom", `${bottomReserve}px`);
+          // Les valeurs en pixels restent disponibles au moteur de mesure.
+          // Le rendu les expose aussi en pourcentage de la largeur physique :
+          // les paddings suivent ainsi le zoom CSS sans changer les marges du DOCX.
+          const pageWidth = Math.max(1, pageWidthLimit);
+          setPageVariable("--writer-page-padding-top-ratio", `${topReserve / pageWidth * 100}%`);
+          setPageVariable("--writer-page-padding-bottom-ratio", `${bottomReserve / pageWidth * 100}%`);
+          setPageVariable("--writer-page-padding-left-ratio", `${left / pageWidth * 100}%`);
+          setPageVariable("--writer-page-padding-right-ratio", `${right / pageWidth * 100}%`);
         } else {
           setPageVariable("--writer-margin-scale", null);
           setPageVariable("--writer-page-margin", null);
@@ -337,6 +345,10 @@ export const WriterPageNode = Node.create({
           setPageVariable("--pad-x", null);
           setPageVariable("--writer-page-padding-top", null);
           setPageVariable("--writer-page-padding-bottom", null);
+          setPageVariable("--writer-page-padding-top-ratio", null);
+          setPageVariable("--writer-page-padding-bottom-ratio", null);
+          setPageVariable("--writer-page-padding-left-ratio", null);
+          setPageVariable("--writer-page-padding-right-ratio", null);
         }
 
         const pageColor = typeof layout?.["pageColor"] === "string" && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(layout["pageColor"])
