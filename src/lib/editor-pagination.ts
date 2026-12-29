@@ -458,13 +458,16 @@ export function findWriterTextPositionByVerticalBoundary(
       continue;
     }
     if (top <= boundaryY) {
-      if (isValidPosition(position)) best = position;
+      best = position;
       low = middle + 1;
     } else {
       high = middle - 1;
     }
   }
-  return best;
+  // Un offset situé dans un atome ou une frontière non éditable ne doit pas
+  // empêcher de retrouver le caractère éditable immédiatement précédent.
+  while (best !== null && best > startPosition && !isValidPosition(best)) best -= 1;
+  return best !== null && isValidPosition(best) ? best : null;
 }
 
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
