@@ -1177,3 +1177,18 @@ describe("bureau mobile plein écran", () => {
     expect(rules).toContain("min-height: 0 !important;");
   });
 });
+
+
+describe("curseur de saisie BERSA Writer", () => {
+  it("conserve un curseur natif fin, en barre et bien visible", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* BERSA Writer — curseur de saisie fin");
+    const rules = styles.slice(start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(rules).toContain('caret-color: #2563eb !important;');
+    expect(rules).toContain('caret-shape: bar;');
+    expect(rules).toContain('.writer-editor-content .ProseMirror');
+    expect(rules).not.toContain('font-size:');
+    expect(rules).not.toContain('transform: scale');
+  });
+});
