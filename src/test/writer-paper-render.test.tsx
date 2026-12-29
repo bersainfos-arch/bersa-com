@@ -1137,16 +1137,18 @@ describe("fond et limites des surfaces physiques de page", () => {
 });
 
 
-describe("centrage du papier sans bureau vide à droite", () => {
-  it("fait suivre la largeur du host au zoom réel de la feuille sans modifier ses dimensions physiques", () => {
+describe("centrage du papier sans double réduction", () => {
+  it("applique le zoom une seule fois au conteneur physique sans rétrécir deux fois sa largeur", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.lastIndexOf("/* BERSA Writer — supprimer le bureau vide à droite du papier ajusté à l'écran.");
+    const start = styles.lastIndexOf("/* BERSA Writer — le papier est zoomé une seule fois");
     expect(start).toBeGreaterThanOrEqual(0);
     const rules = styles.slice(start);
     expect(rules).toContain("align-items: center !important;");
-    expect(rules).toContain("var(--writer-paper-layout-width, var(--writer-page-width, 794px)) * var(--writer-zoom, 1)");
-    expect(rules).toContain("align-self: center !important;");
+    expect(rules).toContain("width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;");
+    expect(rules).not.toContain("width: calc(var(--writer-paper-layout-width");
     expect(rules).toContain("zoom: var(--writer-zoom, 1) !important;");
+    expect(rules).toContain(".writer-page-surfaces");
+    expect(rules).toContain("zoom: 1 !important;");
     expect(rules).toContain("overflow-x: auto !important;");
   });
 });
