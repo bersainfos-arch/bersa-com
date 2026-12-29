@@ -158,8 +158,11 @@ describe("export DOCX BERSA", () => {
     const footnotes = await archive.file("word/footnotes.xml")!.async("string");
     expect(header.match(/<w:br\/>/g)).toHaveLength(1);
     expect(footer.match(/<w:br\/>/g)).toHaveLength(1);
-    expect(footnotes.match(/<w:br\/>/g)).toHaveLength(1);
-    expect(footnotes).not.toContain('<w:t xml:space="preserve"> <w:r>');
+    const noteXml = footnotes.match(/<w:footnote w:id="1">([\s\S]*?)<\/w:footnote>/)?.[1] ?? "";
+    expect(noteXml.match(/<w:p>/g)).toHaveLength(2);
+    expect(noteXml).toContain("<w:footnoteRef/>");
+    expect(noteXml).toContain("Note première ligne");
+    expect(noteXml).toContain("Note deuxième ligne");
     expect(header).toContain("En-tête ligne 2");
     expect(footer).toContain("Pied ligne 2");
     expect(footnotes).toContain("Note deuxième ligne");
