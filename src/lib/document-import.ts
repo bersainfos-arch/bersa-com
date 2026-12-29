@@ -920,30 +920,33 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   else if (restartValue === "continuous") layout.footnoteNumberingRestart = "continuous";
   const footnotesPart = zip.file("word/footnotes.xml");
   if (footnotesPart) {
-    const footnotesXml = new DOMParser().parseFromString(await footnotesPart.async("string"), "application/xml");
-    // Certains parseurs DOM ne renvoient pas les descendants avec le joker
-    // namespace "*". Le parcours par nom local reste fiable quel que soit le préfixe.
-    const footnoteNodes = Array.from(footnotesXml.querySelectorAll("*"));
-    const separator = footnoteNodes.find(node =>
-      (node.localName === "footnote" || node.nodeName.endsWith(":footnote") || node.nodeName === "footnote")
-      && (getAttributeByLocalName(node, "type") || node.getAttribute("w:type") || node.getAttribute("type")) === "separator",
-    ) as Element | undefined;
-    const border = separator
-      ? Array.from(separator.getElementsByTagName("*")).find(node =>
-          node.localName === "bottom" || node.nodeName.endsWith(":bottom") || node.nodeName === "bottom",
-        ) as Element | undefined
-      : undefined;
-    const borderValue = getAttributeByLocalName(border, "val") || border?.getAttribute("w:val");
-    const borderColor = getAttributeByLocalName(border, "color") || border?.getAttribute("w:color");
-    const borderSize = Number(getAttributeByLocalName(border, "sz") || border?.getAttribute("w:sz"));
-    const borderSpace = Number(getAttributeByLocalName(border, "space") || border?.getAttribute("w:space"));
+    // Lire les balises OOXML directement dans la partie XML. Certains DOM
+    // parsers mobiles/jsdom exposent mal les éléments préfixés w: et leurs
+    // attributs namespace-aware ; le nom local est donc extrait sans dépendre
+    // du préfixe choisi par Word ou par le producteur du DOCX.
+    const footnotesXmlText = await footnotesPart.async("string");
+    const separatorMatch = footnotesXmlText.match(
+      /<(?:[\\w.-]+:)?footnote\\b(?=[^>]*\\b(?:[\\w.-]+:)?type\\s*=\\s*["']separator["'])[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?footnote\\s*>/i,
+    );
+    const separatorContent = separatorMatch?.[1] ?? "";
+    const borderMatch = separatorContent.match(/<(?:[\\w.-]+:)?bottom\\b([^>]*)\\/?\s*>/i);
+    const readXmlAttribute = (attributes: string, name: string): string | undefined => {
+      const escapedName = name.replace(/[.*+?^\u0024{}()|[\\]\\\\]/g, "\\\\$&");
+      const match = attributes.match(new RegExp("(?:^|\\\\s)(?:[\\\\w.-]+:)?" + escapedName + "\\\\s*=\\\\s*([\"'])(.*?)\\\\1", "i"));
+      return match?.[2];
+    };
+    const borderAttributes = borderMatch?.[1] ?? "";
+    const borderValue = readXmlAttribute(borderAttributes, "val");
+    const borderColor = readXmlAttribute(borderAttributes, "color");
+    const borderSize = Number(readXmlAttribute(borderAttributes, "sz"));
+    const borderSpace = Number(readXmlAttribute(borderAttributes, "space"));
     if (borderColor && /^[0-9a-f]{6}$/i.test(borderColor)) layout.footnoteSeparatorColor = `#${borderColor.toLowerCase()}`;
     if (Number.isFinite(borderSize) && borderSize > 0) layout.footnoteSeparatorWidth = borderSize;
-    if (Number.isFinite(borderSpace) && borderSpace >= 0) layout.footnoteSeparatorSpace = borderSpace;
+    if (Number.isFinite(borderSpace) && borderSpace >= 0 && readXmlAttribute(borderAttributes, "space") !== undefined) layout.footnoteSeparatorSpace = borderSpace;
     if (borderValue === "dotted") layout.footnoteSeparator = "dotted";
     else if (borderValue === "double") layout.footnoteSeparator = "double";
-    else if (borderValue === "nil" || separator && !separator.getElementsByTagNameNS("*", "separator").length) layout.footnoteSeparator = "none";
-    else if (separator) layout.footnoteSeparator = "solid";
+    else if (borderValue === "nil" || separatorMatch && !/<(?:[\\w.-]+:)?separator\\b/i.test(separatorContent)) layout.footnoteSeparator = "none";
+    else if (separatorMatch) layout.footnoteSeparator = "solid";
   }
   const pageFieldDetailsIn = async (kind: "header" | "footer"): Promise<{ format: "arabic" | "roman"; align: "left" | "center" | "right" } | null> => {
     const refs = (["default", "first", "even"] as const)
