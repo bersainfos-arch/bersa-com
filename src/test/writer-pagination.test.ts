@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
-import { splitWriterTableRowAtBlockBoundary } from "@/lib/writer-table";
+import { splitWriterTableRowAtBlockBoundary, splitWriterTableRowAtCellBlockBoundaries } from "@/lib/writer-table";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
 import { calculatePageGapGeometry, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
@@ -777,6 +777,42 @@ describe("découpage structurel prudent des lignes de tableau", () => {
     expect(result?.[1].child(1).type.name).toBe("tableHeader");
     expect(result?.[0].child(0).child(0).textContent).toBe("A1");
     expect(result?.[1].child(0).child(0).textContent).toBe("A2");
+  });
+
+  it("fractionne une rangée avec des frontières propres à chaque cellule", () => {
+    const paragraph = (value: string) => schema.nodes.paragraph!.create(null, schema.text(value));
+    const row = schema.nodes.tableRow!.create({ rowHeight: null }, [
+      schema.nodes.tableCell!.create({ colspan: 2, backgroundColor: "#fff", borderColor: "#123456" }, [
+        paragraph("A1"), paragraph("A2"),
+      ]),
+      schema.nodes.tableHeader!.create({ backgroundColor: "#eee" }, [
+        paragraph("B1"), paragraph("B2"), paragraph("B3"),
+      ]),
+    ]);
+
+    const result = splitWriterTableRowAtCellBlockBoundaries(row, [1, 2]);
+    expect(result).not.toBeNull();
+    expect(result?.[0].child(0).textContent).toBe("A1");
+    expect(result?.[1].child(0).textContent).toBe("A2");
+    expect(result?.[0].child(1).textContent).toBe("B1B2");
+    expect(result?.[1].child(1).textContent).toBe("B3");
+    expect(result?.[0].child(0).attrs).toMatchObject({ colspan: 2, backgroundColor: "#fff", borderColor: "#123456" });
+    expect(result?.[1].child(1).type.name).toBe("tableHeader");
+    expect(result?.[1].child(1).attrs).toMatchObject({ backgroundColor: "#eee" });
+    expect(
+      result?.[0].textContent.concat(result?.[1].textContent ?? ""),
+    ).toBe(row.textContent);
+  });
+
+  it("refuse une frontière absente dans une cellule au lieu de perdre son contenu", () => {
+    const paragraph = (value: string) => schema.nodes.paragraph!.create(null, schema.text(value));
+    const row = schema.nodes.tableRow!.create(null, [
+      schema.nodes.tableCell!.create(null, [paragraph("A1")]),
+      schema.nodes.tableCell!.create(null, [paragraph("B1"), paragraph("B2")]),
+    ]);
+    expect(splitWriterTableRowAtCellBlockBoundaries(row, [1, 1])).toBeNull();
+    expect(splitWriterTableRowAtCellBlockBoundaries(row, [1])).toBeNull();
+    expect(splitWriterTableRowAtCellBlockBoundaries(row, [1, 2])).toBeNull();
   });
 
   it("refuse les fusions verticales et les hauteurs de ligne Word imposées", () => {
