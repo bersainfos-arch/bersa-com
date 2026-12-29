@@ -311,6 +311,17 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
     const properties = Array.from(style.children).find(child => child.localName === "rPr") || null;
     return [...readStyleProperties(parentId, visited), ...readProperties(properties)];
   };
+  const readStyleParagraphAlignment = (styleId: string, visited = new Set<string>()): string => {
+    if (!styleId || visited.has(styleId)) return "";
+    visited.add(styleId);
+    const style = styles.get(styleId);
+    if (!style) return "";
+    const basedOn = Array.from(style.children).find(child => child.localName === "basedOn");
+    const parentId = basedOn ? getAttributeByLocalName(basedOn, "val") || "" : "";
+    const pPr = Array.from(style.children).find(child => child.localName === "pPr") || null;
+    const jc = pPr ? Array.from(pPr.children).find(child => child.localName === "jc") || null : null;
+    return (jc && getAttributeByLocalName(jc, "val")) || readStyleParagraphAlignment(parentId, visited);
+  };
   const readRun = (run: Element, href = "", inheritedMarks: any[] = []): any[] => {
     const properties = Array.from(run.children).find(child => child.localName === "rPr") || null;
     const characterStyle = properties
@@ -360,6 +371,14 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
     const attrs: Record<string, string> = {};
     if (styleId) attrs["styleId"] = styleId;
     if (lang) attrs["lang"] = lang;
+    const paragraphAlignmentNode = pPr ? Array.from(pPr.children).find(child => child.localName === "jc") || null : null;
+    const paragraphAlignment = (paragraphAlignmentNode && getAttributeByLocalName(paragraphAlignmentNode, "val"))
+      || readStyleParagraphAlignment(styleId);
+    const normalizedAlignment = paragraphAlignment === "left" || paragraphAlignment === "start" ? "left"
+      : paragraphAlignment === "center" ? "center"
+      : paragraphAlignment === "right" || paragraphAlignment === "end" ? "right"
+      : paragraphAlignment === "both" || paragraphAlignment === "distribute" ? "justify" : "";
+    if (normalizedAlignment) attrs["textAlign"] = normalizedAlignment;
     if (textStyle["fontFamily"]) attrs["fontFamily"] = textStyle["fontFamily"];
     if (textStyle["fontSize"]) attrs["fontSize"] = textStyle["fontSize"];
     const content: any[] = [];
