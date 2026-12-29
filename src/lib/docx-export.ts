@@ -37,9 +37,16 @@ function structuredFootnoteParagraphsXml(content: JNode[] | undefined, links: Li
   if (!Array.isArray(content) || content.length === 0) return "";
   return content.map((paragraph, index) => {
     const children = Array.isArray(paragraph.content) ? paragraph.content : [];
-    const body = runs(children, links);
+    const attrs = paragraph.attrs ?? {};
+    const styleId = /^[A-Za-z0-9_]+$/.test(String(attrs.styleId || "")) ? String(attrs.styleId) : "";
+    const fontFamily = String(attrs.fontFamily || "").trim();
+    const fontSize = ptSize(String(attrs.fontSize || ""));
+    const language = String(attrs.lang || "");
+    const lang = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(language) ? language : "";
+    const paragraphProperties = `${styleId ? `<w:pStyle w:val="${esc(styleId)}"/>` : ""}${fontFamily || fontSize || lang ? `<w:rPr>${fontFamily ? `<w:rFonts w:ascii="${esc(fontFamily)}" w:hAnsi="${esc(fontFamily)}" w:cs="${esc(fontFamily)}"/>` : ""}${fontSize ? `<w:sz w:val="${fontSize}"/><w:szCs w:val="${fontSize}"/>` : ""}${lang ? `<w:lang w:val="${esc(lang)}"/>` : ""}</w:rPr>` : ""}`;
+    const body = runs(children, links, "", new Map(), lang);
     const reference = index === 0 ? '<w:r><w:footnoteRef/></w:r>' : "";
-    return `<w:p>${reference}${body}</w:p>`;
+    return `<w:p>${paragraphProperties ? `<w:pPr>${paragraphProperties}</w:pPr>` : ""}${reference}${body}</w:p>`;
   }).join("");
 }
 
