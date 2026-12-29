@@ -246,8 +246,10 @@ export function splitWriterTableRowAtCellBlockBoundaries(
   const firstCells: import("@tiptap/pm/model").Node[] = [];
   const secondCells: import("@tiptap/pm/model").Node[] = [];
   let valid = true;
-  row.forEach((cell, index) => {
+  row.forEach((cell, _offset, index) => {
     if (!valid) return;
+    // ProseMirror transmet (node, offset, index) : le deuxième argument
+    // est un décalage de document, pas l'indice de la cellule.
     const blockIndex = blockIndexes[index];
     if (
       (cell.type.name !== "tableCell" && cell.type.name !== "tableHeader") ||
