@@ -2367,7 +2367,12 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     let index = -1;
     for (let i = cursor; i < targets.length; i++) {
       const candidate = targets[i];
-      if (candidate && normalize(readHtmlBlockText(candidate)) === normalize(text)) { index = i; break; }
+      if (!candidate) continue;
+      // Un paragraphe Word vide ne doit jamais être apparié à un paragraphe
+      // Mammoth qui contient une image flottante/ancrée : le texte extrait est
+      // vide dans les deux cas, mais la géométrie et le style ne sont pas vides.
+      if (!normalize(text) && candidate.querySelector("img,svg,video,canvas,table,iframe")) continue;
+      if (normalize(readHtmlBlockText(candidate)) === normalize(text)) { index = i; break; }
     }
     if (index < 0) continue;
     const target = targets[index];
