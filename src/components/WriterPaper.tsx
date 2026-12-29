@@ -534,7 +534,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       const pageIndex = Number(page.dataset["writerPageIndex"]);
       if (!Number.isInteger(pageIndex) || pageIndex < 0) return;
       const surface = root.querySelector<HTMLElement>(
-        \`.writer-page-surface[data-writer-page-surface="\${pageIndex + 1}"]\`,
+        ".writer-page-surface[data-writer-page-surface=\"" + (pageIndex + 1) + "\"]",
       );
       if (surface) observer.observe(surface);
     });
