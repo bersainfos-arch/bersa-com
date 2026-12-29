@@ -12157,7 +12157,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .home-editor .writer-page-margin-guides {
     position: absolute !important;
     inset: var(--writer-guide-top, 96px) var(--writer-page-margin-right, 96px)
-      var(--writer-guide-bottom, 96px) var(--writer-page-margin-left, 96px) !important;
+      var(--writer-guide-bottom, 96px) var(--writer-page-margin-left, 96px);
     pointer-events: none !important;
     z-index: 3 !important;
   }
@@ -12936,7 +12936,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     background-clip: border-box !important;
     background-repeat: no-repeat !important;
     background-size: 100% 100% !important;
-    border: 1px solid var(--paper-border, #cbd5e1) !important;
+    border: var(--writer-screen-paper-edge, 1px solid #111111) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     outline: 0 !important;
