@@ -297,9 +297,14 @@ export function resolveWriterVisualPageTops(
     // précédente ou dans son interstice de séparation (DOM transitoire, zoom
     // ou mesure obsolète). Une vraie feuille doit respecter le gap minimal.
     const minimumNextTop = previousBottom + Math.max(0, pageSpacing);
-    tops[index] = candidate !== undefined && Number.isFinite(candidate) && candidate >= minimumNextTop
-      ? candidate
-      : minimumNextTop;
+    // Une coupure peut placer exactement la page suivante au bord de la
+    // précédente : ce cas est déjà une frontière mesurée valide. En revanche,
+    // toute valeur strictement dans l'interstice (0 à pageSpacing) est une
+    // mesure partielle/obsolète et doit être ramenée au gap complet.
+    const candidateIsValid = candidate !== undefined
+      && Number.isFinite(candidate)
+      && (candidate === previousBottom || candidate >= minimumNextTop);
+    tops[index] = candidateIsValid ? candidate : minimumNextTop;
   }
   return tops as number[];
 }
