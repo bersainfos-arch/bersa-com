@@ -1887,7 +1887,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     let ancestor = dom.parentElement;
     while (ancestor) {
       const style = window.getComputedStyle(ancestor);
-      if (isWriterVerticalScrollContainer(style.overflowY, ancestor.scrollHeight, ancestor.clientHeight)) {
+      if (isWriterVerticalScrollContainer(style.overflowY)) {
         scrollParents.push(ancestor);
       }
       ancestor = ancestor.parentElement;
