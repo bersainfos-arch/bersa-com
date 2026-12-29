@@ -470,17 +470,36 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     if (!sheet || !root) return;
     const measureNotes = () => {
       const marginPages = Array.from(root.querySelectorAll<HTMLElement>(".writer-page-margins"));
-      const markers = Array.from(sheet.querySelectorAll<HTMLElement>(
-        WRITER_PAGE_BREAK_SELECTOR,
-      )).map(marker => {
+      // Construire les index DOM une seule fois par mesure évite les
+      // querySelector répétés pour chaque page (quadratique sur les mémoires
+      // longues). La première occurrence conserve la même priorité que
+      // querySelector / Array.find dans le calcul historique.
+      const surfacesByPage = new Map<number, HTMLElement>();
+      root.querySelectorAll<HTMLElement>(".writer-page-surface[data-writer-page-surface]").forEach(surface => {
+        const pageNumber = Number(surface.dataset["writerPageSurface"]);
+        if (Number.isInteger(pageNumber) && pageNumber > 0 && !surfacesByPage.has(pageNumber)) {
+          surfacesByPage.set(pageNumber, surface);
+        }
+      });
+      const anchorsByNumber = new Map<string, HTMLElement>();
+      sheet.querySelectorAll<HTMLElement>("[data-fn-num]").forEach(anchor => {
+        const number = anchor.dataset["fnNum"];
+        if (number && !anchorsByNumber.has(number)) anchorsByNumber.set(number, anchor);
+      });
+      const markersByPage = new Map<number, HTMLElement>();
+      const markerMeasurements = new Map<number, { nextPage: number; top: number; remaining: number; scale: number }>();
+      sheet.querySelectorAll<HTMLElement>(WRITER_PAGE_BREAK_SELECTOR).forEach(marker => {
+        const nextPage = Number(marker.dataset["nextPage"]);
+        if (!Number.isInteger(nextPage) || markersByPage.has(nextPage)) return;
+        markersByPage.set(nextPage, marker);
         const rect = marker.getBoundingClientRect();
         const style = getComputedStyle(marker);
-        return {
-          nextPage: Number(marker.dataset["nextPage"]),
+        markerMeasurements.set(nextPage, {
+          nextPage,
           top: rect.top,
           remaining: Number.parseFloat(style.getPropertyValue("--gap-rest")),
           scale: rect.width > 0 && marker.offsetWidth > 0 ? rect.width / marker.offsetWidth : 1,
-        };
+        });
       });
       // Le calque de marge n'est pas forcément rendu sur chaque page :
       // les pages sans en-tête, pied ou note sont volontairement omises.
@@ -493,7 +512,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const notes = page.querySelector<HTMLElement>(".writer-internal-notes");
         const firstInput = notes?.querySelector<HTMLElement>("[data-fn-input]");
         const number = firstInput?.dataset["fnInput"];
-        const anchor = number ? sheet.querySelector<HTMLElement>(`[data-fn-num="${number}"]`) : null;
+        const anchor = number ? anchorsByNumber.get(number) ?? null : null;
         const paper = anchor?.closest<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR);
         const content = paper?.querySelector<HTMLElement>(":scope > .writer-page-node-content");
         if (!notes || notes.offsetHeight <= 0) return;
@@ -503,9 +522,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         // La limite de secours doit toujours appartenir à la feuille visuelle
         // courante. Un wrapper structurel peut contenir plusieurs pages : son
         // contentDOM.bottom ne représente donc pas le bas de chacune d'elles.
-        const surface = root.querySelector<HTMLElement>(
-          `.writer-page-surface[data-writer-page-surface="${pageIndex + 1}"]`,
-        );
+        const surface = surfacesByPage.get(pageIndex + 1) ?? null;
         if (surface) {
           const pageRect = page.getBoundingClientRect();
           const surfaceRect = surface.getBoundingClientRect();
@@ -529,9 +546,10 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         } else {
           return;
         }
+        const measuredMarker = markerMeasurements.get(pageIndex + 2);
         const visualPageBottom = resolveWriterVisualPageContentBottom(
           contentBottom,
-          markers,
+          measuredMarker ? [measuredMarker] : [],
           pageIndex + 2,
         );
         reserves[pageIndex] = calculateWriterNoteOverlapReserve(visualPageBottom, noteRect.top, physicalScale, 10);
@@ -547,6 +565,18 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     // Le calcul des notes ne dépend que des pages qui en portent réellement.
     // Observer tous les nœuds du document multipliait inutilement les
     // observateurs sur les mémoires très longs (plusieurs milliers de pages).
+    const observedSurfaces = new Map<number, HTMLElement>();
+    root.querySelectorAll<HTMLElement>(".writer-page-surface[data-writer-page-surface]").forEach(surface => {
+      const pageNumber = Number(surface.dataset["writerPageSurface"]);
+      if (Number.isInteger(pageNumber) && pageNumber > 0 && !observedSurfaces.has(pageNumber)) {
+        observedSurfaces.set(pageNumber, surface);
+      }
+    });
+    const observedMarkers = new Map<number, HTMLElement>();
+    sheet.querySelectorAll<HTMLElement>(WRITER_PAGE_BREAK_SELECTOR).forEach(marker => {
+      const nextPage = Number(marker.dataset["nextPage"]);
+      if (Number.isInteger(nextPage) && !observedMarkers.has(nextPage)) observedMarkers.set(nextPage, marker);
+    });
     root.querySelectorAll<HTMLElement>(".writer-page-margins").forEach(page => {
       const notes = page.querySelector<HTMLElement>(".writer-internal-notes");
       if (!notes) return;
@@ -554,13 +584,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       observer.observe(notes);
       const pageIndex = Number(page.dataset["writerPageIndex"]);
       if (!Number.isInteger(pageIndex) || pageIndex < 0) return;
-      const surface = root.querySelector<HTMLElement>(
-        ".writer-page-surface[data-writer-page-surface=\"" + (pageIndex + 1) + "\"]",
-      );
+      const surface = observedSurfaces.get(pageIndex + 1);
       if (surface) observer.observe(surface);
-      const marker = sheet.querySelector<HTMLElement>(
-        WRITER_PAGE_BREAK_SELECTOR + '[data-next-page="' + (pageIndex + 2) + '"]',
-      );
+      const marker = observedMarkers.get(pageIndex + 2);
       if (marker) observer.observe(marker);
     });
     measureNotes();
