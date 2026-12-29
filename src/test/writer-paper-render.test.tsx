@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
-import { WriterPaper, resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
+import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -951,5 +951,25 @@ describe("protection de la hauteur utile des objets paginés", () => {
     expect(rules).toContain("--writer-page-padding-bottom");
     expect(rules).toContain("max-height: max(1px, calc(");
     expect(rules).toContain("object-fit: contain !important;");
+  });
+});
+
+
+describe("conservation des marges horizontales importées", () => {
+  it("préserve une marge asymétrique supérieure à 40 % lorsqu'elle laisse assez de place au texte", () => {
+    expect(resolveWriterPageHorizontalInsets(794, { left: 400, right: 24 }, 96))
+      .toEqual({ left: 400, right: 24 });
+  });
+
+  it("réduit proportionnellement les deux marges seulement si leur somme dépasse 80 %", () => {
+    const result = resolveWriterPageHorizontalInsets(794, { left: 700, right: 100 }, 96);
+    expect(result.left / result.right).toBeCloseTo(7, 8);
+    expect(result.left + result.right).toBeCloseTo(794 * 0.8, 8);
+    expect(794 - result.left - result.right).toBeCloseTo(794 * 0.2, 8);
+  });
+
+  it("utilise les marges de secours pour les valeurs absentes ou invalides", () => {
+    expect(resolveWriterPageHorizontalInsets(794, { left: -10, right: "invalide" }, 96))
+      .toEqual({ left: 96, right: 96 });
   });
 });
