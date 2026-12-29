@@ -1062,6 +1062,34 @@ describe("fidélité des dimensions des images Word importées", () => {
     expect(shape?.parentElement?.tagName.toLowerCase()).toBe("body");
   });
 
+  it("restaure les anciennes formes Word VML et leurs zones de texte", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml"><w:body>
+        <w:p><w:r><w:t>Texte avant forme</w:t><w:pict>
+          <v:shape id="_x0000_s1025" style="position:absolute;margin-left:10pt;margin-top:0pt;width:240pt;height:80pt;rotation:0" fillcolor="#FFF2CC" strokecolor="#2457C5">
+            <v:textbox><w:txbxContent><w:p><w:pPr><w:jc w:val="left"/></w:pPr><w:r><w:rPr><w:sz w:val="30"/><w:color w:val="C02020"/></w:rPr><w:t>Ancien texte dans une forme</w:t></w:r></w:p></w:txbxContent></v:textbox>
+          </v:shape>
+        </w:pict></w:r></w:p>
+        <w:sectPr/>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxTextBoxes("<p>Texte avant forme</p>", bytes);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const shape = parsed.querySelector('svg[data-bersa-vector-shape][data-bersa-shape-id^="docx-vml"]');
+    expect(shape?.getAttribute("width")).toBe("320");
+    expect(shape?.getAttribute("height")).toBe("107");
+    expect(shape?.getAttribute("data-bersa-text")).toBe("Ancien texte dans une forme");
+    expect(shape?.getAttribute("data-bersa-fill")).toBe("#FFF2CC");
+    expect(shape?.getAttribute("data-bersa-stroke")).toBe("#2457C5");
+    expect(shape?.getAttribute("data-bersa-offset-x")).toBe("13");
+    expect(shape?.getAttribute("data-bersa-offset-y")).toBe("0");
+    expect(shape?.getAttribute("data-bersa-text-size")).toBe("20");
+    expect(shape?.getAttribute("data-bersa-text-color")).toBe("#C02020");
+    expect(shape?.getAttribute("data-bersa-text-align")).toBe("left");
+    expect(shape?.parentElement?.tagName.toLowerCase()).toBe("body");
+  });
+
   it("laisse intact le HTML lorsque le DOCX ne contient pas de dimensions d’image", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p/></w:body></w:document>');
