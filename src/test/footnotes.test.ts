@@ -246,11 +246,11 @@ describe("options de notes de bas de page", () => {
         { type: "text", text: "Deuxième paragraphe", marks: [{ type: "italic" }] },
       ] },
     ];
-    updateFootnoteContent(e, item!.pos, "Texte en gras\\nDeuxième paragraphe", content);
+    updateFootnoteContent(e, item!.pos, "Texte en gras\nDeuxième paragraphe", content);
     const reopened = new Editor({ extensions: [StarterKit, Footnote], content: e.getHTML() });
     try {
       expect(collectFootnotes(reopened)[0]?.noteContent).toEqual(content);
-      expect(collectFootnotes(reopened)[0]?.note).toBe("Texte en gras\\nDeuxième paragraphe");
+      expect(collectFootnotes(reopened)[0]?.note).toBe("Texte en gras\nDeuxième paragraphe");
     } finally {
       reopened.destroy();
     }
