@@ -1020,7 +1020,7 @@ describe("proximité de la première feuille sous la rangée supérieure", () =>
     expect(start).toBeGreaterThanOrEqual(0);
     const rules = styles.slice(start);
     expect(rules).toContain("margin-bottom: 0 !important;");
-    expect(rules).toContain("padding-top: 8px !important;");
+    expect(rules).toContain("margin-top: 16px !important;");
     expect(rules).toContain("gap: 0 !important;");
     expect(rules).toContain(".writer-paper-host");
     expect(rules).toContain("margin-top: 0 !important;");
@@ -1190,5 +1190,24 @@ describe("curseur de saisie BERSA Writer", () => {
     expect(rules).toContain('.writer-editor-content .ProseMirror');
     expect(rules).not.toContain('font-size:');
     expect(rules).not.toContain('transform: scale');
+  });
+});
+
+
+describe("protection horizontale intégrale des pages importées", () => {
+  it("contraint les descendants au couloir de texte intérieur sans modifier les marges", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* BERSA Writer — protection finale des limites horizontales du texte importé.");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rules = styles.slice(start);
+    expect(rules).toContain(".writer-page-node-content *");
+    expect(rules).toContain("min-width: 0 !important;");
+    expect(rules).toContain("max-width: 100% !important;");
+    expect(rules).toContain("overflow-wrap: anywhere !important;");
+    expect(rules).toContain("white-space: normal !important;");
+    expect(rules).toContain("white-space: pre-wrap !important;");
+    expect(rules).toContain("max-inline-size: 100% !important;");
+    expect(rules).not.toContain("padding-left: 0");
+    expect(rules).not.toContain("padding-right: 0");
   });
 });
