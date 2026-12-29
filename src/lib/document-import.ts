@@ -520,8 +520,12 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
     Math.abs(a.twips - horizontalAverage) - Math.abs(b.twips - horizontalAverage),
   )[0]?.value || "Normales";
   const settings: Record<string, unknown> = {
+    // Le format nommé sert aux menus ; les dimensions physiques du fichier
+    // Word restent prioritaires, y compris pour les formats personnalisés.
     format: hasRecognizedFormat ? format!.candidate : "A4",
     orientation: landscape ? "Paysage" : "Portrait",
+    pageWidthPx: width / 15,
+    pageHeightPx: height / 15,
     margin,
   };
   // Les quatre côtés doivent toujours être enregistrés : quatre zéros sont
