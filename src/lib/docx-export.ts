@@ -22,9 +22,9 @@ function runsWithLineBreaks(value: string, fontSize?: number): string {
 }
 
 function footnoteParagraphsXml(value: string): string {
-  const paragraphs = value.split(/\\r?\\n/);
+  const paragraphs = value.split(/\r?\n/);
   return paragraphs.map((paragraph, index) => {
-    const content = paragraph.split("\\t").map((part, tabIndex) => {
+    const content = paragraph.split("\t").map((part, tabIndex) => {
       const text = part ? '<w:r><w:t xml:space="preserve">' + esc(part) + '</w:t></w:r>' : "";
       return tabIndex === 0 ? text : '<w:r><w:tab/></w:r>' + text;
     }).join("");
