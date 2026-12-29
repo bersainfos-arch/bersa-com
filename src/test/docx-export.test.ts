@@ -1420,6 +1420,28 @@ describe("options des notes de bas de page", () => {
     expect(layout?.footnoteNumberFormat).toBe("roman");
     expect(layout?.footnoteStartAt).toBe(5);
     expect(layout?.footnoteSeparator).toBe("dotted");
+
+    // Word peut définir les paramètres globaux dans settings.xml lorsque
+    // aucune surcharge n'est présente dans sectPr.
+    archive.file("word/document.xml", documentXml.replace(/<w:footnotePr>[\\s\\S]*?<\\/w:footnotePr>/, ""));
+    archive.file("word/settings.xml",
+      '<?xml version="1.0" encoding="UTF-8"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnotePr><w:numFmt w:val="lowerRoman"/><w:numStart w:val="5"/><w:numRestart w:val="eachSect"/></w:footnotePr></w:settings>',
+    );
+    archive.file("word/footnotes.xml", footnotesXml.replace(
+      '<w:bottom w:val="dotted"',
+      '<w:bottom w:val="dotted" w:color="336699" w:sz="12" w:space="4"',
+    ));
+    const globalBytes = await archive.generateAsync({ type: "uint8array" });
+    const globalLayout = await readDocxLayout(globalBytes.buffer.slice(
+      globalBytes.byteOffset, globalBytes.byteOffset + globalBytes.byteLength,
+    ) as ArrayBuffer);
+    expect(globalLayout?.footnoteNumberFormat).toBe("roman");
+    expect(globalLayout?.footnoteStartAt).toBe(5);
+    expect(globalLayout?.footnoteNumberingRestart).toBe("eachSection");
+    expect(globalLayout?.footnoteSeparatorColor).toBe("#336699");
+    expect(globalLayout?.footnoteSeparatorWidth).toBe(12);
+    expect(globalLayout?.footnoteSeparatorSpace).toBe(4);
+
     const restored = restoreMammothFootnotes(
       '<p>Texte <a href="#footnote-1"><sup>1</sup></a></p><ol><li id="footnote-1">Contenu de la note</li></ol>',
       layout,
