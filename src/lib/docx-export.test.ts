@@ -165,7 +165,7 @@ describe("export DOCX BERSA", () => {
                 { type: "text", text: " et italique", marks: [{ type: "italic" }] },
                 { type: "text", text: "source", marks: [{ type: "link", attrs: { href: "https://example.org/source" } }] },
               ] },
-              { type: "paragraph", content: [{ type: "text", text: "Deuxième\\tparagraphe" }] },
+              { type: "paragraph", content: [{ type: "text", text: "Deuxième\tparagraphe" }] },
             ],
           },
         }],
