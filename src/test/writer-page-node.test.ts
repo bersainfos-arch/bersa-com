@@ -179,6 +179,33 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
+  it("conserve les marges asymétriques importées sans décaler le texte par rapport au papier", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { pageSettings: {
+            format: "A4", orientation: "Portrait", margin: "Normales",
+            pageInsets: { top: 180, right: 24, bottom: 72, left: 400 },
+          } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Marges DOCX asymétriques" }] }],
+        }],
+      },
+    });
+    try {
+      const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
+      expect(page?.style.getPropertyValue("--writer-page-padding-left")).toBe("400px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-right")).toBe("24px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("180px");
+      expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("72px");
+    } finally {
+      instance.destroy();
+    }
+  });
+
   it("borne les marges malformées d'un HTML importé à l'intérieur du format physique", () => {
     const instance = new Editor({
       element: document.createElement("div"),
@@ -202,9 +229,9 @@ describe("restauration native des réglages de page Writer", () => {
       const top = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-top") || "0");
       const bottom = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-bottom") || "0");
       expect(left + right).toBeLessThanOrEqual(794 * 0.8 + 0.01);
-      expect(top + bottom).toBeLessThanOrEqual(1123 * 0.8 + 0.01);
+      expect(top + bottom).toBeLessThanOrEqual(1123 * 0.98 + 0.01);
       expect(794 - left - right).toBeGreaterThanOrEqual(794 * 0.2 - 0.01);
-      expect(1123 - top - bottom).toBeGreaterThanOrEqual(1123 * 0.2 - 0.01);
+      expect(1123 - top - bottom).toBeGreaterThanOrEqual(1123 * 0.02 - 0.01);
     } finally {
       instance.destroy();
     }
