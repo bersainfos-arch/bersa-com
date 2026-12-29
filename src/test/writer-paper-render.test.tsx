@@ -1265,3 +1265,21 @@ describe("protection horizontale intégrale des pages importées", () => {
     expect(rules).not.toContain("padding-right: 0");
   });
 });
+
+
+describe("fonds des coupures automatiques entre pages physiques", () => {
+  it("repeint les bandes blanches des deux pages et limite le bureau à l'interstice de 16px", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const reset = styles.lastIndexOf(".home-editor .writer-editor-content .writer-page-node-content,");
+    const repair = styles.lastIndexOf("/* BERSA Writer — les coupures AutoPages couvrent exactement");
+    expect(repair).toBeGreaterThan(reset);
+    const finalRules = styles.slice(repair);
+    expect(finalRules).toContain("var(--writer-gap-separator-start)");
+    expect(finalRules).toContain("var(--writer-gap-separator-end)");
+    expect(finalRules).toContain("var(--writer-paper-surface, #ffffff)");
+    expect(finalRules).toContain("var(--editor-desk, #e9eef5)");
+    expect(finalRules).toContain("width: calc(100% + var(--writer-page-padding-left");
+    expect(finalRules).toContain("margin-left: calc(-1 * var(--writer-page-padding-left");
+    expect(finalRules).not.toContain("height:");
+  });
+});
