@@ -1388,10 +1388,28 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
     for (const shape of Array.from(sourceParagraph.getElementsByTagNameNS("*", "wsp"))) {
       const textBox = shape.getElementsByTagNameNS("*", "txbxContent")[0];
       if (!textBox) continue;
-      const text = Array.from(textBox.getElementsByTagNameNS("*", "p"))
+      const textParagraphs = Array.from(textBox.getElementsByTagNameNS("*", "p"));
+      const text = textParagraphs
         .map(paragraph => Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""))
         .join("\n").trim();
       if (!text) continue;
+      const firstRunProperties = textBox.getElementsByTagNameNS("*", "rPr")[0];
+      const wordHalfPoints = Number(firstRunProperties?.getElementsByTagNameNS("*", "sz")[0]?.getAttribute("val"));
+      const drawingPoints = Number(firstRunProperties?.getAttribute("sz"));
+      const textSize = Number.isFinite(wordHalfPoints) && wordHalfPoints > 0
+        ? Math.max(8, Math.min(32, wordHalfPoints / 1.5))
+        : Number.isFinite(drawingPoints) && drawingPoints > 0
+          ? Math.max(8, Math.min(32, drawingPoints / 75))
+          : 12;
+      const wordColor = firstRunProperties?.getElementsByTagNameNS("*", "color")[0]?.getAttribute("val");
+      const drawingColor = firstRunProperties?.getElementsByTagNameNS("*", "srgbClr")[0]?.getAttribute("val");
+      const textColor = /^([0-9a-f]{6})$/i.test(wordColor || drawingColor || "")
+        ? "#" + (wordColor || drawingColor)
+        : "#172033";
+      const paragraphAlignment = textParagraphs[0]?.getElementsByTagNameNS("*", "jc")[0]?.getAttribute("val")
+        || textParagraphs[0]?.getElementsByTagNameNS("*", "pPr")[0]?.getAttribute("algn");
+      const textAlign = paragraphAlignment === "left" || paragraphAlignment === "start"
+        ? "left" : paragraphAlignment === "right" || paragraphAlignment === "end" ? "right" : "center";
       const properties = shape.getElementsByTagNameNS("*", "spPr")[0];
       const transform = properties?.getElementsByTagNameNS("*", "xfrm")[0];
       const extent = transform?.getElementsByTagNameNS("*", "ext")[0] || properties?.getElementsByTagNameNS("*", "ext")[0];
@@ -1420,7 +1438,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       svg.setAttribute("data-bersa-shape", presetNames[preset] || "Rectangle");
       svg.setAttribute("width", String(width)); svg.setAttribute("height", String(height));
       svg.setAttribute("data-bersa-text", text.slice(0, 12000));
-      svg.setAttribute("data-bersa-text-size", "12"); svg.setAttribute("data-bersa-text-color", "#172033");
+      svg.setAttribute("data-bersa-text-size", String(textSize)); svg.setAttribute("data-bersa-text-color", textColor);\n      svg.setAttribute("data-bersa-align", textAlign);
       svg.setAttribute("data-bersa-fill", fillColor ? "#" + fillColor : "none");
       svg.setAttribute("data-bersa-stroke", strokeColor ? "#" + strokeColor : "#1e3a8a");
       svg.setAttribute("data-bersa-stroke-width", "1"); svg.setAttribute("data-bersa-rotation", String(rotation));
