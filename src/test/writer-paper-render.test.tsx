@@ -1185,6 +1185,17 @@ describe("bureau mobile plein écran", () => {
 });
 
 
+describe("espace entre la barre supérieure et le papier", () => {
+  it("conserve exactement une ligne visible de 16px sans padding mobile additionnel", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* Espace visuel volontaire entre la rangée supérieure fixe");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rules = styles.slice(start);
+    expect(rules).toContain("margin-top: 16px !important;");
+    expect(rules).toContain("padding-top: 0 !important;");
+  });
+});
+
 describe("curseur de saisie BERSA Writer", () => {
   it("conserve un curseur natif fin, en barre et bien visible", () => {
     const styles = readFileSync("src/styles.css", "utf8");
