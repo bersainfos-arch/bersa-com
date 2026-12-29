@@ -243,12 +243,19 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
         } else if (property.localName === "sz") {
           const value = Number(getAttributeByLocalName(property, "val"));
           if (Number.isFinite(value) && value > 0) marks.push({ type: "textStyle", attrs: { fontSize: (value / 2) + "pt" } });
+        } else if (property.localName === "highlight") {
+          const value = getAttributeByLocalName(property, "val");
+          const colors: Record<string, string> = { yellow: "#FFFF00", green: "#00FF00", cyan: "#00FFFF", magenta: "#FF00FF", blue: "#0000FF", red: "#FF0000", darkBlue: "#00008B", darkCyan: "#008B8B", darkGreen: "#006400", darkMagenta: "#8B008B", darkRed: "#8B0000", darkYellow: "#808000", darkGray: "#A9A9A9", lightGray: "#D3D3D3", black: "#000000", white: "#FFFFFF" };
+          if (value && colors[value]) marks.push({ type: "highlight", attrs: { color: colors[value] } });
         }
       }
     }
+    const textStyle = Object.assign({}, ...marks.filter(mark => mark.type === "textStyle").map(mark => mark.attrs));
+    const finalMarks = marks.filter(mark => mark.type !== "textStyle");
+    if (Object.keys(textStyle).length) finalMarks.push({ type: "textStyle", attrs: textStyle });
     const children: any[] = [];
     const appendText = (value: string) => {
-      if (value) children.push({ type: "text", text: value, marks: [...marks, ...(href ? [{ type: "link", attrs: { href } }] : [])] });
+      if (value) children.push({ type: "text", text: value, marks: [...finalMarks, ...(href ? [{ type: "link", attrs: { href } }] : [])] });
     };
     const walk = (node: Element) => {
       if (node.localName === "rPr") return;
