@@ -174,7 +174,7 @@ describe("export DOCX BERSA", () => {
     const archive = await JSZip.loadAsync(buildDocxBytes(structured));
     const footnotes = await archive.file("word/footnotes.xml")!.async("string");
     const rels = await archive.file("word/_rels/footnotes.xml.rels")?.async("string") ?? "";
-    const noteXml = footnotes.match(/<w:footnote w:id="1">([\\s\\S]*?)<\\/w:footnote>/)?.[1] ?? "";
+    const noteXml = footnotes.match(/<w:footnote w:id="1">([\s\S]*?)<\/w:footnote>/)?.[1] ?? "";
     expect(noteXml.match(/<w:p>/g)).toHaveLength(2);
     expect(noteXml).toContain("<w:b/>");
     expect(noteXml).toContain("<w:i/>");
