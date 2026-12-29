@@ -1439,7 +1439,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       svg.setAttribute("width", String(width)); svg.setAttribute("height", String(height));
       svg.setAttribute("data-bersa-text", text.slice(0, 12000));
       svg.setAttribute("data-bersa-text-size", String(textSize)); svg.setAttribute("data-bersa-text-color", textColor);
-      svg.setAttribute("data-bersa-align", textAlign);
+      svg.setAttribute("data-bersa-text-align", textAlign);
       svg.setAttribute("data-bersa-fill", fillColor ? "#" + fillColor : "none");
       svg.setAttribute("data-bersa-stroke", strokeColor ? "#" + strokeColor : "#1e3a8a");
       svg.setAttribute("data-bersa-stroke-width", "1"); svg.setAttribute("data-bersa-rotation", String(rotation));
