@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -26,6 +26,28 @@ describe("contrat unique des formats importables dans Writer", () => {
     }
     expect(isOpenXmlWordFileName("ancien.doc")).toBe(false);
     expect(isOpenXmlWordFileName("document.rtf")).toBe(false);
+  });
+});
+
+describe("reconnaissance du format physique des PDF", () => {
+  it("reconnaît un PDF A4 et applique les marges standard BERSA absentes du format PDF", () => {
+    expect(pdfPageSizesToWriterLayout([{ width: 595.28, height: 841.89 }])).toMatchObject({
+      format: "A4", orientation: "Portrait", margin: "Normales",
+      pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
+    });
+  });
+  it("reconnaît un format Letter paysage", () => {
+    expect(pdfPageSizesToWriterLayout([{ width: 792, height: 612 }, { width: 792, height: 612 }]))
+      .toMatchObject({ format: "Letter", orientation: "Paysage" });
+  });
+  it("utilise les réglages par défaut BERSA pour les pages mixtes ou les formats personnalisés inconnus", () => {
+    expect(pdfPageSizesToWriterLayout([{ width: 595.28, height: 841.89 }, { width: 612, height: 792 }])).toBeUndefined();
+    expect(pdfPageSizesToWriterLayout([{ width: 500, height: 700 }])).toBeUndefined();
+  });
+  it("ignore les dimensions absentes, nulles ou invalides", () => {
+    expect(pdfPageSizesToWriterLayout([])).toBeUndefined();
+    expect(pdfPageSizesToWriterLayout([{ width: 0, height: 841.89 }])).toBeUndefined();
+    expect(pdfPageSizesToWriterLayout([{ width: Number.NaN, height: 841.89 }])).toBeUndefined();
   });
 });
 
