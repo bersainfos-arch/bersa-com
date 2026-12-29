@@ -488,11 +488,10 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
       return { candidate, distance: Math.abs(short - Math.min(candidateWidth, candidateHeight)) + Math.abs(long - Math.max(candidateWidth, candidateHeight)) };
     })
     .sort((a, b) => a.distance - b.distance)[0];
-  // Un format physique non reconnu ne peut pas être représenté par un preset
-  // Writer. Utiliser alors le papier A4 par défaut, sans conserver une orientation
-  // ou des dimensions calculées sur un cadre que Writer ne sait pas afficher.
+  // Le nom de preset peut retomber sur A4 pour l'interface, mais l'orientation
+  // et les dimensions physiques restent celles du document Word importé.
   const hasRecognizedFormat = Boolean(format && format.distance <= 360);
-  const landscape = hasRecognizedFormat ? detectedLandscape : false;
+  const landscape = detectedLandscape;
   // Les marges OOXML sont des dimensions physiques exactes.
 
   // Dans les documents Word classiques en lecture gauche-à-droite, la marge de reliure
@@ -785,8 +784,8 @@ export function pdfPageSizesToWriterLayout(
       + Math.abs(Math.max(widthTwips, heightTwips) - Math.max(candidateWidth, candidateHeight));
     return Math.min(best, distance);
   }, Number.POSITIVE_INFINITY);
-  // Ne pas transformer silencieusement un format personnalisé en A4.
-  if (formatDistance > 360) return undefined;
+  // Le preset peut être absent pour un format personnalisé : les dimensions
+  // exactes sont conservées dans les réglages physiques de Writer.
   const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
     width: widthTwips, height: heightTwips,
     orientation: first.width > first.height ? "landscape" : "portrait",
