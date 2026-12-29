@@ -476,7 +476,7 @@ describe("surfaces physiques des pages BERSA Writer", () => {
     expect(physicalPages).toContain("z-index: 1 !important;");
     expect(physicalPages).toContain(".writer-page-node-content > .auto-page-gap::before");
     expect(physicalPages).toContain("content: none !important;");
-    expect(physicalPages).toContain(".writer-page-margin-guides");
+    expect(physicalPages).not.toContain(".writer-page-margin-guides");
     expect(physicalPages).not.toContain("height: var(--writer-page-height, 1123px) !important;");
     expect(physicalPages).toContain(".writer-page-node-content > .writer-explicit-gap::before");
     expect(physicalPages).toContain("content: none !important;");
@@ -559,7 +559,7 @@ describe("rendu des couches de marge BERSA Writer", () => {
     );
     await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(1));
     expect(container.querySelectorAll(".writer-page-surface")).toHaveLength(10000);
-    expect(container.querySelectorAll(".writer-page-margin-guides")).toHaveLength(10000);
+    expect(container.querySelectorAll(".writer-page-margin-guides")).toHaveLength(0);
     expect(container.querySelectorAll(".writer-internal-header")).toHaveLength(1);
     expect(container.querySelectorAll(".writer-footer-row textarea")).toHaveLength(1);
   });
@@ -1136,7 +1136,7 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(surfaceRules).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(styles).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(paper).toContain(' : "0px solid transparent"');
-    expect(styles).toContain(".writer-margin-corner { display: none !important; }");
+    expect(styles).not.toContain(".writer-page-margin-guides {");
     expect(paper).toContain('"--writer-screen-paper-edge" as string');
     expect(paper).toContain(' : "0px solid transparent"');
     expect(paper).toContain('"--writer-page-border" as string');
