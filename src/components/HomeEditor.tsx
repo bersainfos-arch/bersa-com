@@ -93,6 +93,7 @@ import { Footnote, collectFootnotes, renumberFootnotes, updateFootnote, deleteFo
 import { createParser } from "eventsource-parser";
 import { stripMarkdown } from "@/lib/strip-markdown";
 import { countWriterWords } from "@/lib/writer-statistics";
+import { isWriterVerticalScrollContainer, resolveWriterVisiblePage } from "@/lib/writer-visible-page";
 import { resolveWriterDocumentBaseName } from "@/lib/writer-document-name";
 import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
 
@@ -1886,7 +1887,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     let ancestor = dom.parentElement;
     while (ancestor) {
       const style = window.getComputedStyle(ancestor);
-      if (/(auto|scroll|overlay)/.test(style.overflowY) || ancestor.scrollHeight > ancestor.clientHeight + 1) {
+      if (isWriterVerticalScrollContainer(style.overflowY, ancestor.scrollHeight, ancestor.clientHeight)) {
         scrollParents.push(ancestor);
       }
       ancestor = ancestor.parentElement;
@@ -1899,13 +1900,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const viewportHeight = scrollRoot ? scrollRoot.clientHeight : window.innerHeight;
       const targetY = viewportTop + Math.max(1, viewportHeight) * 0.42;
       const pageLimit = Math.max(1, Number(dom.dataset["pages"]) || 1);
-      let visiblePage = 1;
-      dom.querySelectorAll<HTMLElement>(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]").forEach(marker => {
-        const nextPage = Number(marker.dataset["nextPage"]);
-        if (!Number.isInteger(nextPage) || nextPage < 2 || nextPage > pageLimit) return;
-        if (marker.getBoundingClientRect().top <= targetY) visiblePage = Math.max(visiblePage, nextPage);
-      });
-      setCurrentPage(Math.min(pageLimit, visiblePage));
+      const markers = Array.from(dom.querySelectorAll<HTMLElement>(
+        ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]",
+      )).map(marker => ({
+        nextPage: Number(marker.dataset["nextPage"]),
+        top: marker.getBoundingClientRect().top,
+      }));
+      setCurrentPage(resolveWriterVisiblePage(pageLimit, targetY, markers));
     };
     updateVisiblePage();
     const onScroll = () => updateVisiblePage();
