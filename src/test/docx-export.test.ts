@@ -711,6 +711,27 @@ describe("export Word réel", () => {
     expect(xml).toContain("Page après le saut");
   });
 
+  it("ignore les paragraphes des formes flottantes pour aligner les vrais sauts de page", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+        xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+        <w:body>
+          <w:p><w:r><w:t>Couverture</w:t><w:drawing><wp:anchor><wps:wsp><wps:txbx><w:txbxContent>
+            <w:p><w:r><w:t>Texte répété</w:t></w:r></w:p>
+          </w:txbxContent></wps:txbx></wps:wsp></wp:anchor></w:drawing></w:r></w:p>
+          <w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Texte répété</w:t></w:r></w:p>
+          <w:sectPr/>
+        </w:body>
+      </w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxPageBreaks("<p>Couverture</p><p>Texte répété</p>", bytes);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const secondParagraph = Array.from(parsed.body.querySelectorAll("p")).find(p => p.textContent === "Texte répété");
+    expect(secondParagraph?.previousElementSibling?.classList.contains("page-break")).toBe(true);
+  });
+
   it("calcule le CRC32 standard", () => {
     expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
   });
