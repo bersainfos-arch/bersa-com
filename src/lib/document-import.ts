@@ -220,42 +220,53 @@ function xmlFootnoteText(element: Element): string {
 
 
 /** Convertit les paragraphes OOXML d'une note en contenu Tiptap structuré. */
-function xmlFootnoteContent(element: Element, relationships: Map<string, string>): unknown[] {
+function xmlFootnoteContent(element: Element, relationships: Map<string, string>, stylesXml: Document | null): unknown[] {
   const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
-  const readRun = (run: Element, href = ""): any[] => {
-    const properties = Array.from(run.children).find(child => child.localName === "rPr");
+  const styles = new Map<string, Element>();
+  Array.from(stylesXml?.getElementsByTagNameNS("*", "style") ?? []).forEach(style => {
+    const id = getAttributeByLocalName(style, "styleId");
+    if (id) styles.set(id, style);
+  });
+  const readProperties = (properties: Element | null): any[] => {
     const marks: any[] = [];
-    if (properties) {
-      for (const property of Array.from(properties.children)) {
-        if (property.localName === "b" && getAttributeByLocalName(property, "val") !== "0" && getAttributeByLocalName(property, "val") !== "false") marks.push({ type: "bold" });
-        else if (property.localName === "i" && getAttributeByLocalName(property, "val") !== "0" && getAttributeByLocalName(property, "val") !== "false") marks.push({ type: "italic" });
-        else if (property.localName === "u" && getAttributeByLocalName(property, "val") !== "none") marks.push({ type: "underline" });
-        else if (property.localName === "strike" || property.localName === "dstrike") marks.push({ type: "strike" });
-        else if (property.localName === "vertAlign") {
-          const value = getAttributeByLocalName(property, "val");
-          if (value === "superscript" || value === "subscript") marks.push({ type: value });
-        } else if (property.localName === "color") {
-          const value = getAttributeByLocalName(property, "val");
-          if (value && /^[0-9a-f]{6}$/i.test(value)) marks.push({ type: "textStyle", attrs: { color: "#" + value } });
-        } else if (property.localName === "rFonts") {
-          const value = getAttributeByLocalName(property, "ascii") || getAttributeByLocalName(property, "hAnsi");
-          if (value) marks.push({ type: "textStyle", attrs: { fontFamily: value } });
-        } else if (property.localName === "sz") {
-          const value = Number(getAttributeByLocalName(property, "val"));
-          if (Number.isFinite(value) && value > 0) marks.push({ type: "textStyle", attrs: { fontSize: (value / 2) + "pt" } });
-        } else if (property.localName === "highlight") {
-          const value = getAttributeByLocalName(property, "val");
-          const colors: Record<string, string> = { yellow: "#FFFF00", green: "#00FF00", cyan: "#00FFFF", magenta: "#FF00FF", blue: "#0000FF", red: "#FF0000", darkBlue: "#00008B", darkCyan: "#008B8B", darkGreen: "#006400", darkMagenta: "#8B008B", darkRed: "#8B0000", darkYellow: "#808000", darkGray: "#A9A9A9", lightGray: "#D3D3D3", black: "#000000", white: "#FFFFFF" };
-          if (value && colors[value]) marks.push({ type: "highlight", attrs: { color: colors[value] } });
-        }
+    if (!properties) return marks;
+    for (const property of Array.from(properties.children)) {
+      if (property.localName === "b" && !["0", "false", "off"].includes((getAttributeByLocalName(property, "val") || "").toLowerCase())) marks.push({ type: "bold" });
+      else if (property.localName === "i" && !["0", "false", "off"].includes((getAttributeByLocalName(property, "val") || "").toLowerCase())) marks.push({ type: "italic" });
+      else if (property.localName === "u" && getAttributeByLocalName(property, "val") !== "none") marks.push({ type: "underline" });
+      else if (property.localName === "strike" || property.localName === "dstrike") marks.push({ type: "strike" });
+      else if (property.localName === "vertAlign") {
+        const value = getAttributeByLocalName(property, "val");
+        if (value === "superscript" || value === "subscript") marks.push({ type: value });
+      } else if (property.localName === "color") {
+        const value = getAttributeByLocalName(property, "val");
+        if (value && /^[0-9a-f]{6}$/i.test(value)) marks.push({ type: "textStyle", attrs: { color: "#" + value } });
+      } else if (property.localName === "rFonts") {
+        const value = getAttributeByLocalName(property, "ascii") || getAttributeByLocalName(property, "hAnsi") || getAttributeByLocalName(property, "cs");
+        if (value) marks.push({ type: "textStyle", attrs: { fontFamily: value } });
+      } else if (property.localName === "sz") {
+        const value = Number(getAttributeByLocalName(property, "val"));
+        if (Number.isFinite(value) && value > 0) marks.push({ type: "textStyle", attrs: { fontSize: (value / 2) + "pt" } });
+      } else if (property.localName === "highlight") {
+        const value = getAttributeByLocalName(property, "val");
+        const colors: Record<string, string> = { yellow: "#FFFF00", green: "#00FF00", cyan: "#00FFFF", magenta: "#FF00FF", blue: "#0000FF", red: "#FF0000", darkBlue: "#00008B", darkCyan: "#008B8B", darkGreen: "#006400", darkMagenta: "#8B008B", darkRed: "#8B0000", darkYellow: "#808000", darkGray: "#A9A9A9", lightGray: "#D3D3D3", black: "#000000", white: "#FFFFFF" };
+        if (value && colors[value]) marks.push({ type: "highlight", attrs: { color: colors[value] } });
       }
     }
+    return marks;
+  };
+  const mergeMarks = (marks: any[]) => {
     const textStyle = Object.assign({}, ...marks.filter(mark => mark.type === "textStyle").map(mark => mark.attrs));
-    const finalMarks = marks.filter(mark => mark.type !== "textStyle");
-    if (Object.keys(textStyle).length) finalMarks.push({ type: "textStyle", attrs: textStyle });
+    const result = marks.filter(mark => mark.type !== "textStyle");
+    if (Object.keys(textStyle).length) result.push({ type: "textStyle", attrs: textStyle });
+    return result;
+  };
+  const readRun = (run: Element, href = "", inheritedMarks: any[] = []): any[] => {
+    const properties = Array.from(run.children).find(child => child.localName === "rPr") || null;
+    const marks = mergeMarks([...inheritedMarks, ...readProperties(properties)]);
     const children: any[] = [];
     const appendText = (value: string) => {
-      if (value) children.push({ type: "text", text: value, marks: [...finalMarks, ...(href ? [{ type: "link", attrs: { href } }] : [])] });
+      if (value) children.push({ type: "text", text: value, marks: [...marks, ...(href ? [{ type: "link", attrs: { href } }] : [])] });
     };
     const walk = (node: Element) => {
       if (node.localName === "rPr") return;
@@ -270,20 +281,36 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
     Array.from(run.children).forEach(walk);
     return children;
   };
-  const readContainer = (container: Element, output: any[]) => {
+  const readContainer = (container: Element, output: any[], inheritedMarks: any[]) => {
     for (const child of Array.from(container.children)) {
-      if (child.localName === "r") output.push(...readRun(child));
+      if (child.localName === "r") output.push(...readRun(child, "", inheritedMarks));
       else if (child.localName === "hyperlink") {
         const id = getAttributeByLocalName(child, "id") || "";
         const href = relationships.get(id) || "";
-        for (const run of Array.from(child.children).filter(item => item.localName === "r")) output.push(...readRun(run, href));
-      } else if (child.localName === "smartTag" || child.localName === "sdtContent" || child.localName === "customXml") readContainer(child, output);
+        for (const run of Array.from(child.children).filter(item => item.localName === "r")) output.push(...readRun(run, href, inheritedMarks));
+      } else if (child.localName === "smartTag" || child.localName === "sdtContent" || child.localName === "customXml") readContainer(child, output, inheritedMarks);
     }
   };
   return paragraphs.map(paragraph => {
+    const pPr = Array.from(paragraph.children).find(child => child.localName === "pPr") || null;
+    const pStyle = pPr ? Array.from(pPr.children).find(child => child.localName === "pStyle") || null : null;
+    const styleId = pStyle ? getAttributeByLocalName(pStyle, "val") || "" : "";
+    const style = styles.get(styleId);
+    const styleRPr = style ? Array.from(style.children).find(child => child.localName === "rPr") || null : null;
+    const paragraphRPr = pPr ? Array.from(pPr.children).find(child => child.localName === "rPr") || null : null;
+    const inheritedMarks = mergeMarks([...readProperties(styleRPr), ...readProperties(paragraphRPr)]);
+    const textStyle = Object.assign({}, ...inheritedMarks.filter(mark => mark.type === "textStyle").map(mark => mark.attrs));
+    const languageNode = paragraphRPr ? Array.from(paragraphRPr.children).find(child => child.localName === "lang") : null;
+    const styleLanguageNode = styleRPr ? Array.from(styleRPr.children).find(child => child.localName === "lang") : null;
+    const lang = (languageNode && getAttributeByLocalName(languageNode, "val")) || (styleLanguageNode && getAttributeByLocalName(styleLanguageNode, "val")) || "";
+    const attrs: Record<string, string> = {};
+    if (styleId) attrs.styleId = styleId;
+    if (lang) attrs.lang = lang;
+    if (textStyle.fontFamily) attrs.fontFamily = textStyle.fontFamily;
+    if (textStyle.fontSize) attrs.fontSize = textStyle.fontSize;
     const content: any[] = [];
-    readContainer(paragraph, content);
-    return { type: "paragraph", content };
+    readContainer(paragraph, content, inheritedMarks);
+    return { type: "paragraph", ...(Object.keys(attrs).length ? { attrs } : {}), content };
   });
 }
 
@@ -302,12 +329,14 @@ export async function restoreDocxFootnotes(
   const notesPart = zip.file("word/footnotes.xml");
   const documentPart = zip.file("word/document.xml");
   if (!notesPart || !documentPart) return html;
-  const [notesSource, documentSource, relationshipsSource] = await Promise.all([
+  const [notesSource, documentSource, relationshipsSource, stylesSource] = await Promise.all([
     notesPart.async("string"),
     documentPart.async("string"),
     zip.file("word/_rels/footnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
+    zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
   ]);
   const relationshipsXml = relationshipsSource ? new DOMParser().parseFromString(relationshipsSource, "application/xml") : null;
+  const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
   const noteRelationships = new Map<string, string>();
   Array.from(relationshipsXml?.getElementsByTagNameNS("*", "Relationship") ?? []).forEach((relation: Element) => {
     const id = relation.getAttribute("Id") || "";
@@ -323,7 +352,7 @@ export async function restoreDocxFootnotes(
       id: getAttributeByLocalName(note, "id") || note.getAttribute("w:id") || "",
       type: getAttributeByLocalName(note, "type") || note.getAttribute("w:type") || "",
       text: xmlFootnoteText(note),
-      content: xmlFootnoteContent(note, noteRelationships),
+      content: xmlFootnoteContent(note, noteRelationships, stylesXml),
     }))
     .filter(note => /^-?\d+$/.test(note.id) && !note.type && note.text.trim());
   if (!notes.length) return html;
