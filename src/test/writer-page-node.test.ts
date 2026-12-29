@@ -21,11 +21,10 @@ const WriterDocument = Node.create({
 const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode];
 
 describe("réserves verticales du papier réel", () => {
-  it("conserve au moins 20 % de zone de rédaction même avec un en-tête et un pied démesurés", () => {
+  it("ne compresse jamais les réserves réelles même si elles ne laissent plus de zone de rédaction", () => {
     const reserves = resolveWriterPageVerticalReserves(1123, 900, 800);
-    expect(reserves.top + reserves.bottom).toBeCloseTo(1123 * 0.8, 6);
-    expect(1123 - reserves.top - reserves.bottom).toBeCloseTo(1123 * 0.2, 6);
-    expect(reserves.top / reserves.bottom).toBeCloseTo(900 / 800, 6);
+    expect(reserves).toEqual({ top: 900, bottom: 800 });
+    expect(Math.max(0, 1123 - reserves.top - reserves.bottom)).toBe(0);
   });
 
   it("préserve les réserves normales sans les modifier", () => {
