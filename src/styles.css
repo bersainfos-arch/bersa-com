@@ -2492,6 +2492,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background: transparent !important;
 }
 @media print {
+  /* Les repères de marge ne sortent jamais sur papier.
+     Le contour extérieur ne s'imprime que si une couleur personnalisée
+     a été explicitement choisie dans les réglages de bordure. */
+  .home-editor .writer-page-margin-guides,
+  .home-editor .writer-margin-corner { display: none !important; }
+  .home-editor .writer-page-surfaces { display: block !important; }
+  .home-editor .writer-page-surface {
+    border: var(--writer-page-border, 0px solid transparent) !important;
+    box-shadow: none !important;
+  }
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
     margin: 0 !important;
     box-shadow: none !important;
@@ -12139,8 +12149,8 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     background-clip: border-box !important;
     background-image: none !important;
     background-color: #ffffff;
-    border: 1px solid #111111 !important;
-    /* Contour noir fin des quatre bords du papier réel. */
+    border: var(--writer-screen-paper-edge, 1px solid #111111) !important;
+    /* Contour noir fin à l’écran ; couleur personnalisée si définie. */
     box-shadow: none !important;
   }
 
