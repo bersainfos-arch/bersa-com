@@ -1077,7 +1077,7 @@ describe("absence de pseudo-feuilles et d'espaces papier simulés", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.lastIndexOf("/* BERSA Writer — les surfaces physiques remplacent les pseudo-feuilles AutoPages.");
     expect(start).toBeGreaterThanOrEqual(0);
-    const end = styles.indexOf("/* Les documents importés conservent", start);
+    const end = styles.indexOf("\n/*", start + 1);
     const physicalRules = styles.slice(start, end > start ? end : undefined);
     expect(styles).toContain(".writer-page-surface {");
     expect(physicalRules).toContain("background-image: none !important;");
