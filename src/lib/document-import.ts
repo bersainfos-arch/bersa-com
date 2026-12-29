@@ -244,6 +244,9 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
       } else if (property.localName === "rFonts") {
         const value = getAttributeByLocalName(property, "ascii") || getAttributeByLocalName(property, "hAnsi") || getAttributeByLocalName(property, "cs");
         if (value) marks.push({ type: "textStyle", attrs: { fontFamily: value } });
+      } else if (property.localName === "lang") {
+        const value = getAttributeByLocalName(property, "val");
+        if (value) marks.push({ type: "textStyle", attrs: { lang: value } });
       } else if (property.localName === "sz") {
         const value = Number(getAttributeByLocalName(property, "val"));
         if (Number.isFinite(value) && value > 0) marks.push({ type: "textStyle", attrs: { fontSize: (value / 2) + "pt" } });
