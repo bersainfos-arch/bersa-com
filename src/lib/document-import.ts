@@ -493,9 +493,8 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   // ou des dimensions calculées sur un cadre que Writer ne sait pas afficher.
   const hasRecognizedFormat = Boolean(format && format.distance <= 360);
   const landscape = hasRecognizedFormat ? detectedLandscape : false;
-  const [defaultWidth, defaultHeight] = WRITER_PAPER_DIMENSIONS_TWIPS["A4"];
-  const effectiveWidth = hasRecognizedFormat ? width : defaultWidth;
-  const effectiveHeight = hasRecognizedFormat ? height : defaultHeight;
+  // Les marges OOXML sont des dimensions physiques exactes.
+
   // Dans les documents Word classiques en lecture gauche-à-droite, la marge de reliure
   // s’ajoute au côté gauche : l’ignorer ferait empiéter le texte dans la zone de reliure.
   // Elle est intégrée à la marge physique conservée par Writer afin de rester visible
@@ -505,28 +504,12 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   const rawRight = number("right", defaultWordMarginTwips);
   const rawTop = number("top", defaultWordMarginTwips);
   const rawBottom = number("bottom", defaultWordMarginTwips);
-  // Les marges OOXML sont des dimensions physiques, pas des préréglages.
-  // Ne pas les réduire à 40 % : les documents Word peuvent légitimement utiliser
-  // des marges de reliure ou des zones de texte étroites. On ne borne que les
-  // valeurs qui rendraient la zone de texte négative ou presque inexistante.
-  let left = Math.min(rawLeft / 15, effectiveWidth / 15 * 0.98);
-  let right = Math.min(rawRight / 15, effectiveWidth / 15 * 0.98);
-  let top = Math.min(rawTop / 15, effectiveHeight / 15 * 0.98);
-  let bottom = Math.min(rawBottom / 15, effectiveHeight / 15 * 0.98);
-  const horizontalTotal = left + right;
-  const horizontalLimit = effectiveWidth / 15 * 0.98;
-  if (horizontalTotal > horizontalLimit && horizontalTotal > 0) {
-    const factor = horizontalLimit / horizontalTotal;
-    left *= factor;
-    right *= factor;
-  }
-  const verticalTotal = top + bottom;
-  const verticalLimit = effectiveHeight / 15 * 0.98;
-  if (verticalTotal > verticalLimit && verticalTotal > 0) {
-    const factor = verticalLimit / verticalTotal;
-    top *= factor;
-    bottom *= factor;
-  }
+  // Une somme impossible donne une zone de texte nulle ; ne jamais
+  // redistribuer les marges ni pousser le texte dans les bandes physiques.
+  const left = rawLeft / 15;
+  const right = rawRight / 15;
+  const top = rawTop / 15;
+  const bottom = rawBottom / 15;
   const horizontalAverage = rawLeft > 0 && rawRight > 0 ? (rawLeft + rawRight) / 2 : Math.max(rawLeft, rawRight);
   const marginPresets = [
     { value: "Étroites", twips: 720 },
