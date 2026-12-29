@@ -44,10 +44,10 @@ describe("export DOCX BERSA", () => {
   it("préserve la position, les décalages, l’habillage et le calque des images flottantes", async () => {
     const document = {
       type: "doc",
-      content: [{ type: "paragraph", content: [{
+      content: [{
         type: "image",
         attrs: { src: "image-source", width: 120, height: 80, writerPosition: "right", writerWrap: "square", writerOffsetX: 24, writerOffsetY: 36, writerLayer: "back" },
-      }] }],
+      }],
     };
     const bytes = buildDocxBytes(document, {}, [{ id: "rIdImg1", name: "image-source", data: new Uint8Array([1, 2, 3]), ext: "png", w: 120, h: 80 }]);
     const archive = await JSZip.loadAsync(bytes);
