@@ -135,6 +135,17 @@ describe("marges personnalisées PDF", () => {
 });
 
 describe("géométrie PDF par section", () => {
+  it("conserve les dimensions physiques exactes d'un papier Word personnalisé", () => {
+    const layout = pdfSectionPageLayout(
+      { format: "A4", orientation: "Portrait", pageWidthPx: 13000 / 15, pageHeightPx: 19000 / 15 },
+      { format: "A4", marginPx: 72 },
+    );
+    expect(layout.widthPx).toBeCloseTo(13000 / 15);
+    expect(layout.heightPx).toBeCloseTo(19000 / 15);
+    expect(layout.widthMm).toBeCloseTo((13000 / 15) * 25.4 / 96);
+    expect(layout.heightMm).toBeCloseTo((19000 / 15) * 25.4 / 96);
+  });
+
   it("résout le format Letter paysage et les colonnes de la section suivante", () => {
     const layout = pdfSectionPageLayout(
       JSON.stringify({ format: "Letter", orientation: "Paysage", margin: "Étroites", columns: 2, columnGap: 18, pageColor: "#f5f0e6", pageBorder: true, headerDistance: "2cm", footerDistance: "2.5cm" }),
