@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -627,5 +627,42 @@ describe("coupures automatiques aux frontières de mots ProseMirror", () => {
       schema.text("Deuxième ligne"),
     ]);
     expect(findWriterWordBoundary(paragraph, 15)).toBe(15);
+  });
+});
+
+
+describe("recherche de coupure verticale de secours", () => {
+  it("retrouve la dernière position mesurable avant la limite quand les sondages DOM échouent", () => {
+    const tops = new Map([[11, 100], [12, 100], [13, 120], [14, 120], [15, 140], [16, 140]]);
+    const result = findWriterTextPositionByVerticalBoundary(
+      7,
+      10,
+      125,
+      position => tops.get(position) ?? null,
+      position => position > 10 && position < 17,
+    );
+    expect(result).toBe(14);
+  });
+
+  it("refuse une limite située avant la première ligne du paragraphe", () => {
+    const result = findWriterTextPositionByVerticalBoundary(
+      7,
+      10,
+      90,
+      position => 100 + (position - 11) * 20,
+      () => true,
+    );
+    expect(result).toBeNull();
+  });
+
+  it("ne retourne jamais une position rejetée par le textblock", () => {
+    const result = findWriterTextPositionByVerticalBoundary(
+      7,
+      10,
+      125,
+      position => 100 + (position - 11) * 5,
+      position => position < 13,
+    );
+    expect(result).toBe(12);
   });
 });

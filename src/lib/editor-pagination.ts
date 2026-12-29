@@ -431,6 +431,42 @@ export function findWriterTextPositionAcrossLine(
   return null;
 }
 
+/** Recherche une position ProseMirror par sa coordonnée verticale lorsque posAtCoords échoue.
+ * Les positions d'un textblock suivent l'ordre visuel des lignes ; cette recherche
+ * dichotomique évite de laisser un paragraphe entier déborder lorsqu'un point de
+ * sondage tombe dans une marge, un retrait ou un fragment inline.
+ */
+export function findWriterTextPositionByVerticalBoundary(
+  contentSize: number,
+  startPosition: number,
+  boundaryY: number,
+  getTopAtPosition: (position: number) => number | null,
+  isValidPosition: (position: number) => boolean,
+): number | null {
+  if (!Number.isFinite(contentSize) || !Number.isFinite(startPosition)
+    || !Number.isFinite(boundaryY) || contentSize < 2) return null;
+  let low = 1;
+  let high = Math.floor(contentSize) - 1;
+  let best: number | null = null;
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    const position = startPosition + middle;
+    const top = getTopAtPosition(position);
+    if (top === null || !Number.isFinite(top)) {
+      // Une position non mesurable ne doit jamais devenir une coupure.
+      high = middle - 1;
+      continue;
+    }
+    if (top <= boundaryY) {
+      if (isValidPosition(position)) best = position;
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return best;
+}
+
 /** Calcule les coupures entre lignes sans jamais couper une ligne de tableau. */
 export function calculateTableRowBreaks(rowHeights: number[], usableHeight: number, initialUsed = 0) {
   const limit = Number.isFinite(usableHeight) && usableHeight > 0 ? usableHeight : 1;
@@ -927,11 +963,23 @@ export const AutoPages = Extension.create({
                     ),
                     candidate => candidate > pos + 1 && candidate < pos + node.nodeSize - 1,
                   );
+                  const fallbackSplitPosition = measuredSplitPosition === null
+                    ? findWriterTextPositionByVerticalBoundary(
+                      node.content.size,
+                      pos + 1,
+                      boundaryY,
+                      candidate => {
+                        try { return view.coordsAtPos(candidate, 1).top; } catch { return null; }
+                      },
+                      candidate => candidate > pos + 1 && candidate < pos + node.nodeSize - 1,
+                    )
+                    : null;
+                  const resolvedSplitPosition = measuredSplitPosition ?? fallbackSplitPosition;
                   // posAtCoords peut tomber au milieu du dernier mot visible.
                   // On recule au dernier espace réel pour garder le mot entier
                   // sélectionnable et modifiable sur la feuille suivante.
-                  const textOffset = measuredSplitPosition === null ? -1 : measuredSplitPosition - pos - 1;
-                  const wordBoundary = measuredSplitPosition === null ? null
+                  const textOffset = resolvedSplitPosition === null ? -1 : resolvedSplitPosition - pos - 1;
+                  const wordBoundary = resolvedSplitPosition === null ? null
                     : findWriterTextBoundary(node, textOffset);
                   const splitPosition = wordBoundary === null ? null : pos + 1 + wordBoundary;
                   if (splitPosition !== null && splitPosition > lastSplitPosition) {
