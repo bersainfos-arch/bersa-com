@@ -560,23 +560,16 @@ describe("paramètres de page unifiés", () => {
     expect(settings).not.toHaveProperty("pageColor");
   });
 
-  it("préserve une zone imprimable minimale sur les petits formats et en paysage", () => {
+  it("préserve exactement les marges importées même si elles ne laissent aucune zone utile", () => {
+    const requested = { top: 2000, right: 1800, bottom: 1900, left: 1700 };
     const portrait = normalizeWriterPageSettings({
-      format: "A6", orientation: "Portrait",
-      pageInsets: { top: 2000, right: 2000, bottom: 2000, left: 2000 },
+      format: "A6", orientation: "Portrait", pageInsets: requested,
     });
     const landscape = normalizeWriterPageSettings({
-      format: "A6", orientation: "Paysage",
-      pageInsets: { top: 2000, right: 2000, bottom: 2000, left: 2000 },
+      format: "A6", orientation: "Paysage", pageInsets: requested,
     });
-    for (const [settings, orientation] of [[portrait, "Portrait"], [landscape, "Paysage"]] as const) {
-      const size = writerPageSize("A6", orientation);
-      const insets = settings["pageInsets"] as { top: number; right: number; bottom: number; left: number };
-      expect(insets.left + insets.right).toBeLessThanOrEqual(size.width * 0.8 + 0.001);
-      expect(insets.top + insets.bottom).toBeLessThanOrEqual(size.height * 0.8 + 0.001);
-      expect(size.width - insets.left - insets.right).toBeGreaterThanOrEqual(size.width * 0.2 - 0.001);
-      expect(size.height - insets.top - insets.bottom).toBeGreaterThanOrEqual(size.height * 0.2 - 0.001);
-    }
+    expect(portrait["pageInsets"]).toEqual(requested);
+    expect(landscape["pageInsets"]).toEqual(requested);
   });
 
   it("préserve une marge asymétrique supérieure à 40 % sans la rabattre", () => {
