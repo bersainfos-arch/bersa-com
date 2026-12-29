@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
@@ -14,4 +15,13 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+  it("keeps the general home page as the unconditional application entry", () => {
+    const source = readFileSync(new URL("../routes/index.tsx", import.meta.url), "utf8");
+
+    expect(source).toContain("<Home />");
+    expect(source).toContain("<AuthGate>");
+    expect(source).not.toContain("readActiveGeneration");
+    expect(source).not.toContain('navigate({ to: "/redaction" })');
+  });
+
 });
