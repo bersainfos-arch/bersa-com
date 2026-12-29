@@ -222,6 +222,45 @@ describe("géométrie et réglages du papier par feuille", () => {
     });
   });
 
+
+  it("conserve strictement la géométrie et les quatre marges sur chaque continuation automatique", () => {
+    const sheet = document.createElement("div");
+    const first = document.createElement("section");
+    first.className = "writer-page-node";
+    first.setAttribute("data-writer-page", "");
+    first.dataset["pageSettings"] = JSON.stringify({
+      format: "A4",
+      orientation: "Portrait",
+      margin: "Normales",
+      pageInsets: { top: 84, right: 66, bottom: 102, left: 78 },
+      pageColor: "#ffffff",
+    });
+    const automaticBreak = document.createElement("div");
+    automaticBreak.className = "auto-page-gap";
+    automaticBreak.dataset["nextPage"] = "8";
+    first.append(automaticBreak);
+    sheet.append(first);
+
+    // Une seule feuille structurelle produit huit pages visuelles :
+    // les continuations ne doivent pas recalculer ni dériver leur géométrie.
+    const pages = resolveWriterVisualPageLayouts(sheet, 1, settings);
+    expect(pages).toHaveLength(8);
+    const firstPage = pages[0]!;
+    for (const page of pages) {
+      expect(page.width).toBe(firstPage.width);
+      expect(page.height).toBe(firstPage.height);
+      expect(page.pageColor).toBe("#ffffff");
+      expect(page.margin).toBe("Normales");
+      expect(page.settings["pageInsets"]).toEqual({
+        top: 84, right: 66, bottom: 102, left: 78,
+      });
+      expect(page.settings["format"]).toBe("A4");
+      expect(page.settings["orientation"]).toBe("Portrait");
+      expect(page.structuralPageIndex).toBe(0);
+    }
+    expect(pages[7]!.top).toBeCloseTo(7 * (firstPage.height + 16), 8);
+    expect(pages[7]!.printTop).toBeCloseTo(7 * firstPage.height, 8);
+  });
 });
 
 
