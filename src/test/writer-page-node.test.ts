@@ -104,6 +104,10 @@ describe("restauration native des réglages de page Writer", () => {
     expect(noteCss).toContain(".writer-internal-notes.separator-dotted hr");
     expect(noteCss).toContain(".writer-internal-notes.separator-double hr");
     expect(noteCss).toContain(".writer-internal-notes.separator-none hr");
+    // L'impression conserve les dimensions physiques et les quatre marges de chaque feuille.
+    expect(noteCss).toContain("width: var(--writer-page-width, 794px) !important;");
+    expect(noteCss).toContain("padding-right: var(--writer-page-padding-right,");
+    expect(noteCss).toContain("page: bersa-a4-portrait;");
 
     // Le ratio reste identique à chaque zoom : la page conserve sa marge physique.
     expect(96 / 794).toBeCloseTo(0.1209068, 6);
@@ -491,6 +495,8 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(pages[0]?.style.getPropertyValue("--writer-page-width")).not.toBe("");
     expect(pages[0]?.style.getPropertyValue("--writer-page-height")).not.toBe("");
     expect(pages[1]?.style.getPropertyValue("--writer-page-width")).not.toBe(pages[0]?.style.getPropertyValue("--writer-page-width"));
+    expect(pages[0]?.style.getPropertyValue("page")).toBe("bersa-a4-portrait");
+    expect(pages[1]?.style.getPropertyValue("page")).toBe("bersa-letter-paysage");
     expect(pages[1]?.style.getPropertyValue("--writer-page-color")).toBe("#fff8e6");
     expect(pages[1]?.style.getPropertyValue("--writer-paper-surface")).toBe("#fff8e6");
     expect(pages[1]?.style.getPropertyValue("--writer-margin-scale")).toBe("1.378");
