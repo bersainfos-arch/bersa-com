@@ -209,11 +209,12 @@ describe("restauration native des réglages de page Writer", () => {
       pageInsets: { top: 72, right: 72, bottom: 72, left: 72 },
     };
     expect(getWriterPageLayoutChangedKeys(original, { ...original, format: "A5" })).toEqual(["format"]);
+    expect(getWriterPageLayoutChangedKeys(original, { ...original, pageWidthPx: 612, pageHeightPx: 1008 })).toEqual(["pageWidthPx", "pageHeightPx"]);
     expect(getWriterPageLayoutChangedKeys(original, { ...original, margin: "Étroites", pageInsets: null }))
       .toEqual(["margin", "pageInsets"]);
   });
 
-  it("préserve les marges propres à chaque section quand seul le format est modifié", () => {
+  it("préserve les marges de chaque section mais réinitialise les dimensions DOCX lors d'un changement explicite de format", () => {
     const firstInsets = { top: 60, right: 48, bottom: 72, left: 96 };
     const secondInsets = { top: 90, right: 72, bottom: 90, left: 72 };
     const instance = new Editor({
@@ -222,8 +223,8 @@ describe("restauration native des réglages de page Writer", () => {
       content: {
         type: "doc",
         content: [
-          { type: "writerPage", attrs: { pageSettings: { format: "A4", pageInsets: firstInsets } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Page une" }] }] },
-          { type: "writerPage", attrs: { pageSettings: { format: "A5", pageInsets: secondInsets } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Page deux" }] }] },
+          { type: "writerPage", attrs: { pageSettings: { format: "A4", pageWidthPx: 612, pageHeightPx: 1008, pageInsets: firstInsets } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Page une" }] }] },
+          { type: "writerPage", attrs: { pageSettings: { format: "A5", pageWidthPx: 420, pageHeightPx: 595, pageInsets: secondInsets } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Page deux" }] }] },
         ],
       },
     });
@@ -233,6 +234,10 @@ describe("restauration native des réglages de page Writer", () => {
       const second = instance.state.doc.child(1).attrs["pageSettings"];
       expect(first).toMatchObject({ format: "Letter", pageInsets: firstInsets });
       expect(second).toMatchObject({ format: "Letter", pageInsets: secondInsets });
+      expect(first).not.toHaveProperty("pageWidthPx");
+      expect(first).not.toHaveProperty("pageHeightPx");
+      expect(second).not.toHaveProperty("pageWidthPx");
+      expect(second).not.toHaveProperty("pageHeightPx");
     } finally {
       instance.destroy();
     }
