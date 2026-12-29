@@ -255,13 +255,8 @@ function xmlFootnoteText(element: Element): string {
 
 
 /** Convertit les paragraphes OOXML d'une note en contenu Tiptap structuré. */
-function xmlFootnoteContent(element: Element, relationships: Map<string, string>, stylesXml: Document | null): unknown[] {
+function xmlFootnoteContent(element: Element, relationships: Map<string, string>, styles: Map<string, Element>): unknown[] {
   const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
-  const styles = new Map<string, Element>();
-  Array.from(stylesXml?.getElementsByTagNameNS("*", "style") ?? []).forEach(style => {
-    const id = getAttributeByLocalName(style, "styleId");
-    if (id) styles.set(id, style);
-  });
   const readProperties = (properties: Element | null): any[] => {
     const marks: any[] = [];
     if (!properties) return marks;
@@ -409,6 +404,13 @@ export async function restoreDocxFootnotes(
   ]);
   const relationshipsXml = relationshipsSource ? new DOMParser().parseFromString(relationshipsSource, "application/xml") : null;
   const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
+  // Les styles Word sont communs à toutes les notes : les indexer une seule
+  // fois évite de reparcourir styles.xml pour chaque note d'un mémoire long.
+  const footnoteStyles = new Map<string, Element>();
+  Array.from(stylesXml?.getElementsByTagNameNS("*", "style") ?? []).forEach(style => {
+    const id = getAttributeByLocalName(style, "styleId");
+    if (id) footnoteStyles.set(id, style);
+  });
   const noteRelationships = new Map<string, string>();
   Array.from(relationshipsXml?.getElementsByTagNameNS("*", "Relationship") ?? []).forEach((relation: Element) => {
     const id = relation.getAttribute("Id") || "";
@@ -424,7 +426,7 @@ export async function restoreDocxFootnotes(
       id: getAttributeByLocalName(note, "id") || note.getAttribute("w:id") || "",
       type: getAttributeByLocalName(note, "type") || note.getAttribute("w:type") || "",
       text: xmlFootnoteText(note),
-      content: xmlFootnoteContent(note, noteRelationships, stylesXml),
+      content: xmlFootnoteContent(note, noteRelationships, footnoteStyles),
     }))
     .filter(note => /^-?\d+$/.test(note.id) && !note.type && note.text.trim());
   if (!notes.length) return html;
