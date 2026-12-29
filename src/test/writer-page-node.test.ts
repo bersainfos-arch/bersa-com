@@ -89,6 +89,8 @@ describe("restauration native des réglages de page Writer", () => {
     expect(css).toContain("var(--writer-page-padding-right-ratio, var(--pad-x))");
     expect(css).toContain("var(--writer-page-padding-bottom-ratio, var(--pad-y))");
     expect(css).toContain("var(--writer-page-padding-left-ratio, var(--pad-x))");
+    // Les anciennes feuilles A4 doivent recevoir les mêmes marges dynamiques que les feuilles natives.
+    expect(css).toContain(".writer-editor-content > :is(.writer-page-node, .a4-page)");
     // L'en-tête reste dans la marge supérieure, le pied dans la marge inférieure.
     expect(css).toContain("top: var(--writer-header-distance, 1.25cm) !important");
     expect(css).toContain("bottom: var(--writer-footer-distance, 1.25cm) !important");
