@@ -105,6 +105,28 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
     expect(layout?.columns).toBe(3);
   });
 
+  it("préserve la position Word des notes de bas de page et respecte la priorité de section", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:footnotePr><w:pos w:val="beneathText"/></w:footnotePr></w:sectPr>
+    </w:body></w:document>`);
+    zip.file("word/settings.xml", `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnotePr><w:pos w:val="pageBottom"/></w:footnotePr></w:settings>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readDocxLayout(bytes)).toMatchObject({ footnotePosition: "beneathText" });
+  });
+
+  it("lit la position globale des notes Word lorsque la section ne la remplace pas", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>
+    </w:body></w:document>`);
+    zip.file("word/settings.xml", `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnotePr><w:pos w:val="pageBottom"/></w:footnotePr></w:settings>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readDocxLayout(bytes)).toMatchObject({ footnotePosition: "pageBottom" });
+  });
+
   it("conserve les paramètres de page lorsque le paquet ne contient pas document.xml.rels", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
