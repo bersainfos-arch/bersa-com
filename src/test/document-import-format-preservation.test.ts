@@ -181,8 +181,8 @@ describe("import réel des notes de bas de page Word", () => {
     const marker = parsed.querySelector("sup.footnote-ref");
     expect(marker?.getAttribute("data-note")).toContain("Texte complet de la note importée.");
     expect(marker?.getAttribute("data-note")).toContain("Deuxième paragraphe de la note.");
-    expect(marker?.getAttribute("data-note")).toContain("\\tSuite tabulée");
-    expect(marker?.getAttribute("data-note")).toContain("\\nTroisième paragraphe.");
+    expect(marker?.getAttribute("data-note")).toContain("\tSuite tabulée");
+    expect(marker?.getAttribute("data-note")).toContain("\nTroisième paragraphe.");
     expect(marker?.getAttribute("data-fn-num")).toBe("2");
     expect(parsed.querySelector("a[href='#fn-2']")).not.toBeNull();
   });
