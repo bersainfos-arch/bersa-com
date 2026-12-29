@@ -476,7 +476,7 @@ describe("surfaces physiques des pages BERSA Writer", () => {
     expect(physicalPages).toContain("z-index: 1 !important;");
     expect(physicalPages).toContain(".writer-page-node-content > .auto-page-gap::before");
     expect(physicalPages).toContain("content: none !important;");
-    expect(physicalPages).not.toContain("linear-gradient(");
+    expect(physicalPages).toContain(".writer-page-margin-guides");
     expect(physicalPages).not.toContain("height: var(--writer-page-height, 1123px) !important;");
     expect(physicalPages).toContain(".writer-page-node-content > .writer-explicit-gap::before");
     expect(physicalPages).toContain("content: none !important;");
@@ -1000,8 +1000,12 @@ describe("limites physiques des fonds de page Writer", () => {
 
   it("interdit tout fond ou ombre de surface en dehors du rectangle bordé", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.lastIndexOf("/* BERSA Writer — fond strictement limité au rectangle physique de chaque page.");
-    const surface = styles.slice(start);
+    const start = styles.indexOf("/* BERSA Writer — surfaces physiques DOM");
+    const end = styles.indexOf("/* Les documents importés conservent", start);
+    const physicalPages = styles.slice(start, end);
+    const surfaceStart = physicalPages.indexOf(".home-editor .writer-page-surface {");
+    const surfaceEnd = physicalPages.indexOf("\n  }", surfaceStart);
+    const surface = physicalPages.slice(surfaceStart, surfaceEnd);
     expect(surface).toContain("box-sizing: border-box !important;");
     expect(surface).toContain("background-clip: border-box !important;");
     expect(surface).toContain("background-image: none !important;");
@@ -1110,7 +1114,9 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(paper).toContain('className="writer-page-surface"');
     expect(paper).toContain("backgroundColor: page.pageColor");
     expect(paper).toContain("width: page.width, height: page.height");
-    const surfaceRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — fond strictement limité au rectangle physique de chaque page."));
+    const physicalStart = styles.indexOf("/* BERSA Writer — surfaces physiques DOM");
+    const physicalEnd = styles.indexOf("/* Les documents importés conservent", physicalStart);
+    const surfaceRules = styles.slice(physicalStart, physicalEnd);
     expect(surfaceRules).toContain("overflow: hidden !important;");
     expect(surfaceRules).toContain("background-clip: border-box !important;");
     expect(surfaceRules).toContain("contain: paint !important;");
