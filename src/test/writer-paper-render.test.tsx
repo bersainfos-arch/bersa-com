@@ -1352,6 +1352,8 @@ describe("fonds des coupures automatiques entre pages physiques", () => {
     expect(finalRules).toContain("var(--writer-gap-separator-end)");
     expect(finalRules).toContain("var(--writer-paper-surface, #ffffff)");
     expect(finalRules).toContain("var(--editor-desk, #e9eef5)");
+    expect(styles).toContain(".writer-note-row .writer-footnote-content");
+    expect(styles).toContain(".writer-footnote-content > p + p");
     expect(finalRules).toContain("width: calc(100% + var(--writer-page-padding-left");
     expect(finalRules).toContain("margin-left: calc(-1 * var(--writer-page-padding-left");
     expect(finalRules).not.toContain("height:");
