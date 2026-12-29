@@ -440,14 +440,25 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
 
   return <div ref={host} className="writer-paper-host" style={{ ["--writer-paper-layout-width" as string]: `${layout.width}px` } as React.CSSProperties}>
     <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: surfaceHeight }}>
-      {layout.pageLayouts.map((page, index) => <div
-        key={`surface-${index}`}
-        data-writer-page-surface={index + 1}
-        data-writer-source-page-index={page.structuralPageIndex}
-        data-writer-source-page-id={page.pageId || undefined}
-        className="writer-page-surface"
-        style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, ["--writer-screen-paper-edge" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "1px solid #111111", ["--writer-page-border" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent" }}
-      />)}
+      {layout.pageLayouts.map((page, index) => {
+        const inset = writerMarginPixels(page.margin);
+        const { left, right } = resolveWriterPageHorizontalInsets(page.width, page.settings["pageInsets"], inset);
+        return <div
+          key={`surface-${index}`}
+          data-writer-page-surface={index + 1}
+          data-writer-source-page-index={page.structuralPageIndex}
+          data-writer-source-page-id={page.pageId || undefined}
+          className="writer-page-surface"
+          style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, ["--writer-screen-paper-edge" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "1px solid #111111", ["--writer-page-border" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent" }}
+        >
+          <div className="writer-page-margin-guides" style={{ inset: `${inset}px ${right}px ${inset}px ${left}px` }}>
+            <span className="writer-margin-corner writer-margin-corner-top-left" />
+            <span className="writer-margin-corner writer-margin-corner-top-right" />
+            <span className="writer-margin-corner writer-margin-corner-bottom-left" />
+            <span className="writer-margin-corner writer-margin-corner-bottom-right" />
+          </div>
+        </div>;
+      })}
     </div>
     {children}
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt", ["--writer-page-height" as string]: `${layout.height}px` } as React.CSSProperties}>
@@ -506,8 +517,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           headerValue.trim() || footerValue.trim() || notes.length || number || headerNumber
           || pageBorder || watermark.trim(),
         );
-        // Chaque page reçoit aussi ses repères visuels de marge, même sans
-        // en-tête/pied de page. Ces repères n'occupent aucune place dans le flux.
+        // Les repères des marges sont dessinés dans les surfaces physiques.
+        // On conserve le calque léger pour les champs et notes uniquement.
+        if (index > 0 && !hasMarginContent) return null;
         return <div
           key={index}
           data-writer-page-index={index}
@@ -516,12 +528,6 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           className={`writer-page-margins${pageBorder ? " has-page-border" : ""}`}
           style={{ top: pageLayout.top, left: (layout.width - pageLayout.width) / 2, width: pageLayout.width, height: pageLayout.height, ["--writer-page-margin" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-left" as string]: `${pageInsetLeft}px`, ["--writer-page-margin-right" as string]: `${pageInsetRight}px`, ["--writer-page-print-top" as string]: `${pageLayout.printTop}px`, ["--writer-guide-top" as string]: `${pageInset}px`, ["--writer-guide-bottom" as string]: `${pageInset}px` }}
         >
-          <div className="writer-page-margin-guides" aria-hidden="true">
-            <span className="writer-margin-corner writer-margin-corner-top-left" />
-            <span className="writer-margin-corner writer-margin-corner-top-right" />
-            <span className="writer-margin-corner writer-margin-corner-bottom-left" />
-            <span className="writer-margin-corner writer-margin-corner-bottom-right" />
-          </div>
           {watermark.trim() && <div className="writer-page-watermark" aria-hidden="true">{watermark}</div>}
           {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInsetLeft, width: Math.max(1, pageLayout.width - pageInsetLeft - pageInsetRight), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); const key = firstPage ? "firstHeaderText" : useEvenHeaderFooter ? "evenHeaderText" : "headerText"; const value = e.target.value; setSettings(s => ({ ...s, [key]: value })); if (editor) persistWriterPageSettings(editor, { [key]: value }, pageLayout.structuralPageIndex, [key]); }} />}
           {headerNumber}
