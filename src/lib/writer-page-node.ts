@@ -516,7 +516,7 @@ export function insertWriterPagesAtSelection(editor: Editor, html: string): bool
   container.innerHTML = html;
   const parsed = ProseMirrorDOMParser.fromSchema(state.schema).parseSlice(container);
   let importedPages = parsed.content.content.slice();
-  const pageType = state.schema.nodes.writerPage;
+  const pageType = state.schema.nodes["writerPage"];
   if (!pageType || !importedPages.length) return false;
   if (!importedPages.every(node => node.type === pageType)) {
     // Les formats sans structure de pages (texte, HTML, ODT simple) deviennent
@@ -530,7 +530,7 @@ export function insertWriterPagesAtSelection(editor: Editor, html: string): bool
   const afterOffset = Math.max(beforeOffset, Math.min(page.content.size, state.selection.to - contentStart));
   const beforeContent = page.content.cut(0, beforeOffset);
   const afterContent = page.content.cut(afterOffset);
-  const paragraph = state.schema.nodes.paragraph?.createAndFill() ?? null;
+  const paragraph = state.schema.nodes["paragraph"]?.createAndFill() ?? null;
   const beforePage = pageType.createChecked(
     page.attrs,
     beforeContent.size ? beforeContent : paragraph ? Fragment.from(paragraph) : Fragment.empty,
