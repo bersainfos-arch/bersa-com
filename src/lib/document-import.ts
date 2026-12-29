@@ -1612,7 +1612,7 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
   return doc.body.innerHTML;
 }
 /** Restaure les formes Word qui contiennent une zone de texte DrawingML. */
-export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): Promise<string> {
+export async export function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): Promise<string> {
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(buffer);
   const part = zip.file("word/document.xml");
@@ -1629,12 +1629,12 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
   sourceParagraphs.forEach((sourceParagraph, sourceIndex) => {
     for (const shape of Array.from(sourceParagraph.getElementsByTagNameNS("*", "wsp"))) {
       const textBox = shape.getElementsByTagNameNS("*", "txbxContent")[0];
-      if (!textBox) continue;
-      const textParagraphs = Array.from(textBox.getElementsByTagNameNS("*", "p"));
+      const textParagraphs = textBox ? Array.from(textBox.getElementsByTagNameNS("*", "p")) : [];
       const text = textParagraphs
         .map(paragraph => Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""))
         .join("\n").trim();
-      if (!text) continue;
+      // Une forme Word peut être purement décorative et ne contenir aucune zone
+      // de texte. Elle doit tout de même devenir un objet Writer éditable.
       const firstRunProperties = textParagraphs.map(paragraph => paragraph.getElementsByTagNameNS("*", "rPr")[0]).find(Boolean) || null;
       const wordHalfPoints = Number(getAttributeByLocalName(firstRunProperties?.getElementsByTagNameNS("*", "sz")[0], "val"));
       const drawingPoints = Number(firstRunProperties?.getAttribute("sz"));
