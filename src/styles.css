@@ -12904,3 +12904,21 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   .home-editor .bersa-writer-workspace .writer-page-margins.has-page-border { border: 0 !important; box-shadow: none !important; }
   .home-editor .bersa-writer-workspace .writer-page-surface { border-radius: 0 !important; box-sizing: border-box !important; }
 }
+
+
+/* La vraie feuille commence immédiatement sous la rangée supérieure.
+   On conserve seulement 2px de respiration visuelle, sans bande vide. */
+.home-editor .writer-desktop-command-bar {
+  margin-bottom: 0 !important;
+}
+.home-editor :is(.writer-paper-desk, .a4-desk) {
+  padding-top: 2px !important;
+}
+@media (max-width: 640px) {
+  .home-editor :is(.writer-paper-desk, .a4-desk) {
+    padding-top: 2px !important;
+  }
+  .home-editor .bersa-writer-ruler {
+    margin-bottom: 2px !important;
+  }
+}
