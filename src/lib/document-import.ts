@@ -1394,19 +1394,19 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
         .join("\n").trim();
       if (!text) continue;
       const firstRunProperties = textBox.getElementsByTagNameNS("*", "rPr")[0];
-      const wordHalfPoints = Number(firstRunProperties?.getElementsByTagNameNS("*", "sz")[0]?.getAttribute("val"));
+      const wordHalfPoints = Number(getAttributeByLocalName(firstRunProperties?.getElementsByTagNameNS("*", "sz")[0], "val"));
       const drawingPoints = Number(firstRunProperties?.getAttribute("sz"));
       const textSize = Number.isFinite(wordHalfPoints) && wordHalfPoints > 0
         ? Math.max(8, Math.min(32, wordHalfPoints / 1.5))
         : Number.isFinite(drawingPoints) && drawingPoints > 0
           ? Math.max(8, Math.min(32, drawingPoints / 75))
           : 12;
-      const wordColor = firstRunProperties?.getElementsByTagNameNS("*", "color")[0]?.getAttribute("val");
-      const drawingColor = firstRunProperties?.getElementsByTagNameNS("*", "srgbClr")[0]?.getAttribute("val");
+      const wordColor = getAttributeByLocalName(firstRunProperties?.getElementsByTagNameNS("*", "color")[0], "val");
+      const drawingColor = getAttributeByLocalName(firstRunProperties?.getElementsByTagNameNS("*", "srgbClr")[0], "val");
       const textColor = /^([0-9a-f]{6})$/i.test(wordColor || drawingColor || "")
         ? "#" + (wordColor || drawingColor)
         : "#172033";
-      const paragraphAlignment = textParagraphs[0]?.getElementsByTagNameNS("*", "jc")[0]?.getAttribute("val")
+      const paragraphAlignment = getAttributeByLocalName(textParagraphs[0]?.getElementsByTagNameNS("*", "jc")[0], "val")
         || textParagraphs[0]?.getElementsByTagNameNS("*", "pPr")[0]?.getAttribute("algn");
       const textAlign = paragraphAlignment === "left" || paragraphAlignment === "start"
         ? "left" : paragraphAlignment === "right" || paragraphAlignment === "end" ? "right" : "center";
@@ -1421,9 +1421,9 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       const height = emuToPx(extent?.getAttribute("cy") || null, 150);
       const preset = properties?.getElementsByTagNameNS("*", "prstGeom")[0]?.getAttribute("prst") || "rect";
       const presetNames: Record<string, string> = { rect:"Rectangle", roundRect:"Rectangle arrondi", ellipse:"Cercle", triangle:"Triangle", rtTriangle:"Triangle", diamond:"Losange", hexagon:"Hexagone", pentagon:"Pentagone", parallelogram:"Parallélogramme", trapezoid:"Trapèze", leftArrow:"Flèche vers la gauche", rightArrow:"Flèche", upArrow:"Flèche vers le haut", downArrow:"Flèche vers le bas", heart:"Cœur" };
-      const fillColor = properties?.getElementsByTagNameNS("*", "solidFill")[0]?.getElementsByTagNameNS("*", "srgbClr")[0]?.getAttribute("val");
+      const fillColor = getAttributeByLocalName(properties?.getElementsByTagNameNS("*", "solidFill")[0]?.getElementsByTagNameNS("*", "srgbClr")[0], "val");
       const lineNode = properties?.getElementsByTagNameNS("*", "ln")[0];
-      const strokeColor = lineNode?.getElementsByTagNameNS("*", "solidFill")[0]?.getElementsByTagNameNS("*", "srgbClr")[0]?.getAttribute("val");
+      const strokeColor = getAttributeByLocalName(lineNode?.getElementsByTagNameNS("*", "solidFill")[0]?.getElementsByTagNameNS("*", "srgbClr")[0], "val");
       const rawRotation = Number(transform?.getAttribute("rot") || 0);
       const rotation = Number.isFinite(rawRotation) ? Math.round(rawRotation / 60000) : 0;
       const anchor = sourceParagraph.getElementsByTagNameNS("*", "anchor")[0];
