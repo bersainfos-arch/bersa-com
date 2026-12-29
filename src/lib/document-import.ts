@@ -2037,6 +2037,93 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
   return doc.body.innerHTML;
 }
 
+/** Lit les règles @page CSS embarquées dans un HTML importé.
+ * Les feuilles distantes ne sont jamais téléchargées : seules les métadonnées
+ * réellement présentes dans le fichier sont utilisées.
+ */
+export function htmlPageRulesToWriterLayout(html: string): ImportedDocxLayout | undefined {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const css = Array.from(doc.querySelectorAll("style"))
+    .map(style => style.textContent || "")
+    .join("\n")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = Array.from(css.matchAll(/@page\s*([^{]*)\{([^}]*)\}/gi))
+    .map(match => ({ name: (match[1] || "").trim().split(/\s+/)[0] || "", body: match[2] || "" }));
+  if (!rules.length) return undefined;
+  const namedRules = rules.filter(rule => rule.name);
+  const referencedNames = new Set(Array.from(css.matchAll(/\bpage\s*:\s*([a-z_][\w-]*)/gi)).map(match => match[1]));
+  let selected = rules.find(rule => !rule.name);
+  if (namedRules.length === 1) selected = namedRules[0];
+  else if (namedRules.length > 1) {
+    const referenced = namedRules.filter(rule => referencedNames.has(rule.name));
+    if (referenced.length === 1) selected = referenced[0];
+    else return undefined;
+  }
+  if (!selected) return undefined;
+  const declarations = new Map<string, string>();
+  selected.body.split(";").forEach(declaration => {
+    const separator = declaration.indexOf(":");
+    if (separator < 0) return;
+    const key = declaration.slice(0, separator).trim().toLowerCase();
+    const value = declaration.slice(separator + 1).trim();
+    if (key && value) declarations.set(key, value);
+  });
+  const toTwips = (raw: string | undefined): number | undefined => {
+    if (!raw) return undefined;
+    const match = raw.trim().match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(cm|mm|in|pt|px|pc)$/i);
+    if (!match) return undefined;
+    const amount = Number(match[1]);
+    if (!Number.isFinite(amount) || amount < 0) return undefined;
+    const unit = match[2]!.toLowerCase();
+    const factor = unit === "cm" ? 1440 / 2.54 : unit === "mm" ? 1440 / 25.4
+      : unit === "in" ? 1440 : unit === "pt" ? 20 : unit === "pc" ? 240 : 15;
+    return Math.round(amount * factor);
+  };
+  const sizeValue = declarations.get("size") || "A4";
+  const sizeParts = sizeValue.split(/\s+/).filter(Boolean);
+  const orientationToken = sizeParts.find(value => /^(portrait|landscape)$/i.test(value));
+  let width: number | undefined;
+  let height: number | undefined;
+  const namedFormat = WRITER_PAPER_FORMATS.find(format => format.toLowerCase() === sizeParts[0]?.toLowerCase());
+  if (namedFormat) {
+    [width, height] = WRITER_PAPER_DIMENSIONS_TWIPS[namedFormat];
+  } else if (sizeParts.length >= 2) {
+    width = toTwips(sizeParts[0]);
+    height = toTwips(sizeParts[1]);
+  }
+  if (width == null || height == null || width <= 0 || height <= 0) return undefined;
+  const landscape = orientationToken ? orientationToken.toLowerCase() === "landscape" : width > height;
+  if (landscape !== (width > height)) [width, height] = [height, width];
+  const nearest = WRITER_PAPER_FORMATS.map(format => {
+    const [candidateWidth, candidateHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[format];
+    return { format, distance: Math.abs(Math.min(width!, height!) - Math.min(candidateWidth, candidateHeight))
+      + Math.abs(Math.max(width!, height!) - Math.max(candidateWidth, candidateHeight)) };
+  }).sort((a, b) => a.distance - b.distance)[0];
+  if (!nearest || nearest.distance > 360) return undefined;
+  const marginTokens = (declarations.get("margin") || "").split(/\s+/).filter(Boolean);
+  const shorthand = marginTokens.length === 1 ? [marginTokens[0], marginTokens[0], marginTokens[0], marginTokens[0]]
+    : marginTokens.length === 2 ? [marginTokens[0], marginTokens[1], marginTokens[0], marginTokens[1]]
+    : marginTokens.length === 3 ? [marginTokens[0], marginTokens[1], marginTokens[2], marginTokens[1]]
+    : marginTokens.length >= 4 ? marginTokens.slice(0, 4) : [];
+  const marginKeys = ["top", "right", "bottom", "left"] as const;
+  const marginValues: Record<string, number | undefined> = {};
+  marginKeys.forEach((side, index) => {
+    const explicit = declarations.get("margin-" + side);
+    const raw = explicit || shorthand[index];
+    if (raw !== undefined) marginValues[side] = toTwips(raw);
+  });
+  return {
+    version: 2,
+    ...docxSectionLayoutToWriterSettings(JSON.stringify({
+      width, height, orientation: landscape ? "landscape" : "portrait",
+      ...(marginValues.left !== undefined ? { left: marginValues.left } : {}),
+      ...(marginValues.right !== undefined ? { right: marginValues.right } : {}),
+      ...(marginValues.top !== undefined ? { top: marginValues.top } : {}),
+      ...(marginValues.bottom !== undefined ? { bottom: marginValues.bottom } : {}),
+    })),
+  } as ImportedDocxLayout;
+}
+
 export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.image)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
@@ -2090,7 +2177,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.web) || /\.doc$/i.test(file.name)) {
     const text = await readDocumentText(file);
     if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
-      return { html: sanitizeDocumentHtml(restoreMammothFootnotes(text)) };
+      const layout = htmlPageRulesToWriterLayout(text);
+      return { html: sanitizeDocumentHtml(restoreMammothFootnotes(text)), ...(layout ? { layout } : {}) };
     }
     if (/\.doc$/i.test(file.name)) {
       throw new Error("Ce fichier .doc est un ancien format Word binaire. Ouvrez-le dans Word ou WPS puis enregistrez-le en .docx avant de l’importer.");
