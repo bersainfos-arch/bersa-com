@@ -210,6 +210,19 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     expect(result.used).toBe(200);
   });
 
+  it("n'invente pas des milliers de feuilles si toutes les réserves suppriment la hauteur imprimable", () => {
+    const result = calculateTableRowBreaksWithPageReserves(
+      [2_000],
+      900,
+      0,
+      1,
+      () => 900,
+    );
+    expect(result.overflowIndices).toEqual([0]);
+    expect(result.pageNumber).toBe(1);
+    expect(result.used).toBe(2_000);
+  });
+
   it("signale le débordement créé par la réserve de notes de la page d'arrivée", () => {
     const result = calculateTableRowBreaksWithPageReserves(
       [120, 100],
