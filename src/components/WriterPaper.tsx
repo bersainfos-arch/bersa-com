@@ -49,6 +49,22 @@ export function resolveWriterPageHorizontalInsets(
   };
   return { left: read("left"), right: read("right") };
 }
+/** Résout les quatre marges physiques sans jamais les réduire pour l'affichage. */
+export function resolveWriterPageInsets(
+  pageSize: { width: number; height: number },
+  importedInsets: unknown,
+  fallbackInset: number,
+): { top: number; right: number; bottom: number; left: number } {
+  const source = importedInsets && typeof importedInsets === "object" && !Array.isArray(importedInsets)
+    ? importedInsets as Record<string, unknown>
+    : null;
+  const read = (side: "top" | "right" | "bottom" | "left") => {
+    const value = Number(source?.[side]);
+    return Number.isFinite(value) && value >= 0 ? value : Math.max(0, fallbackInset);
+  };
+  return { top: read("top"), right: read("right"), bottom: read("bottom"), left: read("left") };
+}
+
 
 
 /**
@@ -442,7 +458,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: surfaceHeight }}>
       {layout.pageLayouts.map((page, index) => {
         const inset = writerMarginPixels(page.margin);
-        const { left, right } = resolveWriterPageHorizontalInsets(page.width, page.settings["pageInsets"], inset);
+        const { top, right, bottom, left } = resolveWriterPageInsets({ width: page.width, height: page.height }, page.settings["pageInsets"], inset);
         return <div
           key={`surface-${index}`}
           data-writer-page-surface={index + 1}
@@ -451,7 +467,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           className="writer-page-surface"
           style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, ["--writer-screen-paper-edge" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent", ["--writer-page-border" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent" }}
         >
-          <div className="writer-page-margin-guides" style={{ inset: `${inset}px ${right}px ${inset}px ${left}px` }} />
+          <div className="writer-page-margin-guides" style={{ inset: `${top}px ${right}px ${bottom}px ${left}px` }} />
         </div>;
       })}
     </div>
