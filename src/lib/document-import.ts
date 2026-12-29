@@ -719,11 +719,14 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         // Résoudre aussi les propriétés omises d'une section continue : même
         // sans nouvelle feuille, ses dimensions/marges/colonnes doivent rester
         // disponibles au moteur de mise en page et à l'export DOCX.
-        const effectiveLayout = serializeSection(sectionNodes[sectionIndex], raw);
-        if (effectiveLayout) child.setAttribute("data-section-layout", effectiveLayout);
+        const nextSectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
+        // Le sectPr porté par le paragraphe clôt la section précédente ;
+        // une frontière continue prend effet avec la section suivante.
+        const nextLayout = serializeSection(sectionNodes[nextSectionIndex], JSON.stringify({ type: "continuous" }));
+        if (nextLayout) child.setAttribute("data-section-layout", nextLayout);
         child.setAttribute("data-section-layout-resolved", "true");
         current.appendChild(child);
-        sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
+        sectionIndex = nextSectionIndex;
         continue;
       }
       // Le marqueur indique le type de rupture ; les dimensions et marges
