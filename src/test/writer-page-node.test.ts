@@ -9,7 +9,7 @@ import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table
 import { WriterPageNode, insertWriterPagesAtSelection, resolveWriterPageVerticalReserves, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, hasWriterPageLayoutChanged, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
 import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
-import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
+import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, resolveWriterPageContentBottomFromSurface, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
 import { resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
@@ -1447,6 +1447,18 @@ describe("pagination sans réserve fictive", () => {
   });
 });
 
+
+describe("limite basse physique des notes de bas de page", () => {
+  it("calcule la limite depuis la surface de la page, avec conversion correcte du zoom", () => {
+    expect(resolveWriterPageContentBottomFromSurface(1000, 96, 2)).toBe(952);
+    expect(resolveWriterPageContentBottomFromSurface(1000, 96, 0.5)).toBe(808);
+  });
+
+  it("rejette les mesures invalides sans produire une réserve infinie", () => {
+    expect(resolveWriterPageContentBottomFromSurface(Number.NaN, 96, 1)).toBe(0);
+    expect(resolveWriterPageContentBottomFromSurface(1000, 96, 0)).toBe(0);
+  });
+});
 
 describe("rattachement des notes aux pages visuelles", () => {
   it("attribue les notes par un seul parcours de l'ordre des feuilles et des coupures", () => {
