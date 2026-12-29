@@ -1113,7 +1113,11 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(surfaceRules).toContain("overflow: hidden !important;");
     expect(surfaceRules).toContain("background-clip: border-box !important;");
     expect(surfaceRules).toContain("contain: paint !important;");
-    expect(surfaceRules).toContain("border: 1px solid #111111 !important;");
+    expect(surfaceRules).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
+    expect(paper).toContain('"--writer-screen-paper-edge" as string');
+    expect(paper).toContain('"--writer-page-border" as string');
+    expect(surfaceRules).toContain("border: var(--writer-page-border, 0px solid transparent) !important;");
+    expect(surfaceRules).toContain(".writer-page-margin-guides,");
     expect(surfaceRules).toContain(".writer-page-margin-guides");
     expect(surfaceRules).toContain(".writer-margin-corner-top-left");
     expect(surfaceRules).toContain(".writer-margin-corner-top-right");
