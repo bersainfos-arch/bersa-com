@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
+import { splitWriterTableRowAtBlockBoundary } from "@/lib/writer-table";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
 import { calculatePageGapGeometry, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
@@ -747,5 +748,46 @@ describe("recherche de coupure verticale de secours", () => {
       position => position < 13,
     );
     expect(result).toBe(12);
+  });
+});
+
+
+describe("découpage structurel prudent des lignes de tableau", () => {
+  const schema = new Schema({
+    nodes: {
+      doc: { content: "block+" },
+      paragraph: { content: "text*", group: "block" },
+      text: { group: "inline" },
+      table: { content: "tableRow+" , group: "block" },
+      tableRow: { content: "(tableCell | tableHeader)+", attrs: { rowHeight: { default: null }, rowHeightRule: { default: "atLeast" } } },
+      tableCell: { content: "block+", attrs: { colspan: { default: 1 }, rowspan: { default: 1 }, backgroundColor: { default: null }, borderColor: { default: null } } },
+      tableHeader: { content: "block+", attrs: { colspan: { default: 1 }, rowspan: { default: 1 }, backgroundColor: { default: null }, borderColor: { default: null } } },
+    },
+  });
+
+  it("répartit les blocs de toutes les cellules et préserve les attributs", () => {
+    const paragraph = (value: string) => schema.nodes.paragraph!.create(null, schema.text(value));
+    const row = schema.nodes.tableRow!.create({ rowHeight: null }, [
+      schema.nodes.tableCell!.create({ colspan: 2, backgroundColor: "#fff", borderColor: "#123456" }, [paragraph("A1"), paragraph("A2")]),
+      schema.nodes.tableHeader!.create({ backgroundColor: "#eee" }, [paragraph("B1"), paragraph("B2")]),
+    ]);
+    const result = splitWriterTableRowAtBlockBoundary(row, 1);
+    expect(result).not.toBeNull();
+    expect(result?.[0].child(0).attrs).toMatchObject({ colspan: 2, backgroundColor: "#fff", borderColor: "#123456" });
+    expect(result?.[1].child(1).type.name).toBe("tableHeader");
+    expect(result?.[0].child(0).child(0).textContent).toBe("A1");
+    expect(result?.[1].child(0).child(0).textContent).toBe("A2");
+  });
+
+  it("refuse les fusions verticales et les hauteurs de ligne Word imposées", () => {
+    const paragraph = (value: string) => schema.nodes.paragraph!.create(null, schema.text(value));
+    const verticalMerge = schema.nodes.tableRow!.create(null, [
+      schema.nodes.tableCell!.create({ rowspan: 2 }, [paragraph("A1"), paragraph("A2")]),
+    ]);
+    const fixedHeight = schema.nodes.tableRow!.create({ rowHeight: 40, rowHeightRule: "exact" }, [
+      schema.nodes.tableCell!.create(null, [paragraph("B1"), paragraph("B2")]),
+    ]);
+    expect(splitWriterTableRowAtBlockBoundary(verticalMerge, 1)).toBeNull();
+    expect(splitWriterTableRowAtBlockBoundary(fixedHeight, 1)).toBeNull();
   });
 });
