@@ -1390,13 +1390,14 @@ describe("pagination sans réserve fictive", () => {
       () => 60,
     );
     // Chaque ligne de 30 px dépasse les 24 px réellement disponibles
-    // après réserve des notes : garder une ligne entière, puis couper avant
-    // la suivante, plutôt que prétendre disposer de 120 px.
+    // après réserve des notes. Chaque rangée reste indivisible et traverse
+    // deux feuilles ; la suivante est déplacée sur une nouvelle feuille.
     expect(layout.breaks).toEqual([
-      { index: 1, usedBefore: 30, noteReserve: 60 },
-      { index: 2, usedBefore: 30, noteReserve: 60 },
+      { index: 1, usedBefore: 6, noteReserve: 60 },
+      { index: 2, usedBefore: 6, noteReserve: 60 },
     ]);
-    expect(layout.used).toBe(30);
+    expect(layout.pageNumber).toBe(6);
+    expect(layout.used).toBe(6);
   });
 
   it("ne fabrique aucune hauteur utile si le contenu mesuré est nul", () => {
