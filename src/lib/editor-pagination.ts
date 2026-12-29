@@ -982,9 +982,20 @@ export const AutoPages = Extension.create({
                   if (!pendingTableSplit.current && rowDom.offsetHeight > availableForRow && row.childCount > 0) {
                     const cellElements = Array.from(rowDom.children).filter((child): child is HTMLElement =>
                       child instanceof HTMLElement && (child.tagName === "TD" || child.tagName === "TH"));
-                    if (cellElements.length === row.childCount) {
-                      const heightsByCell = cellElements.map(cellElement =>
-                        Array.from(cellElement.children).map(block => {
+                    // Les frontières mesurées dans le DOM doivent correspondre
+                    // exactement aux enfants ProseMirror de chaque cellule.
+                    // Un wrapper NodeView, une décoration ou un bloc technique
+                    // supplémentaire invalide la mesure : dans ce cas on refuse
+                    // la coupure plutôt que de déplacer/perdre du contenu.
+                    const cellBlocks = cellElements.map(cellElement => Array.from(cellElement.children));
+                    const domMatchesModel = cellElements.length === row.childCount &&
+                      cellBlocks.every((blocks, cellIndex) =>
+                        blocks.length === row.child(cellIndex).childCount &&
+                        blocks.every(block => block instanceof HTMLElement),
+                      );
+                    if (domMatchesModel) {
+                      const heightsByCell = cellBlocks.map(blocks =>
+                        blocks.map(block => {
                           const blockElement = block as HTMLElement;
                           const blockStyle = getComputedStyle(blockElement);
                           return calculateWriterLogicalDomHeight(
