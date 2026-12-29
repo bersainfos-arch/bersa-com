@@ -779,6 +779,7 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     expect(footers.map(field => field.value)).toEqual(["Document de présentation", "Pied pair"]);
     expect(Array.from(container.querySelectorAll(".writer-page-number")).map(node => node.textContent)).toEqual(["1", "2"]);
     expect(container.querySelector('[aria-label="Notes de bas de page de la page 1"]')).toHaveTextContent("Référence de la note");
+    expect(container.querySelector('[contenteditable="true"][data-fn-input="1"]')).toBeInTheDocument();
     expect(container.querySelector(".writer-page-watermark")).toHaveTextContent("CONFIDENTIEL");
     expect(container.querySelector(".writer-internal-notes.separator-solid hr")).toBeInTheDocument();
     const marginLayer = container.querySelector<HTMLElement>(".writer-margin-layer");
