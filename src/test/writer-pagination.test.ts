@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -20,6 +20,18 @@ describe("mesures DOM de pagination", () => {
     expect(calculateWriterLogicalDomHeight(Number.NaN, -12, 8)).toBe(8);
     expect(calculateWriterLogicalDomHeight(-20, Number.POSITIVE_INFINITY, 5)).toBe(5);
   });
+  it("fusionne les marges verticales comme le navigateur au lieu de sous-estimer l'espace du texte", () => {
+    expect(calculateWriterCollapsedVerticalMargin(8, 20)).toBe(20);
+    expect(calculateWriterCollapsedVerticalMargin(20, 8)).toBe(20);
+    expect(calculateWriterCollapsedVerticalMargin(-8, -20)).toBe(-20);
+    expect(calculateWriterCollapsedVerticalMargin(12, -5)).toBe(7);
+  });
+
+  it("neutralise les marges verticales non finies", () => {
+    expect(calculateWriterCollapsedVerticalMargin(Number.NaN, 12)).toBe(12);
+    expect(calculateWriterCollapsedVerticalMargin(8, Number.POSITIVE_INFINITY)).toBe(8);
+  });
+
   it("ramène les hauteurs et marges des listes à l'échelle réelle du papier", () => {
     expect(scaleWriterDomMeasurement(120, 0.5)).toBe(60);
     expect(scaleWriterDomMeasurement(12, 0.5)).toBe(6);
