@@ -391,16 +391,18 @@ export const WriterPageNode = Node.create({
           const parentStyle = dom.parentElement?.style;
           const measuredTop = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-top") || "0") || 0;
           const measuredBottom = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-bottom") || "0") || 0;
-          const requestedTopReserve = Math.max(
-            customInsets ? top : reserves.top,
-            distanceToPixels(headerDistance) + 30,
-            measuredTop,
-          );
-          const requestedBottomReserve = Math.max(
-            customInsets ? bottom : reserves.bottom,
-            distanceToPixels(footerDistance) + 30,
-            measuredBottom,
-          );
+          // Avec des marges OOXML explicites, les bandes du corps sont
+          // exactement celles du document source. La distance d'en-tête/pied
+          // positionne ces éléments dans leurs bandes ; elle ne doit pas
+          // agrandir silencieusement la marge du corps ni varier selon la page.
+          // Les réserves mesurées restent un filet de sécurité uniquement pour
+          // les documents sans pageInsets explicites.
+          const requestedTopReserve = customInsets
+            ? top
+            : Math.max(reserves.top, distanceToPixels(headerDistance) + 30, measuredTop);
+          const requestedBottomReserve = customInsets
+            ? bottom
+            : Math.max(reserves.bottom, distanceToPixels(footerDistance) + 30, measuredBottom);
           // Les réserves de marge et les bandes d'en-tête/pied restent exactes.
           // Si leur somme dépasse la feuille, la zone de rédaction est nulle :
           // le moteur de pagination ne doit pas déplacer le texte dans ces bandes.
