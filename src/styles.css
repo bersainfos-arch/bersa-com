@@ -1491,8 +1491,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 /* BERSA Writer — l'encre reste indépendante du thème, le fond est peint par la surface physique. */
 .home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) {
-  background: transparent !important;
-  background-color: transparent !important;
+  /* Le fond est porté par la feuille éditable elle-même, pas seulement par la surface décorative placée dessous. */
+  background-color: var(--writer-page-color, #ffffff) !important;
   background-image: none !important;
   color: var(--writer-ink, #111827) !important;
   --paper-ink: var(--writer-ink, #111827);
