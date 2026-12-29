@@ -156,13 +156,15 @@ describe("préservation des paragraphes Word vides", () => {
       <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
     </w:styles>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    const html = await restoreDocxDirectFormatting("<p></p><p>Texte suivant</p>", buffer);
+    const html = await restoreDocxDirectFormatting('<p><img src="image-importee.png" /></p><p></p><p>Texte suivant</p>', buffer);
     const doc = new DOMParser().parseFromString(html, "text/html");
     const paragraphs = Array.from(doc.querySelectorAll("p"));
-    expect(paragraphs[0]?.getAttribute("data-word-style")).toBe("Normal");
-    expect(paragraphs[0]?.getAttribute("style")).toContain("margin-bottom:12pt");
-    expect(paragraphs[0]?.getAttribute("style")).toContain("line-height:1.5");
-    expect(paragraphs[1]?.textContent).toBe("Texte suivant");
+    expect(paragraphs[0]?.querySelector("img")?.getAttribute("src")).toBe("image-importee.png");
+    expect(paragraphs[0]?.hasAttribute("data-word-style")).toBe(false);
+    expect(paragraphs[1]?.getAttribute("data-word-style")).toBe("Normal");
+    expect(paragraphs[1]?.getAttribute("style")).toContain("margin-bottom:12pt");
+    expect(paragraphs[1]?.getAttribute("style")).toContain("line-height:1.5");
+    expect(paragraphs[2]?.textContent).toBe("Texte suivant");
   });
 });
 
