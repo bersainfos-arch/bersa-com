@@ -12981,3 +12981,13 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   outline: 1px dotted currentColor;
   outline-offset: 1px;
 }
+
+/* BERSA Writer — le fond appartient aussi au vrai nœud de page ProseMirror.
+   Cette règle finale neutralise les anciens overrides transparents, y compris sur mobile,
+   sans peindre les séparateurs ni étendre la feuille au-delà de ses dimensions. */
+.home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+  background: var(--writer-page-color, #ffffff) !important;
+  background-color: var(--writer-page-color, #ffffff) !important;
+  background-image: none !important;
+  background-clip: border-box !important;
+}
