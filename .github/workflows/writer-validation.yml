@@ -16,6 +16,8 @@ on:
       - "src/components/WriterSelectionTools.css"
       - "src/components/EditorRibbon.tsx"
       - "src/routes/__root.tsx"
+      - "src/routes/index.tsx"
+      - "src/test/app-routing.test.tsx"
       - "src/routes/partage.$token.tsx"
       - "src/routes/api/writer-share.ts"
       - "public/sw.js"
