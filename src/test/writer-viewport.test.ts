@@ -126,6 +126,10 @@ describe("zoom minimum adapté à la largeur du téléphone", () => {
   });
 });
 
+it("permet un zoom inférieur à 100 % quand la feuille est ajustée sur les deux axes", () => {
+  expect(writerMinimumDisplayZoom(390, "Portrait", "A4", 0.3, 16, "page")).toBe(20);
+});
+
 describe("modes d'ajustement de la feuille", () => {
   it("ajuste la page sur les deux axes sans dépasser la zone visible", async () => {
     const { writerViewportFit } = await import("@/lib/writer-viewport");
