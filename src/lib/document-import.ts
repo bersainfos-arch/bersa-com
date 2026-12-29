@@ -981,11 +981,23 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const zip = await loadDocxZip(buffer);
   const documentFile = zip.file("word/document.xml");
   const relationshipsFile = zip.file("word/_rels/document.xml.rels");
+  const appPropertiesFile = zip.file("docProps/app.xml");
   if (!documentFile) return undefined;
-  const [documentXml, relationshipsXml] = await Promise.all([
+  const [documentXml, relationshipsXml, appPropertiesXml] = await Promise.all([
     documentFile.async("string"),
     relationshipsFile ? relationshipsFile.async("string") : Promise.resolve('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>'),
+    appPropertiesFile ? appPropertiesFile.async("string") : Promise.resolve(""),
   ]);
+  // docProps/app.xml contient le nombre de pages calculé par Word lors du
+  // dernier enregistrement. C'est une référence de pagination source, pas une
+  // consigne de forcer Writer à conserver ce nombre après redistribution.
+  const appPropertiesDoc = appPropertiesXml
+    ? new DOMParser().parseFromString(appPropertiesXml, "application/xml")
+    : null;
+  const sourcePageCountValue = Number(appPropertiesDoc?.getElementsByTagNameNS("*", "Pages")[0]?.textContent);
+  const sourcePageCount = Number.isSafeInteger(sourcePageCountValue) && sourcePageCountValue > 0
+    ? sourcePageCountValue
+    : undefined;
   const documentDoc = new DOMParser().parseFromString(documentXml, "application/xml");
   const relationshipsDoc = new DOMParser().parseFromString(relationshipsXml, "application/xml");
   // Les cibles OOXML sont des URI relatives à la partie source (ici
@@ -1071,6 +1083,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     headerAlign,
     footerAlign,
     pageNumbers: false,
+    ...(sourcePageCount ? { sourcePageCount } : {}),
   };
   // Les paramètres globaux des notes résident dans settings.xml ; une section
   // peut les remplacer avec son propre footnotePr. Ne pas ignorer le réglage global.
