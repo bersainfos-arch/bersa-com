@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
+import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
 import { restoreDocxFootnotes, restoreMammothFootnotes } from "@/lib/document-import";
 import JSZip from "jszip";
 
@@ -214,6 +214,46 @@ describe("options de notes de bas de page", () => {
     const updated = collectFootnotes(e)[0];
     expect(updated?.note).toBe("Texte riche");
     expect(updated?.noteContent).toEqual(content);
+  });
+
+  it("préserve les attributs distincts de chaque paragraphe et transmet ceux du dernier aux nouveaux paragraphes", () => {
+    const previous = [
+      { type: "paragraph", attrs: { styleId: "NoteCorps", lang: "fr-FR", fontSize: "9pt" } },
+      { type: "paragraph", attrs: { styleId: "NoteSuite", lang: "en-US", fontSize: "10pt" } },
+    ];
+    const parsed = [
+      { type: "paragraph", attrs: { textAlign: "left" } },
+      { type: "paragraph", attrs: { textAlign: "right" } },
+      { type: "paragraph", attrs: {} },
+    ];
+    expect(preserveFootnoteParagraphAttributes(parsed, previous)).toEqual([
+      { type: "paragraph", attrs: { styleId: "NoteCorps", lang: "fr-FR", fontSize: "9pt", textAlign: "left" } },
+      { type: "paragraph", attrs: { styleId: "NoteSuite", lang: "en-US", fontSize: "10pt", textAlign: "right" } },
+      { type: "paragraph", attrs: { styleId: "NoteSuite", lang: "en-US", fontSize: "10pt" } },
+    ]);
+  });
+
+  it("conserve le contenu riche des notes après sérialisation et réouverture du document", () => {
+    const e = makeEditor();
+    insertFootnote(e, "Ancienne note");
+    const item = collectFootnotes(e)[0];
+    expect(item).toBeDefined();
+    const content = [
+      { type: "paragraph", attrs: { textAlign: "left" }, content: [
+        { type: "text", text: "Texte en gras", marks: [{ type: "bold" }] },
+      ] },
+      { type: "paragraph", attrs: { textAlign: "right" }, content: [
+        { type: "text", text: "Deuxième paragraphe", marks: [{ type: "italic" }] },
+      ] },
+    ];
+    updateFootnoteContent(e, item!.pos, "Texte en gras\\nDeuxième paragraphe", content);
+    const reopened = new Editor({ extensions: [StarterKit, Footnote], content: e.getHTML() });
+    try {
+      expect(collectFootnotes(reopened)[0]?.noteContent).toEqual(content);
+      expect(collectFootnotes(reopened)[0]?.note).toBe("Texte en gras\\nDeuxième paragraphe");
+    } finally {
+      reopened.destroy();
+    }
   });
 
 });
