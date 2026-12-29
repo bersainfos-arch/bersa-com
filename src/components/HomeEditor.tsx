@@ -351,12 +351,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const previousPageLayoutSettings = useRef<PageSettings | null>(null);
   const [deskEl, setDeskEl] = useState<HTMLDivElement | null>(null);
   const [fitText, setFitText] = useState(true);
-  const [fitMode, setFitMode] = useState<WriterFitMode>("page");
+  const [fitMode, setFitMode] = useState<WriterFitMode>("auto");
   const [baseScale, setBaseScale] = useState(0.435);
   const baseScaleRef = useRef(baseScale);
   baseScaleRef.current = baseScale;
   const minimumZoom = (reference = baseScaleRef.current, mode: WriterFitMode = fitMode) => writerMinimumDisplayZoom(deskRef.current?.clientWidth || window.innerWidth, settings.orientation, settings.format, reference, 16, mode);
-  const fitPaper = (mode: WriterFitMode = "page") => {
+  const fitPaper = (mode: WriterFitMode = "auto") => {
     const desk = deskRef.current;
     if (!desk) return;
     setFitMode(mode);
