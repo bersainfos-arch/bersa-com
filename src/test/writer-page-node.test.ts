@@ -704,6 +704,33 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(() => editor!.state.doc.check()).not.toThrow();
   });
 
+  it("applique au vrai NodeView ProseMirror les marges importées sans plafond lié au papier", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: {
+            pageSettings: {
+              format: "A4",
+              orientation: "Portrait",
+              pageInsets: { top: 2400, right: 2200, bottom: 2600, left: 2100 },
+            },
+          },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Marge physique conservée" }] }],
+        }],
+      },
+    });
+    const page = editor.view.dom.querySelector<HTMLElement>(".writer-page-node");
+    expect(page?.style.getPropertyValue("--writer-page-padding-left")).toBe("2100px");
+    expect(page?.style.getPropertyValue("--writer-page-padding-right")).toBe("2200px");
+    expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("2400px");
+    expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("2600px");
+    expect(page?.querySelector(".writer-page-node-content")?.textContent).toBe("Marge physique conservée");
+  });
+
   it("conserve les paramètres propres à une page dans le JSON et le HTML", () => {
     const settings = {
       format: "A4",
