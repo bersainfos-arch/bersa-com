@@ -260,7 +260,7 @@ export const WriterShape = Node.create({
         const offsetX = Math.max(-1200, Math.min(1200, Number(attrs["offsetX"]) || 0));
         const offsetY = Math.max(-1200, Math.min(1200, Number(attrs["offsetY"]) || 0));
         dom.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
-        const text = String(attrs["text"] || "").slice(0, 160);
+        const text = String(attrs["text"] || "").slice(0, 12000);
         const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
         const textSize = Math.max(8, Math.min(32, Number(attrs["textSize"]) || 12));
         const textLayout = layoutWriterShapeText(text, 160, 100, textSize);
@@ -644,7 +644,7 @@ export const WriterShape = Node.create({
   parseHTML() { return [{ tag: "svg[data-bersa-vector-shape]" }]; },
   renderHTML({ node, HTMLAttributes }) {
     const shape = writerShapeSvg(node.attrs as Record<string, unknown>);
-    const text = String(node.attrs["text"] || "").slice(0, 160);
+    const text = String(node.attrs["text"] || "").slice(0, 12000);
     const textColor = typeof node.attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(node.attrs["textColor"])) ? String(node.attrs["textColor"]) : "#172033";
     const textSize = Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12));
     const textLayout = layoutWriterShapeText(text, shape.width, shape.height, textSize);
