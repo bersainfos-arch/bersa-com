@@ -928,7 +928,7 @@ export const AutoPages = Extension.create({
                   if (!(rowDom instanceof HTMLElement)) return;
                   const rowHeight = calculateWriterLogicalDomHeight(
                     rowDom.offsetHeight,
-                    rowIndex === 0 ? marginTop : 0,
+                    rowIndex === 0 ? marginAdjustment : 0,
                     rowIndex === node.childCount - 1 ? marginBottom : 0,
                   );
                   rowEntries.push({ pos: rowPos, height: rowHeight });
@@ -963,7 +963,7 @@ export const AutoPages = Extension.create({
                   if (!(itemDom instanceof HTMLElement)) return;
                   const itemHeight = calculateWriterLogicalDomHeight(
                     itemDom.offsetHeight,
-                    itemIndex === 0 ? marginTop : 0,
+                    itemIndex === 0 ? marginAdjustment : 0,
                     itemIndex === node.childCount - 1 ? marginBottom : 0,
                   );
                   itemEntries.push({ pos: itemPos, height: itemHeight });
