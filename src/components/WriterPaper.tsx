@@ -546,7 +546,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     });
     measureNotes();
     return () => observer.disconnect();
-  }, [editor, footnotes, layout.height, layout.pages]);
+  }, [editor, footnotes, layout.height, layout.pages, layout.pageLayouts]);
 
   // Mesure les véritables hauteurs des en-têtes et pieds (y compris les retours à la ligne).
   // Le corps du texte reçoit ainsi une réserve exacte, sur écran comme à l'impression.
