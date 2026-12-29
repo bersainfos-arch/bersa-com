@@ -1942,6 +1942,7 @@ describe("dimensions physiques DOCX", () => {
     expect(settings?.["pageWidthPx"]).toBeCloseTo(13000 / 15);
     expect(settings?.["pageHeightPx"]).toBeCloseTo(19000 / 15);
     expect(settings?.["format"]).toBe("A4");
+    expect(settings?.["orientation"]).toBe("Paysage");
     expect(settings?.["pageInsets"]).toEqual({
       top: 80, right: 1100 / 15, bottom: 1300 / 15, left: 60,
     });
