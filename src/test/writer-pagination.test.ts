@@ -432,9 +432,9 @@ it("utilise la hauteur utile issue de la géométrie canonique", () => {
 describe("géométrie des séparateurs de feuilles Writer", () => {
   it("place la bande du bureau après la réserve basse et avant la réserve haute suivante", () => {
     expect(calculatePageGapGeometry(500, 90, 110)).toEqual({
-      height: 716,
+      height: 724,
       separatorStart: 610,
-      separatorEnd: 626,
+      separatorEnd: 634,
     });
   });
 
@@ -447,9 +447,9 @@ describe("géométrie des séparateurs de feuilles Writer", () => {
 
   it("neutralise les valeurs négatives ou non finies sans produire de hauteur négative", () => {
     expect(calculatePageGapGeometry(-10, Number.NaN, 80)).toEqual({
-      height: 96,
+      height: 104,
       separatorStart: 80,
-      separatorEnd: 96,
+      separatorEnd: 104,
     });
   });
 
