@@ -5,6 +5,24 @@ import { closeHistory } from "@tiptap/pm/history";
 export type FootnoteNumberFormat = "arabic" | "roman" | "letters";
 export type FootnoteSeparatorStyle = "solid" | "dotted" | "double" | "none";
 
+/** Préserve les attributs propres à chaque paragraphe lors de l'édition DOM d'une note. */
+export function preserveFootnoteParagraphAttributes(
+  parsedContent: Array<Record<string, unknown>>,
+  previousContent: Array<Record<string, unknown>>,
+): Array<Record<string, unknown>> {
+  const lastPrevious = previousContent[previousContent.length - 1];
+  return parsedContent.map((paragraph, index) => {
+    const previous = previousContent[index] ?? lastPrevious;
+    const previousAttrs = previous?.["attrs"] && typeof previous["attrs"] === "object" && !Array.isArray(previous["attrs"])
+      ? previous["attrs"] as Record<string, unknown>
+      : {};
+    const parsedAttrs = paragraph["attrs"] && typeof paragraph["attrs"] === "object" && !Array.isArray(paragraph["attrs"])
+      ? paragraph["attrs"] as Record<string, unknown>
+      : {};
+    return { ...paragraph, attrs: { ...previousAttrs, ...parsedAttrs } };
+  });
+}
+
 export function formatFootnoteNumber(value: number, format: FootnoteNumberFormat = "arabic"): string {
   const rawNumber = Number(value);
   const number = Number.isFinite(rawNumber) ? Math.max(1, Math.floor(rawNumber)) : 1;
