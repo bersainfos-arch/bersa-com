@@ -363,7 +363,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setFitText(true);
     const fit = writerViewportFit(desk.clientWidth, desk.clientHeight, settings.orientation, settings.format, mode);
     setBaseScale(fit.scale);
-    setSettings(s => ({ ...s, viewMode: "page", zoom: `${writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale, 16, mode)}%` }));
+    setSettings(s => ({ ...s, viewMode: "page", zoom: `${mode === "page" ? 100 : writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale, 16, mode)}%` }));
     requestAnimationFrame(() => { desk.scrollLeft = fit.scrollLeft; desk.scrollTop = 0; });
   };
   const [recording, setRecording] = useState(false);
@@ -666,7 +666,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const applyFit = () => {
       const fit = writerViewportFit(desk.clientWidth, desk.clientHeight, settings.orientation, settings.format, fitMode);
       setBaseScale(fit.scale);
-      const nextZoom = `${writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale, 16, fitMode)}%`;
+      const nextZoom = `${fitMode === "page" ? 100 : writerMinimumDisplayZoom(desk.clientWidth, settings.orientation, settings.format, fit.scale, 16, fitMode)}%`;
       setSettings(s => s.zoom === nextZoom ? s : { ...s, zoom: nextZoom });
       requestAnimationFrame(() => { desk.scrollLeft = fit.scrollLeft; });
     };
