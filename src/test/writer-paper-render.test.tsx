@@ -169,7 +169,7 @@ describe("compteur de page visible au défilement", () => {
 });
 
 describe("positionnement des fonds sur les vraies feuilles", () => {
-  it("utilise les coupures DOM mesurées et les frontières de section au lieu d'un pas fixe", () => {
+  it("impose un interstice physique constant malgré les mesures DOM irrégulières des documents importés", () => {
     const pages = [
       { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
       { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
@@ -183,13 +183,12 @@ describe("positionnement des fonds sur les vraies feuilles", () => {
       WRITER_PAGE_SEPARATOR_GAP,
     );
 
-    // Page 2 : (360 / 1,5) + 760 = 1 000px, selon la vraie coupure.
-    // Page 3 : 3 300 / 1,5 = 2 200px, selon la vraie section DOCX.
-    // Seule la page 4, sans ancre mesurée, utilise le secours géométrique.
-    expect(tops).toEqual([0, 1000, 2200, 3124]);
+    // Les mesures DOM de l'import peuvent varier avec les styles et débordements.
+    // Les surfaces suivent la hauteur physique de chaque feuille + 24px constants.
+    expect(tops).toEqual([0, 1024, 2048, 2972]);
   });
 
-  it("normalise le zoom et écarte une mesure qui ferait remonter une feuille", () => {
+  it("ignore les ancres DOM incohérentes et conserve le même interstice physique", () => {
     const pages = [
       { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
       { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
@@ -203,7 +202,7 @@ describe("positionnement des fonds sur les vraies feuilles", () => {
       ],
       [],
     );
-    expect(tops).toEqual([0, 1500, 2524]);
+    expect(tops).toEqual([0, 1024, 2048]);
   });
 });
 
