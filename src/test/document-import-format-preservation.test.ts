@@ -402,6 +402,14 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
       top: 360,
       bottom: 48,
     });
+    const exceedsSheet = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "11906", height: "16838", left: "60000", right: "50000",
+      top: "70000", bottom: "80000",
+    }));
+    expect(exceedsSheet?.["pageInsets"]).toEqual({
+      left: 4000, right: 3333.3333333333335,
+      top: 4666.666666666667, bottom: 5333.333333333333,
+    });
   });
 
   it("conserve les en-têtes et pieds distincts de chaque section DOCX", async () => {
