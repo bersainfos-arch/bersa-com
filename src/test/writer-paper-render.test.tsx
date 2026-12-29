@@ -51,9 +51,9 @@ describe("identification des vraies pages visuelles", () => {
       "couverture", "couverture", "couverture", "annexe",
     ]);
     expect(pages.map(page => page.structuralPageIndex)).toEqual([0, 0, 0, 1]);
-    expect(pages.slice(0, 3).every(page => page.pageColor === "#fff7ed")).toBe(true);
+    expect(pages.every(page => page.pageColor === "#ffffff")).toBe(true);
     expect(pages[3]).toMatchObject({
-      pageColor: "#eff6ff",
+      pageColor: "#ffffff",
       margin: "Étroites",
       structuralPageIndex: 1,
     });
@@ -119,7 +119,7 @@ describe("identification des vraies pages visuelles", () => {
 });
 
 describe("géométrie et réglages du papier par feuille", () => {
-  it("conserve les en-têtes, pieds, numéros, bordures et couleurs propres à chaque feuille", () => {
+  it("conserve les réglages de section mais impose un fond de papier commun", () => {
     const sheet = document.createElement("div");
     const first = document.createElement("section");
     first.className = "writer-page-node";
@@ -146,7 +146,7 @@ describe("géométrie et réglages du papier par feuille", () => {
     const pages = resolveWriterVisualPageLayouts(sheet, 2, settings);
     expect(pages).toHaveLength(2);
     expect(pages[0]).toMatchObject({
-      margin: "Larges", pageColor: "#fff7ed",
+      margin: "Larges", pageColor: "#ffffff",
       settings: {
         pageInsets: { top: 60, right: 48, bottom: 72, left: 96 },
         headerText: "En-tête de la première section",
@@ -157,7 +157,7 @@ describe("géométrie et réglages du papier par feuille", () => {
       },
     });
     expect(pages[1]).toMatchObject({
-      pageColor: "#eff6ff",
+      pageColor: "#ffffff",
       settings: {
         format: "A5", orientation: "Paysage", margin: "Étroites",
         headerText: "En-tête de la deuxième section",
@@ -192,13 +192,13 @@ describe("géométrie et réglages du papier par feuille", () => {
     expect(pages).toHaveLength(3);
     expect(pages[0]?.settings["headerText"]).toBe("Section 1");
     expect(pages[1]).toMatchObject({
-      pageColor: "#fff7ed",
+      pageColor: "#ffffff",
       margin: "Larges",
       structuralPageIndex: 0,
       settings: { headerText: "Section 1" },
     });
     expect(pages[2]).toMatchObject({
-      pageColor: "#eff6ff",
+      pageColor: "#ffffff",
       margin: "Étroites",
       structuralPageIndex: 1,
       settings: { headerText: "Section 2" },
@@ -901,7 +901,7 @@ describe("limites physiques des fonds de page Writer", () => {
       expect(Number.parseFloat(surface.style.height)).toBeCloseTo(page.height, 4);
       expect(Number.parseFloat(surface.style.top)).toBeCloseTo(page.top, 4);
       expect(Number.parseFloat(surface.style.left)).toBeCloseTo((Math.max(...layouts.map(item => item.width)) - page.width) / 2, 4);
-      expect(surface.style.backgroundColor).toBe(index === 0 ? "rgb(255, 255, 255)" : "rgb(239, 246, 255)");
+      expect(surface.style.backgroundColor).toBe("rgb(255, 255, 255)");
     });
     const paperHost = container.querySelector<HTMLElement>(".writer-paper-host");
     expect(Number.parseFloat(paperHost?.style.getPropertyValue("--writer-paper-layout-width") || "0")).toBeCloseTo(Math.max(...layouts.map(page => page.width)), 4);
