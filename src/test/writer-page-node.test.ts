@@ -72,6 +72,11 @@ describe("restauration native des réglages de page Writer", () => {
     expect(css).toContain("var(--writer-page-padding-right-ratio, var(--pad-x))");
     expect(css).toContain("var(--writer-page-padding-bottom-ratio, var(--pad-y))");
     expect(css).toContain("var(--writer-page-padding-left-ratio, var(--pad-x))");
+    // L'en-tête reste dans la marge supérieure, le pied dans la marge inférieure.
+    expect(css).toContain("top: var(--writer-header-distance, 1.25cm) !important");
+    expect(css).toContain("bottom: var(--writer-footer-distance, 1.25cm) !important");
+    // Les notes affichées gagnent une réserve de sécurité avant de remonter dans le corps.
+    expect(readFileSync("src/lib/editor-pagination.ts", "utf8")).toContain("safetyGap = 10");
     // Le ratio reste identique à chaque zoom : la page conserve sa marge physique.
     expect(96 / 794).toBeCloseTo(0.1209068, 6);
   });
