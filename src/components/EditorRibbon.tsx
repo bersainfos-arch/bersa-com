@@ -68,6 +68,7 @@ export type PageSettings = {
   columnGap?: number;
   columnSeparator?: boolean;
   pageBorder?: boolean;
+  pageBorderColor?: string;
 };
 
 export function EditorRibbon({
@@ -2009,6 +2010,11 @@ export function EditorRibbon({
                 <span>Filigrane</span>
                 <input aria-label="Texte du filigrane" type="text" maxLength={60} placeholder="Brouillon, confidentiel…" className="h-8 w-36 rounded border border-input bg-background px-2 text-xs" value={settings.watermark} onChange={event => setSettings(current => ({ ...current, watermark: event.target.value }))} />
                 {!!settings.watermark && <Button type="button" size="sm" variant="ghost" aria-label="Effacer le filigrane" className="h-8 w-8 p-0" onClick={() => setSettings(current => ({ ...current, watermark: "" }))}><X className="h-4 w-4" /></Button>}
+              </label>
+              <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
+                <Palette className="h-4 w-4" />
+                <span>Couleur de bordure</span>
+                <input aria-label="Couleur de bordure" type="color" className="h-8 w-9 rounded border border-input" value={settings.pageBorderColor || "#cbd5e1"} onChange={e => setSettings(s => ({ ...s, pageBorderColor: e.target.value }))} />
               </label>
               <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-2 text-xs">
                 <Palette className="h-4 w-4" />
