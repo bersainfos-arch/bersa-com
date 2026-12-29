@@ -76,7 +76,7 @@ export function resolveWriterVisualPageLayouts(
   sheet: HTMLElement,
   pageCount: number,
   defaults: PageSettings,
-  pageSpacing = 16,
+  pageSpacing = WRITER_PAGE_SEPARATOR_GAP,
 ): WriterVisualPageLayout[] {
   const structuralPages = Array.from(
     sheet.querySelectorAll<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR),
@@ -248,7 +248,7 @@ export type WriterStructuralPageMeasurement = {
 /**
  * Aligne chaque fond blanc sur la position DOM réelle de sa feuille.
  * AutoPages réserve une hauteur variable selon le contenu restant, les marges
- * et les notes : un pas fixe (hauteur A4 + 16px) désynchronise donc le papier
+ * et les notes : un pas fixe (hauteur du papier + l’interstice physique configuré) désynchronise donc le papier
  * des coupures, et laisse parfois le texte sur le fond du bureau.
  */
 export function resolveWriterVisualPageTops(
@@ -347,7 +347,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       // Les coordonnées de la couche d'en-tête sont toujours exprimées en pixels papier
       // non zoomés. Le zoom visuel est appliqué une seule fois à chaque couche.
       const declaredPages = Math.max(1, Number(sheet.dataset["pages"]) || 1);
-      const measuredPageLayouts = resolveWriterVisualPageLayouts(sheet, declaredPages, settings, 16);
+      const measuredPageLayouts = resolveWriterVisualPageLayouts(sheet, declaredPages, settings, WRITER_PAGE_SEPARATOR_GAP);
       const hostElement = host.current;
       const hostRect = hostElement?.getBoundingClientRect();
       const scaleOf = (element: HTMLElement, rect: DOMRect) =>
@@ -375,7 +375,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
             };
           })
         : [];
-      const pageTops = resolveWriterVisualPageTops(measuredPageLayouts, markerMeasurements, structuralMeasurements, 16);
+      const pageTops = resolveWriterVisualPageTops(measuredPageLayouts, markerMeasurements, structuralMeasurements, WRITER_PAGE_SEPARATOR_GAP);
       const pageLayouts = measuredPageLayouts.map((page, index) => ({ ...page, top: pageTops[index] ?? page.top }));
       const pages = pageLayouts.length;
       const next = { width: writerPaperLayoutWidth(pageLayouts.map(page => page.width)), height: pageLayouts[0]?.height ?? 1123, left: 0, top: 0, pages, pageLayouts };
