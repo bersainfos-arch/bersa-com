@@ -1547,3 +1547,40 @@ describe("géométrie du papier sur les documents très longs", () => {
     expect(layouts.every(page => page.width === firstPage?.width && page.height === firstPage?.height && page.pageColor === "#ffffff")).toBe(true);
   });
 });
+
+
+describe("conservation du nombre de pages Word source dans Writer", () => {
+  it("conserve la référence du document importé dans le modèle, le HTML et la feuille affichée", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          attrs: { sourcePageCount: 95 },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Mémoire importé" }] }],
+        }],
+      },
+    });
+    try {
+      const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
+      expect(instance.state.doc.firstChild?.attrs["sourcePageCount"]).toBe(95);
+      expect(page?.getAttribute("data-source-page-count")).toBe("95");
+      expect(instance.getHTML()).toContain('data-source-page-count="95"');
+      const restored = new Editor({
+        element: document.createElement("div"),
+        extensions: writerExtensions,
+        content: instance.getHTML(),
+      });
+      try {
+        expect(restored.state.doc.firstChild?.attrs["sourcePageCount"]).toBe(95);
+        expect(restored.view.dom.querySelector(".writer-page-node")?.getAttribute("data-source-page-count")).toBe("95");
+      } finally {
+        restored.destroy();
+      }
+    } finally {
+      instance.destroy();
+    }
+  });
+});
