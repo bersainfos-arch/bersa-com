@@ -169,6 +169,10 @@ describe("restauration native des réglages de page Writer", () => {
     expect(css).toContain("var(--writer-page-padding-right-ratio, var(--pad-x))");
     expect(css).toContain("var(--writer-page-padding-bottom-ratio, var(--pad-y))");
     expect(css).toContain("var(--writer-page-padding-left-ratio, var(--pad-x))");
+    // Les séparateurs virtuels doivent reprendre les deux marges réelles, pas doubler la marge gauche.
+    expect(css).toContain("var(--writer-page-padding-left, var(--pad-x, 96px)) + var(--writer-page-padding-right, var(--pad-x, 96px))");
+    expect(css).toContain("margin-left: calc(-1 * var(--writer-page-padding-left, var(--pad-x, 96px)))");
+    expect(css).toContain("margin-right: calc(-1 * var(--writer-page-padding-right, var(--pad-x, 96px)))");
     // La règle finale doit conserver les quatre marges physiques, même asymétriques.
     expect(css).toContain("var(--writer-page-padding-right-ratio, var(--writer-page-padding-right");
     expect(css).toContain("var(--writer-page-padding-left-ratio, var(--writer-page-padding-left");
