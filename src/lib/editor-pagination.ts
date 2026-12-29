@@ -115,6 +115,20 @@ export function calculateWriterBlockHeight(boxHeight: number, contentHeight: num
   return Math.max(safe(lineHeight), safe(contentHeight));
 }
 
+/** Convertit la boîte DOM et ses marges en hauteur logique du papier.
+ * offsetHeight et les marges calculées sont déjà exprimés en pixels CSS non
+ * transformés ; contrairement aux rectangles écran, ils ne doivent pas être
+ * multipliés par le facteur de zoom visuel.
+ */
+export function calculateWriterLogicalDomHeight(
+  boxHeight: number,
+  marginTop = 0,
+  marginBottom = 0,
+): number {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  return safe(boxHeight) + safe(marginTop) + safe(marginBottom);
+}
+
 /** Convertit une mesure DOM non transformée dans l'échelle logique du papier. */
 export function scaleWriterDomMeasurement(value: number, scale: number): number {
   const safeValue = Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -879,8 +893,6 @@ export const AutoPages = Extension.create({
 
               if (node.type.name === "table") {
                 const rowEntries: Array<{ pos: number; height: number }> = [];
-                const tableRect = element.getBoundingClientRect();
-                const tableScale = tableRect.width / (element.offsetWidth || 1) || 1;
                 const tableStyle = getComputedStyle(element);
                 const marginTop = parseFloat(tableStyle.marginTop) || 0;
                 const marginBottom = parseFloat(tableStyle.marginBottom) || 0;
@@ -888,9 +900,11 @@ export const AutoPages = Extension.create({
                   const rowPos = pos + 1 + rowOffset;
                   const rowDom = view.nodeDOM(rowPos);
                   if (!(rowDom instanceof HTMLElement)) return;
-                  let rowHeight = rowDom.offsetHeight * tableScale;
-                  if (rowIndex === 0) rowHeight += scaleWriterDomMeasurement(marginTop, tableScale);
-                  if (rowIndex === node.childCount - 1) rowHeight += scaleWriterDomMeasurement(marginBottom, tableScale);
+                  const rowHeight = calculateWriterLogicalDomHeight(
+                    rowDom.offsetHeight,
+                    rowIndex === 0 ? marginTop : 0,
+                    rowIndex === node.childCount - 1 ? marginBottom : 0,
+                  );
                   rowEntries.push({ pos: rowPos, height: rowHeight });
                 });
                 if (rowEntries.length === node.childCount) {
@@ -914,8 +928,6 @@ export const AutoPages = Extension.create({
 
               if (node.type.name === "bulletList" || node.type.name === "orderedList") {
                 const itemEntries: Array<{ pos: number; height: number }> = [];
-                const listRect = element.getBoundingClientRect();
-                const listScale = listRect.width / (element.offsetWidth || 1) || 1;
                 const listStyle = getComputedStyle(element);
                 const marginTop = parseFloat(listStyle.marginTop) || 0;
                 const marginBottom = parseFloat(listStyle.marginBottom) || 0;
@@ -923,9 +935,11 @@ export const AutoPages = Extension.create({
                   const itemPos = pos + 1 + itemOffset;
                   const itemDom = view.nodeDOM(itemPos);
                   if (!(itemDom instanceof HTMLElement)) return;
-                  let itemHeight = scaleWriterDomMeasurement(itemDom.offsetHeight, listScale);
-                  if (itemIndex === 0) itemHeight += scaleWriterDomMeasurement(marginTop, listScale);
-                  if (itemIndex === node.childCount - 1) itemHeight += scaleWriterDomMeasurement(marginBottom, listScale);
+                  const itemHeight = calculateWriterLogicalDomHeight(
+                    itemDom.offsetHeight,
+                    itemIndex === 0 ? marginTop : 0,
+                    itemIndex === node.childCount - 1 ? marginBottom : 0,
+                  );
                   itemEntries.push({ pos: itemPos, height: itemHeight });
                 });
                 if (itemEntries.length === node.childCount) {
