@@ -543,12 +543,6 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   if (section["columnEqualWidth"] === "1") settings["columnEqualWidth"] = true;
   if (Array.isArray(section["columnDefinitions"])) settings["columnDefinitions"] = section["columnDefinitions"];
   if (section["titlePage"] === true) settings["differentFirstPage"] = true;
-  const wordNumberFormat = String(section["pageNumberFormatWord"] || "");
-  const numberFormats: Record<string, string> = { decimal: "arabic", lowerRoman: "roman", upperRoman: "roman", lowerLetter: "letters", upperLetter: "letters" };
-  if (numberFormats[wordNumberFormat]) settings["pageNumberFormat"] = numberFormats[wordNumberFormat];
-  if (wordNumberFormat) settings["pageNumberFormatWord"] = wordNumberFormat;
-  const pageNumberStart = Number(section["pageNumberStart"]);
-  if (Number.isInteger(pageNumberStart) && pageNumberStart >= 1 && pageNumberStart <= 32767) settings["pageNumberStart"] = pageNumberStart;
   return settings;
 }
 
@@ -689,8 +683,6 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       columnEqualWidth: inherited("cols", "equalWidth", "columnEqualWidth"),
       columnDefinitions: explicitDefinitions,
       titlePage: explicit["titlePage"] === true || Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
-      pageNumberFormatWord: String(explicit["pageNumberFormatWord"] || (() => { const node = section.getElementsByTagNameNS("*", "pgNumType")[0]; return getAttributeByLocalName(node, "fmt") || ""; })()),
-      pageNumberStart: explicit["pageNumberStart"] ?? (() => { const node = section.getElementsByTagNameNS("*", "pgNumType")[0]; return getAttributeByLocalName(node, "start") || ""; })(),
     });
   };
   const finalSectionIndex = Math.max(0, sectionNodes.length - 1);

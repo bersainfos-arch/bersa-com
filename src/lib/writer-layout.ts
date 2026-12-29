@@ -349,9 +349,9 @@ export function buildWriterSectionLayout(settings: {
   pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null;
   pageWidthPx?: number;
   pageHeightPx?: number;
-  pageNumberFormat?: PageNumberFormat;
-  pageNumberFormatWord?: string;
-  pageNumberStart?: number;
+  pageNumberFormat?: PageNumberFormat | undefined;
+  pageNumberFormatWord?: string | undefined;
+  pageNumberStart?: number | undefined;
 }): string {
   const requestedFormat = String(settings.format || "");
   const format = (Object.prototype.hasOwnProperty.call(WRITER_PAPER_DIMENSIONS_TWIPS, requestedFormat)

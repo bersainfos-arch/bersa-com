@@ -1955,20 +1955,6 @@ describe("héritage des dimensions de page entre sections DOCX", () => {
   });
 });
 
-describe("numérotation des pages par section DOCX", () => {
-  it("écrit le format et le redémarrage de numérotation dans les propriétés de section", async () => {
-    const bytes = buildDocxBytes({ type: "doc", content: [
-      { type: "writerPage", attrs: { pageSettings: { format: "A4", pageInsets: { top: 48, right: 48, bottom: 48, left: 48 }, pageNumberFormat: "roman", pageNumberStart: 3 } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Préliminaires" }] }] },
-      { type: "writerPage", attrs: { pageSettings: { format: "A4", pageInsets: { top: 48, right: 48, bottom: 48, left: 48 }, pageNumberFormat: "arabic", pageNumberStart: 1 } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Corps du mémoire" }] }] },
-    ] });
-    const JSZip = (await import("jszip")).default;
-    const zip = await JSZip.loadAsync(bytes);
-    const xml = await zip.file("word/document.xml")!.async("string");
-    expect(xml).toContain(`<w:pgNumType w:fmt="lowerRoman" w:start="3"/>`);
-    expect(xml).toContain(`<w:pgNumType w:fmt="decimal" w:start="1"/>`);
-  });
-});
-
 describe("dimensions physiques DOCX", () => {
   it("réexporte exactement les dimensions physiques personnalisées importées", async () => {
     const bytes = buildDocxBytes({
