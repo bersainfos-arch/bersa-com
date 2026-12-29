@@ -1284,3 +1284,20 @@ describe("fonds des coupures automatiques entre pages physiques", () => {
     expect(finalRules).not.toContain("height:");
   });
 });
+
+
+describe("compteur de page visible pendant le défilement", () => {
+  it("calcule la page depuis les coupures visibles et écoute le défilement, pas la position du curseur", () => {
+    const source = readFileSync("src/components/HomeEditor.tsx", "utf8");
+    const start = source.indexOf("// Le total vient d'AutoPages");
+    const end = source.indexOf("const documentMenuActions", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const counter = source.slice(start, end);
+    expect(counter).toContain('".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]"');
+    expect(counter).toContain("getBoundingClientRect().top <= targetY");
+    expect(counter).toContain('addEventListener("scroll", onScroll');
+    expect(counter).toContain("setTotalPages");
+    expect(counter).not.toContain("coordsAtPos");
+    expect(counter).not.toContain("selectionUpdate");
+  });
+});
