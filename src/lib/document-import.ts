@@ -215,7 +215,7 @@ function xmlFootnoteText(element: Element): string {
     };
     Array.from(paragraph.childNodes).forEach(walk);
     return parts.join("");
-  }).join("\\n");
+  }).join("\n");
 }
 
 
