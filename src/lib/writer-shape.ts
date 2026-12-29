@@ -272,6 +272,7 @@ export const WriterShape = Node.create({
           if (document.activeElement !== textEditor) textEditor.textContent = text;
           textEditor.style.color = textColor;
           textEditor.style.fontSize = `${textSize}px`;
+          textEditor.style.textAlign = textAlign;
         }
         const imageSrc = String(attrs["imageSrc"] || "");
         const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
