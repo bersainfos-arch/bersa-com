@@ -2384,7 +2384,10 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     if (pCss.length) target.setAttribute("style", [target.getAttribute("style") || "", ...pCss].filter(Boolean).join(";"));
     if (styleId) target.setAttribute("data-word-style", styleId);
 
-    const baseRun = inherited(styleId, "r");
+    // Les propriétés de caractères placées dans w:pPr/w:rPr s'appliquent
+    // à tous les runs du paragraphe, avant leurs éventuelles surcharges locales.
+    const paragraphRunProperties = direct(pPr, "rPr");
+    const baseRun = [...inherited(styleId, "r"), ...(paragraphRunProperties ? [paragraphRunProperties] : [])];
     let offset = 0;
     for (const run of Array.from(source.getElementsByTagNameNS("*", "r"))) {
       const runText = Array.from(run.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
