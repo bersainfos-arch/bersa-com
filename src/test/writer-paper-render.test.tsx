@@ -1152,13 +1152,19 @@ describe("centrage du papier sans double réduction", () => {
     const start = styles.lastIndexOf("/* BERSA Writer — le papier est zoomé une seule fois");
     expect(start).toBeGreaterThanOrEqual(0);
     const rules = styles.slice(start);
-    expect(rules).toContain("align-items: center !important;");
+    expect(rules).toContain("align-items: flex-start !important;");
+    expect(rules).toContain("justify-content: flex-start !important;");
     expect(rules).toContain("width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;");
     expect(rules).not.toContain("width: calc(var(--writer-paper-layout-width");
+    expect(rules).toContain("margin-left: 0 !important;");
+    expect(rules).toContain("margin-right: 0 !important;");
+    expect(rules).toContain("align-self: flex-start !important;");
     expect(rules).toContain("zoom: var(--writer-zoom, 1) !important;");
     expect(rules).toContain(".writer-page-surfaces");
     expect(rules).toContain("zoom: 1 !important;");
     expect(rules).toContain("overflow-x: auto !important;");
+    expect(rules).not.toContain("justify-content: safe center");
+    expect(rules).not.toContain("margin-left: auto !important;");
   });
 });
 
