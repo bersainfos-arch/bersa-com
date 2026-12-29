@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
-import { restoreMammothFootnotes } from "@/lib/document-import";
+import { restoreDocxFootnotes, restoreMammothFootnotes } from "@/lib/document-import";
+import JSZip from "jszip";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -97,6 +98,26 @@ describe("options de notes de bas de page", () => {
     expect(reference?.parentElement?.tagName).toBe("P");
     expect(reference?.closest("a:not(.footnote-link)")).toBeNull();
     expect(reference?.dataset["note"]).toBe("Note importée");
+  });
+
+  it("restaure une note DOCX même lorsque le paragraphe d’appel ne contient aucun texte", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:r><w:footnoteReference w:id="1"/></w:r></w:p></w:body>
+      </w:document>`);
+    zip.file("word/footnotes.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>
+        <w:footnote w:id="1"><w:p><w:r><w:t>Note restaurée depuis OOXML</w:t></w:r></w:p></w:footnote>
+      </w:footnotes>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = '<p><a href="#footnote-1"><sup>1</sup></a></p>';
+    const restored = await restoreDocxFootnotes(html, buffer);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    expect(doc.querySelector("sup.footnote-ref")?.dataset["note"])
+      .toBe("Note restaurée depuis OOXML");
+    expect(doc.querySelector("sup.footnote-ref")?.id).toBe("fnref-1");
   });
 
   it("préserve les paragraphes et retours à la ligne d’une note Word importée", () => {
