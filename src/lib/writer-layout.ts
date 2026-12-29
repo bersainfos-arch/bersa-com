@@ -439,9 +439,36 @@ export type PageNumberFormat = "arabic" | "roman";
 export function formatPageNumber(n: number, format: PageNumberFormat = "arabic"): string {
   if (format !== "roman" || n < 1) return String(n);
   const table: Array<[number, string]> = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
-  let out = "", rest = n;
+  let out = "", rest = Math.floor(n);
   for (const [v, r] of table) while (rest >= v) { out += r; rest -= v; }
   return out;
+}
+
+/** Formats OOXML section page numbering, including its per-section restart value. */
+export function formatWordSectionPageNumber(
+  sectionOrdinal: number,
+  rawFormat: unknown,
+  rawStart: unknown,
+): string {
+  const start = Number(rawStart);
+  const value = Math.max(1, Number.isInteger(start) && start > 0 && start <= 32767 ? start : 1)
+    + Math.max(0, Math.floor(sectionOrdinal) - 1);
+  const format = String(rawFormat || "decimal");
+  if (format === "lowerRoman" || format === "upperRoman") {
+    const roman = formatPageNumber(value, "roman");
+    return format === "upperRoman" ? roman.toUpperCase() : roman;
+  }
+  if (format === "lowerLetter" || format === "upperLetter") {
+    let remaining = value, letters = "";
+    while (remaining > 0) {
+      remaining -= 1;
+      letters = String.fromCharCode(97 + remaining % 26) + letters;
+      remaining = Math.floor(remaining / 26);
+    }
+    return format === "upperLetter" ? letters.toUpperCase() : letters;
+  }
+  if (format === "decimalZero") return String(value).padStart(2, "0");
+  return String(value);
 }
 
 /** Supprime uniquement les espaces blancs réellement présents au début du bloc courant. */
