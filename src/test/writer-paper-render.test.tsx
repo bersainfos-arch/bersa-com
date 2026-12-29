@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
-import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterVisualPageDimensions, resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
+import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterVisualPageDimensions, resolveWriterVisualPageLayouts, resolveWriterVisualPageTops } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -144,6 +144,46 @@ describe("identification des vraies pages visuelles", () => {
     page.append(invalidBreak);
     sheet.append(page);
     expect(resolveWriterVisualPageLayouts(sheet, 1, settings)).toHaveLength(1);
+  });
+});
+
+describe("positionnement des fonds sur les vraies feuilles", () => {
+  it("utilise les coupures DOM mesurées et les frontières de section au lieu d'un pas fixe", () => {
+    const pages = [
+      { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
+      { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
+      { height: 900, structuralPageIndex: 1, pageId: "section-b" },
+      { height: 900, structuralPageIndex: 1, pageId: "section-b" },
+    ];
+    const tops = resolveWriterVisualPageTops(
+      pages,
+      [{ nextPage: 2, top: 360, scale: 1.5, separatorEnd: 760 }],
+      [{ structuralPageIndex: 1, pageId: "section-b", top: 3300, scale: 1.5 }],
+      16,
+    );
+
+    // Page 2 : (360 / 1,5) + 760 = 1 000px, selon la vraie coupure.
+    // Page 3 : 3 300 / 1,5 = 2 200px, selon la vraie section DOCX.
+    // Seule la page 4, sans ancre mesurée, utilise le secours géométrique.
+    expect(tops).toEqual([0, 1000, 2200, 3116]);
+  });
+
+  it("normalise le zoom et écarte une mesure qui ferait remonter une feuille", () => {
+    const pages = [
+      { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
+      { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
+      { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
+    ];
+    const tops = resolveWriterVisualPageTops(
+      pages,
+      [
+        { nextPage: 2, top: 1500, scale: 1.5, separatorEnd: 500 },
+        { nextPage: 3, top: 100, scale: 1, separatorEnd: 20 },
+      ],
+      [],
+      16,
+    );
+    expect(tops).toEqual([0, 1500, 2516]);
   });
 });
 
