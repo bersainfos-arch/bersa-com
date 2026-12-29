@@ -662,6 +662,27 @@ describe("préservation de la mise en forme importée", () => {
     expect(sanitizeDocumentHtml(html)).toContain("direction: rtl");
   });
 
+  it("neutralise un retrait droit DOCX négatif qui ferait sortir le texte du papier", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p>
+          <w:pPr><w:ind w:left="4253" w:right="-425" w:firstLine="0"/></w:pPr>
+          <w:r><w:t>Mémoire présenté et défendu en vue de l’obtention du diplôme de Master en droit</w:t></w:r>
+        </w:p></w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting(
+      "<p>Mémoire présenté et défendu en vue de l’obtention du diplôme de Master en droit</p>",
+      buffer,
+    );
+    const paragraph = new DOMParser().parseFromString(html, "text/html").querySelector("p");
+    const style = paragraph?.getAttribute("style") || "";
+    expect(style).toContain("margin-left:212.65pt");
+    expect(style).not.toMatch(/margin-right\s*:/i);
+    expect(sanitizeDocumentHtml(html)).not.toMatch(/margin-right:\s*-/i);
+  });
+
   it("conserve les propriétés typographiques et de page sûres", () => {
     const html = '<p style="font-family: &quot;Times New Roman&quot;; font-size: 12pt; color: #123456; text-align: justify; text-decoration: underline; line-height: 1.5; letter-spacing: 0.2px; margin-top: 12pt; background-color: #ffff00">Texte</p>';
     const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
