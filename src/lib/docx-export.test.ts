@@ -314,4 +314,18 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain("Contrôle complet du paragraphe");
   });
 
+  it("préserve le format et le point de départ de numérotation de chaque section Word", async () => {
+    const doc = {
+      type: "doc",
+      content: [
+        { type: "writerPage", attrs: { pageSettings: { format: "A4", orientation: "Portrait", pageInsets: { top: 40, right: 40, bottom: 40, left: 40 }, pageNumberFormatWord: "lowerRoman", pageNumberStart: 3 } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Préliminaires" }] }] },
+        { type: "writerPage", attrs: { pageSettings: { format: "A4", orientation: "Portrait", pageInsets: { top: 40, right: 40, bottom: 40, left: 40 }, pageNumberFormatWord: "decimal", pageNumberStart: 1 } }, content: [{ type: "paragraph", content: [{ type: "text", text: "Texte principal" }] }] },
+      ],
+    };
+    const archive = await JSZip.loadAsync(buildDocxBytes(doc));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:pgNumType w:fmt="lowerRoman" w:start="3"/>');
+    expect(xml).toContain('<w:pgNumType w:fmt="decimal" w:start="1"/>');
+  });
+
 });

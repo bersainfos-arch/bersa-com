@@ -299,10 +299,16 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
             : `<w:cols w:num="${columnCount}" w:space="${columnSpace}"${section["columnSeparator"] === "1" ? ' w:sep="1"' : ""}/>`
           : "";
         const titlePage = section["titlePage"] === true ? "<w:titlePg/>" : "";
+        const sectionFormat = String(section["pageNumberFormatWord"] || "");
+        const safeSectionFormat = /^[A-Za-z][A-Za-z0-9]{0,31}$/.test(sectionFormat) ? sectionFormat : "";
+        const sectionStart = Number(section["pageNumberStart"]);
+        const pageNumbering = safeSectionFormat || (Number.isInteger(sectionStart) && sectionStart > 0 && sectionStart <= 32767)
+          ? `<w:pgNumType${safeSectionFormat ? ` w:fmt="${esc(safeSectionFormat)}"` : ""}${Number.isInteger(sectionStart) && sectionStart > 0 && sectionStart <= 32767 ? ` w:start="${sectionStart}"` : ""}/>`
+          : "";
         const sectionIndex = Number(section["_sectionIndex"]);
         const sectionSettings = section["_sectionSettings"] && typeof section["_sectionSettings"] === "object" ? section["_sectionSettings"] as Record<string, unknown> : null;
         const sectionRefs = sectionSettings && Number.isInteger(sectionIndex) && sectionIndex >= 0 ? (["headerText", "firstHeaderText", "evenHeaderText"] as const).map((field, i) => Object.prototype.hasOwnProperty.call(sectionSettings, field) ? `<w:headerReference w:type="${i === 0 ? "default" : i === 1 ? "first" : "even"}" r:id="rIdSection${sectionIndex}Header${i}"/>` : "").join("") + (["footerText", "firstFooterText", "evenFooterText"] as const).map((field, i) => Object.prototype.hasOwnProperty.call(sectionSettings, field) ? `<w:footerReference w:type="${i === 0 ? "default" : i === 1 ? "first" : "even"}" r:id="rIdSection${sectionIndex}Footer${i}"/>` : "").join("") : "";
-        return `<w:p><w:pPr><w:sectPr>${sectionRefs}<w:type w:val="${type}"/><w:pgSz w:w="${width}" w:h="${height}"${orientation}/><w:pgMar ${margins}/>${columns}${titlePage}</w:sectPr></w:pPr></w:p>`;
+        return `<w:p><w:pPr><w:sectPr>${sectionRefs}<w:type w:val="${type}"/>${pageNumbering}<w:pgSz w:w="${width}" w:h="${height}"${orientation}/><w:pgMar ${margins}/>${columns}${titlePage}</w:sectPr></w:pPr></w:p>`;
       }
       case "writerShape": {
         const names: Record<string, string> = {
@@ -763,6 +769,12 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const hasFinalCustomColumns = finalPageLayout?.["columnEqualWidth"] === "0"
     && finalColumnDefinitions.length === finalColumns
     && finalColumnDefinitions.every((definition): definition is { width: number; space: number } => definition !== null);
+  const finalPageNumberFormat = String(finalPageLayout?.["pageNumberFormatWord"] || "");
+  const safeFinalPageNumberFormat = /^[A-Za-z][A-Za-z0-9]{0,31}$/.test(finalPageNumberFormat) ? finalPageNumberFormat : "";
+  const finalPageNumberStart = Number(finalPageLayout?.["pageNumberStart"]);
+  const finalPageNumbering = safeFinalPageNumberFormat || (Number.isInteger(finalPageNumberStart) && finalPageNumberStart > 0 && finalPageNumberStart <= 32767)
+    ? `<w:pgNumType${safeFinalPageNumberFormat ? ` w:fmt="${esc(safeFinalPageNumberFormat)}"` : ""}${Number.isInteger(finalPageNumberStart) && finalPageNumberStart > 0 && finalPageNumberStart <= 32767 ? ` w:start="${finalPageNumberStart}"` : ""}/>`
+    : "";
   const finalColumnXml = finalColumns > 1
     ? hasFinalCustomColumns
       ? `<w:cols w:num="${finalColumns}" w:equalWidth="0"${finalPageLayout?.["columnSeparator"] === "1" ? ' w:sep="1"' : ""}>${finalColumnDefinitions.map(definition => `<w:col w:w="${definition.width}" w:space="${definition.space}"/>`).join("")}</w:cols>`
@@ -798,11 +810,11 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   });
   const finalSectionIndex = Math.max(0, writerPages.length - 1);
   const finalSectionRefs = writerPages.length ? sectionRefsByIndex[finalSectionIndex] || "" : "";
-  const sect = `<w:sectPr>${finalSectionRefs}${!writerPages.length && hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${!writerPages.length && hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${!writerPages.length && hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${!writerPages.length && hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${!writerPages.length && hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${!writerPages.length && hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}<w:pgSz w:w="${finalWidth}" w:h="${finalHeight}"${finalWidth > finalHeight ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${finalTop}" w:right="${finalRight}" w:bottom="${finalBottom}" w:left="${finalLeft}" w:header="${finalHeader}" w:footer="${finalFooter}" w:gutter="${Number(finalPageLayout?.["gutter"]) || 0}"/>${pageBorders}${lineNumbers}${finalPageLayout ? finalColumnXml : columnsXml}${finalPageLayout?.["titlePage"] === true || !finalPageLayout && opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
+  const sect = `<w:sectPr>${finalSectionRefs}${!writerPages.length && hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${!writerPages.length && hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${!writerPages.length && hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${!writerPages.length && hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${!writerPages.length && hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${!writerPages.length && hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}${finalPageNumbering}<w:pgSz w:w="${finalWidth}" w:h="${finalHeight}"${finalWidth > finalHeight ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${finalTop}" w:right="${finalRight}" w:bottom="${finalBottom}" w:left="${finalLeft}" w:header="${finalHeader}" w:footer="${finalFooter}" w:gutter="${Number(finalPageLayout?.["gutter"]) || 0}"/>${pageBorders}${lineNumbers}${finalPageLayout ? finalColumnXml : columnsXml}${finalPageLayout?.["titlePage"] === true || !finalPageLayout && opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
   const pageBackground = hex(opts.pageColor);
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}>${pageBackground ? `<w:background w:color="${pageBackground}"/>` : ""}<w:body>${body}${sect}</w:body></w:document>`;
   const commentsXml = comments.length ? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments ${NS}>${comments.map(comment => `<w:comment w:id="${comment.id}" w:author="${esc(comment.author)}" w:initials="${esc(comment.author.slice(0, 2).toUpperCase())}"><w:p><w:r><w:t xml:space="preserve">${esc(comment.text)}</w:t></w:r></w:p></w:comment>`).join("")}</w:comments>` : "";
-  const pageField = `<w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:instrText xml:space="preserve"> PAGE${opts.pageNumberFormat === "roman" ? " \\* roman" : ""} </w:instrText></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
+  const pageField = `<w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:instrText xml:space="preserve"> PAGE${opts.pageNumberFormat === "roman" && !writerPages.length ? " \\* roman" : ""} </w:instrText></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
   const separatorStyle = String(notes[0]?.attrs?.separatorStyle || "solid");
   const separatorValue = ({ solid: "single", dotted: "dotted", double: "double", none: "nil" } as Record<string, string>)[separatorStyle] || "single";
   const rawSeparatorColor = String(opts.footnoteSeparatorColor || "");

@@ -542,6 +542,9 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   if (section["columnEqualWidth"] === "0") settings["columnEqualWidth"] = false;
   if (section["columnEqualWidth"] === "1") settings["columnEqualWidth"] = true;
   if (Array.isArray(section["columnDefinitions"])) settings["columnDefinitions"] = section["columnDefinitions"];
+  if (typeof section["pageNumberFormatWord"] === "string" && section["pageNumberFormatWord"]) settings["pageNumberFormatWord"] = section["pageNumberFormatWord"];
+  const pageNumberStart = Number(section["pageNumberStart"]);
+  if (Number.isInteger(pageNumberStart) && pageNumberStart > 0 && pageNumberStart <= 32767) settings["pageNumberStart"] = pageNumberStart;
   if (section["titlePage"] === true) settings["differentFirstPage"] = true;
   return settings;
 }
