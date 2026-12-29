@@ -840,9 +840,15 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     sheet.dataset["pages"] = "2";
     const firstPage = document.createElement("section");
     firstPage.className = "writer-page-node";
+    firstPage.dataset["pageSettings"] = JSON.stringify({
+      footnotePosition: "beneathText",
+      pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
+    });
     firstPage.innerHTML = '<sup data-fn-num="1"></sup>';
     const secondPage = document.createElement("section");
     secondPage.className = "writer-page-node";
+    secondPage.dataset["pageSettings"] = JSON.stringify({ footnotePosition: "pageBottom" });
+    secondPage.innerHTML = '<sup data-fn-num="2"></sup>';
     sheet.append(firstPage, secondPage);
     const editor = { view: { dom: sheet }, commands: { blur: vi.fn() } };
 
@@ -867,7 +873,10 @@ describe("éléments du document destinés à la feuille imprimée", () => {
             watermark: "CONFIDENTIEL",
           }}
           setSettings={vi.fn() as never}
-          footnotes={[{ number: 1, displayNumber: "1", note: "Référence de la note", pos: 1, separatorStyle: "solid" }]}
+          footnotes={[
+            { number: 1, displayNumber: "1", note: "Référence de la note", pos: 1, separatorStyle: "solid" },
+            { number: 2, displayNumber: "2", note: "Note en bas de page", pos: 2, separatorStyle: "solid" },
+          ]}
         >
           <div ref={node => { if (node && !node.contains(sheet)) node.append(sheet); }} />
         </WriterPaper>
@@ -884,6 +893,12 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     expect(container.querySelector('[contenteditable="true"][data-fn-input="1"]')).toBeInTheDocument();
     expect(container.querySelector(".writer-page-watermark")).toHaveTextContent("CONFIDENTIEL");
     expect(container.querySelector(".writer-internal-notes.separator-solid hr")).toBeInTheDocument();
+    const beneathTextNotes = container.querySelector<HTMLElement>('[data-footnote-position="beneathText"]');
+    const pageBottomNotes = container.querySelector<HTMLElement>('[data-footnote-position="pageBottom"]');
+    expect(beneathTextNotes).toBeInTheDocument();
+    expect(beneathTextNotes?.style.position).toBe("absolute");
+    expect(pageBottomNotes).toBeInTheDocument();
+    expect(pageBottomNotes?.style.position).toBe("");
     const marginLayer = container.querySelector<HTMLElement>(".writer-margin-layer");
     const marginPages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
     const physicalPageHeight = Number.parseFloat(marginLayer?.style.getPropertyValue("--writer-page-height") || "0");
