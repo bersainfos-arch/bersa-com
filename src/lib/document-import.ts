@@ -1428,7 +1428,14 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       svg.setAttribute("data-bersa-shape-id", "docx-shape-" + sourceIndex + "-" + inserted);
       svg.setAttribute("aria-label", "Forme Word importée");
       const sourceText = normalize(Array.from(sourceParagraph.getElementsByTagNameNS("*", "t"))
-        .filter(node => !node.parentElement?.closest("*|txbxContent"))
+        .filter(node => {
+          let parent: Element | null = node.parentElement;
+          while (parent && parent !== sourceParagraph) {
+            if (parent.localName === "txbxContent") return false;
+            parent = parent.parentElement;
+          }
+          return true;
+        })
         .map(node => node.textContent || "").join(""));
       const target = sourceText ? htmlParagraphs.find(paragraph => normalize(paragraph.textContent || "") === sourceText)
         : htmlParagraphs[Math.min(sourceIndex, Math.max(0, htmlParagraphs.length - 1))];
