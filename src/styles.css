@@ -12822,3 +12822,30 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   margin: 0 0 5px !important;
   width: 33% !important;
 }
+
+
+/* BERSA Writer — fond strictement limité au rectangle physique de chaque page.
+   La surface reçoit ses dimensions exactes depuis WriterPaper (largeur/hauteur
+   de la feuille, bordure comprise). Le découpage interdit toute peinture qui
+   dépasserait ces quatre limites ; le bureau reste visible entre les pages. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-page-surfaces {
+    overflow: visible !important;
+    contain: layout style !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-page-surface {
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    background-origin: border-box !important;
+    background-clip: border-box !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+    border: 1px solid var(--paper-border, #cbd5e1) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+    transform: none !important;
+    contain: paint !important;
+  }
+}
