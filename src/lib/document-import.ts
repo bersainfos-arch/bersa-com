@@ -688,8 +688,8 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       columnEqualWidth: inherited("cols", "equalWidth", "columnEqualWidth"),
       columnDefinitions: explicitDefinitions,
       titlePage: explicit["titlePage"] === true || Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
-      pageNumberFormatWord: (() => { const node = section.getElementsByTagNameNS("*", "pgNumType")[0]; return getAttributeByLocalName(node, "fmt") || ""; })(),
-      pageNumberStart: (() => { const node = section.getElementsByTagNameNS("*", "pgNumType")[0]; return getAttributeByLocalName(node, "start") || ""; })(),
+      pageNumberFormatWord: String(explicit["pageNumberFormatWord"] || (() => { const node = section.getElementsByTagNameNS("*", "pgNumType")[0]; return getAttributeByLocalName(node, "fmt") || ""; })()),
+      pageNumberStart: explicit["pageNumberStart"] ?? (() => { const node = section.getElementsByTagNameNS("*", "pgNumType")[0]; return getAttributeByLocalName(node, "start") || ""; })(),
     });
   };
   const finalSectionIndex = Math.max(0, sectionNodes.length - 1);
