@@ -1326,7 +1326,8 @@ describe("curseur de saisie BERSA Writer", () => {
   it("conserve un curseur natif fin, en barre et bien visible", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.lastIndexOf("/* BERSA Writer — curseur de saisie fin");
-    const rules = styles.slice(start);
+    const end = styles.indexOf("/* BERSA Writer — protection horizontale du couloir de texte importé.", start);
+    const rules = styles.slice(start, end < 0 ? undefined : end);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(rules).toContain('caret-color: #2563eb !important;');
     expect(rules).toContain('caret-shape: bar;');
@@ -1365,7 +1366,8 @@ describe("fonds des coupures automatiques entre pages physiques", () => {
     const reset = styles.lastIndexOf(".home-editor .writer-editor-content .writer-page-node-content,");
     const repair = styles.lastIndexOf("/* BERSA Writer — les coupures AutoPages couvrent exactement");
     expect(repair).toBeGreaterThan(reset);
-    const finalRules = styles.slice(repair);
+    const end = styles.indexOf("/* DOCX Word", repair);
+    const finalRules = styles.slice(repair, end < 0 ? undefined : end);
     expect(finalRules).toContain("var(--writer-gap-separator-start)");
     expect(finalRules).toContain("var(--writer-gap-separator-end)");
     expect(finalRules).toContain("var(--writer-paper-surface, #ffffff)");
