@@ -303,23 +303,11 @@ export const WriterPageNode = Node.create({
           let right = customInsets ? readInset("right", marginPx, pageWidthLimit) : marginPx;
           let top = customInsets ? readInset("top", marginPx, pageHeightLimit) : marginPx;
           let bottom = customInsets ? readInset("bottom", marginPx, pageHeightLimit) : marginPx;
-          const horizontalTotal = left + right;
-          const horizontalLimit = pageWidthLimit * 0.8;
-          if (horizontalTotal > horizontalLimit && horizontalTotal > 0) {
-            const factor = horizontalLimit / horizontalTotal;
-            left *= factor;
-            right *= factor;
-          }
-          // Les marges verticales doivent être bornées ensemble, comme les
-          // marges horizontales. Les borner individuellement à 98 % permettait
-          // à un DOCX mal formé d'écraser presque toute la zone de rédaction.
-          const verticalTotal = top + bottom;
-          const verticalLimit = pageHeightLimit * 0.8;
-          if (verticalTotal > verticalLimit && verticalTotal > 0) {
-            const factor = verticalLimit / verticalTotal;
-            top *= factor;
-            bottom *= factor;
-          }
+          // Les mesures importées décrivent la géométrie physique du document.
+          // On borne chaque valeur à l'intérieur de sa feuille, mais on ne
+          // redistribue jamais les marges pour fabriquer une zone de texte.
+          // Si elles se croisent, la zone utile devient nulle : aucun texte
+          // ne doit être poussé dans l'en-tête, le pied ou hors de la feuille.
           setPageVariable("--writer-margin-scale", String(scale));
           setPageVariable("--writer-page-margin", `${left}px`);
           setPageVariable("--writer-page-margin-left", `${left}px`);
