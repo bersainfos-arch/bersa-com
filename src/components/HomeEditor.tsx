@@ -1876,43 +1876,58 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Le compteur suit les pages réellement calculées selon le contenu et les réglages
-  // du rédacteur ; la position du curseur détermine la page courante.
+  // Le total vient d'AutoPages ; la page courante vient de la position réellement
+  // visible dans le conteneur de défilement, et non du curseur (qui peut rester
+  // sur une page éloignée pendant que l'utilisateur parcourt le document).
   useEffect(() => {
     if (!editor?.view?.dom) return;
     const dom = editor.view.dom as HTMLElement;
+    const scrollParents: HTMLElement[] = [];
+    let ancestor = dom.parentElement;
+    while (ancestor) {
+      const style = window.getComputedStyle(ancestor);
+      if (/(auto|scroll|overlay)/.test(style.overflowY) || ancestor.scrollHeight > ancestor.clientHeight + 1) {
+        scrollParents.push(ancestor);
+      }
+      ancestor = ancestor.parentElement;
+    }
     const updatePages = () => setTotalPages(Math.max(1, Number(dom.dataset["pages"]) || 1));
-    const updateCurrentPage = () => {
+    const updateVisiblePage = () => {
       updatePages();
-      try {
-        const physical = writerPageSize(settings.format, settings.orientation);
-        const scale = dom.getBoundingClientRect().width / (physical.width || 794);
-        const stride = ((physical.height || 1123) + 16) * (scale || 1);
-        const caretTop = editor.view.coordsAtPos(editor.state.selection.from).top;
-        const offset = Math.max(0, caretTop - dom.getBoundingClientRect().top);
-        setCurrentPage(Math.min(Math.max(1, Number(dom.dataset["pages"]) || 1), Math.max(1, Math.floor(offset / stride) + 1)));
-      } catch { setCurrentPage(1); }
+      const scrollRoot = scrollParents.find(parent => parent.clientHeight > 0 && parent.scrollHeight > parent.clientHeight + 1);
+      const viewportTop = scrollRoot ? scrollRoot.getBoundingClientRect().top : 0;
+      const viewportHeight = scrollRoot ? scrollRoot.clientHeight : window.innerHeight;
+      const targetY = viewportTop + Math.max(1, viewportHeight) * 0.42;
+      const pageLimit = Math.max(1, Number(dom.dataset["pages"]) || 1);
+      let visiblePage = 1;
+      dom.querySelectorAll<HTMLElement>(".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]").forEach(marker => {
+        const nextPage = Number(marker.dataset["nextPage"]);
+        if (!Number.isInteger(nextPage) || nextPage < 2 || nextPage > pageLimit) return;
+        if (marker.getBoundingClientRect().top <= targetY) visiblePage = Math.max(visiblePage, nextPage);
+      });
+      setCurrentPage(Math.min(pageLimit, visiblePage));
     };
-    updateCurrentPage();
-    editor.on("selectionUpdate", updateCurrentPage);
-    editor.on("transaction", updateCurrentPage);
-    const observer = new ResizeObserver(updateCurrentPage);
+    updateVisiblePage();
+    const onScroll = () => updateVisiblePage();
+    scrollParents.forEach(parent => parent.addEventListener("scroll", onScroll, { passive: true }));
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const observer = new ResizeObserver(updateVisiblePage);
     observer.observe(dom);
+    scrollParents.forEach(parent => observer.observe(parent));
     // AutoPages publie le nombre de pages après sa mesure asynchrone.
-    // Observer data-pages évite que la barre d'état reste bloquée sur l'ancien total.
-    const pageObserver = new MutationObserver(updateCurrentPage);
+    const pageObserver = new MutationObserver(updateVisiblePage);
     pageObserver.observe(dom, { attributes: true, attributeFilter: ["data-pages"] });
-    window.addEventListener("resize", updateCurrentPage);
-    dom.addEventListener("writer-layout-change", updateCurrentPage);
+    window.addEventListener("resize", updateVisiblePage);
+    dom.addEventListener("writer-layout-change", updateVisiblePage);
     return () => {
-      editor.off("selectionUpdate", updateCurrentPage);
-      editor.off("transaction", updateCurrentPage);
+      scrollParents.forEach(parent => parent.removeEventListener("scroll", onScroll));
+      window.removeEventListener("scroll", onScroll);
       observer.disconnect();
       pageObserver.disconnect();
-      window.removeEventListener("resize", updateCurrentPage);
-      dom.removeEventListener("writer-layout-change", updateCurrentPage);
+      window.removeEventListener("resize", updateVisiblePage);
+      dom.removeEventListener("writer-layout-change", updateVisiblePage);
     };
-  }, [editor, settings.format, settings.orientation]);
+  }, [editor]);
 
       const documentMenuActions = {
     onSave: () => { void openSaveModal(undefined, false); },
