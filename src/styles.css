@@ -12906,13 +12906,13 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
-/* La vraie feuille suit immédiatement la rangée supérieure.
-   La règle graduée reste utilisable mais ne crée pas de bande verticale. */
+/* Une ligne d'air sépare la rangée Enregistrer du papier réel.
+   L'écart est porté par le bureau, sans modifier les dimensions de la feuille. */
 .home-editor .writer-desktop-command-bar {
   margin-bottom: 0 !important;
 }
 .home-editor :is(.writer-paper-desk, .a4-desk) {
-  padding-top: 2px !important;
+  padding-top: 16px !important;
   gap: 0 !important;
 }
 .home-editor .bersa-writer-ruler {
@@ -12924,7 +12924,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 @media (max-width: 640px) {
   .home-editor :is(.writer-paper-desk, .a4-desk) {
-    padding-top: 2px !important;
+    padding-top: 16px !important;
     gap: 0 !important;
   }
 }
