@@ -729,11 +729,22 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       // Le marqueur indique le type de rupture ; les dimensions et marges
       // viennent de la section OOXML résolue avec ses propriétés héritées.
       const effectiveLayout = serializeSection(sectionNodes[sectionIndex], raw);
-      finishPage({
+      const endedSectionSettings = {
         ...(docxSectionLayoutToWriterSettings(effectiveLayout || raw) || {}),
         ...(sectionMarginContent[sectionIndex] || {}),
-      });
+      };
+      finishPage(endedSectionSettings);
       sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
+      // Word peut imposer le début d'une section sur une page paire ou impaire.
+      // La feuille vide intermédiaire fait partie de la pagination physique,
+      // mais reste vide et conserve les réglages de la section qui vient de finir.
+      if (sectionType === "oddPage" || sectionType === "evenPage") {
+        const nextPageNumber = pages.length + 1;
+        const needsBlankPage = sectionType === "oddPage"
+          ? nextPageNumber % 2 === 0
+          : nextPageNumber % 2 === 1;
+        if (needsBlankPage) finishPage(endedSectionSettings);
+      }
       continue;
     }
     current.appendChild(child);
