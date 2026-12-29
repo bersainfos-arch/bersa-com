@@ -429,9 +429,11 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const floating = position !== "inline" || wrap !== "inline" || offsetX !== 0 || offsetY !== 0;
         const anchorPosition = (axis: "H" | "V", align: string, offset: number) => {
           const relativeFrom = axis === "V" ? "paragraph"
-            : align === "right" ? "rightMargin" : align === "center" ? "center"
-            : align === "left" ? "leftMargin" : "column";
-          return `<wp:position${axis} relativeFrom="${relativeFrom}"><wp:posOffset>${offset}</wp:posOffset></wp:position>`;
+            : align === "right" ? "rightMargin" : align === "left" ? "leftMargin" : "column";
+          const resolvedOffset = axis === "H" && align === "center"
+            ? Math.round((ctx.widthTwips * 635 - cx) / 2) + offset
+            : offset;
+          return `<wp:position${axis} relativeFrom="${relativeFrom}"><wp:posOffset>${resolvedOffset}</wp:posOffset></wp:position>`;
         };
         const wrapXml = wrap === "top-bottom" ? '<wp:wrapTopAndBottom/>'
           : wrap === "tight" ? '<wp:wrapTight wrap="both"><wp:wrapPolygon edited="0"><wp:start x="0" y="0"/><wp:lineTo x="21600" y="0"/><wp:lineTo x="21600" y="21600"/><wp:lineTo x="0" y="21600"/><wp:lineTo x="0" y="0"/></wp:wrapPolygon></wp:wrapTight>'
