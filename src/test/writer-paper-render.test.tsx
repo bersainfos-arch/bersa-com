@@ -1207,6 +1207,9 @@ describe("protection horizontale intégrale des pages importées", () => {
     expect(rules).toContain("white-space: normal !important;");
     expect(rules).toContain("white-space: pre-wrap !important;");
     expect(rules).toContain("max-inline-size: 100% !important;");
+    expect(rules).not.toContain("transform: none");
+    expect(rules).not.toContain("height: auto");
+    expect(rules).not.toContain("span, a, strong, em");
     expect(rules).not.toContain("padding-left: 0");
     expect(rules).not.toContain("padding-right: 0");
   });
