@@ -1383,7 +1383,7 @@ describe("fonds des coupures automatiques entre pages physiques", () => {
 
   it("repeint aussi les coupures qui traversent les tableaux et les listes", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const repair = styles.lastIndexOf("les coupures qui traversent un tableau ou une liste doivent");
+    const repair = styles.lastIndexOf("coupures qui traversent un tableau ou une liste");
     expect(repair).toBeGreaterThanOrEqual(0);
     const finalRules = styles.slice(repair);
     expect(finalRules).toContain(".auto-table-page-gap");
@@ -1416,16 +1416,19 @@ describe("compteur de page visible pendant le défilement", () => {
 
 
 describe("fonds uniques des pages physiques Writer", () => {
-  it("empêche les coupures de repeindre les fonds des feuilles", () => {
+  it("limite chaque fond blanc au rectangle physique mesuré de sa feuille", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.lastIndexOf("les coupures ne peignent aucune feuille");
-    const end = styles.indexOf("DOCX Word", start);
-    const finalRules = styles.slice(start, end < 0 ? undefined : end);
+    const start = styles.lastIndexOf("fond strictement limité au rectangle physique");
+    const end = styles.indexOf("Bordure réglable peinte", start);
+    const surfaceRules = styles.slice(start, end < 0 ? undefined : end);
     expect(start).toBeGreaterThan(-1);
-    expect(finalRules).toContain("background: transparent !important;");
-    expect(finalRules).toContain("background-image: none !important;");
-    expect(finalRules).not.toContain("linear-gradient(");
-    expect(finalRules).not.toContain("var(--writer-gap-separator-end, 16px)");
-    expect(finalRules).not.toContain("var(--writer-gap-separator-end, 24px)");
+    expect(surfaceRules).toContain(".writer-page-surfaces");
+    expect(surfaceRules).toContain(".writer-page-surface");
+    expect(surfaceRules).toContain("overflow: hidden !important;");
+    expect(surfaceRules).toContain("background-clip: border-box !important;");
+    expect(surfaceRules).toContain("background-size: 100% 100% !important;");
+    expect(surfaceRules).toContain("contain: paint !important;");
+    expect(surfaceRules).not.toContain("min-height:");
+    expect(surfaceRules).not.toContain("height: 100%");
   });
 });
