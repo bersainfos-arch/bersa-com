@@ -3744,10 +3744,10 @@ img, video, canvas, iframe, table { max-width: 100%; }
     box-sizing: border-box !important;
     /* Le widget part de la zone de texte : reprendre exactement le padding
        horizontal réel de la feuille, y compris le zoom et le format choisis. */
-    width: calc(100% + var(--pad-x, 96px) + var(--pad-x, 96px)) !important;
+    width: calc(100% + var(--writer-page-padding-left, var(--pad-x, 96px)) + var(--writer-page-padding-right, var(--pad-x, 96px))) !important;
     max-width: none !important;
-    margin-left: calc(-1 * var(--pad-x, 96px)) !important;
-    margin-right: calc(-1 * var(--pad-x, 96px)) !important;
+    margin-left: calc(-1 * var(--writer-page-padding-left, var(--pad-x, 96px))) !important;
+    margin-right: calc(-1 * var(--writer-page-padding-right, var(--pad-x, 96px))) !important;
     background: linear-gradient(
       to bottom,
       var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start),
