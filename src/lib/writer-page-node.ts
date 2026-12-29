@@ -287,9 +287,9 @@ export const WriterPageNode = Node.create({
         }
         // Chaque section choisit sa propre règle @page à l'impression.
         // Cela évite que le format global du document écrase une section importée.
-        const printOrientation = orientation ?? "Portrait";
+        const printOrientation = orientation === "Paysage" ? "landscape" : "portrait";
         setPageVariable("page", format
-          ? `bersa-${format.toLowerCase()}-${printOrientation.toLowerCase()}`
+          ? `bersa-${format.toLowerCase()}-${printOrientation}`
           : null);
 
         const margin = layout?.["margin"];
