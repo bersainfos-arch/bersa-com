@@ -1357,14 +1357,26 @@ export async function readOdtLayout(buffer: ArrayBuffer): Promise<ImportedDocxLa
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(buffer);
   const stylesFile = zip.file("styles.xml");
-  if (!stylesFile) return undefined;
-  const stylesDoc = new DOMParser().parseFromString(await stylesFile.async("string"), "application/xml");
-  if (stylesDoc.querySelector("parsererror")) return undefined;
+  const contentFile = zip.file("content.xml");
+  if (!stylesFile && !contentFile) return undefined;
+  const [stylesSource, contentSource] = await Promise.all([
+    stylesFile ? stylesFile.async("string") : Promise.resolve(""),
+    contentFile ? contentFile.async("string") : Promise.resolve(""),
+  ]);
+  const stylesDoc = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
+  const contentDoc = contentSource ? new DOMParser().parseFromString(contentSource, "application/xml") : null;
+  if (stylesDoc?.querySelector("parsererror") || contentDoc?.querySelector("parsererror")) return undefined;
   const attr = (element: Element | null | undefined, name: string) =>
     Array.from(element?.attributes ?? []).find(attribute => attribute.localName === name)?.value || "";
-  const master = stylesDoc.getElementsByTagNameNS("*", "master-page")[0];
+  const masters = Array.from(stylesDoc?.getElementsByTagNameNS("*", "master-page") || []);
+  // Standard est le style de page initial le plus courant. Ne pas choisir
+  // simplement le premier master-page : certains ODT placent FirstPage avant.
+  const master = masters.find(item => attr(item, "name").toLowerCase() === "standard") ?? masters[0];
   const layoutName = attr(master, "page-layout-name");
-  const layouts = Array.from(stylesDoc.getElementsByTagNameNS("*", "page-layout"));
+  const layouts = [
+    ...Array.from(stylesDoc?.getElementsByTagNameNS("*", "page-layout") || []),
+    ...Array.from(contentDoc?.getElementsByTagNameNS("*", "page-layout") || []),
+  ];
   const layout = layouts.find(item => attr(item, "name") === layoutName) ?? layouts[0];
   const properties = layout?.getElementsByTagNameNS("*", "page-layout-properties")[0];
   if (!properties) return undefined;
