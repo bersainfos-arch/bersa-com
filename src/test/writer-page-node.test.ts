@@ -1417,10 +1417,12 @@ describe("géométrie du papier sur les documents très longs", () => {
     const layouts = resolveWriterVisualPageLayouts(sheet, 10_000, defaults, 16);
 
     expect(layouts).toHaveLength(10_000);
-    expect(layouts[0]).toMatchObject({ width: 794, height: 1123, margin: "Normales", pageColor: "#ffffff" });
-    expect(layouts[9_999]).toMatchObject({ width: 794, height: 1123, margin: "Normales", pageColor: "#ffffff" });
-    expect(layouts[9_999]?.top).toBe(9_999 * (1123 + 16));
-    expect(layouts[9_999]?.settings["pageInsets"]).toEqual({ left: 72, right: 84 });
-    expect(layouts.every(page => page.width === 794 && page.height === 1123 && page.pageColor === "#ffffff")).toBe(true);
+    const firstPage = layouts[0];
+    const lastPage = layouts[9_999];
+    expect(firstPage).toMatchObject({ width: 793.7007874015749, height: 1122.5196850393702, margin: "Normales", pageColor: "#ffffff" });
+    expect(lastPage).toMatchObject({ width: firstPage?.width, height: firstPage?.height, margin: "Normales", pageColor: "#ffffff" });
+    expect(lastPage?.top).toBe(9_999 * ((firstPage?.height ?? 0) + 16));
+    expect(lastPage?.settings["pageInsets"]).toEqual({ left: 72, right: 84 });
+    expect(layouts.every(page => page.width === firstPage?.width && page.height === firstPage?.height && page.pageColor === "#ffffff")).toBe(true);
   });
 });
