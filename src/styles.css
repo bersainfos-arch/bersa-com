@@ -13199,3 +13199,27 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .home-editor .bersa-writer-workspace .writer-page-node-content [data-word-style]:not([style*="margin-bottom"]) {
   margin-bottom: 0 !important;
 }
+
+/* BERSA Writer — les coupures qui traversent un tableau ou une liste doivent
+   elles aussi peindre les deux bandes de papier. Le reset historique les
+   rendait transparentes : le fond bleu du bureau apparaissait sous le texte. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-table-page-gap,
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-table-page-gap > td,
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content .auto-list-page-gap {
+    background: linear-gradient(
+      to bottom,
+      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start),
+      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start) var(--writer-gap-separator-end),
+      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end) 100%
+    ) !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+  }
+}
