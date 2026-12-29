@@ -13107,3 +13107,23 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     padding-top: 0 !important;
   }
 }
+
+/* BERSA Writer — le flux ProseMirror doit partager la largeur maximale des
+   feuilles réellement présentes. Une largeur A4 globale décentre les sections
+   A5/personnalisées dans un hôte plus large et désaligne le texte du papier.
+   Chaque writerPage garde sa largeur propre ; le parent ne sert que d'axe commun. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content {
+    box-sizing: border-box !important;
+    width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+    min-width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content > :is(.writer-page-node, .a4-page) {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
