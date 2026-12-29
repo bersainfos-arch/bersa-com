@@ -254,6 +254,9 @@ function xmlFootnoteText(element: Element): string {
 }
 
 
+/** Cache les styles Word résolus pour toutes les notes d'un même document. */
+const footnoteStyleResolutionCache = new WeakMap<Map<string, Element>, { run: Map<string, any[]>; alignment: Map<string, string> }>();
+
 /** Convertit les paragraphes OOXML d'une note en contenu Tiptap structuré. */
 function xmlFootnoteContent(element: Element, relationships: Map<string, string>, styles: Map<string, Element>): unknown[] {
   const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
@@ -294,20 +297,32 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
     if (Object.keys(textStyle).length) result.push({ type: "textStyle", attrs: textStyle });
     return result;
   };
-  // Word stocke fréquemment le format réel dans w:rStyle plutôt que dans
-  // w:rPr. Résoudre aussi la chaîne basedOn, en évitant les cycles de styles.
+  // Les mêmes styles et chaînes basedOn sont réutilisés par de nombreuses
+  // notes d'un mémoire. Conserver les résolutions par document évite de
+  // reparcourir la hiérarchie OOXML pour chaque paragraphe et chaque appel.
+  let resolvedStyles = footnoteStyleResolutionCache.get(styles);
+  if (!resolvedStyles) {
+    resolvedStyles = { run: new Map<string, any[]>(), alignment: new Map<string, string>() };
+    footnoteStyleResolutionCache.set(styles, resolvedStyles);
+  }
   const readStyleProperties = (styleId: string, visited = new Set<string>()): any[] => {
     if (!styleId || visited.has(styleId)) return [];
+    const cached = resolvedStyles!.run.get(styleId);
+    if (cached) return cached;
     visited.add(styleId);
     const style = styles.get(styleId);
     if (!style) return [];
     const basedOn = Array.from(style.children).find(child => child.localName === "basedOn");
     const parentId = basedOn ? getAttributeByLocalName(basedOn, "val") || "" : "";
     const properties = Array.from(style.children).find(child => child.localName === "rPr") || null;
-    return [...readStyleProperties(parentId, visited), ...readProperties(properties)];
+    const result = [...readStyleProperties(parentId, visited), ...readProperties(properties)];
+    resolvedStyles!.run.set(styleId, result);
+    return result;
   };
   const readStyleParagraphAlignment = (styleId: string, visited = new Set<string>()): string => {
     if (!styleId || visited.has(styleId)) return "";
+    const cached = resolvedStyles!.alignment.get(styleId);
+    if (cached !== undefined) return cached;
     visited.add(styleId);
     const style = styles.get(styleId);
     if (!style) return "";
@@ -315,7 +330,9 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
     const parentId = basedOn ? getAttributeByLocalName(basedOn, "val") || "" : "";
     const pPr = Array.from(style.children).find(child => child.localName === "pPr") || null;
     const jc = pPr ? Array.from(pPr.children).find(child => child.localName === "jc") || null : null;
-    return (jc && getAttributeByLocalName(jc, "val")) || readStyleParagraphAlignment(parentId, visited);
+    const result = (jc && getAttributeByLocalName(jc, "val")) || readStyleParagraphAlignment(parentId, visited);
+    resolvedStyles!.alignment.set(styleId, result);
+    return result;
   };
   const readRun = (run: Element, href = "", inheritedMarks: any[] = []): any[] => {
     const properties = Array.from(run.children).find(child => child.localName === "rPr") || null;
