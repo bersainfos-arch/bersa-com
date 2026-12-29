@@ -1377,7 +1377,7 @@ describe("rattachement des notes aux pages visuelles", () => {
     expect(resolveWriterVisualPageIndex(900, 100, 1123, 16, 0, 2)).toBe(0);
   });
 
-  it("normalise les marges sans imposer un format aux feuilles qui héritent du document", () => {
+  it("conserve les marges exactes sans imposer un format aux feuilles qui héritent du document", () => {
     const instance = new Editor({
       element: document.createElement("div"),
       extensions: writerExtensions,
@@ -1400,10 +1400,9 @@ describe("rattachement des notes aux pages visuelles", () => {
       expect(page?.style.getPropertyValue("--writer-page-width")).toBe("");
       const top = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-top") || "0");
       const bottom = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-bottom") || "0");
-      // Sans format explicite, les réserves restent bornées à la feuille
-      // héritée mais ne sont plus comprimées pour créer 20 % de texte fictif.
-      expect(top).toBeCloseTo(1123 * 0.98, 5);
-      expect(bottom).toBeCloseTo(1123 * 0.98, 5);
+      // Les marges physiques ne sont jamais réduites selon un format supposé.
+      expect(top).toBe(5000);
+      expect(bottom).toBe(5000);
     } finally {
       instance.destroy();
     }
