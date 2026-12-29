@@ -3756,6 +3756,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
     max-width: none !important;
     margin-left: calc(-1 * var(--writer-page-padding-left, var(--pad-x, 96px))) !important;
     margin-right: calc(-1 * var(--writer-page-padding-right, var(--pad-x, 96px))) !important;
+    /* Surface de secours si les bornes mesurées du séparateur ne sont pas encore prêtes. */
+    background-color: var(--writer-paper-surface, #ffffff) !important;
     background: linear-gradient(
       to bottom,
       var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start),
