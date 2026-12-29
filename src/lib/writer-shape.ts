@@ -263,7 +263,7 @@ export const WriterShape = Node.create({
         const text = String(attrs["text"] || "").slice(0, 160);
         const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
         const textSize = Math.max(8, Math.min(32, Number(attrs["textSize"]) || 12));
-        const textLayout = layoutWriterShapeText(text, shape.width, shape.height, textSize);
+        const textLayout = layoutWriterShapeText(text, 160, 100, textSize);
         if (textEditor) {
           if (document.activeElement !== textEditor) textEditor.textContent = text;
           textEditor.style.color = textColor;
