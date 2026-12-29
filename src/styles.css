@@ -13041,3 +13041,17 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     box-sizing: border-box !important;
   }
 }
+
+
+/* BERSA Writer — curseur de saisie fin, net et discret sur mobile.
+   Le navigateur conserve son caret natif (édition et sélection fiables) ;
+   sa forme reste une barre et sa couleur contraste sans épaissir le trait. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content[contenteditable="true"],
+  .home-editor .bersa-writer-workspace .writer-editor-content [contenteditable="true"],
+  .home-editor .bersa-writer-workspace .writer-editor-content .ProseMirror {
+    caret-color: #2563eb !important;
+    caret-shape: bar;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
