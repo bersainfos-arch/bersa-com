@@ -226,6 +226,76 @@ export function resolveWriterVisualPageLayouts(
     return positioned;
   });
 }
+
+export type WriterPageSurfaceMarkerMeasurement = {
+  nextPage: number;
+  /** Position de la coupure, relative au haut de writer-paper-host, en pixels écran. */
+  top: number;
+  /** Facteur de zoom entre le rectangle écran et les pixels CSS du papier. */
+  scale: number;
+  /** Fin de l'interstice bleu et début de la vraie feuille suivante, en pixels papier. */
+  separatorEnd: number;
+};
+
+export type WriterStructuralPageMeasurement = {
+  structuralPageIndex: number;
+  pageId: string | null;
+  /** Haut de la feuille structurelle, relatif à writer-paper-host, en pixels écran. */
+  top: number;
+  scale: number;
+};
+
+/**
+ * Aligne chaque fond blanc sur la position DOM réelle de sa feuille.
+ * AutoPages réserve une hauteur variable selon le contenu restant, les marges
+ * et les notes : un pas fixe (hauteur A4 + 16px) désynchronise donc le papier
+ * des coupures, et laisse parfois le texte sur le fond du bureau.
+ */
+export function resolveWriterVisualPageTops(
+  pages: Array<Pick<WriterVisualPageLayout, "height" | "structuralPageIndex" | "pageId">>,
+  markers: WriterPageSurfaceMarkerMeasurement[],
+  structuralPages: WriterStructuralPageMeasurement[],
+  pageSpacing = 16,
+): number[] {
+  if (!pages.length) return [];
+  const tops: Array<number | undefined> = Array(pages.length).fill(undefined);
+  tops[0] = 0;
+
+  // Les vraies frontières de section sont les ancres les plus fiables :
+  // elles donnent directement le haut de leur première feuille physique.
+  for (const measured of structuralPages) {
+    if (!Number.isFinite(measured.top) || !Number.isFinite(measured.scale) || measured.scale <= 0) continue;
+    const pageIndex = pages.findIndex((page, index) => index > 0
+      && page.structuralPageIndex === measured.structuralPageIndex
+      && (measured.pageId === null || page.pageId === measured.pageId));
+    if (pageIndex < 1 || tops[pageIndex] !== undefined) continue;
+    tops[pageIndex] = measured.top / measured.scale;
+  }
+
+  // Les continuations d'une même section sont ancrées à la fin réelle du
+  // séparateur AutoPages, juste après l'interstice et avant la marge haute.
+  for (const measured of markers) {
+    const pageIndex = measured.nextPage - 1;
+    if (!Number.isInteger(measured.nextPage) || pageIndex < 1 || pageIndex >= pages.length
+      || tops[pageIndex] !== undefined
+      || !Number.isFinite(measured.top)
+      || !Number.isFinite(measured.scale) || measured.scale <= 0
+      || !Number.isFinite(measured.separatorEnd) || measured.separatorEnd < 0) continue;
+    tops[pageIndex] = measured.top / measured.scale + measured.separatorEnd;
+  }
+
+  // Secours uniquement pour une page dont le DOM n'expose pas encore d'ancre.
+  // Les positions déjà mesurées ne sont jamais remplacées par un pas théorique.
+  for (let index = 1; index < pages.length; index += 1) {
+    const previousTop = tops[index - 1] ?? 0;
+    const candidate = tops[index];
+    tops[index] = candidate !== undefined && Number.isFinite(candidate) && candidate > previousTop
+      ? candidate
+      : previousTop + Math.max(1, pages[index - 1]?.height || 1123) + Math.max(0, pageSpacing);
+  }
+  return tops as number[];
+}
+
 /** Dimensions physiques exactes d'une feuille, y compris les formats DOCX personnalisés. */
 export function resolveWriterVisualPageDimensions(
   page: Record<string, unknown>,
@@ -275,7 +345,36 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       // Les coordonnées de la couche d'en-tête sont toujours exprimées en pixels papier
       // non zoomés. Le zoom visuel est appliqué une seule fois à chaque couche.
       const declaredPages = Math.max(1, Number(sheet.dataset["pages"]) || 1);
-      const pageLayouts = resolveWriterVisualPageLayouts(sheet, declaredPages, settings, 16);
+      const measuredPageLayouts = resolveWriterVisualPageLayouts(sheet, declaredPages, settings, 16);
+      const hostElement = host.current;
+      const hostRect = hostElement?.getBoundingClientRect();
+      const scaleOf = (element: HTMLElement, rect: DOMRect) =>
+        rect.width > 0 && element.offsetWidth > 0 ? rect.width / element.offsetWidth : 1;
+      const markerMeasurements: WriterPageSurfaceMarkerMeasurement[] = hostRect
+        ? Array.from(sheet.querySelectorAll<HTMLElement>(WRITER_PAGE_BREAK_SELECTOR)).map(marker => {
+            const rect = marker.getBoundingClientRect();
+            const style = getComputedStyle(marker);
+            return {
+              nextPage: Number(marker.dataset["nextPage"]),
+              top: rect.top - hostRect.top,
+              scale: scaleOf(marker, rect),
+              separatorEnd: Number.parseFloat(style.getPropertyValue("--writer-gap-separator-end")) || 0,
+            };
+          })
+        : [];
+      const structuralMeasurements: WriterStructuralPageMeasurement[] = hostRect
+        ? Array.from(sheet.querySelectorAll<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR)).map((page, structuralPageIndex) => {
+            const rect = page.getBoundingClientRect();
+            return {
+              structuralPageIndex,
+              pageId: page.dataset["pageId"] || null,
+              top: rect.top - hostRect.top,
+              scale: scaleOf(page, rect),
+            };
+          })
+        : [];
+      const pageTops = resolveWriterVisualPageTops(measuredPageLayouts, markerMeasurements, structuralMeasurements, 16);
+      const pageLayouts = measuredPageLayouts.map((page, index) => ({ ...page, top: pageTops[index] ?? page.top }));
       const pages = pageLayouts.length;
       const next = { width: writerPaperLayoutWidth(pageLayouts.map(page => page.width)), height: pageLayouts[0]?.height ?? 1123, left: 0, top: 0, pages, pageLayouts };
       setLayout(current => {
@@ -287,9 +386,23 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       });
     };
     const resize = new ResizeObserver(measure);
-    resize.observe(sheet);
-    const mutation = new MutationObserver(measure);
-    mutation.observe(sheet, { attributes: true, childList: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings", "data-next-page"] });
+    const observedGeometry = new WeakSet<Element>();
+    const observePageGeometry = () => {
+      resize.observe(sheet);
+      sheet.querySelectorAll<HTMLElement>(
+        `${WRITER_STRUCTURAL_PAGE_SELECTOR}, ${WRITER_PAGE_BREAK_SELECTOR}, .writer-page-node-content > *`,
+      ).forEach(element => {
+        if (observedGeometry.has(element)) return;
+        observedGeometry.add(element);
+        resize.observe(element);
+      });
+    };
+    observePageGeometry();
+    const mutation = new MutationObserver(() => {
+      observePageGeometry();
+      measure();
+    });
+    mutation.observe(sheet, { attributes: true, characterData: true, childList: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings", "data-next-page", "style"] });
     sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     measure();
     return () => { resize.disconnect(); mutation.disconnect(); };
