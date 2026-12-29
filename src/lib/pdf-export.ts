@@ -1027,7 +1027,8 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         // le même cadre que les feuilles principales rendues depuis le papier.
         if (page.layout.pageBorder) {
           const border = pdfPageBorderGeometry(wmm, hmm);
-          pdf.setDrawColor(...colorParts(page.layout.pageBorderColor));
+          const borderHex = page.layout.pageBorderColor.replace("#", "");
+          pdf.setDrawColor(parseInt(borderHex.slice(0, 2), 16), parseInt(borderHex.slice(2, 4), 16), parseInt(borderHex.slice(4, 6), 16));
           pdf.setLineWidth(0.53);
           pdf.rect(border.x, border.y, border.width, border.height);
         }
