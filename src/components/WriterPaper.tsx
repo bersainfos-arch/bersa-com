@@ -629,6 +629,15 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const pageHeaderTop = distanceToPixels(pageLayout.headerDistance);
         const pageFooterBottom = distanceToPixels(pageLayout.footerDistance);
         const pageOptions = pageLayout.settings;
+        const footnotePosition = pageOptions["footnotePosition"] === "beneathText" ? "beneathText" : "pageBottom";
+        const pageBottomInset = resolveWriterPageInsets(pageOptions["pageInsets"], pageInset).bottom;
+        // beneathText ancre les notes à la limite basse de la zone de texte,
+        // tandis que pageBottom conserve leur placement au-dessus du pied de page.
+        // Le décalage est calculé dans les dimensions physiques de la feuille,
+        // indépendamment du zoom et sans modifier les marges importées.
+        const beneathTextNoteStyle: React.CSSProperties | undefined = footnotePosition === "beneathText"
+          ? { position: "absolute", left: 0, right: 0, bottom: pageBottomInset - pageFooterBottom }
+          : undefined;
         const pageAlign = (value: unknown, fallback: "left" | "center" | "right") => value === "left" || value === "center" || value === "right" ? value : fallback;
         const pageText = (key: string, fallback: string) => typeof pageOptions[key] === "string" ? pageOptions[key] as string : fallback;
         const pageBoolean = (key: string, fallback: boolean) => typeof pageOptions[key] === "boolean" ? pageOptions[key] as boolean : fallback;
@@ -675,7 +684,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInsetLeft, width: Math.max(1, pageLayout.width - pageInsetLeft - pageInsetRight), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); const key = firstPage ? "firstHeaderText" : useEvenHeaderFooter ? "evenHeaderText" : "headerText"; const value = e.target.value; setSettings(s => ({ ...s, [key]: value })); if (editor) persistWriterPageSettings(editor, { [key]: value }, pageLayout.structuralPageIndex, [key]); }} />}
           {headerNumber}
           <div className="writer-internal-bottom" style={{ bottom: pageFooterBottom, left: pageInsetLeft, right: pageInsetRight }}>
-            {notes.length > 0 && <section className={`writer-internal-notes separator-${notes[0]?.separatorStyle || "solid"}`} aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
+            {notes.length > 0 && <section style={beneathTextNoteStyle} data-footnote-position={footnotePosition} className={`writer-internal-notes${footnotePosition === "beneathText" ? " position-beneath-text" : " position-page-bottom"} separator-${notes[0]?.separatorStyle || "solid"}`} aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
               <a href={`#fnref-${fn.number}`} onClick={e => { e.preventDefault(); editor?.view.dom.querySelector(`#fnref-${fn.number}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }} aria-label={`Retour à la note ${fn.number}`}><sup>{fn.displayNumber}</sup></a>
               {editor ? <WriterFootnoteContentEditor editor={editor} item={fn} label={`Note de bas de page ${fn.number}`} className="text-[10pt] leading-snug" /> : <div className="min-w-0 flex-1 whitespace-pre-wrap text-[10pt]">{fn.note}</div>}
             </div>)}</section>}
