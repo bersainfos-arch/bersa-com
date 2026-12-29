@@ -1,4 +1,21 @@
 import { WRITER_PAPER_DIMENSIONS_TWIPS, WRITER_PAPER_FORMATS } from "./writer-viewport";
+// Un même DOCX est inspecté par plusieurs restaurateurs (styles, tableaux, notes,
+// sections, images...). Mettre en cache l'archive décodée évite de décompresser
+// jusqu'à treize fois le même fichier, particulièrement coûteux sur mobile.
+const docxZipCache = new WeakMap<ArrayBuffer, Promise<any>>();
+async function loadDocxZip(buffer: ArrayBuffer): Promise<any> {
+  const cached = docxZipCache.get(buffer);
+  if (cached) return cached;
+  const pending = import("jszip").then(({ default: JSZip }) => JSZip.loadAsync(buffer));
+  docxZipCache.set(buffer, pending);
+  try {
+    return await pending;
+  } catch (error) {
+    docxZipCache.delete(buffer);
+    throw error;
+  }
+}
+
 import { formatFootnoteNumber } from "@/lib/footnotes";
 import { sanitizeDocumentHtml } from "./document-html-sanitizer";
 export { sanitizeDocumentHtml } from "./document-html-sanitizer";
@@ -343,8 +360,7 @@ export async function restoreDocxFootnotes(
   buffer: ArrayBuffer,
   options: Partial<Pick<ImportedDocxLayout, "footnoteNumberFormat" | "footnoteStartAt" | "footnoteSeparator">> = {},
 ): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const notesPart = zip.file("word/footnotes.xml");
   const documentPart = zip.file("word/document.xml");
   if (!notesPart || !documentPart) return html;
@@ -508,8 +524,7 @@ export async function restoreDocxFootnotes(
  * Word sont conservés pour permettre de rétablir les renvois ultérieurement.
  */
 export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const part = zip.file("word/endnotes.xml");
   if (!part) return html;
   const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
@@ -705,8 +720,7 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
 
 /** Transforme les sections DOCX en feuilles structurelles indépendantes. */
 export async function structureDocxSectionPages(html: string, buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const documentPart = zip.file("word/document.xml");
   if (!documentPart) return html;
   const xml = new DOMParser().parseFromString(await documentPart.async("string"), "application/xml");
@@ -964,8 +978,7 @@ export function pdfPageSizesToWriterLayout(
 }
 
 export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout | undefined> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const documentFile = zip.file("word/document.xml");
   const relationshipsFile = zip.file("word/_rels/document.xml.rels");
   if (!documentFile) return undefined;
@@ -1233,8 +1246,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
  * réapplique uniquement les styles de liste et les reprises de numérotation vérifiables.
  */
 export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const documentPart = zip.file("word/document.xml");
   const numberingPart = zip.file("word/numbering.xml");
   if (!documentPart || !numberingPart) return html;
@@ -1351,8 +1363,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
 }
 
 export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const documentFile = zip.file("word/document.xml");
   if (!documentFile) return html;
   const xml = new DOMParser().parseFromString(await documentFile.async("string"), "application/xml");
@@ -1526,8 +1537,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
  * natif est ainsi conservé et l'image reste limitée à la largeur de la page.
  */
 export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const documentFile = zip.file("word/document.xml");
   if (!documentFile) return html;
   const xml = new DOMParser().parseFromString(await documentFile.async("string"), "application/xml");
@@ -1613,8 +1623,7 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
 }
 /** Restaure les formes Word qui contiennent une zone de texte DrawingML. */
 export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const part = zip.file("word/document.xml");
   if (!part) return html;
   const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
@@ -1796,8 +1805,7 @@ export function isOpenXmlWordFileName(name: string): boolean {
 
 /** Lit le format physique et les marges du style de page ODT (OpenDocument). */
 export async function readOdtLayout(buffer: ArrayBuffer): Promise<ImportedDocxLayout | undefined> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const stylesFile = zip.file("styles.xml");
   const contentFile = zip.file("content.xml");
   if (!stylesFile && !contentFile) return undefined;
@@ -1848,8 +1856,7 @@ export async function readOdtLayout(buffer: ArrayBuffer): Promise<ImportedDocxLa
 /** Importation ODT native : conserve la structure textuelle et les styles
  * typographiques courants sans exécuter de contenu embarqué. */
 async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const contentFile = zip.file("content.xml");
   if (!contentFile) throw new Error("Fichier ODT invalide : content.xml est absent.");
   const contentXml = await contentFile.async("string");
@@ -1959,8 +1966,7 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
 
 /** Restaure les commentaires OOXML Word dans le HTML Mammoth sous forme de marques Writer. */
 export async function restoreMammothComments(html: string, buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const documentPart = zip.file("word/document.xml");
   const commentsPart = zip.file("word/comments.xml");
   if (!documentPart || !commentsPart) return html;
@@ -2069,8 +2075,7 @@ export async function restoreMammothComments(html: string, buffer: ArrayBuffer):
  * propriétés OOXML du paragraphe, des styles hérités et des runs.
  */
 export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const main = zip.file("word/document.xml");
   if (!main) return html;
   const [mainXml, stylesXml] = await Promise.all([
@@ -2312,8 +2317,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
 
 /** Restaure les couleurs, bordures uniformes et alignements verticaux des cellules Word. */
 export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuffer): Promise<string> {
-  const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const main = zip.file("word/document.xml");
   if (!main) return html;
   const xml = new DOMParser().parseFromString(await main.async("string"), "application/xml");
