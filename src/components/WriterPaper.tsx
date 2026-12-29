@@ -185,14 +185,10 @@ export function resolveWriterVisualPageLayouts(
     // invalides retombent sur les réglages sûrs du document.
     page = normalizeWriterPageSettings(page, defaults as unknown as Record<string, unknown>);
 
-    const format = typeof page["format"] === "string"
-      ? page["format"] as PageSettings["format"]
-      : defaults.format;
-    const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait"
-      ? page["orientation"]
-      : defaults.orientation;
-    const pageSize = writerPageSize(format, orientation);
-    const geometry = pageGeometry(pageSize.width, orientation === "Paysage", format);
+    // Les dimensions exactes du DOCX priment sur le preset de menu (A4/A5).
+    // Sans cela, le texte pouvait être correctement importé mais le papier
+    // visuel et ses repères restaient à la taille A4 sur toutes les sections.
+    const pageSize = resolveWriterVisualPageDimensions(page, defaults.format, defaults.orientation);
     const margin = page["margin"] === "Normales" || page["margin"] === "Étroites" || page["margin"] === "Larges"
       ? page["margin"]
       : defaults.margin;
@@ -202,7 +198,7 @@ export function resolveWriterVisualPageLayouts(
 
     active = {
       width: pageSize.width,
-      height: pageSize.height || geometry.height,
+      height: pageSize.height,
       top: 0,
       printTop: 0,
       margin,
@@ -230,6 +226,31 @@ export function resolveWriterVisualPageLayouts(
     return positioned;
   });
 }
+/** Dimensions physiques exactes d'une feuille, y compris les formats DOCX personnalisés. */
+export function resolveWriterVisualPageDimensions(
+  page: Record<string, unknown>,
+  fallbackFormat: PageSettings["format"],
+  fallbackOrientation: PageSettings["orientation"],
+): { width: number; height: number } {
+  const customWidth = Number(page["pageWidthPx"]);
+  const customHeight = Number(page["pageHeightPx"]);
+  if (Number.isFinite(customWidth) && customWidth > 0
+    && Number.isFinite(customHeight) && customHeight > 0) {
+    return { width: customWidth, height: customHeight };
+  }
+  const format = typeof page["format"] === "string"
+    ? page["format"] as PageSettings["format"]
+    : fallbackFormat;
+  const orientation = page["orientation"] === "Paysage" || page["orientation"] === "Portrait"
+    ? page["orientation"]
+    : fallbackOrientation;
+  const size = writerPageSize(format, orientation);
+  return {
+    width: size.width,
+    height: size.height || pageGeometry(size.width, orientation === "Paysage", format).height,
+  };
+}
+
 function autoGrow(el: HTMLTextAreaElement | null) { 
   if (!el) return; 
   el.style.height = "auto"; 
