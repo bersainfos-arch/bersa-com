@@ -1482,7 +1482,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
   let legacyInserted = 0;
   const cssLengthToPx = (raw: string | undefined, fallback: number) => {
     if (!raw) return fallback;
-    const match = raw.trim().match(/^(-?[\\d.]+)\\s*(pt|px|in|cm|mm)?$/i);
+    const match = raw.trim().match(/^(-?[\d.]+)\s*(pt|px|in|cm|mm)?$/i);
     if (!match) return fallback;
     const amount = Number(match[1]);
     if (!Number.isFinite(amount)) return fallback;
@@ -1504,7 +1504,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       ).join("\\n").trim();
       if (!text) continue;
       const style = legacyShape.getAttribute("style") || "";
-      const css = new Map(Array.from(style.matchAll(/([\\w-]+)\\s*:\\s*([^;]+)/g))
+      const css = new Map(Array.from(style.matchAll(/([\w-]+)\s*:\s*([^;]+)/g))
         .map(match => [match[1]!.toLowerCase(), match[2]!.trim()]));
       const width = cssLengthToPx(css.get("width"), 240);
       const height = cssLengthToPx(css.get("height"), 150);
