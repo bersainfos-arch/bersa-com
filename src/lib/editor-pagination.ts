@@ -309,6 +309,18 @@ export function resolveWriterVisualPageContentBottom(
   return marker ? marker.top + marker.remaining * marker.scale : fallbackBottom;
 }
 
+/** Calcule la limite basse de rédaction à partir du rectangle physique de la feuille.
+ * bottomInset est exprimé en pixels papier ; scale convertit les pixels écran en pixels papier.
+ */
+export function resolveWriterPageContentBottomFromSurface(
+  surfaceBottom: number,
+  bottomInset: number,
+  scale = 1,
+): number {
+  if (![surfaceBottom, bottomInset, scale].every(Number.isFinite) || scale <= 0) return 0;
+  return surfaceBottom - Math.max(0, bottomInset) / scale;
+}
+
 export function calculateWriterNoteOverlapReserve(
   contentBottom: number,
   noteTop: number,
