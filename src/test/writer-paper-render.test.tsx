@@ -169,6 +169,28 @@ describe("compteur de page visible au défilement", () => {
 });
 
 describe("positionnement des fonds sur les vraies feuilles", () => {
+  it("indexe efficacement les ancres structurelles de 10 000 pages", () => {
+    const count = 10_000;
+    const pages = Array.from({ length: count }, (_, index) => ({
+      height: 1000,
+      structuralPageIndex: index,
+      pageId: `section-${index}`,
+    }));
+    const structuralPages = Array.from({ length: count }, (_, index) => ({
+      structuralPageIndex: index,
+      pageId: `section-${index}`,
+      top: index * 1200,
+      scale: 1,
+    }));
+
+    const tops = resolveWriterVisualPageTops(pages, [], structuralPages, 16);
+
+    expect(tops).toHaveLength(count);
+    expect(tops[0]).toBe(0);
+    expect(tops[1]).toBe(1200);
+    expect(tops[count - 1]).toBe((count - 1) * 1200);
+  });
+
   it("utilise les coupures DOM mesurées et les frontières de section au lieu d'un pas fixe", () => {
     const pages = [
       { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
