@@ -5,6 +5,7 @@ import type { PageSettings } from "@/components/EditorRibbon";
 import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterVisualPageDimensions, resolveWriterVisualPageLayouts, resolveWriterVisualPageTops } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
 import { isWriterVerticalScrollContainer, resolveWriterVisiblePage } from "@/lib/writer-visible-page";
+import { WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
