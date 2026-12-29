@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
-import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
+import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
@@ -481,6 +481,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const pageHeaderAlign = pageAlign(pageOptions["headerAlign"], settings.headerAlign || "center");
         const pageFooterAlign = pageAlign(pageOptions["footerAlign"], settings.footerAlign || "center");
         const pageNumberFormat = pageOptions["pageNumberFormat"] === "roman" ? "roman" : pageOptions["pageNumberFormat"] === "arabic" ? "arabic" : settings.pageNumberFormat;
+        const sectionPageOrdinal = layout.pageLayouts.slice(0, index + 1)
+          .filter(page => page.structuralPageIndex === pageLayout.structuralPageIndex).length;
+        const sectionPageNumber = typeof pageOptions["pageNumberFormatWord"] === "string" && pageOptions["pageNumberFormatWord"]
+          ? formatWordSectionPageNumber(sectionPageOrdinal, pageOptions["pageNumberFormatWord"], pageOptions["pageNumberStart"])
+          : formatPageNumber(index + 1, pageNumberFormat);
         const pageNumberPosition = pageOptions["pageNumberPosition"] === "header" ? "header" : pageOptions["pageNumberPosition"] === "footer" ? "footer" : settings.pageNumberPosition || "footer";
         const pageNumbers = pageBoolean("pageNumbers", Boolean(settings.pageNumbers));
         const differentFirstPage = pageBoolean("differentFirstPage", Boolean(settings.differentFirstPage));
@@ -490,10 +495,10 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const useEvenHeaderFooter = differentOddEvenPages && evenPage && !firstPage;
         const headerValue = firstPage ? pageText("firstHeaderText", settings.firstHeaderText || "") : useEvenHeaderFooter ? pageText("evenHeaderText", settings.evenHeaderText ?? pageText("headerText", settings.headerText)) : pageText("headerText", settings.headerText);
         const footerValue = firstPage ? pageText("firstFooterText", settings.firstFooterText || "") : useEvenHeaderFooter ? pageText("evenFooterText", settings.evenFooterText ?? pageText("footerText", settings.footerText)) : pageText("footerText", settings.footerText);
-        const number = pageNumbers && pageNumberPosition === "footer" ? <span className={`writer-page-number align-${pageNumberAlign}`}>{formatPageNumber(index + 1, pageNumberFormat)}</span> : null;
+        const number = pageNumbers && pageNumberPosition === "footer" ? <span className={`writer-page-number align-${pageNumberAlign}`}>{sectionPageNumber}</span> : null;
         const headerNumberSharesLine = pageHeaderAlign === "left" && pageNumberAlign === "right" && !headerValue.includes("\n");
         const headerNumberTop = pageHeaderTop + (headerValue.trim() && !headerNumberSharesLine ? Math.max(16, headerValue.split("\n").length * 16) : 0);
-        const headerNumber = pageNumbers && pageNumberPosition === "header" ? <span aria-hidden="true" className={`writer-header-page-number align-${pageNumberAlign}`} style={{ position: "absolute", display: "block", top: headerNumberTop, left: pageInset, right: pageInset, pointerEvents: "none", whiteSpace: "nowrap", textAlign: pageNumberAlign }}>{formatPageNumber(index + 1, pageNumberFormat)}</span> : null;
+        const headerNumber = pageNumbers && pageNumberPosition === "header" ? <span aria-hidden="true" className={`writer-header-page-number align-${pageNumberAlign}`} style={{ position: "absolute", display: "block", top: headerNumberTop, left: pageInset, right: pageInset, pointerEvents: "none", whiteSpace: "nowrap", textAlign: pageNumberAlign }}>{sectionPageNumber}</span> : null;
         const pageBorder = pageBoolean("pageBorder", Boolean(settings.pageBorder));
         const watermark = pageText("watermark", settings.watermark || "");
         const hasMarginContent = Boolean(
