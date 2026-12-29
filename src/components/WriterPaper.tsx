@@ -401,9 +401,13 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const resize = new ResizeObserver(measure);
     const observedGeometry = new WeakSet<Element>();
     const observePageGeometry = () => {
+      // Les feuilles et les coupures suffisent à mesurer la géométrie visuelle.
+      // Observer chaque paragraphe/run ajoutait des milliers de cibles sur les
+      // longs documents ; MutationObserver ci-dessous relance déjà la mesure
+      // lors des changements de contenu, même si la hauteur totale reste stable.
       resize.observe(sheet);
       sheet.querySelectorAll<HTMLElement>(
-        `${WRITER_STRUCTURAL_PAGE_SELECTOR}, ${WRITER_PAGE_BREAK_SELECTOR}, .writer-page-node-content > *`,
+        `${WRITER_STRUCTURAL_PAGE_SELECTOR}, ${WRITER_PAGE_BREAK_SELECTOR}`,
       ).forEach(element => {
         if (observedGeometry.has(element)) return;
         observedGeometry.add(element);
