@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -538,6 +538,48 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
       format: "Letter", pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
     });
     expect(parsed.querySelector(".page-break")).toBeNull();
+  });
+});
+
+describe("pagination DOCX et rattachement du contenu à chaque feuille", () => {
+  it("place le paragraphe imposé en début de page sur sa propre feuille sans déplacer le précédent", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:t>Contenu de la première page</w:t></w:r></w:p>
+          <w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Contenu de la deuxième page</w:t></w:r></w:p>
+        </w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const withBreaks = await restoreDocxPageBreaks(
+      "<p>Contenu de la première page</p><p>Contenu de la deuxième page</p>",
+      buffer,
+    );
+    const structured = await structureDocxSectionPages(withBreaks, buffer);
+    const parsed = new DOMParser().parseFromString(structured, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(2);
+    expect(pages[0]?.textContent).toContain("Contenu de la première page");
+    expect(pages[0]?.textContent).not.toContain("Contenu de la deuxième page");
+    expect(pages[1]?.textContent).toContain("Contenu de la deuxième page");
+    expect(parsed.querySelector(".page-break")).toBeNull();
+  });
+
+  it("ne transforme pas une ancienne trace de pagination Word en saut éditorial forcé", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:r><w:t>Texte avant trace</w:t><w:lastRenderedPageBreak/><w:t>texte après trace</w:t></w:r></w:p></w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const withBreaks = await restoreDocxPageBreaks("<p>Texte avant trace texte après trace</p>", buffer);
+    const structured = await structureDocxSectionPages(withBreaks, buffer);
+    const parsed = new DOMParser().parseFromString(structured, "text/html");
+    expect(parsed.querySelectorAll("section[data-writer-page]")).toHaveLength(1);
+    expect(parsed.body.textContent).toContain("Texte avant trace texte après trace");
   });
 });
 
