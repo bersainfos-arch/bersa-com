@@ -56,6 +56,18 @@ it.each(WRITER_PAPER_FORMATS)("derives one fixed content geometry for %s", forma
     contentWidth: paper.width - 120, contentHeight: paper.height - 170,
   });
 });
+it("does not invent a text area when physical margins consume the whole sheet", () => {
+  const geometry = writerPageGeometry("A6", "Portrait", {
+    top: 900, right: 500, bottom: 900, left: 500,
+  });
+  expect(geometry.contentWidth).toBe(0);
+  expect(geometry.contentHeight).toBe(0);
+  expect(geometry.top).toBe(900);
+  expect(geometry.right).toBe(500);
+  expect(geometry.bottom).toBe(900);
+  expect(geometry.left).toBe(500);
+});
+
 it("keeps page geometry identical when the display is rotated to landscape", () => {
   const portrait = writerPageGeometry("A4", "Portrait");
   const landscape = writerPageGeometry("A4", "Paysage");
