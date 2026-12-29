@@ -1009,7 +1009,7 @@ describe("limites physiques des fonds de page Writer", () => {
 describe("proximité de la première feuille sous la rangée supérieure", () => {
   it("supprime les marges et l’intervalle verticaux parasites sans toucher à la géométrie de page", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.lastIndexOf("/* La vraie feuille suit immédiatement la rangée supérieure.");
+    const start = styles.lastIndexOf("/* Une ligne d'air sépare la rangée Enregistrer du papier réel.");
     expect(start).toBeGreaterThanOrEqual(0);
     const rules = styles.slice(start);
     expect(rules).toContain("margin-bottom: 0 !important;");
