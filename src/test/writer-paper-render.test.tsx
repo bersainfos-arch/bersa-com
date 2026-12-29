@@ -844,6 +844,18 @@ describe("impression isolée du document BERSA Writer", () => {
 });
 
 
+describe("alignement du texte avec les fonds blancs des pages", () => {
+  it("centre chaque feuille éditable comme sa surface physique, même si les formats diffèrent", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* BERSA Writer — le contenu et le fond blanc partagent le même axe.");
+    const rules = styles.slice(start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(rules).toContain(".writer-editor-content > .writer-page-node");
+    expect(rules).toContain("margin-left: auto !important;");
+    expect(rules).toContain("margin-right: auto !important;");
+  });
+});
+
 describe("géométrie du contenu identique à la surface physique par section", () => {
   it("utilise les dimensions propres à chaque feuille au lieu d'imposer A4 portrait à toutes", () => {
     const styles = readFileSync("src/styles.css", "utf8");
