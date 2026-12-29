@@ -77,6 +77,12 @@ describe("restauration native des réglages de page Writer", () => {
     expect(css).toContain("bottom: var(--writer-footer-distance, 1.25cm) !important");
     // Les notes affichées gagnent une réserve de sécurité avant de remonter dans le corps.
     expect(readFileSync("src/lib/editor-pagination.ts", "utf8")).toContain("safetyGap = 10");
+    const noteCss = readFileSync("src/styles.css", "utf8");
+    expect(noteCss).toContain(".writer-internal-notes.separator-solid hr");
+    expect(noteCss).toContain(".writer-internal-notes.separator-dotted hr");
+    expect(noteCss).toContain(".writer-internal-notes.separator-double hr");
+    expect(noteCss).toContain(".writer-internal-notes.separator-none hr");
+
     // Le ratio reste identique à chaque zoom : la page conserve sa marge physique.
     expect(96 / 794).toBeCloseTo(0.1209068, 6);
   });
