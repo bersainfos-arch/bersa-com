@@ -207,8 +207,8 @@ function xmlFootnoteText(element: Element): string {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const el = node as Element;
       if (el.localName === "t" || el.localName === "delText") parts.push(el.textContent || "");
-      else if (el.localName === "tab") parts.push("\\t");
-      else if (el.localName === "br" || el.localName === "cr") parts.push("\\n");
+      else if (el.localName === "tab") parts.push("\t");
+      else if (el.localName === "br" || el.localName === "cr") parts.push("\n");
       else if (el.localName === "noBreakHyphen") parts.push("‑");
       else if (el.localName === "softHyphen") parts.push("­");
       else Array.from(el.childNodes).forEach(walk);
