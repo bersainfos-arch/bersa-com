@@ -263,6 +263,20 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
     expect(["Étroites", "Normales", "Larges"]).toContain(settings?.["margin"]);
   });
 
+  it("applique les marges Word par défaut quand les attributs de marge sont absents ou invalides", () => {
+    const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "11906", height: "16838", orientation: "portrait",
+    }));
+    expect(settings).toMatchObject({
+      format: "A4", orientation: "Portrait", margin: "Normales",
+      pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
+    });
+    const partiallyInvalid = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "11906", height: "16838", top: "720", right: "invalid", bottom: "0", left: "720",
+    }));
+    expect(partiallyInvalid?.["pageInsets"]).toMatchObject({ top: 48, right: 96, bottom: 0, left: 48 });
+  });
+
   it("ajoute la marge de reliure Word à la marge gauche imprimable", () => {
     const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
       width: "11906", height: "16838", left: "720", right: "720",
