@@ -12906,14 +12906,14 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
-/* Une ligne d'air sépare la rangée Enregistrer du papier réel.
-   L'écart est porté par le bureau, sans modifier les dimensions de la feuille. */
+/* Petit espace entre la rangée Enregistrer et la première page physique.
+   L'écart reste extérieur à la feuille et ne modifie pas sa géométrie. */
 .home-editor .writer-desktop-command-bar {
   margin-bottom: 0 !important;
 }
 .home-editor .bersa-writer-workspace.writer-paper-desk,
 .home-editor .bersa-writer-workspace.a4-desk {
-  padding-top: 16px !important;
+  padding-top: 8px !important;
   gap: 0 !important;
 }
 .home-editor .bersa-writer-ruler {
@@ -12926,7 +12926,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 @media (max-width: 640px) {
   .home-editor .bersa-writer-workspace.writer-paper-desk,
   .home-editor .bersa-writer-workspace.a4-desk {
-    padding-top: 16px !important;
+    padding-top: 8px !important;
     gap: 0 !important;
   }
 }
