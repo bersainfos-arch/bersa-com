@@ -306,8 +306,8 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
     const attrs: Record<string, string> = {};
     if (styleId) attrs["styleId"] = styleId;
     if (lang) attrs["lang"] = lang;
-    if (textStyle.fontFamily) attrs["fontFamily"] = textStyle["fontFamily"];
-    if (textStyle.fontSize) attrs["fontSize"] = textStyle["fontSize"];
+    if (textStyle["fontFamily"]) attrs["fontFamily"] = textStyle["fontFamily"];
+    if (textStyle["fontSize"]) attrs["fontSize"] = textStyle["fontSize"];
     const content: any[] = [];
     readContainer(paragraph, content, inheritedMarks);
     return { type: "paragraph", ...(Object.keys(attrs).length ? { attrs } : {}), content };
