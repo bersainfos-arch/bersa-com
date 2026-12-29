@@ -25,6 +25,35 @@ type WriterVisualPageLayout = {
 
 const WRITER_STRUCTURAL_PAGE_SELECTOR = "section[data-writer-page], .writer-page-node, .a4-page";
 const WRITER_PAGE_BREAK_SELECTOR = ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]";
+/** Conserve les marges horizontales importées, y compris asymétriques.
+ * Seule leur somme est réduite si elle ne laisse pas au moins 20 % de zone utile.
+ */
+export function resolveWriterPageHorizontalInsets(
+  pageWidth: number,
+  importedInsets: unknown,
+  fallbackInset: number,
+): { left: number; right: number } {
+  const source = importedInsets && typeof importedInsets === "object" && !Array.isArray(importedInsets)
+    ? importedInsets as Record<string, unknown>
+    : null;
+  const read = (side: "left" | "right") => {
+    const value = Number(source?.[side]);
+    return Number.isFinite(value) && value >= 0
+      ? Math.min(value, pageWidth * 0.98)
+      : Math.max(0, fallbackInset);
+  };
+  let left = read("left");
+  let right = read("right");
+  const total = left + right;
+  const limit = Math.max(0, pageWidth * 0.8);
+  if (total > limit && total > 0) {
+    const factor = limit / total;
+    left *= factor;
+    right *= factor;
+  }
+  return { left, right };
+}
+
 
 /**
  * Reconstruit l'ordre des pages à partir des feuilles natives et des coupures
@@ -428,22 +457,11 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           structuralPageIndex: Math.max(0, index),
         };
         const pageInset = writerMarginPixels(pageLayout.margin);
-        const importedInsets = pageLayout.settings["pageInsets"] && typeof pageLayout.settings["pageInsets"] === "object"
-          ? pageLayout.settings["pageInsets"] as Record<string, unknown>
-          : null;
-        const pageInsetLeftValue = Number(importedInsets?.["left"]);
-        const pageInsetRightValue = Number(importedInsets?.["right"]);
-        let pageInsetLeft = importedInsets && Number.isFinite(pageInsetLeftValue) && pageInsetLeftValue >= 0
-          ? Math.min(pageInsetLeftValue, pageLayout.width * 0.4) : pageInset;
-        let pageInsetRight = importedInsets && Number.isFinite(pageInsetRightValue) && pageInsetRightValue >= 0
-          ? Math.min(pageInsetRightValue, pageLayout.width * 0.4) : pageInset;
-        const horizontalInsetTotal = pageInsetLeft + pageInsetRight;
-        const horizontalInsetLimit = pageLayout.width * 0.8;
-        if (horizontalInsetTotal > horizontalInsetLimit && horizontalInsetTotal > 0) {
-          const factor = horizontalInsetLimit / horizontalInsetTotal;
-          pageInsetLeft *= factor;
-          pageInsetRight *= factor;
-        }
+        const { left: pageInsetLeft, right: pageInsetRight } = resolveWriterPageHorizontalInsets(
+          pageLayout.width,
+          pageLayout.settings["pageInsets"],
+          pageInset,
+        );
         const pageHeaderTop = distanceToPixels(pageLayout.headerDistance);
         const pageFooterBottom = distanceToPixels(pageLayout.footerDistance);
         const pageOptions = pageLayout.settings;
