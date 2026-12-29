@@ -1402,7 +1402,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       const width = emuToPx(extent?.getAttribute("cx") || null, 240);
       const height = emuToPx(extent?.getAttribute("cy") || null, 150);
       const preset = properties?.getElementsByTagNameNS("*", "prstGeom")[0]?.getAttribute("prst") || "rect";
-      const presetNames: Record<string, string> = { rect:"Rectangle", roundRect:"Rectangle arrondi", ellipse:"Ellipse", triangle:"Triangle", rtTriangle:"Triangle rectangle", diamond:"Losange", hexagon:"Hexagone", pentagon:"Pentagone", parallelogram:"Parallélogramme", trapezoid:"Trapèze", leftBrace:"Accolade gauche", rightBrace:"Accolade droite", leftArrow:"Flèche gauche", rightArrow:"Flèche droite", upArrow:"Flèche haut", downArrow:"Flèche bas", cloud:"Nuage", heart:"Cœur" };
+      const presetNames: Record<string, string> = { rect:"Rectangle", roundRect:"Rectangle arrondi", ellipse:"Cercle", triangle:"Triangle", rtTriangle:"Triangle", diamond:"Losange", hexagon:"Hexagone", pentagon:"Pentagone", parallelogram:"Parallélogramme", trapezoid:"Trapèze", leftArrow:"Flèche vers la gauche", rightArrow:"Flèche", upArrow:"Flèche vers le haut", downArrow:"Flèche vers le bas", heart:"Cœur" };
       const fillColor = properties?.getElementsByTagNameNS("*", "solidFill")[0]?.getElementsByTagNameNS("*", "srgbClr")[0]?.getAttribute("val");
       const lineNode = properties?.getElementsByTagNameNS("*", "ln")[0];
       const strokeColor = lineNode?.getElementsByTagNameNS("*", "solidFill")[0]?.getElementsByTagNameNS("*", "srgbClr")[0]?.getAttribute("val");
