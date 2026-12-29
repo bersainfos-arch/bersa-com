@@ -541,15 +541,23 @@ export function calculateTableRowBreaksWithPageReserves(
       overflowIndices.push(index);
       let remaining = height;
       let capacity = firstPageCapacity;
-      while (capacity > 0 && remaining > capacity) {
+      let zeroCapacityPages = 0;
+      while (remaining > 0) {
+        if (capacity <= 0) {
+          // Une page entièrement réservée aux notes ne peut recevoir la rangée.
+          // On la traverse, avec une borne défensive si la réserve est invalide
+          // ou répétée indéfiniment.
+          if (zeroCapacityPages++ >= 10_000) break;
+          page += 1;
+          capacity = usable(page);
+          continue;
+        }
+        if (remaining <= capacity) break;
         remaining -= capacity;
         page += 1;
         capacity = usable(page);
       }
       used = remaining;
-      // Si une réserve de notes annule toute la zone utile, on conserve la
-      // hauteur restante sans boucle infinie ni fausse page supplémentaire.
-      if (capacity <= 0) used += 0;
     } else {
       used += height;
     }
