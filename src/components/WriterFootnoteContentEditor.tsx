@@ -11,7 +11,7 @@ type Props = {
   className?: string;
 };
 
-function contentFromPlainText(value: string) {
+function contentFromPlainText(value: string): Array<Record<string, unknown>> {
   return value.split(/\r?\n/).map(text => ({
     type: "paragraph",
     content: text ? [{ type: "text", text }] : [],
@@ -48,7 +48,7 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
       const parsed = ProseMirrorDOMParser.fromSchema(editor.schema).parse(root);
       const parsedContent = parsed.content.toJSON() as Array<Record<string, unknown>>;
       const defaultAttrs = content[0] && typeof content[0]["attrs"] === "object"
-        ? content[0].attrs as Record<string, unknown>
+        ? content[0]["attrs"] as Record<string, unknown>
         : {};
       const nextContent = parsedContent.map((paragraph, index) => {
         const previousAttrs = content[index] && typeof content[index]?.["attrs"] === "object"
