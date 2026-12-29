@@ -282,7 +282,7 @@ export const WriterPageNode = Node.create({
         const pageHeightLimit = format && orientation ? writerPageSize(format, orientation).height : 1123;
         const readInset = (key: string, fallback: number, limit: number) => {
           const value = Number(customInsets?.[key]);
-          return Number.isFinite(value) && value >= 0 ? Math.min(value, limit * 0.4) : fallback;
+          return Number.isFinite(value) && value >= 0 ? Math.min(value, limit * 0.98) : fallback;
         };
         if (validMargin || customInsets) {
           const scale = validMargin ? writerMarginScale(margin) : 1;
