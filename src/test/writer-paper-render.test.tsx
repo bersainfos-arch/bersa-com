@@ -4,6 +4,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
 import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterVisualPageDimensions, resolveWriterVisualPageLayouts, resolveWriterVisualPageTops } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
+import { isWriterVerticalScrollContainer, resolveWriterVisiblePage } from "@/lib/writer-visible-page";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -144,6 +145,25 @@ describe("identification des vraies pages visuelles", () => {
     page.append(invalidBreak);
     sheet.append(page);
     expect(resolveWriterVisualPageLayouts(sheet, 1, settings)).toHaveLength(1);
+  });
+});
+
+describe("compteur de page visible au défilement", () => {
+  it("ignore les ancêtres qui débordent sans être de vrais conteneurs de défilement", () => {
+    expect(isWriterVerticalScrollContainer("visible", 4000, 500)).toBe(false);
+    expect(isWriterVerticalScrollContainer("hidden", 4000, 500)).toBe(false);
+    expect(isWriterVerticalScrollContainer("auto", 4000, 500)).toBe(true);
+    expect(isWriterVerticalScrollContainer("scroll", 500, 500)).toBe(false);
+  });
+
+  it("sélectionne la feuille qui traverse la ligne de lecture et ignore les marqueurs invalides", () => {
+    expect(resolveWriterVisiblePage(79, 420, [
+      { nextPage: 2, top: 600 },
+      { nextPage: 3, top: 390 },
+      { nextPage: 4, top: 100 },
+      { nextPage: 80, top: 50 },
+      { nextPage: 5, top: Number.NaN },
+    ])).toBe(4);
   });
 });
 
