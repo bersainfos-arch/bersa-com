@@ -1,10 +1,27 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { WRITER_SHAPE_NAMES, WriterShape, writerShapeSvg, moveWriterShape } from "@/lib/writer-shape";
+import { WRITER_SHAPE_NAMES, WriterShape, writerShapeSvg, moveWriterShape, layoutWriterShapeText } from "@/lib/writer-shape";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
+
+describe("mise en page du texte dans les formes", () => {
+  it("retourne les lignes selon la largeur disponible au lieu de laisser déborder les mots", () => {
+    const narrow = layoutWriterShapeText("Une phrase longue qui doit rester dans la forme", 120, 90, 14);
+    const wide = layoutWriterShapeText("Une phrase longue qui doit rester dans la forme", 360, 90, 14);
+    expect(narrow.lines.length).toBeGreaterThan(wide.lines.length);
+    expect(narrow.lines.every(line => line.length > 0)).toBe(true);
+    expect(narrow.lines.join(" ")).toBe("Une phrase longue qui doit rester dans la forme");
+  });
+
+  it("réduit la taille du texte dans une forme basse et conserve tout le contenu", () => {
+    const layout = layoutWriterShapeText("Texte très long à conserver intégralement dans cette forme", 180, 48, 18);
+    expect(layout.fontSize).toBeLessThan(18);
+    expect(layout.lines.join(" ")).toBe("Texte très long à conserver intégralement dans cette forme");
+    expect(layout.lines.length * layout.lineHeight).toBeLessThanOrEqual(36.1);
+  });
+});
 
 describe("galerie vectorielle Writer", () => {
   it("propose au moins cent formes distinctes inspirées des formes Office", () => {
