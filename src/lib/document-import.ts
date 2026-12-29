@@ -428,52 +428,73 @@ export async function restoreDocxFootnotes(
     }))
     .filter(note => /^-?\d+$/.test(note.id) && !note.type && note.text.trim());
   if (!notes.length) return html;
+  // Indexer les notes une seule fois évite de reparcourir footnotes.xml pour
+  // chaque appel de note dans les documents volumineux.
+  const notesById = new Map(notes.map(note => [note.id, note]));
   const referencesByParagraph = Array.from(documentXml.getElementsByTagNameNS("*", "p")).map(paragraph => ({
     text: xmlText(paragraph),
     ids: Array.from(paragraph.getElementsByTagNameNS("*", "footnoteReference"))
       .map(reference => getAttributeByLocalName(reference, "id") || reference.getAttribute("w:id") || "")
-      .filter(id => notes.some(note => note.id === id)),
+      .filter(id => notesById.has(id)),
   })).filter(entry => entry.ids.length);
   if (!referencesByParagraph.length) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
   const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li"));
   const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  // Les ancres et les textes exacts sont indexés par cible. La recherche
+  // retrouve ensuite la prochaine occurrence après le curseur, sans rescanner
+  // tous les paragraphes à chaque renvoi.
+  const anchorTargetIndexes = new Map<string, number[]>();
+  const exactTextTargetIndexes = new Map<string, number[]>();
+  const addTargetIndex = (map: Map<string, number[]>, key: string, index: number) => {
+    if (!key) return;
+    const indexes = map.get(key);
+    if (indexes) indexes.push(index);
+    else map.set(key, [index]);
+  };
+  const decodeFragment = (href: string) => {
+    const fragment = href.slice(href.lastIndexOf("#") + 1);
+    try { return decodeURIComponent(fragment).toLowerCase(); }
+    catch { return fragment.toLowerCase(); }
+  };
+  targets.forEach((target, index) => {
+    addTargetIndex(exactTextTargetIndexes, normalize(target.textContent || ""), index);
+    target.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(anchor => {
+      const href = anchor.getAttribute("href") || "";
+      if (href.includes("#")) addTargetIndex(anchorTargetIndexes, decodeFragment(href), index);
+    });
+  });
+  const nextTargetIndex = (indexes: number[] | undefined, after: number) => {
+    if (!indexes?.length) return -1;
+    let low = 0;
+    let high = indexes.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (indexes[middle]! < after) low = middle + 1;
+      else high = middle;
+    }
+    return indexes[low] ?? -1;
+  };
   const startAt = Math.max(1, Number(options.footnoteStartAt) || 1);
   const hasStartOverride = Number.isInteger(options.footnoteStartAt) && Number(options.footnoteStartAt) > 0;
   let restoredCount = 0;
   let cursor = 0;
-  const hasReferenceAnchor = (target: HTMLElement, ids: string[]) => {
-    const expected = new Set(ids.flatMap(id => ["footnote-" + id, "_ftn" + id, "ftn" + id]));
-    return Array.from(target.querySelectorAll<HTMLAnchorElement>("a[href]")).some(anchor => {
-      const href = anchor.getAttribute("href") || "";
-      const fragment = href.slice(href.lastIndexOf("#") + 1);
-      let decoded = fragment;
-      try { decoded = decodeURIComponent(fragment); } catch { /* fragment conservé */ }
-      return expected.has(decoded.toLowerCase());
-    });
-  };
   for (const source of referencesByParagraph) {
     const sourceText = normalize(source.text);
     let matched = -1;
     // Les ancres Word sont plus fiables que le texte : elles restent identifiables
     // même lorsque le paragraphe est vide, traduit, découpé par Mammoth ou enrichi
-    // de marques. Elles évitent aussi de rattacher deux paragraphes identiques.
-    for (let index = cursor; index < targets.length; index++) {
-      const target = targets[index];
-      if (target && hasReferenceAnchor(target, source.ids)) {
-        matched = index;
-        break;
+    // de marques. Les index pré-calculés préservent l'ordre des occurrences.
+    for (const id of source.ids) {
+      for (const fragment of ["footnote-" + id, "_ftn" + id, "ftn" + id]) {
+        const candidate = nextTargetIndex(anchorTargetIndexes.get(fragment), cursor);
+        if (candidate >= 0 && (matched < 0 || candidate < matched)) matched = candidate;
       }
     }
-    // Sans ancre HTML exploitable, utiliser le texte OOXML comme solution de repli.
+    // Sans ancre HTML exploitable, retrouver d'abord le texte exact en O(log n).
     // Une source sans texte et sans ancre ne doit jamais être rattachée au hasard.
     if (matched < 0 && sourceText) {
-      for (let index = cursor; index < targets.length; index++) {
-        if (normalize(targets[index]?.textContent || "") === sourceText) {
-          matched = index;
-          break;
-        }
-      }
+      matched = nextTargetIndex(exactTextTargetIndexes.get(sourceText), cursor);
     }
     if (matched < 0 && sourceText) {
       for (let index = cursor; index < targets.length; index++) {
@@ -491,7 +512,7 @@ export async function restoreDocxFootnotes(
     cursor = matched + 1;
     const used = new Map<string, number>();
     for (const id of source.ids) {
-      const note = notes.find(item => item.id === id);
+      const note = notesById.get(id);
       if (!note) continue;
       const occurrence = used.get(id) || 0;
       const links = Array.from(target.querySelectorAll<HTMLAnchorElement>("a[href]")).filter(anchor => {
