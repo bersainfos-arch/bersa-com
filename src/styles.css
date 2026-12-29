@@ -13041,3 +13041,22 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     zoom: 1 !important;
   }
 }
+
+
+/* Mobile : le bureau d'écriture occupe la largeur du téléphone, même s'il est
+   monté dans une colonne ou un panneau plus étroit. Le zoom reste appliqué à la
+   feuille dans ce bureau plein écran ; les barres fixes restent hors du flux. */
+@media screen and (max-width: 640px) {
+  .home-editor .bersa-writer-workspace.writer-paper-desk {
+    width: 100vw !important;
+    min-width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: calc(50% - 50vw) !important;
+    margin-right: calc(50% - 50vw) !important;
+    align-self: stretch !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+  }
+}
