@@ -123,7 +123,11 @@ export function writerPageGeometry(
 }
 
 /** Minimum zoom qui garde la largeur visuelle de la feuille au moins égale à la zone du téléphone. */
-export function writerMinimumDisplayZoom(viewportWidth: number, orientation: "Portrait" | "Paysage", format: WriterPaperFormat = "A4", baseScale = MOBILE_BASE_SCALE, horizontalPadding = 16): number {
+export function writerMinimumDisplayZoom(viewportWidth: number, orientation: "Portrait" | "Paysage", format: WriterPaperFormat = "A4", baseScale = MOBILE_BASE_SCALE, horizontalPadding = 16, fitMode: "auto" | "page" | "width" = "auto"): number {
+  // En mode « page », la référence est déjà ajustée sur les deux axes :
+  // 100 % signifie la feuille entière dans la zone entre les barres.
+  // Le zoom peut ensuite descendre jusqu'à 20 % de cette référence.
+  if (fitMode === "page") return 20;
   const reference = Number.isFinite(baseScale) && baseScale > 0 ? baseScale : MOBILE_BASE_SCALE;
   const paperWidth = writerPageSize(format, orientation).width;
   const availableWidth = Math.max(240, (Number.isFinite(viewportWidth) ? viewportWidth : 240) - horizontalPadding);
