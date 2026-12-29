@@ -1612,7 +1612,7 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
   return doc.body.innerHTML;
 }
 /** Restaure les formes Word qui contiennent une zone de texte DrawingML. */
-export async export function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): Promise<string> {
+export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): Promise<string> {
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(buffer);
   const part = zip.file("word/document.xml");
