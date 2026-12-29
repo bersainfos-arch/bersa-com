@@ -319,7 +319,7 @@ describe("sections Word continues", () => {
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
         <w:p><w:pPr><w:sectPr><w:type w:val="continuous"/><w:pgSz w:w="12240" w:h="15840"/><w:cols w:num="2" w:equalWidth="0"><w:col w:w="4200" w:space="240"/><w:col w:w="7200" w:space="0"/></w:cols></w:sectPr></w:pPr><w:r><w:t>Avant colonnes</w:t></w:r></w:p>
         <w:p><w:r><w:t>Après colonnes</w:t></w:r></w:p>
-        <w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr>
+        <w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:cols w:num="2" w:equalWidth="0"><w:col w:w="4200" w:space="240"/><w:col w:w="7200" w:space="0"/></w:cols></w:sectPr>
       </w:body></w:document>`);
     const bytes = await zip.generateAsync({ type: "arraybuffer" });
     const restored = await restoreDocxPageBreaks("<p>Avant colonnes</p><p>Après colonnes</p>", bytes);
