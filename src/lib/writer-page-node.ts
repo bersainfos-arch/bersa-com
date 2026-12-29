@@ -285,6 +285,12 @@ export const WriterPageNode = Node.create({
           setPageVariable("--writer-page-width", null);
           setPageVariable("--writer-page-height", null);
         }
+        // Chaque section choisit sa propre règle @page à l'impression.
+        // Cela évite que le format global du document écrase une section importée.
+        const printOrientation = orientation ?? "Portrait";
+        setPageVariable("page", format
+          ? `bersa-${format.toLowerCase()}-${printOrientation.toLowerCase()}`
+          : null);
 
         const margin = layout?.["margin"];
         const validMargin = margin === "Normales" || margin === "Étroites" || margin === "Larges";
