@@ -1116,3 +1116,18 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(styles).toContain("background: transparent !important;");
   });
 });
+
+
+describe("centrage du papier sans bureau vide à droite", () => {
+  it("fait suivre la largeur du host au zoom réel de la feuille sans modifier ses dimensions physiques", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* BERSA Writer — supprimer le bureau vide à droite du papier ajusté à l'écran.");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rules = styles.slice(start);
+    expect(rules).toContain("align-items: center !important;");
+    expect(rules).toContain("var(--writer-paper-layout-width, var(--writer-page-width, 794px)) * var(--writer-zoom, 1)");
+    expect(rules).toContain("align-self: center !important;");
+    expect(rules).toContain("zoom: var(--writer-zoom, 1) !important;");
+    expect(rules).toContain("overflow-x: auto !important;");
+  });
+});
