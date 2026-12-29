@@ -1332,18 +1332,19 @@ export async function readOdtLayout(buffer: ArrayBuffer): Promise<ImportedDocxLa
   const layout = layouts.find(item => attr(item, "name") === layoutName) ?? layouts[0];
   const properties = layout?.getElementsByTagNameNS("*", "page-layout-properties")[0];
   if (!properties) return undefined;
-  const toTwips = (raw: string): number => {
+  const toTwips = (raw: string): number | undefined => {
+    if (!raw.trim()) return undefined;
     const match = raw.trim().match(/^([\d.]+)\s*(cm|mm|in|pt|px)$/i);
-    if (!match) return 0;
+    if (!match) return undefined;
     const amount = Number(match[1]);
     const unit = match[2]!.toLowerCase();
     const factor = unit === "cm" ? 1440 / 2.54 : unit === "mm" ? 1440 / 25.4
       : unit === "in" ? 1440 : unit === "pt" ? 20 : 15;
-    return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * factor) : 0;
+    return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * factor) : undefined;
   };
   const width = toTwips(attr(properties, "page-width"));
   const height = toTwips(attr(properties, "page-height"));
-  if (!width || !height) return undefined;
+  if (width == null || height == null || width <= 0 || height <= 0) return undefined;
   const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
     width, height, orientation: width > height ? "landscape" : "portrait",
     left: toTwips(attr(properties, "margin-left")),
