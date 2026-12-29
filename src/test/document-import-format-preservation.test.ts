@@ -54,7 +54,8 @@ describe("reconnaissance des règles de page HTML", () => {
   });
   it("ne lit pas de règles distantes ni de dimensions personnalisées non reconnues", () => {
     expect(htmlPageRulesToWriterLayout('<p>Sans règle de page</p>')).toBeUndefined();
-    expect(htmlPageRulesToWriterLayout('<style>@page { size: 17cm 26cm; }</style>')).toBeUndefined();
+    expect(htmlPageRulesToWriterLayout('<style>@page { size: 17cm 26cm; margin: 2cm; }</style>'))
+      .toMatchObject({ format: "A4", orientation: "Portrait", pageInsets: { top: Math.round(2 * 96 / 2.54) } });
   });
 });
 
