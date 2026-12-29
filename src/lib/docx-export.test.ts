@@ -165,7 +165,7 @@ describe("export DOCX BERSA", () => {
                 { type: "text", text: " et italique", marks: [{ type: "italic" }] },
                 { type: "text", text: "source", marks: [{ type: "link", attrs: { href: "https://example.org/source" } }] },
               ] },
-              { type: "paragraph", content: [{ type: "text", text: "Deuxième paragraphe" }] },
+              { type: "paragraph", content: [{ type: "text", text: "Deuxième\\tparagraphe" }] },
             ],
           },
         }],
@@ -178,7 +178,9 @@ describe("export DOCX BERSA", () => {
     expect(noteXml.match(/<w:p>/g)).toHaveLength(2);
     expect(noteXml).toContain("<w:b/>");
     expect(noteXml).toContain("<w:i/>");
-    expect(noteXml).toContain("Deuxième paragraphe");
+    expect(noteXml).toContain("Deuxième");
+    expect(noteXml).toContain("<w:tab/>");
+    expect(noteXml).toContain("paragraphe");
     expect(noteXml).toContain("<w:hyperlink");
     expect(rels).toContain("https://example.org/source");
   });
