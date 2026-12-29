@@ -1956,6 +1956,26 @@ describe("héritage des dimensions de page entre sections DOCX", () => {
 });
 
 describe("dimensions physiques DOCX", () => {
+  it("réexporte exactement les dimensions physiques personnalisées importées", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "writerPage",
+        attrs: { pageSettings: {
+          format: "A4",
+          orientation: "Portrait",
+          pageWidthPx: 13000 / 15,
+          pageHeightPx: 19000 / 15,
+          pageInsets: { top: 80, right: 1100 / 15, bottom: 1300 / 15, left: 60 },
+        } },
+        content: [{ type: "paragraph", content: [{ type: "text", text: "Papier personnalisé" }] }],
+      }],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:pgSz w:w="13000" w:h="19000"/>');
+  });
+
   it("conserve les dimensions exactes d'un format Word personnalisé", () => {
     const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
       width: "13000", height: "19000", orientation: "portrait",
