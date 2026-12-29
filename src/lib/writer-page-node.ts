@@ -531,12 +531,36 @@ export function insertWriterPagesAtSelection(editor: Editor, html: string): bool
   const beforeContent = page.content.cut(0, beforeOffset);
   const afterContent = page.content.cut(afterOffset);
   const paragraph = state.schema.nodes["paragraph"]?.createAndFill() ?? null;
+  const existingPageIds = new Set<string>();
+  state.doc.descendants(node => {
+    if (node.type === pageType && typeof node.attrs["pageId"] === "string" && node.attrs["pageId"]) {
+      existingPageIds.add(node.attrs["pageId"]);
+    }
+  });
+  let generatedPageId = state.doc.childCount + 1;
+  const uniquePageId = (preferred: unknown) => {
+    const base = typeof preferred === "string" && preferred ? preferred : "writer-imported-page";
+    if (!existingPageIds.has(base)) {
+      existingPageIds.add(base);
+      return base;
+    }
+    let candidate = "";
+    do {
+      candidate = base + "-import-" + generatedPageId++;
+    } while (existingPageIds.has(candidate));
+    existingPageIds.add(candidate);
+    return candidate;
+  };
+  importedPages = importedPages.map(importedPage => pageType.createChecked(
+    { ...importedPage.attrs, pageId: uniquePageId(importedPage.attrs["pageId"]) },
+    importedPage.content,
+  ));
   const beforePage = pageType.createChecked(
     page.attrs,
     beforeContent.size ? beforeContent : paragraph ? Fragment.from(paragraph) : Fragment.empty,
   );
   const afterPage = pageType.createChecked(
-    page.attrs,
+    { ...page.attrs, pageId: uniquePageId(null) },
     afterContent.size ? afterContent : paragraph ? Fragment.from(paragraph) : Fragment.empty,
   );
   const replacement = [beforePage, ...importedPages, afterPage];
