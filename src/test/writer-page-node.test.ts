@@ -89,6 +89,9 @@ describe("restauration native des réglages de page Writer", () => {
     expect(css).toContain("var(--writer-page-padding-right-ratio, var(--pad-x))");
     expect(css).toContain("var(--writer-page-padding-bottom-ratio, var(--pad-y))");
     expect(css).toContain("var(--writer-page-padding-left-ratio, var(--pad-x))");
+    // La règle finale doit conserver les quatre marges physiques, même asymétriques.
+    expect(css).toContain("var(--writer-page-padding-right-ratio, var(--writer-page-padding-right");
+    expect(css).toContain("var(--writer-page-padding-left-ratio, var(--writer-page-padding-left");
     // Les anciennes feuilles A4 doivent recevoir les mêmes marges dynamiques que les feuilles natives.
     expect(css).toContain(".writer-editor-content > :is(.writer-page-node, .a4-page)");
     // L'en-tête reste dans la marge supérieure, le pied dans la marge inférieure.
@@ -236,7 +239,7 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
-  it("borne chaque marge malformée à la feuille sans les compresser proportionnellement", () => {
+  it("préserve les marges importées même lorsqu’elles dépassent les dimensions de la feuille", () => {
     const instance = new Editor({
       element: document.createElement("div"),
       extensions: writerExtensions,
@@ -257,10 +260,7 @@ describe("restauration native des réglages de page Writer", () => {
       const values = ["left", "right", "top", "bottom"].map(side =>
         Number.parseFloat(page?.style.getPropertyValue(`--writer-page-padding-${side}`) || "0"),
       );
-      expect(values[0]).toBeCloseTo(794 * 0.98, 0);
-      expect(values[1]).toBeCloseTo(794 * 0.98, 0);
-      expect(values[2]).toBeCloseTo(1123 * 0.98, 0);
-      expect(values[3]).toBeCloseTo(1123 * 0.98, 0);
+      expect(values).toEqual([5000, 5000, 5000, 5000]);
     } finally {
       instance.destroy();
     }
