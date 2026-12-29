@@ -12930,3 +12930,30 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     gap: 0 !important;
   }
 }
+
+/* BERSA Writer — impression sans déformation du papier.
+   Les anciennes règles print (width:100%, marges symétriques et police 12pt)
+   écrasaient la géométrie réelle des sections importées. Ces valeurs finales
+   reprennent les dimensions et les quatre marges persistées sur chaque feuille. */
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
+    box-sizing: border-box !important;
+    width: var(--writer-page-width, 794px) !important;
+    min-width: var(--writer-page-width, 794px) !important;
+    max-width: none !important;
+    min-height: var(--writer-page-height, 1123px) !important;
+    height: auto !important;
+    padding-top: var(--writer-page-padding-top, calc(25mm * var(--writer-margin-scale, 1))) !important;
+    padding-right: var(--writer-page-padding-right, calc(25mm * var(--writer-margin-scale, 1))) !important;
+    padding-bottom: var(--writer-page-padding-bottom, calc(25mm * var(--writer-margin-scale, 1))) !important;
+    padding-left: var(--writer-page-padding-left, calc(25mm * var(--writer-margin-scale, 1))) !important;
+    margin: 0 !important;
+    font-size: inherit !important;
+  }
+  .home-editor .bersa-writer-workspace .writer-page-node-content {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
