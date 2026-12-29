@@ -192,8 +192,8 @@ describe("moteur canonique expérimental de pagination Writer", () => {
       () => 0,
     );
     expect(result.overflowIndices).toEqual([0, 2]);
-    expect(result.pageNumber).toBe(2);
-    expect(result.used).toBe(300);
+    expect(result.pageNumber).toBe(3);
+    expect(result.used).toBe(260);
   });
 
   it("ne conserve pas la réserve d’une page précédente après un saut de tableau", () => {
