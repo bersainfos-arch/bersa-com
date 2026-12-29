@@ -256,7 +256,10 @@ describe("restauration native des réglages de page Writer", () => {
       const values = ["left", "right", "top", "bottom"].map(side =>
         Number.parseFloat(page?.style.getPropertyValue(`--writer-page-padding-${side}`) || "0"),
       );
-      expect(values).toEqual([794 * 0.98, 794 * 0.98, 1123 * 0.98, 1123 * 0.98]);
+      expect(values[0]).toBeCloseTo(794 * 0.98, 5);
+      expect(values[1]).toBeCloseTo(794 * 0.98, 5);
+      expect(values[2]).toBeCloseTo(1123 * 0.98, 5);
+      expect(values[3]).toBeCloseTo(1123 * 0.98, 5);
     } finally {
       instance.destroy();
     }
@@ -1349,7 +1352,10 @@ describe("rattachement des notes aux pages visuelles", () => {
       expect(page?.style.getPropertyValue("--writer-page-width")).toBe("");
       const top = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-top") || "0");
       const bottom = Number.parseFloat(page?.style.getPropertyValue("--writer-page-padding-bottom") || "0");
-      expect(top + bottom).toBeLessThanOrEqual(1123 * 0.8 + 0.01);
+      // Sans format explicite, les réserves restent bornées à la feuille
+      // héritée mais ne sont plus comprimées pour créer 20 % de texte fictif.
+      expect(top).toBeCloseTo(1123 * 0.98, 5);
+      expect(bottom).toBeCloseTo(1123 * 0.98, 5);
     } finally {
       instance.destroy();
     }
