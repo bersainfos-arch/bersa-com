@@ -181,7 +181,7 @@ type ImportedDocxLayout = import("@/lib/writer-layout").SavedLayout;
  */
 export function retainDocxSourcePageCount(html: string, sourcePageCount?: number): string {
   if (!Number.isSafeInteger(sourcePageCount) || !sourcePageCount || sourcePageCount < 1) return html;
-  const openingTag = /<section\\b/i;
+  const openingTag = /<section\b/i;
   if (!openingTag.test(html)) return html;
   return html.replace(openingTag, tag => tag + ' data-source-page-count="' + sourcePageCount + '"');
 }
