@@ -268,13 +268,19 @@ export const WriterPageNode = Node.create({
         const orientation = layout?.["orientation"] === "Paysage" ? "Paysage"
           : layout?.["orientation"] === "Portrait" ? "Portrait" : null;
         // Dimensions explicites pour toutes les feuilles, même les anciennes.
-        const pageDimensions = writerPageSize(format ?? "A4", orientation ?? "Portrait");
+        const presetDimensions = writerPageSize(format ?? "A4", orientation ?? "Portrait");
+        const customWidth = Number(layout?.["pageWidthPx"]);
+        const customHeight = Number(layout?.["pageHeightPx"]);
+        const hasCustomDimensions = Number.isFinite(customWidth) && customWidth > 0
+          && Number.isFinite(customHeight) && customHeight > 0;
+        const pageDimensions = hasCustomDimensions
+          ? { width: customWidth, height: customHeight }
+          : presetDimensions;
         const pageWidthLimit = pageDimensions.width;
         const pageHeightLimit = pageDimensions.height;
-        if (format && orientation) {
-          const size = writerPageSize(format, orientation);
-          setPageVariable("--writer-page-width", `${size.width}px`);
-          setPageVariable("--writer-page-height", `${size.height}px`);
+        if (hasCustomDimensions || format && orientation) {
+          setPageVariable("--writer-page-width", `${pageDimensions.width}px`);
+          setPageVariable("--writer-page-height", `${pageDimensions.height}px`);
         } else {
           setPageVariable("--writer-page-width", null);
           setPageVariable("--writer-page-height", null);
