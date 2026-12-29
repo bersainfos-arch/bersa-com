@@ -940,7 +940,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     const borderSize = Number(readXmlAttribute(borderAttributes, "sz"));
     const borderSpaceRaw = readXmlAttribute(borderAttributes, "space");
     const borderSpace = Number(borderSpaceRaw);
-    if (borderColor && /^[0-9a-f]{6}$/i.test(borderColor)) layout.footnoteSeparatorColor = \`#\${borderColor.toLowerCase()}\`;
+    if (borderColor && /^[0-9a-f]{6}$/i.test(borderColor)) layout.footnoteSeparatorColor = `#${borderColor.toLowerCase()}`;
     if (Number.isFinite(borderSize) && borderSize > 0) layout.footnoteSeparatorWidth = borderSize;
     if (borderSpaceRaw !== undefined && Number.isFinite(borderSpace) && borderSpace >= 0) layout.footnoteSeparatorSpace = borderSpace;
     if (borderValue === "dotted") layout.footnoteSeparator = "dotted";
