@@ -1196,7 +1196,9 @@ describe("centrage du papier sans double réduction", () => {
     expect(rules).toContain("zoom: 1 !important;");
     expect(rules).toContain("overflow-x: auto !important;");
     expect(rules).not.toContain("justify-content: safe center");
-    expect(rules).not.toContain("margin-left: auto !important;");
+    expect(rules).toContain("width: var(--writer-paper-layout-width, var(--writer-page-width, 794px)) !important;");
+    expect(rules).toContain(".writer-editor-content > :is(.writer-page-node, .a4-page)");
+    expect(rules).toContain("margin-left: auto !important;");
   });
 });
 
