@@ -72,6 +72,12 @@ const PAPER_PIXELS: Record<WriterPaperFormat, [number, number]> = Object.fromEnt
   ]),
 ) as Record<WriterPaperFormat, [number, number]>;
 
+/** Largeur commune de l'hôte, calculée depuis les feuilles réellement présentes. */
+export function writerPaperLayoutWidth(pageWidths: readonly number[], fallbackWidth = 794): number {
+  const validWidths = pageWidths.filter(width => Number.isFinite(width) && width > 0);
+  if (validWidths.length > 0) return Math.max(...validWidths);
+  return Number.isFinite(fallbackWidth) && fallbackWidth > 0 ? fallbackWidth : 794;
+}
 export type WriterPageInsets = { top: number; right: number; bottom: number; left: number };
 export type WriterPageGeometry = {
   width: number; height: number; top: number; right: number; bottom: number; left: number;
