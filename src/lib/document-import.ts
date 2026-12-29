@@ -631,13 +631,22 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       differentOddEvenPages: evenOddEnabled || hasEvenReference,
     };
   }));
-  const serializeSection = (section: Element | undefined) => {
-    if (!section) return "";
+  const serializeSection = (section: Element | undefined, rawLayout = "") => {
+    if (!section) return rawLayout;
     const sectionIndex = sectionNodes.indexOf(section);
+    let explicit: Record<string, unknown> = {};
+    try {
+      const parsed: unknown = JSON.parse(rawLayout);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) explicit = parsed as Record<string, unknown>;
+    } catch { /* Les valeurs OOXML héritées restent la source de repli. */ }
     // Certains producteurs OOXML omettent les propriétés de page inchangées
     // dans les sections suivantes. Résoudre chaque propriété depuis la dernière
     // section qui la définit évite de réinitialiser les marges au préréglage A4.
-    const inherited = (elementName: string, attributeName: string) => {
+    // Les valeurs explicites du marqueur de section restent prioritaires : elles
+    // sont déjà la capture exacte de la section qui vient de se terminer.
+    const inherited = (elementName: string, attributeName: string, key: string) => {
+      const direct = explicit[key];
+      if (direct !== undefined && direct !== null && String(direct) !== "") return String(direct);
       for (let index = sectionIndex; index >= 0; index -= 1) {
         const owner = sectionNodes[index];
         const element = owner
@@ -656,22 +665,24 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       }
       return undefined;
     })();
-    const columnDefinitions = columns
+    const inheritedDefinitions = columns
       ? Array.from(columns.children).filter(column => column.localName === "col").map(column => ({
         width: getAttributeByLocalName(column, "w") || "",
         space: getAttributeByLocalName(column, "space") || "",
       }))
       : [];
+    const explicitDefinitions = Array.isArray(explicit["columnDefinitions"])
+      ? explicit["columnDefinitions"] : inheritedDefinitions;
     return JSON.stringify({
-      type: read(section, "val") || "nextPage",
-      width: inherited("pgSz", "w"), height: inherited("pgSz", "h"), orientation: inherited("pgSz", "orient"),
-      top: inherited("pgMar", "top"), right: inherited("pgMar", "right"), bottom: inherited("pgMar", "bottom"), left: inherited("pgMar", "left"),
-      header: inherited("pgMar", "header"), footer: inherited("pgMar", "footer"),
-      gutter: inherited("pgMar", "gutter"),
-      columns: inherited("cols", "num"), columnSpace: inherited("cols", "space"), columnSeparator: inherited("cols", "sep"),
-      columnEqualWidth: inherited("cols", "equalWidth"),
-      columnDefinitions,
-      titlePage: Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
+      type: typeof explicit["type"] === "string" ? explicit["type"] : "nextPage",
+      width: inherited("pgSz", "w", "width"), height: inherited("pgSz", "h", "height"), orientation: inherited("pgSz", "orient", "orientation"),
+      top: inherited("pgMar", "top", "top"), right: inherited("pgMar", "right", "right"), bottom: inherited("pgMar", "bottom", "bottom"), left: inherited("pgMar", "left", "left"),
+      header: inherited("pgMar", "header", "header"), footer: inherited("pgMar", "footer", "footer"),
+      gutter: inherited("pgMar", "gutter", "gutter"),
+      columns: inherited("cols", "num", "columns"), columnSpace: inherited("cols", "space", "columnSpace"), columnSeparator: inherited("cols", "sep", "columnSeparator"),
+      columnEqualWidth: inherited("cols", "equalWidth", "columnEqualWidth"),
+      columnDefinitions: explicitDefinitions,
+      titlePage: explicit["titlePage"] === true || Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
     });
   };
   const finalSectionIndex = Math.max(0, sectionNodes.length - 1);
@@ -711,7 +722,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       }
       // Le marqueur indique le type de rupture ; les dimensions et marges
       // viennent de la section OOXML résolue avec ses propriétés héritées.
-      const effectiveLayout = serializeSection(sectionNodes[sectionIndex]);
+      const effectiveLayout = serializeSection(sectionNodes[sectionIndex], raw);
       finishPage({
         ...(docxSectionLayoutToWriterSettings(effectiveLayout || raw) || {}),
         ...(sectionMarginContent[sectionIndex] || {}),
