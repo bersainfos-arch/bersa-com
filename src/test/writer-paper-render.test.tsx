@@ -158,7 +158,7 @@ describe("positionnement des fonds sur les vraies feuilles", () => {
     const tops = resolveWriterVisualPageTops(
       pages,
       [{ nextPage: 2, top: 360, scale: 1.5, separatorEnd: 760 }],
-      [{ structuralPageIndex: 1, pageId: "section-b", top: 3300, scale: 1.5 }],
+      [{ structuralPageIndex: 0, pageId: "section-a", top: 0, scale: 1.5 }, { structuralPageIndex: 1, pageId: "section-b", top: 3300, scale: 1.5 }],
       16,
     );
 
