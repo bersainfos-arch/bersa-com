@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type ComponentType } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   Search,
@@ -36,19 +36,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { renderCvHtml, sampleCvFor } from "@/lib/cv-templates";
-import { CV_SLIDE_INTERVAL, HOME_CV_TEMPLATES } from "@/lib/cv-catalog";
-import { CvPreview } from "@/components/CvPreview";
-
-const HOME_CV_SLIDES = HOME_CV_TEMPLATES.map(t => renderCvHtml(t, sampleCvFor(t)));
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { HomeDocActions } from "@/components/HomeDocActions";
 import { getDocumentFormat, getStoredDocumentFormat, getDocumentType, type DocumentFormat, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
-import { LETTER_TEMPLATES, letterPrompt, letterSheet } from "@/lib/letter-templates";
-import { DOC_TEMPLATES } from "@/lib/doc-templates";
 import { homeCards, TEMPLATE_DOMAINS, templateDomain } from "@/lib/home-catalog";
 
 interface TemplateItem {
@@ -61,8 +54,6 @@ interface TemplateItem {
   content?: string | null;
 }
 
-const HOME_LETTER_SLIDES = LETTER_TEMPLATES.slice(0, 8).map(t => letterSheet(t.html));
-const HOME_DOC_SLIDES = { business: DOC_TEMPLATES.filter(t => t.cat === "business").map(t => letterSheet(t.html)), juridique: DOC_TEMPLATES.filter(t => t.cat === "juridique").map(t => letterSheet(t.html)) };
 const PANEL_BANDS: Record<string, string> = { lettre: "Lettres administratives", business: "Business Plan Pro", juridique: "Documents juridiques" };
 
 const TEMPLATES: TemplateItem[] = [
@@ -72,7 +63,6 @@ const TEMPLATES: TemplateItem[] = [
     icon: FileBadge,
     prompt: "Rédige une lettre administrative officielle respectant les normes professionnelles.",
   },
-  ...LETTER_TEMPLATES.map(l => ({ id: l.id, label: l.label, icon: FileBadge, prompt: letterPrompt(l), content: l.html })),
     {
     id: "cv",
     label: "Modèles de CV Pro",
@@ -128,17 +118,59 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
   const [filesList, setFilesList] = useState<RecentDoc[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [templates, setTemplates] = useState<TemplateItem[]>(TEMPLATES);
-
-  // Diaporama automatique de l'effigie des Modèles CV
+  const [letterTemplates, setLetterTemplates] = useState<TemplateItem[]>([]);
+  const [letterTemplateIds, setLetterTemplateIds] = useState<Set<string>>(() => new Set());
+  const [cvSlides, setCvSlides] = useState<string[]>([]);
+  const [letterSlides, setLetterSlides] = useState<string[]>([]);
+  const [docSlides, setDocSlides] = useState<{ business: string[]; juridique: string[] }>({ business: [], juridique: [] });
+  const [PreviewComponent, setPreviewComponent] = useState<ComponentType<{ compact?: boolean; html: string }> | null>(null);
   const [cvSlideIndex, setCvSlideIndex] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCvSlideIndex((prev) => (prev + 1) % HOME_CV_SLIDES.length);
-    }, CV_SLIDE_INTERVAL);
-    return () => clearInterval(timer);
-  }, []);
+  const [cvSlideInterval, setCvSlideInterval] = useState(6000);
   const [docSlide, setDocSlide] = useState(0);
-  useEffect(() => { const t = setInterval(() => setDocSlide(i => i + 1), 6000); return () => clearInterval(t); }, []);
+
+  // Charger les catalogues et aperçus riches après le premier affichage.
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void Promise.all([
+        import("@/lib/cv-templates"),
+        import("@/lib/cv-catalog"),
+        import("@/components/CvPreview"),
+        import("@/lib/letter-templates"),
+        import("@/lib/doc-templates"),
+      ]).then(([cv, cvCatalog, preview, letters, docs]) => {
+        if (cancelled) return;
+        setPreviewComponent(() => preview.CvPreview);
+        setCvSlideInterval(cvCatalog.CV_SLIDE_INTERVAL);
+        setCvSlides(cvCatalog.HOME_CV_TEMPLATES.map(t => cv.renderCvHtml(t, cv.sampleCvFor(t))));
+        setLetterSlides(letters.LETTER_TEMPLATES.slice(0, 8).map(t => letters.letterSheet(t.html)));
+        setDocSlides({
+          business: docs.DOC_TEMPLATES.filter(t => t.cat === "business").map(t => letters.letterSheet(t.html)),
+          juridique: docs.DOC_TEMPLATES.filter(t => t.cat === "juridique").map(t => letters.letterSheet(t.html)),
+        });
+        setLetterTemplates(letters.LETTER_TEMPLATES.map(l => ({
+          id: l.id, label: l.label, icon: FileBadge, prompt: letters.letterPrompt(l), content: l.html,
+        })));
+        setLetterTemplateIds(new Set(letters.LETTER_TEMPLATES.map(l => l.id)));
+      }).catch(() => {
+        // Les cartes de base restent disponibles si les aperçus ne chargent pas.
+      });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (cvSlides.length < 2) return;
+    const timer = window.setInterval(() => setCvSlideIndex(prev => (prev + 1) % cvSlides.length), cvSlideInterval);
+    return () => window.clearInterval(timer);
+  }, [cvSlides.length, cvSlideInterval]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setDocSlide(i => i + 1), 6000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     void supabase.from("document_templates").select("id, title, badge, prompt, content_html").eq("published", true).order("created_at").then(({ data }) => {
@@ -193,7 +225,7 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
   const handleOpenTemplate = (tmpl: TemplateItem) => {
     if (tmpl.id === "cv") { navigate({ to: "/cv-studio" }); return; }
     if (tmpl.id === "business" || tmpl.id === "juridique") { navigate({ to: "/modeles-pro", search: { cat: tmpl.id } }); return; }
-    if (tmpl.id === "lettre" || LETTER_TEMPLATES.some(l => l.id === tmpl.id)) { navigate({ to: "/lettres" }); return; }
+    if (tmpl.id === "lettre" || letterTemplateIds.has(tmpl.id)) { navigate({ to: "/lettres" }); return; }
     if (tmpl.content && tmpl.prompt) sessionStorage.setItem("bersa-assistant-prompt", tmpl.prompt);
     if (tmpl.content) {
       sessionStorage.setItem("bersa-document-html", tmpl.content);
@@ -218,9 +250,9 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
     void navigate({ to: "/redaction" });
   };
 
-  const orderedTemplates = [...templates].sort((a,b) => TEMPLATE_DOMAINS.indexOf(templateDomain(a.label)) - TEMPLATE_DOMAINS.indexOf(templateDomain(b.label)));
+  const orderedTemplates = [...templates, ...letterTemplates].sort((a,b) => TEMPLATE_DOMAINS.indexOf(templateDomain(a.label)) - TEMPLATE_DOMAINS.indexOf(templateDomain(b.label)));
   const matchingTemplates = orderedTemplates.filter(t => t.label.toLowerCase().includes(searchQuery.toLowerCase()) && (domain === "Tous" || templateDomain(t.label) === domain));
-  const displayedTemplates = catalog ? matchingTemplates : homeCards(matchingTemplates.filter(t => !LETTER_TEMPLATES.some(l => l.id === t.id)));
+  const displayedTemplates = catalog ? matchingTemplates : homeCards(matchingTemplates.filter(t => !letterTemplateIds.has(t.id)));
   const filteredFiles = filesList.filter((f) =>
     f.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -397,9 +429,9 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
                 {(tmpl.id === "cv" || tmpl.id in PANEL_BANDS) && <span className="absolute right-2 top-2 z-20 rounded-xl bg-white/95 p-0.5 shadow-md"><DocumentTypeIcon type={getDocumentType(tmpl.id + " " + tmpl.label)} className="h-8 w-8 rounded-lg" /></span>}
                 {tmpl.id === "cv" ? (
                   <div className="relative size-full overflow-hidden bg-white pointer-events-none select-none">
-                    {HOME_CV_SLIDES.map((html, idx) => (
+                    {PreviewComponent && cvSlides.map((html, idx) => (
                       <div key={idx} className={`absolute inset-0 transition-opacity duration-1000 ${cvSlideIndex === idx ? "opacity-100" : "opacity-0"}`}>
-                        <CvPreview compact html={html} />
+                        <PreviewComponent compact html={html} />
                       </div>
                     ))}
                     <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-r from-primary to-primary/90 px-1 py-1">
@@ -409,9 +441,9 @@ export function Home({ catalog = false }: { catalog?: boolean }) {
                   </div>
                 ) : tmpl.id in PANEL_BANDS ? (
                   <div className="relative size-full overflow-hidden bg-white pointer-events-none select-none">
-                    {(tmpl.id === "lettre" ? HOME_LETTER_SLIDES : HOME_DOC_SLIDES[tmpl.id as "business" | "juridique"]).map((html, idx, arr) => (
+                    {PreviewComponent && (tmpl.id === "lettre" ? letterSlides : docSlides[tmpl.id as "business" | "juridique"]).map((html, idx, arr) => (
                       <div key={idx} className={`absolute inset-0 transition-opacity duration-1000 ${docSlide % arr.length === idx ? "opacity-100" : "opacity-0"}`}>
-                        <CvPreview compact html={html} />
+                        <PreviewComponent compact html={html} />
                       </div>
                     ))}
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-r from-primary to-primary/90 px-1.5 py-1">
