@@ -119,6 +119,7 @@
 :is(.writer-page-node, .a4-page) .page-break { border-top: 0; margin: 0; }
 /* Aucune hauteur ni marge mobile générique ne remplace le format du document. */
 @media print {
+  .home-editor .writer-page-margin-guides, .home-editor .writer-margin-corner { display: none !important; }
   header, nav, .no-print, [data-sonner-toaster] { display: none !important; }
   :is(.writer-paper-desk, .a4-desk) { background: none !important; padding: 0 !important; }
   :is(.writer-page-node, .a4-page) .page-break { border: 0; margin: 0; break-after: page; }
@@ -12138,9 +12139,45 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     background-clip: border-box !important;
     background-image: none !important;
     background-color: #ffffff;
-    border: 1px solid #d9dee6;
-    /* Aucun halo peint au-delà du rectangle physique de la feuille. */
+    border: 1px solid #111111 !important;
+    /* Contour noir fin des quatre bords du papier réel. */
     box-shadow: none !important;
+  }
+
+  .home-editor .writer-page-margin-guides {
+    position: absolute !important;
+    inset: var(--writer-guide-top, 96px) var(--writer-page-margin-right, 96px)
+      var(--writer-guide-bottom, 96px) var(--writer-page-margin-left, 96px) !important;
+    pointer-events: none !important;
+    z-index: 3 !important;
+  }
+
+  .home-editor .writer-margin-corner {
+    position: absolute !important;
+    display: block !important;
+    width: 12px !important;
+    height: 12px !important;
+    box-sizing: border-box !important;
+    border-color: #111111 !important;
+    border-style: solid !important;
+    border-width: 0 !important;
+    opacity: 0.72 !important;
+  }
+  .home-editor .writer-margin-corner-top-left {
+    top: 0 !important; left: 0 !important;
+    border-top-width: 1px !important; border-left-width: 1px !important;
+  }
+  .home-editor .writer-margin-corner-top-right {
+    top: 0 !important; right: 0 !important;
+    border-top-width: 1px !important; border-right-width: 1px !important;
+  }
+  .home-editor .writer-margin-corner-bottom-left {
+    bottom: 0 !important; left: 0 !important;
+    border-bottom-width: 1px !important; border-left-width: 1px !important;
+  }
+  .home-editor .writer-margin-corner-bottom-right {
+    bottom: 0 !important; right: 0 !important;
+    border-bottom-width: 1px !important; border-right-width: 1px !important;
   }
 
   .home-editor .writer-editor-content {
