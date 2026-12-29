@@ -192,8 +192,22 @@ describe("moteur canonique expérimental de pagination Writer", () => {
       () => 0,
     );
     expect(result.overflowIndices).toEqual([0, 2]);
+    // La première rangée occupe deux feuilles physiques, la troisième aussi.
+    expect(result.pageNumber).toBe(4);
+    expect(result.used).toBe(60);
+  });
+
+  it("compte toutes les feuilles traversées par une rangée indivisible très haute", () => {
+    const result = calculateTableRowBreaksWithPageReserves(
+      [2_000],
+      900,
+      0,
+      1,
+      () => 0,
+    );
+    expect(result.overflowIndices).toEqual([0]);
     expect(result.pageNumber).toBe(3);
-    expect(result.used).toBe(260);
+    expect(result.used).toBe(200);
   });
 
   it("signale le débordement créé par la réserve de notes de la page d'arrivée", () => {
