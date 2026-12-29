@@ -602,14 +602,14 @@ export const AutoPages = Extension.create({
           let frame: number | null = null;
           let running = false;
 
-          const gapWidget = (pos: number, rest: number, page: number, inline: boolean, noteReserve: number, tableColumns?: number, listItem = false) => Decoration.widget(
+          const gapWidget = (pos: number, rest: number, page: number, inline: boolean, noteReserve: number, pagePaddingTop = paddingTop, pagePaddingBottom = paddingBottom, tableColumns?: number, listItem = false) => Decoration.widget(
             pos,
             () => {
               const el = tableColumns
                 ? document.createElement("tr")
                 : listItem ? document.createElement("li") : document.createElement(inline ? "span" : "div");
               el.className = tableColumns ? "auto-page-gap auto-table-page-gap" : listItem ? "auto-page-gap auto-list-page-gap" : "auto-page-gap";
-              const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, 16, noteReserve);
+              const gap = calculatePageGapGeometry(rest, pagePaddingTop, pagePaddingBottom, 16, noteReserve);
               el.style.height = `${gap.height}px`;
               el.style.setProperty("--writer-gap-height", `${gap.height}px`);
               el.style.setProperty("--writer-gap-separator-start", `${gap.separatorStart}px`);
@@ -757,7 +757,7 @@ export const AutoPages = Extension.create({
 
               if (shouldStartNewPageBeforeBlock(used, Boolean(node.attrs["pageBreakBefore"]))) {
                 number++;
-                decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve));
+                decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, noteReserve, paddingTop, paddingBottom));
                 used = 0;
                 noteReserve = noteReserveForPage(number);
                 usable = Math.max(0, baseUsable - noteReserve);
@@ -851,7 +851,7 @@ export const AutoPages = Extension.create({
                   rowLayout.breaks.forEach(point => {
                     number++;
                     const row = rowEntries[point.index];
-                    if (row) decos.push(gapWidget(row.pos, Math.max(0, baseUsable - point.noteReserve - point.usedBefore), number, false, point.noteReserve, columns));
+                    if (row) decos.push(gapWidget(row.pos, Math.max(0, baseUsable - point.noteReserve - point.usedBefore), number, false, point.noteReserve, paddingTop, paddingBottom, columns));
                   });
                   number = rowLayout.pageNumber;
                   used = rowLayout.used;
@@ -880,7 +880,7 @@ export const AutoPages = Extension.create({
                   itemLayout.breaks.forEach(point => {
                     number++;
                     const item = itemEntries[point.index];
-                    if (item) decos.push(gapWidget(item.pos, Math.max(0, baseUsable - point.noteReserve - point.usedBefore), number, false, point.noteReserve, undefined, true));
+                    if (item) decos.push(gapWidget(item.pos, Math.max(0, baseUsable - point.noteReserve - point.usedBefore), number, false, point.noteReserve, paddingTop, paddingBottom, undefined, true));
                   });
                   number = itemLayout.pageNumber;
                   used = itemLayout.used;
@@ -927,7 +927,7 @@ export const AutoPages = Extension.create({
                     if (placed > 0 || consumed > 0) {
                       const previousReserve = noteReserve;
                       number++;
-                      decos.push(gapWidget(splitPosition, Math.max(0, usable - used - placed), number, true, previousReserve));
+                      decos.push(gapWidget(splitPosition, Math.max(0, usable - used - placed), number, true, previousReserve, paddingTop, paddingBottom));
                       consumed += placed;
                       used = 0;
                       noteReserve = noteReserveForPage(number);
@@ -940,7 +940,7 @@ export const AutoPages = Extension.create({
                 if (used > 0 && consumed === 0) {
                   const previousReserve = noteReserve;
                   number++;
-                  decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, previousReserve));
+                  decos.push(gapWidget(pos, Math.max(0, usable - used), number, false, previousReserve, paddingTop, paddingBottom));
                   used = 0;
                   noteReserve = noteReserveForPage(number);
                   usable = Math.max(0, baseUsable - noteReserve);
