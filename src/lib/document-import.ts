@@ -716,6 +716,12 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         if (typeof parsed["type"] === "string") sectionType = parsed["type"] as string;
       } catch { /* Une section invalide reste une frontière de page sécurisée. */ }
       if (sectionType === "continuous") {
+        // Résoudre aussi les propriétés omises d'une section continue : même
+        // sans nouvelle feuille, ses dimensions/marges/colonnes doivent rester
+        // disponibles au moteur de mise en page et à l'export DOCX.
+        const effectiveLayout = serializeSection(sectionNodes[sectionIndex], raw);
+        if (effectiveLayout) child.setAttribute("data-section-layout", effectiveLayout);
+        child.setAttribute("data-section-layout-resolved", "true");
         current.appendChild(child);
         sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
         continue;
