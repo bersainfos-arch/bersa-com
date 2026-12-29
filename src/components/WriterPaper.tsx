@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
-import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
+import type { FootnoteItem } from "@/lib/footnotes";
+import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
 import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
@@ -313,7 +314,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const pageIndex = Number(page.dataset["writerPageIndex"]);
         if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= reserves.length) return;
         const notes = page.querySelector<HTMLElement>(".writer-internal-notes");
-        const firstInput = notes?.querySelector<HTMLTextAreaElement>("[data-fn-input]");
+        const firstInput = notes?.querySelector<HTMLElement>("[data-fn-input]");
         const number = firstInput?.dataset["fnInput"];
         const anchor = number ? sheet.querySelector<HTMLElement>(`[data-fn-num="${number}"]`) : null;
         const paper = anchor?.closest<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR);
@@ -523,7 +524,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           <div className="writer-internal-bottom" style={{ bottom: pageFooterBottom, left: pageInsetLeft, right: pageInsetRight }}>
             {notes.length > 0 && <section className={`writer-internal-notes separator-${notes[0]?.separatorStyle || "solid"}`} aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
               <a href={`#fnref-${fn.number}`} onClick={e => { e.preventDefault(); editor?.view.dom.querySelector(`#fnref-${fn.number}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }} aria-label={`Retour à la note ${fn.number}`}><sup>{fn.displayNumber}</sup></a>
-              <textarea ref={autoGrow} rows={1} data-fn-input={fn.number} aria-label={`Note de bas de page ${fn.number}`} value={fn.note} onChange={e => { autoGrow(e.currentTarget); if (editor) updateFootnote(editor, fn.pos, e.target.value); }} />
+              {editor ? <WriterFootnoteContentEditor editor={editor} item={fn} label={`Note de bas de page ${fn.number}`} className="text-[10pt] leading-snug" /> : <div className="min-w-0 flex-1 whitespace-pre-wrap text-[10pt]">{fn.note}</div>}
             </div>)}</section>}
             <div className={`writer-footer-row align-${pageNumberAlign}`}>
               {(footerValue.trim() || index === 0) && <textarea
