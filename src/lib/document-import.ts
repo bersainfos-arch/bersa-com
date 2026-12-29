@@ -176,6 +176,16 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
 
 type ImportedDocxLayout = import("@/lib/writer-layout").SavedLayout;
 
+/** Attache le nombre de pages Word source à la première page importée.
+ * Cette valeur reste une référence du fichier d'origine et ne force pas la pagination Writer.
+ */
+export function retainDocxSourcePageCount(html: string, sourcePageCount?: number): string {
+  if (!Number.isSafeInteger(sourcePageCount) || !sourcePageCount || sourcePageCount < 1) return html;
+  const openingTag = /<section\\b/i;
+  if (!openingTag.test(html)) return html;
+  return html.replace(openingTag, tag => tag + ' data-source-page-count="' + sourcePageCount + '"');
+}
+
 function xmlText(element: Element | null): string {
   if (!element) return "";
   const paragraphs = element.localName === "p"
@@ -2633,7 +2643,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const withDocxFootnotes = await restoreDocxFootnotes(withEndnotes, buffer, layout).catch(() => withEndnotes);
     const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withDocxFootnotes, layout));
     const structuredHtml = await structureDocxSectionPages(safeHtml, buffer);
-    return { html: structuredHtml, ...(layout ? { layout } : {}) };
+    const retainedHtml = retainDocxSourcePageCount(structuredHtml, layout?.sourcePageCount);
+    return { html: retainedHtml, ...(layout ? { layout } : {}) };
   }
 
   // 2. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
