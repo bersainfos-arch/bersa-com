@@ -12849,3 +12849,10 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     contain: paint !important;
   }
 }
+
+/* Bordure réglable peinte sur la surface physique, jamais sur le calque de saisie. */
+@media screen {
+  .home-editor .bersa-writer-workspace.page-border .writer-editor-content :is(.writer-page-node, .a4-page) { border: 0 !important; outline: 0 !important; }
+  .home-editor .bersa-writer-workspace .writer-page-margins.has-page-border { border: 0 !important; box-shadow: none !important; }
+  .home-editor .bersa-writer-workspace .writer-page-surface { border-radius: 0 !important; box-sizing: border-box !important; }
+}
