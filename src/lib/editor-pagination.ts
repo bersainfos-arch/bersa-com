@@ -949,7 +949,7 @@ export const AutoPages = Extension.create({
                   number++;
                   element.dataset["nextPage"] = String(number);
                   const rest = Math.max(0, usable - used);
-                  const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, WRITER_PAGE_SEPARATOR_GAP, noteReserve;
+                  const gap = calculatePageGapGeometry(rest, paddingTop, paddingBottom, WRITER_PAGE_SEPARATOR_GAP, noteReserve);
                   element.style.height = `${gap.height}px`;
                   element.style.setProperty("--writer-gap-height", `${gap.height}px`);
                   element.style.setProperty("--writer-gap-separator-start", `${gap.separatorStart}px`);
