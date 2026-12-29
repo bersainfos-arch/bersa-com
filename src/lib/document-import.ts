@@ -218,7 +218,7 @@ function xmlText(element: Element | null): string {
       // d'en-tête/pied, car le numéro dynamique est géré séparément.
       if (el.localName === "fldSimple") {
         const instruction = getAttributeByLocalName(el, "instr") || el.getAttribute("w:instr") || "";
-        if (/\\bPAGE\\b/i.test(instruction)) return;
+        if (/\bPAGE\b/i.test(instruction)) return;
       }
       if (el.localName === "t") { if (!skipFieldResult) parts.push(el.textContent || ""); }
       else if (el.localName === "tab") parts.push("\t");
