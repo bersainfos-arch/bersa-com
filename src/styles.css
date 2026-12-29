@@ -12323,7 +12323,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
    Ces règles tardives neutralisent les anciennes dimensions A4 et les paddings
    mobiles fixes qui écrasaient les réglages enregistrés dans pageSettings. */
 @media screen {
-  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node {
+  .home-editor .bersa-writer-workspace .writer-editor-content > :is(.writer-page-node, .a4-page) {
     box-sizing: border-box !important;
     flex: 0 0 auto !important;
     width: var(--writer-page-width, 794px) !important;
