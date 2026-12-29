@@ -1124,10 +1124,7 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(surfaceRules).toContain("border: var(--writer-page-border, 0px solid transparent) !important;");
     expect(surfaceRules).toContain(".writer-page-margin-guides,");
     expect(surfaceRules).toContain(".writer-page-margin-guides");
-    expect(surfaceRules).toContain(".writer-margin-corner-top-left");
-    expect(surfaceRules).toContain(".writer-margin-corner-top-right");
-    expect(surfaceRules).toContain(".writer-margin-corner-bottom-left");
-    expect(surfaceRules).toContain(".writer-margin-corner-bottom-right");
+    expect(surfaceRules).toContain("background-position: left top, left top, right top, right top");
     expect(paper).toContain('className="writer-page-margin-guides"');
     expect(paper).toContain('className="writer-margin-corner writer-margin-corner-bottom-right"');
     expect(styles).toContain("background: transparent !important;");
