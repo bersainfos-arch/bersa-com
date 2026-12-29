@@ -126,8 +126,9 @@ describe("zoom minimum adapté à la largeur du téléphone", () => {
   });
 });
 
-it("permet un zoom inférieur à 100 % quand la feuille est ajustée sur les deux axes", () => {
-  expect(writerMinimumDisplayZoom(390, "Portrait", "A4", 0.3, 16, "page")).toBe(20);
+it("interdit de réduire le papier sous sa taille ajustée entre les barres fixes", () => {
+  expect(writerMinimumDisplayZoom(390, "Portrait", "A4", 0.3, 16, "page")).toBe(100);
+  expect(writerMinimumDisplayZoom(390, "Portrait", "A4", 0.3, 16, "auto")).toBeGreaterThanOrEqual(20);
 });
 
 describe("modes d'ajustement de la feuille", () => {
