@@ -963,7 +963,13 @@ img, video, canvas, iframe, table { max-width: 100%; }
   min-height: calc(var(--writer-page-height, 1123px) * var(--writer-zoom, 1)) !important;
   --pad-x: calc(var(--sheet-w) * 0.1189);
   --pad-y: calc(var(--sheet-w) * 0.1189);
-  padding: var(--pad-y) var(--pad-x) !important;
+  /* Les pourcentages suivent la largeur de la feuille au zoom et respectent
+     les marges physiques propres à chaque section importée. */
+  padding:
+    var(--writer-page-padding-top-ratio, var(--pad-y))
+    var(--writer-page-padding-right-ratio, var(--pad-x))
+    var(--writer-page-padding-bottom-ratio, var(--pad-y))
+    var(--writer-page-padding-left-ratio, var(--pad-x)) !important;
   /* La surface conserve le format et la géométrie physiques sélectionnés. */
   background-image: none !important;
   border-radius: 0 !important;
