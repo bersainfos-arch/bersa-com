@@ -1402,6 +1402,21 @@ describe("sauts de section Writer", () => {
 
 
 describe("options des notes de bas de page", () => {
+  it("exporte les paragraphes et tabulations des notes dans la structure Word", async () => {
+    const { data } = await exportDocx({
+      type: "doc",
+      content: [{ type: "paragraph", content: [
+        { type: "text", text: "Texte " },
+        { type: "footnote", attrs: { note: "Première partie\\tSuite\\nDeuxième paragraphe", number: 1 } },
+      ] }],
+    });
+    const archive = await JSZip.loadAsync(data);
+    const xml = await archive.file("word/footnotes.xml")!.async("string");
+    expect(xml).toContain("<w:tab/>");
+    expect(xml).toContain("<w:t xml:space=\"preserve\">Deuxième paragraphe</w:t>");
+    expect((xml.match(/<w:p>/g) || []).length).toBeGreaterThanOrEqual(4);
+  });
+
   it("exporte le format, le départ et le séparateur des notes vers Word", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
