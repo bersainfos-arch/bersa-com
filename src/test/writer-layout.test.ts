@@ -11,6 +11,15 @@ let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
 const make = () => editor = new Editor({ extensions: [StarterKit, WriterLayout, Bookmark, Footnote], content: "<p>Bonjour Bersa</p>" });
 
+
+  it("valide séparément la couleur globale de bordure sans altérer la couleur du papier", () => {
+    const normalized = normalizeWriterPageSettings({ pageColor: "#fef3c7", pageBorderColor: "#2563eb" }, { format: "A4", orientation: "Portrait" });
+    expect(normalized["pageColor"]).toBe("#fef3c7");
+    expect(normalized["pageBorderColor"]).toBe("#2563eb");
+    const invalid = normalizeWriterPageSettings({ pageBorderColor: "url(javascript:alert(1))" }, { format: "A4", orientation: "Portrait" });
+    expect(invalid["pageBorderColor"]).toBeUndefined();
+  });
+
 describe("signets du document", () => {
   it("collecte les noms depuis le document, sans dépendre du DOM rendu", () => {
     const instance = make();
