@@ -13166,3 +13166,37 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .home-editor .bersa-writer-workspace .writer-page-node-content [data-word-style]:not([style*="margin-bottom"]) {
   margin-bottom: 0 !important;
 }
+
+
+/* Notes importées Word : le contenu est un div contenteditable, pas un textarea.
+   Donner une vraie boîte de mise en page aux paragraphes empêche leur hauteur
+   d'être nulle ou comprimée et permet de mesurer correctement la réserve de page. */
+.home-editor .writer-paper-host .writer-note-row {
+  align-items: flex-start !important;
+  line-height: 1.15 !important;
+}
+.home-editor .writer-paper-host .writer-note-row .writer-footnote-content {
+  display: block !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 1em !important;
+  height: auto !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  font-family: inherit !important;
+  font-size: 10pt !important;
+  line-height: 1.15 !important;
+}
+.home-editor .writer-paper-host .writer-note-row .writer-footnote-content > p {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.15 !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+}
+.home-editor .writer-paper-host .writer-note-row .writer-footnote-content > p + p {
+  margin-top: 0.15em !important;
+}
