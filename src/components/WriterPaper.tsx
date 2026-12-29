@@ -456,8 +456,6 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   return <div ref={host} className="writer-paper-host" style={{ ["--writer-paper-layout-width" as string]: `${layout.width}px` } as React.CSSProperties}>
     <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: surfaceHeight }}>
       {layout.pageLayouts.map((page, index) => {
-        const inset = writerMarginPixels(page.margin);
-        const { top, right, bottom, left } = resolveWriterPageInsets(page.settings["pageInsets"], inset);
         return <div
           key={`surface-${index}`}
           data-writer-page-surface={index + 1}
@@ -466,7 +464,6 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           className="writer-page-surface"
           style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, ["--writer-screen-paper-edge" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent", ["--writer-page-border" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent" }}
         >
-          <div className="writer-page-margin-guides" style={{ inset: `${top}px ${right}px ${bottom}px ${left}px` }} />
         </div>;
       })}
     </div>
