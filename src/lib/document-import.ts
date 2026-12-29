@@ -1317,10 +1317,13 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
     const readPosition = (axis: "H" | "V") => {
       const node = positionNode(axis);
       const align = Array.from(node?.children ?? []).find(child => child.localName === "align")?.textContent?.trim();
+      const relativeFrom = node?.getAttribute("relativeFrom") || "";
+      const relativeAlignment = relativeFrom === "leftMargin" ? "left"
+        : relativeFrom === "rightMargin" ? "right" : relativeFrom === "center" ? "center" : "";
       const offset = Array.from(node?.children ?? []).find(child => child.localName === "posOffset")?.textContent?.trim();
       const emu = Number(offset);
       return {
-        align: ["left", "right", "center"].includes(align || "") ? align || "" : "",
+        align: ["left", "right", "center"].includes(align || "") ? align || "" : relativeAlignment,
         offset: Number.isFinite(emu) ? Math.round(emu / 9525) : 0,
       };
     };
