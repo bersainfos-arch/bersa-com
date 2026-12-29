@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
-import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterPageInsets, resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
+import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -1081,28 +1081,13 @@ describe("protection de la hauteur utile des objets paginés", () => {
 });
 
 
-describe("mesure des quatre marges physiques et orientation des repères", () => {
-  it("place les quatre limites à 2,54 cm en réglage Normal (96 px à 96 dpi)", () => {
-    expect(resolveWriterPageInsets(null, 96))
-      .toEqual({ top: 96, right: 96, bottom: 96, left: 96 });
-  });
-  it("conserve séparément les quatre marges d'un document importé", () => {
-    expect(resolveWriterPageInsets({ top: 72, right: 48, bottom: 120, left: 84 }, 96))
-      .toEqual({ top: 72, right: 48, bottom: 120, left: 84 });
-  });
-  it("ne réduit pas une marge importée nulle ou asymétrique", () => {
-    expect(resolveWriterPageInsets({ top: 0, right: 24, bottom: 700, left: 400 }, 96))
-      .toEqual({ top: 0, right: 24, bottom: 700, left: 400 });
-  });
-  it("oriente les huit traits des L vers l'extérieur de la zone de texte", () => {
+describe("suppression définitive des repères en L", () => {
+  it("ne crée plus de repères visuels de marge dans les surfaces de page", () => {
+    const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.lastIndexOf(".home-editor .writer-page-margin-guides {");
-    const end = styles.indexOf("\n  }", start);
-    const rules = styles.slice(start, end);
-    expect(rules).toContain("left -12px top");
-    expect(rules).toContain("left top -12px");
-    expect(rules).toContain("right -12px top");
-    expect(rules).toContain("right top -12px");
+    expect(paper).not.toContain("writer-page-margin-guides");
+    expect(styles).not.toContain(".home-editor .writer-page-margin-guides {");
+    expect(styles).not.toContain("background-position: left -12px top");
   });
 });
 
@@ -1151,16 +1136,11 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(surfaceRules).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(styles).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(paper).toContain(' : "0px solid transparent"');
-    expect(styles).toContain(".writer-page-margin-guides,");
     expect(styles).toContain(".writer-margin-corner { display: none !important; }");
     expect(paper).toContain('"--writer-screen-paper-edge" as string');
     expect(paper).toContain(' : "0px solid transparent"');
     expect(paper).toContain('"--writer-page-border" as string');
     expect(styles).toContain("border: var(--writer-page-border, 0px solid transparent) !important;");
-    expect(surfaceRules).toContain(".writer-page-margin-guides");
-    expect(surfaceRules).toContain("background-position: left -12px top, left top -12px, right -12px top, right top -12px");
-    expect(paper).toContain('className="writer-page-margin-guides"');
-    expect(paper).toContain('className="writer-page-margin-guides"');
     expect(styles).toContain("background: transparent !important;");
   });
 });
