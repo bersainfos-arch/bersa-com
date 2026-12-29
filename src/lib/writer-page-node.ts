@@ -216,6 +216,16 @@ export const WriterPageNode = Node.create({
           ? { "data-page-id": attributes["pageId"] }
           : {},
       },
+      sourcePageCount: {
+        default: null,
+        parseHTML: element => {
+          const value = Number(element.getAttribute("data-source-page-count"));
+          return Number.isSafeInteger(value) && value > 0 ? value : null;
+        },
+        renderHTML: attributes => Number.isSafeInteger(attributes["sourcePageCount"]) && attributes["sourcePageCount"] > 0
+          ? { "data-source-page-count": String(attributes["sourcePageCount"]) }
+          : {},
+      },
       // Paramètres propres à cette feuille. Le JSON est conservé dans le
       // document ProseMirror/HTML afin que chaque page puisse évoluer sans
       // dépendre uniquement des réglages React globaux.
@@ -273,6 +283,13 @@ export const WriterPageNode = Node.create({
         const pageId = page.attrs["pageId"];
         if (typeof pageId === "string" && pageId) dom.setAttribute("data-page-id", pageId);
         else dom.removeAttribute("data-page-id");
+
+        const sourcePageCount = page.attrs["sourcePageCount"];
+        if (Number.isSafeInteger(sourcePageCount) && sourcePageCount > 0) {
+          dom.setAttribute("data-source-page-count", String(sourcePageCount));
+        } else {
+          dom.removeAttribute("data-source-page-count");
+        }
 
         const pageSettings = page.attrs["pageSettings"];
         const layout = pageSettings && typeof pageSettings === "object" && !Array.isArray(pageSettings)
