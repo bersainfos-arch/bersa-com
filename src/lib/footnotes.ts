@@ -44,6 +44,7 @@ export const Footnote = Node.create({
   addAttributes() {
     return {
       note: { default: "", parseHTML: element => element.getAttribute("data-note") || "" },
+      noteContent: { default: null, parseHTML: element => { const raw = element.getAttribute("data-note-content"); if (!raw) return null; try { const value = JSON.parse(raw); return Array.isArray(value) ? value : null; } catch { return null; } } },
       number: { default: 0, parseHTML: element => Number(element.getAttribute("data-fn-num")) || 0 },
       numberFormat: { default: "arabic", parseHTML: element => element.getAttribute("data-fn-format") || "arabic" },
       startAt: { default: 1, parseHTML: element => Number(element.getAttribute("data-fn-start")) || 1 },
@@ -68,6 +69,7 @@ export const Footnote = Node.create({
         "data-fn-start": node.attrs["startAt"],
         "data-fn-separator": node.attrs["separatorStyle"],
         "data-note": node.attrs["note"],
+        "data-note-content": node.attrs["noteContent"] ? JSON.stringify(node.attrs["noteContent"]) : null,
         title: `${node.attrs["note"]} (Cliquer pour voir la note)`,
       },
       [
@@ -87,6 +89,7 @@ export interface FootnoteItem {
   number: number;
   displayNumber: string;
   note: string;
+  noteContent?: unknown[] | null;
   pos: number;
   separatorStyle: FootnoteSeparatorStyle;
 }
@@ -102,6 +105,7 @@ export function collectFootnotes(editor: Editor): FootnoteItem[] {
         number,
         displayNumber: formatFootnoteNumber(number, format),
         note: node.attrs["note"] as string,
+        noteContent: Array.isArray(node.attrs["noteContent"]) ? node.attrs["noteContent"] : null,
         pos,
         separatorStyle: (node.attrs["separatorStyle"] || "solid") as FootnoteSeparatorStyle,
       });
@@ -179,7 +183,7 @@ export function insertFootnote(editor: Editor, note: string) {
 export function updateFootnote(editor: Editor, pos: number, note: string) {
   const node = editor.state.doc.nodeAt(pos);
   if (!node || node.type.name !== "footnote") return;
-  const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, note });
+  const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, note, noteContent: null });
   editor.view.dispatch(tr);
 }
 
