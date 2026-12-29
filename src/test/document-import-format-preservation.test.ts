@@ -75,8 +75,8 @@ describe("reconnaissance du format physique des PDF", () => {
     expect(pdfPageSizesToWriterLayout([{ width: 500, height: 700 }])).toMatchObject({
       format: "A4",
       orientation: "Portrait",
-      pageWidthPx: 500,
-      pageHeightPx: 700,
+      pageWidthPx: 500 * 96 / 72,
+      pageHeightPx: 700 * 96 / 72,
     });
   });
   it("ignore les dimensions absentes, nulles ou invalides", () => {
