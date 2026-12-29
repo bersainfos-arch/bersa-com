@@ -496,7 +496,7 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(pages[0]?.style.getPropertyValue("--writer-page-height")).not.toBe("");
     expect(pages[1]?.style.getPropertyValue("--writer-page-width")).not.toBe(pages[0]?.style.getPropertyValue("--writer-page-width"));
     expect(pages[0]?.style.getPropertyValue("page")).toBe("bersa-a4-portrait");
-    expect(pages[1]?.style.getPropertyValue("page")).toBe("bersa-letter-paysage");
+    expect(pages[1]?.style.getPropertyValue("page")).toBe("bersa-letter-landscape");
     expect(pages[1]?.style.getPropertyValue("--writer-page-color")).toBe("#fff8e6");
     expect(pages[1]?.style.getPropertyValue("--writer-paper-surface")).toBe("#fff8e6");
     expect(pages[1]?.style.getPropertyValue("--writer-margin-scale")).toBe("1.378");
