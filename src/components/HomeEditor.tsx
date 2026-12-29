@@ -30,7 +30,7 @@ import { WriterLayout, Bookmark, attachLayout, extractLayout, normalizeLegacyLin
 import { WriterPaper } from "@/components/WriterPaper";
 import { WriterMultipagePreview } from "@/components/WriterMultipagePreview";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
-import { WRITER_PAPER_FORMATS, writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerMinimumDisplayZoom, type WriterFitMode } from "@/lib/writer-viewport";
+import { WRITER_PAPER_FORMATS, writerTextFit, writerViewportFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerMinimumDisplayZoom, resetWriterViewportToFirstPage, type WriterFitMode } from "@/lib/writer-viewport";
 import { toast } from "sonner";
 import { saveDeviceFile } from "@/lib/device-save";
 import { ArrowUp, Share2,
@@ -1028,6 +1028,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       content = parsed.body.innerHTML;
     }
     editor.commands.setContent(normalizeWriterDocumentHtml(content));
+    // Un nouveau fichier ne doit jamais hériter de la position de lecture
+    // du document précédent (par exemple une ancienne page 12).
+    resetWriterViewportToFirstPage(deskRef.current);
     // Les documents Word peuvent conserver des identifiants de notes non contigus
     // (par exemple après suppression de notes dans Word). La pagination et les
     // ancres Writer utilisent une numérotation continue : normaliser les nœuds
