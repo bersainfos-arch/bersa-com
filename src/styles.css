@@ -1763,16 +1763,20 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .home-editor :is(.writer-page-node, .a4-page) tr.auto-table-page-gap {
   display: table-row !important;
-  height: auto !important;
+  height: var(--writer-gap-height) !important;
   margin: 0 !important;
   width: auto !important;
   border: 0 !important;
   background: transparent !important;
 }
 .home-editor :is(.writer-page-node, .a4-page) tr.auto-table-page-gap > td {
+  height: var(--writer-gap-height) !important;
   background: var(--editor-desk) !important;
   border: 0 !important;
   padding: 0 !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  vertical-align: top !important;
 }
 @media print {
   .home-editor :is(.writer-page-node, .a4-page) tr.auto-table-page-gap { display: none !important; }
@@ -13223,5 +13227,30 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     border-color: transparent !important;
     box-shadow: none !important;
     outline: 0 !important;
+  }
+}
+
+
+/* BERSA Writer — toutes les coupures de tableaux utilisent la même géométrie
+   mesurée que les coupures ordinaires. Une hauteur auto sur le tr permettait
+   au moteur de tableau de recalculer l'interstice et de le rendre irrégulier. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content tr.auto-table-page-gap {
+    height: var(--writer-gap-height) !important;
+    min-height: var(--writer-gap-height) !important;
+    max-height: var(--writer-gap-height) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content tr.auto-table-page-gap > td {
+    height: var(--writer-gap-height) !important;
+    min-height: var(--writer-gap-height) !important;
+    max-height: var(--writer-gap-height) !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    vertical-align: top !important;
   }
 }
