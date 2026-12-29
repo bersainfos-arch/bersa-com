@@ -13127,3 +13127,29 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     margin-right: auto !important;
   }
 }
+
+
+/* BERSA Writer — les coupures AutoPages couvrent exactement le bas et le haut
+   des feuilles voisines, avec un interstice de bureau de 16px. Plusieurs règles
+   historiques rendaient ensuite ces widgets totalement transparents : sur les
+   documents longs, les continuations révélaient alors le fond bleu du bureau
+   sur toute la hauteur de la réserve. Cette règle finale restaure le dégradé
+   géométrique calculé par calculatePageGapGeometry, sans agrandir la page. */
+@media screen {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap) {
+    box-sizing: border-box !important;
+    width: calc(100% + var(--writer-page-padding-left, var(--pad-x, 96px)) + var(--writer-page-padding-right, var(--pad-x, 96px))) !important;
+    max-width: none !important;
+    margin-left: calc(-1 * var(--writer-page-padding-left, var(--pad-x, 96px))) !important;
+    margin-right: calc(-1 * var(--writer-page-padding-right, var(--pad-x, 96px))) !important;
+    background: linear-gradient(
+      to bottom,
+      var(--writer-paper-surface, #ffffff) 0 var(--writer-gap-separator-start),
+      var(--editor-desk, #e9eef5) var(--writer-gap-separator-start) var(--writer-gap-separator-end),
+      var(--writer-paper-surface, #ffffff) var(--writer-gap-separator-end) 100%
+    ) !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+  }
+}
