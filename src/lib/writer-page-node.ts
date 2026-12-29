@@ -288,14 +288,24 @@ export const WriterPageNode = Node.create({
           const scale = validMargin ? writerMarginScale(margin) : 1;
           let left = customInsets ? readInset("left", marginPx, pageWidthLimit) : marginPx;
           let right = customInsets ? readInset("right", marginPx, pageWidthLimit) : marginPx;
-          const top = customInsets ? readInset("top", marginPx, pageHeightLimit) : marginPx;
-          const bottom = customInsets ? readInset("bottom", marginPx, pageHeightLimit) : marginPx;
+          let top = customInsets ? readInset("top", marginPx, pageHeightLimit) : marginPx;
+          let bottom = customInsets ? readInset("bottom", marginPx, pageHeightLimit) : marginPx;
           const horizontalTotal = left + right;
           const horizontalLimit = pageWidthLimit * 0.8;
           if (horizontalTotal > horizontalLimit && horizontalTotal > 0) {
             const factor = horizontalLimit / horizontalTotal;
             left *= factor;
             right *= factor;
+          }
+          // Les marges verticales doivent être bornées ensemble, comme les
+          // marges horizontales. Les borner individuellement à 98 % permettait
+          // à un DOCX mal formé d'écraser presque toute la zone de rédaction.
+          const verticalTotal = top + bottom;
+          const verticalLimit = pageHeightLimit * 0.8;
+          if (verticalTotal > verticalLimit && verticalTotal > 0) {
+            const factor = verticalLimit / verticalTotal;
+            top *= factor;
+            bottom *= factor;
           }
           setPageVariable("--writer-margin-scale", String(scale));
           setPageVariable("--writer-page-margin", `${left}px`);
