@@ -1083,15 +1083,15 @@ describe("protection de la hauteur utile des objets paginés", () => {
 
 describe("mesure des quatre marges physiques et orientation des repères", () => {
   it("place les quatre limites à 2,54 cm en réglage Normal (96 px à 96 dpi)", () => {
-    expect(resolveWriterPageInsets({ width: 794, height: 1123 }, null, 96))
+    expect(resolveWriterPageInsets(null, 96))
       .toEqual({ top: 96, right: 96, bottom: 96, left: 96 });
   });
   it("conserve séparément les quatre marges d'un document importé", () => {
-    expect(resolveWriterPageInsets({ width: 794, height: 1123 }, { top: 72, right: 48, bottom: 120, left: 84 }, 96))
+    expect(resolveWriterPageInsets({ top: 72, right: 48, bottom: 120, left: 84 }, 96))
       .toEqual({ top: 72, right: 48, bottom: 120, left: 84 });
   });
   it("ne réduit pas une marge importée nulle ou asymétrique", () => {
-    expect(resolveWriterPageInsets({ width: 794, height: 1123 }, { top: 0, right: 24, bottom: 700, left: 400 }, 96))
+    expect(resolveWriterPageInsets({ top: 0, right: 24, bottom: 700, left: 400 }, 96))
       .toEqual({ top: 0, right: 24, bottom: 700, left: 400 });
   });
   it("oriente les huit traits des L vers l'extérieur de la zone de texte", () => {
