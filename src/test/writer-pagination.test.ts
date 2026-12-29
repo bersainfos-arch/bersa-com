@@ -2,13 +2,24 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
 });
 
 describe("mesures DOM de pagination", () => {
+  it("additionne les hauteurs et marges en pixels logiques sans appliquer le zoom visuel", () => {
+    expect(calculateWriterLogicalDomHeight(120, 12, 8)).toBe(140);
+    // Une boîte de 120 px reste 120 px dans le repère papier,
+    // que la feuille soit affichée à 50 %, 100 % ou 200 %.
+    expect(calculateWriterLogicalDomHeight(120)).toBe(120);
+  });
+
+  it("neutralise les hauteurs et marges DOM invalides ou négatives", () => {
+    expect(calculateWriterLogicalDomHeight(Number.NaN, -12, 8)).toBe(8);
+    expect(calculateWriterLogicalDomHeight(-20, Number.POSITIVE_INFINITY, 5)).toBe(5);
+  });
   it("ramène les hauteurs et marges des listes à l'échelle réelle du papier", () => {
     expect(scaleWriterDomMeasurement(120, 0.5)).toBe(60);
     expect(scaleWriterDomMeasurement(12, 0.5)).toBe(6);
