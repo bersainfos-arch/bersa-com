@@ -115,8 +115,10 @@ export function writerPageGeometry(
   const left = Math.max(0, Number.isFinite(insets.left) ? insets.left : 0);
   return {
     width, height, top, right, bottom, left,
-    contentWidth: Math.max(1, width - left - right),
-    contentHeight: Math.max(1, height - top - bottom),
+    // Une zone de rédaction impossible doit rester nulle, jamais être
+    // artificiellement gonflée à 1px au-delà des marges physiques.
+    contentWidth: Math.max(0, width - left - right),
+    contentHeight: Math.max(0, height - top - bottom),
   };
 }
 
