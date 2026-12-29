@@ -563,10 +563,10 @@ describe("paramètres de page unifiés", () => {
     for (const [settings, orientation] of [[portrait, "Portrait"], [landscape, "Paysage"]] as const) {
       const size = writerPageSize("A6", orientation);
       const insets = settings["pageInsets"] as { top: number; right: number; bottom: number; left: number };
-      expect(insets.left + insets.right).toBeLessThanOrEqual(size.width * 0.98 + 0.001);
-      expect(insets.top + insets.bottom).toBeLessThanOrEqual(size.height * 0.98 + 0.001);
-      expect(size.width - insets.left - insets.right).toBeGreaterThanOrEqual(size.width * 0.02 - 0.001);
-      expect(size.height - insets.top - insets.bottom).toBeGreaterThanOrEqual(size.height * 0.02 - 0.001);
+      expect(insets.left + insets.right).toBeLessThanOrEqual(size.width * 0.8 + 0.001);
+      expect(insets.top + insets.bottom).toBeLessThanOrEqual(size.height * 0.8 + 0.001);
+      expect(size.width - insets.left - insets.right).toBeGreaterThanOrEqual(size.width * 0.2 - 0.001);
+      expect(size.height - insets.top - insets.bottom).toBeGreaterThanOrEqual(size.height * 0.2 - 0.001);
     }
   });
 
