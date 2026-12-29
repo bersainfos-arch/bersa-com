@@ -509,6 +509,7 @@ describe("rendu des couches de marge BERSA Writer", () => {
     const surfaces = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-surface"));
     expect(surfaces[0]?.dataset["writerPageSurface"]).toBe("1");
     expect(surfaces[44]?.dataset["writerPageSurface"]).toBe("45");
+    expect(surfaces.every(surface => surface.style.backgroundColor === "rgb(255, 255, 255)")).toBe(true);
     const physicalHeight = Number.parseFloat(surfaces[0]?.style.height || "0");
     expect(Number.parseFloat(surfaces[44]?.style.top || "0")).toBeCloseTo(44 * (physicalHeight + 16), 5);
     const pages = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-margins"));
@@ -1092,6 +1093,13 @@ describe("conservation des marges horizontales importées", () => {
   });
 });
 
+
+describe("actualisation des anciennes pages après pagination", () => {
+  it("réactualise les surfaces quand le numéro d'une coupure automatique change", () => {
+    const source = readFileSync("src/components/WriterPaper.tsx", "utf8");
+    expect(source).toContain('attributeFilter: ["data-pages", "data-page-settings", "data-next-page"]');
+  });
+});
 
 describe("fond et limites des surfaces physiques de page", () => {
   it("associe le fond à chaque rectangle réel et conserve les quatre limites de la feuille", () => {
