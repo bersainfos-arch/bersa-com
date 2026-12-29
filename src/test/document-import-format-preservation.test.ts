@@ -1078,3 +1078,30 @@ describe("format de caractères défini au niveau du paragraphe Word", () => {
     expect(locallyFormatted?.getAttribute("style")).toContain("color:#0000ff");
   });
 });
+
+
+describe("alignement des paragraphes de notes Word", () => {
+  it("conserve l’alignement direct et celui hérité du style de paragraphe", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:footnote w:id="1">
+        <w:p><w:pPr><w:pStyle w:val="NoteCentre"/></w:pPr><w:r><w:t>Paragraphe centré</w:t></w:r></w:p>
+        <w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:t>Paragraphe à droite</w:t></w:r></w:p>
+      </w:footnote>
+    </w:footnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Texte ancre</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r></w:p>
+    </w:body></w:document>`);
+    zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:styleId="NoteBase"><w:pPr><w:jc w:val="center"/></w:pPr></w:style>
+      <w:style w:type="paragraph" w:styleId="NoteCentre"><w:basedOn w:val="NoteBase"/></w:style>
+    </w:styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxFootnotes("<p>Texte ancre</p>", buffer);
+    const marker = new DOMParser().parseFromString(html, "text/html").querySelector("sup.footnote-ref");
+    const noteContent = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
+    expect(noteContent.map((paragraph: { attrs?: { textAlign?: string } }) => paragraph.attrs?.textAlign))
+      .toEqual(["center", "right"]);
+  });
+});
