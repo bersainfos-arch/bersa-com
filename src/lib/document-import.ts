@@ -467,9 +467,14 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   try { parsed = JSON.parse(sectionLayout); } catch { return null; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
   const section = parsed as Record<string, unknown>;
-  const number = (key: string) => {
-    const value = Number(section[key]);
-    return Number.isFinite(value) && value >= 0 ? value : 0;
+  const number = (key: string, fallback = 0) => {
+    const raw = section[key];
+    // Une propriété absente/invalide n'est pas équivalente à une marge nulle.
+    // Word applique une marge standard d'un pouce lorsque pgMar ou l'un de
+    // ses attributs n'est pas fourni ; une valeur explicite "0" reste valide.
+    if (raw === undefined || raw === null || raw === "") return fallback;
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= 0 ? value : fallback;
   };
   const width = number("width");
   const height = number("height");
@@ -487,10 +492,11 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   // s’ajoute au côté gauche : l’ignorer ferait empiéter le texte dans la zone de reliure.
   // Elle est intégrée à la marge physique conservée par Writer afin de rester visible
   // même si l’interface ne propose pas encore un réglage de reliure indépendant.
-  const rawLeft = number("left") + number("gutter");
-  const rawRight = number("right");
-  const rawTop = number("top");
-  const rawBottom = number("bottom");
+  const defaultWordMarginTwips = 1440;
+  const rawLeft = number("left", defaultWordMarginTwips) + number("gutter");
+  const rawRight = number("right", defaultWordMarginTwips);
+  const rawTop = number("top", defaultWordMarginTwips);
+  const rawBottom = number("bottom", defaultWordMarginTwips);
   // Les marges OOXML sont des dimensions physiques, pas des préréglages.
   // Ne pas les réduire à 40 % : les documents Word peuvent légitimement utiliser
   // des marges de reliure ou des zones de texte étroites. On ne borne que les
@@ -964,6 +970,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     left: getAttributeByLocalName(margins, "left") || margins?.getAttribute("w:left"),
     header: getAttributeByLocalName(margins, "header") || margins?.getAttribute("w:header"),
     footer: getAttributeByLocalName(margins, "footer") || margins?.getAttribute("w:footer"),
+    gutter: getAttributeByLocalName(margins, "gutter") || margins?.getAttribute("w:gutter"),
   }));
   if (sectionSettings) {
     layout.pageInsets = sectionSettings["pageInsets"] as import("@/lib/writer-layout").SavedLayout["pageInsets"];
