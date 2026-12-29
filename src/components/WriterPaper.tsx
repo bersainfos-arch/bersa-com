@@ -76,7 +76,14 @@ export function resolveWriterVisualPageLayouts(
   const declaredCount = Number.isFinite(pageCount) && pageCount > 0
     ? Math.ceil(pageCount)
     : 1;
+  const firstStructuralPage = structuralPages[0] ?? null;
   const highestBreakPage = breaks.reduce((highest, marker) => {
+    // Une coupure située avant la première feuille n'a aucune page précédente
+    // à quitter : elle ne doit ni créer une feuille blanche ni décaler la page 1.
+    if (firstStructuralPage
+      && !(firstStructuralPage.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+      return highest;
+    }
     const value = Number(marker.dataset["nextPage"]);
     return Number.isSafeInteger(value) && value >= 2 ? Math.max(highest, value) : highest;
   }, 1);
@@ -117,6 +124,8 @@ export function resolveWriterVisualPageLayouts(
 
   for (const element of elements) {
     if (element.matches(WRITER_PAGE_BREAK_SELECTOR)) {
+      // Ignorer tout marqueur orphelin placé avant la première feuille réelle.
+      if (!seenPage) continue;
       const nextPage = Number(element.dataset["nextPage"]);
       if (Number.isSafeInteger(nextPage) && nextPage >= 2) {
         const target = Math.min(count - 1, nextPage - 1);
