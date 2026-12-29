@@ -175,7 +175,11 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     }
     const href = safeHyperlink(link);
     if (href) pr += '<w:color w:val="1D4ED8"/><w:u w:val="single"/>';
-    const run = `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(n.text)}</w:t></w:r>`;
+    const runProperties = pr ? `<w:rPr>${pr}</w:rPr>` : "";
+    const run = n.text.split(/(\\t)/).map(part => {
+      if (part === "\\t") return `<w:r>${runProperties}<w:tab/></w:r>`;
+      return part ? `<w:r>${runProperties}<w:t xml:space="preserve">${esc(part)}</w:t></w:r>` : "";
+    }).join("");
     const relation = links.find(item => item.href === href);
     const content = relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
     const comment = comments.get(n);
