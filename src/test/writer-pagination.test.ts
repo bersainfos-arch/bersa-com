@@ -222,8 +222,10 @@ describe("moteur canonique expérimental de pagination Writer", () => {
       { index: 1, usedBefore: 120, noteReserve: 0 },
     ]);
     expect(result.overflowIndices).toEqual([1]);
-    expect(result.pageNumber).toBe(2);
-    expect(result.used).toBe(100);
+    // La réserve de 120 px laisse 80 px sur la page 2 : la rangée de 100 px
+    // traverse donc aussi la page 3 au lieu de gonfler artificiellement la page 2.
+    expect(result.pageNumber).toBe(3);
+    expect(result.used).toBe(20);
   });
 
   it("ne conserve pas la réserve d’une page précédente après un saut de tableau", () => {
