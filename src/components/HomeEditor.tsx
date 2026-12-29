@@ -1005,6 +1005,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       title: resolveWriterDocumentBaseName(docFileName, editor?.getText() ?? ""),
       language: (() => { const profile = detectDocumentWritingProfile(editor?.getText() ?? ""); return profile.confidence === "low" || profile.language === "und" ? "fr-FR" : profile.language; })(),
       direction: detectDocumentWritingProfile(editor?.getText() ?? "").direction,
+      // Les propriétés OOXML du séparateur sont stockées dans les métadonnées
+      // importées du document. Les relire au moment de l'export évite de les
+      // remplacer par les valeurs par défaut de l'interface.
+      ...(() => {
+        const importedLayout = editor ? extractLayout(editor.getHTML()).layout : null;
+        return {
+          footnoteSeparatorColor: importedLayout?.footnoteSeparatorColor,
+          footnoteSeparatorWidth: importedLayout?.footnoteSeparatorWidth,
+          footnoteSeparatorSpace: importedLayout?.footnoteSeparatorSpace,
+        };
+      })(),
     };
   };
 
