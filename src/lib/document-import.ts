@@ -1963,7 +1963,19 @@ export async function readOdtLayout(buffer: ArrayBuffer): Promise<ImportedDocxLa
     top: toTwips(attr(properties, "margin-top")),
     bottom: toTwips(attr(properties, "margin-bottom")),
   }));
-  return settings ? { version: 2, ...settings } as ImportedDocxLayout : undefined;
+  if (!settings) return undefined;
+  // OpenDocument stocke le fond de page sur page-layout-properties. Le lire
+  // ici évite que l'importateur conserve les couleurs de paragraphes mais
+  // perde la couleur réelle de la feuille.
+  const backgroundColor = attr(properties, "background-color").trim();
+  const pageColor = /^#[0-9a-f]{6}$/i.test(backgroundColor)
+    ? backgroundColor.toLowerCase()
+    : undefined;
+  return {
+    version: 2,
+    ...settings,
+    ...(pageColor ? { pageColor } : {}),
+  } as ImportedDocxLayout;
 }
 
 /** Importation ODT native : conserve la structure textuelle et les styles
