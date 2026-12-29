@@ -180,9 +180,9 @@ export function layoutWriterShapeText(text: string, width: number, height: numbe
   const wrap = (size: number) => {
     const capacity = Math.max(1, Math.floor((safeWidth - 16) / (size * 0.56)));
     const lines: string[] = [];
-    for (const paragraph of String(text || "").split(/\\r?\\n/)) {
+    for (const paragraph of String(text || "").split(/\r?\n/)) {
       let line = "";
-      for (const word of paragraph.split(/\\s+/).filter(Boolean)) {
+      for (const word of paragraph.split(/\s+/).filter(Boolean)) {
         if (word.length > capacity) {
           if (line) { lines.push(line); line = ""; }
           for (let offset = 0; offset < word.length; offset += capacity) lines.push(word.slice(offset, offset + capacity));
