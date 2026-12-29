@@ -81,14 +81,24 @@ export function resolveWriterPageInsets(
 }
 
 /** Convertit les rectangles de texte en hauteur de lignes sans compter deux fois les fragments inline. */
-export function calculateWriterTextLinesHeight(rects: Array<{ top: number; height: number }>, lineHeight: number): number {
+export function calculateWriterTextLinesHeight(
+  rects: Array<{ top: number; height: number }>,
+  lineHeight: number,
+  visualScale = 1,
+): number {
   const safeLineHeight = Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : 20;
+  const scale = Number.isFinite(visualScale) && visualScale > 0 ? visualScale : 1;
   const tops: number[] = [];
   let rectHeight = 0;
   for (const rect of rects) {
     if (!Number.isFinite(rect.top) || !Number.isFinite(rect.height) || rect.height <= 0) continue;
-    rectHeight = Math.max(rectHeight, rect.height);
-    if (!tops.some(top => Math.abs(top - rect.top) <= 1.5)) tops.push(rect.top);
+    // getClientRects() returns screen-space pixels, while offsetHeight and the
+    // page's usable height are expressed in unzoomed CSS pixels. Normalize
+    // before comparing line positions/heights so zoom never changes pagination.
+    const top = rect.top / scale;
+    const height = rect.height / scale;
+    rectHeight = Math.max(rectHeight, height);
+    if (!tops.some(existing => Math.abs(existing - top) <= 1.5)) tops.push(top);
   }
   return Math.max(rectHeight, tops.length * safeLineHeight);
 }
@@ -732,6 +742,8 @@ export const AutoPages = Extension.create({
               const elementStyle = getComputedStyle(element);
               const marginBottom = parseFloat(elementStyle.marginBottom || "0") || 0;
               const isFlexibleEndParagraph = index === page.childCount - 1 && node.type.name === "paragraph";
+              const elementRect = element.getBoundingClientRect();
+              const elementScale = elementRect.width / (element.offsetWidth || 1) || 1;
               let contentHeight = 0;
               if (isFlexibleEndParagraph && node.content.size > 0) {
                 // Le dernier paragraphe est étiré visuellement dans l'espace libre.
@@ -739,13 +751,15 @@ export const AutoPages = Extension.create({
                 const range = document.createRange();
                 range.selectNodeContents(element);
                 const actualLineHeight = parseFloat(elementStyle.lineHeight) || pageLineHeight;
-                // Plusieurs fragments inline peuvent partager une ligne : le helper
-                // les regroupe par coordonnée verticale et respecte l'interligne.
+                // Les rectangles de Range sont zoomés par le navigateur, contrairement
+                // aux hauteurs offsetHeight utilisées par la pagination. Les ramener
+                // à l'échelle CSS du papier évite de compter deux fois le zoom.
                 contentHeight = calculateWriterTextLinesHeight(
                   Array.from(range.getClientRects()).map(rect => ({ top: rect.top, height: rect.height })),
                   actualLineHeight,
+                  elementScale,
                 );
-                contentHeight = Math.max(contentHeight, range.getBoundingClientRect().height);
+                contentHeight = Math.max(contentHeight, range.getBoundingClientRect().height / elementScale);
                 range.detach?.();
               }
               const height = calculateWriterBlockHeight(
@@ -888,8 +902,8 @@ export const AutoPages = Extension.create({
                 return;
               }
 
-              const rect = element.getBoundingClientRect();
-              const scale = rect.width / (element.offsetWidth || 1) || 1;
+              const rect = elementRect;
+              const scale = elementScale;
               let consumed = 0;
               let guard = 0;
               let lastSplitPosition = pos;
