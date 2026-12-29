@@ -1742,3 +1742,47 @@ describe("sécurisation des identifiants de notes dans DOCX", () => {
     expect(await archive.file("word/section0Footer2.xml")!.async("string")).toContain("Pied pair section 1");
   });
 });
+
+
+describe("héritage des dimensions de page entre sections DOCX", () => {
+  it("conserve le format et les marges lorsque la dernière section omet les propriétés inchangées", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:r><w:t>Contenu de la première section</w:t></w:r>
+          <w:pPr><w:sectPr><w:type w:val="nextPage"/>
+            <w:pgSz w:w="11906" w:h="16838"/>
+            <w:pgMar w:top="720" w:right="900" w:bottom="840" w:left="1080" w:header="360" w:footer="360"/>
+            <w:cols w:num="1"/>
+          </w:sectPr></w:pPr>
+        </w:p>
+        <w:p><w:r><w:t>Contenu de la deuxième section</w:t></w:r></w:p>
+        <w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxPageBreaks(
+      "<p>Contenu de la première section</p><p>Contenu de la deuxième section</p>",
+      bytes,
+    );
+    const structured = await structureDocxSectionPages(restored, bytes);
+    const parsed = new DOMParser().parseFromString(structured, "text/html");
+    const pages = Array.from(parsed.querySelectorAll<HTMLElement>("section[data-writer-page]"));
+    const first = JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}");
+    const second = JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}");
+
+    expect(pages).toHaveLength(2);
+    expect(first).toMatchObject({
+      format: "A4",
+      orientation: "Portrait",
+      pageInsets: { top: 48, right: 60, bottom: 56, left: 72 },
+    });
+    expect(second).toMatchObject({
+      format: "A4",
+      orientation: "Portrait",
+      pageInsets: { top: 48, right: 60, bottom: 56, left: 72 },
+      columns: 2,
+    });
+    expect(pages[0]?.textContent).toContain("Contenu de la première section");
+    expect(pages[1]?.textContent).toContain("Contenu de la deuxième section");
+  });
+});
