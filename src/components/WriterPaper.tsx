@@ -290,10 +290,16 @@ export function resolveWriterVisualPageTops(
   // Les positions déjà mesurées ne sont jamais remplacées par un pas théorique.
   for (let index = 1; index < pages.length; index += 1) {
     const previousTop = tops[index - 1] ?? 0;
+    const previousHeight = Math.max(1, pages[index - 1]?.height || 1123);
+    const previousBottom = previousTop + previousHeight;
     const candidate = tops[index];
-    tops[index] = candidate !== undefined && Number.isFinite(candidate) && candidate > previousTop
+    // Une ancre peut être valide numériquement tout en tombant à l'intérieur
+    // de la feuille précédente (DOM transitoire, zoom ou mesure obsolète).
+    // Une surface physique ne peut jamais chevaucher la précédente : on
+    // conserve l'ancre seulement si elle commence après son bord inférieur.
+    tops[index] = candidate !== undefined && Number.isFinite(candidate) && candidate >= previousBottom
       ? candidate
-      : previousTop + Math.max(1, pages[index - 1]?.height || 1123) + Math.max(0, pageSpacing);
+      : previousBottom + Math.max(0, pageSpacing);
   }
   return tops as number[];
 }
