@@ -115,7 +115,7 @@ describe("options de notes de bas de page", () => {
     const html = '<p><a href="#footnote-1"><sup>1</sup></a></p>';
     const restored = await restoreDocxFootnotes(html, buffer);
     const doc = new DOMParser().parseFromString(restored, "text/html");
-    expect(doc.querySelector("sup.footnote-ref")?.dataset["note"])
+    expect(doc.querySelector<HTMLElement>("sup.footnote-ref")?.dataset["note"])
       .toBe("Note restaurée depuis OOXML");
     expect(doc.querySelector("sup.footnote-ref")?.id).toBe("fnref-1");
   });
