@@ -202,7 +202,7 @@ export function normalizeWriterPageSettings(
     const safeInsets: Record<string, number> = {};
     for (const side of ["top", "right", "bottom", "left"] as const) {
       const amount = Number(candidate[side]);
-      if (Number.isFinite(amount)) safeInsets[side] = Math.max(0, Math.min(2000, amount));
+      if (Number.isFinite(amount)) safeInsets[side] = Math.max(0, amount);
     }
     if (Object.keys(safeInsets).length === 4) {
       // Les marges importées sont des mesures documentaires, pas une préférence
