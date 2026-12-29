@@ -479,7 +479,7 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   const width = number("width");
   const height = number("height");
   if (width <= 0 || height <= 0) return null;
-  const landscape = section["orientation"] === "landscape" || width > height;
+  const detectedLandscape = section["orientation"] === "landscape" || width > height;
   const short = Math.min(width, height);
   const long = Math.max(width, height);
   const format = WRITER_PAPER_FORMATS
@@ -488,6 +488,14 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
       return { candidate, distance: Math.abs(short - Math.min(candidateWidth, candidateHeight)) + Math.abs(long - Math.max(candidateWidth, candidateHeight)) };
     })
     .sort((a, b) => a.distance - b.distance)[0];
+  // Un format physique non reconnu ne peut pas être représenté par un preset
+  // Writer. Utiliser alors le papier A4 par défaut, sans conserver une orientation
+  // ou des dimensions calculées sur un cadre que Writer ne sait pas afficher.
+  const hasRecognizedFormat = Boolean(format && format.distance <= 360);
+  const landscape = hasRecognizedFormat ? detectedLandscape : false;
+  const [defaultWidth, defaultHeight] = WRITER_PAPER_DIMENSIONS_TWIPS["A4"];
+  const effectiveWidth = hasRecognizedFormat ? width : defaultWidth;
+  const effectiveHeight = hasRecognizedFormat ? height : defaultHeight;
   // Dans les documents Word classiques en lecture gauche-à-droite, la marge de reliure
   // s’ajoute au côté gauche : l’ignorer ferait empiéter le texte dans la zone de reliure.
   // Elle est intégrée à la marge physique conservée par Writer afin de rester visible
@@ -501,19 +509,19 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   // Ne pas les réduire à 40 % : les documents Word peuvent légitimement utiliser
   // des marges de reliure ou des zones de texte étroites. On ne borne que les
   // valeurs qui rendraient la zone de texte négative ou presque inexistante.
-  let left = Math.min(rawLeft / 15, width / 15 * 0.98);
-  let right = Math.min(rawRight / 15, width / 15 * 0.98);
-  let top = Math.min(rawTop / 15, height / 15 * 0.98);
-  let bottom = Math.min(rawBottom / 15, height / 15 * 0.98);
+  let left = Math.min(rawLeft / 15, effectiveWidth / 15 * 0.98);
+  let right = Math.min(rawRight / 15, effectiveWidth / 15 * 0.98);
+  let top = Math.min(rawTop / 15, effectiveHeight / 15 * 0.98);
+  let bottom = Math.min(rawBottom / 15, effectiveHeight / 15 * 0.98);
   const horizontalTotal = left + right;
-  const horizontalLimit = width / 15 * 0.98;
+  const horizontalLimit = effectiveWidth / 15 * 0.98;
   if (horizontalTotal > horizontalLimit && horizontalTotal > 0) {
     const factor = horizontalLimit / horizontalTotal;
     left *= factor;
     right *= factor;
   }
   const verticalTotal = top + bottom;
-  const verticalLimit = height / 15 * 0.98;
+  const verticalLimit = effectiveHeight / 15 * 0.98;
   if (verticalTotal > verticalLimit && verticalTotal > 0) {
     const factor = verticalLimit / verticalTotal;
     top *= factor;
@@ -529,7 +537,7 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
     Math.abs(a.twips - horizontalAverage) - Math.abs(b.twips - horizontalAverage),
   )[0]?.value || "Normales";
   const settings: Record<string, unknown> = {
-    format: format && format.distance <= 360 ? format.candidate : "A4",
+    format: hasRecognizedFormat ? format!.candidate : "A4",
     orientation: landscape ? "Paysage" : "Portrait",
     margin,
   };
