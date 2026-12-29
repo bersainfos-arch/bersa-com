@@ -160,12 +160,12 @@ describe("export DOCX BERSA", () => {
             number: 1,
             note: "Compatibilité texte",
             noteContent: [
-              { type: "paragraph", attrs: { styleId: "Notedebasdepage", lang: "fr-FR", fontFamily: "Times New Roman", fontSize: "10pt" }, content: [
+              { type: "paragraph", attrs: { styleId: "Notedebasdepage", lang: "fr-FR", fontFamily: "Times New Roman", fontSize: "10pt", textAlign: "center" }, content: [
                 { type: "text", text: "Gras", marks: [{ type: "bold" }] },
                 { type: "text", text: " et italique", marks: [{ type: "italic" }] },
                 { type: "text", text: "source", marks: [{ type: "link", attrs: { href: "https://example.org/source" } }] },
               ] },
-              { type: "paragraph", content: [{ type: "text", text: "Deuxième\tparagraphe" }] },
+              { type: "paragraph", attrs: { textAlign: "right" }, content: [{ type: "text", text: "Deuxième\tparagraphe" }] },
             ],
           },
         }],
