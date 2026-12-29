@@ -18,7 +18,8 @@ import { EditorRibbon, type PageSettings } from "@/components/EditorRibbon";
 import { WriterDocumentScanner } from "@/components/WriterDocumentScanner";
 import { findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { countWriterWords } from "@/lib/writer-statistics";
-import { collectFootnotes, insertFootnote, updateFootnote, deleteFootnote, applyFootnoteOptions } from "@/lib/footnotes";
+import { collectFootnotes, insertFootnote, deleteFootnote, applyFootnoteOptions } from "@/lib/footnotes";
+import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
 import { writerPageMarkerScrollTop, type WriterFitMode } from "@/lib/writer-viewport";
 import { pageGeometry } from "@/lib/writer-layout";
 import { toast } from "sonner";
@@ -442,7 +443,7 @@ export function WriterMobileCommandDock({
       if (!added) { toast.error("La note n’a pas pu être insérée."); return; }
       toast.success("Note de bas de page insérée.");
       requestAnimationFrame(() => {
-        const input = document.querySelector<HTMLTextAreaElement>(`[data-fn-input="${added.number}"]`);
+        const input = document.querySelector<HTMLElement>(`[data-fn-input="${added.number}"]`);
         input?.scrollIntoView({ block: "center" });
         input?.focus({ preventScroll: true });
       });
@@ -564,7 +565,7 @@ export function WriterMobileCommandDock({
                       <Button type="button" size="icon" variant="ghost" aria-label={`Supprimer la note ${item.number}`} onClick={() => { deleteFootnote(editor, item.pos); toast.success("Note supprimée."); }}><Trash2 /></Button>
                     </div>
                   </div>
-                  <textarea aria-label={`Contenu de la note ${item.number}`} rows={2} defaultValue={item.note} placeholder="Saisissez le contenu de cette note…" onBlur={event => updateFootnote(editor, item.pos, event.currentTarget.value)} className="w-full rounded-md border border-input bg-background p-2 text-sm" />
+                  <WriterFootnoteContentEditor editor={editor} item={item} label={`Contenu de la note ${item.number}`} className="min-h-12 w-full rounded-md border border-input bg-background p-2 text-sm" />
                 </div>
               )) : <p className="text-sm text-muted-foreground">Aucune note de bas de page. Placez le curseur dans le texte puis choisissez « Insérer une note ».</p>}
               <div className="rounded-lg bg-muted/50 p-3 text-sm">
