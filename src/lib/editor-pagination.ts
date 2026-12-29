@@ -1,6 +1,6 @@
 import { WRITER_PAPER_FORMATS } from "./writer-viewport";
 import { Extension } from "@tiptap/core";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry, shouldMoveKeptGroup, normalizeWriterPageSettings } from "./writer-layout";
@@ -790,9 +790,9 @@ export const AutoPages = Extension.create({
 
             let pageIndex = 0;
             let previousPageEndedWithBreak = false;
-            let pendingTableSplit: { pos: number; row: ProseMirrorNode; fragments: [ProseMirrorNode, ProseMirrorNode] } | null = null;
+            const pendingTableSplit: { current: { pos: number; row: ProseMirrorNode; fragments: [ProseMirrorNode, ProseMirrorNode] } | null } = { current: null };
             view.state.doc.forEach((page, pagePos) => {
-              if (pendingTableSplit || page.type.name !== "writerPage") return;
+              if (pendingTableSplit.current || page.type.name !== "writerPage") return;
               if (pageIndex > 0) {
                 // Une feuille structurelle suivante est déjà une nouvelle page.
                 // Si la feuille précédente se terminait par un saut manuel, ce
@@ -837,7 +837,7 @@ export const AutoPages = Extension.create({
                 paperContent?.clientHeight ?? 0,
               );
               page.forEach((node, offset, index) => {
-              if (pendingTableSplit) return;
+              if (pendingTableSplit.current) return;
               let noteReserve = noteReserveForPage(number);
               let usable = Math.max(0, baseUsable - noteReserve);
               const pos = pagePos + 1 + offset;
@@ -979,7 +979,7 @@ export const AutoPages = Extension.create({
                   // ProseMirror entre blocs de cellules. Les rangées avec fusion
                   // verticale, hauteur Word fixe ou bloc indivisible restent intactes.
                   const availableForRow = Math.max(0, usable - used - (rowIndex === 0 ? marginAdjustment : 0));
-                  if (!pendingTableSplit && rowDom.offsetHeight > availableForRow && row.childCount > 0) {
+                  if (!pendingTableSplit.current && rowDom.offsetHeight > availableForRow && row.childCount > 0) {
                     const cellElements = Array.from(rowDom.children).filter((child): child is HTMLElement =>
                       child instanceof HTMLElement && (child.tagName === "TD" || child.tagName === "TH"));
                     if (cellElements.length === row.childCount) {
@@ -996,7 +996,7 @@ export const AutoPages = Extension.create({
                       );
                       const boundaries = findWriterTableRowBlockBoundaries(heightsByCell, availableForRow);
                       const fragments = boundaries ? splitWriterTableRowAtCellBlockBoundaries(row, boundaries) : null;
-                      if (fragments) pendingTableSplit = { pos: rowPos, row, fragments };
+                      if (fragments) pendingTableSplit.current = { pos: rowPos, row, fragments };
                     }
                   }
                   const rowHeight = calculateWriterLogicalDomHeight(
@@ -1148,13 +1148,13 @@ export const AutoPages = Extension.create({
               paperContent?.style.setProperty("--writer-last-page-fill", `${lastPageFill}px`);
             });
 
-            if (pendingTableSplit) {
+            if (pendingTableSplit.current) {
               // La transaction modifie le vrai document, pas seulement le DOM.
               // Une seule rangée est divisée par mesure ; le recalcul suivant
               // traite le fragment restant avec les nouvelles positions stables.
-              const { pos, row, fragments } = pendingTableSplit;
+              const { pos, row, fragments } = pendingTableSplit.current;
               const transaction = view.state.tr
-                .replaceWith(pos, pos + row.nodeSize, fragments[0], fragments[1])
+                .replaceWith(pos, pos + row.nodeSize, Fragment.fromArray(fragments))
                 .setMeta("addToHistory", false);
               if (transaction.docChanged) {
                 if (desk) desk.scrollTop = scrollTop;
