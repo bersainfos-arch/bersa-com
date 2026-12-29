@@ -291,18 +291,20 @@ export const WriterPageNode = Node.create({
         const customInsets = normalizedInsets && typeof normalizedInsets === "object"
           ? normalizedInsets as Record<string, unknown>
           : null;
-        const pageWidthLimit = format && orientation ? writerPageSize(format, orientation).width : 794;
-        const pageHeightLimit = format && orientation ? writerPageSize(format, orientation).height : 1123;
-        const readInset = (key: string, fallback: number, limit: number) => {
+        const readInset = (key: string, fallback: number) => {
           const value = Number(customInsets?.[key]);
-          return Number.isFinite(value) && value >= 0 ? Math.min(value, limit * 0.98) : fallback;
+          // Une marge ProseMirror est une mesure physique persistante :
+          // ne jamais la plafonner en fonction de la taille de la feuille.
+          // Une somme impossible doit produire une zone éditable nulle,
+          // et non une marge réduite qui ferait entrer le texte dans celle-ci.
+          return Number.isFinite(value) && value >= 0 ? value : fallback;
         };
         if (validMargin || customInsets) {
           const scale = validMargin ? writerMarginScale(margin) : 1;
-          let left = customInsets ? readInset("left", marginPx, pageWidthLimit) : marginPx;
-          let right = customInsets ? readInset("right", marginPx, pageWidthLimit) : marginPx;
-          let top = customInsets ? readInset("top", marginPx, pageHeightLimit) : marginPx;
-          let bottom = customInsets ? readInset("bottom", marginPx, pageHeightLimit) : marginPx;
+          const left = customInsets ? readInset("left", marginPx) : marginPx;
+          const right = customInsets ? readInset("right", marginPx) : marginPx;
+          const top = customInsets ? readInset("top", marginPx) : marginPx;
+          const bottom = customInsets ? readInset("bottom", marginPx) : marginPx;
           // Les mesures importées décrivent la géométrie physique du document.
           // On borne chaque valeur à l'intérieur de sa feuille, mais on ne
           // redistribue jamais les marges pour fabriquer une zone de texte.
