@@ -2134,10 +2134,10 @@ export function htmlPageRulesToWriterLayout(html: string): ImportedDocxLayout | 
     version: 2,
     ...docxSectionLayoutToWriterSettings(JSON.stringify({
       width, height, orientation: landscape ? "landscape" : "portrait",
-      ...(marginValues.left !== undefined ? { left: marginValues.left } : {}),
-      ...(marginValues.right !== undefined ? { right: marginValues.right } : {}),
-      ...(marginValues.top !== undefined ? { top: marginValues.top } : {}),
-      ...(marginValues.bottom !== undefined ? { bottom: marginValues.bottom } : {}),
+      ...(marginValues["left"] !== undefined ? { left: marginValues["left"] } : {}),
+      ...(marginValues["right"] !== undefined ? { right: marginValues["right"] } : {}),
+      ...(marginValues["top"] !== undefined ? { top: marginValues["top"] } : {}),
+      ...(marginValues["bottom"] !== undefined ? { bottom: marginValues["bottom"] } : {}),
     })),
   } as ImportedDocxLayout;
 }
