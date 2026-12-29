@@ -47,6 +47,25 @@ describe("useAuth session restoration", () => {
     expect(auth.unsubscribe).toHaveBeenCalledOnce();
   });
 
+  it("releases the launch screen after a slow session read and accepts the late session", async () => {
+    vi.useFakeTimers();
+    let resolveSession!: (value: unknown) => void;
+    auth.getSession.mockReturnValue(new Promise(resolve => { resolveSession = resolve; }));
+    const { result, unmount } = renderHook(() => useAuth());
+
+    expect(result.current.loading).toBe(true);
+    await act(async () => { vi.advanceTimersByTime(1800); });
+    expect(result.current).toEqual({ user: null, loading: false });
+
+    const restoredUser = { id: "restored-user" };
+    await act(async () => {
+      resolveSession({ data: { session: { user: restoredUser } } });
+    });
+    expect(result.current).toEqual({ user: restoredUser, loading: false });
+    unmount();
+    vi.useRealTimers();
+  });
+
   it("releases the loading state when the local session read fails", async () => {
     auth.getSession.mockRejectedValue(new Error("local session unavailable"));
     const { result } = renderHook(() => useAuth());
