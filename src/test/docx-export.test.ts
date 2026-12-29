@@ -1991,3 +1991,20 @@ describe("dimensions physiques DOCX", () => {
     });
   });
 });
+
+  it("préserve la couleur, l’épaisseur et l’espacement du séparateur des notes à l’export DOCX", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", content: [
+        { type: "text", text: "Texte" },
+        { type: "footnote", attrs: { number: 1, note: "Note de référence" } },
+      ] }],
+    }, {
+      footnoteSeparatorColor: "#336699",
+      footnoteSeparatorWidth: 12,
+      footnoteSeparatorSpace: 4,
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/footnotes.xml")!.async("string");
+    expect(xml).toContain('w:val="single" w:sz="12" w:space="4" w:color="336699"');
+  });
