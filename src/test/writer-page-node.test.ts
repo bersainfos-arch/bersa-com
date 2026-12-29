@@ -486,12 +486,17 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
             attrs: { pageSettings: { format: "Letter", orientation: "Paysage", margin: "Larges", pageColor: "#fff8e6", columns: 2, columnGap: 30, columnSeparator: true } },
             content: [{ type: "paragraph", content: [{ type: "text", text: "Page Letter paysage" }] }],
           },
+          {
+            type: "writerPage",
+            attrs: { pageSettings: { format: "A4", orientation: "Portrait", pageWidthPx: 650, pageHeightPx: 1000 } },
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Papier Word personnalisé" }] }],
+          },
         ],
       },
     });
 
     const pages = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(".writer-page-node"));
-    expect(pages).toHaveLength(2);
+    expect(pages).toHaveLength(3);
     expect(pages[0]?.style.getPropertyValue("--writer-page-width")).not.toBe("");
     expect(pages[0]?.style.getPropertyValue("--writer-page-height")).not.toBe("");
     expect(pages[1]?.style.getPropertyValue("--writer-page-width")).not.toBe(pages[0]?.style.getPropertyValue("--writer-page-width"));
@@ -505,6 +510,10 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(pages[1]?.getAttribute("data-writer-columns")).toBe("2");
     expect(pages[1]?.style.getPropertyValue("--writer-column-gap")).toBe("30px");
     expect(pages[1]?.style.getPropertyValue("--writer-column-rule")).toBe("1px solid #cbd5e1");
+    const customPageName = pages[2]?.style.getPropertyValue("page");
+    expect(customPageName).toBe("bersa-custom-65000-100000");
+    const customPrintRules = document.getElementById("bersa-writer-custom-print-pages");
+    expect(customPrintRules?.textContent).toContain("@page bersa-custom-65000-100000 { size: 171.9792mm 264.5833mm; margin: 0; }");
   });
 
   it("monte chaque feuille dans un NodeView avec son propre contentDOM", () => {
