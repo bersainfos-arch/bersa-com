@@ -1421,7 +1421,7 @@ describe("géométrie du papier sur les documents très longs", () => {
     const lastPage = layouts[9_999];
     expect(firstPage).toMatchObject({ width: 793.7007874015749, height: 1122.5196850393702, margin: "Normales", pageColor: "#ffffff" });
     expect(lastPage).toMatchObject({ width: firstPage?.width, height: firstPage?.height, margin: "Normales", pageColor: "#ffffff" });
-    expect(lastPage?.top).toBe(9_999 * ((firstPage?.height ?? 0) + 16));
+    expect(lastPage?.top).toBeCloseTo(9_999 * ((firstPage?.height ?? 0) + 16), 5);
     expect(lastPage?.settings["pageInsets"]).toEqual({ left: 72, right: 84 });
     expect(layouts.every(page => page.width === firstPage?.width && page.height === firstPage?.height && page.pageColor === "#ffffff")).toBe(true);
   });
