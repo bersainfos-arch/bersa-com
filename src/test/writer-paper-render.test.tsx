@@ -1154,3 +1154,19 @@ describe("centrage du papier sans double réduction", () => {
     expect(rules).toContain("overflow-x: auto !important;");
   });
 });
+
+
+describe("bureau mobile plein écran", () => {
+  it("étend la zone de papier à la largeur du téléphone plutôt qu'à celle d'un panneau parent", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("/* Mobile : le bureau d'écriture occupe la largeur du téléphone");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rules = styles.slice(start);
+    expect(rules).toContain("@media screen and (max-width: 640px)");
+    expect(rules).toContain("width: 100vw !important;");
+    expect(rules).toContain("min-width: 100vw !important;");
+    expect(rules).toContain("margin-left: calc(50% - 50vw) !important;");
+    expect(rules).toContain("flex: 1 1 0 !important;");
+    expect(rules).toContain("min-height: 0 !important;");
+  });
+});
