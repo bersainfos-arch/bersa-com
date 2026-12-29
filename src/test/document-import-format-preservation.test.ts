@@ -116,6 +116,19 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
     expect(await readDocxLayout(bytes)).toMatchObject({ footnotePosition: "beneathText" });
   });
 
+  it("convertit la position des notes Word en réglage Writer", () => {
+    const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: 11906, height: 16838, footnotePosition: "beneathText",
+    }));
+    expect(settings).toMatchObject({ footnotePosition: "beneathText" });
+    expect(docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: 11906, height: 16838, footnotePosition: "pageBottom",
+    }))).toMatchObject({ footnotePosition: "pageBottom" });
+    expect(docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: 11906, height: 16838, footnotePosition: "invalid",
+    }))).not.toHaveProperty("footnotePosition");
+  });
+
   it("lit la position globale des notes Word lorsque la section ne la remplace pas", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
