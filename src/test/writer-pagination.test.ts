@@ -49,9 +49,9 @@ describe("mesures DOM de pagination", () => {
 });
 
 describe("géométrie des coupures par feuille", () => {
-  it("utilise un interstice physique renforcé de 24 px par défaut", () => {
-    expect(WRITER_PAGE_SEPARATOR_GAP).toBe(24);
-    expect(calculatePageGapGeometry(50, 100, 200)).toEqual({ height: 374, separatorStart: 250, separatorEnd: 274 });
+  it("conserve l’interstice physique de référence de 16 px", () => {
+    expect(WRITER_PAGE_SEPARATOR_GAP).toBe(16);
+    expect(calculatePageGapGeometry(50, 100, 200)).toEqual({ height: 366, separatorStart: 250, separatorEnd: 266 });
   });
   it("conserve les réserves propres à chaque page au lieu de réutiliser celles de la dernière feuille", () => {
     const first = calculatePageGapGeometry(50, 100, 200, 16, 20);
@@ -432,9 +432,9 @@ it("utilise la hauteur utile issue de la géométrie canonique", () => {
 describe("géométrie des séparateurs de feuilles Writer", () => {
   it("place la bande du bureau après la réserve basse et avant la réserve haute suivante", () => {
     expect(calculatePageGapGeometry(500, 90, 110)).toEqual({
-      height: 724,
+      height: 716,
       separatorStart: 610,
-      separatorEnd: 634,
+      separatorEnd: 626,
     });
   });
 
@@ -447,9 +447,9 @@ describe("géométrie des séparateurs de feuilles Writer", () => {
 
   it("neutralise les valeurs négatives ou non finies sans produire de hauteur négative", () => {
     expect(calculatePageGapGeometry(-10, Number.NaN, 80)).toEqual({
-      height: 104,
+      height: 96,
       separatorStart: 80,
-      separatorEnd: 104,
+      separatorEnd: 96,
     });
   });
 
