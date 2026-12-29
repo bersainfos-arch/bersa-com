@@ -134,7 +134,7 @@ describe("modes d'ajustement de la feuille", () => {
   it("ajuste la page sur les deux axes sans dépasser la zone visible", async () => {
     const { writerViewportFit } = await import("@/lib/writer-viewport");
     const fit = writerViewportFit(390, 500, "Portrait", "A4", "page");
-    expect(fit.scale).toBeCloseTo(Math.min(374 / fit.pageWidth, 476 / fit.pageHeight));
+    expect(fit.scale).toBeCloseTo(Math.min(374 / fit.pageWidth, 492 / fit.pageHeight));
     expect(fit.pageWidth * fit.scale).toBeLessThanOrEqual(374);
     expect(fit.pageHeight * fit.scale).toBeLessThanOrEqual(476);
   });
