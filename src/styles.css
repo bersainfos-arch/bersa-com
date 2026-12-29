@@ -12166,8 +12166,9 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     background-repeat: no-repeat !important;
     background-size: 12px 1px, 1px 12px, 12px 1px, 1px 12px,
       12px 1px, 1px 12px, 12px 1px, 1px 12px !important;
-    background-position: left top, left top, right top, right top,
-      left bottom, left bottom, right bottom, right bottom !important;
+    /* Les branches s'éloignent de la zone de texte et entrent dans les marges. */
+    background-position: left -12px top, left top -12px, right -12px top, right top -12px,
+      left -12px bottom, left bottom -12px, right -12px bottom, right bottom -12px !important;
     opacity: 0.72 !important;
   }
   .home-editor .writer-editor-content {
