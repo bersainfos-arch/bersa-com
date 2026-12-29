@@ -253,49 +253,23 @@ export type WriterStructuralPageMeasurement = {
  */
 export function resolveWriterVisualPageTops(
   pages: Array<Pick<WriterVisualPageLayout, "height" | "structuralPageIndex" | "pageId">>,
-  markers: WriterPageSurfaceMarkerMeasurement[],
-  structuralPages: WriterStructuralPageMeasurement[],
+  _markers: WriterPageSurfaceMarkerMeasurement[],
+  _structuralPages: WriterStructuralPageMeasurement[],
   pageSpacing = WRITER_PAGE_SEPARATOR_GAP,
 ): number[] {
   if (!pages.length) return [];
-  const tops: Array<number | undefined> = Array(pages.length).fill(undefined);
-  tops[0] = 0;
-
-  // Les vraies frontières de section sont les ancres les plus fiables :
-  // elles donnent directement le haut de leur première feuille physique.
-  for (const measured of structuralPages) {
-    if (!Number.isFinite(measured.top) || !Number.isFinite(measured.scale) || measured.scale <= 0) continue;
-    const pageIndex = pages.findIndex(page =>
-      page.structuralPageIndex === measured.structuralPageIndex
-      && (measured.pageId === null || page.pageId === measured.pageId));
-    // La première section commence déjà à l'origine du papier (page 1).
-    // Ne jamais réutiliser sa mesure pour ancrer sa continuation page 2.
-    if (pageIndex <= 0 || tops[pageIndex] !== undefined) continue;
-    tops[pageIndex] = measured.top / measured.scale;
-  }
-
-  // Les continuations d'une même section sont ancrées à la fin réelle du
-  // séparateur AutoPages, juste après l'interstice et avant la marge haute.
-  for (const measured of markers) {
-    const pageIndex = measured.nextPage - 1;
-    if (!Number.isInteger(measured.nextPage) || pageIndex < 1 || pageIndex >= pages.length
-      || tops[pageIndex] !== undefined
-      || !Number.isFinite(measured.top)
-      || !Number.isFinite(measured.scale) || measured.scale <= 0
-      || !Number.isFinite(measured.separatorEnd) || measured.separatorEnd < 0) continue;
-    tops[pageIndex] = measured.top / measured.scale + measured.separatorEnd;
-  }
-
-  // Secours uniquement pour une page dont le DOM n'expose pas encore d'ancre.
-  // Les positions déjà mesurées ne sont jamais remplacées par un pas théorique.
+  // Le DOM importé peut avoir une hauteur transitoire ou débordante
+  // (styles DOCX, tableaux, notes, chargement des polices). Utiliser ses tops
+  // mesurés comme ancres rendait l'espace entre feuilles variable. Les fonds
+  // des feuilles suivent donc exclusivement la géométrie physique résolue :
+  // hauteur propre de chaque page + un interstice constant entre deux pages.
+  const tops: number[] = Array(pages.length).fill(0);
   for (let index = 1; index < pages.length; index += 1) {
     const previousTop = tops[index - 1] ?? 0;
-    const candidate = tops[index];
-    tops[index] = candidate !== undefined && Number.isFinite(candidate) && candidate > previousTop
-      ? candidate
-      : previousTop + Math.max(1, pages[index - 1]?.height || 1123) + Math.max(0, pageSpacing);
+    const previousHeight = pages[index - 1]?.height ?? 1123;
+    tops[index] = previousTop + Math.max(1, previousHeight) + Math.max(0, pageSpacing);
   }
-  return tops as number[];
+  return tops;
 }
 
 /** Dimensions physiques exactes d'une feuille, y compris les formats DOCX personnalisés. */
