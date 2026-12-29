@@ -160,7 +160,7 @@ describe("export DOCX BERSA", () => {
             number: 1,
             note: "Compatibilité texte",
             noteContent: [
-              { type: "paragraph", content: [
+              { type: "paragraph", attrs: { styleId: "Notedebasdepage", lang: "fr-FR", fontFamily: "Times New Roman", fontSize: "10pt" }, content: [
                 { type: "text", text: "Gras", marks: [{ type: "bold" }] },
                 { type: "text", text: " et italique", marks: [{ type: "italic" }] },
                 { type: "text", text: "source", marks: [{ type: "link", attrs: { href: "https://example.org/source" } }] },
@@ -176,7 +176,7 @@ describe("export DOCX BERSA", () => {
     const rels = await archive.file("word/_rels/footnotes.xml.rels")?.async("string") ?? "";
     const noteXml = footnotes.match(/<w:footnote w:id="1">([\s\S]*?)<\/w:footnote>/)?.[1] ?? "";
     expect(noteXml.match(/<w:p>/g)).toHaveLength(2);
-    expect(noteXml).toContain("<w:b/>");
+    expect(noteXml).toContain("<w:b/>");\n    expect(noteXml).toContain('<w:pStyle w:val="Notedebasdepage"/>');\n    expect(noteXml).toContain('<w:lang w:val="fr-FR"/>');\n    expect(noteXml).toContain('<w:sz w:val="20"/>');
     expect(noteXml).toContain("<w:i/>");
     expect(noteXml).toContain("Deuxième");
     expect(noteXml).toContain("<w:tab/>");
