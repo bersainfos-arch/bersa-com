@@ -596,14 +596,14 @@ img, video, canvas, iframe, table { max-width: 100%; }
    Aucun texte n'est imposé ; seules les règles de présentation s'appliquent. */
 .writer-editor-content { container-type: inline-size; }
 .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {
-  --sheet-w: min(100cqw, 794px);
+  --sheet-w: min(100cqw, var(--writer-page-width, 794px));
   --pad-x: calc(var(--sheet-w) * 0.119);
   --pad-y: calc(var(--sheet-w) * 0.1);
   --mark: calc(var(--sheet-w) * 0.03);
   --mark-color: color-mix(in oklab, var(--paper-ink) 28%, transparent);
   width: var(--sheet-w) !important;
   max-width: 100% !important;
-  min-height: calc(var(--sheet-w) * 297 / 210) !important;
+  min-height: var(--writer-page-height, calc(var(--sheet-w) * 297 / 210)) !important;
   padding: var(--writer-page-padding-top, var(--pad-y)) var(--pad-x) var(--writer-page-padding-bottom, var(--pad-y)) !important;
   font-family: "Times New Roman", Times, serif;
   font-size: max(7px, calc(var(--sheet-w) * 0.02183)) !important; /* 13 pt réels sur une feuille A4 de 794 px */
