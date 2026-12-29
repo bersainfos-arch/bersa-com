@@ -741,7 +741,7 @@ describe("styles de caractères des notes Word", () => {
     expect(content).toHaveLength(1);
     expect(content[0].attrs.styleId).toBe("Notedebasdepage");
     expect(content[0].content[0].marks).toContainEqual({ type: "superscript" });
-    expect(content[0].content[0].marks).toContainEqual({ type: "textStyle", attrs: { fontFamily: "Times New Roman", lang: "fr-FR" } });
+    expect(content[0].content[0].marks).toContainEqual({ type: "textStyle", attrs: { fontFamily: "Times New Roman", fontSize: "10pt", lang: "fr-FR" } });
     expect(content[0].content[1].marks).toContainEqual({ type: "link", attrs: { href: "https://example.org/source" } });
     expect(content[0].content[1].marks).toContainEqual({ type: "underline" });
   });
