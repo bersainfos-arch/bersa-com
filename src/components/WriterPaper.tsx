@@ -450,7 +450,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         data-writer-source-page-index={page.structuralPageIndex}
         data-writer-source-page-id={page.pageId || undefined}
         className="writer-page-surface"
-        style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, border: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "none" }}
+        style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, ["--writer-page-border" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent" }}
       />)}
     </div>
     {children}
