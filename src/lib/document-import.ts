@@ -1501,7 +1501,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       const textParagraphs = Array.from(textContent.getElementsByTagNameNS("*", "p"));
       const text = textParagraphs.map(paragraph =>
         Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("")
-      ).join("\\n").trim();
+      ).join("\n").trim();
       if (!text) continue;
       const style = legacyShape.getAttribute("style") || "";
       const css = new Map(Array.from(style.matchAll(/([\w-]+)\s*:\s*([^;]+)/g))
