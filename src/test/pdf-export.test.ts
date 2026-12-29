@@ -113,7 +113,7 @@ describe("isolation du contenu lors de l'export PDF", () => {
 
 // Vérifie les réglages physiques et typographiques de chaque section Writer.
 describe("marges personnalisées PDF", () => {
-  it("conserve les quatre marges asymétriques et les borne à la feuille physique", () => {
+  it("conserve les quatre marges asymétriques même lorsqu’elles dépassent la feuille", () => {
     const layout = pdfSectionPageLayout(
       { format: "A5", pageInsets: { top: 42, right: 28, bottom: 54, left: 36 } },
       { format: "A4", marginPx: 96 },
@@ -121,6 +121,11 @@ describe("marges personnalisées PDF", () => {
     expect(layout.pageInsetsPx).toEqual({ top: 42, right: 28, bottom: 54, left: 36 });
     expect(layout.widthMm).toBe(148);
     expect(layout.heightMm).toBe(210);
+    const exceedsSheet = pdfSectionPageLayout(
+      { format: "A5", pageInsets: { top: 900, right: 700, bottom: 950, left: 800 } },
+      { format: "A4", marginPx: 96 },
+    );
+    expect(exceedsSheet.pageInsetsPx).toEqual({ top: 900, right: 700, bottom: 950, left: 800 });
   });
 
   it("retombe sur les marges du réglage de secours quand les marges importées sont absentes", () => {
@@ -405,6 +410,7 @@ describe("mesures des colonnes PDF Writer", () => {
     expect(pdfColumnGeometry(794, 96, 1)).toEqual({ count: 1, gap: 24, width: 602 });
     expect(pdfColumnGeometry(794, 96, 2)).toEqual({ count: 2, gap: 24, width: 289 });
     expect(pdfColumnGeometry(794, 96, 3).width).toBeCloseTo(184.667, 3);
+    expect(pdfColumnGeometry(794, 500, 1).width).toBe(0);
   });
   it("prend en charge jusqu'à douze colonnes et borne leur espacement", () => {
     expect(pdfColumnGeometry(794, 96, 8, 32).count).toBe(8);
