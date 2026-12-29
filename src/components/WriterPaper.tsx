@@ -38,20 +38,15 @@ export function resolveWriterPageHorizontalInsets(
     : null;
   const read = (side: "left" | "right") => {
     const value = Number(source?.[side]);
+    // Une marge importée décrit la géométrie du document : la réduire
+    // pour forcer 2 % ou 20 % de largeur utile déformerait le papier Word.
+    // En cas de marges trop grandes, le contenu doit manquer d'espace utile,
+    // jamais être déplacé dans les marges.
     return Number.isFinite(value) && value >= 0
-      ? Math.min(value, pageWidth * 0.98)
+      ? value
       : Math.max(0, fallbackInset);
   };
-  let left = read("left");
-  let right = read("right");
-  const total = left + right;
-  const limit = Math.max(0, pageWidth * 0.8);
-  if (total > limit && total > 0) {
-    const factor = limit / total;
-    left *= factor;
-    right *= factor;
-  }
-  return { left, right };
+  return { left: read("left"), right: read("right") };
 }
 
 
