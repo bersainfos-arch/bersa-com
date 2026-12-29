@@ -540,7 +540,7 @@ export function WriterMobileCommandDock({
                   }
                   toast.success("Note de bas de page insérée.");
                   requestAnimationFrame(() => {
-                    const input = document.querySelector<HTMLTextAreaElement>(`[data-fn-input="${added.number}"]`);
+                    const input = document.querySelector<HTMLElement>(`[data-fn-input="${added.number}"]`);
                     input?.scrollIntoView({ block: "center" });
                     input?.focus({ preventScroll: true });
                   });
