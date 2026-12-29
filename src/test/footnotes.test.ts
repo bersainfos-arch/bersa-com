@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, updateFootnote } from "@/lib/footnotes";
+import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
 import { restoreMammothFootnotes } from "@/lib/document-import";
 
 let editor: Editor | undefined;
@@ -149,6 +149,22 @@ describe("options de notes de bas de page", () => {
     expect(references.map(reference => reference.textContent)).toEqual(["v", "vi"]);
     expect(references.map(reference => reference.id)).toEqual(["fnref-5", "fnref-6"]);
     expect(references.every(reference => reference.dataset["fnSeparator"] === "dotted")).toBe(true);
+  });
+
+  it("modifie une note riche sans perdre ses paragraphes ni ses marques", () => {
+    const e = makeEditor();
+    insertFootnote(e, "Ancienne note");
+    const item = collectFootnotes(e)[0];
+    expect(item).toBeDefined();
+    const content = [{
+      type: "paragraph",
+      attrs: { styleId: "Notedebasdepage", lang: "fr-FR", fontSize: "10pt" },
+      content: [{ type: "text", text: "Texte riche", marks: [{ type: "bold" }, { type: "italic" }] }],
+    }];
+    updateFootnoteContent(e, item!.pos, "Texte riche", content);
+    const updated = collectFootnotes(e)[0];
+    expect(updated?.note).toBe("Texte riche");
+    expect(updated?.noteContent).toEqual(content);
   });
 
 });
