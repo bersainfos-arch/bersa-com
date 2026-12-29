@@ -1423,7 +1423,7 @@ describe("options des notes de bas de page", () => {
 
     // Word peut définir les paramètres globaux dans settings.xml lorsque
     // aucune surcharge n'est présente dans sectPr.
-    archive.file("word/document.xml", documentXml.replace(/<w:footnotePr>[\\s\\S]*?<\\/w:footnotePr>/, ""));
+    archive.file("word/document.xml", documentXml.replace(/<w:footnotePr>[\s\S]*?<\/w:footnotePr>/, ""));
     archive.file("word/settings.xml",
       '<?xml version="1.0" encoding="UTF-8"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnotePr><w:numFmt w:val="lowerRoman"/><w:numStart w:val="5"/><w:numRestart w:val="eachSect"/></w:footnotePr></w:settings>',
     );
