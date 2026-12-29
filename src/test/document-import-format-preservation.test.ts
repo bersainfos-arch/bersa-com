@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, structureDocxSectionPages, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
@@ -26,6 +26,31 @@ describe("contrat unique des formats importables dans Writer", () => {
     }
     expect(isOpenXmlWordFileName("ancien.doc")).toBe(false);
     expect(isOpenXmlWordFileName("document.rtf")).toBe(false);
+  });
+});
+
+describe("reconnaissance des règles de page HTML", () => {
+  it("lit le format et les quatre marges d'une règle @page standard", () => {
+    const html = '<style>@page { size: A4 portrait; margin: 2cm 1.5cm 3cm 1cm; }</style><p>Texte</p>';
+    expect(htmlPageRulesToWriterLayout(html)).toMatchObject({
+      format: "A4", orientation: "Portrait",
+      pageInsets: {
+        top: Math.round(2 * 96 / 2.54), right: Math.round(1.5 * 96 / 2.54),
+        bottom: Math.round(3 * 96 / 2.54), left: Math.round(96 / 2.54),
+      },
+    });
+  });
+  it("reconnaît les règles @page nommées des documents Word exportés en HTML", () => {
+    const html = '<style>@page WordSection1 { size: Letter landscape; margin: 1in; } .WordSection1 { page: WordSection1; }</style><div class="WordSection1">Texte</div>';
+    expect(htmlPageRulesToWriterLayout(html)).toMatchObject({ format: "Letter", orientation: "Paysage" });
+  });
+  it("refuse de choisir arbitrairement entre plusieurs pages HTML différentes", () => {
+    const html = '<style>@page First { size: A4; } @page Second { size: Letter; } .a{page:First}.b{page:Second}</style><div class="a">A</div><div class="b">B</div>';
+    expect(htmlPageRulesToWriterLayout(html)).toBeUndefined();
+  });
+  it("ne lit pas de règles distantes ni de dimensions personnalisées non reconnues", () => {
+    expect(htmlPageRulesToWriterLayout('<p>Sans règle de page</p>')).toBeUndefined();
+    expect(htmlPageRulesToWriterLayout('<style>@page { size: 17cm 26cm; }</style>')).toBeUndefined();
   });
 });
 
