@@ -50,6 +50,8 @@ describe("insertion de documents sans écraser le papier hôte", () => {
       expect(pages[1]?.attrs["pageSettings"]).toEqual({ format: "Letter", margin: "Larges" });
       expect(pages[2]?.attrs["pageSettings"]).toEqual({ format: "A5", margin: "Étroites" });
       expect(pages[3]?.attrs["pageSettings"]).toEqual({ format: "A4", margin: "Normales" });
+      const pageIds = pages.map(page => page.attrs["pageId"]);
+      expect(new Set(pageIds).size).toBe(4);
     } finally {
       instance.destroy();
     }
