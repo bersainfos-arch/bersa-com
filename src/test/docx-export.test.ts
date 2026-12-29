@@ -1058,7 +1058,7 @@ describe("fidélité des dimensions des images Word importées", () => {
     expect(shape?.getAttribute("data-bersa-offset-y")).toBe("20");
     expect(shape?.getAttribute("data-bersa-text-size")).toBe("24");
     expect(shape?.getAttribute("data-bersa-text-color")).toBe("#C02020");
-    expect(shape?.getAttribute("data-bersa-align")).toBe("left");
+    expect(shape?.getAttribute("data-bersa-text-align")).toBe("left");
     expect(shape?.parentElement?.tagName.toLowerCase()).toBe("body");
   });
 
