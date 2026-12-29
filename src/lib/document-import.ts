@@ -1727,13 +1727,11 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       .filter(shape => /vml|schemas-microsoft-com:vml/i.test(shape.namespaceURI || ""));
     for (const legacyShape of legacyShapes) {
       const textBox = legacyShape.getElementsByTagNameNS("*", "textbox")[0];
-      const textContent = textBox?.getElementsByTagNameNS("*", "txbxContent")[0];
-      if (!textContent) continue;
-      const textParagraphs = Array.from(textContent.getElementsByTagNameNS("*", "p"));
+      const textContent = textBox?.getElementsByTagNameNS("*", "txbxContent")[0] || null;
+      const textParagraphs = textContent ? Array.from(textContent.getElementsByTagNameNS("*", "p")) : [];
       const text = textParagraphs.map(paragraph =>
         Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("")
       ).join("\n").trim();
-      if (!text) continue;
       const style = legacyShape.getAttribute("style") || "";
       const css = new Map(Array.from(style.matchAll(/([\w-]+)\s*:\s*([^;]+)/g))
         .map(match => [match[1]!.toLowerCase(), match[2]!.trim()]));
@@ -1754,7 +1752,11 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       const textAlign = jc === "left" || jc === "start" ? "left" : jc === "right" || jc === "end" ? "right" : "center";
       const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("data-bersa-vector-shape", "true");
-      svg.setAttribute("data-bersa-shape", "Rectangle");
+      const vmlKind = (legacyShape.localName || "").toLowerCase();
+      const vmlShapeName = vmlKind === "oval" ? "Cercle"
+        : vmlKind === "roundrect" ? "Rectangle arrondi"
+          : vmlKind === "triangle" ? "Triangle" : "Rectangle";
+      svg.setAttribute("data-bersa-shape", vmlShapeName);
       svg.setAttribute("width", String(width)); svg.setAttribute("height", String(height));
       svg.setAttribute("data-bersa-text", text.slice(0, 12000));
       svg.setAttribute("data-bersa-text-size", String(textSize));
@@ -1768,7 +1770,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       svg.setAttribute("data-bersa-shape-id", "docx-vml-shape-" + sourceIndex + "-" + legacyInserted);
       svg.setAttribute("aria-label", "Forme Word VML importée");
       const sourceText = normalize(Array.from(sourceParagraph.getElementsByTagNameNS("*", "t"))
-        .filter(node => !textContent.contains(node))
+        .filter(node => !textContent?.contains(node))
         .map(node => node.textContent || "").join(""));
       const target = sourceText ? htmlParagraphs.find(paragraph => normalize(paragraph.textContent || "") === sourceText)
         : htmlParagraphs[Math.min(sourceIndex, Math.max(0, htmlParagraphs.length - 1))];
