@@ -900,7 +900,11 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     footerAlign,
     pageNumbers: false,
   };
-  const footnotePr = section?.getElementsByTagNameNS("*", "footnotePr")[0];
+  // Les paramètres globaux des notes résident dans settings.xml ; une section
+  // peut les remplacer avec son propre footnotePr. Ne pas ignorer le réglage global.
+  const sectionFootnotePr = section?.getElementsByTagNameNS("*", "footnotePr")[0];
+  const globalFootnotePr = settingsXml?.getElementsByTagNameNS("*", "footnotePr")[0];
+  const footnotePr = sectionFootnotePr || globalFootnotePr;
   const footnoteNumFmt = getAttributeByLocalName(footnotePr?.getElementsByTagNameNS("*", "numFmt")[0], "val")
     || footnotePr?.getElementsByTagNameNS("*", "numFmt")[0]?.getAttribute("w:val");
   if (footnoteNumFmt === "lowerRoman" || footnoteNumFmt === "upperRoman") layout.footnoteNumberFormat = "roman";
@@ -909,6 +913,11 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const footnoteStart = Number(getAttributeByLocalName(footnotePr?.getElementsByTagNameNS("*", "numStart")[0], "val")
     || footnotePr?.getElementsByTagNameNS("*", "numStart")[0]?.getAttribute("w:val"));
   if (Number.isFinite(footnoteStart) && footnoteStart > 0) layout.footnoteStartAt = footnoteStart;
+  const restartValue = getAttributeByLocalName(footnotePr?.getElementsByTagNameNS("*", "numRestart")[0], "val")
+    || footnotePr?.getElementsByTagNameNS("*", "numRestart")[0]?.getAttribute("w:val");
+  if (restartValue === "eachPage") layout.footnoteNumberingRestart = "eachPage";
+  else if (restartValue === "eachSect" || restartValue === "eachSection") layout.footnoteNumberingRestart = "eachSection";
+  else if (restartValue === "continuous") layout.footnoteNumberingRestart = "continuous";
   const footnotesPart = zip.file("word/footnotes.xml");
   if (footnotesPart) {
     const footnotesXml = new DOMParser().parseFromString(await footnotesPart.async("string"), "application/xml");
@@ -917,6 +926,12 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     );
     const border = separator?.getElementsByTagNameNS("*", "bottom")[0];
     const borderValue = getAttributeByLocalName(border, "val") || border?.getAttribute("w:val");
+    const borderColor = getAttributeByLocalName(border, "color") || border?.getAttribute("w:color");
+    const borderSize = Number(getAttributeByLocalName(border, "sz") || border?.getAttribute("w:sz"));
+    const borderSpace = Number(getAttributeByLocalName(border, "space") || border?.getAttribute("w:space"));
+    if (borderColor && /^[0-9a-f]{6}$/i.test(borderColor)) layout.footnoteSeparatorColor = `#${borderColor.toLowerCase()}`;
+    if (Number.isFinite(borderSize) && borderSize > 0) layout.footnoteSeparatorWidth = borderSize;
+    if (Number.isFinite(borderSpace) && borderSpace >= 0) layout.footnoteSeparatorSpace = borderSpace;
     if (borderValue === "dotted") layout.footnoteSeparator = "dotted";
     else if (borderValue === "double") layout.footnoteSeparator = "double";
     else if (borderValue === "nil" || separator && !separator.getElementsByTagNameNS("*", "separator").length) layout.footnoteSeparator = "none";
