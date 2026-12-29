@@ -12911,7 +12911,8 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .home-editor .writer-desktop-command-bar {
   margin-bottom: 0 !important;
 }
-.home-editor :is(.writer-paper-desk, .a4-desk) {
+.home-editor .bersa-writer-workspace.writer-paper-desk,
+.home-editor .bersa-writer-workspace.a4-desk {
   padding-top: 16px !important;
   gap: 0 !important;
 }
@@ -12923,7 +12924,8 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   margin-top: 0 !important;
 }
 @media (max-width: 640px) {
-  .home-editor :is(.writer-paper-desk, .a4-desk) {
+  .home-editor .bersa-writer-workspace.writer-paper-desk,
+  .home-editor .bersa-writer-workspace.a4-desk {
     padding-top: 16px !important;
     gap: 0 !important;
   }
