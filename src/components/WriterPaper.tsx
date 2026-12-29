@@ -270,7 +270,10 @@ export function resolveWriterVisualPageTops(
     if (!firstPageIndexByStructure.has(page.structuralPageIndex)) {
       firstPageIndexByStructure.set(page.structuralPageIndex, index);
     }
-    // Une section peut contenir plusieurs feuilles de continuation : son ancre\n    // désigne sa première feuille uniquement. Les suivantes sont positionnées\n    // par les marqueurs de coupure, jamais par une réécriture vers la dernière.\n    if (page.pageId !== null && !pageIndexById.has(page.pageId)) pageIndexById.set(page.pageId, index);
+    // Une section peut contenir plusieurs feuilles de continuation : son ancre
+    // désigne sa première feuille uniquement. Les suivantes sont positionnées
+    // par les marqueurs de coupure, jamais par une réécriture vers la dernière.
+    if (page.pageId !== null && !pageIndexById.has(page.pageId)) pageIndexById.set(page.pageId, index);
   });
 
   // Les vraies frontières de section sont les ancres les plus fiables :
