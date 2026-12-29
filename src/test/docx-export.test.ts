@@ -332,6 +332,33 @@ describe("sections Word continues", () => {
     expect(marker?.getAttribute("data-section-layout")).toContain('"width":"7200"');
   });
 
+  it("résout les dimensions et marges héritées sur une frontière continue sans créer de feuille", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:r><w:t>Début de section</w:t></w:r><w:pPr><w:sectPr>
+          <w:type w:val="continuous"/><w:pgSz w:w="11906" w:h="16838"/>
+          <w:pgMar w:top="720" w:right="900" w:bottom="840" w:left="1080"/>
+        </w:sectPr></w:pPr></w:p>
+        <w:p><w:r><w:t>Suite continue</w:t></w:r></w:p>
+        <w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr>
+      </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxPageBreaks("<p>Début de section</p><p>Suite continue</p>", bytes);
+    const structured = await structureDocxSectionPages(restored, bytes);
+    const parsed = new DOMParser().parseFromString(structured, "text/html");
+    const pages = parsed.querySelectorAll("section[data-writer-page]");
+    const boundary = parsed.querySelector<HTMLElement>("[data-section-break='true']");
+    const layout = JSON.parse(boundary?.getAttribute("data-section-layout") || "{}");
+
+    expect(pages).toHaveLength(1);
+    expect(boundary?.getAttribute("data-section-layout-resolved")).toBe("true");
+    expect(layout).toMatchObject({
+      type: "continuous", width: "11906", height: "16838",
+      top: "720", right: "900", bottom: "840", left: "1080", columns: "2",
+    });
+  });
+
   it("réexporte une section continue sans la convertir en saut de page", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
