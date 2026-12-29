@@ -209,6 +209,25 @@ describe("positionnement des fonds sur les vraies feuilles", () => {
     expect(tops).toEqual([0, 1000, 1916]);
   });
 
+  it("rejette une ancre qui réduit l'interstice bleu sous 16px", () => {
+    const pages = [
+      { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
+      { height: 900, structuralPageIndex: 0, pageId: "section-a" },
+      { height: 800, structuralPageIndex: 0, pageId: "section-a" },
+    ];
+    const tops = resolveWriterVisualPageTops(
+      pages,
+      [
+        { nextPage: 2, top: 1000, scale: 1, separatorEnd: 0 },
+        // La page 3 commence à 1910 : seulement 10px après la page 2.
+        { nextPage: 3, top: 1910, scale: 1, separatorEnd: 0 },
+      ],
+      [],
+      16,
+    );
+    expect(tops).toEqual([0, 1000, 1916]);
+  });
+
   it("normalise le zoom et écarte une mesure qui ferait remonter une feuille", () => {
     const pages = [
       { height: 1000, structuralPageIndex: 0, pageId: "section-a" },
