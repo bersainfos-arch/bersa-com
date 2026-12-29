@@ -683,6 +683,8 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       columnEqualWidth: inherited("cols", "equalWidth", "columnEqualWidth"),
       columnDefinitions: explicitDefinitions,
       titlePage: explicit["titlePage"] === true || Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
+      pageNumberFormatWord: (() => { if (explicit["pageNumberFormatWord"]) return String(explicit["pageNumberFormatWord"]); for (let index = sectionIndex; index >= 0; index -= 1) { const owner = sectionNodes[index]; const node = owner ? Array.from(owner.getElementsByTagNameNS("*", "pgNumType"))[0] : undefined; const value = read(node, "fmt"); if (value) return value; } return ""; })(),
+      pageNumberStart: (() => { if (explicit["pageNumberStart"] !== undefined) return String(explicit["pageNumberStart"]); for (let index = sectionIndex; index >= 0; index -= 1) { const owner = sectionNodes[index]; const node = owner ? Array.from(owner.getElementsByTagNameNS("*", "pgNumType"))[0] : undefined; const value = read(node, "start"); if (value) return value; } return ""; })(),
     });
   };
   const finalSectionIndex = Math.max(0, sectionNodes.length - 1);
