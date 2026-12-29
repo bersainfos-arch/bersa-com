@@ -53,7 +53,7 @@ export function resolveWriterPageVerticalReserves(
 }
 
 const WRITER_PAGE_LAYOUT_KEYS = [
-  "margin", "orientation", "format", "pageInsets", "pageColor", "pageBorder", "columns", "columnEqualWidth", "columnDefinitions", "columnGap", "columnSeparator",
+  "margin", "orientation", "format", "pageWidthPx", "pageHeightPx", "pageInsets", "pageColor", "pageBorder", "columns", "columnEqualWidth", "columnDefinitions", "columnGap", "columnSeparator",
   "headerText", "footerText", "firstHeaderText", "firstFooterText",
   "differentOddEvenPages", "evenHeaderText", "evenFooterText",
   "headerAlign", "footerAlign", "headerDistance", "footerDistance",
@@ -137,6 +137,15 @@ export function persistWriterPageSettings(editor: Editor, settings: object, targ
       ? current as Record<string, unknown>
       : {};
     const next = { ...existing, ...pageLayout };
+    // Une taille DOCX personnalisée reste prioritaire tant que l'utilisateur
+    // ne choisit pas explicitement un nouveau format/orientation. Ce choix
+    // doit réactiver les dimensions physiques du preset, sans toucher aux
+    // quatre marges importées de cette section.
+    if (changedKeys && (changedKeys.includes("format") || changedKeys.includes("orientation"))
+      && !changedKeys.includes("pageWidthPx") && !changedKeys.includes("pageHeightPx")) {
+      delete next["pageWidthPx"];
+      delete next["pageHeightPx"];
+    }
     if (JSON.stringify(existing) !== JSON.stringify(next)) {
       tr.setNodeMarkup(position, undefined, { ...node.attrs, pageSettings: next });
     }
