@@ -1436,7 +1436,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
   z-index: 2;
 }
 .home-editor .bersa-writer-workspace .writer-internal-bottom {
-  bottom: var(--writer-footer-distance, 1.25cm) !important;
+  bottom: var(--writer-footer-distance, 1.25cm);
   z-index: 2;
 }
 .home-editor .bersa-writer-workspace .writer-page-watermark { z-index: 1; }
@@ -2628,7 +2628,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 .home-editor .bersa-writer-workspace .writer-internal-bottom {
   position: absolute !important;
-  bottom: var(--writer-footer-distance, 1.25cm) !important;
+  bottom: var(--writer-footer-distance, 1.25cm);
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
