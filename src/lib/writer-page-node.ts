@@ -1,5 +1,6 @@
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
-import { Plugin } from "@tiptap/pm/state";
+import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { DOMParser as ProseMirrorDOMParser, Fragment } from "@tiptap/pm/model";
 import { writerPageSize, WRITER_PAPER_FORMATS, type WriterPaperFormat } from "@/lib/writer-viewport";
 import { distanceToPixels, normalizeWriterPageSettings, writerInkForColor, writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
 const registeredCustomPrintPages = new Set<string>();
@@ -486,3 +487,63 @@ export const WriterPageNode = Node.create({
     };
   },
 });
+
+
+/**
+ * Insère des feuilles importées au niveau racine du document Writer.
+ * Les nœuds writerPage ne sont pas des blocs imbriquables : une insertion HTML
+ * classique dans la page active les ferait perdre au parseur ProseMirror.
+ * La page hôte est donc scindée à la sélection, puis reconstruite avant/après
+ * les feuilles importées, en conservant ses propres attributs et son contenu.
+ */
+export function insertWriterPagesAtSelection(editor: Editor, html: string): boolean {
+  if (!editor.isEditable || !html.trim()) return false;
+  const { state, view } = editor;
+  const { $from, $to } = state.selection;
+  let pageDepth = -1;
+  for (let depth = $from.depth; depth >= 0; depth -= 1) {
+    if ($from.node(depth).type.name === "writerPage") {
+      pageDepth = depth;
+      break;
+    }
+  }
+  if (pageDepth < 0 || $to.depth < pageDepth || $to.node(pageDepth).type.name !== "writerPage") return false;
+  const page = $from.node(pageDepth);
+  const pagePos = $from.before(pageDepth);
+  if ($to.before(pageDepth) !== pagePos) return false;
+
+  const container = document.createElement("div");
+  container.innerHTML = html;
+  const parsed = ProseMirrorDOMParser.fromSchema(state.schema).parseSlice(container);
+  let importedPages = parsed.content.content.slice();
+  const pageType = state.schema.nodes.writerPage;
+  if (!pageType || !importedPages.length) return false;
+  if (!importedPages.every(node => node.type === pageType)) {
+    // Les formats sans structure de pages (texte, HTML, ODT simple) deviennent
+    // une feuille importée unique au lieu d'être mêlés au papier hôte.
+    if (importedPages.some(node => node.type === pageType)) return false;
+    importedPages = [pageType.createChecked({}, Fragment.from(importedPages))];
+  }
+
+  const contentStart = pagePos + 1;
+  const beforeOffset = Math.max(0, Math.min(page.content.size, state.selection.from - contentStart));
+  const afterOffset = Math.max(beforeOffset, Math.min(page.content.size, state.selection.to - contentStart));
+  const beforeContent = page.content.cut(0, beforeOffset);
+  const afterContent = page.content.cut(afterOffset);
+  const paragraph = state.schema.nodes.paragraph?.createAndFill() ?? null;
+  const beforePage = pageType.createChecked(
+    page.attrs,
+    beforeContent.size ? beforeContent : paragraph ? Fragment.from(paragraph) : Fragment.empty,
+  );
+  const afterPage = pageType.createChecked(
+    page.attrs,
+    afterContent.size ? afterContent : paragraph ? Fragment.from(paragraph) : Fragment.empty,
+  );
+  const replacement = [beforePage, ...importedPages, afterPage];
+  let transaction = state.tr.replaceWith(pagePos, pagePos + page.nodeSize, replacement);
+  const afterPagePos = pagePos + beforePage.nodeSize + importedPages.reduce((sum, node) => sum + node.nodeSize, 0);
+  const cursor = TextSelection.near(transaction.doc.resolve(Math.min(afterPagePos + 1, transaction.doc.content.size)), 1);
+  transaction = transaction.setSelection(cursor).scrollIntoView();
+  view.dispatch(transaction);
+  return true;
+}
