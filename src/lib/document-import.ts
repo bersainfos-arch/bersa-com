@@ -212,6 +212,14 @@ function xmlText(element: Element | null): string {
         if (/\bPAGE\b/i.test(el.textContent || "")) skipFieldResult = true;
         return;
       }
+      // Les champs simples OOXML stockent leur instruction dans l'attribut
+      // w:instr et leur résultat calculé dans un enfant w:t. Le résultat PAGE
+      // est périmé dès que Writer repagine : ne jamais le figer comme texte
+      // d'en-tête/pied, car le numéro dynamique est géré séparément.
+      if (el.localName === "fldSimple") {
+        const instruction = getAttributeByLocalName(el, "instr") || el.getAttribute("w:instr") || "";
+        if (/\\bPAGE\\b/i.test(instruction)) return;
+      }
       if (el.localName === "t") { if (!skipFieldResult) parts.push(el.textContent || ""); }
       else if (el.localName === "tab") parts.push("\t");
       else if (el.localName === "br" || el.localName === "cr") parts.push("\n");
