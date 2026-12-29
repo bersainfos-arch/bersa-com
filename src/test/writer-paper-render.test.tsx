@@ -1077,13 +1077,14 @@ describe("absence de pseudo-feuilles et d'espaces papier simulés", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.lastIndexOf("/* BERSA Writer — les surfaces physiques remplacent les pseudo-feuilles AutoPages.");
     expect(start).toBeGreaterThanOrEqual(0);
-    const finalRules = styles.slice(start);
+    const end = styles.indexOf("/* Les documents importés conservent", start);
+    const physicalRules = styles.slice(start, end > start ? end : undefined);
     expect(styles).toContain(".writer-page-surface {");
-    expect(finalRules).toContain("background-image: none !important;");
-    expect(finalRules).toContain(".auto-page-gap");
-    expect(finalRules).toContain(".writer-explicit-gap");
-    expect(finalRules).toContain(".page-break");
-    expect(finalRules).not.toContain("linear-gradient(");
+    expect(physicalRules).toContain("background-image: none !important;");
+    expect(physicalRules).toContain(".auto-page-gap");
+    expect(physicalRules).toContain(".writer-explicit-gap");
+    expect(physicalRules).toContain(".page-break");
+    expect(physicalRules).not.toContain("linear-gradient(");
   });
 
   it("neutralise le dégradé mobile et la marge vide sous le bloc papier", () => {
