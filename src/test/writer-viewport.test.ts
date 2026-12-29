@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, writerViewportFit, writerMinimumDisplayZoom, WRITER_PAPER_FORMATS, WRITER_PAPER_DIMENSIONS_MM, WRITER_PAPER_DIMENSIONS_TWIPS, writerPaperLabel } from "@/lib/writer-viewport";
+import { writerTextFit, writerPageSize, writerRulerCentimeterCount, scaleToDisplayZoom, displayZoomToScale, writerLineSpacing, writerPageGeometry, writerPageMarkerScrollTop, resetWriterViewportToFirstPage, writerViewportFit, writerMinimumDisplayZoom, WRITER_PAPER_FORMATS, WRITER_PAPER_DIMENSIONS_MM, WRITER_PAPER_DIMENSIONS_TWIPS, writerPaperLabel } from "@/lib/writer-viewport";
 
 it.each([360, 390, 430])("fits the complete paper at 100% display zoom on %ipx", width => {
   const fit = writerTextFit(width, "Portrait", "Normales");
@@ -205,4 +205,11 @@ describe("règles d’impression des formats papier Writer", () => {
       expect(styles).toContain(`@page bersa-${slug}-landscape`);
     }
   });
+});
+
+it("restarts a newly loaded document at the first page", () => {
+  const desk = { scrollTop: 1840, scrollLeft: 96 };
+  resetWriterViewportToFirstPage(desk);
+  expect(desk).toEqual({ scrollTop: 0, scrollLeft: 0 });
+  expect(() => resetWriterViewportToFirstPage(null)).not.toThrow();
 });
