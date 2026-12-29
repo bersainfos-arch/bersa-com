@@ -1,13 +1,6 @@
-/** Identifie uniquement un véritable conteneur qui défile verticalement. */
-export function isWriterVerticalScrollContainer(
-  overflowY: string,
-  scrollHeight: number,
-  clientHeight: number,
-): boolean {
-  return /^(auto|scroll|overlay)$/.test(String(overflowY || "").trim())
-    && Number.isFinite(scrollHeight)
-    && Number.isFinite(clientHeight)
-    && scrollHeight > clientHeight + 1;
+/** Identifie les ancêtres capables de défiler verticalement, même avant le chargement du contenu. */
+export function isWriterVerticalScrollContainer(overflowY: string): boolean {
+  return /^(auto|scroll|overlay)$/.test(String(overflowY || "").trim());
 }
 
 export type WriterVisiblePageMarker = {
