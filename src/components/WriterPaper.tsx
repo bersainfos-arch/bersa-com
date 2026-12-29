@@ -4,7 +4,7 @@ import type { PageSettings } from "./EditorRibbon";
 import { updateFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { pageGeometry, formatPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom } from "@/lib/editor-pagination";
-import { writerPageSize } from "@/lib/writer-viewport";
+import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
 
 type WriterVisualPageLayout = {
@@ -240,7 +240,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       const declaredPages = Math.max(1, Number(sheet.dataset["pages"]) || 1);
       const pageLayouts = resolveWriterVisualPageLayouts(sheet, declaredPages, settings, 16);
       const pages = pageLayouts.length;
-      const next = { width: Math.max(...pageLayouts.map(page => page.width)), height: pageLayouts[0]?.height ?? 1123, left: 0, top: 0, pages, pageLayouts };
+      const next = { width: writerPaperLayoutWidth(pageLayouts.map(page => page.width)), height: pageLayouts[0]?.height ?? 1123, left: 0, top: 0, pages, pageLayouts };
       setLayout(current => {
         const samePages = current.pageLayouts.length === next.pageLayouts.length && current.pageLayouts.every((page, index) => {
           const other = next.pageLayouts[index];
