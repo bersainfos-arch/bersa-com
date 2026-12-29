@@ -12906,19 +12906,25 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 
-/* La vraie feuille commence immédiatement sous la rangée supérieure.
-   On conserve seulement 2px de respiration visuelle, sans bande vide. */
+/* La vraie feuille suit immédiatement la rangée supérieure.
+   La règle graduée reste utilisable mais ne crée pas de bande verticale. */
 .home-editor .writer-desktop-command-bar {
   margin-bottom: 0 !important;
 }
 .home-editor :is(.writer-paper-desk, .a4-desk) {
   padding-top: 2px !important;
+  gap: 0 !important;
+}
+.home-editor .bersa-writer-ruler {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+.home-editor .writer-paper-host {
+  margin-top: 0 !important;
 }
 @media (max-width: 640px) {
   .home-editor :is(.writer-paper-desk, .a4-desk) {
     padding-top: 2px !important;
-  }
-  .home-editor .bersa-writer-ruler {
-    margin-bottom: 2px !important;
+    gap: 0 !important;
   }
 }
