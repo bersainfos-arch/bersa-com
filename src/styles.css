@@ -12719,7 +12719,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     box-sizing: border-box !important;
     background-image: none !important;
     background-clip: border-box !important;
-    border: var(--writer-page-border, 0px solid transparent) !important;
+    border: var(--writer-screen-paper-edge, 1px solid #111111) !important;
     box-shadow: none !important;
     outline: 0 !important;
     border-radius: 0 !important;
