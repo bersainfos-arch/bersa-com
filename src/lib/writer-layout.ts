@@ -317,8 +317,12 @@ export function writerPageReserves(
   footerExtraPx = 30,
 ) {
   const margin = Math.max(0, Number.isFinite(marginPx) ? marginPx : 0);
+  // Une mesure DOM transitoire ou invalide ne doit jamais produire un padding NaN
+  // qui supprimerait la marge de sécurité et ferait se chevaucher le corps et l'en-tête.
+  const safeHeaderExtra = Number.isFinite(headerExtraPx) ? Math.max(30, headerExtraPx) : 30;
+  const safeFooterExtra = Number.isFinite(footerExtraPx) ? Math.max(30, footerExtraPx) : 30;
   return {
-    top: Math.max(margin, distanceToPixels(headerDistance) + Math.max(30, headerExtraPx)),
+    top: Math.max(margin, distanceToPixels(headerDistance) + safeHeaderExtra),
     // La réserve basse suit la position réelle du pied de page, pas la marge
     // générale du document : garder la marge entière ici bloquait inutilement
     // la dernière bande de rédaction au-dessus du pied. La hauteur du pied
@@ -327,7 +331,7 @@ export function writerPageReserves(
     // ne peut jamais descendre sous la marge physique choisie. Les notes qui
     // remontent au-dessus de cette limite sont ensuite réservées au pixel près
     // par calculateWriterNoteOverlapReserve, sans bloquer la marge entière.
-    bottom: Math.max(margin, distanceToPixels(footerDistance) + Math.max(30, footerExtraPx)),
+    bottom: Math.max(margin, distanceToPixels(footerDistance) + safeFooterExtra),
   };
 }
 
