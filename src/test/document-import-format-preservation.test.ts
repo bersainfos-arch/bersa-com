@@ -1105,3 +1105,33 @@ describe("alignement des paragraphes de notes Word", () => {
       .toEqual(["center", "right"]);
   });
 });
+
+
+describe("restauration des notes Word sur les documents volumineux", () => {
+  it("rattache un grand volume d'appels dans l'ordre sans perdre les notes répétées", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    const count = 1200;
+    const notes = Array.from({ length: count }, (_, index) =>
+      `<w:footnote w:id="${index + 1}"><w:p><w:r><w:t>Contenu note ${index + 1}</w:t></w:r></w:p></w:footnote>`
+    ).join("");
+    const sourceParagraphs = Array.from({ length: count }, (_, index) =>
+      `<w:p><w:r><w:t>Paragraphe source ${index + 1}</w:t></w:r><w:r><w:footnoteReference w:id="${index + 1}"/></w:r></w:p>`
+    ).join("");
+    const targetParagraphs = Array.from({ length: count }, (_, index) =>
+      `<p>Paragraphe source ${index + 1}<a href="#footnote-${index + 1}"><sup>${index + 1}</sup></a></p>`
+    ).join("");
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${notes}</w:footnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${sourceParagraphs}</w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+
+    const html = await restoreDocxFootnotes(targetParagraphs, buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const references = Array.from(parsed.querySelectorAll<HTMLElement>("sup.footnote-ref"));
+
+    expect(references).toHaveLength(count);
+    expect(references[0]?.getAttribute("data-note")).toBe("Contenu note 1");
+    expect(references[count - 1]?.getAttribute("data-note")).toBe(`Contenu note ${count}`);
+    expect(references[count - 1]?.getAttribute("data-fn-num")).toBe(String(count));
+  });
+});
