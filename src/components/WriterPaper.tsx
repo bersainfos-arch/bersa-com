@@ -265,10 +265,12 @@ export function resolveWriterVisualPageTops(
   // elles donnent directement le haut de leur première feuille physique.
   for (const measured of structuralPages) {
     if (!Number.isFinite(measured.top) || !Number.isFinite(measured.scale) || measured.scale <= 0) continue;
-    const pageIndex = pages.findIndex((page, index) => index > 0
-      && page.structuralPageIndex === measured.structuralPageIndex
+    const pageIndex = pages.findIndex(page =>
+      page.structuralPageIndex === measured.structuralPageIndex
       && (measured.pageId === null || page.pageId === measured.pageId));
-    if (pageIndex < 1 || tops[pageIndex] !== undefined) continue;
+    // La première section commence déjà à l'origine du papier (page 1).
+    // Ne jamais réutiliser sa mesure pour ancrer sa continuation page 2.
+    if (pageIndex <= 0 || tops[pageIndex] !== undefined) continue;
     tops[pageIndex] = measured.top / measured.scale;
   }
 
