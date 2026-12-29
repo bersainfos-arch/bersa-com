@@ -183,6 +183,19 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     expect(result.used).toBe(80);
   });
 
+  it("signale une rangée ou un élément indivisible trop haut même sur une page vide", () => {
+    const result = calculateTableRowBreaksWithPageReserves(
+      [240, 40, 260],
+      200,
+      0,
+      1,
+      () => 0,
+    );
+    expect(result.overflowIndices).toEqual([0, 2]);
+    expect(result.pageNumber).toBe(2);
+    expect(result.used).toBe(300);
+  });
+
   it("ne conserve pas la réserve d’une page précédente après un saut de tableau", () => {
     const result = calculateTableRowBreaksWithPageReserves(
       [120, 120, 120, 120],
