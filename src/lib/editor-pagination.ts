@@ -40,7 +40,7 @@ export function resolveWriterKeptBlockPlacement(
   return { moveToNextPage, usedAfter: moveToNextPage ? block : used + block };
 }
 
-export const WRITER_PAGE_SEPARATOR_GAP = 24;
+export const WRITER_PAGE_SEPARATOR_GAP = 16;
 
 export function calculatePageGapGeometry(rest: number, paddingTop: number, paddingBottom: number, separator = WRITER_PAGE_SEPARATOR_GAP, reservedFootnotes = 0) {
   const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
