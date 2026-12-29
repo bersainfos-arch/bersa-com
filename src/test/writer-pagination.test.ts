@@ -196,6 +196,22 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     expect(result.used).toBe(260);
   });
 
+  it("signale le débordement créé par la réserve de notes de la page d'arrivée", () => {
+    const result = calculateTableRowBreaksWithPageReserves(
+      [120, 100],
+      200,
+      0,
+      1,
+      page => page === 2 ? 120 : 0,
+    );
+    expect(result.breaks).toEqual([
+      { index: 1, usedBefore: 120, noteReserve: 0 },
+    ]);
+    expect(result.overflowIndices).toEqual([1]);
+    expect(result.pageNumber).toBe(2);
+    expect(result.used).toBe(100);
+  });
+
   it("ne conserve pas la réserve d’une page précédente après un saut de tableau", () => {
     const result = calculateTableRowBreaksWithPageReserves(
       [120, 120, 120, 120],
