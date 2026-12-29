@@ -1093,15 +1093,18 @@ describe("conservation des marges horizontales importées", () => {
 });
 
 
-describe("fond réellement attaché aux feuilles éditables", () => {
-  it("peint le nœud de page réel avec la couleur du papier portée par WriterPaper", () => {
+describe("fond et limites des surfaces physiques de page", () => {
+  it("associe le fond à chaque rectangle réel et conserve les quatre limites de la feuille", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
-    expect(styles).toContain("background-color: var(--writer-page-color, #ffffff) !important;");
-    expect(paper).toContain('["--writer-page-color" as string]: layout.pageLayouts[0]?.pageColor || "#ffffff"');
-    const realPagePaint = styles.lastIndexOf("/* BERSA Writer — le fond appartient aussi au vrai nœud de page ProseMirror.");
-    expect(realPagePaint).toBeGreaterThanOrEqual(0);
-    expect(styles.slice(realPagePaint)).toContain("background: var(--writer-page-color, #ffffff) !important;");
-    expect(styles.slice(realPagePaint)).toContain("background-image: none !important;");
+    expect(paper).toContain('className="writer-page-surfaces"');
+    expect(paper).toContain('className="writer-page-surface"');
+    expect(paper).toContain("backgroundColor: page.pageColor");
+    expect(paper).toContain("width: page.width, height: page.height");
+    const surfaceRules = styles.slice(styles.lastIndexOf("/* BERSA Writer — fond strictement limité au rectangle physique de chaque page."));
+    expect(surfaceRules).toContain("overflow: hidden !important;");
+    expect(surfaceRules).toContain("background-clip: border-box !important;");
+    expect(surfaceRules).toContain("contain: paint !important;");
+    expect(styles).toContain("background: transparent !important;");
   });
 });
