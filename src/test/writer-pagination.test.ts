@@ -799,9 +799,8 @@ describe("découpage structurel prudent des lignes de tableau", () => {
     expect(result?.[0].child(0).attrs).toMatchObject({ colspan: 2, backgroundColor: "#fff", borderColor: "#123456" });
     expect(result?.[1].child(1).type.name).toBe("tableHeader");
     expect(result?.[1].child(1).attrs).toMatchObject({ backgroundColor: "#eee" });
-    expect(
-      result?.[0].textContent.concat(result?.[1].textContent ?? ""),
-    ).toBe(row.textContent);
+    expect(result?.[0].child(0).textContent.concat(result?.[1].child(0).textContent)).toBe(row.child(0).textContent);
+    expect(result?.[0].child(1).textContent.concat(result?.[1].child(1).textContent)).toBe(row.child(1).textContent);
   });
 
   it("refuse une frontière absente dans une cellule au lieu de perdre son contenu", () => {
