@@ -316,6 +316,10 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
       width: "11906", height: "16838", top: "720", right: "invalid", bottom: "0", left: "720",
     }));
     expect(partiallyInvalid?.["pageInsets"]).toMatchObject({ top: 48, right: 96, bottom: 0, left: 48 });
+    const explicitZeroMargins = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "11906", height: "16838", left: "0", right: "0", top: "0", bottom: "0",
+    }));
+    expect(explicitZeroMargins?.["pageInsets"]).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   });
 
   it("ajoute la marge de reliure Word à la marge gauche imprimable", () => {
