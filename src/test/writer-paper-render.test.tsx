@@ -453,6 +453,8 @@ describe("verrou de la zone de rédaction et alignement des marges", () => {
     expect(locked).toContain("max-width: 100% !important;");
     expect(locked).toContain("table-layout: fixed !important;");
     expect(locked).toContain("overflow-wrap: anywhere !important;");
+    expect(locked).toContain('[style*="white-space: nowrap"]');
+    expect(locked).toContain("white-space: pre-wrap !important;");
   });
 });
 
