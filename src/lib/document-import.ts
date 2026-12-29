@@ -1160,7 +1160,18 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   if (xml.querySelector("parsererror")) return html;
 
   const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
-  const sourceParagraphs = Array.from(xml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
+  const sourceParagraphs = Array.from(xml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || [])
+    // Les paragraphes des zones de texte flottantes ne font pas partie du flux
+    // principal : ils sont restaurés comme formes natives plus loin. Les garder
+    // ici peut consommer une correspondance HTML et décaler les vrais sauts Word.
+    .filter(paragraph => {
+      let parent: Element | null = paragraph.parentElement;
+      while (parent && parent.localName !== "body") {
+        if (parent.localName === "txbxContent") return false;
+        parent = parent.parentElement;
+      }
+      return true;
+    });
   const doc = new DOMParser().parseFromString(html, "text/html");
   const htmlParagraphs = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
   let cursor = 0;
