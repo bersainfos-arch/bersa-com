@@ -1158,7 +1158,7 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(paper).toContain('"--writer-page-border" as string');
     expect(styles).toContain("border: var(--writer-page-border, 0px solid transparent) !important;");
     expect(surfaceRules).toContain(".writer-page-margin-guides");
-    expect(surfaceRules).toContain("background-position: left top, left top, right top, right top");
+    expect(surfaceRules).toContain("background-position: left -12px top, left top -12px, right -12px top, right top -12px");
     expect(paper).toContain('className="writer-page-margin-guides"');
     expect(paper).toContain('className="writer-page-margin-guides"');
     expect(styles).toContain("background: transparent !important;");
