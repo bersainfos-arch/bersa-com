@@ -703,6 +703,17 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
     current = doc.createElement("section");
   };
   for (const child of original) {
+    // Un saut de page explicite n'est pas un changement de section : il clôt
+    // la feuille courante sans avancer l'index ni modifier les propriétés Word.
+    if (child instanceof Element && child.matches(".page-break:not([data-section-break='true'])")) {
+      const activeLayout = serializeSection(sectionNodes[sectionIndex]);
+      const activeSettings = {
+        ...(docxSectionLayoutToWriterSettings(activeLayout || "") || {}),
+        ...(sectionMarginContent[sectionIndex] || {}),
+      };
+      finishPage(activeSettings);
+      continue;
+    }
     if (child instanceof Element && child.matches(".page-break[data-section-break='true']")) {
       if (child.getAttribute("data-section-start") === "true") {
         // Une frontière initiale de section ne termine pas une feuille vide.
