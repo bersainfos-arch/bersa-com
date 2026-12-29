@@ -572,6 +572,16 @@ describe("paramètres de page unifiés", () => {
     expect(landscape["pageInsets"]).toEqual(requested);
   });
 
+  it("exporte sans réduction les marges dont la somme dépasse la zone imprimable", () => {
+    const requested = { top: 1800, right: 1400, bottom: 1700, left: 1300 };
+    const section = JSON.parse(buildWriterSectionLayout({
+      format: "A6", orientation: "Portrait", pageInsets: requested,
+    }));
+    expect(section).toMatchObject({
+      top: 27000, right: 21000, bottom: 25500, left: 19500,
+    });
+  });
+
   it("préserve une marge asymétrique supérieure à 40 % sans la rabattre", () => {
     const settings = normalizeWriterPageSettings({
       format: "A4", orientation: "Portrait",
