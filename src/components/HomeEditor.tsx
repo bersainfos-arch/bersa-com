@@ -833,6 +833,28 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
     const persistLocalDraft = async () => {
       const now = new Date().toISOString();
+      // Capturer le document et écrire la copie de secours synchrone avant
+      // toute lecture IndexedDB : pagehide peut suspendre la page immédiatement.
+      const snapshotHtml = attachLayout(editor.getHTML(), layoutOf());
+      const snapshotText = editor.getText();
+      const uid = currentEditorUserId.current;
+      const primaryKey = uid ? `bersa_current_draft_${uid}` : null;
+      const primaryJson = uid ? serializeWriterDraft(editor.getJSON(), settings) : null;
+      let localStorageSaved = false;
+      if (primaryKey && primaryJson !== null) {
+        try {
+          if (primaryJson !== localStorage.getItem(primaryKey)) {
+            localStorage.setItem(primaryKey, primaryJson);
+          }
+          localStorageSaved = true;
+        } catch {
+          // IndexedDB prend le relais si le document dépasse le quota localStorage.
+        }
+        setDocumentModifiedAt(now);
+        void saveWriterLocalDraft(primaryKey, primaryJson).then(indexedDbSaved => {
+          setSaveState(indexedDbSaved || localStorageSaved ? "saved" : "idle");
+        });
+      }
       // Si le document ouvert provient de la liste des brouillons locaux,
       // mettre à jour cette entrée à chaque modification, sans attendre un
       // nouveau clic sur Enregistrer. Cela conserve aussi sa mise en page A4.
@@ -846,10 +868,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             const updated = {
               ...previous,
               title: docFileName,
-              content: attachLayout(editor.getHTML(), layoutOf()),
+              content: snapshotHtml,
               createdAt: previous.createdAt || now,
               updatedAt: now,
-              wordCount: countWriterWords(editor.getText()),
+              wordCount: countWriterWords(snapshotText),
               category: isAcademicGenerated ? "academic" : "general",
             };
             const serialized = JSON.stringify(updated);
@@ -870,21 +892,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       } catch {
         // L'échec du brouillon secondaire ne doit pas interrompre l'autosauvegarde principale.
       }
-      const uid = currentEditorUserId.current;
-      if (!uid) return;
-      const key = `bersa_current_draft_${uid}`;
-      const json = serializeWriterDraft(editor.getJSON(), settings);
-      let localStorageSaved = false;
-      try {
-        if (json !== localStorage.getItem(key)) localStorage.setItem(key, json);
-        localStorageSaved = true;
-      } catch {
-        // Un document volumineux peut dépasser le quota localStorage : IndexedDB prend le relais.
-      }
-      setDocumentModifiedAt(now);
-      void saveWriterLocalDraft(key, json).then(indexedDbSaved => {
-        setSaveState(indexedDbSaved || localStorageSaved ? "saved" : "idle");
-      });
     };
     const scheduleLocalDraft = () => {
       setSaveState("saving");
