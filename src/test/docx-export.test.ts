@@ -2146,3 +2146,37 @@ describe("export DOCX des notes de fin", () => {
     expect(parsed.querySelector("[data-writer-endnotes] #endnote-6 em")?.textContent).toContain("Référence bibliographique complète");
     expect(parsed.querySelector('#endnote-6 a[href^="#endnote-ref-6"]')).not.toBeNull();
   });
+
+describe("importation DOCX complète des notes de fin", () => {
+  it("conserve les renvois et l'annexe de notes après le pipeline réel d'import", async () => {
+    const bytes = buildDocxBytes({ type: "doc", content: [
+      { type: "paragraph", content: [
+        { type: "text", text: "Argument documenté" },
+        { type: "endnote", attrs: {
+          number: 4,
+          note: "Ouvrage de référence",
+          noteContent: [{
+            type: "paragraph",
+            content: [{ type: "text", text: "Ouvrage de référence", marks: [{ type: "bold" }] }],
+          }],
+        } },
+      ] },
+    ] });
+    const file = {
+      name: "notes-de-fin.docx",
+      size: bytes.byteLength,
+      arrayBuffer: async () => bytes.buffer.slice(
+        bytes.byteOffset,
+        bytes.byteOffset + bytes.byteLength,
+      ) as ArrayBuffer,
+    } as File;
+    const imported = await importDocumentFile(file);
+
+    expect(imported.html).toContain("Argument documenté");
+    expect(imported.html).toContain('class="endnote-ref"');
+    expect(imported.html).toContain('data-en-num="4"');
+    expect(imported.html).toContain('data-writer-endnotes="true"');
+    expect(imported.html).toContain("Ouvrage de référence");
+    expect(imported.html).toContain("<strong>Ouvrage de référence</strong>");
+  });
+});
