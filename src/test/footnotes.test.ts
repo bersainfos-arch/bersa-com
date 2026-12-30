@@ -393,7 +393,7 @@ describe("aller-retour DOCX des notes riches", () => {
       ] }],
     });
     const converted = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
-    const restored = await restoreDocxFootnotes(converted.value, bytes);
+    const restored = await restoreDocxFootnotes(converted.value, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
     const safe = sanitizeDocumentHtml(restored);
     const normalized = normalizeWriterDocumentHtml(safe);
     const imported = new Editor({ extensions: [StarterKit, Footnote], content: normalized });
