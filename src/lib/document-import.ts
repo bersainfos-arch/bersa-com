@@ -154,6 +154,66 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     const note = noteParts.join("")
       .replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "")
       .split("\n").map(line => line.replace(/[\t ]+/g, " ").trim()).join("\n").trim();
+
+    // Les notes Mammoth qui n'ont pas pu être rapprochées de l'OOXML restent
+    // traitées par ce secours. Conserver leurs blocs et marques dans le même
+    // format JSON que restoreDocxFootnotes évite de réduire ces notes au texte brut.
+    const inlineNoteNodes = (parent: Node, inheritedMarks: Array<Record<string, unknown>> = []): Array<Record<string, unknown>> => {
+      const result: Array<Record<string, unknown>> = [];
+      for (const child of Array.from(parent.childNodes)) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          const text = child.nodeValue || "";
+          if (text) result.push({ type: "text", text, ...(inheritedMarks.length ? { marks: inheritedMarks } : {}) });
+          continue;
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE) continue;
+        const element = child as HTMLElement;
+        const tag = element.tagName.toLowerCase();
+        if (tag === "a" && /^#(?:footnote-ref-|_ftnref|ftnref)/i.test(element.getAttribute("href") || "")) continue;
+        if (tag === "br") { result.push({ type: "hardBreak" }); continue; }
+        const marks = [...inheritedMarks];
+        const addMark = (type: string, attrs?: Record<string, unknown>) => marks.push({ type, ...(attrs ? { attrs } : {}) });
+        if (tag === "strong" || tag === "b") addMark("bold");
+        else if (tag === "em" || tag === "i") addMark("italic");
+        else if (tag === "u") addMark("underline");
+        else if (tag === "s" || tag === "strike" || tag === "del") addMark("strike");
+        else if (tag === "sup") addMark("superscript");
+        else if (tag === "sub") addMark("subscript");
+        else if (tag === "a") {
+          const href = element.getAttribute("href") || "";
+          if (/^(https?:\/\/|mailto:|tel:|#)/i.test(href)) addMark("link", { href });
+        }
+        if (tag === "span" && element.hasAttribute("style")) {
+          const style = element.style;
+          const attrs: Record<string, unknown> = {};
+          if (style.fontFamily) attrs.fontFamily = style.fontFamily;
+          if (style.fontSize) attrs.fontSize = style.fontSize;
+          if (/^#[0-9a-f]{3,8}$/i.test(style.color)) attrs.color = style.color;
+          if (/^#[0-9a-f]{3,8}$/i.test(style.backgroundColor)) attrs.backgroundColor = style.backgroundColor;
+          if (Object.keys(attrs).length) addMark("textStyle", attrs);
+        }
+        result.push(...inlineNoteNodes(element, marks));
+      }
+      return result;
+    };
+    const blockElements = Array.from(noteContent.children).filter(element => ["p", "div"].includes(element.tagName.toLowerCase()));
+    const noteContentJson: Array<Record<string, unknown>> = blockElements.length
+      ? blockElements.map(block => ({ type: "paragraph", content: inlineNoteNodes(block) }))
+      : [{ type: "paragraph", content: inlineNoteNodes(noteContent) }];
+    // Retirer du JSON le même numéro d'appel que celui retiré du texte plat.
+    const stripLeadingNumber = (nodes: Array<Record<string, unknown>>): void => {
+      for (const node of nodes) {
+        if (node.type === "text" && typeof node.text === "string") {
+          node.text = node.text.replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "");
+          return;
+        }
+        if (Array.isArray(node.content)) {
+          stripLeadingNumber(node.content as Array<Record<string, unknown>>);
+          return;
+        }
+      }
+    };
+    stripLeadingNumber(noteContentJson);
     const displayValue = hasStartOverride ? startAt + restoredCount : Math.max(1, Number(number) || restoredCount + 1);
     const displayNumber = formatFootnoteNumber(displayValue, options.footnoteNumberFormat || "arabic");
     const sup = doc.createElement("sup");
@@ -164,6 +224,9 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     sup.setAttribute("data-fn-start", String(startAt));
     sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
     sup.setAttribute("data-note", note);
+    if (noteContentJson.some(block => Array.isArray(block.content) && block.content.length)) {
+      sup.setAttribute("data-note-content", JSON.stringify(noteContentJson));
+    }
     sup.title = `${note} (Cliquer pour voir la note)`;
     const link = doc.createElement("a");
     link.href = `#fn-${displayValue}`;
