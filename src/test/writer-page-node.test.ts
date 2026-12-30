@@ -60,7 +60,9 @@ describe("import multipage des notes de fin dans le schéma Writer", () => {
       expect(serialized).toContain('data-bookmark="endnote-4"');
       expect(serialized).toContain('id="endnote-ref-4"');
       expect(serialized).toContain("Ouvrage de référence");
-      expect(serialized).toContain("<strong>Ouvrage de référence</strong>");
+      const rendered = new DOMParser().parseFromString(serialized, "text/html");
+      expect(rendered.querySelector("[data-bookmark=\"endnote-4\"]")?.textContent).toBe("Ouvrage de référence");
+      expect(rendered.querySelector("li strong")?.textContent).toBe("Ouvrage de référence");
     } finally {
       instance.destroy();
     }
