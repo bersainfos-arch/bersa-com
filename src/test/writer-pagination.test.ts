@@ -545,6 +545,33 @@ describe("association des feuilles structurelles aux pages visuelles", () => {
   });
 });
 
+describe("association géométrique des notes aux feuilles physiques", () => {
+  it("place les notes sur la page qui contient leur appel, même avec des hauteurs variables", () => {
+    expect(resolveWriterFootnotePageIndexFromGeometry(1250, 100, 1, [
+      { top: 0, height: 1000 },
+      { top: 1020, height: 900 },
+      { top: 1940, height: 1100 },
+    ])).toBe(1);
+    expect(resolveWriterFootnotePageIndexFromGeometry(2200, 100, 0.5, [
+      { top: 0, height: 1000 },
+      { top: 1020, height: 900 },
+      { top: 1940, height: 1100 },
+    ])).toBe(2);
+  });
+
+  it("choisit la feuille la plus proche lorsque l'appel est dans l'interstice", () => {
+    expect(resolveWriterFootnotePageIndexFromGeometry(1110, 100, 1, [
+      { top: 0, height: 1000 },
+      { top: 1020, height: 900 },
+    ])).toBe(1);
+  });
+
+  it("refuse les mesures invalides pour laisser le calcul structurel prendre le relais", () => {
+    expect(resolveWriterFootnotePageIndexFromGeometry(Number.NaN, 0, 1, [{ top: 0, height: 1000 }])).toBeNull();
+    expect(resolveWriterFootnotePageIndexFromGeometry(10, 0, 0, [{ top: 0, height: 1000 }])).toBeNull();
+  });
+});
+
 describe("association des notes de bas de page aux feuilles", () => {
   it("associe chaque note à sa page après les coupures automatiques", () => {
     const pages = resolveWriterFootnotePageIndicesInOrder([
