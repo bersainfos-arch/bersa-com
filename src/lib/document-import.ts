@@ -2409,6 +2409,138 @@ export async function restoreMammothComments(html: string, buffer: ArrayBuffer):
 }
 
 /**
+ * Restaure les signets Word et les liens internes (notamment les entrées de
+ * table des matières) après conversion Mammoth. Le texte et les styles restent
+ * ceux du HTML converti ; cette passe ne réécrit que les cibles et destinations.
+ */
+export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): Promise<string> {
+  const zip = await loadDocxZip(buffer);
+  const part = zip.file("word/document.xml");
+  if (!part) return html;
+  const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
+  if (xml.querySelector("parsererror")) return html;
+  const body = xml.getElementsByTagNameNS("*", "body")[0];
+  if (!body) return html;
+
+  const attr = (element: Element, name: string) => getAttributeByLocalName(element, name) || "";
+  const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  const readText = (root: Element): string => {
+    const parts: string[] = [];
+    const visit = (node: Node) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as Element;
+      if (element.localName === "t") { parts.push(element.textContent || ""); return; }
+      if (element.localName === "tab") { parts.push("\t"); return; }
+      if (element.localName === "br" || element.localName === "cr") { parts.push("\n"); return; }
+      if (element.localName === "noBreakHyphen") { parts.push("\u2011"); return; }
+      if (element.localName === "softHyphen") { parts.push("\u00ad"); return; }
+      if (["instrText", "delText", "lastRenderedPageBreak"].includes(element.localName)) return;
+      Array.from(element.childNodes).forEach(visit);
+    };
+    Array.from(root.childNodes).forEach(visit);
+    return parts.join("");
+  };
+
+  const sourceParagraphs = Array.from(body.getElementsByTagNameNS("*", "p")).filter(paragraph => {
+    let parent: Element | null = paragraph.parentElement;
+    while (parent && parent !== body) {
+      if (parent.localName === "txbxContent" || parent.localName === "txBody") return false;
+      parent = parent.parentElement;
+    }
+    return true;
+  });
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li,td,th"))
+    .filter(target => !["td", "th"].includes(target.tagName.toLowerCase())
+      || !target.querySelector("p,h1,h2,h3,h4,h5,h6,li"));
+  const used = new Set<number>();
+  const mapped = new Map<Element, HTMLElement>();
+  let cursor = 0;
+  for (const source of sourceParagraphs) {
+    const sourceText = normalize(readText(source));
+    if (!sourceText) continue;
+    let index = targets.findIndex((target, candidate) => candidate >= cursor
+      && !used.has(candidate) && normalize(target.textContent || "") === sourceText);
+    if (index < 0) index = targets.findIndex((target, candidate) => !used.has(candidate)
+      && normalize(target.textContent || "") === sourceText);
+    if (index < 0) continue;
+    used.add(index);
+    cursor = index + 1;
+    mapped.set(source, targets[index]!);
+  }
+
+  const bookmarkTargets = new Map<string, string>();
+  for (const source of sourceParagraphs) {
+    const target = mapped.get(source);
+    if (!target) continue;
+    for (const bookmark of Array.from(source.getElementsByTagNameNS("*", "bookmarkStart"))) {
+      const name = attr(bookmark, "name");
+      if (!name || name.length > 240 || !/^[A-Za-z_][A-Za-z0-9_.:-]*$/.test(name)) continue;
+      let targetId = target.id;
+      if (!targetId) {
+        targetId = name;
+        const collision = doc.getElementById(targetId);
+        if (collision && collision !== target) targetId = name + "-writer-" + (attr(bookmark, "id") || "target");
+        target.id = targetId;
+      }
+      target.setAttribute("data-writer-bookmark", name);
+      bookmarkTargets.set(name, targetId);
+    }
+  }
+
+  const nextTextOffset = new WeakMap<HTMLElement, number>();
+  for (const source of sourceParagraphs) {
+    const target = mapped.get(source);
+    if (!target) continue;
+    for (const hyperlink of Array.from(source.getElementsByTagNameNS("*", "hyperlink"))) {
+      const bookmark = attr(hyperlink, "anchor");
+      const targetId = bookmarkTargets.get(bookmark);
+      const linkText = readText(hyperlink);
+      if (!targetId || !linkText) continue;
+      const existing = Array.from(target.querySelectorAll<HTMLAnchorElement>("a"))
+        .find(anchor => normalize(anchor.textContent || "") === normalize(linkText));
+      if (existing) {
+        existing.setAttribute("href", "#" + targetId);
+        continue;
+      }
+
+      const textNodes: Text[] = [];
+      const walker = doc.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+      let fullText = "";
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const textNode = node as Text;
+        textNodes.push(textNode);
+        fullText += textNode.data;
+      }
+      const startIndex = fullText.indexOf(linkText, nextTextOffset.get(target) || 0);
+      if (startIndex < 0) continue;
+      const locate = (offset: number): { node: Text; offset: number } | null => {
+        let consumed = 0;
+        for (const textNode of textNodes) {
+          const length = textNode.data.length;
+          if (offset <= consumed + length) return { node: textNode, offset: offset - consumed };
+          consumed += length;
+        }
+        return null;
+      };
+      const start = locate(startIndex);
+      const end = locate(startIndex + linkText.length);
+      if (!start || !end) continue;
+      const range = doc.createRange();
+      range.setStart(start.node, start.offset);
+      range.setEnd(end.node, end.offset);
+      const anchor = doc.createElement("a");
+      anchor.setAttribute("href", "#" + targetId);
+      anchor.appendChild(range.extractContents());
+      range.insertNode(anchor);
+      nextTextOffset.set(target, startIndex + linkText.length);
+    }
+  }
+  return doc.body.innerHTML;
+}
+
+/**
  * Restaure les propriétés de mise en forme Word qui ne sont pas toujours émises
  * par la conversion HTML sémantique de Mammoth. Les valeurs proviennent des
  * propriétés OOXML du paragraphe, des styles hérités et des runs.
