@@ -1571,3 +1571,38 @@ describe("transparence de la zone de notes de bas de page", () => {
     expect(rules).not.toContain("pointer-events: none");
   });
 });
+
+
+describe("stabilité et transparence de la zone des notes", () => {
+  it("neutralise les anciens fonds opaques après toutes les règles historiques du workspace", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("neutralisation finale des anciens fonds opaques de notes");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const finalRules = styles.slice(start);
+    expect(finalRules).toContain(".home-editor .bersa-writer-workspace .writer-paper-host .writer-internal-notes");
+    expect(finalRules).toContain("background: transparent !important;");
+    expect(finalRules).toContain("background-color: transparent !important;");
+    expect(finalRules).toContain("background-image: none !important;");
+    expect(finalRules).toContain(".writer-footnote-content");
+    expect(finalRules).not.toContain("display: none");
+  });
+
+  it("déporte les mesures déclenchées par ResizeObserver hors de sa phase de notification", () => {
+    const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
+    const start = paper.indexOf("const measureNotesNow = () =>");
+    const end = paper.indexOf("const observer = new ResizeObserver(measureNotes);", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const measurement = paper.slice(start, end);
+    expect(measurement).toContain("sheet.dispatchEvent(new CustomEvent(\"writer-layout-change\"))");
+    const scheduling = paper.slice(end - 900, end);
+    expect(scheduling).toContain("window.requestAnimationFrame");
+    expect(scheduling).toContain("measureNotesNow()");
+    expect(scheduling).toContain("measureFrame !== null");
+  });
+
+  it("annule la mesure différée au démontage du papier", () => {
+    const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
+    expect(paper).toContain("if (measureFrame !== null) window.cancelAnimationFrame(measureFrame);");
+  });
+});
