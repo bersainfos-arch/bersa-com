@@ -90,3 +90,46 @@ export async function readWriterLocalDraft(key: string): Promise<string | null> 
     }
   });
 }
+
+
+/**
+ * Réconcilie les deux copies d'un brouillon local.
+ * Les index sont fusionnés sans doublons ; pour un document, updatedAt
+ * détermine la copie la plus récente. En cas de données non comparables,
+ * la copie locale reste prioritaire pour éviter une substitution hasardeuse.
+ */
+export function reconcileWriterLocalValues(
+  localValue: string | null,
+  indexedValue: string | null,
+): string | null {
+  if (localValue === null || localValue.length === 0) return indexedValue;
+  if (indexedValue === null || localValue === indexedValue) return localValue;
+
+  try {
+    const localParsed: unknown = JSON.parse(localValue);
+    const indexedParsed: unknown = JSON.parse(indexedValue);
+
+    if (Array.isArray(localParsed) && Array.isArray(indexedParsed)) {
+      const merged: string[] = [];
+      for (const value of [...localParsed, ...indexedParsed]) {
+        if (typeof value === "string" && !merged.includes(value)) merged.push(value);
+      }
+      return JSON.stringify(merged);
+    }
+
+    if (
+      localParsed && typeof localParsed === "object" &&
+      indexedParsed && typeof indexedParsed === "object"
+    ) {
+      const localUpdatedAt = Date.parse(String((localParsed as { updatedAt?: unknown }).updatedAt || ""));
+      const indexedUpdatedAt = Date.parse(String((indexedParsed as { updatedAt?: unknown }).updatedAt || ""));
+      if (Number.isFinite(indexedUpdatedAt) && (!Number.isFinite(localUpdatedAt) || indexedUpdatedAt > localUpdatedAt)) {
+        return indexedValue;
+      }
+    }
+  } catch {
+    // Les valeurs non JSON (notamment l'identifiant actif) gardent la priorité locale.
+  }
+
+  return localValue;
+}
