@@ -2545,6 +2545,9 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
       const marker = doc.createElement("span");
       marker.setAttribute("data-bookmark", name);
       marker.id = targetId;
+      // L’ancre appartient au marqueur inline, pas au bloc parent : éviter deux
+      // éléments portant le même id, qui rendraient les liens internes ambigus.
+      target.removeAttribute("id");
       while (target.firstChild) marker.appendChild(target.firstChild);
       target.appendChild(marker);
       target.setAttribute("data-writer-bookmark", name);
