@@ -12,6 +12,7 @@ import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, resolveWriterPageContentBottomFromSurface, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
 import { resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
 import { serializeFootnoteContent } from "@/components/WriterFootnoteContentEditor";
+import { structureDocxSectionPages } from "@/lib/document-import";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -1714,6 +1715,54 @@ describe("stabilité des NodeViews de feuilles", () => {
 
 
 describe("édition continue des documents importés multi-feuilles", () => {
+
+  it("importe une structure DOCX à trois pages puis permet de modifier la deuxième sans déplacer les autres", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:r><w:t>Document de test</w:t></w:r></w:p><w:sectPr/></w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const importedHtml = await structureDocxSectionPages(
+      "<p>Première page importée</p><div class='page-break'></div><p>Deuxième page importée</p><div class='page-break'></div><p>Troisième page importée</p>",
+      buffer,
+    );
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: importedHtml,
+    });
+    try {
+      const initialPages = Array.from(instance.view.dom.querySelectorAll<HTMLElement>(".writer-page-node"));
+      expect(initialPages).toHaveLength(3);
+      expect(initialPages.map(page => page.querySelector(".writer-page-node-content")?.textContent)).toEqual([
+        "Première page importée", "Deuxième page importée", "Troisième page importée",
+      ]);
+
+      let secondTextPosition = -1;
+      instance.state.doc.descendants((node, position) => {
+        if (node.isText && node.text === "Deuxième page importée") secondTextPosition = position + node.nodeSize;
+      });
+      expect(secondTextPosition).toBeGreaterThan(0);
+      instance.view.dispatch(instance.state.tr.setSelection(
+        TextSelection.create(instance.state.doc, secondTextPosition, secondTextPosition),
+      ));
+      instance.view.dispatch(instance.state.tr.insertText(" — modifiée"));
+      const pagesAfterEdit = Array.from(instance.view.dom.querySelectorAll<HTMLElement>(".writer-page-node"));
+      expect(pagesAfterEdit).toHaveLength(3);
+      expect(pagesAfterEdit.map(page => page.querySelector(".writer-page-node-content")?.textContent)).toEqual([
+        "Première page importée",
+        "Deuxième page importée — modifiée",
+        "Troisième page importée",
+      ]);
+      expect(instance.getText()).toContain("Deuxième page importée — modifiée");
+      expect(instance.getText()).not.toContain("Première page importéeDeuxième page importée");
+    } finally {
+      instance.destroy();
+    }
+  });
+
   it("modifie la deuxième feuille sans recopier son texte sur la première ni perdre la troisième", () => {
     const instance = new Editor({
       element: document.createElement("div"),
