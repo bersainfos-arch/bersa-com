@@ -148,7 +148,10 @@ describe("options de notes de bas de page", () => {
           ]),
         }),
       ]));
-      expect(importedEditor.getHTML()).toContain('"type":"bold"');
+      const serializedMarker = new DOMParser().parseFromString(importedEditor.getHTML(), "text/html")
+        .querySelector<HTMLElement>("sup.footnote-ref");
+      expect(JSON.parse(serializedMarker?.getAttribute("data-note-content") || "[]")[0]?.content[0]?.marks)
+        .toEqual(expect.arrayContaining([expect.objectContaining({ type: "bold" })]));
     } finally {
       importedEditor.destroy();
     }
