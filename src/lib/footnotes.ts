@@ -227,3 +227,13 @@ export function deleteFootnote(editor: Editor, pos: number) {
   editor.view.dispatch(tr);
   renumberFootnotes(editor);
 }
+
+/** Vérifie que la représentation riche n'a perdu aucun caractère du texte OOXML.
+ * Les retours et espaces peuvent varier entre Word et ProseMirror, mais le
+ * contenu lexical de la note doit rester intégral avant de conserver le riche.
+ */
+export function isFootnoteRichContentComplete(richText: string, sourceText: string): boolean {
+  const compact = (value: string) => value.replace(/[\\s\\u00a0\\u200b\\ufeff]+/g, "");
+  const source = compact(sourceText);
+  return !source || compact(richText) === source;
+}
