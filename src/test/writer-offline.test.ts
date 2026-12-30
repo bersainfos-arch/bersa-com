@@ -14,8 +14,8 @@ const documentsSource = await readFile(resolve(process.cwd(), "src/routes/docume
 
 function cacheKeyUrl(key: RequestInfo | URL): string {
   if (typeof key === "string") return new URL(key, "https://bersa.test").href;
-  if ("url" in key) return key.url;
-  return key.href;
+  if (key instanceof URL) return key.href;
+  return (key as Request).url;
 }
 
 function createServiceWorkerHarness(fetchImpl: typeof fetch = fetch) {
