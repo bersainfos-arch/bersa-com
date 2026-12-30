@@ -9,6 +9,7 @@ import { sanitizeDocumentHtml } from "@/lib/document-import";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import { buildDocxBytes } from "@/lib/docx-export";
 import mammoth from "mammoth";
+import { serializeWriterDraft, parseWriterDraft } from "@/lib/writer-draft";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -400,6 +401,11 @@ describe("aller-retour DOCX des notes riches", () => {
       const notes = collectFootnotes(imported);
       expect(notes).toHaveLength(1);
       expect(notes[0]?.number).toBe(7);
+      const saved = serializeWriterDraft(imported.getJSON(), { format: "A4" });
+      const reopened = new Editor({ extensions: [StarterKit, Footnote], content: parseWriterDraft(saved).document as any });
+      try {
+        expect(collectFootnotes(reopened)[0]?.noteContent).toEqual(notes[0]?.noteContent);
+      } finally { reopened.destroy(); }
       expect(notes[0]?.noteContent).toEqual(expect.arrayContaining([
         expect.objectContaining({
           type: "paragraph",
