@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { Editor } from "@tiptap/core";
+import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Endnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
 import { restoreDocxFootnotes, restoreDocxEndnotes, restoreMammothFootnotes } from "@/lib/document-import";
@@ -10,6 +10,21 @@ import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migratio
 import { buildDocxBytes } from "@/lib/docx-export";
 import mammoth from "mammoth";
 import { serializeWriterDraft, parseWriterDraft } from "@/lib/writer-draft";
+import { WriterPageNode } from "@/lib/writer-page-node";
+
+const WriterDocument = Node.create({
+  name: "doc",
+  topNode: true,
+  content: "writerPage+",
+});
+
+const writerImportExtensions = [
+  StarterKit.configure({ document: false, orderedList: false }),
+  WriterDocument,
+  WriterPageNode,
+  Endnote,
+  Bookmark,
+];
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -392,7 +407,7 @@ describe("aller-retour DOCX des notes de fin natives", () => {
     const source = await zip.generateAsync({ type: "arraybuffer" });
     const restored = await restoreDocxEndnotes("<p>Texte principal</p>", source);
     const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(restored));
-    const imported = new Editor({ extensions: [StarterKit, Endnote, Bookmark], content: normalized });
+    const imported = new Editor({ extensions: writerImportExtensions, content: normalized });
     try {
       const endnoteNode: any[] = [];
       imported.state.doc.descendants(node => { if (node.type.name === "endnote") endnoteNode.push(node.toJSON()); });
@@ -405,7 +420,7 @@ describe("aller-retour DOCX des notes de fin natives", () => {
       expect(imported.getText()).toContain("Contenu de la note de fin");
       expect(imported.getHTML()).toContain("Contenu de la note de fin");
       const saved = serializeWriterDraft(imported.getJSON(), { format: "A4" });
-      const reopened = new Editor({ extensions: [StarterKit, Endnote, Bookmark], content: parseWriterDraft(saved).document as any });
+      const reopened = new Editor({ extensions: writerImportExtensions, content: parseWriterDraft(saved).document as any });
       try {
         const reopenedNotes: any[] = [];
         reopened.state.doc.descendants(node => { if (node.type.name === "endnote") reopenedNotes.push(node.toJSON()); });
