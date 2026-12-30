@@ -12,7 +12,10 @@ import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, resolveWriterPageContentBottomFromSurface, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
 import { resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
 import { parseFootnoteContent, serializeFootnoteContent } from "@/components/WriterFootnoteContentEditor";
-import { collectFootnotes, Footnote, updateFootnoteContent } from "@/lib/footnotes";
+import { collectFootnotes, Endnote, Footnote, updateFootnoteContent } from "@/lib/footnotes";
+import { Bookmark } from "@/lib/writer-layout";
+import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
+import { sanitizeDocumentHtml } from "@/lib/document-html-sanitizer";
 import { structureDocxSectionPages } from "@/lib/document-import";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
@@ -22,8 +25,47 @@ const WriterDocument = Node.create({
   topNode: true,
   content: "writerPage+",
 });
-const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode, Footnote];
+const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode, Footnote, Endnote, Bookmark];
 
+
+describe("import multipage des notes de fin dans le schéma Writer", () => {
+  it("conserve les références, le contenu riche et les ancres aller-retour après parsing ProseMirror", () => {
+    const html = `
+      <p>Argument documenté
+        <sup class="endnote-ref" data-en-num="4" data-en-note="Ouvrage de référence"
+          data-en-content="[]" ><a href="#endnote-4" class="endnote-link" id="endnote-ref-4">4</a></sup>
+      </p>
+      <section data-writer-endnotes="true" aria-label="Notes de fin">
+        <h2>Notes de fin</h2>
+        <ol>
+          <li id="endnote-4" data-word-endnote-id="4">
+            <p><span data-bookmark="endnote-4" id="endnote-4"><strong>Ouvrage de référence</strong></span></p>
+            <a href="#endnote-ref-4" aria-label="Retour au texte">
+              <span data-bookmark="endnote-ref-4" id="endnote-ref-4">↩</span>
+            </a>
+          </li>
+        </ol>
+      </section>`;
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(html));
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: { type: "doc", content: [{ type: "writerPage" }] },
+    });
+    try {
+      instance.commands.setContent(normalized);
+      const serialized = instance.getHTML();
+      expect(instance.getText()).toContain("Ouvrage de référence");
+      expect(serialized).toContain('class="endnote-ref"');
+      expect(serialized).toContain('data-bookmark="endnote-4"');
+      expect(serialized).toContain('id="endnote-ref-4"');
+      expect(serialized).toContain("Ouvrage de référence");
+      expect(serialized).toContain("<strong>Ouvrage de référence</strong>");
+    } finally {
+      instance.destroy();
+    }
+  });
+});
 
 describe("résolution des réglages de la feuille active", () => {
   it("repart des réglages de base au lieu de conserver ceux de la feuille précédente", async () => {
