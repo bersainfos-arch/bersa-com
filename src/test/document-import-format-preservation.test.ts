@@ -1873,6 +1873,26 @@ describe("correspondance de la numérotation DOCX", () => {
     expect(items[1]?.getAttribute("data-writer-numbering-source-marker")).toBe("\uF0B7");
     expect(items[1]?.getAttribute("data-writer-numbering-font-family")).toBe("Symbol");
   });
+
+  it("restitue les neuf niveaux de numérotation intégrés aux modèles WPS", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    const formats = ["decimal", "lowerLetter", "lowerRoman", "decimal", "lowerLetter", "lowerRoman", "decimal", "lowerLetter", "lowerRoman"];
+    const paragraphs = formats.map((_, index) => `<w:p><w:pPr><w:numPr><w:ilvl w:val="${index}"/><w:numId w:val="15"/></w:numPr></w:pPr><w:r><w:t>Niveau ${index + 1}</w:t></w:r></w:p>`).join("");
+    const levels = formats.map((format, index) => `<w:lvl w:ilvl="${index}"><w:start w:val="1"/><w:numFmt w:val="${format}"/><w:lvlText w:val="%${index + 1}."/></w:lvl>`).join("");
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraphs}<w:sectPr/></w:body></w:document>`);
+    zip.file("word/numbering.xml", `<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="25">${levels}</w:abstractNum><w:num w:numId="15"><w:abstractNumId w:val="25"/></w:num></w:numbering>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    let nestedHtml = "";
+    for (let index = 8; index >= 0; index--) nestedHtml = `<ol><li>Niveau ${index + 1}${nestedHtml}</li></ol>`;
+    const restored = await restoreDocxNumbering(nestedHtml, buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const items = Array.from(parsed.querySelectorAll("li"));
+    const lists = Array.from(parsed.querySelectorAll("ol"));
+    expect(items.map(item => item.getAttribute("data-writer-numbering-level"))).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8"]);
+    expect(items.map(item => item.getAttribute("data-writer-numbering-marker"))).toEqual(["%1.", "%2.", "%3.", "%4.", "%5.", "%6.", "%7.", "%8.", "%9."]);
+    expect(lists.map(list => list.getAttribute("type"))).toEqual(["1", "a", "i", "1", "a", "i", "1", "a", "i"]);
+  });
 });
 
 
