@@ -1977,6 +1977,9 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     indentLeft: number;
     hanging: number;
     alignment: string;
+    markerPrefix: string;
+    markerSuffix: string;
+    customMarker: boolean;
   }> = [];
   for (const paragraph of sourceParagraphs) {
     const pPr = child(paragraph, "pPr");
@@ -1996,9 +1999,16 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     used.add(targetIndex);
     const sourceMarker = definition.marker;
     const marker = format === "bullet" ? normalizeBulletGlyph(sourceMarker, definition.markerFont) : sourceMarker;
+    const numberingToken = `%${level + 1}`;
+    const tokenIndex = sourceMarker.indexOf(numberingToken);
+    const customMarker = format !== "bullet" && tokenIndex >= 0
+      && !/%[1-9]/.test(sourceMarker.replace(numberingToken, ""));
+    const markerPrefix = customMarker ? sourceMarker.slice(0, tokenIndex) : "";
+    const markerSuffix = customMarker ? sourceMarker.slice(tokenIndex + numberingToken.length) : "";
     assignments.push({
       targetIndex, format, start: definition.start, level, marker, sourceMarker, markerFont: definition.markerFont,
       indentLeft: definition.indentLeft, hanging: definition.hanging, alignment: definition.alignment,
+      markerPrefix, markerSuffix, customMarker,
     });
   }
 
@@ -2017,6 +2027,13 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     if (assignment.indentLeft > 0) target.setAttribute("data-writer-numbering-indent-left-twips", String(assignment.indentLeft));
     if (assignment.hanging > 0) target.setAttribute("data-writer-numbering-hanging-twips", String(assignment.hanging));
     if (assignment.alignment) target.setAttribute("data-writer-numbering-alignment", assignment.alignment);
+    if (assignment.customMarker) {
+      target.setAttribute("data-writer-numbering-marker-render", "custom");
+      target.setAttribute("data-writer-numbering-marker-prefix", assignment.markerPrefix);
+      target.setAttribute("data-writer-numbering-marker-suffix", assignment.markerSuffix);
+      target.style.setProperty("--writer-numbering-hanging", `${Math.max(0, assignment.hanging) / 15}px`);
+      target.style.setProperty("--writer-numbering-alignment", assignment.alignment === "left" ? "left" : "right");
+    }
   }
   const lists = Array.from(resultDoc.body.querySelectorAll<HTMLOListElement | HTMLUListElement>("ol,ul"));
   for (const list of lists) {
@@ -2046,7 +2063,9 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       list.setAttribute("data-writer-numbering-format", "bullet");
       list.setAttribute("data-writer-numbering-marker", glyph || "•");
     } else if (list.tagName === "OL" && first.format !== "bullet") {
-      list.setAttribute("type", first.format);
+      list.setAttribute("data-writer-numbering-format", first.format);
+      if (mapped.every(entry => entry.customMarker)) list.style.listStyleType = "none";
+      else list.setAttribute("type", first.format);
       if (first.start !== 1) list.setAttribute("start", String(first.start));
     }
   }
