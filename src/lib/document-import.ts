@@ -3432,12 +3432,12 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
           targetCell.setAttribute("data-writer-colwidth", String(pixelWidth));
         }
         gridColumnCursor += gridSpan;
-        if (!properties && !styledCellProperties.length) return;
+        if (!properties && !styledCellProperties.length && !styledRunProperties.length) return;
         if (gridSpan > 1) {
           targetCell.colSpan = gridSpan;
           targetCell.setAttribute("data-writer-colspan", String(gridSpan));
         }
-        const verticalMerge = directChildren(properties, "vMerge")[0];
+        const verticalMerge = directChildren(properties || sourceCell, "vMerge")[0];
         const verticalMergeValue = verticalMerge ? (attr(verticalMerge, "val") || "continue") : "";
         if (verticalMergeValue === "restart") {
           let rowSpan = 1;
