@@ -25,11 +25,17 @@ describe("App routing", () => {
     expect(source).not.toContain('navigate({ to: "/redaction" })');
   });
 
-  it("never reloads the live Writer editor automatically during chunk or service-worker updates", () => {
+  it("offers a safe manual refresh when a service-worker update reaches the live Writer editor", () => {
     const source = readFileSync("src/routes/__root.tsx", "utf8");
-    const editorGuards = source.match(/if \(window\.location\.pathname\.startsWith\("\/redaction"\)\) return;/g) ?? [];
 
-    expect(editorGuards).toHaveLength(2);
+    // Chunk errors still never reload the editor automatically.
+    expect(source).toContain('if (window.location.pathname.startsWith("/redaction")) return;');
+    // A service-worker update must now be visible and actionable without
+    // silently discarding an unsaved document.
+    expect(source).toContain('toast.info("Une nouvelle version de BERSA Writer est disponible."');
+    expect(source).toContain("Enregistrez d’abord votre document");
+    expect(source).toContain('label: "Actualiser"');
+    expect(source).toContain("onClick: () => window.location.reload()");
   });
 
 });
