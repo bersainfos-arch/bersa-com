@@ -114,6 +114,33 @@ describe("styles de tableaux WPS et Word", () => {
     expect(cells[1]?.style.borderLeftStyle).toBe("solid");
     expect(["#4f81bd", "rgb(79, 129, 189)"]).toContain(cells[1]?.style.borderLeftColor);
   });
+
+  it("n'active pas lastRow lorsque w:tblLook est absent (défaut OOXML/WPS)", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:tbl><w:tblPr><w:tblStyle w:val="MediumGrid3Accent1"/></w:tblPr>
+        <w:tr><w:tc><w:p><w:r><w:t>En-tête</w:t></w:r></w:p></w:tc></w:tr>
+        <w:tr><w:tc><w:p><w:r><w:t>Dernière ligne</w:t></w:r></w:p></w:tc></w:tr>
+      </w:tbl><w:sectPr/>
+    </w:body></w:document>`);
+    zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="table" w:styleId="MediumGrid3Accent1"><w:name w:val="Medium Grid 3 Accent 1"/>
+        <w:tblStylePr w:type="firstRow"><w:tcPr><w:shd w:fill="4F81BD"/></w:tcPr></w:tblStylePr>
+        <w:tblStylePr w:type="band1Horz"><w:tcPr><w:shd w:fill="DCE6F1"/></w:tcPr></w:tblStylePr>
+        <w:tblStylePr w:type="lastRow"><w:tcPr><w:shd w:fill="9BBB59"/></w:tcPr></w:tblStylePr>
+      </w:style>
+    </w:styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxTableFormatting(
+      "<table><tbody><tr><td>En-tête</td></tr><tr><td>Dernière ligne</td></tr></tbody></table>",
+      buffer,
+    );
+    const cells = Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll("td"));
+    expect(cells[0]?.style.backgroundColor).toBe("rgb(79, 129, 189)");
+    expect(cells[1]?.style.backgroundColor).toBe("rgb(220, 230, 241)");
+    expect(cells[1]?.style.backgroundColor).not.toBe("rgb(155, 187, 89)");
+  });
 });
 
 describe("signets et liens internes DOCX", () => {
