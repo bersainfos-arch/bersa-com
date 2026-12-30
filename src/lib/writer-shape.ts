@@ -264,7 +264,7 @@ export function layoutWriterShapeTextRuns(text: string, textRuns: unknown, lines
   const result: Array<Array<{ text: string; fontFamily: string; fontSize: number; color: string; bold: boolean; italic: boolean; underline: boolean }>> = [];
   for (const line of lines) {
     const chunks: typeof result[number] = [];
-    for (const expected of line) {
+    for (let characterIndex = 0; characterIndex < line.length; characterIndex++) {
       let current = nextCharacter();
       while (current && (current.character === "\\r" || current.character === "\\n")) current = nextCharacter();
       if (!current) break;

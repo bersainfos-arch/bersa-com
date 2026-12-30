@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
+import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
 
 describe("extraction du texte PDF", () => {
   it("convertit les fins de ligne PDF.js en vrais retours à la ligne", () => {
@@ -1439,5 +1440,21 @@ describe("export DOCX des textes de formes", () => {
     expect(xml).toContain('<a:srgbClr val="C00000"/>');
     expect(xml).toContain(">Texte </a:t>");
     expect(xml).toContain(">important</a:t>");
+  });
+});
+
+
+describe("rendu des styles mixtes dans les formes", () => {
+  it("conserve la police, la taille, la couleur et les attributs par segment après le retour à la ligne", () => {
+    const lines = ["Texte important", "suite"];
+    const rendered = layoutWriterShapeTextRuns("Texte important\\nsuite", [
+      { text: "Texte ", fontFamily: "Georgia", fontSize: 16, color: "#172033" },
+      { text: "important", fontFamily: "Arial", fontSize: 18, color: "#c00000", bold: true, italic: true, underline: true },
+      { text: "\\nsuite", fontFamily: "Georgia", fontSize: 16, color: "#172033" },
+    ], lines, { fontFamily: "Arial", fontSize: 12, color: "#172033" });
+    expect(rendered[0]).toHaveLength(2);
+    expect(rendered[0]?.[0]).toMatchObject({ text: "Texte ", fontFamily: "Georgia", fontSize: 16 });
+    expect(rendered[0]?.[1]).toMatchObject({ text: "important", fontFamily: "Arial", fontSize: 18, color: "#c00000", bold: true, italic: true, underline: true });
+    expect(rendered[1]?.[0]).toMatchObject({ text: "suite", fontFamily: "Georgia", fontSize: 16 });
   });
 });
