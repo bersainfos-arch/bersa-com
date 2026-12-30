@@ -2,7 +2,7 @@ import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
 import { DOMParser as ProseMirrorDOMParser, Fragment } from "@tiptap/pm/model";
 import { writerPageSize, WRITER_PAPER_FORMATS, type WriterPaperFormat } from "@/lib/writer-viewport";
-import { distanceToPixels, normalizeWriterPageSettings, writerInkForColor, writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
+import { distanceToPixels, writerInkForColor, writerMarginPixels, writerMarginScale, writerPageReserves } from "@/lib/writer-layout";
 const registeredCustomPrintPages = new Set<string>();
 
 /** Enregistre une règle @page exacte pour les dimensions physiques importées. */
@@ -355,12 +355,11 @@ export const WriterPageNode = Node.create({
         // Le rendu du nœud structurel partage le même normaliseur que
         // l'éditeur et le papier : aucune marge importée ne peut créer une
         // géométrie différente de celle validée par le moteur central.
-        const normalizedPageSettings = normalizeWriterPageSettings({
-          ...layout,
-          format: format ?? "A4",
-          orientation: orientation ?? "Portrait",
-        });
-        const normalizedInsets = normalizedPageSettings["pageInsets"];
+        // Ne pas confondre les marges calculées par défaut avec des marges
+        // OOXML explicitement importées. Le normaliseur complète les valeurs
+        // absentes ; utiliser son résultat ici rendrait chaque page « explicite »
+        // et empêcherait les réserves mesurées d'en-tête/pied de s'appliquer.
+        const normalizedInsets = layout?.["pageInsets"];
         const customInsets = normalizedInsets && typeof normalizedInsets === "object"
           ? normalizedInsets as Record<string, unknown>
           : null;
