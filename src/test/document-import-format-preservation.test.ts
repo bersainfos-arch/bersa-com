@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
@@ -1594,5 +1594,39 @@ describe("rendu des styles mixtes dans les formes", () => {
     expect(rendered[0]?.[0]).toMatchObject({ text: "Texte ", fontFamily: "Georgia", fontSize: 16 });
     expect(rendered[0]?.[1]).toMatchObject({ text: "important", fontFamily: "Arial", fontSize: 18, color: "#c00000", bold: true, italic: true, underline: true });
     expect(rendered[1]?.[0]).toMatchObject({ text: "suite", fontFamily: "Georgia", fontSize: 16 });
+  });
+});
+
+
+describe("correspondance de la numérotation DOCX", () => {
+  it("ignore les paragraphes des zones de texte avant d'associer les listes du corps", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:pict><w:txbxContent>
+            <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>
+              <w:r><w:t>Texte identique</w:t></w:r>
+            </w:p>
+          </w:txbxContent></w:pict></w:r></w:p>
+          <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr>
+            <w:r><w:t>Texte identique</w:t></w:r>
+          </w:p>
+          <w:sectPr/>
+        </w:body>
+      </w:document>`);
+    zip.file("word/numbering.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:abstractNum w:abstractNumId="10"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>
+        <w:abstractNum w:abstractNumId="20"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="lowerRoman"/></w:lvl></w:abstractNum>
+        <w:num w:numId="1"><w:abstractNumId w:val="10"/></w:num>
+        <w:num w:numId="2"><w:abstractNumId w:val="20"/></w:num>
+      </w:numbering>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxNumbering("<ol><li>Texte identique</li></ol>", buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    expect(parsed.querySelector("ol")?.getAttribute("type")).toBe("i");
+    expect(parsed.querySelector("li")?.getAttribute("data-writer-numbering-restored")).toBe("true");
   });
 });
