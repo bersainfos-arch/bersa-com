@@ -320,6 +320,20 @@ describe("galerie vectorielle Writer", () => {
     expect(editor.getJSON().content?.[0]?.attrs?.["rotation"]).toBe(15);
   });
 
+  it("affiche la police et l’alignement importés dès l’ouverture de l’éditeur de forme", () => {
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", text: "Texte importé", textFontFamily: "Georgia",
+        textAlign: "left", textSize: 16, shapeId: "shape-imported-text-style",
+      } }] },
+    });
+    const textEditor = editor.view.dom.querySelector<HTMLElement>('[aria-label="Écrire dans la forme"]');
+    expect(textEditor?.style.fontFamily).toBe("Georgia");
+    expect(textEditor?.style.textAlign).toBe("left");
+    expect(textEditor?.style.fontSize).toBe("16px");
+  });
+
   it("conserve intégralement un texte de forme de plus de 160 caractères par les deux éditeurs", () => {
     const longText = "Texte long de forme ".repeat(24).trim();
     editor = new Editor({
