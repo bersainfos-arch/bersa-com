@@ -124,7 +124,28 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
+    // Vite dispatches this event when a lazy-loaded chunk is missing, for
+    // example when an editor tab outlives a production deployment. Reload once
+    // so the browser receives the HTML and chunk manifest from the same build.
+    const onPreloadError = (event: Event) => {
+      const payload = (event as Event & { payload?: unknown }).payload;
+      const message = payload instanceof Error ? payload.message : String(payload ?? "module-preload");
+      const recoveryKey = `bersa-preload-recovery:${window.location.pathname}:${message.slice(0, 160)}`;
+      try {
+        if (sessionStorage.getItem(recoveryKey)) return;
+        sessionStorage.setItem(recoveryKey, "1");
+      } catch {
+        // Without session storage, do not risk an automatic reload loop.
+        return;
+      }
+      event.preventDefault();
+      window.location.reload();
+    };
+    window.addEventListener("vite:preloadError", onPreloadError);
+
+    if (!("serviceWorker" in navigator)) {
+      return () => window.removeEventListener("vite:preloadError", onPreloadError);
+    }
     const onWorkerMessage = (event: MessageEvent<{ type?: string; version?: string }>) => {
       if (event.data?.type !== "BERSA_APP_UPDATED" || !event.data.version) return;
       const reloadKey = `bersa-app-updated:${event.data.version}`;
@@ -132,13 +153,17 @@ function RootComponent() {
         if (sessionStorage.getItem(reloadKey)) return;
         sessionStorage.setItem(reloadKey, "1");
       } catch {
-        // Le rechargement reste préférable si le stockage de session est bloqué.
+        // Without session storage, avoid repeated reloads on constrained devices.
+        return;
       }
       window.location.reload();
     };
     navigator.serviceWorker.addEventListener("message", onWorkerMessage);
     void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
-    return () => navigator.serviceWorker.removeEventListener("message", onWorkerMessage);
+    return () => {
+      window.removeEventListener("vite:preloadError", onPreloadError);
+      navigator.serviceWorker.removeEventListener("message", onWorkerMessage);
+    };
   }, []);
 
   return (
