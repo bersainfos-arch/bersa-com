@@ -1964,4 +1964,32 @@ describe("références croisées Word", () => {
       .find(anchor => anchor.textContent === "Annexe A" && anchor.getAttribute("href") === "#AnnexeA");
     expect(link).toBeTruthy();
   });
+
+  it("restaure les champs NOTEREF et PAGEREF complexes vers leurs signets", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:bookmarkStart w:id="11" w:name="NoteCible"/><w:r><w:t>Texte de la note</w:t></w:r><w:bookmarkEnd w:id="11"/></w:p>
+      <w:p><w:bookmarkStart w:id="12" w:name="PageCible"/><w:r><w:t>Début du chapitre</w:t></w:r><w:bookmarkEnd w:id="12"/></w:p>
+      <w:p><w:r><w:t>Voir la note </w:t></w:r>
+        <w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> NOTEREF NoteCible \\h </w:instrText></w:r>
+        <w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>
+        <w:r><w:t> et la page </w:t></w:r>
+        <w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF PageCible \\h </w:instrText></w:r>
+        <w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>12</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>
+      </w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxBookmarks(
+      "<p>Texte de la note</p><p>Début du chapitre</p><p>Voir la note 3 et la page 12</p>",
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const noteLink = Array.from(parsed.querySelectorAll<HTMLAnchorElement>("a")).find(anchor => anchor.textContent === "3");
+    const pageLink = Array.from(parsed.querySelectorAll<HTMLAnchorElement>("a")).find(anchor => anchor.textContent === "12");
+    expect(noteLink?.getAttribute("href")).toBe("#NoteCible");
+    expect(noteLink?.getAttribute("data-writer-cross-reference")).toMatch(/^NOTEREF/);
+    expect(pageLink?.getAttribute("href")).toBe("#PageCible");
+    expect(pageLink?.getAttribute("data-writer-cross-reference")).toMatch(/^PAGEREF/);
+  });
 });
