@@ -32,10 +32,31 @@ function isAppAsset(pathname) {
 async function cacheSuccessfulResponse(cache, request, response) {
   if (!response || !response.ok || response.type === "opaque") return;
   await cache.put(request, response.clone());
+}
+
+// Les fichiers du shell (JS, CSS, polices et icônes) sont nécessaires au
+// démarrage hors ligne : ils ne doivent jamais être supprimés par la rotation
+// des pages consultées. Seules les anciennes pages HTML de navigation sont
+// limitées, en conservant les 150 dernières.
+async function trimCachedNavigationPages(cache) {
   const keys = await cache.keys();
-  if (keys.length > 180) {
-    await Promise.all(keys.slice(0, keys.length - 150).map(key => cache.delete(key)));
+  const navigationKeys = keys.filter(key => {
+    const url = new URL(typeof key === "string" ? key : key.url, self.location.origin);
+    return url.origin === self.location.origin &&
+      url.pathname !== APP_ENTRY &&
+      !isApiRequest(url.pathname) &&
+      !isAppAsset(url.pathname);
+  });
+  if (navigationKeys.length > 150) {
+    await Promise.all(navigationKeys
+      .slice(0, navigationKeys.length - 150)
+      .map(key => cache.delete(key)));
   }
+}
+
+async function cacheNavigationResponse(cache, request, response) {
+  await cacheSuccessfulResponse(cache, request, response);
+  await trimCachedNavigationPages(cache);
 }
 
 self.addEventListener("install", event => {
@@ -118,7 +139,7 @@ self.addEventListener("fetch", event => {
         const response = await fetch(request);
         // Conserver chaque route réellement visitée (Accueil, Rédaction, etc.).
         // Ainsi le mode avion peut rouvrir la dernière route utilisée, pas seulement "/".
-        await cacheSuccessfulResponse(cache, request, response);
+        await cacheNavigationResponse(cache, request, response);
         return response;
       } catch {
         const cachedPage = await cache.match(request) || await cache.match(APP_ENTRY);
