@@ -143,6 +143,9 @@ export function decodeRtfToHtml(source: string): string {
     if (ch === "{") { decodeHexBytes(); stack.push({ ...state }); i++; continue; }
     if (ch === "}") {
       decodeHexBytes();
+      // Termine le segment avant de restaurer l'état du groupe RTF :
+      // un groupe fermé peut changer immédiatement le style du texte suivant.
+      flushRun();
       if (stack.length > 1) stack.pop();
       state = stack[stack.length - 1]!;
       i++;
