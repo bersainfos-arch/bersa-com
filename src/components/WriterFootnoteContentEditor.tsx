@@ -18,6 +18,21 @@ function contentFromPlainText(value: string): Array<Record<string, unknown>> {
   }));
 }
 
+/** Sérialise les blocs d'une note dans une feuille Writer valide.
+ * Le document racine Writer attend des nœuds writerPage : un doc temporaire
+ * contenant directement des paragraphes échoue et force le rendu texte brut.
+ */
+export function serializeFootnoteContent(
+  editor: Editor,
+  content: Array<Record<string, unknown>>,
+): DocumentFragment {
+  const pageType = editor.schema.nodes.writerPage;
+  if (!pageType) throw new Error("Le schéma Writer ne contient pas de feuille writerPage.");
+  const blocks = content.map(item => editor.schema.nodeFromJSON(item));
+  const page = pageType.create(null, blocks);
+  return DOMSerializer.fromSchema(editor.schema).serializeFragment(page.content);
+}
+
 /** Zone d’édition utilisant le schéma Writer pour conserver les marques et liens des notes. */
 export function WriterFootnoteContentEditor({ editor, item, label, className = "" }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -31,8 +46,7 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
     const root = rootRef.current;
     if (!root || lastRenderedKey.current === contentKey) return;
     try {
-      const doc = editor.schema.nodeFromJSON({ type: "doc", content });
-      const fragment = DOMSerializer.fromSchema(editor.schema).serializeFragment(doc.content);
+      const fragment = serializeFootnoteContent(editor, content);
       root.replaceChildren(fragment);
       lastRenderedKey.current = contentKey;
     } catch {
