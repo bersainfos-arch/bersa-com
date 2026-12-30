@@ -2,6 +2,20 @@ import { describe, expect, it } from "vitest";
 import { buildDocxBytes } from "@/lib/docx-export";
 
 describe("export DOCX — styles hérités du paragraphe", () => {
+  it("exporte intégralement le texte d'une forme au-delà de 12 000 caractères", () => {
+    const longText = "Texte intégral de forme ".repeat(700);
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", width: 360, height: 180, text: longText,
+        textFontFamily: "Georgia", textAlign: "left",
+      } }],
+    });
+    const archive = new TextDecoder().decode(bytes);
+    expect(longText.length).toBeGreaterThan(12000);
+    expect(archive).toContain(longText);
+  });
+
   it("transporte police, taille, couleur, graisse et fond depuis le style du bloc", () => {
     const bytes = buildDocxBytes({
       type: "doc",
