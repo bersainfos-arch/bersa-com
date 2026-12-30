@@ -47,10 +47,28 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
     if (!root || lastRenderedKey.current === contentKey) return;
     try {
       const fragment = serializeFootnoteContent(editor, content);
-      root.replaceChildren(fragment);
+      // Certains DOCX livrent un contenu riche techniquement sérialisable mais
+      // vide en texte (structures incompatibles ou blocs non reconnus). Ne jamais
+      // laisser une note importée invisible : le texte OOXML extrait reste la
+      // source de repli fiable, découpée en paragraphes sans HTML interprétable.
+      if (!fragment.textContent?.trim() && item.note.trim()) {
+        const paragraphs = item.note.split(/\r?\n/).map(line => {
+          const paragraph = document.createElement("p");
+          paragraph.textContent = line;
+          return paragraph;
+        });
+        root.replaceChildren(...paragraphs);
+      } else {
+        root.replaceChildren(fragment);
+      }
       lastRenderedKey.current = contentKey;
     } catch {
-      root.textContent = item.note;
+      // Même en cas d'échec du schéma riche, afficher le texte importé.
+      root.replaceChildren(...item.note.split(/\r?\n/).map(line => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = line;
+        return paragraph;
+      }));
       lastRenderedKey.current = contentKey;
     }
   }, [editor, contentKey, item.note, content]);
