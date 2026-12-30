@@ -583,6 +583,46 @@ describe("ancres des notes et références après parsing ProseMirror", () => {
 });
 
 
+describe("import DOCX de bout en bout avec notes de fin", () => {
+  it("restaure les renvois et le contenu riche des notes de fin via le véritable importeur", async () => {
+    const zip = new JSZip();
+    zip.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/></Types>');
+    zip.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    zip.file("word/document.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:r><w:t>Voir la référence</w:t></w:r><w:r><w:endnoteReference w:id="7"/></w:r></w:p>' +
+      '<w:sectPr/></w:body></w:document>');
+    zip.file("word/endnotes.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:endnote w:id="7"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>Référence bibliographique complète.</w:t></w:r></w:p></w:endnote>' +
+      '</w:endnotes>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "notes-fin.docx", size: buffer.byteLength, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", arrayBuffer: async () => buffer } as File;
+
+    const imported = await importDocumentFile(file);
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(imported.html));
+    const editor = new Editor({ extensions: writerImportExtensions, content: normalized });
+    try {
+      const endnotes: Array<Record<string, any>> = [];
+      editor.state.doc.descendants(node => {
+        if (node.type.name === "endnote") endnotes.push(node.toJSON());
+      });
+      expect(endnotes).toHaveLength(1);
+      expect(endnotes[0]?.attrs?.number).toBe(7);
+      expect(endnotes[0]?.attrs?.note).toBe("Référence bibliographique complète.");
+      expect(endnotes[0]?.attrs?.noteContent?.[0]?.attrs?.textAlign).toBe("right");
+      expect(endnotes[0]?.attrs?.noteContent?.[0]?.content?.[0]?.marks).toEqual(expect.arrayContaining([
+        expect.objectContaining({ type: "bold" }),
+      ]));
+      expect(editor.getText()).toContain("Notes de fin");
+      expect(editor.getText()).toContain("Référence bibliographique complète.");
+      expect((editor.getText().match(/Référence bibliographique complète\./g) || []).length).toBe(1);
+    } finally {
+      editor.destroy();
+    }
+  });
+});
+
 describe("import DOCX de bout en bout avec notes de bas de page", () => {
   it("récupère les notes OOXML via le véritable importeur, puis les conserve dans le schéma multipage Writer", async () => {
     const bytes = buildDocxBytes({
