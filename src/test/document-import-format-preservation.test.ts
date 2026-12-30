@@ -1154,8 +1154,8 @@ describe("préservation des notes Word non encore rattachées", () => {
       buffer,
     );
     const parsed = new DOMParser().parseFromString(html, "text/html");
-    expect(parsed.querySelector('sup.footnote-ref[data-note="Note un"]')).toBeInTheDocument();
+    expect(parsed.querySelector('sup.footnote-ref[data-note="Note un"]')).not.toBeNull();
     expect(parsed.querySelector("#footnote-1")).toBeNull();
-    expect(parsed.querySelector("#footnote-2")).toHaveTextContent("Note deux");
+    expect(parsed.querySelector("#footnote-2")?.textContent).toContain("Note deux");
   });
 });
