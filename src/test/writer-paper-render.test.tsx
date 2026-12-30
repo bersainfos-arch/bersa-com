@@ -728,6 +728,46 @@ describe("rendu des couches de marge BERSA Writer", () => {
     expect(querySpy.mock.calls.length).toBeLessThan(10);
   });
 
+  it("rend les 225 notes importées et les répartit sur leurs six pages", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
+    const sheet = document.createElement("div");
+    sheet.dataset["pages"] = "6";
+    const footnotes = [];
+    for (let pageIndex = 0; pageIndex < 6; pageIndex++) {
+      const page = document.createElement("section");
+      page.className = "writer-page-node";
+      const start = pageIndex * 38 + 1;
+      const end = Math.min(225, start + 37);
+      for (let number = start; number <= end; number++) {
+        const marker = document.createElement("sup");
+        marker.className = "footnote-ref";
+        marker.dataset["fnNum"] = String(number);
+        marker.id = `fnref-${number}`;
+        page.append(marker);
+        footnotes.push({
+          number,
+          displayNumber: String(number),
+          note: `Contenu complet de la note ${number}`,
+          pos: number,
+          separatorStyle: "solid" as const,
+        });
+      }
+      sheet.append(page);
+    }
+    const editor = { view: { dom: sheet }, commands: { blur: vi.fn() }, schema: { nodes: {} } };
+    const { container } = render(
+      <div className="writer-paper-desk">
+        <WriterPaper editor={editor as never} settings={settings} setSettings={vi.fn() as never} footnotes={footnotes}>
+          <div className="home-ai-sheet" />
+        </WriterPaper>
+      </div>,
+    );
+    await waitFor(() => expect(container.querySelectorAll(".writer-note-row")).toHaveLength(225));
+    expect(container.querySelectorAll(".writer-internal-notes")).toHaveLength(6);
+    expect(container.textContent).toContain("Contenu complet de la note 225");
+    expect(container.querySelectorAll('[aria-label^="Notes de bas de page de la page"]').length).toBe(6);
+  });
+
   it("évite des milliers de champs de marge vides sur un document long sans en-têtes ni pieds", async () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
     const sheet = document.createElement("div");
