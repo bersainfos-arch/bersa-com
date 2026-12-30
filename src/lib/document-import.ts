@@ -1889,7 +1889,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       if (code === 0xf06e) return "■"; // Wingdings square6
       if (code === 0xf0a7) return "▪"; // Wingdings square4
       if (code === 0xf06c) return "●"; // Wingdings circle6
-      if (code === 0xf0b7) return "◷"; // Wingdings oneoclock
+      if (code === 0xf0b7) return "🕐"; // Wingdings oneoclock
     }
     if (family.includes("symbol")) {
       if (code === 0xf0b7) return "•"; // Symbol bullet
