@@ -2305,6 +2305,13 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     return attribute?.value || "";
   };
       const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  const isFootnoteReferenceAnchor = (anchor: HTMLAnchorElement) => {
+    const href = anchor.getAttribute("href") || "";
+    const fragment = href.slice(href.lastIndexOf("#") + 1);
+    let decoded = fragment;
+    try { decoded = decodeURIComponent(fragment); } catch { /* fragment conservé */ }
+    return /^(?:footnote-(?:ref-)?|_ftn(?:ref)?|ftn(?:ref)?|endnote-(?:ref-)?|_edn(?:ref)?|edn(?:ref)?)-?\d+$/i.test(decoded.trim());
+  };
   const readHtmlBlockText = (block: HTMLElement) => {
     // Mammoth ajoute le numéro visible de l'appel dans un lien d'ancre,
     // alors que w:footnoteReference ne contribue aucun caractère à w:t.
@@ -2312,13 +2319,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     // le paragraphe source sans supprimer l'appel du HTML réellement importé.
     const comparable = block.cloneNode(true) as HTMLElement;
     comparable.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(anchor => {
-      const href = anchor.getAttribute("href") || "";
-      const fragment = href.slice(href.lastIndexOf("#") + 1);
-      let decoded = fragment;
-      try { decoded = decodeURIComponent(fragment); } catch { /* fragment conservé */ }
-      if (/^(?:footnote-(?:ref-)?|_ftn(?:ref)?|ftn(?:ref)?|endnote-(?:ref-)?|_edn(?:ref)?|edn(?:ref)?)-?\d+$/i.test(decoded.trim())) {
-        anchor.remove();
-      }
+      if (isFootnoteReferenceAnchor(anchor)) anchor.remove();
     });
     let value = "";
     const visit = (node: Node) => {
@@ -2527,7 +2528,8 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     for (const run of Array.from(source.getElementsByTagNameNS("*", "r"))) {
       const runText = Array.from(run.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
       if (!runText) continue;
-      const start = (target.textContent || "").indexOf(runText, offset);
+      const comparableText = readHtmlBlockText(target);
+      const start = comparableText.indexOf(runText, offset);
       if (start < 0) continue;
       offset = start + runText.length;
       const rPr = direct(run, "rPr"), runStyle = val(direct(rPr, "rStyle"), "val");
@@ -2537,7 +2539,10 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
         const walker = doc.createTreeWalker(target, NodeFilter.SHOW_TEXT);
         let consumed = 0, current: Node | null;
         while ((current = walker.nextNode())) {
-          const node = current as Text, length = node.nodeValue?.length || 0;
+          const node = current as Text;
+          const anchor = node.parentElement?.closest("a[href]");
+          if (anchor instanceof HTMLAnchorElement && isFootnoteReferenceAnchor(anchor)) continue;
+          const length = node.nodeValue?.length || 0;
           if (position <= consumed + length) return { node, offset: position - consumed };
           consumed += length;
         }
