@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import Link from "@tiptap/extension-link";
 import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Endnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
 import { importDocumentFile, restoreDocxFootnotes, restoreDocxEndnotes, restoreMammothFootnotes } from "@/lib/document-import";
 import JSZip from "jszip";
-import { Bookmark } from "@/lib/writer-layout";
+import { Bookmark, findBookmarkRange } from "@/lib/writer-layout";
 import { sanitizeDocumentHtml } from "@/lib/document-import";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import { buildDocxBytes } from "@/lib/docx-export";
@@ -614,6 +615,43 @@ describe("import DOCX de bout en bout avec notes de bas de page", () => {
           ]),
         }),
       ]));
+    } finally {
+      editor.destroy();
+    }
+  });
+});
+
+
+describe("références croisées DOCX de bout en bout", () => {
+  it("conserve les signets et les champs REF après importation, normalisation multipage et sérialisation Writer", async () => {
+    const zip = new JSZip();
+    zip.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    zip.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    zip.file("word/document.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:bookmarkStart w:id="7" w:name="ChapitreCible"/><w:r><w:t>Chapitre cible</w:t></w:r><w:bookmarkEnd w:id="7"/></w:p>' +
+      '<w:p><w:r><w:t>Voir le chapitre </w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r>' +
+      '<w:r><w:instrText xml:space="preserve"> REF ChapitreCible \\\\h </w:instrText></w:r>' +
+      '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>' +
+      '<w:sectPr/></w:body></w:document>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "references.docx", size: buffer.byteLength, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", arrayBuffer: async () => buffer } as File;
+
+    const imported = await importDocumentFile(file);
+    const importedDom = new DOMParser().parseFromString(imported.html, "text/html");
+    expect(importedDom.querySelector('span[data-bookmark="ChapitreCible"]')?.id).toBe("ChapitreCible");
+    expect(importedDom.querySelector('a[href="#ChapitreCible"][data-writer-cross-reference]')?.textContent).toBe("1");
+
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(imported.html));
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ document: false, orderedList: false, link: false }), Link, WriterDocument, WriterPageNode, Bookmark],
+      content: normalized,
+    });
+    try {
+      expect(findBookmarkRange(editor, "ChapitreCible")).not.toBeNull();
+      const serialized = new DOMParser().parseFromString(editor.getHTML(), "text/html");
+      expect(serialized.querySelector('span[data-bookmark="ChapitreCible"]')?.id).toBe("ChapitreCible");
+      expect(serialized.querySelector('a[href="#ChapitreCible"]')?.textContent).toBe("1");
     } finally {
       editor.destroy();
     }
