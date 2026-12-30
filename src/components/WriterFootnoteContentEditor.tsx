@@ -25,8 +25,8 @@ function contentFromPlainText(value: string): Array<Record<string, unknown>> {
 export function serializeFootnoteContent(
   editor: Editor,
   content: Array<Record<string, unknown>>,
-): DocumentFragment {
-  const pageType = editor.schema.nodes.writerPage;
+): Node {
+  const pageType = editor.schema.nodes["writerPage"];
   if (!pageType) throw new Error("Le schéma Writer ne contient pas de feuille writerPage.");
   const blocks = content.map(item => editor.schema.nodeFromJSON(item));
   const page = pageType.create(null, blocks);
