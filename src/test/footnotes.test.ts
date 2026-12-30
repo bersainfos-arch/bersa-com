@@ -148,6 +148,18 @@ describe("options de notes de bas de page", () => {
     const doc = new DOMParser().parseFromString(restored, "text/html");
     expect(doc.querySelectorAll("sup.footnote-ref")).toHaveLength(225);
     expect(doc.querySelector('sup.footnote-ref[data-note="Contenu de la note 225"]')).not.toBeNull();
+
+    // Vérifie le passage HTML -> schéma ProseMirror, pas seulement le HTML importé.
+    const importedEditor = new Editor({ extensions: [StarterKit, Footnote], content: restored });
+    try {
+      const importedNotes = collectFootnotes(importedEditor);
+      expect(importedNotes).toHaveLength(225);
+      expect(importedNotes[0]?.note).toBe("Contenu de la note 1");
+      expect(importedNotes[224]?.note).toBe("Contenu de la note 225");
+      expect(importedNotes[224]?.number).toBe(225);
+    } finally {
+      importedEditor.destroy();
+    }
   });
 
   it("préserve les paragraphes et retours à la ligne d’une note Word importée", () => {
