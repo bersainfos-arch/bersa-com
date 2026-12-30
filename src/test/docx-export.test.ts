@@ -3,7 +3,7 @@ import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
 import { buildWriterSectionLayout } from "@/lib/writer-layout";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreDocxTextBoxes, structureDocxSectionPages, docxSectionLayoutToWriterSettings, restoreMammothFootnotes, restoreMammothComments, restoreDocxEndnotes, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreDocxTextBoxes, structureDocxSectionPages, docxSectionLayoutToWriterSettings, restoreMammothFootnotes, restoreMammothComments, restoreDocxEndnotes, sanitizeDocumentHtml, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
