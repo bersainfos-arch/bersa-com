@@ -241,7 +241,8 @@ describe("options de notes de bas de page", () => {
       const imported = collectFootnotes(importedEditor);
       expect(imported).toHaveLength(1);
       expect(imported[0]?.noteContent).toHaveLength(2);
-      expect(imported[0]?.noteContent?.[0]?.content).toEqual(expect.arrayContaining([
+      const importedContent = imported[0]?.noteContent as Array<Record<string, any>> | null | undefined;
+      expect(importedContent?.[0]?.content).toEqual(expect.arrayContaining([
         expect.objectContaining({ type: "text", text: "Texte gras", marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]) }),
       ]));
     } finally {
