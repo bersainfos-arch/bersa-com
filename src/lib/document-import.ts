@@ -3477,12 +3477,23 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         const styledRules = styleTypes.flatMap(type => styleChain.flatMap(style =>
           directChildren(style, "tblStylePr").filter(rule => attr(rule, "type") === type),
         ));
-        const styledCellProperties = styledRules
-          .map(rule => directChildren(rule, "tcPr")[0])
+        // Les propriétés tcPr/rPr directement portées par le style de
+        // tableau forment le fond "wholeTable" ; les règles conditionnelles
+        // (firstRow, band1Horz, etc.) les surchargent ensuite.
+        const baseStyleCellProperties = styleChain
+          .map(style => directChildren(style, "tcPr")[0])
           .filter((value): value is Element => Boolean(value));
-        const styledRunProperties = styledRules
-          .map(rule => directChildren(rule, "rPr")[0])
+        const baseStyleRunProperties = styleChain
+          .map(style => directChildren(style, "rPr")[0])
           .filter((value): value is Element => Boolean(value));
+        const styledCellProperties = [
+          ...baseStyleCellProperties,
+          ...styledRules.map(rule => directChildren(rule, "tcPr")[0]).filter((value): value is Element => Boolean(value)),
+        ];
+        const styledRunProperties = [
+          ...baseStyleRunProperties,
+          ...styledRules.map(rule => directChildren(rule, "rPr")[0]).filter((value): value is Element => Boolean(value)),
+        ];
         const cellProperty = (name: string) =>
           directChildren(properties || sourceCell, name)[0]
           || [...styledCellProperties].reverse().map(parent => directChildren(parent, name)[0]).find(Boolean);
