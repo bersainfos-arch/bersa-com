@@ -86,7 +86,7 @@ describe("styles de tableaux WPS et Word", () => {
       <w:style w:type="table" w:styleId="MediumGrid3"><w:name w:val="Medium Grid 3 Accent 1"/><w:basedOn w:val="NormalTable"/>
         <w:tblPr><w:tblBorders><w:top w:val="single" w:sz="8" w:color="4F81BD"/><w:left w:val="single" w:sz="8" w:color="4F81BD"/><w:bottom w:val="single" w:sz="8" w:color="4F81BD"/><w:right w:val="single" w:sz="8" w:color="4F81BD"/><w:insideH w:val="single" w:sz="4" w:color="9BBB59"/><w:insideV w:val="single" w:sz="4" w:color="9BBB59"/></w:tblBorders></w:tblPr>
         <w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:tcPr><w:shd w:val="clear" w:fill="4F81BD"/></w:tcPr></w:tblStylePr>
-        <w:tblStylePr w:type="band1Horz"><w:tcPr><w:shd w:val="clear" w:fill="DCE6F1"/></w:tcPr></w:tblStylePr>
+        <w:tblStylePr w:type="band1Horz"><w:tcPr><w:shd w:val="clear" w:fill="DCE6F1" w:themeFill="text1" w:themeFillTint="7F"/></w:tcPr></w:tblStylePr>
         <w:tblStylePr w:type="lastRow"><w:rPr><w:color w:val="auto" w:themeColor="accent1"/></w:rPr><w:tcPr><w:shd w:val="clear" w:fill="9BBB59"/></w:tcPr></w:tblStylePr>
       </w:style>
     </w:styles>`);
@@ -106,7 +106,8 @@ describe("styles de tableaux WPS et Word", () => {
     expect(cells[0]?.getAttribute("style")).toContain("padding:8px");
     expect(cells[0]?.style.borderTopStyle).toBe("solid");
     expect(["#4f81bd", "rgb(79, 129, 189)"]).toContain(cells[0]?.style.borderTopColor);
-    expect(cells[1]?.style.backgroundColor).toBe("rgb(220, 230, 241)");
+    // WPS themeFill/text1 plus themeFillTint takes precedence over cached w:fill.
+    expect(cells[1]?.style.backgroundColor).toBe("rgb(127, 127, 127)");
     expect(cells[2]?.style.backgroundColor).toBe("rgb(192, 0, 0)");
     expect(cells[2]?.style.color).toBe("rgb(79, 129, 189)");
     expect(cells[2]?.style.paddingTop).toBe("2px");
