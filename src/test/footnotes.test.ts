@@ -221,6 +221,34 @@ describe("options de notes de bas de page", () => {
     }
   });
 
+  it("préserve les paragraphes, marques et liens du secours Mammoth dans le modèle de note riche", () => {
+    const html = '<p><a href="#footnote-1"><sup>1</sup></a></p><ol><li id="footnote-1"><p>1. <strong>Texte gras</strong> et <em>italique</em></p><p>Deuxième paragraphe avec <a href="https://example.org/source">source</a>.</p><a href="#footnote-ref-1">↩</a></li></ol>';
+    const restored = restoreMammothFootnotes(html);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    const marker = doc.querySelector<HTMLElement>("sup.footnote-ref");
+    const rich = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
+    expect(rich).toHaveLength(2);
+    expect(rich[0]?.content).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "text", text: "Texte gras", marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]) }),
+      expect.objectContaining({ type: "text", text: "italique", marks: expect.arrayContaining([expect.objectContaining({ type: "italic" })]) }),
+    ]));
+    expect(rich[1]?.content).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "text", text: "source", marks: expect.arrayContaining([expect.objectContaining({ type: "link", attrs: { href: "https://example.org/source" } })]) }),
+    ]));
+
+    const importedEditor = new Editor({ extensions: [StarterKit, Link, Footnote], content: restored });
+    try {
+      const imported = collectFootnotes(importedEditor);
+      expect(imported).toHaveLength(1);
+      expect(imported[0]?.noteContent).toHaveLength(2);
+      expect(imported[0]?.noteContent?.[0]?.content).toEqual(expect.arrayContaining([
+        expect.objectContaining({ type: "text", text: "Texte gras", marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]) }),
+      ]));
+    } finally {
+      importedEditor.destroy();
+    }
+  });
+
   it("préserve les paragraphes et retours à la ligne d’une note Word importée", () => {
     const html = '<p><a href="#footnote-1"><sup>1</sup></a></p><ol><li id="footnote-1"><p>Première partie de la note.</p><p>Deuxième partie<br>suite de la note.</p><a href="#footnote-ref-1">↩</a></li></ol>';
     const restored = restoreMammothFootnotes(html);
