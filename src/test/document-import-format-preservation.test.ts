@@ -209,6 +209,7 @@ describe("formatage des paragraphes contenant un appel de note Word", () => {
       <w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr>
         <w:r><w:t>Paragraphe justifié avec appel</w:t></w:r>
         <w:r><w:footnoteReference w:id="1"/></w:r>
+        <w:r><w:rPr><w:b/></w:rPr><w:t> suite en gras</w:t></w:r>
       </w:p>
       <w:sectPr/>
     </w:body></w:document>`);
@@ -219,13 +220,15 @@ describe("formatage des paragraphes contenant un appel de note Word", () => {
     </w:styles>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const html = await restoreDocxDirectFormatting(
-      '<p>Paragraphe justifié avec appel<a href="#footnote-1"><sup>1</sup></a></p>',
+      '<p>Paragraphe justifié avec appel<a href="#footnote-1"><sup>1</sup></a> suite en gras</p>',
       buffer,
     );
     const paragraph = new DOMParser().parseFromString(html, "text/html").querySelector("p");
     expect(paragraph?.getAttribute("data-word-style")).toBe("Normal");
     expect(paragraph?.getAttribute("style")).toContain("text-align:justify");
     expect(paragraph?.querySelector('a[href="#footnote-1"] sup')?.textContent).toBe("1");
+    expect(Array.from(paragraph?.querySelectorAll<HTMLElement>('span[data-word-run]') || [])
+      .some(span => span.textContent === " suite en gras" && span.style.fontWeight === "700")).toBe(true);
   });
 });
 
