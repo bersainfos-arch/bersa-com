@@ -233,7 +233,7 @@ export function deleteFootnote(editor: Editor, pos: number) {
  * contenu lexical de la note doit rester intégral avant de conserver le riche.
  */
 export function isFootnoteRichContentComplete(richText: string, sourceText: string): boolean {
-  const compact = (value: string) => value.replace(/[\\s\\u00a0\\u200b\\ufeff]+/g, "");
+  const compact = (value: string) => value.replace(/[\s\u00a0\u200b\ufeff]+/g, "");
   const source = compact(sourceText);
   return !source || compact(richText) === source;
 }
