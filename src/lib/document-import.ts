@@ -1884,7 +1884,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
         Array.from(paragraph.childNodes).forEach(visit);
         return parts.join("");
       };
-      const text = textParagraphs.map(readShapeParagraph).join("\n").slice(0, 12000);
+      const text = textParagraphs.map(readShapeParagraph).join("\n");
       // Une forme Word peut être purement décorative et ne contenir aucune zone
       // de texte. Elle doit tout de même devenir un objet Writer éditable.
       const firstRunProperties = textParagraphs.map(paragraph => paragraph.getElementsByTagNameNS("*", "rPr")[0]).find(Boolean) || null;
@@ -1941,7 +1941,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       svg.setAttribute("data-bersa-vector-shape", "true");
       svg.setAttribute("data-bersa-shape", presetNames[preset] || "Rectangle");
       svg.setAttribute("width", String(width)); svg.setAttribute("height", String(height));
-      svg.setAttribute("data-bersa-text", text.slice(0, 12000));
+      svg.setAttribute("data-bersa-text", text);
       svg.setAttribute("data-bersa-text-size", String(textSize)); svg.setAttribute("data-bersa-text-color", textColor);
       svg.setAttribute("data-bersa-text-font-family", textFontFamily.slice(0, 120));
       svg.setAttribute("data-bersa-text-align", textAlign);
