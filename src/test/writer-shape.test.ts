@@ -12,14 +12,20 @@ describe("mise en page du texte dans les formes", () => {
     const wide = layoutWriterShapeText("Une phrase longue qui doit rester dans la forme", 360, 90, 14);
     expect(narrow.lines.length).toBeGreaterThan(wide.lines.length);
     expect(narrow.lines.every(line => line.length > 0)).toBe(true);
-    expect(narrow.lines.join(" ")).toBe("Une phrase longue qui doit rester dans la forme");
+    expect(narrow.lines.join("")).toBe("Une phrase longue qui doit rester dans la forme");
   });
 
   it("réduit la taille du texte dans une forme basse et conserve tout le contenu", () => {
     const layout = layoutWriterShapeText("Texte très long à conserver intégralement dans cette forme", 180, 48, 18);
     expect(layout.fontSize).toBeLessThan(18);
-    expect(layout.lines.join(" ")).toBe("Texte très long à conserver intégralement dans cette forme");
+    expect(layout.lines.join("")).toBe("Texte très long à conserver intégralement dans cette forme");
     expect(layout.lines.length * layout.lineHeight).toBeLessThanOrEqual(36.1);
+  });
+
+  it("préserve les espaces répétés, les tabulations, les lignes vides et les espaces de fin", () => {
+    const source = "  Début  avec\\tune tabulation\\n\\nFin  ";
+    const layout = layoutWriterShapeText(source, 1200, 600, 12);
+    expect(layout.lines.join("\\n")).toBe(source);
   });
 });
 
