@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
@@ -1476,6 +1476,36 @@ describe("export DOCX des textes de formes", () => {
 });
 
 
+
+
+describe("correspondance des tableaux DOCX", () => {
+  it("ignore les tableaux des zones de texte avant de restaurer les tableaux du corps", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+        <w:body>
+          <w:p><w:r><w:drawing><wps:wsp><wps:txBody>
+            <w:tbl><w:tblPr><w:tblW w:w="1500" w:type="dxa"/></w:tblPr>
+              <w:tr><w:tc><w:p><w:r><w:t>Tableau de forme</w:t></w:r></w:p></w:tc></w:tr>
+            </w:tbl>
+          </wps:txBody></wps:wsp></w:drawing></w:r></w:p>
+          <w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr>
+            <w:tr><w:tc><w:p><w:r><w:t>Tableau principal</w:t></w:r></w:p></w:tc></w:tr>
+          </w:tbl>
+          <w:sectPr/>
+        </w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxTableFormatting(
+      "<table><tbody><tr><td>Tableau principal</td></tr></tbody></table>", buffer,
+    );
+    const table = new DOMParser().parseFromString(restored, "text/html").querySelector("table");
+    expect(table?.getAttribute("data-writer-table-width")).toBe("200");
+    expect(table?.style.width).toBe("200px");
+  });
+});
 
 describe("correspondance des styles DOCX", () => {
   it("ignore le texte des formes ancrées pour ne pas voler le style du corps", async () => {
