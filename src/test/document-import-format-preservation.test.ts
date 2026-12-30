@@ -11,7 +11,7 @@ describe("extraction du texte PDF", () => {
       { str: "Dernière ligne", hasEOL: false },
     ]);
     expect(text).toBe("Première ligne\nDeuxième ligne\nDernière ligne ");
-    expect(text).not.toContain("\\n");
+    expect(text).not.toContain("\n");
   });
 });
 
@@ -1129,7 +1129,7 @@ describe("préservation des formes décoratives VML", () => {
     const bytes = await zip.generateAsync({ type: "arraybuffer" });
     const html = await restoreDocxTextBoxes("<p>Texte avant la forme</p>", bytes);
     const shape = new DOMParser().parseFromString(html, "text/html").querySelector("svg[data-bersa-vector-shape]");
-    expect(shape?.getAttribute("data-bersa-text")).toBe("  Avant  \\nAprès\\n\\tSuite  \\n\\nDernière ligne");
+    expect(shape?.getAttribute("data-bersa-text")).toBe("  Avant  \nAprès\n\tSuite  \n\nDernière ligne");
   });
 });
 
