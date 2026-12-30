@@ -11,7 +11,8 @@ import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, resolveWriterPageContentBottomFromSurface, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
 import { resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
-import { serializeFootnoteContent } from "@/components/WriterFootnoteContentEditor";
+import { parseFootnoteContent, serializeFootnoteContent } from "@/components/WriterFootnoteContentEditor";
+import { collectFootnotes, Footnote, updateFootnoteContent } from "@/lib/footnotes";
 import { structureDocxSectionPages } from "@/lib/document-import";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
@@ -21,7 +22,7 @@ const WriterDocument = Node.create({
   topNode: true,
   content: "writerPage+",
 });
-const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode];
+const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode, Footnote];
 
 
 describe("résolution des réglages de la feuille active", () => {
@@ -34,6 +35,50 @@ describe("résolution des réglages de la feuille active", () => {
     expect(first).toMatchObject({ format: "A5", orientation: "Portrait", margin: "Étroites", pageColor: "#ffffff" });
     expect(second).toEqual({ format: "A4", orientation: "Paysage", margin: "Normales", pageColor: "#ffffff" });
     expect(legacy).toEqual(base);
+  });
+});
+
+describe("édition du contenu riche des notes avec le schéma Writer", () => {
+  it("parse et enregistre les paragraphes d'une note sans les perdre à la racine multipage", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          content: [{
+            type: "paragraph",
+            content: [
+              { type: "text", text: "Texte du document " },
+              { type: "footnote", attrs: { number: 1, note: "Ancienne note" } },
+            ],
+          }],
+        }],
+      },
+    });
+    try {
+      const item = collectFootnotes(instance)[0];
+      expect(item).toBeDefined();
+      const root = document.createElement("div");
+      root.innerHTML = "<p><strong>Note mise à jour</strong> et suite.</p><p>Deuxième paragraphe.</p>";
+      const parsed = parseFootnoteContent(instance, root, []);
+      expect(parsed.note).toBe("Note mise à jour et suite.\\nDeuxième paragraphe.");
+      expect(parsed.content).toHaveLength(2);
+      expect(parsed.content[0]?.content).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+          text: "Note mise à jour",
+          marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]),
+        }),
+      ]));
+      updateFootnoteContent(instance, item!.pos, parsed.note, parsed.content);
+      const saved = collectFootnotes(instance)[0];
+      expect(saved?.note).toBe(parsed.note);
+      expect(saved?.noteContent).toEqual(parsed.content);
+      expect(instance.getHTML()).toContain("Note mise à jour");
+    } finally {
+      instance.destroy();
+    }
   });
 });
 
