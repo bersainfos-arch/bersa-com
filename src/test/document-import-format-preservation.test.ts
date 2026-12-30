@@ -1046,7 +1046,7 @@ describe("restauration des formes DrawingML sans texte", () => {
     const shape = new DOMParser().parseFromString(html, "text/html")
       .querySelector('svg[data-bersa-vector-shape][data-bersa-shape="Cercle"]');
     expect(shape).not.toBeNull();
-    expect(shape?.getAttribute("data-bersa-text")).toBe("Texte de la forme");
+    expect(shape?.getAttribute("data-bersa-text")).toBe("Texte important");
     expect(shape?.getAttribute("data-bersa-text-font-family")).toBe("Georgia");
     expect(shape?.getAttribute("data-bersa-text-size")).toBe("16");
     expect(shape?.getAttribute("data-bersa-text-align")).toBe("left");

@@ -442,7 +442,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const normalizedRuns = storedRuns.map((item: unknown) => {
           const run = item && typeof item === "object" ? item as Record<string, unknown> : {};
           const familyRaw = typeof run["fontFamily"] === "string" ? String(run["fontFamily"]).trim().slice(0,120) : rawTextFontFamily;
-          const family = esc(familyRaw.replace(/[\\u0000-\\u001f]/g, "") || "Arial");
+          const family = esc(familyRaw.replace(/[\u0000-\u001f]/g, "") || "Arial");
           const rawSize = Number(run["fontSize"]);
           const sizePx = Number.isFinite(rawSize) && rawSize > 0 ? rawSize : Number(n.attrs?.textSize) || 12;
           const size = Math.round(Math.max(6, Math.min(96, sizePx)) * 75);
@@ -453,11 +453,11 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const exportRuns = normalizedRuns.length ? normalizedRuns : [{ text: shapeText, family: textFontFamily, size: textSize, color: textColor, bold: false, italic: false, underline: false }];
         const paragraphRuns: string[][] = [[]];
         exportRuns.forEach((run: {text:string;family:string;size:number;color:string;bold:boolean;italic:boolean;underline:boolean}) => {
-          const parts = run.text.split("\\n");
+          const parts = run.text.split(/\r?\n/);
           parts.forEach((part, partIndex) => {
             if (part) {
               const flags = `${run.bold ? ' b="1"' : ""}${run.italic ? ' i="1"' : ""}${run.underline ? ' u="sng"' : ""}`;
-              const textContent = part.split("\\t").map((segment, index) => `${index ? "<a:tab/>" : ""}${segment ? `<a:t xml:space="preserve">${esc(segment)}</a:t>` : ""}`).join("");
+              const textContent = part.split("\t").map((segment, index) => `${index ? "<a:tab/>" : ""}${segment ? `<a:t xml:space="preserve">${esc(segment)}</a:t>` : ""}`).join("");
               paragraphRuns[paragraphRuns.length - 1]!.push(`<a:r><a:rPr lang="${shapeLanguage}" sz="${run.size}"${flags}><a:solidFill><a:srgbClr val="${run.color}"/></a:solidFill><a:latin typeface="${run.family}"/></a:rPr>${textContent}</a:r>`);
             }
             if (partIndex < parts.length - 1) paragraphRuns.push([]);
