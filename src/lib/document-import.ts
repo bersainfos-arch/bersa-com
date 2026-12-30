@@ -39,6 +39,7 @@ function getAttributeByLocalName(element: Element | null | undefined, name: stri
 export const WRITER_IMPORT_FORMATS = {
   openXmlWord: [".docx", ".docm", ".dotx", ".dotm"],
   openDocument: [".odt"],
+  richText: [".rtf"],
   web: [".html", ".htm"],
   pdf: [".pdf"],
   spreadsheetText: [".csv"],
@@ -86,6 +87,136 @@ export function decodeDocumentText(bytes: Uint8Array): string {
 
 async function readDocumentText(file: File): Promise<string> {
   return decodeDocumentText(new Uint8Array(await file.arrayBuffer()));
+}
+
+/**
+ * Convertit le sous-ensemble documentaire courant du RTF en HTML éditable.
+ * Les destinations binaires et métadonnées sont ignorées ; les groupes de mise
+ * en forme sont empilés pour respecter la portée des accolades RTF.
+ */
+export function decodeRtfToHtml(source: string): string {
+  if (!/^\\s*\\{\\s*\\\\rtf/i.test(source)) throw new Error("Fichier RTF invalide.");
+  type RtfState = { skip: boolean; bold: boolean; italic: boolean; underline: boolean; strike: boolean; fontSize: number };
+  const initial = (): RtfState => ({ skip: false, bold: false, italic: false, underline: false, strike: false, fontSize: 24 });
+  const stack: RtfState[] = [initial()];
+  let state = stack[0]!;
+  let paragraph = "";
+  let run = "";
+  let runStyle = "";
+  const paragraphs: string[] = [];
+  const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const styleOf = (s: RtfState) => [
+    s.bold ? "font-weight:bold" : "",
+    s.italic ? "font-style:italic" : "",
+    s.underline ? "text-decoration:underline" : "",
+    s.strike ? "text-decoration:line-through" : "",
+    s.fontSize !== 24 ? `font-size:${Math.max(6, Math.min(200, s.fontSize / 2))}pt` : "",
+  ].filter(Boolean).join(";");
+  const flushRun = () => {
+    if (!run) return;
+    paragraph += runStyle ? `<span style="${runStyle}">${escape(run)}</span>` : escape(run);
+    run = "";
+  };
+  const emit = (value: string) => {
+    if (state.skip || !value) return;
+    const style = styleOf(state);
+    if (run && style !== runStyle) flushRun();
+    runStyle = style;
+    run += value;
+  };
+  const flushParagraph = () => {
+    flushRun();
+    paragraphs.push(`<p>${paragraph || ""}</p>`);
+    paragraph = "";
+    runStyle = "";
+  };
+  const destinations = new Set(["fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer", "xmlnstbl", "datastore", "themedata", "colorschememapping"]);
+  const bytes: number[] = [];
+  const decodeHexBytes = () => {
+    if (!bytes.length) return;
+    const value = new TextDecoder("windows-1252").decode(new Uint8Array(bytes.splice(0)));
+    emit(value);
+  };
+  let ucSkip = 1;
+  let fallbackSkip = 0;
+  for (let i = 0; i < source.length;) {
+    const ch = source[i]!;
+    if (ch === "{") {
+      decodeHexBytes();
+      stack.push({ ...state });
+      i++;
+      continue;
+    }
+    if (ch === "}") {
+      decodeHexBytes();
+      if (stack.length > 1) stack.pop();
+      state = stack[stack.length - 1]!;
+      i++;
+      continue;
+    }
+    if (ch !== "\\\\") {
+      if (fallbackSkip > 0) { fallbackSkip--; i++; continue; }
+      if (ch === "\\r" || ch === "\\n") { i++; continue; }
+      emit(ch);
+      i++;
+      continue;
+    }
+    decodeHexBytes();
+    i++;
+    if (i >= source.length) break;
+    const symbol = source[i]!;
+    if (symbol === "'" && /^[0-9a-f]{2}$/i.test(source.slice(i + 1, i + 3))) {
+      bytes.push(parseInt(source.slice(i + 1, i + 3), 16)); i += 3; continue;
+    }
+    if (symbol === "\\\\" || symbol === "{" || symbol === "}") { emit(symbol); i++; continue; }
+    if (symbol === "~") { emit("\\u00a0"); i++; continue; }
+    if (symbol === "_") { emit("\\u2011"); i++; continue; }
+    if (symbol === "-") { emit("\\u00ad"); i++; continue; }
+    if (!/[a-z]/i.test(symbol)) {
+      if (symbol === "*") state.skip = true;
+      else if (symbol === "~") emit("\\u00a0");
+      i++;
+      continue;
+    }
+    const start = i;
+    while (i < source.length && /[a-z]/i.test(source[i]!)) i++;
+    const word = source.slice(start, i).toLowerCase();
+    let sign = 1;
+    if (source[i] === "-") { sign = -1; i++; }
+    const numberStart = i;
+    while (i < source.length && /\\d/.test(source[i]!)) i++;
+    const hasNumber = i > numberStart;
+    const parameter = hasNumber ? sign * Number(source.slice(numberStart, i)) : undefined;
+    if (source[i] === " ") i++;
+    if (destinations.has(word)) state.skip = true;
+    if (state.skip) continue;
+    switch (word) {
+      case "b": state.bold = parameter !== 0; break;
+      case "i": state.italic = parameter !== 0; break;
+      case "ul": case "ulw": state.underline = parameter !== 0; break;
+      case "ulnone": state.underline = false; break;
+      case "strike": state.strike = parameter !== 0; break;
+      case "fs": if (parameter !== undefined) state.fontSize = parameter; break;
+      case "plain": state.bold = false; state.italic = false; state.underline = false; state.strike = false; state.fontSize = 24; break;
+      case "uc": if (parameter !== undefined) ucSkip = Math.max(0, Math.min(16, parameter)); break;
+      case "u": if (parameter !== undefined) { emit(String.fromCharCode((parameter + 65536) % 65536)); fallbackSkip = ucSkip; } break;
+      case "par": case "row": flushParagraph(); break;
+      case "line": emit("\\n"); break;
+      case "tab": emit("\\t"); break;
+      case "emdash": emit("\\u2014"); break;
+      case "endash": emit("\\u2013"); break;
+      case "bullet": emit("\\u2022"); break;
+      case "lquote": emit("\\u2018"); break;
+      case "rquote": emit("\\u2019"); break;
+      case "ldblquote": emit("\\u201c"); break;
+      case "rdblquote": emit("\\u201d"); break;
+      case "ansi": case "ansicpg": case "deff": case "viewkind": case "viewscale": case "lang": case "f": case "cf": case "highlight": case "chcbpat": case "paperw": case "paperh": case "margl": case "margr": case "margt": case "margb": case "widowctrl": case "hyphauto": break;
+      default: break;
+    }
+  }
+  decodeHexBytes();
+  if (paragraph || run || !paragraphs.length) flushParagraph();
+  return paragraphs.join("");
 }
 
 let pendingFile: File | null = null;
