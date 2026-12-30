@@ -9,7 +9,7 @@ export type JNode = { type: string; attrs?: any; content?: JNode[]; text?: strin
 export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; differentOddEvenPages?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: WriterPaperFormat; columns?: number | undefined; columnEqualWidth?: boolean | undefined; columnDefinitions?: Array<{ width: string; space: string }> | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined; language?: string | undefined; footnoteSeparatorColor?: string | undefined; footnoteSeparatorWidth?: number | undefined; footnoteSeparatorSpace?: number | undefined; direction?: "ltr" | "rtl" | undefined };
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
 type LinkRef = { id: string; href: string };
-const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : "";
+const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) || /^#[A-Za-z_][A-Za-z0-9_.:-]{0,239}$/.test(href) ? href : "";
 
 const esc = (s: string) => s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function runsWithLineBreaks(value: string, fontSize?: number): string {
@@ -138,7 +138,7 @@ function parseBlockCss(style: unknown): Record<string, string> {
   return parsed;
 }
 
-function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknown = "", comments: Map<JNode, { id: number }> = new Map(), inheritedLanguage = ""): string {
+function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknown = "", comments: Map<JNode, { id: number }> = new Map(), inheritedLanguage = "", emittedBookmarks: Set<string> = new Set()): string {
   const inherited = parseBlockCss(inheritedStyle);
   return nodes.map(n => {
     if (n.type === "hardBreak") return "<w:r><w:br/></w:r>";
@@ -195,12 +195,22 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
       return part ? `<w:r>${runProperties}<w:t xml:space="preserve">${esc(part)}</w:t></w:r>` : "";
     }).join("");
     const relation = links.find(item => item.href === href);
-    const content = relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
+    const internalAnchor = href.startsWith("#") ? href.slice(1) : "";
+    const content = internalAnchor
+      ? `<w:hyperlink w:anchor="${esc(internalAnchor)}" w:history="1">${run}</w:hyperlink>`
+      : relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
+    const bookmarkName = String((n.marks ?? []).find(mark => mark.type === "bookmark")?.attrs?.name ?? "");
+    let bookmarkedContent = content;
+    if (bookmarkName && /^[A-Za-z_][A-Za-z0-9_.:-]{0,239}$/.test(bookmarkName) && !emittedBookmarks.has(bookmarkName)) {
+      const bookmarkId = emittedBookmarks.size + 1;
+      emittedBookmarks.add(bookmarkName);
+      bookmarkedContent = `<w:bookmarkStart w:id="${bookmarkId}" w:name="${esc(bookmarkName)}"/>${content}<w:bookmarkEnd w:id="${bookmarkId}"/>`;
+    }
     const comment = comments.get(n);
-    return comment ? `<w:commentRangeStart w:id="${comment.id}"/>${content}<w:commentRangeEnd w:id="${comment.id}"/><w:r><w:commentReference w:id="${comment.id}"/></w:r>` : content;
+    return comment ? `<w:commentRangeStart w:id="${comment.id}"/>${bookmarkedContent}<w:commentRangeEnd w:id="${comment.id}"/><w:r><w:commentReference w:id="${comment.id}"/></w:r>` : bookmarkedContent;
   }).join("");
 }
-function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments: Map<JNode, { id: number }> = new Map(), inheritedLocale: { lang?: string; dir?: string } = {}): string {
+function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments: Map<JNode, { id: number }> = new Map(), inheritedLocale: { lang?: string; dir?: string } = {}, emittedBookmarks: Set<string> = new Set()): string {
   const al = n.attrs?.textAlign; const jc = al === "center" ? "center" : al === "right" ? "right" : al === "justify" ? "both" : "";
   const indent = Number(n.attrs?.indent) || 0;
   const spacing = n.attrs?.paragraphSpacing ? Math.round(parseFloat(n.attrs.paragraphSpacing) * 20) : null;
@@ -233,7 +243,7 @@ function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments:
   const blockShading = paragraphFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${paragraphFill}"/>` : blockFill ? `<w:shd w:val="clear" w:color="auto" w:fill="${blockFill}"/>` : "";
   const bidi = n.attrs?.paragraphDirection === "rtl" || n.attrs?.dir === "rtl" || inheritedLocale.dir === "rtl" ? "<w:bidi/>" : "";
   const pPr = `${style ? `<w:pStyle w:val="${style}"/>` : ""}${keep}${widow}${pageBreakBefore}${tabs}${frame}${extra}${border}${shading}${blockShading}${spacingPr}${indentPr}${bidi}${jc ? `<w:jc w:val="${jc}"/>` : ""}`;
-  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments, String(n.attrs?.lang || inheritedLocale.lang || ""))}</w:p>`;
+  return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs(n.content, links, n.attrs?.blockStyle, comments, String(n.attrs?.lang || inheritedLocale.lang || ""), emittedBookmarks)}</w:p>`;
 }
 
 function isEmptyDocxParagraph(node: JNode | undefined): boolean {
@@ -241,7 +251,7 @@ function isEmptyDocxParagraph(node: JNode | undefined): boolean {
     && !(node.content ?? []).some(child => child.type !== "text" || Boolean(child.text?.trim()));
 }
 
-function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; list?: { num: number; lvl: number } | undefined; numberingInstances?: Array<{ id: number; abstractId: number; start: number; level: number }>; nextNumberingId?: { value: number }; widthTwips: number; shapeCounter?: { value: number }; inheritedLocale?: { lang?: string; dir?: string }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number }; sectionCounter?: { value: number } }): string {
+function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; bookmarks: Set<string>; list?: { num: number; lvl: number } | undefined; numberingInstances?: Array<{ id: number; abstractId: number; start: number; level: number }>; nextNumberingId?: { value: number }; widthTwips: number; shapeCounter?: { value: number }; inheritedLocale?: { lang?: string; dir?: string }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number }; sectionCounter?: { value: number } }): string {
   return nodes.map((n, index) => {
     switch (n.type) {
       case "writerPage": {
@@ -273,7 +283,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         }
         return `${sectionBoundary}${blocks(n.content, ctx)}`;
       }
-      case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links, ctx.comments, ctx.inheritedLocale);
+      case "paragraph": return para(n, ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.lvl}"/><w:numId w:val="${ctx.list.num}"/></w:numPr>` : "", "", ctx.links, ctx.comments, ctx.inheritedLocale, ctx.bookmarks);
       case "heading": return para(n, "", `Heading${Math.min(6, Math.max(1, Number(n.attrs?.level) || 1))}`, ctx.links, ctx.comments, ctx.inheritedLocale);
       case "blockquote": return blocks(n.content, ctx).replace(/<w:p>(<w:pPr>)?/g, (_m, p) => `<w:p><w:pPr><w:ind w:left="720"/>${p ? "" : "</w:pPr>"}`);
       case "codeBlock": {
@@ -751,13 +761,14 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
     for (const mark of node.marks ?? []) {
       if (mark.type !== "link") continue;
       const href = safeHyperlink(String(mark.attrs?.href ?? ""));
-      if (href && !links.some(item => item.href === href)) links.push({ id: `rIdLink${links.length + 1}`, href });
+      if (href && !href.startsWith("#") && !links.some(item => item.href === href)) links.push({ id: `rIdLink${links.length + 1}`, href });
     }
     node.content?.forEach(collectLinks);
     const noteContent = node.attrs?.noteContent;
     if (Array.isArray(noteContent)) noteContent.forEach(child => collectLinks(child));
   };
   collectLinks(doc);
+  const emittedBookmarks = new Set<string>();
   const commentMap = new Map<JNode, { id: number }>();
   const comments: Array<{ id: number; author: string; text: string }> = [];
   const collectComments = (node: JNode) => {
@@ -777,7 +788,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const numberingInstances: Array<{ id: number; abstractId: number; start: number; level: number }> = [];
   const nextNumberingId = { value: 7 };
   const body = blocks(doc.content, {
-    imgs, links, comments: commentMap, numberingInstances, nextNumberingId, widthTwips: pw - 2 * m, shapeCounter: { value: 1 },
+    imgs, links, bookmarks: emittedBookmarks, comments: commentMap, numberingInstances, nextNumberingId, widthTwips: pw - 2 * m, shapeCounter: { value: 1 },
     pageGeometry: {
       width: pw, height: ph, top: topMargin, right: m, bottom: bottomMargin, left: m,
       header: distanceToTwips(opts.headerDistance || "1.25cm"),
