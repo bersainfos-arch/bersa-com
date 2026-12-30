@@ -467,7 +467,11 @@ export const WriterShape = Node.create({
       textEditor.textContent = String(node.attrs["text"] || "");
       const initialTextColor = typeof current.attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(current.attrs["textColor"])) ? String(current.attrs["textColor"]) : "#172033";
       const initialTextSize = Math.max(8, Math.min(32, Number(current.attrs["textSize"]) || 12));
-      textEditor.style.cssText = `display:none;position:absolute;z-index:29;left:12%;top:12%;width:76%;height:76%;overflow:auto;box-sizing:border-box;padding:4px;border:0;border-radius:0;background:transparent;color:${initialTextColor};font:${initialTextSize}px/1.3 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;outline:none;box-shadow:none;`;
+      const initialTextFontFamily = String(current.attrs["textFontFamily"] || "Arial").slice(0, 120);
+      const initialTextAlign = ["left", "center", "right"].includes(String(current.attrs["textAlign"]))
+        ? String(current.attrs["textAlign"]) : "center";
+      textEditor.style.cssText = `display:none;position:absolute;z-index:29;left:12%;top:12%;width:76%;height:76%;overflow:auto;box-sizing:border-box;padding:4px;border:0;border-radius:0;background:transparent;color:${initialTextColor};font-size:${initialTextSize}px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;text-align:${initialTextAlign};outline:none;box-shadow:none;`;
+      textEditor.style.fontFamily = initialTextFontFamily;
       textEditor.addEventListener("pointerdown", event => event.stopPropagation());
       textEditor.addEventListener("dblclick", event => event.stopPropagation());
       textEditor.addEventListener("blur", () => {
