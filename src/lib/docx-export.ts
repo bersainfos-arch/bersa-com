@@ -738,7 +738,7 @@ function docxNodeText(node: JNode): string {
   return node.type === "text" ? String(node.text || "") : (node.content || []).map(docxNodeText).join("");
 }
 function hasDocxEndnoteBookmark(node: JNode): boolean {
-  if ((node.marks || []).some(mark => mark.type === "bookmark" && /^endnote-\\d+$/.test(String(mark.attrs?.name || "")))) return true;
+  if ((node.marks || []).some(mark => mark.type === "bookmark" && /^endnote-\d+$/.test(String(mark.attrs?.name || "")))) return true;
   return (node.content || []).some(hasDocxEndnoteBookmark);
 }
 function stripDocxEndnoteSection(node: JNode): JNode {
