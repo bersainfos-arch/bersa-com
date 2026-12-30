@@ -1755,6 +1755,26 @@ describe("correspondance de la numérotation DOCX", () => {
     expect(parsed.querySelector("ol")?.getAttribute("type")).toBe("i");
     expect(parsed.querySelector("li")?.getAttribute("data-writer-numbering-restored")).toBe("true");
   });
+
+  it("restaure les puces OOXML WPS avec le glyphe et le niveau de liste", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="7"/></w:numPr></w:pPr><w:r><w:t>Élément à puce</w:t></w:r></w:p>
+      <w:sectPr/>
+    </w:body></w:document>`);
+    zip.file("word/numbering.xml", `<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:abstractNum w:abstractNumId="3"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="▪"/><w:lvlJc w:val="left"/></w:lvl></w:abstractNum>
+      <w:num w:numId="7"><w:abstractNumId w:val="3"/></w:num>
+    </w:numbering>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxNumbering("<ul><li>Élément à puce</li></ul>", buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    expect(parsed.querySelector("ul")?.style.listStyleType).toBe("square");
+    expect(parsed.querySelector("ul")?.getAttribute("data-writer-numbering-marker")).toBe("▪");
+    expect(parsed.querySelector("li")?.getAttribute("data-writer-numbering-level")).toBe("0");
+    expect(parsed.querySelector("li")?.getAttribute("data-writer-numbering-format")).toBe("bullet");
+  });
 });
 
 
