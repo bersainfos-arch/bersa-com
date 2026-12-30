@@ -486,13 +486,11 @@ export const WriterPageNode = Node.create({
       // des sauts de contenu et des pages qui semblaient se reconstruire.
       const syncMeasuredReserves = () => syncPageAttributes(currentNode);
       const ownerDocument = dom.ownerDocument;
-      const onWriterLayoutChange = (event: Event) => {
-        const target = event.target;
-        const HTMLElementCtor = ownerDocument.defaultView?.HTMLElement;
-        if (HTMLElementCtor && target instanceof HTMLElementCtor && (target === dom || target.contains(dom))) {
-          syncMeasuredReserves();
-        }
-      };
+      // L'événement est émis par le conteneur de mesure du papier, qui peut
+      // être un frère du NodeView et non son ancêtre DOM. Il est déjà nommé et
+      // déclenché uniquement après une mesure explicite : chaque feuille doit
+      // donc relire ses réserves sans filtrer sur la relation DOM de la cible.
+      const onWriterLayoutChange = () => syncMeasuredReserves();
       ownerDocument.addEventListener("writer-layout-change", onWriterLayoutChange, true);
       return {
         dom,
