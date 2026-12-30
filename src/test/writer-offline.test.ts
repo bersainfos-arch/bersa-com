@@ -56,6 +56,15 @@ describe("accès hors ligne BERSA Writer", () => {
     expect(localStoreSource).toContain("onblocked");
   });
 
+  it("sauvegarde, répertorie et rouvre les brouillons Writer volumineux depuis IndexedDB", () => {
+    expect(editorSource).toContain('saveWriterLocalDraft(draftKey, serialized)');
+    expect(editorSource).toContain('saveWriterLocalDraft("bersa_writer_drafts_index", serializedIndex)');
+    expect(editorSource).toContain('await readWriterLocalDraft("bersa_writer_drafts_index")');
+    expect(editorSource).toContain('await readWriterLocalDraft(draftKey)');
+    expect(editorSource).toContain('const persistLocalDraft = async () =>');
+    expect(editorSource).toContain('const indexedDbSaved = await saveWriterLocalDraft(draftKey, serialized)');
+  });
+
   it("restaure automatiquement les lettres en cours sans connexion", () => {
     expect(lettersSource).toContain('const LETTER_DRAFT_KEY = "bersa-letters-offline-draft-v1"');
     expect(lettersSource).toContain("LETTER_TEMPLATES.find(item => item.id === saved.templateId)");
