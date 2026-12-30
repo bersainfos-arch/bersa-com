@@ -86,7 +86,7 @@ describe("accès hors ligne BERSA Writer", () => {
   });
 
   it("protège les ressources du shell même après plus de 180 pages visitées", async () => {
-    const harness = createServiceWorkerHarness(async request => new Response(request.url));
+    const harness = createServiceWorkerHarness(async request => new Response(typeof request === "string" ? request : request instanceof URL ? request.href : request.url));
     harness.entries.set("https://bersa.test/", new Response("<html>shell</html>"));
     harness.entries.set("https://bersa.test/assets/main.js", new Response("application"));
     for (let index = 0; index < 200; index += 1) {
