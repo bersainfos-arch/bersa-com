@@ -4,7 +4,7 @@ import type { PageSettings } from "./EditorRibbon";
 import type { FootnoteItem } from "@/lib/footnotes";
 import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
 import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
-import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
+import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
 
@@ -506,8 +506,31 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       };
     });
     const pageByFootnote = resolveWriterFootnotePageIndicesInOrder(order, pageCount);
+    const hostElement = host.current;
+    const hostRect = hostElement?.getBoundingClientRect();
+    const hostScale = hostElement && hostRect && hostElement.offsetWidth > 0 && hostRect.width > 0
+      ? hostRect.width / hostElement.offsetWidth
+      : 0;
+    const pageGeometry = layout.pageLayouts.map(page => ({ top: page.top, height: page.height }));
+    const anchorsByNumber = new Map<string, HTMLElement>();
+    sheet.querySelectorAll<HTMLElement>("[data-fn-num]").forEach(anchor => {
+      const number = anchor.dataset["fnNum"];
+      if (number && !anchorsByNumber.has(number)) anchorsByNumber.set(number, anchor);
+    });
     for (const footnote of footnotes) {
-      const pageIndex = pageByFootnote.get(footnote.number) ?? 0;
+      const anchor = anchorsByNumber.get(String(footnote.number));
+      const anchorRect = anchor?.getBoundingClientRect();
+      const measuredPage = anchorRect && hostRect && hostScale > 0
+        ? resolveWriterFootnotePageIndexFromGeometry(
+            anchorRect.top + anchorRect.height / 2,
+            hostRect.top,
+            hostScale,
+            pageGeometry,
+          )
+        : null;
+      // La géométrie des feuilles physiques est la source de vérité ; l'ordre
+      // structurel reste le secours pendant le premier rendu ou sans mesures.
+      const pageIndex = measuredPage ?? pageByFootnote.get(footnote.number) ?? 0;
       const pageNotes = notesByPage.get(pageIndex);
       if (pageNotes) pageNotes.push(footnote);
       else notesByPage.set(pageIndex, [footnote]);
