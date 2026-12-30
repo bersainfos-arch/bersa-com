@@ -1070,6 +1070,20 @@ describe("préservation des retours et tabulations dans les textes de formes DOC
     const shape = new DOMParser().parseFromString(html, "text/html").querySelector<SVGElement>("svg[data-bersa-vector-shape]");
     expect(shape?.getAttribute("data-bersa-text")).toBe("  Avant\nAprès\tSuite  \nDeuxième paragraphe");
   });
+
+  it("ne tronque pas le texte des formes importées au-delà de 12 000 caractères", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    const longText = "Contenu long de forme ".repeat(700);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+      <w:body><w:p><w:r><w:drawing><wp:anchor><a:graphic><a:graphicData><wps:wsp><wps:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></wps:spPr><wps:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>${longText}</a:t></a:r></a:p></wps:txBody></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r><w:r><w:t>Ancre</w:t></w:r></w:p></w:body>
+    </w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxTextBoxes("<p>Ancre</p>", bytes);
+    const shape = new DOMParser().parseFromString(html, "text/html").querySelector<SVGElement>("svg[data-bersa-vector-shape]");
+    expect(longText.length).toBeGreaterThan(12000);
+    expect(shape?.getAttribute("data-bersa-text")).toBe(longText);
+  });
 });
 
 describe("préservation des formes décoratives VML", () => {
