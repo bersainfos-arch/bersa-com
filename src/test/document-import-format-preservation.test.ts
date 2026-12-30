@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
+
+describe("extraction du texte PDF", () => {
+  it("convertit les fins de ligne PDF.js en vrais retours à la ligne", () => {
+    const text = pdfTextItemsToPlainText([
+      { str: "Première ligne", hasEOL: true },
+      { str: "Deuxième ligne", hasEOL: true },
+      { str: "Dernière ligne", hasEOL: false },
+    ]);
+    expect(text).toBe("Première ligne\nDeuxième ligne\nDernière ligne ");
+    expect(text).not.toContain("\\n");
+  });
+});
 
 describe("import DOCX de bout en bout", () => {
   it("passe par le véritable importeur et restitue le contenu dans une feuille Writer", async () => {
