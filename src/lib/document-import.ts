@@ -224,7 +224,7 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     sup.setAttribute("data-fn-start", String(startAt));
     sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
     sup.setAttribute("data-note", note);
-    if (noteContentJson.some(block => Array.isArray(block.content) && block.content.length)) {
+    if (noteContentJson.some(block => Array.isArray(block["content"]) && block["content"].length)) {
       sup.setAttribute("data-note-content", JSON.stringify(noteContentJson));
     }
     sup.title = `${note} (Cliquer pour voir la note)`;
