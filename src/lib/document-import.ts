@@ -2565,8 +2565,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
         };
         const found = visit(target);
         if (found) return found;
-        return lastText && position === consumed
-          ? { node: lastText, offset: lastText.nodeValue?.length || 0 }
+        const finalTextNode = lastText as Text | null;
+        return finalTextNode && position === consumed
+          ? { node: finalTextNode, offset: finalTextNode.nodeValue?.length || 0 }
           : null;
       };
       const a = locate(start), b = locate(start + runText.length);
