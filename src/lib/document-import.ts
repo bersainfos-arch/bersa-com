@@ -477,12 +477,59 @@ function readDocxThemeFontFamilies(source: string): Record<string, string> {
   return result;
 }
 
+/** Palette de couleurs du thème Word/WPS, y compris les couleurs système de repli. */
+function readDocxThemeColorPalette(source: string): Record<string, string> {
+  if (!source) return {};
+  const doc = new DOMParser().parseFromString(source, "application/xml");
+  if (doc.querySelector("parsererror")) return {};
+  const scheme = doc.getElementsByTagNameNS("*", "clrScheme")[0];
+  const result: Record<string, string> = {};
+  for (const entry of Array.from(scheme?.children || [])) {
+    const color = Array.from(entry.children).find(child => child.localName === "srgbClr" || child.localName === "sysClr");
+    if (!color) continue;
+    const value = color.localName === "sysClr"
+      ? color.getAttribute("lastClr") || color.getAttribute("val") || ""
+      : color.getAttribute("val") || "";
+    if (/^[0-9a-f]{6}$/i.test(value)) result[entry.localName] = value.toLowerCase();
+  }
+  return result;
+}
+
+/** Résout une couleur de thème, son fallback direct et ses modificateurs tint/shade. */
+function resolveDocxThemeColor(
+  palette: Record<string, string>,
+  token: string,
+  fallback: string,
+  tint = "",
+  shade = "",
+): string {
+  const aliases: Record<string, string> = {
+    text1: "dk1", background1: "lt1", text2: "dk2", background2: "lt2",
+    dark1: "dk1", light1: "lt1", dark2: "dk2", light2: "lt2",
+    hyperlink: "hlink", followedHyperlink: "folHlink",
+  };
+  const key = aliases[token] || token;
+  let hex = token ? palette[key] || "" : "";
+  if (!hex && /^[0-9a-f]{6}$/i.test(fallback)) hex = fallback.toLowerCase();
+  if (!hex) return "";
+  if (/^[0-9a-f]{2}$/i.test(tint) || /^[0-9a-f]{2}$/i.test(shade)) {
+    const amount = parseInt(tint || shade, 16) / 255;
+    const channels = [0, 2, 4].map(index => parseInt(hex.slice(index, index + 2), 16));
+    hex = channels.map(channel => {
+      const value = tint ? channel + (255 - channel) * amount : channel * amount;
+      return Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, "0");
+    }).join("");
+  }
+  return "#" + hex;
+}
+
 /** Convertit les paragraphes OOXML d'une note en contenu Tiptap structuré. */
 function xmlFootnoteContent(
   element: Element,
   relationships: Map<string, string>,
   styles: Map<string, Element>,
   themeFonts: Record<string, string> = {},
+  themeColors: Record<string, string> = {},
 ): unknown[] {
   const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
   const readProperties = (properties: Element | null): any[] => {
@@ -497,8 +544,14 @@ function xmlFootnoteContent(
         const value = getAttributeByLocalName(property, "val");
         if (value === "superscript" || value === "subscript") marks.push({ type: value });
       } else if (property.localName === "color") {
-        const value = getAttributeByLocalName(property, "val");
-        if (value && /^[0-9a-f]{6}$/i.test(value)) marks.push({ type: "textStyle", attrs: { color: "#" + value } });
+        const value = resolveDocxThemeColor(
+          themeColors,
+          getAttributeByLocalName(property, "themeColor") || "",
+          getAttributeByLocalName(property, "val") || "",
+          getAttributeByLocalName(property, "themeTint") || "",
+          getAttributeByLocalName(property, "themeShade") || "",
+        );
+        if (value) marks.push({ type: "textStyle", attrs: { color: value } });
       } else if (property.localName === "rFonts") {
         const directFont = getAttributeByLocalName(property, "ascii")
           || getAttributeByLocalName(property, "hAnsi")
@@ -659,6 +712,7 @@ export async function restoreDocxFootnotes(
   const relationshipsXml = relationshipsSource ? new DOMParser().parseFromString(relationshipsSource, "application/xml") : null;
   const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
   const footnoteThemeFonts = readDocxThemeFontFamilies(themeSource);
+  const footnoteThemeColors = readDocxThemeColorPalette(themeSource);
   // Les styles Word sont communs à toutes les notes : les indexer une seule
   // fois évite de reparcourir styles.xml pour chaque note d'un mémoire long.
   const footnoteStyles = new Map<string, Element>();
@@ -681,7 +735,7 @@ export async function restoreDocxFootnotes(
       id: getAttributeByLocalName(note, "id") || note.getAttribute("w:id") || "",
       type: getAttributeByLocalName(note, "type") || note.getAttribute("w:type") || "",
       text: xmlFootnoteText(note),
-      content: xmlFootnoteContent(note, noteRelationships, footnoteStyles, footnoteThemeFonts),
+      content: xmlFootnoteContent(note, noteRelationships, footnoteStyles, footnoteThemeFonts, footnoteThemeColors),
     }))
     .filter(note => /^-?\d+$/.test(note.id) && !note.type && note.text.trim());
   if (!notes.length) return html;
@@ -889,6 +943,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
   ]);
   const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
   const endnoteThemeFonts = readDocxThemeFontFamilies(themeSource);
+  const endnoteThemeColors = readDocxThemeColorPalette(themeSource);
   const endnoteStyles = new Map<string, Element>();
   Array.from(stylesXml?.getElementsByTagNameNS("*", "style") ?? []).forEach(style => {
     const id = getAttributeByLocalName(style, "styleId");
@@ -959,7 +1014,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
       const item = doc.createElement("li");
       item.id = `endnote-${note.id}`;
       item.setAttribute("data-word-endnote-id", note.id);
-      const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles, endnoteThemeFonts) as any[];
+      const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles, endnoteThemeFonts, endnoteThemeColors) as any[];
       if (paragraphs.length) {
         item.innerHTML = paragraphs.map(paragraph => "<p>" + renderNoteNodes(paragraph.content || []) + "</p>").join("");
       } else {
@@ -1053,7 +1108,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
           }
           const note = notes.find(candidate => candidate.id === id);
           if (note) {
-            const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles, endnoteThemeFonts) as any[];
+            const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles, endnoteThemeFonts, endnoteThemeColors) as any[];
             const noteContent = paragraphs.length ? paragraphs : [{ type: "paragraph", content: [{ type: "text", text: note.text }] }];
             const endnoteReference = doc.createElement("sup");
             endnoteReference.className = "endnote-ref";
@@ -3085,6 +3140,13 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     return null;
   };
   const themeFontScheme = themeDoc?.getElementsByTagNameNS("*", "fontScheme")[0] || null;
+  const themeColors = readDocxThemeColorPalette(themeXml);
+  const resolveThemeColorNode = (node: Element | null, themeName = "themeColor", valueName = "val") => {
+    const token = val(node, themeName);
+    const tintName = themeName === "themeFill" ? "themeFillTint" : "themeTint";
+    const shadeName = themeName === "themeFill" ? "themeFillShade" : "themeShade";
+    return resolveDocxThemeColor(themeColors, token, val(node, valueName), val(node, tintName), val(node, shadeName));
+  };
   const resolveThemeFont = (token: string) => {
     const value = token.trim();
     if (!value) return "";
@@ -3140,13 +3202,13 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
         else if (!rule || rule === "auto") css.push("line-height:" + Math.max(0.5, Math.min(5, line / 240)));
       }
     }
-    const fill = color(val(props(chain, "shd"), "fill"));
+    const fill = resolveThemeColorNode(props(chain, "shd"), "themeFill", "fill");
     if (fill) css.push("background-color:" + fill);
     return css;
   };
   const runCss = (chain: Element[]) => {
     const css: string[] = [];
-    const c = color(val(props(chain, "color"), "val"));
+    const c = resolveThemeColorNode(props(chain, "color"));
     if (c) css.push("color:" + c);
     const highlight = val(props(chain, "highlight"), "val");
     const highlights: Record<string, string> = { yellow:"#ffff00", green:"#00ff00", cyan:"#00ffff", magenta:"#ff00ff", red:"#ff0000", blue:"#0000ff", white:"#ffffff", black:"#000000", darkBlue:"#000080", darkGreen:"#008000", darkRed:"#800000", darkYellow:"#808000", darkGray:"#808080", lightGray:"#c0c0c0" };
