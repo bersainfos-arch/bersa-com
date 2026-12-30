@@ -1068,7 +1068,7 @@ describe("préservation des retours et tabulations dans les textes de formes DOC
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const html = await restoreDocxTextBoxes("<p>Texte d’ancrage</p>", buffer);
     const shape = new DOMParser().parseFromString(html, "text/html").querySelector<SVGElement>("svg[data-bersa-vector-shape]");
-    expect(shape?.getAttribute("data-bersa-text")).toBe("  Avant\\nAprès\\tSuite  \\nDeuxième paragraphe");
+    expect(shape?.getAttribute("data-bersa-text")).toBe("  Avant\nAprès\tSuite  \nDeuxième paragraphe");
   });
 });
 
