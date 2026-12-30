@@ -1949,7 +1949,11 @@ describe("correspondance de la numérotation DOCX", () => {
     expect(items.map(item => item.getAttribute("data-writer-numbering-indent-left-twips"))).toEqual(["720", "1440", "2160", "2880", "3600", "4320", "5040", "5760", "6480"]);
     expect(items.map(item => item.getAttribute("data-writer-numbering-hanging-twips"))).toEqual(["360", "360", "180", "360", "360", "180", "360", "360", "180"]);
     expect(items.map(item => item.getAttribute("data-writer-numbering-alignment"))).toEqual(["left", "left", "right", "left", "left", "right", "left", "left", "right"]);
+    expect(items.map(item => item.getAttribute("data-writer-numbering-marker-render"))).toEqual(Array(9).fill("custom"));
+    expect(items.map(item => item.getAttribute("data-writer-numbering-marker-prefix"))).toEqual(Array(9).fill(""));
+    expect(items.map(item => item.getAttribute("data-writer-numbering-marker-suffix"))).toEqual(Array(9).fill("."));
     expect(lists.map(list => list.style.paddingInlineStart)).toEqual(["48px", "48px", "48px", "48px", "48px", "48px", "48px", "48px", "48px"]);
+    expect(lists.map(list => list.style.listStyleType)).toEqual(Array(9).fill("none"));
     expect(lists.map(list => list.getAttribute("type"))).toEqual(["1", "a", "i", "1", "a", "i", "1", "a", "i"]);
   });
 });
