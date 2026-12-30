@@ -435,7 +435,11 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
     if (node.type === "paragraph" || node.type === "heading" || node.type === "listItem") push("\n", inherited);
   };
   visit(value);
-  while (output.length) {\n    const last = output[output.length - 1];\n    if (!last || !/^\\s*$/.test(last.text)) break;\n    output.pop();\n  }
+  while (output.length) {
+    const last = output[output.length - 1];
+    if (!last || !/^\s*$/.test(last.text)) break;
+    output.pop();
+  }
   return output;
 }
 
