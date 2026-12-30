@@ -2876,8 +2876,13 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const buffer = await file.arrayBuffer();
     let layout: ImportedDocxLayout | undefined;
     try { layout = await readDocxLayout(buffer); } catch { /* Le texte principal reste importable si les métadonnées Word sont atypiques. */ }
+    // Mammoth expose deux contrats d'entrée selon le runtime :
+    // Buffer pour son adaptateur Node (tests/outils), ArrayBuffer dans le navigateur.
+    const mammothInput = typeof Buffer !== "undefined"
+      ? { buffer: Buffer.from(buffer) }
+      : { arrayBuffer: buffer };
     const result = await mammoth.convertToHtml(
-      { arrayBuffer: buffer },
+      mammothInput,
       {
         // Les images intégrées au DOCX sont conservées dans le HTML éditable.
         // Le nettoyeur n'accepte ensuite que les formats image intégrés sûrs.
