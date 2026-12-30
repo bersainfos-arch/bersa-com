@@ -3275,8 +3275,13 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
   const zip = await loadDocxZip(buffer);
   const main = zip.file("word/document.xml");
   if (!main) return html;
-  const xml = new DOMParser().parseFromString(await main.async("string"), "application/xml");
-  if (xml.querySelector("parsererror")) return html;
+  const [mainSource, stylesSource] = await Promise.all([
+    main.async("string"),
+    zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
+  ]);
+  const xml = new DOMParser().parseFromString(mainSource, "application/xml");
+  const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
+  if (xml.querySelector("parsererror") || stylesXml?.querySelector("parsererror")) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
   // Les tableaux contenus dans les zones de texte flottantes sont des objets
   // internes aux formes, pas des tableaux du flux principal Mammoth. Les compter
@@ -3302,6 +3307,31 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
     single: "solid", thick: "solid", double: "double", dotted: "dotted",
     dashed: "dashed", dashSmallGap: "dashed", dotDash: "dashed", dotDotDash: "dashed",
   } as Record<string, string>)[value] || "";
+  // Les styles de tableaux OOXML sont définis dans styles.xml, séparément
+  // des cellules du document. WPS s’appuie notamment sur les variantes
+  // "Medium Grid 3 Accent 1…6" et leurs règles firstRow/band1Horz.
+  const tableStyles = new Map<string, Element>();
+  Array.from(stylesXml?.getElementsByTagNameNS("*", "style") ?? []).forEach(style => {
+    if (attr(style, "type") !== "table") return;
+    const id = attr(style, "styleId");
+    const name = attr(directChildren(style, "name")[0] || null, "val");
+    if (id) tableStyles.set(id.toLowerCase(), style);
+    if (name) tableStyles.set(name.toLowerCase(), style);
+  });
+  const tableStyleChain = (id: string) => {
+    const chain: Element[] = [];
+    const seen = new Set<string>();
+    let current = tableStyles.get(id.toLowerCase());
+    while (current && chain.length < 16) {
+      const currentId = attr(current, "styleId") || attr(directChildren(current, "name")[0] || null, "val");
+      if (!currentId || seen.has(currentId.toLowerCase())) break;
+      seen.add(currentId.toLowerCase());
+      chain.unshift(current);
+      const basedOn = attr(directChildren(current, "basedOn")[0] || null, "val");
+      current = basedOn ? tableStyles.get(basedOn.toLowerCase()) : undefined;
+    }
+    return chain;
+  };
   sourceTables.forEach((sourceTable, tableIndex) => {
     const targetTable = targetTables[tableIndex];
     if (!targetTable) return;
@@ -3311,6 +3341,16 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       .map(column => Number(attr(column, "w")));
     const validGrid = grid.map(value => Number.isFinite(value) && value > 0 && value <= 31680 ? value : 0);
     const tableProperties = directChildren(sourceTable, "tblPr")[0];
+    const tableStyleId = attr(directChildren(tableProperties || sourceTable, "tblStyle")[0] || null, "val");
+    const styleChain = tableStyleId ? tableStyleChain(tableStyleId) : [];
+    if (tableStyleId) targetTable.setAttribute("data-writer-table-style", tableStyleId);
+    const tableLook = directChildren(tableProperties || sourceTable, "tblLook")[0];
+    const lookEnabled = (name: string, fallback: boolean) => {
+      const value = attr(tableLook || null, name);
+      return value ? !["0", "false", "off"].includes(value.toLowerCase()) : fallback;
+    };
+    const rowBanding = lookEnabled("noHBand", false) === false;
+    const columnBanding = lookEnabled("noVBand", true) === false;
     const tableWidthNode = directChildren(tableProperties || sourceTable, "tblW")[0];
     const tableWidthType = attr(tableWidthNode || null, "type");
     const tableWidthValue = Number(attr(tableWidthNode || null, "w"));
@@ -3353,6 +3393,26 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         targetCell ||= targetCells[cellIndex];
         if (!targetCell) return;
         const properties = directChildren(sourceCell, "tcPr")[0];
+        const styleTypes: string[] = ["wholeTable"];
+        if (rowBanding) styleTypes.push(rowIndex % 2 === 0 ? "band1Horz" : "band2Horz");
+        if (columnBanding) styleTypes.push(cellIndex % 2 === 0 ? "band1Vert" : "band2Vert");
+        if (rowIndex === 0 && lookEnabled("firstRow", true)) styleTypes.push("firstRow");
+        if (rowIndex === sourceRows.length - 1 && lookEnabled("lastRow", true)) styleTypes.push("lastRow");
+        if (cellIndex === 0 && lookEnabled("firstColumn", false)) styleTypes.push("firstCol");
+        if (cellIndex === sourceCells.length - 1 && lookEnabled("lastColumn", false)) styleTypes.push("lastCol");
+        if (rowIndex === 0 && cellIndex === 0) styleTypes.push("nwCell");
+        if (rowIndex === 0 && cellIndex === sourceCells.length - 1) styleTypes.push("neCell");
+        if (rowIndex === sourceRows.length - 1 && cellIndex === 0) styleTypes.push("swCell");
+        if (rowIndex === sourceRows.length - 1 && cellIndex === sourceCells.length - 1) styleTypes.push("seCell");
+        const styledCellProperties = styleTypes.flatMap(type => styleChain.flatMap(style =>
+          directChildren(style, "tblStylePr")
+            .filter(rule => attr(rule, "type") === type)
+            .map(rule => directChildren(rule, "tcPr")[0])
+            .filter((value): value is Element => Boolean(value)),
+        ));
+        const cellProperty = (name: string) =>
+          directChildren(properties || sourceCell, name)[0]
+          || [...styledCellProperties].reverse().map(parent => directChildren(parent, name)[0]).find(Boolean);
         const gridSpanValue = Number(attr(directChildren(properties || sourceCell, "gridSpan")[0] || null, "val"));
         const gridSpan = Number.isInteger(gridSpanValue) && gridSpanValue > 0 && gridSpanValue <= 64 ? gridSpanValue : 1;
         const cellGridWidths = validGrid.slice(gridColumnCursor, gridColumnCursor + gridSpan);
@@ -3367,7 +3427,7 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
           targetCell.setAttribute("data-writer-colwidth", String(pixelWidth));
         }
         gridColumnCursor += gridSpan;
-        if (!properties) return;
+        if (!properties && !styledCellProperties.length) return;
         if (gridSpan > 1) {
           targetCell.colSpan = gridSpan;
           targetCell.setAttribute("data-writer-colspan", String(gridSpan));
@@ -3404,16 +3464,16 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
           }
         }
         const css: string[] = [];
-        const shading = directChildren(properties, "shd")[0];
+        const shading = cellProperty("shd");
         const fill = attr(shading || null, "fill");
         if (/^[0-9a-f]{6}$/i.test(fill)) {
           const color = "#" + fill.toLowerCase();
           targetCell.setAttribute("data-writer-cell-bg", color);
           css.push("background-color:" + color);
         }
-        const vertical = attr(directChildren(properties, "vAlign")[0] || null, "val");
+        const vertical = attr(cellProperty("vAlign") || null, "val");
         if (["top", "center", "bottom"].includes(vertical)) css.push("vertical-align:" + (vertical === "center" ? "middle" : vertical));
-        const borders = directChildren(properties, "tcBorders")[0];
+        const borders = cellProperty("tcBorders");
         if (borders) {
           const edgeNames = ["top", "right", "bottom", "left"] as const;
           const edges = edgeNames.map(edge => {
