@@ -1447,10 +1447,10 @@ describe("export DOCX des textes de formes", () => {
 describe("rendu des styles mixtes dans les formes", () => {
   it("conserve la police, la taille, la couleur et les attributs par segment après le retour à la ligne", () => {
     const lines = ["Texte important", "suite"];
-    const rendered = layoutWriterShapeTextRuns("Texte important\\nsuite", [
+    const rendered = layoutWriterShapeTextRuns("Texte important\nsuite", [
       { text: "Texte ", fontFamily: "Georgia", fontSize: 16, color: "#172033" },
       { text: "important", fontFamily: "Arial", fontSize: 18, color: "#c00000", bold: true, italic: true, underline: true },
-      { text: "\\nsuite", fontFamily: "Georgia", fontSize: 16, color: "#172033" },
+      { text: "\nsuite", fontFamily: "Georgia", fontSize: 16, color: "#172033" },
     ], lines, { fontFamily: "Arial", fontSize: 12, color: "#172033" });
     expect(rendered[0]).toHaveLength(2);
     expect(rendered[0]?.[0]).toMatchObject({ text: "Texte ", fontFamily: "Georgia", fontSize: 16 });
