@@ -560,7 +560,6 @@ export function calculateTableRowBreaksWithPageReserves(
         used += height;
         return;
       }
-      const overflowStartPage = page;
       let remaining = height;
       let capacity = firstPageCapacity;
       while (remaining > 0) {
