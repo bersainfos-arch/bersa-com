@@ -483,11 +483,15 @@ export const WriterPageNode = Node.create({
         : configuredElement && typeof configuredElement === "object" && "mount" in configuredElement
           ? configuredElement.mount
           : null;
-      const parent = dom.parentElement ?? configuredMount;
+      // WriterPaper mesure les en-têtes et pieds avec son propre ResizeObserver,
+      // puis émet writer-layout-change sur EditorView.dom. Cette notification
+      // ciblée suffit à actualiser les réserves de la feuille.
+      // Ne pas observer le parent entier en subtree : chaque frappe, décoration
+      // AutoPages ou changement de style d'une autre page déclenchait alors une
+      // resynchronisation de TOUS les NodeViews. Les écritures de style se
+      // répercutaient entre observateurs, provoquant des recalculs en cascade,
+      // des sauts de contenu et des pages qui semblaient se reconstruire.
       const syncMeasuredReserves = () => syncPageAttributes(currentNode);
-      // WriterPaper émet cet événement sur EditorView.dom, qui peut être
-      // distinct de l'élément de montage Tiptap. Une écoute en capture sur le
-      // document reçoit aussi les événements personnalisés non-bubbling.
       const ownerDocument = dom.ownerDocument;
       const onWriterLayoutChange = (event: Event) => {
         const target = event.target;
@@ -497,10 +501,6 @@ export const WriterPageNode = Node.create({
         }
       };
       ownerDocument.addEventListener("writer-layout-change", onWriterLayoutChange, true);
-      const parentObserver = parent && typeof MutationObserver !== "undefined"
-        ? new MutationObserver(() => syncMeasuredReserves())
-        : null;
-      parentObserver?.observe(parent!, { attributes: true, attributeFilter: ["style"], subtree: true });
       return {
         dom,
         contentDOM,
@@ -514,7 +514,6 @@ export const WriterPageNode = Node.create({
         // ProseMirror ; ignorer leur mutation DOM évite une relecture parasite.
         ignoreMutation: mutation => mutation.type === "attributes" && mutation.target === dom,
         destroy: () => {
-          parentObserver?.disconnect();
           ownerDocument.removeEventListener("writer-layout-change", onWriterLayoutChange, true);
         },
       };
