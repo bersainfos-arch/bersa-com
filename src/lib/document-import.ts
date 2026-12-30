@@ -577,7 +577,7 @@ export async function restoreDocxFootnotes(
   // Si un paragraphe Word ne peut pas être rapproché du HTML Mammoth, son
   // entrée doit rester disponible pour le mécanisme de secours Mammoth.
   doc.querySelectorAll<HTMLElement>('li[id^="footnote-"],li[id^="_ftn"],li[id^="ftn"]').forEach(item => {
-    const match = item.id.match(/^(?:footnote-|_ftn|ftn)(-?\\d+)$/i);
+    const match = item.id.match(/^(?:footnote-|_ftn|ftn)(-?\d+)$/i);
     if (match && restoredNoteIds.has(match[1]!)) item.remove();
   });
   return doc.body.innerHTML;
