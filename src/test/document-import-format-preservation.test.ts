@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import Link from "@tiptap/extension-link";
+import { Bookmark } from "@/lib/writer-layout";
 import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
@@ -1700,6 +1704,28 @@ describe("références croisées Word", () => {
     expect(parsed.querySelectorAll('[id="ChapitreCible"]')).toHaveLength(1);
     expect(link?.getAttribute("href")).toBe("#ChapitreCible");
     expect(link?.getAttribute("data-writer-cross-reference")).toMatch(/^REF/);
+
+    // Vérifier que le lien et le signet survivent au parseur ProseMirror.
+    const editor = new Editor({
+      extensions: [StarterKit, Link.configure({ openOnClick: false, autolink: false, linkOnPaste: false }), Bookmark],
+      content: restored,
+    });
+    try {
+      const parsedLink = Array.from(editor.view.dom.querySelectorAll<HTMLAnchorElement>("a"))
+        .find(anchor => anchor.getAttribute("href") === "#ChapitreCible");
+      expect(parsedLink?.textContent).toBe("1");
+      let retainedLinkMark = false;
+      let retainedBookmarkMark = false;
+      editor.state.doc.descendants(node => {
+        if (!node.isText) return;
+        retainedLinkMark ||= node.marks.some(mark => mark.type.name === "link" && mark.attrs["href"] === "#ChapitreCible");
+        retainedBookmarkMark ||= node.marks.some(mark => mark.type.name === "bookmark" && mark.attrs["name"] === "ChapitreCible");
+      });
+      expect(retainedLinkMark).toBe(true);
+      expect(retainedBookmarkMark).toBe(true);
+    } finally {
+      editor.destroy();
+    }
   });
 
   it("restaure aussi les références croisées Word sous forme de champ simple", async () => {
