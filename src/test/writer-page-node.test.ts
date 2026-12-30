@@ -1692,3 +1692,21 @@ describe("conservation du nombre de pages Word source dans Writer", () => {
     }
   });
 });
+
+
+describe("stabilité des NodeViews de feuilles", () => {
+  it("ne crée pas d'observateur MutationObserver global sur le parent de chaque feuille", () => {
+    const source = readFileSync("src/lib/writer-page-node.ts", "utf8");
+    expect(source).toContain('ownerDocument.addEventListener("writer-layout-change", onWriterLayoutChange, true)');
+    expect(source).not.toContain("parentObserver");
+    expect(source).not.toContain("subtree: true");
+    expect(source).toContain("Les écritures de style se");
+  });
+
+  it("conserve la synchronisation ciblée des réglages de page après un événement de mise en page", () => {
+    const source = readFileSync("src/lib/writer-page-node.ts", "utf8");
+    expect(source).toContain("const syncMeasuredReserves = () => syncPageAttributes(currentNode)");
+    expect(source).toContain("target === dom || target.contains(dom)");
+    expect(source).toContain("ownerDocument.removeEventListener(\"writer-layout-change\", onWriterLayoutChange, true)");
+  });
+});
