@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentText, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteContentText, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -11,10 +11,12 @@ describe("notes de fin dans le PDF", () => {
         data-en-content='[{"type":"paragraph","content":[{"type":"text","text":"Première partie."}]},{"type":"paragraph","content":[{"type":"text","text":"Deuxième partie."}]}]'><a href="#endnote-4">4</a></sup></p>
       <p>Encore<sup class="endnote-ref" data-en-num="4" data-en-note="Texte simple"><a href="#endnote-4">4</a></sup></p>
       <section data-writer-endnotes><ol><li data-word-endnote-id="4">Texte de secours</li><li data-word-endnote-id="5">Note de fin cinq</li></ol></section>`;
-    expect(collectPdfEndnotes(root)).toEqual([
+    const notes = collectPdfEndnotes(root);
+    expect(notes.map(({ number, note }) => ({ number, note }))).toEqual([
       { number: "4", note: "Première partie.\nDeuxième partie." },
       { number: "5", note: "Note de fin cinq" },
     ]);
+    expect(notes[0]?.runs?.map(run => run.text).join("")).toBe("Première partie.\nDeuxième partie.");
   });
 
   it("préfère le contenu structuré d'une note au texte de secours", () => {
@@ -24,6 +26,23 @@ describe("notes de fin dans le PDF", () => {
     )).toBe("Note structurée.");
     expect(pdfNoteReferenceText("contenu invalide", "Texte plat")).toBe("Texte plat");
     expect(pdfNoteReferenceText(undefined, "Texte plat")).toBe("Texte plat");
+  });
+
+  it("conserve les styles de texte riches pour le rendu PDF", () => {
+    const runs = pdfEndnoteContentRuns([
+      { type: "paragraph", content: [
+        { type: "text", text: "Normal " },
+        { type: "text", text: "gras", marks: [{ type: "bold" }] },
+        { type: "text", text: " italique", marks: [{ type: "italic" }] },
+        { type: "text", text: " souligné", marks: [{ type: "underline" }] },
+      ] },
+    ]);
+    expect(runs).toEqual([
+      { text: "Normal ", bold: false, italic: false, underline: false, strike: false },
+      { text: "gras", bold: true, italic: false, underline: false, strike: false },
+      { text: " italique", bold: false, italic: true, underline: false, strike: false },
+      { text: " souligné", bold: false, italic: false, underline: true, strike: false },
+    ]);
   });
 
   it("conserve les sauts et les listes dans le texte structuré des notes", () => {
