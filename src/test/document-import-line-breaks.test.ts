@@ -5,6 +5,7 @@ import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { WriterPageNode } from "@/lib/writer-page-node";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
+import { buildDocxBytes } from "@/lib/docx-export";
 
 const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
 
@@ -115,6 +116,15 @@ describe("retours à la ligne DOCX de bout en bout", () => {
       expect(paragraph?.textContent).toContain("Après");
       expect(paragraph?.textContent).toContain("\t");
       expect(serialized.querySelector("strong")?.textContent).toBe("Fin");
+
+      const exported = await buildDocxBytes(editor.getJSON());
+      const exportedZip = await JSZip.loadAsync(exported);
+      const exportedXml = await exportedZip.file("word/document.xml")?.async("string");
+      expect(exportedXml).toContain("<w:tab/>");
+      expect(exportedXml).toContain("<w:br/>");
+      expect(exportedXml).toContain("Avant");
+      expect(exportedXml).toContain("Après");
+      expect(exportedXml).toContain("Fin");
     } finally {
       editor.destroy();
     }
