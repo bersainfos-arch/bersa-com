@@ -12,6 +12,25 @@ const doc = { type: "doc", content: [
   { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Cellule" }] }] }] }] },
 ] };
 
+describe("export DOCX des signets et références croisées", () => {
+  it("écrit une cible de signet unique et un lien interne OOXML vers cette cible", async () => {
+    const bytes = buildDocxBytes({ type: "doc", content: [
+      { type: "heading", attrs: { level: 1 }, content: [
+        { type: "text", text: "Chapitre un", marks: [{ type: "bookmark", attrs: { name: "HeadingOne", id: "HeadingOne" } }] },
+      ] },
+      { type: "paragraph", content: [
+        { type: "text", text: "Voir chapitre un", marks: [{ type: "link", attrs: { href: "#HeadingOne" } }] },
+      ] },
+    ] });
+    const zip = await JSZip.loadAsync(bytes);
+    const xml = await zip.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:bookmarkStart w:id="1" w:name="HeadingOne"/>');
+    expect(xml).toContain('<w:bookmarkEnd w:id="1"/>');
+    expect(xml).toContain('<w:hyperlink w:anchor="HeadingOne"');
+    expect((xml.match(/w:name="HeadingOne"/g) || [])).toHaveLength(1);
+  });
+});
+
 describe("restauration des styles Word OOXML", () => {
   it("associe les éléments imbriqués même lorsque leur texte se répète", async () => {
     const zip = new JSZip();
