@@ -337,7 +337,7 @@ describe("restauration native des réglages de page Writer", () => {
       const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
       instance.view.dom.style.setProperty("--writer-page-padding-top", "240px");
       instance.view.dom.style.setProperty("--writer-page-padding-bottom", "220px");
-      instance.view.dom.dispatchEvent(new CustomEvent("writer-layout-change"));
+      instance.view.dom.dispatchEvent(new CustomEvent("writer-layout-change", { bubbles: true }));
       await Promise.resolve();
       expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("60px");
       expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("72px");
@@ -365,7 +365,7 @@ describe("restauration native des réglages de page Writer", () => {
       const page = instance.view.dom.querySelector<HTMLElement>(".writer-page-node");
       instance.view.dom.style.setProperty("--writer-page-padding-top", "240px");
       instance.view.dom.style.setProperty("--writer-page-padding-bottom", "220px");
-      instance.view.dom.dispatchEvent(new CustomEvent("writer-layout-change"));
+      instance.view.dom.dispatchEvent(new CustomEvent("writer-layout-change", { bubbles: true }));
       await Promise.resolve();
       expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("240px");
       expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("220px");
