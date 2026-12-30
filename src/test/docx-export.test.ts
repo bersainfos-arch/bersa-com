@@ -1970,6 +1970,24 @@ describe("héritage des dimensions de page entre sections DOCX", () => {
   });
 });
 
+describe("DOCX internal bookmarks and links", () => {
+  it("writes bookmark targets and internal table-of-contents links without external relationships", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Sommaire chapitre", marks: [{ type: "link", attrs: { href: "#HeadingOne" } }] }] },
+        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Chapitre un", marks: [{ type: "bookmark", attrs: { name: "HeadingOne" } }] }] },
+      ],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    const rels = await archive.file("word/_rels/document.xml.rels")!.async("string");
+    expect(xml).toContain('<w:hyperlink w:anchor="HeadingOne"');
+    expect(xml).toContain('<w:bookmarkStart w:id="1" w:name="HeadingOne"/>');
+    expect(xml).toContain('<w:bookmarkEnd w:id="1"/>');
+    expect(rels).not.toContain('Target="#HeadingOne"');
+  });
+});
 describe("dimensions physiques DOCX", () => {
   it("réexporte exactement les dimensions physiques personnalisées importées", async () => {
     const bytes = buildDocxBytes({
