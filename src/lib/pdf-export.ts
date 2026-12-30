@@ -1143,6 +1143,9 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       const endnoteLeft = leftMarginMm;
       const endnoteWidth = Math.max(10, wmm - leftMarginMm - rightMarginMm);
       const lineHeight = 4.2;
+      // Les notes de fin héritent de la famille typographique de la section Word,
+      // tout en conservant leur corps de note compact (9 pt).
+      const endnoteFontFamily = pdfFontFamily(endnoteLayout.fontFamily || opts.fontFamily || "Aptos");
       const topY = Math.max(12, reserves.top * mmPerPx + 5);
       const bottomY = hmm - reserves.bottom * mmPerPx - 4;
       const drawEndnotePage = (withHeading: boolean) => {
@@ -1164,7 +1167,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         drawPageMargins(renderedPageNumber);
         let y = topY;
         if (withHeading) {
-          pdf.setFont("helvetica", "bold");
+          pdf.setFont(endnoteFontFamily, "bold");
           pdf.setFontSize(13);
           pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
           pdf.text("Notes de fin", endnoteLeft, y);
@@ -1183,7 +1186,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         const availableWidth = endnoteWidth - 9;
         const fontStyle = (run: { bold: boolean; italic: boolean }) => run.bold && run.italic ? "bolditalic" : run.bold ? "bold" : run.italic ? "italic" : "normal";
         const measure = (text: string, run: { bold: boolean; italic: boolean }) => {
-          pdf.setFont("helvetica", fontStyle(run));
+          pdf.setFont(endnoteFontFamily, fontStyle(run));
           return pdf.getTextWidth(text);
         };
         const nextLine = () => { lines.push([]); lineWidth = 0; };
@@ -1208,12 +1211,12 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           let x = endnoteLeft + (lineIndex === 0 ? 0 : 3);
           if (lineIndex === 0) {
             const prefix = String(item.number) + ". ";
-            pdf.setFont("helvetica", "bold");
+            pdf.setFont(endnoteFontFamily, "bold");
             pdf.text(prefix, x, state.y);
             x += pdf.getTextWidth(prefix);
           }
           for (const run of line) {
-            pdf.setFont("helvetica", fontStyle(run));
+            pdf.setFont(endnoteFontFamily, fontStyle(run));
             const width = pdf.getTextWidth(run.text);
             pdf.text(run.text, x, state.y);
             if (run.underline || run.strike) {
