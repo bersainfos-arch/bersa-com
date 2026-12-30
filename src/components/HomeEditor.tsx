@@ -350,6 +350,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const deskRef = useRef<HTMLDivElement | null>(null);
   const preserveImportedSectionSettings = useRef(false);
   const previousPageLayoutSettings = useRef<PageSettings | null>(null);
+  const [activeStructuralPageIndex, setActiveStructuralPageIndex] = useState(0);
+  const syncingVisiblePageSettings = useRef(false);
+  const lastVisibleSettingsPage = useRef<number | null>(null);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const [deskEl, setDeskEl] = useState<HTMLDivElement | null>(null);
   const [fitText, setFitText] = useState(true);
   const [fitMode, setFitMode] = useState<WriterFitMode>("auto");
@@ -630,15 +635,21 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       preserveImportedSectionSettings.current = false;
       return;
     }
+    // Un changement de page visible actualise la barre, mais ne doit pas
+    // être réécrit comme une commande de mise en page.
+    if (syncingVisiblePageSettings.current) {
+      syncingVisiblePageSettings.current = false;
+      return;
+    }
     // Un changement de zoom, d'affichage ou de langue ne doit jamais
     // uniformiser les réglages natifs des différentes sections Word.
     const changedKeys = getWriterPageLayoutChangedKeys(previous, settings);
     if (changedKeys.length) {
       // Ne recopier que le paramètre explicitement modifié : un changement
       // d'orientation ne doit pas écraser les marges propres des autres sections.
-      persistWriterPageSettings(editor, settings, undefined, changedKeys);
+      persistWriterPageSettings(editor, settings, activeStructuralPageIndex, changedKeys);
     }
-  }, [editor, settings]);
+  }, [editor, settings, activeStructuralPageIndex]);
 
   // L'impression navigateur doit respecter le même format, l'orientation et les marges que le papier affiché.
   // Le style est généré depuis les réglages actifs, sans modifier le contenu du document.
@@ -1906,7 +1917,39 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         nextPage: Number(marker.dataset["nextPage"]),
         top: marker.getBoundingClientRect().top,
       }));
-      setCurrentPage(resolveWriterVisiblePage(pageLimit, targetY, markers));
+      const visiblePage = resolveWriterVisiblePage(pageLimit, targetY, markers);
+      setCurrentPage(visiblePage);
+      const surface = dom.querySelector<HTMLElement>(`[data-writer-page-surface="${visiblePage}"]`);
+      const sourceIndex = Number(surface?.dataset["writerSourcePageIndex"]);
+      const structuralPages = Array.from(dom.querySelectorAll<HTMLElement>(
+        "section[data-writer-page], .writer-page-node, .a4-page",
+      ));
+      const resolvedIndex = Number.isSafeInteger(sourceIndex) && sourceIndex >= 0
+        ? Math.min(sourceIndex, Math.max(0, structuralPages.length - 1))
+        : 0;
+      setActiveStructuralPageIndex(resolvedIndex);
+      if (lastVisibleSettingsPage.current !== resolvedIndex && structuralPages.length) {
+        lastVisibleSettingsPage.current = resolvedIndex;
+        const readSettings = (element: HTMLElement | undefined): Record<string, unknown> | null => {
+          const raw = element?.dataset["pageSettings"];
+          if (!raw) return null;
+          try {
+            const parsed: unknown = JSON.parse(raw);
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+              ? parsed as Record<string, unknown>
+              : null;
+          } catch { return null; }
+        };
+        const pageSettings = readSettings(structuralPages[resolvedIndex]) ?? readSettings(structuralPages[0]);
+        if (pageSettings) {
+          const current = settingsRef.current;
+          const next = { ...current, ...pageSettings } as PageSettings;
+          if (JSON.stringify(current) !== JSON.stringify(next)) {
+            syncingVisiblePageSettings.current = true;
+            setSettings(next);
+          }
+        }
+      }
     };
     updateVisiblePage();
     const onScroll = () => updateVisiblePage();
@@ -1917,7 +1960,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     scrollParents.forEach(parent => observer.observe(parent));
     // AutoPages publie le nombre de pages après sa mesure asynchrone.
     const pageObserver = new MutationObserver(updateVisiblePage);
-    pageObserver.observe(dom, { attributes: true, attributeFilter: ["data-pages"] });
+    pageObserver.observe(dom, { attributes: true, attributeFilter: ["data-pages", "data-page-settings"], subtree: true });
     window.addEventListener("resize", updateVisiblePage);
     dom.addEventListener("writer-layout-change", updateVisiblePage);
     return () => {
