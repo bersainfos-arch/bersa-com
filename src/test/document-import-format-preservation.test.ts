@@ -1929,7 +1929,12 @@ describe("correspondance de la numérotation DOCX", () => {
     const zip = new JSZip();
     const formats = ["decimal", "lowerLetter", "lowerRoman", "decimal", "lowerLetter", "lowerRoman", "decimal", "lowerLetter", "lowerRoman"];
     const paragraphs = formats.map((_, index) => `<w:p><w:pPr><w:numPr><w:ilvl w:val="${index}"/><w:numId w:val="15"/></w:numPr></w:pPr><w:r><w:t>Niveau ${index + 1}</w:t></w:r></w:p>`).join("");
-    const levels = formats.map((format, index) => `<w:lvl w:ilvl="${index}"><w:start w:val="1"/><w:numFmt w:val="${format}"/><w:lvlText w:val="%${index + 1}."/></w:lvl>`).join("");
+    const levels = formats.map((format, index) => {
+      const indent = (index + 1) * 720;
+      const hanging = index % 3 === 2 ? 180 : 360;
+      const alignment = index % 3 === 2 ? "right" : "left";
+      return `<w:lvl w:ilvl="${index}"><w:start w:val="1"/><w:numFmt w:val="${format}"/><w:lvlText w:val="%${index + 1}."/><w:lvlJc w:val="${alignment}"/><w:pPr><w:ind w:left="${indent}" w:hanging="${hanging}"/></w:pPr></w:lvl>`;
+    }).join("");
     zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraphs}<w:sectPr/></w:body></w:document>`);
     zip.file("word/numbering.xml", `<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="25">${levels}</w:abstractNum><w:num w:numId="15"><w:abstractNumId w:val="25"/></w:num></w:numbering>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
@@ -1941,6 +1946,10 @@ describe("correspondance de la numérotation DOCX", () => {
     const lists = Array.from(parsed.querySelectorAll("ol"));
     expect(items.map(item => item.getAttribute("data-writer-numbering-level"))).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8"]);
     expect(items.map(item => item.getAttribute("data-writer-numbering-marker"))).toEqual(["%1.", "%2.", "%3.", "%4.", "%5.", "%6.", "%7.", "%8.", "%9."]);
+    expect(items.map(item => item.getAttribute("data-writer-numbering-indent-left-twips"))).toEqual(["720", "1440", "2160", "2880", "3600", "4320", "5040", "5760", "6480"]);
+    expect(items.map(item => item.getAttribute("data-writer-numbering-hanging-twips"))).toEqual(["360", "360", "180", "360", "360", "180", "360", "360", "180"]);
+    expect(items.map(item => item.getAttribute("data-writer-numbering-alignment"))).toEqual(["left", "left", "right", "left", "left", "right", "left", "left", "right"]);
+    expect(lists.map(list => list.style.paddingInlineStart)).toEqual(["48px", "48px", "48px", "48px", "48px", "48px", "48px", "48px", "48px"]);
     expect(lists.map(list => list.getAttribute("type"))).toEqual(["1", "a", "i", "1", "a", "i", "1", "a", "i"]);
   });
 });
