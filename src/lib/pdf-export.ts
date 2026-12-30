@@ -400,23 +400,49 @@ export function splitMarginTextLines(value: string | undefined, maxWidth: number
   return value.split(/\r?\n/).flatMap(line => line ? splitText(line, maxWidth) : [""]);
 }
 
-export interface PdfEndnoteItem { number: string; note: string }
+export interface PdfEndnoteRun { text: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean }
+export interface PdfEndnoteItem { number: string; note: string; runs?: PdfEndnoteRun[] }
+
+/** Extrait les segments de texte et leurs styles OOXML/ProseMirror pour le rendu PDF. */
+export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
+  const output: PdfEndnoteRun[] = [];
+  const push = (text: string, style: Omit<PdfEndnoteRun, "text">) => {
+    if (!text) return;
+    const previous = output[output.length - 1];
+    if (previous && previous.bold === style.bold && previous.italic === style.italic && previous.underline === style.underline && previous.strike === style.strike) previous.text += text;
+    else output.push({ text, ...style });
+  };
+  const visit = (node: any, inherited: Omit<PdfEndnoteRun, "text"> = { bold: false, italic: false, underline: false, strike: false }) => {
+    if (node == null) return;
+    if (typeof node === "string") { push(node, inherited); return; }
+    if (Array.isArray(node)) { node.forEach(child => visit(child, inherited)); return; }
+    if (typeof node !== "object") return;
+    if (node.type === "text") {
+      let style = { ...inherited };
+      for (const mark of Array.isArray(node.marks) ? node.marks : []) {
+        const name = mark?.type;
+        if (name === "bold" || name === "strong") style.bold = true;
+        if (name === "italic" || name === "em") style.italic = true;
+        if (name === "underline") style.underline = true;
+        if (name === "strike" || name === "strikethrough") style.strike = true;
+      }
+      push(String(node.text || ""), style);
+      return;
+    }
+    if (node.type === "hardBreak") { push("\n", inherited); return; }
+    if (node.type === "listItem") push("• ", inherited);
+    if (Array.isArray(node.content)) node.content.forEach(child => visit(child, inherited));
+    if (node.type === "paragraph" || node.type === "heading" || node.type === "listItem") push("\n", inherited);
+  };
+  visit(value);
+  while (output.length && /^\s*$/.test(output[output.length - 1].text)) output.pop();
+  return output;
+}
 
 /** Convertit le contenu ProseMirror riche d'une note de fin en texte PDF sans perdre les paragraphes. */
 export function pdfEndnoteContentText(value: unknown): string {
-  const visit = (node: any): string => {
-    if (node == null) return "";
-    if (typeof node === "string") return node;
-    if (Array.isArray(node)) return node.map(visit).join("");
-    if (typeof node !== "object") return "";
-    if (node.type === "text") return String(node.text || "");
-    if (node.type === "hardBreak") return "\n";
-    const children = Array.isArray(node.content) ? node.content.map(visit).join("") : "";
-    if (node.type === "paragraph" || node.type === "heading") return children + "\n";
-    if (node.type === "listItem") return "• " + children.trim() + "\n";
-    return children;
-  };
-  return visit(value).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return pdfEndnoteContentRuns(value).map(run => run.text).join("")
+    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 /** Lit le contenu structuré d'une note et utilise le texte plat uniquement en secours. */
@@ -430,25 +456,29 @@ export function pdfNoteReferenceText(rawContent: string | undefined, fallback: s
   return fallback || "";
 }
 
-/** Collecte une seule fois chaque note de fin, même si son appel apparaît plusieurs fois. */
+/** Collecte les notes et leurs segments enrichis, sans dupliquer les références répétées. */
 export function collectPdfEndnotes(root: ParentNode): PdfEndnoteItem[] {
-  const notes = new Map<string, string>();
-  const add = (number: string, note: string) => {
+  const notes = new Map<string, PdfEndnoteItem>();
+  const add = (number: string, note: string, runs?: PdfEndnoteRun[]) => {
     const key = String(number || "").trim();
     if (!key) return;
-    const existing = notes.get(key) || "";
-    if (!existing || note.length > existing.length) notes.set(key, note);
+    const existing = notes.get(key);
+    if (!existing || note.length > existing.note.length) notes.set(key, { number: key, note, ...(runs?.length ? { runs } : {}) });
   };
   root.querySelectorAll<HTMLElement>("sup.endnote-ref[data-en-num]").forEach(reference => {
     const number = reference.dataset["enNum"] || "";
-    const note = pdfNoteReferenceText(reference.dataset["enContent"], reference.dataset["enNote"]);
-    add(number, note);
+    const raw = reference.dataset["enContent"];
+    let runs: PdfEndnoteRun[] = [];
+    if (raw) { try { runs = pdfEndnoteContentRuns(JSON.parse(raw)); } catch { /* texte de secours */ } }
+    const note = runs.map(run => run.text).join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim()
+      || reference.dataset["enNote"] || "";
+    add(number, note, runs);
   });
   root.querySelectorAll<HTMLElement>("[data-writer-endnotes] li[data-word-endnote-id]").forEach(item => {
     const number = item.dataset["wordEndnoteId"] || "";
     if (!notes.has(number)) add(number, item.innerText || item.textContent || "");
   });
-  return Array.from(notes, ([number, note]) => ({ number, note })).filter(item => item.note.trim().length > 0);
+  return Array.from(notes.values()).filter(item => item.note.trim().length > 0);
 }
 
 /** Répartit toutes les lignes de notes sur des feuilles sans en supprimer. */
