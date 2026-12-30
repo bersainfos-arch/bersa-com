@@ -106,6 +106,22 @@ describe("signets et liens internes DOCX", () => {
     expect(parsed.querySelector("p a")?.getAttribute("href")).toBe("#HeadingOne");
   });
 
+  it("rétablit les champs REF et PAGEREF Word comme liens internes", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:bookmarkStart w:id="3" w:name="HeadingOne"/><w:r><w:t>Chapitre un</w:t></w:r><w:bookmarkEnd w:id="3"/></w:p>' +
+      '<w:p><w:r><w:t>Voir </w:t></w:r><w:fldSimple w:instr=" REF HeadingOne \\\\h "><w:r><w:t>Chapitre un</w:t></w:r></w:fldSimple></w:p>' +
+      '<w:p><w:r><w:t>Page </w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF HeadingOne \\\\h </w:instrText></w:r>' +
+      '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>' +
+      '</w:body></w:document>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxBookmarks("<p>Chapitre un</p><p>Voir Chapitre un</p><p>Page 3</p>", bytes);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    expect(parsed.querySelector('p:nth-of-type(2) a[href="#HeadingOne"]')?.textContent).toBe("Chapitre un");
+    expect(parsed.querySelector('p:nth-of-type(3) a[href="#HeadingOne"]')?.textContent).toBe("3");
+    expect(parsed.querySelectorAll('[id="HeadingOne"]')).toHaveLength(1);
+  });
   it("ne modifie pas le HTML lorsqu'un signet ne possède aucune cible convertie", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
