@@ -51,8 +51,11 @@ describe("import DOCX de bout en bout", () => {
     expect(importedRun?.getAttribute("style")).toContain("font-family:Arial");
     expect(importedRun?.getAttribute("style")).toContain("font-size:14pt");
     expect(importedRun?.getAttribute("style")).toContain("color:#c00000");
-    expect(pages[0]?.querySelector('svg[data-bersa-vector-shape]')).not.toBeNull();
-    expect(pages[0]?.textContent).toContain("Forme réellement importée");
+    const importedShape = pages[0]?.querySelector<SVGElement>('svg[data-bersa-vector-shape]');
+    expect(importedShape).not.toBeNull();
+    expect(importedShape?.getAttribute("data-bersa-text")).toBe("Forme réellement importée");
+    expect(importedShape?.getAttribute("data-bersa-fill")).toBe("#fff2cc");
+    expect(importedShape?.getAttribute("data-bersa-stroke")).toBe("#1f4e79");
     expect(imported.layout).toMatchObject({ format: "Letter", orientation: "Paysage" });
     expect(parsed.querySelector(".page-break")).toBeNull();
   });
