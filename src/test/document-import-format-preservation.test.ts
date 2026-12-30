@@ -100,7 +100,9 @@ describe("signets et liens internes DOCX", () => {
     const restored = await restoreDocxBookmarks(html, bytes);
     const parsed = new DOMParser().parseFromString(restored, "text/html");
 
-    expect(parsed.querySelector("h1")?.id).toBe("HeadingOne");
+    expect(parsed.querySelector("h1")?.id).toBe("");
+    expect(parsed.querySelector('h1 span[data-bookmark="HeadingOne"]')?.id).toBe("HeadingOne");
+    expect(parsed.querySelectorAll('[id="HeadingOne"]')).toHaveLength(1);
     expect(parsed.querySelector('h1 span[data-bookmark="HeadingOne"]')?.textContent).toBe("Chapitre un");
     expect(parsed.querySelector('span[data-bookmark="TextBoxOnly"]')).toBeNull();
     expect(parsed.querySelector("p a")?.getAttribute("href")).toBe("#HeadingOne");
@@ -1693,7 +1695,9 @@ describe("références croisées Word", () => {
     const parsed = new DOMParser().parseFromString(restored, "text/html");
     const link = Array.from(parsed.querySelectorAll<HTMLAnchorElement>("a"))
       .find(anchor => anchor.textContent === "1");
-    expect(parsed.querySelector("p[data-writer-bookmark='ChapitreCible']")?.id).toBe("ChapitreCible");
+    expect(parsed.querySelector("p[data-writer-bookmark='ChapitreCible']")?.id).toBe("");
+    expect(parsed.querySelector('[data-bookmark="ChapitreCible"]')?.id).toBe("ChapitreCible");
+    expect(parsed.querySelectorAll('[id="ChapitreCible"]')).toHaveLength(1);
     expect(link?.getAttribute("href")).toBe("#ChapitreCible");
     expect(link?.getAttribute("data-writer-cross-reference")).toMatch(/^REF/);
   });
