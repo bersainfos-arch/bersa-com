@@ -3,7 +3,7 @@ import mammoth from "mammoth";
 import JSZip from "jszip";
 import { buildDocxBytes, crc32, estimateMarginTextLines } from "@/lib/docx-export";
 import { buildWriterSectionLayout } from "@/lib/writer-layout";
-import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreDocxTextBoxes, structureDocxSectionPages, docxSectionLayoutToWriterSettings, restoreMammothFootnotes, restoreMammothComments, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
+import { readDocxLayout, restoreDocxImageDimensions, restoreDocxDirectFormatting, restoreDocxTableFormatting, restoreDocxNumbering, restoreDocxPageBreaks, restoreDocxTextBoxes, structureDocxSectionPages, docxSectionLayoutToWriterSettings, restoreMammothFootnotes, restoreMammothComments, restoreDocxEndnotes, isOpenXmlWordFileName, importDocumentFile } from "@/lib/document-import";
 
 const doc = { type: "doc", content: [
   { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Mémoire de fin d'études" }] },
@@ -2119,3 +2119,30 @@ describe("export DOCX des notes de fin", () => {
     expect(endnotesXml).toContain("Note unique");
   });
 });
+
+  it("effectue un aller-retour DOCX des notes de fin avec renvoi cliquable et contenu riche", async () => {
+    const bytes = buildDocxBytes({ type: "doc", content: [
+      { type: "paragraph", content: [
+        { type: "text", text: "Texte principal avec référence" },
+        { type: "endnote", attrs: {
+          number: 6,
+          note: "Référence bibliographique complète",
+          noteContent: [{
+            type: "paragraph",
+            content: [{ type: "text", text: "Référence bibliographique complète", marks: [{ type: "italic" }] }],
+          }],
+        } },
+      ] },
+    ] });
+    const html = await restoreDocxEndnotes("<p>Texte principal avec référence</p>", bytes.buffer.slice(
+      bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength,
+    ) as ArrayBuffer);
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
+
+    expect(parsed.querySelector('sup.endnote-ref[data-en-num="6"]')).not.toBeNull();
+    expect(parsed.querySelector('a[href="#endnote-6"]')).not.toBeNull();
+    expect(parsed.querySelector("[data-writer-endnotes] #endnote-6")?.textContent).toContain("Référence bibliographique complète");
+    expect(parsed.querySelector("[data-writer-endnotes] #endnote-6 em")?.textContent).toContain("Référence bibliographique complète");
+    expect(parsed.querySelector('#endnote-6 a[href^="#endnote-ref-6"]')).not.toBeNull();
+  });
