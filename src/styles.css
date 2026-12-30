@@ -13267,3 +13267,16 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   background-color: transparent !important;
   box-shadow: none !important;
 }
+
+
+/* BERSA Writer — neutralisation finale des anciens fonds opaques de notes.
+   Ces sélecteurs plus spécifiques priment sur les règles historiques du workspace,
+   en écran comme à l'impression, sans masquer les notes ni leur zone de saisie. */
+.home-editor .bersa-writer-workspace .writer-paper-host .writer-internal-notes,
+.home-editor .bersa-writer-workspace .writer-paper-host .writer-internal-notes .writer-note-row,
+.home-editor .bersa-writer-workspace .writer-paper-host .writer-internal-notes .writer-footnote-content {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
