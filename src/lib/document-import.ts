@@ -1853,7 +1853,11 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
   let inserted = 0;
   sourceParagraphs.forEach((sourceParagraph, sourceIndex) => {
     for (const shape of Array.from(sourceParagraph.getElementsByTagNameNS("*", "wsp"))) {
-      const textBox = shape.getElementsByTagNameNS("*", "txbxContent")[0];
+      // Word 2010+ encode le texte des formes DrawingML dans wps:txBody ;
+      // les anciens documents peuvent encore utiliser w:txbxContent.
+      // Lire les deux structures évite de restaurer la forme en perdant son texte.
+      const textBox = shape.getElementsByTagNameNS("*", "txbxContent")[0]
+        || shape.getElementsByTagNameNS("*", "txBody")[0];
       const textParagraphs = textBox ? Array.from(textBox.getElementsByTagNameNS("*", "p")) : [];
       const text = textParagraphs
         .map(paragraph => Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""))
@@ -1917,7 +1921,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
         .filter(node => {
           let parent: Element | null = node.parentElement;
           while (parent && parent !== sourceParagraph) {
-            if (parent.localName === "txbxContent") return false;
+            if (parent.localName === "txbxContent" || parent.localName === "txBody") return false;
             parent = parent.parentElement;
           }
           return true;
