@@ -559,11 +559,20 @@ describe("association géométrique des notes aux feuilles physiques", () => {
     ])).toBe(2);
   });
 
-  it("choisit la feuille la plus proche lorsque l'appel est dans l'interstice", () => {
+  it("laisse le calcul structurel décider lorsqu'un appel tombe dans l'interstice", () => {
     expect(resolveWriterFootnotePageIndexFromGeometry(1115, 100, 1, [
       { top: 0, height: 1000 },
       { top: 1020, height: 900 },
-    ])).toBe(1);
+    ])).toBeNull();
+  });
+
+  it("ne rabat jamais une ancre hors du papier sur la première ou la dernière feuille", () => {
+    const pages = [
+      { top: 0, height: 1000 },
+      { top: 1020, height: 900 },
+    ];
+    expect(resolveWriterFootnotePageIndexFromGeometry(90, 100, 1, pages)).toBeNull();
+    expect(resolveWriterFootnotePageIndexFromGeometry(2100, 100, 1, pages)).toBeNull();
   });
 
   it("refuse les mesures invalides pour laisser le calcul structurel prendre le relais", () => {
