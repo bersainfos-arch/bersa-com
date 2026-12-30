@@ -3450,8 +3450,11 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       const value = attr(tableLook || null, name);
       return value ? !["0", "false", "off"].includes(value.toLowerCase()) : fallback;
     };
+    // Valeurs par défaut OOXML de CT_TblLook : firstRow activé,
+    // lastRow désactivé. Activer lastRow par défaut ajoutait à tort le style
+    // de dernière ligne des modèles WPS quand w:tblLook était absent.
     const firstRowEnabled = lookEnabled("firstRow", true);
-    const lastRowEnabled = lookEnabled("lastRow", true);
+    const lastRowEnabled = lookEnabled("lastRow", false);
     const firstColumnEnabled = lookEnabled("firstColumn", false);
     const lastColumnEnabled = lookEnabled("lastColumn", false);
     const rowBanding = lookEnabled("noHBand", false) === false;
