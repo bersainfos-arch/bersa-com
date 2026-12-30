@@ -718,6 +718,12 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
       const item = doc.createElement("li");
       item.id = `endnote-${note.id}`;
       item.setAttribute("data-word-endnote-id", note.id);
+      // Le schéma ProseMirror ne conserve pas l'id natif d'un <li>.
+      // Un marqueur inline dédié maintient la cible des renvois #endnote-*.
+      const targetMarker = doc.createElement("span");
+      targetMarker.setAttribute("data-bookmark", `endnote-${note.id}`);
+      targetMarker.id = `endnote-${note.id}`;
+      item.appendChild(targetMarker);
       const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles) as any[];
       if (paragraphs.length) {
         item.innerHTML = paragraphs.map(paragraph => "<p>" + renderNoteNodes(paragraph.content || []) + "</p>").join("");
@@ -784,6 +790,12 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
           }
           if (!item.querySelector(`a[href="#${anchor.id}"]`)) {
             const back = doc.createElement("a");
+            // L'id porté par <a> seul est perdu lors du parsing Writer.
+            // Le marqueur conserve la cible du lien de retour après import.
+            const backTarget = doc.createElement("span");
+            backTarget.setAttribute("data-bookmark", anchor.id);
+            backTarget.id = anchor.id;
+            item.appendChild(backTarget);
             back.href = `#${anchor.id}`;
             back.setAttribute("aria-label", "Retour au texte");
             back.textContent = " ↩";
@@ -2509,6 +2521,7 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
       // Tiptap conserve les signets sous forme de marque inline data-bookmark.
       const marker = doc.createElement("span");
       marker.setAttribute("data-bookmark", name);
+      marker.id = targetId;
       while (target.firstChild) marker.appendChild(target.firstChild);
       target.appendChild(marker);
       target.setAttribute("data-writer-bookmark", name);
