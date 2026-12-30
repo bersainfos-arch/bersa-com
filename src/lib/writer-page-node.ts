@@ -400,10 +400,11 @@ export const WriterPageNode = Node.create({
           // au-dessus du parent DOM direct du NodeView. Lire les propriétés
           // calculées permet de récupérer les variables CSS héritées depuis ce
           // conteneur, sans réintroduire un observateur global du sous-arbre.
-          const parentElement = dom.parentElement;
-          const parentStyle = parentElement
-            ? dom.ownerDocument.defaultView?.getComputedStyle(parentElement)
-            : null;
+          // WriterPaper écrit ces réserves directement sur le conteneur
+          // ProseMirror (parent immédiat du NodeView). Lire son style inline
+          // évite de dépendre du support d'héritage des variables CSS calculées
+          // et garantit que chaque événement relit exactement la mesure publiée.
+          const parentStyle = dom.parentElement?.style;
           const measuredTop = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-top") || "0") || 0;
           const measuredBottom = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-bottom") || "0") || 0;
           // Avec des marges OOXML explicites, les bandes du corps sont
