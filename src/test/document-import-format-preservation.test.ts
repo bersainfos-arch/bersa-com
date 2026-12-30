@@ -1052,6 +1052,27 @@ describe("préservation de la mise en forme importée", () => {
     expect(sanitizeDocumentHtml(html)).toContain("direction: rtl");
   });
 
+  it("résout les alias major/minor des polices du thème Office comme WPS", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p>
+        <w:r><w:rPr><w:rFonts w:asciiTheme="majorHAnsi" w:hAnsiTheme="majorHAnsi"/></w:rPr><w:t>Police majeure</w:t></w:r>
+        <w:r><w:rPr><w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi"/></w:rPr><w:t>Police mineure</w:t></w:r>
+      </w:p><w:sectPr/>
+    </w:body></w:document>`);
+    zip.file("word/theme/theme1.xml", `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements>
+      <a:fontScheme name="Office"><a:majorFont><a:latin typeface="Cambria"/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/></a:minorFont></a:fontScheme>
+    </a:themeElements></a:theme>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting("<p>Police majeurePolice mineure</p>", buffer);
+    const spans = Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll<HTMLElement>("span[data-word-run]"));
+    const major = spans.find(span => span.textContent === "Police majeure");
+    const minor = spans.find(span => span.textContent === "Police mineure");
+    expect(major?.getAttribute("style")).toContain("Cambria");
+    expect(minor?.getAttribute("style")).toContain("Calibri");
+  });
+
   it("neutralise un retrait droit DOCX négatif qui ferait sortir le texte du papier", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
