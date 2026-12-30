@@ -89,7 +89,7 @@ import { PlanQuickList } from "@/components/PlanQuickList";
 import { assistantActions, contextualAssistantActions, writingTarget } from "@/lib/assistant-actions";
 import { readAttachment, type Attachment } from "@/lib/attachments";
 import { recordWav } from "@/lib/record-wav";
-import { Footnote, collectFootnotes, renumberFootnotes, updateFootnote, deleteFootnote, type FootnoteItem } from "@/lib/footnotes";
+import { Footnote, Endnote, collectFootnotes, renumberFootnotes, updateFootnote, deleteFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { createParser } from "eventsource-parser";
 import { stripMarkdown } from "@/lib/strip-markdown";
 import { countWriterWords } from "@/lib/writer-statistics";
@@ -585,7 +585,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [WriterLocaleAttributes, StarterKit.configure({ document: false, orderedList: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, WriterCharacterFormat, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), WriterShape, WriterTextBox, WriterTable.configure({ resizable: true }), WriterTableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, AutoPages, KeepBlockStyle, Subscript, Superscript, Underline, OrderedListStyle, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, DeletionMark, TrackChanges],
+    extensions: [WriterLocaleAttributes, StarterKit.configure({ document: false, orderedList: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, undoRedo: { depth: 100, newGroupDelay: 500 } }), WriterDocument, WriterPageNode, WriterCharacterFormat, TextStyleKit, TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }), WriterImage.configure({ allowBase64: true }), WriterShape, WriterTextBox, WriterTable.configure({ resizable: true }), WriterTableRow, WriterTableCell, WriterTableHeader, Highlight.configure({ multicolor: true }), PageBreak, Footnote, Endnote, AutoPages, KeepBlockStyle, Subscript, Superscript, Underline, OrderedListStyle, ParagraphIndent, WriterLayout, Bookmark, CommentMark, InsertionMark, DeletionMark, TrackChanges],
     content: emptyWriterDocument,
     onUpdate: ({ editor: e }) => {
       refreshToc(e);
