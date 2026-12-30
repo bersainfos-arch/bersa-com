@@ -274,6 +274,32 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     });
   });
 
+  it("mesure efficacement un paragraphe de 10 000 lignes", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<p>Document très long</p>";
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    const rectangles = Array.from({ length: 10_000 }, (_, index) => ({
+      x: 0, y: index * 22, top: index * 22, left: 0, right: 100,
+      bottom: index * 22 + 20, width: 100, height: 20,
+    }));
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => rectangles,
+    } as unknown as Range);
+    const editor = fakeEditor(root);
+    (editor.view as unknown as {
+      posAtCoords: (coords: { left: number; top: number }) => { pos: number };
+    }).posAtCoords = ({ left, top }) => ({
+      pos: Math.floor(top / 22) * 2 + (left < 50 ? 1 : 2),
+    });
+
+    const measured = measureEditorPaginationFragments(editor, geometry);
+    expect(measured.fragments).toHaveLength(10_000);
+    expect(measured.fragments[0]).toMatchObject({ from: 1, to: 2 });
+    expect(measured.fragments[9_999]).toMatchObject({ from: 19_999, to: 20_000 });
+    expect(measured.unmappedElements).toBe(0);
+  });
+
   it("regroupe les lignes d'un même paragraphe sous un identifiant source commun", () => {
     const root = document.createElement("div");
     root.innerHTML = '<p data-from="1" data-to="9">Deux lignes</p>';
