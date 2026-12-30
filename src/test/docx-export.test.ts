@@ -2060,3 +2060,62 @@ describe("dimensions physiques DOCX", () => {
     const xml = await archive.file("word/footnotes.xml")!.async("string");
     expect(xml).toContain('w:val="single" w:sz="12" w:space="4" w:color="336699"');
   });
+
+describe("export DOCX des notes de fin", () => {
+  it("écrit les références, le contenu riche et les relations OOXML des notes de fin", async () => {
+    const bytes = buildDocxBytes({ type: "doc", content: [
+      { type: "paragraph", content: [
+        { type: "text", text: "Une affirmation" },
+        { type: "endnote", attrs: {
+          number: 3,
+          note: "Source de référence",
+          noteContent: [{
+            type: "paragraph",
+            attrs: { textAlign: "right" },
+            content: [{ type: "text", text: "Source de référence", marks: [{ type: "bold" }] }],
+          }],
+        } },
+      ] },
+    ] });
+    const zip = await JSZip.loadAsync(bytes);
+    const documentXml = await zip.file("word/document.xml")!.async("string");
+    const endnotesXml = await zip.file("word/endnotes.xml")!.async("string");
+    const relationships = await zip.file("word/_rels/document.xml.rels")!.async("string");
+    const contentTypes = await zip.file("[Content_Types].xml")!.async("string");
+
+    expect(documentXml).toContain('<w:endnoteReference w:id="3"/>');
+    expect(endnotesXml).toContain('<w:endnote w:id="3">');
+    expect(endnotesXml).toContain("<w:endnoteRef/>");
+    expect(endnotesXml).toContain("Source de référence");
+    expect(endnotesXml).toContain("<w:b/>");
+    expect(endnotesXml).toContain('<w:jc w:val="right"/>');
+    expect(relationships).toContain('relationships/endnotes" Target="endnotes.xml"');
+    expect(contentTypes).toContain('/word/endnotes.xml');
+    expect(contentTypes).toContain('wordprocessingml.endnotes+xml');
+  });
+
+  it("ne duplique pas dans le corps la section de notes de fin déjà représentée par les références natives", async () => {
+    const bytes = buildDocxBytes({ type: "doc", content: [
+      { type: "paragraph", content: [
+        { type: "text", text: "Texte principal" },
+        { type: "endnote", attrs: { number: 1, note: "Note unique" } },
+      ] },
+      { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Notes de fin" }] },
+      { type: "orderedList", content: [{
+        type: "listItem",
+        content: [{ type: "paragraph", content: [
+          { type: "text", text: "Note unique", marks: [{ type: "bookmark", attrs: { name: "endnote-1" } }] },
+        ] }],
+      }] },
+    ] });
+    const zip = await JSZip.loadAsync(bytes);
+    const documentXml = await zip.file("word/document.xml")!.async("string");
+    const endnotesXml = await zip.file("word/endnotes.xml")!.async("string");
+
+    expect(documentXml).toContain("Texte principal");
+    expect(documentXml).not.toContain("Notes de fin");
+    expect(documentXml).not.toContain("Note unique");
+    expect(endnotesXml.match(/<w:endnote w:id="1">/g)).toHaveLength(1);
+    expect(endnotesXml).toContain("Note unique");
+  });
+});
