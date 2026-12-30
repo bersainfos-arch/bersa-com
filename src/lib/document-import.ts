@@ -1524,7 +1524,21 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     instances.set(numId, byLevel);
   }
 
-  const sourceParagraphs = Array.from(documentDoc.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
+  const documentBody = documentDoc.getElementsByTagNameNS("*", "body")[0] || null;
+  const sourceParagraphs = Array.from(documentBody?.getElementsByTagNameNS("*", "p") || [])
+    // Les paragraphes de zones de texte (VML ou DrawingML) sont restaurés
+    // séparément : ils ne doivent jamais consommer la correspondance d'un
+    // élément de liste du flux principal, même si leur texte est identique.
+    .filter(paragraph => {
+      if (paragraph.getElementsByTagNameNS("*", "txbxContent").length
+        || paragraph.getElementsByTagNameNS("*", "txBody").length) return false;
+      let ancestor: Element | null = paragraph.parentElement;
+      while (ancestor && ancestor !== documentBody) {
+        if (ancestor.localName === "txbxContent" || ancestor.localName === "txBody") return false;
+        ancestor = ancestor.parentElement;
+      }
+      return true;
+    });
   const parsedHtml = new DOMParser().parseFromString(html, "text/html");
   const targets = Array.from(parsedHtml.body.querySelectorAll<HTMLElement>("li"));
   const ownText = (item: HTMLElement) => {
