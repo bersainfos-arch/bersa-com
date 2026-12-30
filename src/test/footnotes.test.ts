@@ -608,10 +608,11 @@ describe("import DOCX de bout en bout avec notes de fin", () => {
         if (node.type.name === "endnote") endnotes.push(node.toJSON());
       });
       expect(endnotes).toHaveLength(1);
-      expect(endnotes[0]?.attrs?.number).toBe(7);
-      expect(endnotes[0]?.attrs?.note).toBe("Référence bibliographique complète.");
-      expect(endnotes[0]?.attrs?.noteContent?.[0]?.attrs?.textAlign).toBe("right");
-      expect(endnotes[0]?.attrs?.noteContent?.[0]?.content?.[0]?.marks).toEqual(expect.arrayContaining([
+      const endnoteAttrs = endnotes[0]?.["attrs"] as Record<string, any> | undefined;
+      expect(endnoteAttrs?.["number"]).toBe(7);
+      expect(endnoteAttrs?.["note"]).toBe("Référence bibliographique complète.");
+      expect(endnoteAttrs?.["noteContent"]?.[0]?.["attrs"]?.["textAlign"]).toBe("right");
+      expect(endnoteAttrs?.["noteContent"]?.[0]?.["content"]?.[0]?.["marks"]).toEqual(expect.arrayContaining([
         expect.objectContaining({ type: "bold" }),
       ]));
       expect(editor.getText()).toContain("Notes de fin");
