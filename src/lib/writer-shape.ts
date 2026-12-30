@@ -180,19 +180,53 @@ export function layoutWriterShapeText(text: string, width: number, height: numbe
   const wrap = (size: number) => {
     const capacity = Math.max(1, Math.floor((safeWidth - 16) / (size * 0.56)));
     const lines: string[] = [];
-    for (const paragraph of String(text || "").split(/\r?\n/)) {
+    for (const paragraph of String(text || "").split(/\r\n|\r|\n/)) {
       let line = "";
-      for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-        if (word.length > capacity) {
-          if (line) { lines.push(line); line = ""; }
-          for (let offset = 0; offset < word.length; offset += capacity) lines.push(word.slice(offset, offset + capacity));
-        } else {
-          const candidate = line ? line + " " + word : word;
-          if (candidate.length > capacity && line) { lines.push(line); line = word; }
-          else line = candidate;
+      let used = 0;
+      // Garder chaque espace et tabulation : les formes importées peuvent en
+      // contenir volontairement (retraits, colonnes alignées, texte préformaté).
+      // Le découpage précédent avec split(/\s+/) les supprimait silencieusement.
+      for (const token of paragraph.match(/\s+|\S+/g) || []) {
+        const isWhitespace = /^\s+$/.test(token);
+        if (isWhitespace) {
+          for (const character of token) {
+            const width = character === "\t" ? 4 : 1;
+            if (used + width > capacity && line) {
+              lines.push(line);
+              line = "";
+              used = 0;
+            }
+            line += character;
+            used += width;
+            if (used >= capacity) {
+              lines.push(line);
+              line = "";
+              used = 0;
+            }
+          }
+          continue;
+        }
+        if (used && used + token.length > capacity) {
+          lines.push(line);
+          line = "";
+          used = 0;
+        }
+        let offset = 0;
+        while (offset < token.length) {
+          const available = capacity - used;
+          const chunk = token.slice(offset, offset + available);
+          line += chunk;
+          used += chunk.length;
+          offset += chunk.length;
+          if (used === capacity) {
+            lines.push(line);
+            line = "";
+            used = 0;
+          }
         }
       }
-      if (line) lines.push(line);
+      // Même un paragraphe vide représente une ligne explicite.
+      if (line || !paragraph.length) lines.push(line);
     }
     return lines.length ? lines : [""];
   };
@@ -336,7 +370,7 @@ export const WriterShape = Node.create({
           label.setAttribute("text-anchor", textAnchor);
           label.setAttribute("font-size", String(textLayout.fontSize));
           label.setAttribute("clip-path", `url(#${clipId})`);
-          label.setAttribute("font-family", textFontFamily);
+          label.setAttribute("font-family", textFontFamily);\n          label.setAttribute("xml:space", "preserve");
           label.setAttribute("fill", textColor);
           label.setAttribute("pointer-events", "none");
           lines.forEach((line, index) => {
@@ -685,7 +719,7 @@ export const WriterShape = Node.create({
       ["g", { transform: `rotate(${shape.rotation} 80 50)` },
         ...(safeImage ? [["image", { href: safeImage, x: 0, y: 0, width: 160, height: 100, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
         ["path", { d: shape.path, fill: safeImage ? "none" : shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }],
-        ...(text ? [["text", { "text-anchor": textAnchor, "font-size": textLayout.fontSize, "font-family": textFontFamily, fill: textColor, "pointer-events": "none", "clip-path": `url(#${clipId})` }, ...textLayout.lines.map((line, index) => ["tspan", { x: textX, y: textLayout.firstY + index * textLayout.lineHeight }, line] as const)] as const] : []),
+        ...(text ? [["text", { "text-anchor": textAnchor, "font-size": textLayout.fontSize, "font-family": textFontFamily, "xml:space": "preserve", fill: textColor, "pointer-events": "none", "clip-path": `url(#${clipId})` }, ...textLayout.lines.map((line, index) => ["tspan", { x: textX, y: textLayout.firstY + index * textLayout.lineHeight }, line] as const)] as const] : []),
       ],
     ];
   },
