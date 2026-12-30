@@ -477,12 +477,6 @@ export const WriterPageNode = Node.create({
       // Pendant la construction initiale de ProseMirror, editor.view n'est
       // pas encore disponible. Utiliser d'abord le parent DOM si présent,
       // sinon l'élément hôte fourni à Tiptap (sans accéder à editor.view).
-      const configuredElement = editor.options.element;
-      const configuredMount = configuredElement instanceof Element
-        ? configuredElement
-        : configuredElement && typeof configuredElement === "object" && "mount" in configuredElement
-          ? configuredElement.mount
-          : null;
       // WriterPaper mesure les en-têtes et pieds avec son propre ResizeObserver,
       // puis émet writer-layout-change sur EditorView.dom. Cette notification
       // ciblée suffit à actualiser les réserves de la feuille.
