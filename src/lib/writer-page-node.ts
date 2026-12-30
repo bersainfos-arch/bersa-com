@@ -499,7 +499,12 @@ export const WriterPageNode = Node.create({
       // déclenché uniquement après une mesure explicite : chaque feuille doit
       // donc relire ses réserves sans filtrer sur la relation DOM de la cible.
       const onWriterLayoutChange = () => syncMeasuredReserves();
-      ownerDocument.addEventListener("writer-layout-change", onWriterLayoutChange, true);
+      // Le signal est émis directement sur la feuille ProseMirror qui contient
+      // ce NodeView. L'écouter sur ce parent fonctionne aussi pour les éditeurs
+      // montés dans un conteneur détaché (tests, aperçus) et évite un listener
+      // global par page sur tout le document.
+      const layoutEventRoot = dom.parentElement ?? ownerDocument;
+      layoutEventRoot.addEventListener("writer-layout-change", onWriterLayoutChange);
       return {
         dom,
         contentDOM,
@@ -513,7 +518,7 @@ export const WriterPageNode = Node.create({
         // ProseMirror ; ignorer leur mutation DOM évite une relecture parasite.
         ignoreMutation: mutation => mutation.type === "attributes" && mutation.target === dom,
         destroy: () => {
-          ownerDocument.removeEventListener("writer-layout-change", onWriterLayoutChange, true);
+          layoutEventRoot.removeEventListener("writer-layout-change", onWriterLayoutChange);
         },
       };
     };
