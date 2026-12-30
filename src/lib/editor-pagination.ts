@@ -563,20 +563,11 @@ export function calculateTableRowBreaksWithPageReserves(
       const overflowStartPage = page;
       let remaining = height;
       let capacity = firstPageCapacity;
-      let zeroCapacityPages = 0;
       while (remaining > 0) {
         if (capacity <= 0) {
-          // Une page entièrement réservée aux notes ne peut recevoir la rangée.
-          // On la traverse, avec une borne défensive si la réserve est invalide
-          // ou répétée indéfiniment.
-          if (zeroCapacityPages++ >= 10_000) {
-            // Une suite sans aucune hauteur imprimable ne constitue pas 10 000
-            // feuilles réelles. Garder le bloc en débordement sur sa page de
-            // départ plutôt que de fabriquer un compteur de pages gigantesque.
-            page = overflowStartPage;
-            used = height;
-            return;
-          }
+          // Une réserve de notes peut occuper entièrement plusieurs feuilles.
+          // On avance jusqu'à la première feuille réellement imprimable, sans
+          // plafond de pages : la pagination du document ne doit pas être limitée.
           page += 1;
           capacity = usable(page);
           continue;
