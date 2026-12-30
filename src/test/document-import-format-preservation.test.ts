@@ -67,6 +67,36 @@ describe("import DOCX de bout en bout", () => {
   });
 });
 
+describe("styles de tableaux WPS et Word", () => {
+  it("restaure les règles firstRow/lastRow du style OOXML sans écraser le format direct", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:tbl><w:tblPr><w:tblStyle w:val="AccentGrid"/><w:tblLook w:firstRow="1" w:lastRow="1" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr>
+        <w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>
+        <w:tr><w:tc><w:p><w:r><w:t>En-tête du tableau</w:t></w:r></w:p></w:tc></w:tr>
+        <w:tr><w:tc><w:tcPr><w:shd w:val="clear" w:fill="C00000"/></w:tcPr><w:p><w:r><w:t>Cellule personnalisée</w:t></w:r></w:p></w:tc></w:tr>
+      </w:tbl><w:sectPr/>
+    </w:body></w:document>`);
+    zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="table" w:styleId="AccentGrid"><w:name w:val="Medium Grid 3 Accent 1"/>
+        <w:tblStylePr w:type="firstRow"><w:tcPr><w:shd w:val="clear" w:fill="4F81BD"/></w:tcPr></w:tblStylePr>
+        <w:tblStylePr w:type="lastRow"><w:tcPr><w:shd w:val="clear" w:fill="9BBB59"/></w:tcPr></w:tblStylePr>
+      </w:style>
+    </w:styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxTableFormatting(
+      "<table><tbody><tr><td><p>En-tête du tableau</p></td></tr><tr><td><p>Cellule personnalisée</p></td></tr></tbody></table>",
+      buffer,
+    );
+    const table = new DOMParser().parseFromString(html, "text/html").querySelector("table");
+    const cells = Array.from(table?.querySelectorAll("td") || []);
+    expect(table?.getAttribute("data-writer-table-style")).toBe("AccentGrid");
+    expect(cells[0]?.style.backgroundColor).toBe("rgb(79, 129, 189)");
+    expect(cells[1]?.style.backgroundColor).toBe("rgb(192, 0, 0)");
+  });
+});
+
 describe("signets et liens internes DOCX", () => {
   it("rétablit les cibles des signets et les liens de table des matières après conversion", async () => {
     const JSZip = (await import("jszip")).default;
