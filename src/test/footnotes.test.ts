@@ -599,7 +599,7 @@ describe("import DOCX de bout en bout avec notes de bas de page", () => {
     try {
       const notes = collectFootnotes(editor);
       expect(notes).toHaveLength(1);
-      expect(notes[0]?.number).toBe(3);
+      expect(notes[0]?.number).toBe(1);
       expect(notes[0]?.note).toBe("Note importée par la chaîne complète");
       expect(notes[0]?.noteContent).toEqual(expect.arrayContaining([
         expect.objectContaining({
