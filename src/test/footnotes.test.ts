@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Endnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
-import { restoreDocxFootnotes, restoreDocxEndnotes, restoreMammothFootnotes } from "@/lib/document-import";
+import { importDocumentFile, restoreDocxFootnotes, restoreDocxEndnotes, restoreMammothFootnotes } from "@/lib/document-import";
 import JSZip from "jszip";
 import { Bookmark } from "@/lib/writer-layout";
 import { sanitizeDocumentHtml } from "@/lib/document-import";
@@ -546,6 +546,76 @@ describe("ancres des notes et références après parsing ProseMirror", () => {
       expect(imported.view.dom.textContent).toContain("Référence bibliographique complète.");
     } finally {
       imported.destroy();
+    }
+  });
+});
+
+
+describe("import DOCX de bout en bout avec notes de bas de page", () => {
+  it("récupère les notes OOXML via le véritable importeur, puis les conserve dans le schéma multipage Writer", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Texte du document avec une note " },
+          { type: "footnote", attrs: {
+            number: 3,
+            note: "Texte de secours",
+            noteContent: [{
+              type: "paragraph",
+              attrs: { textAlign: "right" },
+              content: [{ type: "text", text: "Note importée par la chaîne complète", marks: [{ type: "bold" }] }],
+            }],
+          } },
+        ],
+      }],
+    });
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const file = {
+      name: "note-complete.docx",
+      size: buffer.byteLength,
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      arrayBuffer: async () => buffer,
+    } as File;
+
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const reference = parsed.querySelector<HTMLElement>("sup.footnote-ref");
+    expect(reference?.dataset["note"]).toBe("Note importée par la chaîne complète");
+    expect(reference?.dataset["noteContent"]).toContain("Note importée par la chaîne complète");
+
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(imported.html));
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({ document: false, orderedList: false }),
+        WriterDocument,
+        WriterPageNode,
+        Footnote,
+        Bookmark,
+      ],
+      content: normalized,
+    });
+    try {
+      const notes = collectFootnotes(editor);
+      expect(notes).toHaveLength(1);
+      expect(notes[0]?.number).toBe(3);
+      expect(notes[0]?.note).toBe("Note importée par la chaîne complète");
+      expect(notes[0]?.noteContent).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+          type: "paragraph",
+          attrs: expect.objectContaining({ textAlign: "right" }),
+          content: expect.arrayContaining([
+            expect.objectContaining({
+              type: "text",
+              text: "Note importée par la chaîne complète",
+              marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]),
+            }),
+          ]),
+        }),
+      ]));
+    } finally {
+      editor.destroy();
     }
   });
 });
