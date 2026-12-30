@@ -3390,6 +3390,9 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       || [...styleChain].reverse()
         .map(style => directChildren(directChildren(style, "tblPr")[0] || style, "tblCellMar")[0])
         .find((value): value is Element => Boolean(value));
+    // Métadonnée structurée exploitable par les outils de tableau de Writer.
+    if (tableCellMargins) targetTable.setAttribute("data-writer-table-cell-margins", ["top", "right", "bottom", "left"]
+      .map(side => attr(directChildren(tableCellMargins, side)[0] || null, "w")).join(","));
     const tableLook = directChildren(tableProperties || sourceTable, "tblLook")[0];
     const lookEnabled = (name: string, fallback: boolean) => {
       const value = attr(tableLook || null, name);
