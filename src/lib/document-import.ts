@@ -2576,7 +2576,7 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
       const element = node as Element;
       if (element.localName === "fldSimple") {
         const instruction = attr(element, "instr");
-        const match = instruction.match(/^\\s*(?:REF|NOTEREF|PAGEREF)\\s+([^\\s\\\\]+)/i);
+        const match = instruction.match(/^\s*(?:REF|NOTEREF|PAGEREF)\s+([^\s\\]+)/i);
         if (match) {
           const result = readText(element).trim();
           if (result) fields.push({ instruction: match[0], result });
@@ -2589,7 +2589,7 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
         else if (kind === "separate" && stack.length) stack[stack.length - 1]!.separated = true;
         else if (kind === "end" && stack.length) {
           const field = stack.pop()!;
-          const match = field.instruction.match(/^\\s*(?:REF|NOTEREF|PAGEREF)\\s+([^\\s\\\\]+)/i);
+          const match = field.instruction.match(/^\s*(?:REF|NOTEREF|PAGEREF)\s+([^\s\\]+)/i);
           if (match && field.result.trim()) fields.push({ instruction: match[0], result: field.result.trim() });
         }
         return;
@@ -2612,7 +2612,7 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
     const target = mapped.get(source);
     if (!target) continue;
     for (const field of crossReferenceFields(source)) {
-      const match = field.instruction.match(/^\\s*(?:REF|NOTEREF|PAGEREF)\\s+([^\\s\\\\]+)/i);
+      const match = field.instruction.match(/^\s*(?:REF|NOTEREF|PAGEREF)\s+([^\s\\]+)/i);
       const targetId = match ? bookmarkTargets.get(match[1]!) : undefined;
       if (!targetId) continue;
       const linkText = field.result;
