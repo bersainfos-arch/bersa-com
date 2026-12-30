@@ -399,6 +399,11 @@ describe("aller-retour DOCX des notes de fin natives", () => {
       expect(endnoteNode).toHaveLength(1);
       expect(endnoteNode[0]?.attrs?.number).toBe(4);
       expect(endnoteNode[0]?.attrs?.noteContent?.[0]?.content?.[0]?.text).toBe("Contenu de la note de fin");
+      // Le nœud de renvoi ne suffit pas : le corps des notes de fin doit aussi
+      // survivre au parsing et rester visible dans le document.
+      expect(imported.getText()).toContain("Notes de fin");
+      expect(imported.getText()).toContain("Contenu de la note de fin");
+      expect(imported.getHTML()).toContain("Contenu de la note de fin");
       const saved = serializeWriterDraft(imported.getJSON(), { format: "A4" });
       const reopened = new Editor({ extensions: [StarterKit, Endnote, Bookmark], content: parseWriterDraft(saved).document as any });
       try {
