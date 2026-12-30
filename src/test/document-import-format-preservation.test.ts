@@ -387,6 +387,20 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
     });
   });
 
+  it("conserve les couleurs de page lors d'un aller-retour export DOCX puis réimport", async () => {
+    const { buildDocxBytes } = await import("@/lib/docx-export");
+    const bytes = buildDocxBytes(
+      { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Page avec bordure WPS" }] }] } as never,
+      { pageBorder: true, pageBorderColor: "#a7c0de", pageColor: "#e0a8a6" },
+    );
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    expect(await readDocxLayout(buffer)).toMatchObject({
+      pageBorder: true,
+      pageBorderColor: "#a7c0de",
+      pageColor: "#e0a8a6",
+    });
+  });
+
   it("considère nil comme une bordure désactivée selon OOXML", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
