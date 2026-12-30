@@ -11,6 +11,7 @@ import { OrderedListStyle } from "@/lib/writer-commands";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { calculateWriterBlockHeight, calculateWriterNoteOverlapReserve, resolveWriterPageContentBottomFromSurface, calculateWriterTextLinesHeight, findWriterTextSplitPosition, calculateTableRowBreaksWithPageReserves, hasWriterContentAfterPageBreak, isWriterTrailingBlankAreaClick, resolveWriterUsableHeight, resolveWriterVisualPageIndex, resolveWriterPageIndexFromBreaks, resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
 import { resolveWriterVisualPageLayouts } from "@/components/WriterPaper";
+import { serializeFootnoteContent } from "@/components/WriterFootnoteContentEditor";
 
 // Le document multipage ne doit contenir que des feuilles : un paragraphe
 // ne peut jamais se retrouver directement à la racine après une suppression.
@@ -21,6 +22,41 @@ const WriterDocument = Node.create({
 });
 const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode];
 
+
+describe("sérialisation du contenu riche des notes", () => {
+  it("utilise une feuille Writer valide au lieu d'un document racine avec des paragraphes orphelins", () => {
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [{
+          type: "writerPage",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Texte du document" }] }],
+        }],
+      },
+    });
+    try {
+      const fragment = serializeFootnoteContent(instance, [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Note en gras", marks: [{ type: "bold" }] }],
+        },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Deuxième paragraphe" }],
+        },
+      ]);
+      const container = document.createElement("div");
+      container.append(fragment);
+      expect(container.querySelector("strong")?.textContent).toBe("Note en gras");
+      expect(container.querySelectorAll("p")).toHaveLength(2);
+      expect(container.textContent).toBe("Note en grasDeuxième paragraphe");
+    } finally {
+      instance.destroy();
+    }
+  });
+});
 
 describe("insertion de documents sans écraser le papier hôte", () => {
   it("insère les feuilles importées à la racine et conserve le contenu avant/après ainsi que leurs réglages", () => {
