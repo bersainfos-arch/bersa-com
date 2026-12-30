@@ -103,6 +103,43 @@ export const Footnote = Node.create({
   },
 });
 
+/**
+ * Note de fin : référence inline Word, conservée séparément des notes de bas de page.
+ * Le contenu structuré reste dans les attributs pour permettre la sauvegarde et le réexport.
+ */
+export const Endnote = Node.create({
+  name: "endnote",
+  group: "inline",
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      number: { default: 0, parseHTML: element => Number(element.getAttribute("data-en-num")) || 0 },
+      note: { default: "", parseHTML: element => element.getAttribute("data-en-note") || "" },
+      noteContent: { default: null, parseHTML: element => {
+        const raw = element.getAttribute("data-en-content");
+        if (!raw) return null;
+        try { const value = JSON.parse(raw); return Array.isArray(value) ? value : null; } catch { return null; }
+      } },
+    };
+  },
+  parseHTML() { return [{ tag: "sup.endnote-ref" }]; },
+  renderHTML({ node }) {
+    const number = Math.max(1, Number(node.attrs["number"]) || 1);
+    return ["sup", {
+      class: "endnote-ref",
+      "data-en-num": number,
+      "data-en-note": node.attrs["note"],
+      "data-en-content": node.attrs["noteContent"] ? JSON.stringify(node.attrs["noteContent"]) : null,
+    }, ["a", {
+      href: `#endnote-${number}`,
+      class: "endnote-link",
+      "aria-label": `Aller à la note de fin ${number}`,
+    }, String(number)]];
+  },
+});
+
 export interface FootnoteItem {
   number: number;
   displayNumber: string;
