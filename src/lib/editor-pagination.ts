@@ -248,6 +248,36 @@ export function resolveWriterStructuralPageIndicesInOrder(
   return result;
 }
 
+/** Associe une note à la feuille physique qui contient réellement son appel.
+ * Les sections DOCX et les coupures automatiques peuvent imbriquer plusieurs
+ * niveaux structurels : la position mesurée du marqueur est alors plus fiable
+ * que le seul ordre des nœuds. Les coordonnées sont ramenées à l'échelle papier.
+ */
+export function resolveWriterFootnotePageIndexFromGeometry(
+  anchorCenterTop: number,
+  hostTop: number,
+  scale: number,
+  pages: readonly { top: number; height: number }[],
+): number | null {
+  if (!pages.length || ![anchorCenterTop, hostTop, scale].every(Number.isFinite) || scale <= 0) return null;
+  const paperTop = (anchorCenterTop - hostTop) / scale;
+  if (!Number.isFinite(paperTop)) return null;
+  let nearestIndex = 0;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < pages.length; index += 1) {
+    const page = pages[index];
+    if (!page || !Number.isFinite(page.top) || !Number.isFinite(page.height) || page.height <= 0) continue;
+    const bottom = page.top + page.height;
+    if (paperTop >= page.top && paperTop <= bottom) return index;
+    const distance = paperTop < page.top ? page.top - paperTop : paperTop - bottom;
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestIndex = index;
+    }
+  }
+  return Number.isFinite(nearestDistance) ? nearestIndex : null;
+}
+
 export function resolveWriterFootnotePageIndicesInOrder(
   entries: readonly WriterFootnotePageOrderEntry[],
   pageCount: number,
