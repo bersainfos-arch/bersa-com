@@ -1045,12 +1045,17 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   const pages: HTMLElement[] = [];
   let current = doc.createElement("section");
   let sectionIndex = 0;
-  const finishPage = (settings: Record<string, unknown> | null) => {
+  const finishPage = (settings: Record<string, unknown> | null, preserveIntentionalBlank = false) => {
+    // Un marqueur terminal ou initial isolé ne constitue pas une feuille.
+    // Les pages vides réellement voulues (par ex. parité odd/even ou deux
+    // sauts consécutifs) sont conservées explicitement par preserveIntentionalBlank.
+    if (!current.hasChildNodes() && !preserveIntentionalBlank) return false;
     current.setAttribute("data-writer-page", "");
     current.setAttribute("data-page-id", "imported-docx-section-" + (pages.length + 1));
     if (settings) current.setAttribute("data-page-settings", JSON.stringify(settings));
     pages.push(current);
     current = doc.createElement("section");
+    return true;
   };
   for (const child of original) {
     // Un saut de page explicite n'est pas un changement de section : il clôt
@@ -1061,7 +1066,9 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         ...(docxSectionLayoutToWriterSettings(activeLayout || "") || {}),
         ...(sectionMarginContent[sectionIndex] || {}),
       };
-      finishPage(activeSettings);
+      // Un saut initial ne crée pas de page 1 vide ; deux sauts consécutifs
+      // après une page remplie conservent, eux, la page blanche intermédiaire.
+      finishPage(activeSettings, !current.hasChildNodes() && pages.length > 0);
       continue;
     }
     if (child instanceof Element && child.matches(".page-break[data-section-break='true']")) {
@@ -1097,7 +1104,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         ...(docxSectionLayoutToWriterSettings(effectiveLayout || raw) || {}),
         ...(sectionMarginContent[sectionIndex] || {}),
       };
-      finishPage(endedSectionSettings);
+      finishPage(endedSectionSettings, !current.hasChildNodes() && pages.length > 0);
       sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
       // Word peut imposer le début d'une section sur une page paire ou impaire.
       // La feuille vide intermédiaire fait partie de la pagination physique,
@@ -1107,13 +1114,15 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         const needsBlankPage = sectionType === "oddPage"
           ? nextPageNumber % 2 === 0
           : nextPageNumber % 2 === 1;
-        if (needsBlankPage) finishPage(endedSectionSettings);
+        if (needsBlankPage) finishPage(endedSectionSettings, true);
       }
       continue;
     }
     current.appendChild(child);
   }
-  finishPage(finalSettings);
+  // Un saut final ne doit pas ajouter une feuille vide ; un document
+  // réellement vide conserve néanmoins sa feuille initiale éditable.
+  finishPage(finalSettings, pages.length === 0);
   doc.body.replaceChildren(...pages);
   return doc.body.innerHTML;
 }
