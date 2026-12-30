@@ -124,10 +124,15 @@ describe("options de notes de bas de page", () => {
 
   it("restaure les 225 notes d’un document DOCX long avec plusieurs sections", async () => {
     const zip = new JSZip();
-    const references = Array.from({ length: 225 }, (_, index) => {
-      const sectionBreak = (index + 1) % 37 === 0 ? "<w:pPr><w:sectPr/></w:pPr>" : "";
-      return `<w:p>${sectionBreak}<w:r><w:footnoteReference w:id="${index + 1}"/></w:r></w:p>`;
-    }).join("");
+    // Le mémoire réel contient 225 appels dans 182 paragraphes :
+    // les 43 premiers paragraphes portent chacun deux appels.
+    const paragraphReferences = Array.from({ length: 182 }, (_, paragraphIndex) => {
+      const firstId = paragraphIndex + 1 + Math.min(paragraphIndex, 43);
+      const ids = paragraphIndex < 43 ? [firstId, firstId + 1] : [firstId];
+      const sectionBreak = (paragraphIndex + 1) % 37 === 0 ? "<w:pPr><w:sectPr/></w:pPr>" : "";
+      return { ids, xml: `<w:p>${sectionBreak}${ids.map(id => `<w:r><w:footnoteReference w:id="${id}"/></w:r>`).join("")}</w:p>` };
+    });
+    const references = paragraphReferences.map(paragraph => paragraph.xml).join("");
     const notes = Array.from({ length: 225 }, (_, index) =>
       `<w:footnote w:id="${index + 1}"><w:p><w:r><w:t>Contenu de la note ${index + 1}</w:t></w:r></w:p></w:footnote>`,
     ).join("");
@@ -141,8 +146,8 @@ describe("options de notes de bas de page", () => {
         ${notes}
       </w:footnotes>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    const html = Array.from({ length: 225 }, (_, index) =>
-      `<p><a href="#footnote-${index + 1}"><sup>${index + 1}</sup></a></p>`,
+    const html = paragraphReferences.map(paragraph =>
+      `<p>${paragraph.ids.map(id => `<a href="#footnote-${id}"><sup>${id}</sup></a>`).join(" ")}</p>`,
     ).join("");
     const restored = await restoreDocxFootnotes(html, buffer);
     const doc = new DOMParser().parseFromString(restored, "text/html");
