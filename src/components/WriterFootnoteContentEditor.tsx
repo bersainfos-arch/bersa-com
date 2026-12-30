@@ -102,6 +102,13 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
       data-fn-input={item.number}
       className={`writer-footnote-content min-w-0 flex-1 whitespace-pre-wrap break-words bg-transparent outline-none ${className}`}
       onInput={handleInput}
-    />
+    >
+      {/* Texte de secours rendu dès le premier affichage : le contenu des notes
+          ne dépend plus du délai d'un effet React pour apparaître sur la feuille.
+          Après montage, le rendu riche remplace ce texte s'il est complet. */}
+      {item.note.split(/\\r?\\n/).map((line, index) => (
+        <p key={index}>{line || "\\u00a0"}</p>
+      ))}
+    </div>
   );
 }
