@@ -181,7 +181,7 @@ describe("import RTF", () => {
   });
 
   it("importe un fichier RTF par le sélecteur Writer et refuse un flux invalide", async () => {
-    const source = "{\\\\rtf1\\\\ansi\\\\b BERSA\\\\b0 Writer\\\\par Deuxième paragraphe}";
+    const source = "{\\rtf1\\ansi\\b BERSA\\b0 Writer\\par Deuxième paragraphe}";
     const bytes = new TextEncoder().encode(source);
     const file = {
       name: "rapport.rtf",
