@@ -24,6 +24,19 @@ const WriterDocument = Node.create({
 const writerExtensions = [StarterKit.configure({ document: false, link: false, orderedList: false }), OrderedListStyle, WriterDocument, WriterPageNode];
 
 
+describe("résolution des réglages de la feuille active", () => {
+  it("repart des réglages de base au lieu de conserver ceux de la feuille précédente", async () => {
+    const { resolveWriterPageSettingsForDisplay } = await import("@/lib/writer-page-node");
+    const base = { format: "A4", orientation: "Portrait", margin: "Normales", pageColor: "#ffffff" };
+    const first = resolveWriterPageSettingsForDisplay(base, { format: "A5", margin: "Étroites" });
+    const second = resolveWriterPageSettingsForDisplay(base, { orientation: "Paysage" });
+    const legacy = resolveWriterPageSettingsForDisplay(base, null);
+    expect(first).toMatchObject({ format: "A5", orientation: "Portrait", margin: "Étroites", pageColor: "#ffffff" });
+    expect(second).toEqual({ format: "A4", orientation: "Paysage", margin: "Normales", pageColor: "#ffffff" });
+    expect(legacy).toEqual(base);
+  });
+});
+
 describe("sérialisation du contenu riche des notes", () => {
   it("utilise une feuille Writer valide au lieu d'un document racine avec des paragraphes orphelins", () => {
     const instance = new Editor({
