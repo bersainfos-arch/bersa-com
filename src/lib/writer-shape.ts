@@ -228,6 +228,7 @@ export const WriterShape = Node.create({
       align: { default: "center", parseHTML: el => el.getAttribute("data-bersa-align") || "center", renderHTML: a => ({ "data-bersa-align": String(a["align"] || "center") }) },
       text: { default: "", parseHTML: el => el.getAttribute("data-bersa-text") || "", renderHTML: a => ({ "data-bersa-text": String(a["text"] || "") }) },
       textColor: { default: "#172033", parseHTML: el => el.getAttribute("data-bersa-text-color") || "#172033", renderHTML: a => ({ "data-bersa-text-color": String(a["textColor"] || "#172033") }) },
+      textFontFamily: { default: "Arial", parseHTML: el => el.getAttribute("data-bersa-text-font-family") || "Arial", renderHTML: a => ({ "data-bersa-text-font-family": String(a["textFontFamily"] || "Arial").slice(0, 120) }) },
       textSize: { default: 12, parseHTML: el => Number(el.getAttribute("data-bersa-text-size")) || 12, renderHTML: a => ({ "data-bersa-text-size": String(a["textSize"] || 12) }) },
       textAlign: { default: "center", parseHTML: el => ["left", "center", "right"].includes(el.getAttribute("data-bersa-text-align") || "") ? el.getAttribute("data-bersa-text-align") : "center", renderHTML: a => ({ "data-bersa-text-align": String(a["textAlign"] || "center") }) },
       imageSrc: { default: "", parseHTML: el => el.getAttribute("data-bersa-image-src") || "", renderHTML: a => ({ "data-bersa-image-src": String(a["imageSrc"] || "") }) },
@@ -264,6 +265,7 @@ export const WriterShape = Node.create({
         const text = String(attrs["text"] || "").slice(0, 12000);
         const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
         const textSize = Math.max(8, Math.min(32, Number(attrs["textSize"]) || 12));
+        const textFontFamily = String(attrs["textFontFamily"] || "Arial").slice(0, 120);
         const textAlign = ["left", "center", "right"].includes(String(attrs["textAlign"])) ? String(attrs["textAlign"]) : "center";
         const textAnchor = textAlign === "left" ? "start" : textAlign === "right" ? "end" : "middle";
         const textX = textAlign === "left" ? 8 : textAlign === "right" ? 152 : 80;
@@ -272,6 +274,7 @@ export const WriterShape = Node.create({
           if (document.activeElement !== textEditor) textEditor.textContent = text;
           textEditor.style.color = textColor;
           textEditor.style.fontSize = `${textSize}px`;
+          textEditor.style.fontFamily = textFontFamily;
           textEditor.style.textAlign = textAlign;
         }
         const imageSrc = String(attrs["imageSrc"] || "");
@@ -333,7 +336,7 @@ export const WriterShape = Node.create({
           label.setAttribute("text-anchor", textAnchor);
           label.setAttribute("font-size", String(textLayout.fontSize));
           label.setAttribute("clip-path", `url(#${clipId})`);
-          label.setAttribute("font-family", "Arial, sans-serif");
+          label.setAttribute("font-family", textFontFamily);
           label.setAttribute("fill", textColor);
           label.setAttribute("pointer-events", "none");
           lines.forEach((line, index) => {
@@ -652,6 +655,7 @@ export const WriterShape = Node.create({
     const text = String(node.attrs["text"] || "").slice(0, 12000);
     const textColor = typeof node.attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(node.attrs["textColor"])) ? String(node.attrs["textColor"]) : "#172033";
     const textSize = Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12));
+    const textFontFamily = String(node.attrs["textFontFamily"] || "Arial").slice(0, 120);
     const textAlign = ["left", "center", "right"].includes(String(node.attrs["textAlign"])) ? String(node.attrs["textAlign"]) : "center";
     const textAnchor = textAlign === "left" ? "start" : textAlign === "right" ? "end" : "middle";
     const textX = textAlign === "left" ? 8 : textAlign === "right" ? 152 : 80;
@@ -677,7 +681,7 @@ export const WriterShape = Node.create({
       ["g", { transform: `rotate(${shape.rotation} 80 50)` },
         ...(safeImage ? [["image", { href: safeImage, x: 0, y: 0, width: 160, height: 100, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
         ["path", { d: shape.path, fill: safeImage ? "none" : shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }],
-        ...(text ? [["text", { "text-anchor": textAnchor, "font-size": textLayout.fontSize, "font-family": "Arial, sans-serif", fill: textColor, "pointer-events": "none", "clip-path": `url(#${clipId})` }, ...textLayout.lines.map((line, index) => ["tspan", { x: textX, y: textLayout.firstY + index * textLayout.lineHeight }, line] as const)] as const] : []),
+        ...(text ? [["text", { "text-anchor": textAnchor, "font-size": textLayout.fontSize, "font-family": textFontFamily, fill: textColor, "pointer-events": "none", "clip-path": `url(#${clipId})` }, ...textLayout.lines.map((line, index) => ["tspan", { x: textX, y: textLayout.firstY + index * textLayout.lineHeight }, line] as const)] as const] : []),
       ],
     ];
   },
