@@ -830,7 +830,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       // mettre à jour cette entrée à chaque modification, sans attendre un
       // nouveau clic sur Enregistrer. Cela conserve aussi sa mise en page A4.
       try {
-        const activeLocalId = localStorage.getItem("bersa_writer_active_local_draft_id");
+        const activeLocalId = (() => {
+          try { return localStorage.getItem("bersa_writer_active_local_draft_id"); } catch { return null; }
+        })() || await readWriterLocalDraft("bersa_writer_active_local_draft_id");
         if (activeLocalId) {
           const localKey = "bersa_writer_draft_" + activeLocalId;
           const previousRaw = localStorage.getItem(localKey);
@@ -1362,7 +1364,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         setIsAcademicGenerated(draft.category === "academic");
         setDocumentCreatedAt(draft.createdAt || null);
         setDocumentModifiedAt(draft.updatedAt || null);
-        localStorage.setItem("bersa_writer_active_local_draft_id", localId);
+        try { localStorage.setItem("bersa_writer_active_local_draft_id", localId); } catch {}
+        void saveWriterLocalDraft("bersa_writer_active_local_draft_id", localId);
         loadWithLayout(draft.content);
         setCloudState("Brouillon local ouvert");
         toast.success("Brouillon local ouvert dans BERSA Writer.");
@@ -1431,6 +1434,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       let localIndexSaved = false;
       try { localStorage.setItem("bersa_writer_drafts_index", serializedIndex); localIndexSaved = true; } catch {}
       try { localStorage.setItem("bersa_writer_active_local_draft_id", id); } catch {}
+      const indexedDbActiveIdSaved = await saveWriterLocalDraft("bersa_writer_active_local_draft_id", id);
       if (!(indexedDbSaved || localDraftSaved) || !(indexedDbIndexSaved || localIndexSaved)) {
         throw new Error("Le stockage local n'a pas confirmé l'enregistrement complet.");
       }
