@@ -396,7 +396,14 @@ export const WriterPageNode = Node.create({
           // WriterPaper mesure les vraies bandes d'en-tête et de pied sur
           // l'éditeur parent. Les marges propres à cette feuille restent un
           // minimum, mais ne doivent jamais écraser ces réserves mesurées.
-          const parentStyle = dom.parentElement?.style;
+          // Les mesures sont publiées sur le conteneur de feuille, parfois
+          // au-dessus du parent DOM direct du NodeView. Lire les propriétés
+          // calculées permet de récupérer les variables CSS héritées depuis ce
+          // conteneur, sans réintroduire un observateur global du sous-arbre.
+          const parentElement = dom.parentElement;
+          const parentStyle = parentElement
+            ? ownerDocument.defaultView?.getComputedStyle(parentElement)
+            : null;
           const measuredTop = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-top") || "0") || 0;
           const measuredBottom = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-bottom") || "0") || 0;
           // Avec des marges OOXML explicites, les bandes du corps sont
