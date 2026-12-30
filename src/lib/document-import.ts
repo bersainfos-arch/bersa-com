@@ -1760,8 +1760,16 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
   if (xml.querySelector("parsererror")) return html;
   const extents = Array.from(xml.getElementsByTagNameNS("*", "extent")).filter(extent => {
     const parent = extent.parentElement;
-    if (!parent) return false;
-    return parent.getElementsByTagNameNS("*", "blip").length > 0;
+    if (!parent || parent.getElementsByTagNameNS("*", "blip").length === 0) return false;
+    // Mammoth ne restitue pas nécessairement les images des zones de texte
+    // comme des images du flux principal. Les compter ici décale les dimensions
+    // appliquées aux images ordinaires qui suivent dans le HTML importé.
+    let ancestor: Element | null = parent;
+    while (ancestor && ancestor !== xml.documentElement) {
+      if (ancestor.localName === "txbxContent" || ancestor.localName === "txBody") return false;
+      ancestor = ancestor.parentElement;
+    }
+    return true;
   });
   if (!extents.length) return html;
   const dimensions = extents.map(extent => {
