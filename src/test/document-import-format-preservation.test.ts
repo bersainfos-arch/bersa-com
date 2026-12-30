@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
-import JSZip from "jszip";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
 describe("extraction du texte PDF", () => {
@@ -1348,6 +1347,7 @@ describe("export DOCX des textes de formes", () => {
         },
       }],
     });
+    const { default: JSZip } = await import("jszip");
     const zip = await JSZip.loadAsync(bytes);
     const xml = await zip.file("word/document.xml")?.async("string");
     expect(xml).toContain('<a:latin typeface="Georgia"/>');
