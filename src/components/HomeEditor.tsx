@@ -1434,7 +1434,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       let localIndexSaved = false;
       try { localStorage.setItem("bersa_writer_drafts_index", serializedIndex); localIndexSaved = true; } catch {}
       try { localStorage.setItem("bersa_writer_active_local_draft_id", id); } catch {}
-      const indexedDbActiveIdSaved = await saveWriterLocalDraft("bersa_writer_active_local_draft_id", id);
+      await saveWriterLocalDraft("bersa_writer_active_local_draft_id", id);
       if (!(indexedDbSaved || localDraftSaved) || !(indexedDbIndexSaved || localIndexSaved)) {
         throw new Error("Le stockage local n'a pas confirmé l'enregistrement complet.");
       }
