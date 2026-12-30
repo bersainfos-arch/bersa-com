@@ -1710,3 +1710,44 @@ describe("stabilité des NodeViews de feuilles", () => {
     expect(source).toContain("ownerDocument.removeEventListener(\"writer-layout-change\", onWriterLayoutChange, true)");
   });
 });
+
+
+describe("édition continue des documents importés multi-feuilles", () => {
+  it("modifie la deuxième feuille sans recopier son texte sur la première ni perdre la troisième", () => {
+    editor = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: {
+        type: "doc",
+        content: [
+          { type: "writerPage", attrs: { pageId: "import-1" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Texte première page" }] }] },
+          { type: "writerPage", attrs: { pageId: "import-2" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Texte deuxième page" }] }] },
+          { type: "writerPage", attrs: { pageId: "import-3" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Texte troisième page" }] }] },
+        ],
+      },
+    });
+    try {
+      const positions: Array<{ text: string; from: number; to: number }> = [];
+      editor.state.doc.descendants((node, position) => {
+        if (node.isText && node.text) positions.push({ text: node.text, from: position, to: position + node.nodeSize });
+      });
+      const second = positions.find(item => item.text === "Texte deuxième page");
+      expect(second).toBeDefined();
+      editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, second!.to, second!.to)));
+      editor.view.dispatch(editor.state.tr.insertText(" modifié"));
+      const pages = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(".writer-page-node"));
+      expect(pages).toHaveLength(3);
+      expect(pages.map(page => page.querySelector(".writer-page-node-content")?.textContent)).toEqual([
+        "Texte première page",
+        "Texte deuxième page modifié",
+        "Texte troisième page",
+      ]);
+      expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe(
+        "Texte première pageTexte deuxième page modifiéTexte troisième page",
+      );
+    } finally {
+      editor.destroy();
+      editor = null;
+    }
+  });
+});
