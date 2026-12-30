@@ -3571,7 +3571,7 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         }
         const vertical = attr(cellProperty("vAlign") || null, "val");
         if (["top", "center", "bottom"].includes(vertical)) css.push("vertical-align:" + (vertical === "center" ? "middle" : vertical));
-        const cellMargins = cellProperty("tcMar");
+        const cellMargins = directChildren(properties || sourceCell, "tcMar")[0];
         const padding = (["top", "right", "bottom", "left"] as const)
           .map(side => {
             const direct = directChildren(cellMargins || sourceCell, side)[0];
