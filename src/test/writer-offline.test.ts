@@ -12,24 +12,27 @@ const antiPlagiarismSource = await readFile(resolve(process.cwd(), "src/routes/a
 const documentsSource = await readFile(resolve(process.cwd(), "src/routes/documents.tsx"), "utf8");
 
 
+function cacheKeyUrl(key: RequestInfo | URL): string {
+  if (typeof key === "string") return new URL(key, "https://bersa.test").href;
+  if ("url" in key) return key.url;
+  return key.href;
+}
+
 function createServiceWorkerHarness(fetchImpl: typeof fetch = fetch) {
   const listeners = new Map<string, (event: any) => void>();
   const entries = new Map<string, Response>();
   const cache = {
-    async match(key: RequestInfo) {
-      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key instanceof URL ? key.href : key.url;
-      return entries.get(url)?.clone();
+    async match(key: RequestInfo | URL) {
+      return entries.get(cacheKeyUrl(key))?.clone();
     },
-    async put(key: RequestInfo, response: Response) {
-      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key instanceof URL ? key.href : key.url;
-      entries.set(url, response.clone());
+    async put(key: RequestInfo | URL, response: Response) {
+      entries.set(cacheKeyUrl(key), response.clone());
     },
     async keys() {
       return [...entries.keys()].map(url => ({ url }));
     },
-    async delete(key: RequestInfo) {
-      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key instanceof URL ? key.href : key.url;
-      return entries.delete(url);
+    async delete(key: RequestInfo | URL) {
+      return entries.delete(cacheKeyUrl(key));
     },
   };
   const self = {
