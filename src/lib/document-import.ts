@@ -1865,8 +1865,9 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       // Une forme Word peut être purement décorative et ne contenir aucune zone
       // de texte. Elle doit tout de même devenir un objet Writer éditable.
       const firstRunProperties = textParagraphs.map(paragraph => paragraph.getElementsByTagNameNS("*", "rPr")[0]).find(Boolean) || null;
-      const runFonts = firstRunProperties?.getElementsByTagNameNS("*", "rFonts")[0] || null;
-      const drawingLatinFont = firstRunProperties?.getElementsByTagNameNS("*", "latin")[0] || null;
+      const runPropertyChildren = Array.from(firstRunProperties?.children || []);
+      const runFonts = runPropertyChildren.find(node => node.localName === "rFonts") || null;
+      const drawingLatinFont = runPropertyChildren.find(node => node.localName === "latin") || null;
       const textFontFamily = getAttributeByLocalName(runFonts, "ascii")
         || getAttributeByLocalName(runFonts, "hAnsi")
         || getAttributeByLocalName(runFonts, "cs")
