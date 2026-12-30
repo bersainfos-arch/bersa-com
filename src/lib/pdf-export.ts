@@ -431,11 +431,11 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
     }
     if (node.type === "hardBreak") { push("\n", inherited); return; }
     if (node.type === "listItem") push("• ", inherited);
-    if (Array.isArray(node.content)) node.content.forEach(child => visit(child, inherited));
+    if (Array.isArray(node.content)) node.content.forEach((child: unknown) => visit(child, inherited));
     if (node.type === "paragraph" || node.type === "heading" || node.type === "listItem") push("\n", inherited);
   };
   visit(value);
-  while (output.length && /^\s*$/.test(output[output.length - 1].text)) output.pop();
+  while (output.length) {\n    const last = output[output.length - 1];\n    if (!last || !/^\\s*$/.test(last.text)) break;\n    output.pop();\n  }
   return output;
 }
 
