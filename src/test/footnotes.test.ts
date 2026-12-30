@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
-import { restoreDocxFootnotes, restoreMammothFootnotes } from "@/lib/document-import";
+import { restoreDocxFootnotes, restoreDocxEndnotes, restoreMammothFootnotes } from "@/lib/document-import";
 import JSZip from "jszip";
 
 let editor: Editor | undefined;
@@ -285,5 +285,56 @@ describe("intégrité du contenu des notes importées", () => {
   it("bascule vers le texte OOXML complet lorsqu'une partie manque dans le contenu riche", () => {
     expect(isFootnoteRichContentComplete("Référence juridique.", "Référence juridique et auteur.")).toBe(false);
     expect(isFootnoteRichContentComplete("", "Contenu intégral de la note.")).toBe(false);
+  });
+});
+
+
+describe("références Word hors zones de texte", () => {
+  it("associe les appels de notes de bas de page au paragraphe principal, pas à une zone de texte homonyme", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:pict><w:txbxContent>
+            <w:p><w:r><w:t>Texte identique</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r></w:p>
+          </w:txbxContent></w:pict></w:r></w:p>
+          <w:p><w:r><w:t>Texte identique</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>
+        </w:body>
+      </w:document>`);
+    zip.file("word/footnotes.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>
+        <w:footnote w:id="1"><w:p><w:r><w:t>Note de la zone de texte</w:t></w:r></w:p></w:footnote>
+        <w:footnote w:id="2"><w:p><w:r><w:t>Note du corps principal</w:t></w:r></w:p></w:footnote>
+      </w:footnotes>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxFootnotes("<p>Texte identique</p>", buffer);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    expect(doc.querySelector("sup.footnote-ref")?.getAttribute("data-note")).toBe("Note du corps principal");
+    expect(doc.querySelector("sup.footnote-ref")?.getAttribute("data-fn-num")).toBe("2");
+  });
+
+  it("associe les appels de notes de fin au paragraphe principal, pas à une zone de texte homonyme", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:pict><w:txbxContent>
+            <w:p><w:r><w:t>Texte identique</w:t></w:r><w:r><w:endnoteReference w:id="1"/></w:r></w:p>
+          </w:txbxContent></w:pict></w:r></w:p>
+          <w:p><w:r><w:t>Texte identique</w:t></w:r><w:r><w:endnoteReference w:id="2"/></w:r></w:p>
+        </w:body>
+      </w:document>`);
+    zip.file("word/endnotes.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:endnote w:id="1"><w:p><w:r><w:t>Note de fin de la zone de texte</w:t></w:r></w:p></w:endnote>
+        <w:endnote w:id="2"><w:p><w:r><w:t>Note de fin du corps principal</w:t></w:r></w:p></w:endnote>
+      </w:endnotes>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxEndnotes("<p>Texte identique</p>", buffer);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    expect(doc.querySelector('a[href="#endnote-2"]')).not.toBeNull();
+    expect(doc.querySelector('a[href="#endnote-1"]')).toBeNull();
+    expect(doc.querySelector("#endnote-2")?.textContent).toContain("Note de fin du corps principal");
   });
 });
