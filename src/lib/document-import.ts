@@ -3392,6 +3392,10 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       const value = attr(tableLook || null, name);
       return value ? !["0", "false", "off"].includes(value.toLowerCase()) : fallback;
     };
+    const firstRowEnabled = lookEnabled("firstRow", true);
+    const lastRowEnabled = lookEnabled("lastRow", true);
+    const firstColumnEnabled = lookEnabled("firstColumn", false);
+    const lastColumnEnabled = lookEnabled("lastColumn", false);
     const rowBanding = lookEnabled("noHBand", false) === false;
     const columnBanding = lookEnabled("noVBand", true) === false;
     const tableWidthNode = directChildren(tableProperties || sourceTable, "tblW")[0];
@@ -3449,12 +3453,16 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         if (!targetCell) return;
         const properties = directChildren(sourceCell, "tcPr")[0];
         const styleTypes: string[] = ["wholeTable"];
-        if (rowBanding) styleTypes.push(rowIndex % 2 === 0 ? "band1Horz" : "band2Horz");
-        if (columnBanding) styleTypes.push(cellIndex % 2 === 0 ? "band1Vert" : "band2Vert");
-        if (rowIndex === 0 && lookEnabled("firstRow", true)) styleTypes.push("firstRow");
-        if (rowIndex === sourceRows.length - 1 && lookEnabled("lastRow", true)) styleTypes.push("lastRow");
-        if (cellIndex === 0 && lookEnabled("firstColumn", false)) styleTypes.push("firstCol");
-        if (cellIndex === sourceCells.length - 1 && lookEnabled("lastColumn", false)) styleTypes.push("lastCol");
+        // Les bandes WPS commencent après la première ligne/colonne lorsque
+        // ces zones sont activées ; les règles de bordure restent prioritaires.
+        const rowBandIndex = rowIndex - (firstRowEnabled ? 1 : 0);
+        const columnBandIndex = cellIndex - (firstColumnEnabled ? 1 : 0);
+        if (rowBanding && rowBandIndex >= 0) styleTypes.push(rowBandIndex % 2 === 0 ? "band1Horz" : "band2Horz");
+        if (columnBanding && columnBandIndex >= 0) styleTypes.push(columnBandIndex % 2 === 0 ? "band1Vert" : "band2Vert");
+        if (rowIndex === 0 && firstRowEnabled) styleTypes.push("firstRow");
+        if (rowIndex === sourceRows.length - 1 && lastRowEnabled) styleTypes.push("lastRow");
+        if (cellIndex === 0 && firstColumnEnabled) styleTypes.push("firstCol");
+        if (cellIndex === sourceCells.length - 1 && lastColumnEnabled) styleTypes.push("lastCol");
         if (rowIndex === 0 && cellIndex === 0) styleTypes.push("nwCell");
         if (rowIndex === 0 && cellIndex === sourceCells.length - 1) styleTypes.push("neCell");
         if (rowIndex === sourceRows.length - 1 && cellIndex === 0) styleTypes.push("swCell");
