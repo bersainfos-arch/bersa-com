@@ -2579,7 +2579,7 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
         const match = instruction.match(/^\s*(?:REF|NOTEREF|PAGEREF)\s+([^\s\\]+)/i);
         if (match) {
           const result = readText(element).trim();
-          if (result) fields.push({ instruction: match[0], result });
+          if (result) fields.push({ instruction: match[0].trim(), result });
         }
         return;
       }
@@ -2590,7 +2590,7 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
         else if (kind === "end" && stack.length) {
           const field = stack.pop()!;
           const match = field.instruction.match(/^\s*(?:REF|NOTEREF|PAGEREF)\s+([^\s\\]+)/i);
-          if (match && field.result.trim()) fields.push({ instruction: match[0], result: field.result.trim() });
+          if (match && field.result.trim()) fields.push({ instruction: match[0].trim(), result: field.result.trim() });
         }
         return;
       }
