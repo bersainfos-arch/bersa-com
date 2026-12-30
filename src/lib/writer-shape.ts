@@ -262,7 +262,7 @@ export const WriterShape = Node.create({
         const offsetX = Math.max(-1200, Math.min(1200, Number(attrs["offsetX"]) || 0));
         const offsetY = Math.max(-1200, Math.min(1200, Number(attrs["offsetY"]) || 0));
         dom.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
-        const text = String(attrs["text"] || "").slice(0, 12000);
+        const text = String(attrs["text"] || "");
         const textColor = typeof attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(attrs["textColor"])) ? String(attrs["textColor"]) : "#172033";
         const textSize = Math.max(8, Math.min(32, Number(attrs["textSize"]) || 12));
         const textFontFamily = String(attrs["textFontFamily"] || "Arial").slice(0, 120);
@@ -388,7 +388,7 @@ export const WriterShape = Node.create({
       toolbar.append(fillToggle);
       const strokeWidthInput = addInput("Épaisseur du contour", "range", String(Math.max(1, Math.min(12, Number(node.attrs["strokeWidth"]) || 2))), "72px", v => updateAttrs({ strokeWidth: Number(v) }));
       strokeWidthInput.min = "1"; strokeWidthInput.max = "12"; strokeWidthInput.step = "1";
-      const textInput = addInput("Texte à l’intérieur de la forme", "text", String(node.attrs["text"] || ""), "132px", v => updateAttrs({ text: v.slice(0,12000) }));
+      const textInput = addInput("Texte à l’intérieur de la forme", "text", String(node.attrs["text"] || ""), "132px", v => updateAttrs({ text: v }));
       textInput.placeholder = "Texte dans la forme";
       addInput("Couleur du texte", "color", color(node.attrs["textColor"], "#172033"), "30px", v => updateAttrs({ textColor: v }));
       const textSizeInput = addInput("Taille du texte", "range", String(Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12))), "72px", v => updateAttrs({ textSize: Number(v) }));
@@ -476,7 +476,7 @@ export const WriterShape = Node.create({
       textEditor.addEventListener("dblclick", event => event.stopPropagation());
       textEditor.addEventListener("blur", () => {
         if (!textEditor) return;
-        const value = (textEditor.innerText || textEditor.textContent || "").slice(0, 12000);
+        const value = (textEditor.innerText || textEditor.textContent || "");
         textEditor.style.display = "none";
         updateAttrs({ text: value });
       });
@@ -656,7 +656,7 @@ export const WriterShape = Node.create({
   parseHTML() { return [{ tag: "svg[data-bersa-vector-shape]" }]; },
   renderHTML({ node, HTMLAttributes }) {
     const shape = writerShapeSvg(node.attrs as Record<string, unknown>);
-    const text = String(node.attrs["text"] || "").slice(0, 12000);
+    const text = String(node.attrs["text"] || "");
     const textColor = typeof node.attrs["textColor"] === "string" && /^#[0-9a-f]{6}$/i.test(String(node.attrs["textColor"])) ? String(node.attrs["textColor"]) : "#172033";
     const textSize = Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12));
     const textFontFamily = String(node.attrs["textFontFamily"] || "Arial").slice(0, 120);
