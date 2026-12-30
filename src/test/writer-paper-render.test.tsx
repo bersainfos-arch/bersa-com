@@ -1327,8 +1327,15 @@ describe("actualisation des anciennes pages après pagination", () => {
   it("regroupe les mesures DOM des grandes pages sur une seule frame", () => {
     const source = readFileSync("src/components/WriterPaper.tsx", "utf8");
     expect(source).toContain("window.requestAnimationFrame");
-    expect(source).toContain("records.some(record => record.type === \"childList\")");
     expect(source).toContain("window.cancelAnimationFrame");
+  });
+
+  it("observe uniquement les nouveaux sous-arbres de pages sans rescanner tout le document", () => {
+    const source = readFileSync("src/components/WriterPaper.tsx", "utf8");
+    expect(source).toContain("observeAddedPageGeometry");
+    expect(source).toContain("record.addedNodes.forEach");
+    expect(source).toContain("node.querySelectorAll<HTMLElement>(geometrySelector)");
+    expect(source).toContain("scheduleMeasure(false)");
   });
 });
 
