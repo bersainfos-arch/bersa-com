@@ -1413,4 +1413,32 @@ describe("export DOCX des textes de formes", () => {
     expect(xml).toContain("Deuxième paragraphe");
     expect(xml?.match(/<a:p>/g)).toHaveLength(2);
   });
+
+  it("exporte les styles distincts des segments d'une même forme", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "writerShape",
+        attrs: {
+          shape: "Rectangle", width: 220, height: 110, text: "Texte important",
+          textRuns: [
+            { text: "Texte ", fontFamily: "Georgia", fontSize: 16, color: "#172033" },
+            { text: "important", fontFamily: "Arial", fontSize: 18, color: "#C00000", bold: true, italic: true, underline: true },
+          ],
+        },
+      }],
+    });
+    const { default: JSZip } = await import("jszip");
+    const zip = await JSZip.loadAsync(bytes);
+    const xml = await zip.file("word/document.xml")?.async("string");
+    expect(xml).toContain('<a:latin typeface="Georgia"/>');
+    expect(xml).toContain('<a:latin typeface="Arial"/>');
+    expect(xml).toContain('sz="1350"');
+    expect(xml).toContain('sz="1200"');
+    expect(xml).toContain('b="1" i="1" u="sng"');
+    expect(xml).toContain('<a:srgbClr val="C00000"/>');
+    expect(xml).toContain(">Texte </a:t>");
+    expect(xml).toContain(">important</a:t>");
+  });
+  });
 });

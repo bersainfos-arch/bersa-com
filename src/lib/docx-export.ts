@@ -436,8 +436,35 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const textFontFamily = esc(rawTextFontFamily.replace(/[\u0000-\u001f]/g, "") || "Arial");
         const textAlignment = String(n.attrs?.textAlign || "center");
         const drawingAlignment = textAlignment === "left" ? "l" : textAlignment === "right" ? "r" : "ctr";
-        const textParagraphs = shapeText.split(/\r?\n/).map(paragraph =>
-          `<a:p><a:pPr algn="${drawingAlignment}"/><a:r><a:rPr lang="${shapeLanguage}" sz="${textSize}"><a:solidFill><a:srgbClr val="${textColor}"/></a:solidFill><a:latin typeface="${textFontFamily}"/></a:rPr><a:t xml:space="preserve">${esc(paragraph)}</a:t></a:r><a:endParaRPr lang="${shapeLanguage}"/></a:p>`
+        // Exporter chaque segment avec son propre rPr DrawingML, sans aplatir
+        // les différences de police, taille, couleur, gras, italique ou souligné.
+        const storedRuns = Array.isArray(n.attrs?.textRuns) ? n.attrs.textRuns.slice(0, 50000) : [];
+        const normalizedRuns = storedRuns.map((item: unknown) => {
+          const run = item && typeof item === "object" ? item as Record<string, unknown> : {};
+          const familyRaw = typeof run["fontFamily"] === "string" ? String(run["fontFamily"]).trim().slice(0,120) : rawTextFontFamily;
+          const family = esc(familyRaw.replace(/[\\u0000-\\u001f]/g, "") || "Arial");
+          const rawSize = Number(run["fontSize"]);
+          const sizePx = Number.isFinite(rawSize) && rawSize > 0 ? rawSize : Number(n.attrs?.textSize) || 12;
+          const size = Math.round(Math.max(6, Math.min(96, sizePx)) * 75);
+          const rawColor = typeof run["color"] === "string" ? String(run["color"]) : rawTextColor;
+          const color = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor.slice(1).toUpperCase() : "172033";
+          return { text: String(run["text"] || ""), family, size, color, bold: run["bold"] === true, italic: run["italic"] === true, underline: run["underline"] === true };
+        }).filter((run: {text:string}) => run.text.length > 0);
+        const exportRuns = normalizedRuns.length ? normalizedRuns : [{ text: shapeText, family: textFontFamily, size: textSize, color: textColor, bold: false, italic: false, underline: false }];
+        const paragraphRuns: string[][] = [[]];
+        exportRuns.forEach((run: {text:string;family:string;size:number;color:string;bold:boolean;italic:boolean;underline:boolean}) => {
+          const parts = run.text.split("\\n");
+          parts.forEach((part, partIndex) => {
+            if (part) {
+              const flags = `${run.bold ? ' b="1"' : ""}${run.italic ? ' i="1"' : ""}${run.underline ? ' u="sng"' : ""}`;
+              const textContent = part.split("\\t").map((segment, index) => `${index ? "<a:tab/>" : ""}${segment ? `<a:t xml:space="preserve">${esc(segment)}</a:t>` : ""}`).join("");
+              paragraphRuns[paragraphRuns.length - 1]!.push(`<a:r><a:rPr lang="${shapeLanguage}" sz="${run.size}"${flags}><a:solidFill><a:srgbClr val="${run.color}"/></a:solidFill><a:latin typeface="${run.family}"/></a:rPr>${textContent}</a:r>`);
+            }
+            if (partIndex < parts.length - 1) paragraphRuns.push([]);
+          });
+        });
+        const textParagraphs = paragraphRuns.map(paragraph =>
+          `<a:p><a:pPr algn="${drawingAlignment}"/>${paragraph.join("")}<a:endParaRPr lang="${shapeLanguage}"/></a:p>`
         ).join("");
         const textBody = shapeText ? `<wps:txBody><a:bodyPr wrap="square" anchor="ctr"/><a:lstStyle/>${textParagraphs}</wps:txBody>` : "";
         const offsetX = Math.round((Number(n.attrs?.offsetX) || 0) * 9525);

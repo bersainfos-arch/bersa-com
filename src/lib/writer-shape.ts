@@ -539,7 +539,7 @@ export const WriterShape = Node.create({
         let currentText = walker.nextNode();
         while (currentText) {
           const content = currentText.nodeValue || "";
-          if (!content) continue;
+          if (!content) { currentText = walker.nextNode(); continue; }
           const style = currentText.parentElement ? window.getComputedStyle(currentText.parentElement) : null;
           const family = style?.fontFamily.replace(/[<>"'\u0000-\u001f]/g,"").slice(0,120);
           const size = Number.parseFloat(style?.fontSize || "");
