@@ -1998,9 +1998,31 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       const textBox = legacyShape.getElementsByTagNameNS("*", "textbox")[0];
       const textContent = textBox?.getElementsByTagNameNS("*", "txbxContent")[0] || null;
       const textParagraphs = textContent ? Array.from(textContent.getElementsByTagNameNS("*", "p")) : [];
-      const text = textParagraphs.map(paragraph =>
-        Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("")
-      ).join("\n").trim();
+      // VML ancien : conserver aussi les sauts manuels et tabulations Word.
+      // Le parcours récursif respecte l'ordre XML et ne supprime pas les espaces.
+      const readLegacyTextParagraph = (paragraph: Element): string => {
+        const parts: string[] = [];
+        const visit = (node: Node) => {
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          const element = node as Element;
+          if (element.localName === "t") {
+            parts.push(element.textContent || "");
+            return;
+          }
+          if (element.localName === "br" || element.localName === "cr") {
+            parts.push("\n");
+            return;
+          }
+          if (element.localName === "tab") {
+            parts.push("\t");
+            return;
+          }
+          Array.from(element.childNodes).forEach(visit);
+        };
+        Array.from(paragraph.childNodes).forEach(visit);
+        return parts.join("");
+      };
+      const text = textParagraphs.map(readLegacyTextParagraph).join("\n");
       const style = legacyShape.getAttribute("style") || "";
       const css = new Map(Array.from(style.matchAll(/([\w-]+)\s*:\s*([^;]+)/g))
         .map(match => [match[1]!.toLowerCase(), match[2]!.trim()]));
