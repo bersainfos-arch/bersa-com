@@ -363,6 +363,29 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
     expect(await readDocxLayout(bytes)).toMatchObject({ pageColor: "#f3f0e8" });
   });
 
+  it("préserve les couleurs de thème du fond et de la bordure de page WPS", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:background w:themeColor="accent2" w:themeTint="80"/>
+      <w:body><w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/>
+        <w:pgBorders w:offsetFrom="page">
+          <w:top w:val="single" w:sz="12" w:space="24" w:themeColor="accent1" w:themeTint="7F"/>
+          <w:bottom w:val="none"/>
+        </w:pgBorders>
+      </w:sectPr></w:body>
+    </w:document>`);
+    zip.file("word/theme/theme1.xml", `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements>
+      <a:clrScheme name="Office"><a:accent1><a:srgbClr val="4F81BD"/></a:accent1><a:accent2><a:srgbClr val="C0504D"/></a:accent2></a:clrScheme>
+    </a:themeElements></a:theme>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readDocxLayout(bytes)).toMatchObject({
+      pageBorder: true,
+      pageBorderColor: "#a7c0de",
+      pageColor: "#e0a8a6",
+    });
+  });
+
   it("préserve la position Word des notes de bas de page et respecte la priorité de section", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
