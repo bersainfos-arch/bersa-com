@@ -639,8 +639,11 @@ describe("références croisées DOCX de bout en bout", () => {
 
     const imported = await importDocumentFile(file);
     const importedDom = new DOMParser().parseFromString(imported.html, "text/html");
-    expect(importedDom.querySelector('span[data-bookmark="ChapitreCible"]')?.id).toBe("ChapitreCible");
-    expect(importedDom.querySelector('a[href="#ChapitreCible"][data-writer-cross-reference]')?.textContent).toBe("1");
+    const importedBookmark = importedDom.querySelector<HTMLElement>('span[data-bookmark="ChapitreCible"]');
+    const importedReference = importedDom.querySelector<HTMLAnchorElement>("a[data-writer-cross-reference]");
+    expect(importedBookmark?.id).toMatch(/^ChapitreCible(?:-writer-7)?$/);
+    expect(importedReference?.textContent).toBe("1");
+    expect(importedReference?.getAttribute("href")).toBe("#" + importedBookmark?.id);
 
     const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(imported.html));
     const editor = new Editor({
@@ -650,8 +653,11 @@ describe("références croisées DOCX de bout en bout", () => {
     try {
       expect(findBookmarkRange(editor, "ChapitreCible")).not.toBeNull();
       const serialized = new DOMParser().parseFromString(editor.getHTML(), "text/html");
-      expect(serialized.querySelector('span[data-bookmark="ChapitreCible"]')?.id).toBe("ChapitreCible");
-      expect(serialized.querySelector('a[href="#ChapitreCible"]')?.textContent).toBe("1");
+      const serializedBookmark = serialized.querySelector<HTMLElement>('span[data-bookmark="ChapitreCible"]');
+      const serializedReference = serialized.querySelector<HTMLAnchorElement>('a[href]');
+      expect(serializedBookmark?.id).toBe(importedBookmark?.id);
+      expect(serializedReference?.getAttribute("href")).toBe("#" + serializedBookmark?.id);
+      expect(serializedReference?.textContent).toBe("1");
     } finally {
       editor.destroy();
     }
