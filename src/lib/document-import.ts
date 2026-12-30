@@ -1859,9 +1859,32 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       const textBox = shape.getElementsByTagNameNS("*", "txbxContent")[0]
         || shape.getElementsByTagNameNS("*", "txBody")[0];
       const textParagraphs = textBox ? Array.from(textBox.getElementsByTagNameNS("*", "p")) : [];
-      const text = textParagraphs
-        .map(paragraph => Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""))
-        .join("\n").trim();
+      // Lire les nœuds dans leur ordre OOXML : concaténer uniquement les <t>
+      // supprimait les retours internes (<a:br>/<w:br>) et les tabulations.
+      // Ne pas trim() : les espaces significatifs et les lignes vides font partie du texte.
+      const readShapeParagraph = (paragraph: Element): string => {
+        const parts: string[] = [];
+        const visit = (node: Node) => {
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          const element = node as Element;
+          if (element.localName === "t") {
+            parts.push(element.textContent || "");
+            return;
+          }
+          if (element.localName === "br") {
+            parts.push("\n");
+            return;
+          }
+          if (element.localName === "tab") {
+            parts.push("\t");
+            return;
+          }
+          Array.from(element.childNodes).forEach(visit);
+        };
+        Array.from(paragraph.childNodes).forEach(visit);
+        return parts.join("");
+      };
+      const text = textParagraphs.map(readShapeParagraph).join("\n").slice(0, 12000);
       // Une forme Word peut être purement décorative et ne contenir aucune zone
       // de texte. Elle doit tout de même devenir un objet Writer éditable.
       const firstRunProperties = textParagraphs.map(paragraph => paragraph.getElementsByTagNameNS("*", "rPr")[0]).find(Boolean) || null;
