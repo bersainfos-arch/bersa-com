@@ -313,16 +313,16 @@ export const WriterShape = Node.create({
               const fragment = document.createDocumentFragment();
               runs.forEach(run => {
                 const span = document.createElement("span");
-                const family = typeof run.fontFamily === "string" ? run.fontFamily.replace(/[<>"'\u0000-\u001f]/g,"").slice(0,120) : "";
-                const size = Number(run.fontSize);
-                const color = typeof run.color === "string" && /^#[0-9a-f]{6}$/i.test(run.color) ? run.color : "";
+                const family = typeof run["fontFamily"] === "string" ? run["fontFamily"].replace(/[<>"'\u0000-\u001f]/g,"").slice(0,120) : "";
+                const size = Number(run["fontSize"]);
+                const color = typeof run["color"] === "string" && /^#[0-9a-f]{6}$/i.test(run["color"]) ? run["color"] : "";
                 if (family) span.style.fontFamily = family;
                 if (Number.isFinite(size) && size >= 6 && size <= 96) span.style.fontSize = size+"px";
                 if (color) span.style.color = color;
-                if (run.bold === true) span.style.fontWeight = "700";
-                if (run.italic === true) span.style.fontStyle = "italic";
-                if (run.underline === true) span.style.textDecoration = "underline";
-                span.textContent = String(run.text || "");
+                if (run["bold"] === true) span.style.fontWeight = "700";
+                if (run["italic"] === true) span.style.fontStyle = "italic";
+                if (run["underline"] === true) span.style.textDecoration = "underline";
+                span.textContent = String(run["text"] || "");
                 fragment.append(span);
               });
               textEditor.replaceChildren(fragment);
@@ -536,8 +536,8 @@ export const WriterShape = Node.create({
         const value = (textEditor.innerText || textEditor.textContent || "");
         const editedRuns: Array<Record<string,unknown>> = [];
         const walker = document.createTreeWalker(textEditor,NodeFilter.SHOW_TEXT);
-        let currentText:Node|null;
-        while ((currentText = walker.nextNode())) {
+        let currentText = walker.nextNode();
+        while (currentText) {
           const content = currentText.nodeValue || "";
           if (!content) continue;
           const style = currentText.parentElement ? window.getComputedStyle(currentText.parentElement) : null;
@@ -549,10 +549,11 @@ export const WriterShape = Node.create({
             ...(color?{color}:{}),...(style?.fontWeight==="bold" || Number(style?.fontWeight)>=600?{bold:true}:{}),
             ...(style?.fontStyle==="italic"?{italic:true}:{}),...(style?.textDecorationLine.includes("underline")?{underline:true}:{})};
           const previous = editedRuns[editedRuns.length-1];
-          if (previous && JSON.stringify({...previous,text:""})===JSON.stringify({...run,text:""})) previous.text=String(previous.text||"")+content;
+          if (previous && JSON.stringify({...previous,text:""})===JSON.stringify({...run,text:""})) previous["text"]=String(previous["text"]||"")+content;
           else editedRuns.push(run);
+          currentText = walker.nextNode();
         }
-        if (editedRuns.map(run=>String(run.text||"")).join("") !== value) { editedRuns.length=0; editedRuns.push({text:value}); }
+        if (editedRuns.map(run=>String(run["text"]||"")).join("") !== value) { editedRuns.length=0; editedRuns.push({text:value}); }
         textEditor.style.display = "none";
         updateAttrs({ text: value, textRuns: editedRuns.length ? editedRuns : null });
       });
