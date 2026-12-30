@@ -507,7 +507,8 @@ function xmlFootnoteContent(
         const themeToken = getAttributeByLocalName(property, "asciiTheme")
           || getAttributeByLocalName(property, "hAnsiTheme")
           || getAttributeByLocalName(property, "eastAsiaTheme")
-          || getAttributeByLocalName(property, "cstheme");
+          || getAttributeByLocalName(property, "cstheme")
+          || "";
         const group = themeToken.startsWith("major") ? "majorFont" : themeToken.startsWith("minor") ? "minorFont" : "";
         const script = /EastAsia$/i.test(themeToken) ? "ea" : /Bidi$/i.test(themeToken) ? "cs" : "latin";
         const value = directFont || (group ? themeFonts[group + ":" + script] || "" : "");
