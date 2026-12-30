@@ -1527,11 +1527,13 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const relationshipsFile = zip.file("word/_rels/document.xml.rels");
   const appPropertiesFile = zip.file("docProps/app.xml");
   if (!documentFile) return undefined;
-  const [documentXml, relationshipsXml, appPropertiesXml] = await Promise.all([
+  const [documentXml, relationshipsXml, appPropertiesXml, themeXml] = await Promise.all([
     documentFile.async("string"),
     relationshipsFile ? relationshipsFile.async("string") : Promise.resolve('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>'),
     appPropertiesFile ? appPropertiesFile.async("string") : Promise.resolve(""),
+    zip.file("word/theme/theme1.xml")?.async("string") ?? Promise.resolve(""),
   ]);
+  const themeColors = readDocxThemeColorPalette(themeXml);
   // docProps/app.xml contient le nombre de pages calculé par Word lors du
   // dernier enregistrement. C'est une référence de pagination source, pas une
   // consigne de forcer Writer à conserver ce nombre après redistribution.
@@ -1734,12 +1736,38 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     layout.pageNumberFormat = footerPage.format;
   }
   const background = documentDoc.getElementsByTagNameNS("*", "background")[0];
-  const backgroundColor = getAttributeByLocalName(background, "color") || background?.getAttribute("w:color") || "";
-  if (/^[0-9a-f]{6}$/i.test(backgroundColor)) layout.pageColor = `#${backgroundColor.toLowerCase()}`;
+  const backgroundColor = resolveDocxThemeColor(
+    themeColors,
+    getAttributeByLocalName(background, "themeColor") || "",
+    getAttributeByLocalName(background, "color") || background?.getAttribute("w:color") || "",
+    getAttributeByLocalName(background, "themeTint") || "",
+    getAttributeByLocalName(background, "themeShade") || "",
+  );
+  if (backgroundColor) layout.pageColor = backgroundColor;
   const pageBorders = section?.getElementsByTagNameNS("*", "pgBorders")[0];
   if (pageBorders) {
     const edges = ["top", "right", "bottom", "left"].flatMap(edge => Array.from(pageBorders.getElementsByTagNameNS("*", edge)));
-    layout.pageBorder = edges.some(edge => (getAttributeByLocalName(edge, "val") || edge.getAttribute("w:val") || "single") !== "none");
+    const activeEdges = edges.filter(edge => (getAttributeByLocalName(edge, "val") || edge.getAttribute("w:val") || "single") !== "none");
+    layout.pageBorder = activeEdges.length > 0;
+    // Writer possède une couleur uniforme de contour. Utiliser la première
+    // bordure active évite de remplacer silencieusement la couleur WPS par
+    // la couleur par défaut du thème de l'application.
+    const sourceEdge = activeEdges.find(edge =>
+      getAttributeByLocalName(edge, "themeColor")
+      || getAttributeByLocalName(edge, "color")
+      || getAttributeByLocalName(edge, "val") === "single",
+    ) || activeEdges[0];
+    if (sourceEdge) {
+      const sourceColor = getAttributeByLocalName(sourceEdge, "color") || "";
+      const borderColor = resolveDocxThemeColor(
+        themeColors,
+        getAttributeByLocalName(sourceEdge, "themeColor") || "",
+        sourceColor,
+        getAttributeByLocalName(sourceEdge, "themeTint") || "",
+        getAttributeByLocalName(sourceEdge, "themeShade") || "",
+      ) || (sourceColor.toLowerCase() === "auto" ? "#000000" : "");
+      if (borderColor) layout.pageBorderColor = borderColor;
+    }
   }
   const columns = section?.getElementsByTagNameNS("*", "cols")[0];
   const declaredColumnCount = Number(getAttributeByLocalName(columns, "num") || columns?.getAttribute("w:num"));
