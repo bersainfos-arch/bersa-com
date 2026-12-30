@@ -13255,3 +13255,15 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     vertical-align: top !important;
   }
 }
+
+
+/* BERSA Writer — la zone des notes reste intégrée au papier, sans rectangle de fond.
+   Seuls le texte et le séparateur de notes restent visibles ; la réserve de pagination
+   et la zone contenteditable conservent leur géométrie et leur interactivité. */
+.home-editor .writer-paper-host .writer-internal-notes,
+.home-editor .writer-paper-host .writer-internal-notes .writer-note-row,
+.home-editor .writer-paper-host .writer-internal-notes .writer-footnote-content {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
