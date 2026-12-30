@@ -764,7 +764,8 @@ function collectDocxEndnotes(node: JNode, output: JNode[] = []): JNode[] {
 
 export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] = []): Uint8Array {
   doc = normalizeDocxFootnoteIds(stripTrailingPageBreaks(doc));
-  const endnotes = collectDocxEndnotes(doc);\n  if (endnotes.length) doc = stripDocxEndnoteSection(doc);
+  const endnotes = collectDocxEndnotes(doc);
+  if (endnotes.length) doc = stripDocxEndnoteSection(doc);
   const [baseWidth, baseHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[opts.format ?? "A4"] ?? WRITER_PAPER_DIMENSIONS_TWIPS.A4;
   const [pw, ph] = opts.landscape ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
   const marginPx = (opts.marginCm ?? 2.54) * 96 / 2.54;
