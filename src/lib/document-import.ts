@@ -47,6 +47,11 @@ export const WRITER_IMPORT_FORMATS = {
   image: [".png", ".jpg", ".jpeg", ".webp"],
 } as const;
 
+/** Reconstruit les retours à la ligne réels signalés par PDF.js. */
+export function pdfTextItemsToPlainText(items: readonly { str?: string; hasEOL?: boolean }[]): string {
+  return items.map(item => (typeof item.str === "string" ? item.str + (item.hasEOL ? "\n" : " ") : "")).join("");
+}
+
 export const WRITER_IMPORT_EXTENSIONS = Object.values(WRITER_IMPORT_FORMATS).flat();
 export const WRITER_IMPORT_ACCEPT = WRITER_IMPORT_EXTENSIONS.join(",");
 
@@ -2943,7 +2948,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
         const viewport = page.getViewport({ scale: 1 });
         pageSizes.push({ width: viewport.width, height: viewport.height });
         const text = await page.getTextContent();
-        pages.push(text.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\\n" : " ") : "")).join(""));
+        pages.push(pdfTextItemsToPlainText(text.items));
       }
     } finally {
       await pdf.cleanup();
