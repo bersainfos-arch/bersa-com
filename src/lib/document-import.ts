@@ -3404,15 +3404,20 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         if (rowIndex === 0 && cellIndex === sourceCells.length - 1) styleTypes.push("neCell");
         if (rowIndex === sourceRows.length - 1 && cellIndex === 0) styleTypes.push("swCell");
         if (rowIndex === sourceRows.length - 1 && cellIndex === sourceCells.length - 1) styleTypes.push("seCell");
-        const styledCellProperties = styleTypes.flatMap(type => styleChain.flatMap(style =>
-          directChildren(style, "tblStylePr")
-            .filter(rule => attr(rule, "type") === type)
-            .map(rule => directChildren(rule, "tcPr")[0])
-            .filter((value): value is Element => Boolean(value)),
+        const styledRules = styleTypes.flatMap(type => styleChain.flatMap(style =>
+          directChildren(style, "tblStylePr").filter(rule => attr(rule, "type") === type),
         ));
+        const styledCellProperties = styledRules
+          .map(rule => directChildren(rule, "tcPr")[0])
+          .filter((value): value is Element => Boolean(value));
+        const styledRunProperties = styledRules
+          .map(rule => directChildren(rule, "rPr")[0])
+          .filter((value): value is Element => Boolean(value));
         const cellProperty = (name: string) =>
           directChildren(properties || sourceCell, name)[0]
           || [...styledCellProperties].reverse().map(parent => directChildren(parent, name)[0]).find(Boolean);
+        const runProperty = (name: string) =>
+          [...styledRunProperties].reverse().map(parent => directChildren(parent, name)[0]).find(Boolean);
         const gridSpanValue = Number(attr(directChildren(properties || sourceCell, "gridSpan")[0] || null, "val"));
         const gridSpan = Number.isInteger(gridSpanValue) && gridSpanValue > 0 && gridSpanValue <= 64 ? gridSpanValue : 1;
         const cellGridWidths = validGrid.slice(gridColumnCursor, gridColumnCursor + gridSpan);
@@ -3464,6 +3469,19 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
           }
         }
         const css: string[] = [];
+        // Les styles de tableaux WPS définissent aussi la typographie des
+        // lignes/colonnes conditionnelles (gras, couleur, police et taille).
+        const bold = runProperty("b");
+        if (bold) css.push("font-weight:" + (["0", "false", "off"].includes(attr(bold, "val").toLowerCase()) ? "normal" : "bold"));
+        const italic = runProperty("i");
+        if (italic) css.push("font-style:" + (["0", "false", "off"].includes(attr(italic, "val").toLowerCase()) ? "normal" : "italic"));
+        const runColor = attr(runProperty("color") || null, "val");
+        if (/^[0-9a-f]{6}$/i.test(runColor)) css.push("color:#" + runColor.toLowerCase());
+        const fonts = runProperty("rFonts");
+        const fontFamily = attr(fonts || null, "ascii") || attr(fonts || null, "hAnsi") || attr(fonts || null, "eastAsia");
+        if (/^[\\w ,'-]{1,80}$/.test(fontFamily)) css.push("font-family:'" + fontFamily.replace(/['\\\\]/g, "") + "'");
+        const size = Number(attr(runProperty("sz") || null, "val"));
+        if (Number.isFinite(size) && size >= 8 && size <= 400) css.push("font-size:" + (size / 2) + "pt");
         const shading = cellProperty("shd");
         const fill = attr(shading || null, "fill");
         if (/^[0-9a-f]{6}$/i.test(fill)) {
