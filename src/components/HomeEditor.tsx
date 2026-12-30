@@ -1964,6 +1964,13 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     // AutoPages publie le nombre de pages après sa mesure asynchrone.
     const pageObserver = new MutationObserver(updateVisiblePage);
     pageObserver.observe(dom, { attributes: true, attributeFilter: ["data-pages", "data-page-settings"], subtree: true });
+    // Un remplacement du contenu peut garder le même nombre de pages :
+    // observer les enfants directs du document pour recharger la section active.
+    const structureObserver = new MutationObserver(() => {
+      lastVisibleSettingsPage.current = null;
+      updateVisiblePage();
+    });
+    structureObserver.observe(dom, { childList: true });
     window.addEventListener("resize", updateVisiblePage);
     dom.addEventListener("writer-layout-change", updateVisiblePage);
     return () => {
@@ -1971,6 +1978,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       window.removeEventListener("scroll", onScroll);
       observer.disconnect();
       pageObserver.disconnect();
+      structureObserver.disconnect();
       window.removeEventListener("resize", updateVisiblePage);
       dom.removeEventListener("writer-layout-change", updateVisiblePage);
     };
