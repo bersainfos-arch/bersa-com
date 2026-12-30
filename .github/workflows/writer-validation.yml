@@ -23,6 +23,8 @@ on:
       - "src/test/app-routing.test.tsx"
       - "src/routes/partage.$token.tsx"
       - "src/routes/api/writer-share.ts"
+      - "src/routes/api/writer.ts"
+      - "src/lib/writer.functions.ts"
       - "public/sw.js"
       - "src/lib/editor-pagination.ts"
       - "src/lib/writer-*.ts"
