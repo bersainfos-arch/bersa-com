@@ -402,7 +402,7 @@ export const WriterPageNode = Node.create({
           // conteneur, sans réintroduire un observateur global du sous-arbre.
           const parentElement = dom.parentElement;
           const parentStyle = parentElement
-            ? ownerDocument.defaultView?.getComputedStyle(parentElement)
+            ? dom.ownerDocument.defaultView?.getComputedStyle(parentElement)
             : null;
           const measuredTop = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-top") || "0") || 0;
           const measuredBottom = Number.parseFloat(parentStyle?.getPropertyValue("--writer-page-padding-bottom") || "0") || 0;
