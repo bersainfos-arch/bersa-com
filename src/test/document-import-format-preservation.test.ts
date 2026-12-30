@@ -201,6 +201,34 @@ describe("reconnaissance du nombre de pages source Word", () => {
   });
 });
 
+describe("formatage des paragraphes contenant un appel de note Word", () => {
+  it("apparie le paragraphe source même si Mammoth ajoute le numéro de note dans une ancre", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr>
+        <w:r><w:t>Paragraphe justifié avec appel</w:t></w:r>
+        <w:r><w:footnoteReference w:id="1"/></w:r>
+      </w:p>
+      <w:sectPr/>
+    </w:body></w:document>`);
+    zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+        <w:name w:val="Normal"/><w:pPr><w:jc w:val="both"/></w:pPr>
+      </w:style>
+    </w:styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting(
+      '<p>Paragraphe justifié avec appel<a href="#footnote-1"><sup>1</sup></a></p>',
+      buffer,
+    );
+    const paragraph = new DOMParser().parseFromString(html, "text/html").querySelector("p");
+    expect(paragraph?.getAttribute("data-word-style")).toBe("Normal");
+    expect(paragraph?.getAttribute("style")).toContain("text-align:justify");
+    expect(paragraph?.querySelector('a[href="#footnote-1"] sup')?.textContent).toBe("1");
+  });
+});
+
 describe("préservation des paragraphes Word vides", () => {
   it("restaure les espacements et l'interligne des paragraphes vides dans leur ordre", async () => {
     const JSZip = (await import("jszip")).default;
