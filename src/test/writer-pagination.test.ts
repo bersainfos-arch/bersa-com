@@ -188,6 +188,19 @@ describe("moteur canonique expérimental de pagination Writer", () => {
     expect(result.used).toBe(80);
   });
 
+  it("traverse plus de 10 000 pages réservées avant de reprendre la pagination", () => {
+    const result = calculateTableRowBreaksWithPageReserves(
+      [2_000],
+      900,
+      0,
+      1,
+      page => page <= 10_001 ? 900 : 0,
+    );
+    expect(result.overflowIndices).toEqual([0]);
+    expect(result.pageNumber).toBe(10_004);
+    expect(result.used).toBe(200);
+  });
+
   it("signale une rangée ou un élément indivisible trop haut même sur une page vide", () => {
     const result = calculateTableRowBreaksWithPageReserves(
       [240, 40, 260],
