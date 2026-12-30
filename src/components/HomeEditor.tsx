@@ -1073,7 +1073,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       });
       content = parsed.body.innerHTML;
     }
-    editor.commands.setContent(normalizeWriterDocumentHtml(content));
+    editor.commands.setContent(normalizeWriterDocumentHtml(content), { parseOptions: { preserveWhitespace: "full" } });
     // Un nouveau fichier ne doit jamais hériter de la position de lecture
     // du document précédent (par exemple une ancienne page 12).
     resetWriterViewportToFirstPage(deskRef.current);
