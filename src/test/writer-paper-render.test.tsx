@@ -1518,16 +1518,17 @@ describe("fonds uniques des pages physiques Writer", () => {
 
 
 describe("numérotation des continuations de section", () => {
-  it("calcule les ordinaux en un parcours et redémarre à chaque section", () => {
-    const count = 10_000;
+  it("calcule les ordinaux en un parcours sur 100 000 feuilles, sans plafond de pages", () => {
+    // 100 000 est la taille de ce test de charge, jamais une limite du moteur.
+    const count = 100_000;
     const pages = Array.from({ length: count }, (_, index) => ({
-      structuralPageIndex: index < 9_999 ? 0 : 1,
+      structuralPageIndex: index < 99_999 ? 0 : 1,
     }));
     const ordinals = resolveWriterSectionPageOrdinals(pages);
     expect(ordinals).toHaveLength(count);
     expect(ordinals[0]).toBe(1);
-    expect(ordinals[9_998]).toBe(9_999);
-    expect(ordinals[9_999]).toBe(1);
+    expect(ordinals[99_998]).toBe(99_999);
+    expect(ordinals[99_999]).toBe(1);
   });
 
   it("préserve la numérotation lorsque les sections alternent", () => {
