@@ -3098,7 +3098,6 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const n = Number(raw);
     return Number.isFinite(n) && Math.abs(n) <= 28800 ? (n / 20) + "pt" : "";
   };
-  const color = (raw: string) => /^[0-9a-f]{6}$/i.test(raw) ? "#" + raw.toLowerCase() : "";
   const styles = new Map<string, { base: string; p: Element | null; r: Element | null }>();
   const styleElements = Array.from(stylesDoc?.getElementsByTagNameNS("*", "style") || []);
   let defaultParagraphStyleId = "";
