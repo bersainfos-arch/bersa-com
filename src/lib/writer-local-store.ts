@@ -9,6 +9,11 @@ function openDatabase(): Promise<IDBDatabase | null> {
   if (databasePromise) return databasePromise;
   const pending = new Promise<IDBDatabase | null>(resolve => {
     let settled = false;
+    const retryOnNextAccess = () => {
+      Promise.resolve().then(() => {
+        if (databasePromise === pending) databasePromise = null;
+      });
+    };
     const finish = (database: IDBDatabase | null) => {
       if (settled) {
         // Une ouverture bloquée peut finalement aboutir après le fallback.
@@ -27,19 +32,27 @@ function openDatabase(): Promise<IDBDatabase | null> {
           database.createObjectStore(STORE_NAME);
         }
       };
-      request.onsuccess = () => finish(request.result);
-      request.onerror = () => finish(null);
+      request.onsuccess = () => {
+        const database = request.result;
+        database.onversionchange = () => {
+          database.close();
+          retryOnNextAccess();
+        };
+        finish(database);
+      };
+      request.onerror = () => {
+        finish(null);
+        retryOnNextAccess();
+      };
       request.onblocked = () => {
         // Le fallback reste disponible, mais une tentative ultérieure doit
         // pouvoir rouvrir la base lorsque l'autre onglet libère sa connexion.
         finish(null);
-        if (databasePromise === pending) databasePromise = null;
+        retryOnNextAccess();
       };
     } catch {
       finish(null);
-      Promise.resolve().then(() => {
-        if (databasePromise === pending) databasePromise = null;
-      });
+      retryOnNextAccess();
     }
   });
   databasePromise = pending;
