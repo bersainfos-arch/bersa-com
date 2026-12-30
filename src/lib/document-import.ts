@@ -2564,6 +2564,98 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
       nextTextOffset.set(target, startIndex + linkText.length);
     }
   }
+  // Les références croisées Word sont souvent des champs REF/NOTEREF/PAGEREF,
+  // et non des éléments w:hyperlink. Leur résultat est déjà visible dans le HTML
+  // Mammoth, mais sans lien vers le signet : reconstruire ce lien à partir du
+  // code de champ et du résultat mis en cache dans le DOCX.
+  const crossReferenceFields = (paragraph: Element) => {
+    const fields: Array<{ instruction: string; result: string }> = [];
+    const stack: Array<{ instruction: string; result: string; separated: boolean }> = [];
+    const walk = (node: Node) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as Element;
+      if (element.localName === "fldSimple") {
+        const instruction = attr(element, "instr");
+        const match = instruction.match(/^\\s*(?:REF|NOTEREF|PAGEREF)\\s+([^\\s\\\\]+)/i);
+        if (match) {
+          const result = readText(element).trim();
+          if (result) fields.push({ instruction: match[0], result });
+        }
+        return;
+      }
+      if (element.localName === "fldChar") {
+        const kind = attr(element, "fldCharType");
+        if (kind === "begin") stack.push({ instruction: "", result: "", separated: false });
+        else if (kind === "separate" && stack.length) stack[stack.length - 1]!.separated = true;
+        else if (kind === "end" && stack.length) {
+          const field = stack.pop()!;
+          const match = field.instruction.match(/^\\s*(?:REF|NOTEREF|PAGEREF)\\s+([^\\s\\\\]+)/i);
+          if (match && field.result.trim()) fields.push({ instruction: match[0], result: field.result.trim() });
+        }
+        return;
+      }
+      if (element.localName === "instrText") {
+        const active = stack[stack.length - 1];
+        if (active) active.instruction += element.textContent || "";
+        return;
+      }
+      if (element.localName === "t") {
+        for (const field of stack) if (field.separated) field.result += element.textContent || "";
+        return;
+      }
+      Array.from(element.childNodes).forEach(walk);
+    };
+    Array.from(paragraph.childNodes).forEach(walk);
+    return fields;
+  };
+  for (const source of sourceParagraphs) {
+    const target = mapped.get(source);
+    if (!target) continue;
+    for (const field of crossReferenceFields(source)) {
+      const match = field.instruction.match(/^\\s*(?:REF|NOTEREF|PAGEREF)\\s+([^\\s\\\\]+)/i);
+      const targetId = match ? bookmarkTargets.get(match[1]!) : undefined;
+      if (!targetId) continue;
+      const linkText = field.result;
+      const existing = Array.from(target.querySelectorAll<HTMLAnchorElement>("a"))
+        .find(anchor => normalize(anchor.textContent || "") === normalize(linkText));
+      if (existing) {
+        existing.setAttribute("href", "#" + targetId);
+        continue;
+      }
+      const textNodes: Text[] = [];
+      const walker = doc.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+      let fullText = "";
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const textNode = node as Text;
+        textNodes.push(textNode);
+        fullText += textNode.data;
+      }
+      const startIndex = fullText.indexOf(linkText, nextTextOffset.get(target) || 0);
+      if (startIndex < 0) continue;
+      const locate = (offset: number): { node: Text; offset: number } | null => {
+        let consumed = 0;
+        for (const textNode of textNodes) {
+          const length = textNode.data.length;
+          if (offset <= consumed + length) return { node: textNode, offset: offset - consumed };
+          consumed += length;
+        }
+        return null;
+      };
+      const range = doc.createRange();
+      const from = locate(startIndex);
+      const to = locate(startIndex + linkText.length);
+      if (!from || !to) continue;
+      range.setStart(from.node, from.offset);
+      range.setEnd(to.node, to.offset);
+      const anchor = doc.createElement("a");
+      anchor.setAttribute("href", "#" + targetId);
+      anchor.setAttribute("data-writer-cross-reference", match?.[0] || "REF");
+      anchor.appendChild(range.extractContents());
+      range.insertNode(anchor);
+      nextTextOffset.set(target, startIndex + linkText.length);
+    }
+  }
   return doc.body.innerHTML;
 }
 
