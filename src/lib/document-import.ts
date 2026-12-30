@@ -1887,8 +1887,10 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
         : "#172033";
       const paragraphAlignment = getAttributeByLocalName(textParagraphs[0]?.getElementsByTagNameNS("*", "jc")[0], "val")
         || textParagraphs[0]?.getElementsByTagNameNS("*", "pPr")[0]?.getAttribute("algn");
-      const textAlign = paragraphAlignment === "left" || paragraphAlignment === "start"
-        ? "left" : paragraphAlignment === "right" || paragraphAlignment === "end" ? "right" : "center";
+      // WordprocessingML utilise left/right ; DrawingML utilise l/r/ctr/just.
+      const normalizedParagraphAlignment = (paragraphAlignment || "").toLowerCase();
+      const textAlign = ["left", "start", "l"].includes(normalizedParagraphAlignment)
+        ? "left" : ["right", "end", "r"].includes(normalizedParagraphAlignment) ? "right" : "center";
       const properties = shape.getElementsByTagNameNS("*", "spPr")[0];
       const transform = properties?.getElementsByTagNameNS("*", "xfrm")[0];
       const extent = transform?.getElementsByTagNameNS("*", "ext")[0] || properties?.getElementsByTagNameNS("*", "ext")[0];
