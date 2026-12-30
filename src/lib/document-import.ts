@@ -1748,32 +1748,55 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     // avec le glyphe OOXML enregistré séparément pour le rendu.
     bullet: "bullet",
   };
-  const levels = new Map<string, Map<number, { format: string; start: number; marker: string }>>();
+  type NumberingLevel = { format: string; start: number; marker: string; markerFont: string };
+  const normalizeBulletGlyph = (marker: string, font: string) => {
+    const code = marker.codePointAt(0) || 0;
+    const family = font.toLowerCase().replace(/["']/g, "");
+    // WPS embeds Wingdings/Symbol for its built-in multilevel bullet sets.
+    // BERSA does not redistribute those proprietary fonts: map the exact
+    // glyphs used by WPS to portable Unicode equivalents instead.
+    if (family.includes("wingdings")) {
+      if (code === 0xf06e) return "■"; // Wingdings square6
+      if (code === 0xf0a7) return "▪"; // Wingdings square4
+      if (code === 0xf06c) return "●"; // Wingdings circle6
+      if (code === 0xf0b7) return "◷"; // Wingdings oneoclock
+    }
+    if (family.includes("symbol")) {
+      if (code === 0xf0b7) return "•"; // Symbol bullet
+      if (code === 0xf0a7) return "♣"; // Symbol club
+    }
+    // An unmapped private-use glyph cannot be rendered consistently across
+    // Android fonts; retain its source code separately and use a safe bullet.
+    return code >= 0xe000 && code <= 0xf8ff ? "•" : marker;
+  };
+  const levels = new Map<string, Map<number, NumberingLevel>>();
   for (const abstract of Array.from(numberingDoc.getElementsByTagNameNS("*", "abstractNum"))) {
     const abstractId = attr(abstract, "abstractNumId");
     if (!abstractId) continue;
-    const byLevel = new Map<number, { format: string; start: number; marker: string }>();
+    const byLevel = new Map<number, NumberingLevel>();
     for (const level of Array.from(abstract.children).filter(node => node.localName === "lvl")) {
       const index = Number(attr(level, "ilvl"));
       const format = attr(child(level, "numFmt"), "val");
       const start = Number(attr(child(level, "start"), "val")) || 1;
       const marker = attr(child(level, "lvlText"), "val");
-      if (Number.isInteger(index) && index >= 0 && format) byLevel.set(index, { format, start, marker });
+      const fonts = child(child(level, "rPr"), "rFonts");
+      const markerFont = attr(fonts, "ascii") || attr(fonts, "hAnsi") || attr(fonts, "cs");
+      if (Number.isInteger(index) && index >= 0 && format) byLevel.set(index, { format, start, marker, markerFont });
     }
     levels.set(abstractId, byLevel);
   }
 
-  const instances = new Map<string, Map<number, { format: string; start: number; marker: string }>>();
+  const instances = new Map<string, Map<number, NumberingLevel>>();
   for (const num of Array.from(numberingDoc.getElementsByTagNameNS("*", "num"))) {
     const numId = attr(num, "numId");
     const abstractId = attr(child(num, "abstractNumId"), "val");
     if (!numId || !abstractId) continue;
-    const byLevel = new Map<number, { format: string; start: number; marker: string }>();
+    const byLevel = new Map<number, NumberingLevel>();
     for (const [index, value] of levels.get(abstractId) || []) byLevel.set(index, { ...value });
     for (const override of Array.from(num.children).filter(node => node.localName === "lvlOverride")) {
       const index = Number(attr(override, "ilvl"));
       if (!Number.isInteger(index) || index < 0) continue;
-      const existing = byLevel.get(index) || { format: "", start: 1, marker: "" };
+      const existing = byLevel.get(index) || { format: "", start: 1, marker: "", markerFont: "" };
       const overrideLevel = child(override, "lvl");
       const format = attr(child(overrideLevel, "numFmt"), "val") || existing.format;
       const startOverride = Number(attr(child(override, "startOverride"), "val"));
@@ -1781,7 +1804,9 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
         ? startOverride
         : Number(attr(child(overrideLevel, "start"), "val")) || existing.start;
       const marker = attr(child(overrideLevel, "lvlText"), "val") || existing.marker;
-      byLevel.set(index, { format, start, marker });
+      const fonts = child(child(overrideLevel, "rPr"), "rFonts");
+      const markerFont = attr(fonts, "ascii") || attr(fonts, "hAnsi") || attr(fonts, "cs") || existing.markerFont;
+      byLevel.set(index, { format, start, marker, markerFont });
     }
     instances.set(numId, byLevel);
   }
@@ -1795,7 +1820,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     return normalize(clone.textContent || "");
   };
   const used = new Set<number>();
-  const assignments: Array<{ targetIndex: number; format: string; start: number; level: number; marker: string }> = [];
+  const assignments: Array<{ targetIndex: number; format: string; start: number; level: number; marker: string; sourceMarker: string; markerFont: string }> = [];
   for (const paragraph of sourceParagraphs) {
     const pPr = child(paragraph, "pPr");
     const numPr = child(pPr, "numPr");
@@ -1812,7 +1837,9 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     const targetIndex = targets.findIndex((item, index) => !used.has(index) && ownText(item) === text);
     if (targetIndex < 0) continue;
     used.add(targetIndex);
-    assignments.push({ targetIndex, format, start: definition.start, level, marker: definition.marker });
+    const sourceMarker = definition.marker;
+    const marker = format === "bullet" ? normalizeBulletGlyph(sourceMarker, definition.markerFont) : sourceMarker;
+    assignments.push({ targetIndex, format, start: definition.start, level, marker, sourceMarker, markerFont: definition.markerFont });
   }
 
   const resultDoc = new DOMParser().parseFromString(html, "text/html");
@@ -1825,6 +1852,8 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     target.setAttribute("data-writer-numbering-level", String(assignment.level));
     target.setAttribute("data-writer-numbering-format", assignment.format);
     if (assignment.marker) target.setAttribute("data-writer-numbering-marker", assignment.marker);
+    if (assignment.sourceMarker) target.setAttribute("data-writer-numbering-source-marker", assignment.sourceMarker);
+    if (assignment.markerFont) target.setAttribute("data-writer-numbering-font-family", assignment.markerFont);
   }
   const lists = Array.from(resultDoc.body.querySelectorAll<HTMLOListElement | HTMLUListElement>("ol,ul"));
   for (const list of lists) {
@@ -1839,7 +1868,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     if (first.format === "bullet" && list.tagName === "UL") {
       const glyph = first.marker.trim();
       const bulletStyle = /▪|■|▣|◼/.test(glyph) ? "square"
-        : /○|◦|o/i.test(glyph) ? "circle" : "disc";
+        : /○|◦|o|●/i.test(glyph) ? "circle" : "disc";
       list.style.listStyleType = bulletStyle;
       list.setAttribute("data-writer-numbering-format", "bullet");
       list.setAttribute("data-writer-numbering-marker", glyph || "•");
