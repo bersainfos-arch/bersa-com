@@ -106,8 +106,8 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
       {/* Texte de secours rendu dès le premier affichage : le contenu des notes
           ne dépend plus du délai d'un effet React pour apparaître sur la feuille.
           Après montage, le rendu riche remplace ce texte s'il est complet. */}
-      {item.note.split(/\\r?\\n/).map((line, index) => (
-        <p key={index}>{line || "\\u00a0"}</p>
+      {item.note.split(/\r?\n/).map((line, index) => (
+        <p key={index}>{line || "\u00a0"}</p>
       ))}
     </div>
   );
