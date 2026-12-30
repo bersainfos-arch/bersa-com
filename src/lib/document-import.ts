@@ -1865,6 +1865,11 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       // Une forme Word peut être purement décorative et ne contenir aucune zone
       // de texte. Elle doit tout de même devenir un objet Writer éditable.
       const firstRunProperties = textParagraphs.map(paragraph => paragraph.getElementsByTagNameNS("*", "rPr")[0]).find(Boolean) || null;
+      const runFonts = firstRunProperties?.getElementsByTagNameNS("*", "rFonts")[0] || null;
+      const textFontFamily = getAttributeByLocalName(runFonts, "ascii")
+        || getAttributeByLocalName(runFonts, "hAnsi")
+        || getAttributeByLocalName(runFonts, "cs")
+        || "Arial";
       const wordHalfPoints = Number(getAttributeByLocalName(firstRunProperties?.getElementsByTagNameNS("*", "sz")[0], "val"));
       const drawingPoints = Number(firstRunProperties?.getAttribute("sz"));
       const textSize = Number.isFinite(wordHalfPoints) && wordHalfPoints > 0
@@ -1910,6 +1915,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       svg.setAttribute("width", String(width)); svg.setAttribute("height", String(height));
       svg.setAttribute("data-bersa-text", text.slice(0, 12000));
       svg.setAttribute("data-bersa-text-size", String(textSize)); svg.setAttribute("data-bersa-text-color", textColor);
+      svg.setAttribute("data-bersa-text-font-family", textFontFamily.slice(0, 120));
       svg.setAttribute("data-bersa-text-align", textAlign);
       svg.setAttribute("data-bersa-fill", fillColor ? "#" + fillColor : "none");
       svg.setAttribute("data-bersa-stroke", strokeColor ? "#" + strokeColor : "#1e3a8a");
