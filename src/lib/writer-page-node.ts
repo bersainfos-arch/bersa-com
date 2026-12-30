@@ -117,6 +117,17 @@ export function extractWriterPageSettingsFromHtml(html: string): Record<string, 
   return extractWriterPageSettingsByPageFromHtml(html)[0] ?? null;
 }
 
+/** Reconstitue les réglages d'une feuille sans hériter de la feuille visitée avant elle. */
+export function resolveWriterPageSettingsForDisplay(
+  baseSettings: object,
+  pageSettings: unknown,
+): Record<string, unknown> {
+  const page = pageSettings && typeof pageSettings === "object" && !Array.isArray(pageSettings)
+    ? pageSettings as Record<string, unknown>
+    : {};
+  return { ...(baseSettings as Record<string, unknown>), ...page };
+}
+
 export function persistWriterPageSettings(editor: Editor, settings: object, targetPageIndex?: number, changedKeys?: readonly string[]): boolean {
   const source = settings as Record<string, unknown>;
   const pageLayout = Object.fromEntries(
