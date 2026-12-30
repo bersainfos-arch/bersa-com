@@ -1,6 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
+
+describe("notes de fin dans le PDF", () => {
+  it("récupère le contenu structuré et déduplique les références répétées", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <p>Texte<sup class="endnote-ref" data-en-num="4"
+        data-en-note="Texte simple"
+        data-en-content='[{"type":"paragraph","content":[{"type":"text","text":"Première partie."}]},{"type":"paragraph","content":[{"type":"text","text":"Deuxième partie."}]}]'><a href="#endnote-4">4</a></sup></p>
+      <p>Encore<sup class="endnote-ref" data-en-num="4" data-en-note="Texte simple"><a href="#endnote-4">4</a></sup></p>
+      <section data-writer-endnotes><ol><li data-word-endnote-id="4">Texte de secours</li><li data-word-endnote-id="5">Note de fin cinq</li></ol></section>`;
+    expect(collectPdfEndnotes(root)).toEqual([
+      { number: "4", note: "Première partie.\nDeuxième partie." },
+      { number: "5", note: "Note de fin cinq" },
+    ]);
+  });
+
+  it("conserve les sauts et les listes dans le texte structuré des notes", () => {
+    expect(pdfEndnoteContentText([
+      { type: "paragraph", content: [{ type: "text", text: "Ligne un" }, { type: "hardBreak" }, { type: "text", text: "Ligne deux" }] },
+      { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Élément" }] }] }] },
+    ])).toBe("Ligne un\nLigne deux• Élément");
+  });
+});
 
 describe("Unicode et couleurs du rendu PDF", () => {
   it("ne sépare pas les paires UTF-16 et conserve les offsets des caractères", () => {
