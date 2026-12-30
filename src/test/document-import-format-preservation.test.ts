@@ -83,6 +83,27 @@ describe("signets et liens internes DOCX", () => {
     expect(parsed.querySelector("h1")?.textContent).toBe("Chapitre un");
   });
 
+  it("ignore les paragraphes enveloppes de zones de texte lors du rattachement des signets et renvois", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:hyperlink w:anchor="HeadingOne"><w:r><w:t>Chapitre un</w:t></w:r></w:hyperlink></w:p>' +
+      '<w:p><w:r><w:pict><w:txbxContent><w:p><w:bookmarkStart w:id="1" w:name="TextBoxOnly"/>' +
+      '<w:r><w:t>Chapitre un</w:t></w:r><w:bookmarkEnd w:id="1"/></w:p></w:txbxContent></w:pict></w:r></w:p>' +
+      '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:id="2" w:name="HeadingOne"/>' +
+      '<w:r><w:t>Chapitre un</w:t></w:r><w:bookmarkEnd w:id="2"/></w:p>' +
+      '</w:body></w:document>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = '<p><a>Chapitre un</a></p><h1>Chapitre un</h1>';
+    const restored = await restoreDocxBookmarks(html, bytes);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+
+    expect(parsed.querySelector("h1")?.id).toBe("HeadingOne");
+    expect(parsed.querySelector('h1 span[data-bookmark="HeadingOne"]')?.textContent).toBe("Chapitre un");
+    expect(parsed.querySelector('span[data-bookmark="TextBoxOnly"]')).toBeNull();
+    expect(parsed.querySelector("p a")?.getAttribute("href")).toBe("#HeadingOne");
+  });
+
   it("ne modifie pas le HTML lorsqu'un signet ne possède aucune cible convertie", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
