@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import type { DocumentMenuActions } from "@/components/AppShell";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { Extension, Node, type Editor } from "@tiptap/core";
-import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, getWriterPageLayoutChangedKeys } from "@/lib/writer-page-node";
+import { WriterPageNode, persistWriterPageSettings, extractWriterPageSettingsFromHtml, extractWriterPageSettingsByPageFromHtml, hasDistinctWriterPageSettings, getWriterPageLayoutChangedKeys, resolveWriterPageSettingsForDisplay } from "@/lib/writer-page-node";
 import { createWriterImageNodeView } from "@/lib/writer-image-node-view";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { WriterShape } from "@/lib/writer-shape";
@@ -347,6 +347,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const openFileInput = useRef<HTMLInputElement>(null);
   const [settings, setSettings] = useState<PageSettings>(DEFAULT_WRITER_PAGE_SETTINGS);
+  const documentBasePageSettings = useRef<PageSettings>(DEFAULT_WRITER_PAGE_SETTINGS);
   const deskRef = useRef<HTMLDivElement | null>(null);
   const preserveImportedSectionSettings = useRef(false);
   const previousPageLayoutSettings = useRef<PageSettings | null>(null);
@@ -1074,7 +1075,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const language = typeof restoredSettings["spellcheckLanguage"] === "string"
         ? restoredSettings["spellcheckLanguage"] as string
         : "fr-FR";
-      const nextSettings = { ...LEGACY_WRITER_PAGE_SETTINGS, ...restoredSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? restoredSettings["lineSpacing"] : normalizeLegacyLineSpacing(restoredSettings["lineSpacing"] as string | undefined)) || LEGACY_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings;
+      const baseSettings = { ...LEGACY_WRITER_PAGE_SETTINGS, ...savedSettings, spellcheckLanguage: language, lineSpacing: (version === 2 ? savedSettings["lineSpacing"] : normalizeLegacyLineSpacing(savedSettings["lineSpacing"] as string | undefined)) || LEGACY_WRITER_PAGE_SETTINGS.lineSpacing } as PageSettings;
+      documentBasePageSettings.current = baseSettings;
+      const nextSettings = { ...baseSettings, ...(nativePageSettings ?? {}) } as PageSettings;
       editor.view.dom.setAttribute("lang", language);
       // Le premier rendu React ne doit pas recopier les réglages de la 1re feuille
       // sur les autres lorsque le document contient plusieurs mises en page natives.
@@ -1084,6 +1087,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     } else {
       preserveImportedSectionSettings.current = false;
       editor.view.dom.setAttribute("lang", "fr-FR");
+      documentBasePageSettings.current = LEGACY_WRITER_PAGE_SETTINGS;
       setSettings(LEGACY_WRITER_PAGE_SETTINGS);
       persistWriterPageSettings(editor, LEGACY_WRITER_PAGE_SETTINGS);
     }
@@ -1943,10 +1947,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               : null;
           } catch { return null; }
         };
-        const pageSettings = readSettings(structuralPages[resolvedIndex]) ?? readSettings(structuralPages[0]);
-        if (pageSettings) {
+        const pageSettings = readSettings(structuralPages[resolvedIndex]);
+        {
           const current = settingsRef.current;
-          const next = { ...current, ...pageSettings } as PageSettings;
+          const next = resolveWriterPageSettingsForDisplay(documentBasePageSettings.current, pageSettings) as PageSettings;
           if (JSON.stringify(current) !== JSON.stringify(next)) {
             syncingVisiblePageSettings.current = true;
             setSettings(next);
