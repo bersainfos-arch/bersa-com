@@ -4,6 +4,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
 import { restoreDocxFootnotes, restoreDocxEndnotes, restoreMammothFootnotes } from "@/lib/document-import";
 import JSZip from "jszip";
+import { Bookmark } from "@/lib/writer-layout";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -336,5 +337,33 @@ describe("références Word hors zones de texte", () => {
     expect(doc.querySelector('a[href="#endnote-2"]')).not.toBeNull();
     expect(doc.querySelector('a[href="#endnote-1"]')).toBeNull();
     expect(doc.querySelector("#endnote-2")?.textContent).toContain("Note de fin du corps principal");
+  });
+});
+
+
+describe("ancres des notes et références après parsing ProseMirror", () => {
+  it("conserve les cibles des notes de fin et les liens de retour dans l'éditeur", async () => {
+    const zip = new JSZip();
+    zip.file("word/endnotes.xml", `<w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:endnote w:id="7"><w:p><w:r><w:t>Référence bibliographique complète.</w:t></w:r></w:p></w:endnote>
+    </w:endnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Consulter la référence</w:t></w:r><w:r><w:endnoteReference w:id="7"/></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxEndnotes("<p>Consulter la référence</p>", buffer);
+    const imported = new Editor({ extensions: [StarterKit, Bookmark], content: html });
+    try {
+      const target = imported.view.dom.querySelector<HTMLElement>('[data-bookmark="endnote-7"]');
+      const reference = imported.view.dom.querySelector<HTMLAnchorElement>('a[href="#endnote-7"]');
+      const backLink = imported.view.dom.querySelector<HTMLAnchorElement>('a[href^="#endnote-ref-7"]');
+      expect(target?.id).toBe("endnote-7");
+      expect(reference).not.toBeNull();
+      expect(backLink).not.toBeNull();
+      expect(imported.view.dom.querySelector(backLink?.getAttribute("href") || "___")).not.toBeNull();
+      expect(imported.view.dom.textContent).toContain("Référence bibliographique complète.");
+    } finally {
+      imported.destroy();
+    }
   });
 });
