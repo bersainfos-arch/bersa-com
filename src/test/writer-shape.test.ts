@@ -23,9 +23,9 @@ describe("mise en page du texte dans les formes", () => {
   });
 
   it("préserve les espaces répétés, les tabulations, les lignes vides et les espaces de fin", () => {
-    const source = "  Début  avec\\tune tabulation\\n\\nFin  ";
+    const source = "  Début  avec\tune tabulation\n\nFin  ";
     const layout = layoutWriterShapeText(source, 1200, 600, 12);
-    expect(layout.lines.join("\\n")).toBe(source);
+    expect(layout.lines.join("\n")).toBe(source);
   });
 });
 
