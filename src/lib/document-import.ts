@@ -104,7 +104,7 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
       const fragment = href.slice(href.lastIndexOf("#") + 1);
       let decoded = fragment;
       try { decoded = decodeURIComponent(fragment); } catch { /* fragment déjà décodé */ }
-      const match = decoded.trim().match(/^(?:footnote-|_ftn|ftn)(\d+)$/i);
+      const match = decoded.trim().match(/^(?:footnote-(?:ref-)?|_ftnref?|ftnref?)(\d+)$/i);
       return match?.[1] ?? null;
     };
     const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
@@ -506,7 +506,7 @@ export async function restoreDocxFootnotes(
     // même lorsque le paragraphe est vide, traduit, découpé par Mammoth ou enrichi
     // de marques. Les index pré-calculés préservent l'ordre des occurrences.
     for (const id of source.ids) {
-      for (const fragment of ["footnote-" + id, "_ftn" + id, "ftn" + id]) {
+      for (const fragment of ["footnote-" + id, "footnote-ref-" + id, "_ftn" + id, "_ftnref" + id, "ftn" + id, "ftnref" + id]) {
         const candidate = nextTargetIndex(anchorTargetIndexes.get(fragment), cursor);
         if (candidate >= 0 && (matched < 0 || candidate < matched)) matched = candidate;
       }
@@ -541,7 +541,7 @@ export async function restoreDocxFootnotes(
         let decoded = fragment;
         try { decoded = decodeURIComponent(fragment); } catch { /* fragment conservé */ }
         const normalized = decoded.toLowerCase();
-        return normalized === "footnote-" + id || normalized === "_ftn" + id || normalized === "ftn" + id;
+        return normalized === "footnote-" + id || normalized === "footnote-ref-" + id || normalized === "_ftn" + id || normalized === "_ftnref" + id || normalized === "ftn" + id || normalized === "ftnref" + id;
       });
       const anchor = links[occurrence];
       const displayValue = hasStartOverride ? startAt + restoredCount : Math.max(1, Number(id) || restoredCount + 1);
