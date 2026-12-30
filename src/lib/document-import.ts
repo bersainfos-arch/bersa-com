@@ -2024,7 +2024,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
           : vmlKind === "triangle" ? "Triangle" : "Rectangle";
       svg.setAttribute("data-bersa-shape", vmlShapeName);
       svg.setAttribute("width", String(width)); svg.setAttribute("height", String(height));
-      svg.setAttribute("data-bersa-text", text.slice(0, 12000));
+      svg.setAttribute("data-bersa-text", text);
       svg.setAttribute("data-bersa-text-size", String(textSize));
       svg.setAttribute("data-bersa-text-color", textColor);
       svg.setAttribute("data-bersa-text-align", textAlign);
