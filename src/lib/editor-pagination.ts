@@ -91,7 +91,11 @@ export function calculateWriterTextLinesHeight(
 ): number {
   const safeLineHeight = Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : 20;
   const scale = Number.isFinite(visualScale) && visualScale > 0 ? visualScale : 1;
-  const tops: number[] = [];
+  // Indexer les lignes par bandes de 1,5 px évite de comparer chaque
+  // fragment à toutes les lignes déjà vues : les longs paragraphes avec de
+  // nombreux fragments inline restent ainsi proches d'un parcours linéaire.
+  const lineBuckets = new Map<number, number[]>();
+  let lineCount = 0;
   let rectHeight = 0;
   for (const rect of rects) {
     if (!Number.isFinite(rect.top) || !Number.isFinite(rect.height) || rect.height <= 0) continue;
@@ -101,9 +105,20 @@ export function calculateWriterTextLinesHeight(
     const top = rect.top / scale;
     const height = rect.height / scale;
     rectHeight = Math.max(rectHeight, height);
-    if (!tops.some(existing => Math.abs(existing - top) <= 1.5)) tops.push(top);
+    const bucket = Math.floor(top / 1.5);
+    let alreadyCounted = false;
+    // Two positions at most 1,5 px apart can only occupy adjacent buckets.
+    for (let nearby = bucket - 1; nearby <= bucket + 1 && !alreadyCounted; nearby += 1) {
+      const positions = lineBuckets.get(nearby);
+      alreadyCounted = Boolean(positions?.some(existing => Math.abs(existing - top) <= 1.5));
+    }
+    if (alreadyCounted) continue;
+    const positions = lineBuckets.get(bucket);
+    if (positions) positions.push(top);
+    else lineBuckets.set(bucket, [top]);
+    lineCount += 1;
   }
-  return Math.max(rectHeight, tops.length * safeLineHeight);
+  return Math.max(rectHeight, lineCount * safeLineHeight);
 }
 
 /**
