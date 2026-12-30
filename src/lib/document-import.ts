@@ -186,10 +186,10 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
         if (tag === "span" && element.hasAttribute("style")) {
           const style = element.style;
           const attrs: Record<string, unknown> = {};
-          if (style["fontFamily"]) attrs.fontFamily = style["fontFamily"];
-          if (style["fontSize"]) attrs.fontSize = style["fontSize"];
-          if (/^#[0-9a-f]{3,8}$/i.test(style["color"])) attrs.color = style["color"];
-          if (/^#[0-9a-f]{3,8}$/i.test(style["backgroundColor"])) attrs.backgroundColor = style["backgroundColor"];
+          if (style["fontFamily"]) attrs["fontFamily"] = style["fontFamily"];
+          if (style["fontSize"]) attrs["fontSize"] = style["fontSize"];
+          if (/^#[0-9a-f]{3,8}$/i.test(style["color"])) attrs["color"] = style["color"];
+          if (/^#[0-9a-f]{3,8}$/i.test(style["backgroundColor"])) attrs["backgroundColor"] = style["backgroundColor"];
           if (Object.keys(attrs).length) addMark("textStyle", attrs);
         }
         result.push(...inlineNoteNodes(element, marks));
