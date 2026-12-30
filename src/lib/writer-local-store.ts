@@ -7,7 +7,18 @@ let databasePromise: Promise<IDBDatabase | null> | null = null;
 function openDatabase(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
   if (databasePromise) return databasePromise;
-  databasePromise = new Promise(resolve => {
+  const pending = new Promise<IDBDatabase | null>(resolve => {
+    let settled = false;
+    const finish = (database: IDBDatabase | null) => {
+      if (settled) {
+        // Une ouverture bloquée peut finalement aboutir après le fallback.
+        // Ne pas conserver une connexion orpheline dans ce cas.
+        database?.close();
+        return;
+      }
+      settled = true;
+      resolve(database);
+    };
     try {
       const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
       request.onupgradeneeded = () => {
@@ -16,14 +27,21 @@ function openDatabase(): Promise<IDBDatabase | null> {
           database.createObjectStore(STORE_NAME);
         }
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => resolve(null);
-      request.onblocked = () => resolve(null);
+      request.onsuccess = () => finish(request.result);
+      request.onerror = () => finish(null);
+      request.onblocked = () => {
+        // Le fallback reste disponible, mais une tentative ultérieure doit
+        // pouvoir rouvrir la base lorsque l'autre onglet libère sa connexion.
+        finish(null);
+        if (databasePromise === pending) databasePromise = null;
+      };
     } catch {
-      resolve(null);
+      finish(null);
+      if (databasePromise === pending) databasePromise = null;
     }
   });
-  return databasePromise;
+  databasePromise = pending;
+  return pending;
 }
 
 /** Persiste un brouillon complet dans IndexedDB, adapté aux documents volumineux. */
