@@ -1716,7 +1716,7 @@ describe("stabilité des NodeViews de feuilles", () => {
     expect(source).toContain("const syncMeasuredReserves = () => syncPageAttributes(currentNode)");
     expect(source).toContain("const onWriterLayoutChange = () => syncMeasuredReserves()");
     expect(source).not.toContain("target.contains(dom)");
-    expect(source).toContain("ownerDocument.removeEventListener(\\\"writer-layout-change\\\", onWriterLayoutChange, true)");
+    expect(source).toContain("ownerDocument.removeEventListener(\"writer-layout-change\", onWriterLayoutChange, true)");
   });
 });
 
