@@ -105,13 +105,13 @@ describe("styles de tableaux WPS et Word", () => {
     expect(cells[0]?.style.color).toBe("rgb(255, 255, 255)");
     expect(cells[0]?.getAttribute("style")).toContain("padding:8px");
     expect(cells[0]?.style.borderTopStyle).toBe("solid");
-    expect(cells[0]?.style.borderTopColor).toBe("rgb(79, 129, 189)");
+    expect(["#4f81bd", "rgb(79, 129, 189)"]).toContain(cells[0]?.style.borderTopColor);
     expect(cells[1]?.style.backgroundColor).toBe("rgb(220, 230, 241)");
     expect(cells[2]?.style.backgroundColor).toBe("rgb(192, 0, 0)");
     expect(cells[2]?.style.color).toBe("rgb(79, 129, 189)");
     expect(cells[2]?.style.paddingTop).toBe("2px");
     expect(cells[1]?.style.borderLeftStyle).toBe("solid");
-    expect(cells[1]?.style.borderLeftColor).toBe("rgb(79, 129, 189)");
+    expect(["#4f81bd", "rgb(79, 129, 189)"]).toContain(cells[1]?.style.borderLeftColor);
   });
 });
 
