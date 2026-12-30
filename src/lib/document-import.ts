@@ -16,7 +16,7 @@ async function loadDocxZip(buffer: ArrayBuffer): Promise<any> {
   }
 }
 
-import { formatFootnoteNumber } from "@/lib/footnotes";
+import { formatFootnoteNumber, isFootnoteRichContentComplete } from "@/lib/footnotes";
 import { sanitizeDocumentHtml } from "./document-html-sanitizer";
 export { sanitizeDocumentHtml } from "./document-html-sanitizer";
 /** Lit les attributs OOXML par nom local, quel que soit le préfixe XML utilisé. */
@@ -164,6 +164,19 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     sup.setAttribute("data-fn-start", String(startAt));
     sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
     sup.setAttribute("data-note", note);
+    // Les styles de la note existent déjà dans le modèle OOXML riche.
+    // Les transmettre au nœud ProseMirror évite de réduire gras, liens,
+    // couleurs et paragraphes à une simple chaîne lors de l'import.
+    const richNoteText = (nodes: unknown[]): string => nodes.map(value => {
+      if (!value || typeof value !== "object") return "";
+      const node = value as { type?: unknown; text?: unknown; content?: unknown[] };
+      if (node.type === "text") return typeof node.text === "string" ? node.text : "";
+      if (!Array.isArray(node.content)) return node.type === "hardBreak" ? "\\n" : "";
+      return node.content.map(child => richNoteText([child])).join("");
+    }).join("");
+    if (note.content.length && isFootnoteRichContentComplete(richNoteText(note.content), note)) {
+      sup.setAttribute("data-note-content", JSON.stringify(note.content));
+    }
     sup.title = `${note} (Cliquer pour voir la note)`;
     const link = doc.createElement("a");
     link.href = `#fn-${displayValue}`;
