@@ -11,7 +11,7 @@ describe("extraction du texte PDF", () => {
       { str: "Dernière ligne", hasEOL: false },
     ]);
     expect(text).toBe("Première ligne\nDeuxième ligne\nDernière ligne ");
-    expect(text).not.toContain("\n");
+    expect(text.match(/\n/g)).toHaveLength(2);
   });
 });
 
