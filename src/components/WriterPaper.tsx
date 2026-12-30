@@ -24,6 +24,18 @@ type WriterVisualPageLayout = {
   structuralPageIndex: number;
 };
 
+/** Calcule les ordinaux de page par section en un seul parcours O(n). */
+export function resolveWriterSectionPageOrdinals(
+  pages: Array<Pick<WriterVisualPageLayout, "structuralPageIndex">>,
+): number[] {
+  const counts = new Map<number, number>();
+  return pages.map(page => {
+    const ordinal = (counts.get(page.structuralPageIndex) ?? 0) + 1;
+    counts.set(page.structuralPageIndex, ordinal);
+    return ordinal;
+  });
+}
+
 const WRITER_STRUCTURAL_PAGE_SELECTOR = "section[data-writer-page], .writer-page-node, .a4-page";
 const WRITER_PAGE_BREAK_SELECTOR = ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]";
 /** Conserve exactement les marges horizontales importées, y compris asymétriques.
@@ -684,6 +696,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   }, [settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.differentOddEvenPages, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign, layout.pages]);
 
   const align = settings.pageNumberAlign || "center";
+  const sectionPageOrdinals = resolveWriterSectionPageOrdinals(layout.pageLayouts);
   const pageSpacing = WRITER_PAGE_SEPARATOR_GAP; // Interstice de bureau renforcé entre deux feuilles physiques
 
   const surfaceHeight = layout.pageLayouts.reduce((maximum, page) => Math.max(maximum, page.top + page.height), 0);
@@ -746,8 +759,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const pageHeaderAlign = pageAlign(pageOptions["headerAlign"], settings.headerAlign || "center");
         const pageFooterAlign = pageAlign(pageOptions["footerAlign"], settings.footerAlign || "center");
         const pageNumberFormat = pageOptions["pageNumberFormat"] === "roman" ? "roman" : pageOptions["pageNumberFormat"] === "arabic" ? "arabic" : settings.pageNumberFormat;
-        const sectionPageOrdinal = layout.pageLayouts.slice(0, index + 1)
-          .filter(page => page.structuralPageIndex === pageLayout.structuralPageIndex).length;
+        const sectionPageOrdinal = sectionPageOrdinals[index] ?? 1;
         const sectionPageNumber = typeof pageOptions["pageNumberFormatWord"] === "string" && pageOptions["pageNumberFormatWord"]
           ? formatWordSectionPageNumber(sectionPageOrdinal, pageOptions["pageNumberFormatWord"], pageOptions["pageNumberStart"])
           : formatPageNumber(index + 1, pageNumberFormat);
