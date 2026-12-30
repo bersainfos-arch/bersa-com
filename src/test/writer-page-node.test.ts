@@ -1714,7 +1714,7 @@ describe("stabilité des NodeViews de feuilles", () => {
 
 describe("édition continue des documents importés multi-feuilles", () => {
   it("modifie la deuxième feuille sans recopier son texte sur la première ni perdre la troisième", () => {
-    editor = new Editor({
+    const instance = new Editor({
       element: document.createElement("div"),
       extensions: writerExtensions,
       content: {
@@ -1728,26 +1728,25 @@ describe("édition continue des documents importés multi-feuilles", () => {
     });
     try {
       const positions: Array<{ text: string; from: number; to: number }> = [];
-      editor.state.doc.descendants((node, position) => {
+      instance.state.doc.descendants((node, position) => {
         if (node.isText && node.text) positions.push({ text: node.text, from: position, to: position + node.nodeSize });
       });
       const second = positions.find(item => item.text === "Texte deuxième page");
       expect(second).toBeDefined();
-      editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, second!.to, second!.to)));
-      editor.view.dispatch(editor.state.tr.insertText(" modifié"));
-      const pages = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(".writer-page-node"));
+      instance.view.dispatch(instance.state.tr.setSelection(TextSelection.create(instance.state.doc, second!.to, second!.to)));
+      instance.view.dispatch(instance.state.tr.insertText(" modifié"));
+      const pages = Array.from(instance.view.dom.querySelectorAll<HTMLElement>(".writer-page-node"));
       expect(pages).toHaveLength(3);
       expect(pages.map(page => page.querySelector(".writer-page-node-content")?.textContent)).toEqual([
         "Texte première page",
         "Texte deuxième page modifié",
         "Texte troisième page",
       ]);
-      expect(editor.state.doc.textBetween(0, editor.state.doc.content.size, "")).toBe(
+      expect(instance.state.doc.textBetween(0, instance.state.doc.content.size, "")).toBe(
         "Texte première pageTexte deuxième page modifiéTexte troisième page",
       );
     } finally {
-      editor.destroy();
-      editor = null;
+      instance.destroy();
     }
   });
 });
