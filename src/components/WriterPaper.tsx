@@ -426,8 +426,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         return current.width === next.width && current.height === next.height && current.pages === next.pages && samePages ? current : next;
       });
     };
-    const resize = new ResizeObserver(measure);
     const observedGeometry = new WeakSet<Element>();
+    let measureFrame: number | null = null;
+    let needsGeometryObservation = false;
     const observePageGeometry = () => {
       // Les feuilles et les coupures suffisent à mesurer la géométrie visuelle.
       // Observer chaque paragraphe/run ajoutait des milliers de cibles sur les
@@ -442,15 +443,34 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         resize.observe(element);
       });
     };
+    const scheduleMeasure = (observeNewGeometry = false) => {
+      needsGeometryObservation ||= observeNewGeometry;
+      if (measureFrame !== null) return;
+      // Plusieurs mutations ProseMirror/ResizeObserver peuvent arriver pendant
+      // une même frame. Regrouper les lectures DOM évite de rescanner et de
+      // mesurer toutes les feuilles plusieurs fois pour une seule frappe.
+      measureFrame = window.requestAnimationFrame(() => {
+        measureFrame = null;
+        if (needsGeometryObservation) {
+          needsGeometryObservation = false;
+          observePageGeometry();
+        }
+        measure();
+      });
+    };
+    const resize = new ResizeObserver(() => scheduleMeasure());
     observePageGeometry();
-    const mutation = new MutationObserver(() => {
-      observePageGeometry();
-      measure();
+    const mutation = new MutationObserver(records => {
+      scheduleMeasure(records.some(record => record.type === "childList"));
     });
     mutation.observe(sheet, { attributes: true, characterData: true, childList: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings", "data-next-page", "style"] });
     sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
     measure();
-    return () => { resize.disconnect(); mutation.disconnect(); };
+    return () => {
+      resize.disconnect();
+      mutation.disconnect();
+      if (measureFrame !== null) window.cancelAnimationFrame(measureFrame);
+    };
   }, [editor, settings.orientation, settings.format, settings.margin, settings.headerDistance, settings.footerDistance, settings.pageColor, settings.pageBorder, settings.watermark, settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.pageNumbers, settings.pageNumberPosition, settings.pageNumberFormat, settings.pageNumberAlign, settings.headerAlign, settings.footerAlign, settings.differentFirstPage, settings.differentOddEvenPages]);
 
   // Une seule lecture de l'ordre DOM attribue les appels de note à leurs pages.
