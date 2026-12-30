@@ -816,13 +816,13 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
             const noteContent = paragraphs.length ? paragraphs : [{ type: "paragraph", content: [{ type: "text", text: note.text }] }];
             const endnoteReference = doc.createElement("sup");
             endnoteReference.className = "endnote-ref";
-            endnoteReference.id = anchor.id;
             endnoteReference.setAttribute("data-en-num", id);
             endnoteReference.setAttribute("data-en-note", note.text);
             endnoteReference.setAttribute("data-en-content", JSON.stringify(noteContent));
             const link = doc.createElement("a");
             link.href = `#endnote-${id}`;
             link.className = "endnote-link";
+            link.id = anchor.id;
             link.setAttribute("aria-label", `Aller à la note de fin ${id}`);
             link.textContent = id;
             endnoteReference.appendChild(link);
