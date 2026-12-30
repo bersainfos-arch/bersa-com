@@ -1646,3 +1646,18 @@ describe("stabilité et transparence de la zone des notes", () => {
     expect(paper).toContain("if (measureFrame !== null) window.cancelAnimationFrame(measureFrame);");
   });
 });
+
+
+describe("rendu des marqueurs de numérotation WPS", () => {
+  it("affiche les compteurs et leurs alignements sans embarquer les polices WPS", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    expect(styles).toContain('li[data-writer-numbering-marker-render="custom"]::before');
+    expect(styles).toContain('counter(list-item, decimal)');
+    expect(styles).toContain('counter(list-item, lower-alpha)');
+    expect(styles).toContain('counter(list-item, upper-alpha)');
+    expect(styles).toContain('counter(list-item, lower-roman)');
+    expect(styles).toContain('counter(list-item, upper-roman)');
+    expect(styles).toContain('data-writer-numbering-hanging-twips="180"');
+    expect(styles).toContain('data-writer-numbering-alignment="left"');
+  });
+});
