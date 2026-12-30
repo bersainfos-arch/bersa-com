@@ -155,6 +155,13 @@ describe("réserves verticales du papier réel", () => {
 });
 
 describe("restauration native des réglages de page Writer", () => {
+  const mountEditor = (options: ConstructorParameters<typeof Editor>[0]) => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const instance = new Editor({ ...options, element });
+    return { instance, cleanup: () => { instance.destroy(); element.remove(); } };
+  };
+
   it("récupère en-tête, pied et numérotation sans commentaire BERSA_LAYOUT", () => {
     const html = '<section data-writer-page="" data-page-settings="{&quot;format&quot;:&quot;A4&quot;,&quot;headerText&quot;:&quot;En-tête conservé&quot;,&quot;footerText&quot;:&quot;Pied conservé&quot;,&quot;pageNumbers&quot;:true,&quot;pageNumberPosition&quot;:&quot;header&quot;}"><p>Contenu</p></section>';
     expect(extractWriterPageSettingsFromHtml(html)).toEqual({
@@ -348,7 +355,7 @@ describe("restauration native des réglages de page Writer", () => {
   });
 
   it("propage les réserves mesurées aux documents sans marges importées explicites", async () => {
-    const instance = new Editor({
+    const { instance, cleanup } = mountEditor({
       element: document.createElement("div"),
       extensions: writerExtensions,
       content: {
@@ -371,7 +378,7 @@ describe("restauration native des réglages de page Writer", () => {
       expect(page?.style.getPropertyValue("--writer-page-padding-top")).toBe("240px");
       expect(page?.style.getPropertyValue("--writer-page-padding-bottom")).toBe("220px");
     } finally {
-      instance.destroy();
+      cleanup();
     }
   });
 
