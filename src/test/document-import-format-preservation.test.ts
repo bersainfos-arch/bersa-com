@@ -23,8 +23,9 @@ describe("import DOCX de bout en bout", () => {
         { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Rapport de validation" }] },
         { type: "paragraph", attrs: { textAlign: "justify" }, content: [
           { type: "text", text: "Texte " },
-          { type: "text", text: "important", marks: [{ type: "bold" }] },
+          { type: "text", text: "important", marks: [{ type: "bold" }, { type: "textStyle", attrs: { fontFamily: "Arial", fontSize: "14pt", color: "#c00000" } }] },
         ] },
+        { type: "writerShape", attrs: { shape: "Rectangle", width: 180, height: 90, text: "Forme réellement importée", fill: "#fff2cc", stroke: "#1f4e79" } },
       ],
     };
     const bytes = buildDocxBytes(source, { format: "Letter", landscape: true, marginCm: 1.5 });
@@ -46,6 +47,12 @@ describe("import DOCX de bout en bout", () => {
     expect(pages[0]?.textContent).toContain("Rapport de validation");
     expect(pages[0]?.textContent).toContain("Texte important");
     expect(pages[0]?.querySelector("strong, b")).not.toBeNull();
+    const importedRun = pages[0]?.querySelector<HTMLElement>('[data-word-run]');
+    expect(importedRun?.getAttribute("style")).toContain("font-family:Arial");
+    expect(importedRun?.getAttribute("style")).toContain("font-size:14pt");
+    expect(importedRun?.getAttribute("style")).toContain("color:#c00000");
+    expect(pages[0]?.querySelector('svg[data-bersa-vector-shape]')).not.toBeNull();
+    expect(pages[0]?.textContent).toContain("Forme réellement importée");
     expect(imported.layout).toMatchObject({ format: "Letter", orientation: "Paysage" });
     expect(parsed.querySelector(".page-break")).toBeNull();
   });
