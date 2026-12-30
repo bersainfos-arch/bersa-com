@@ -1233,3 +1233,41 @@ describe("position des notes par section DOCX", () => {
     });
   });
 });
+
+
+describe("normalisation des frontières de pages importées", () => {
+  const makeSectionBuffer = async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p/><w:sectPr/></w:body>
+      </w:document>`);
+    return zip.generateAsync({ type: "arraybuffer" });
+  };
+
+  it("n'ajoute pas une feuille vide lorsqu'un saut de page termine le document importé", async () => {
+    const buffer = await makeSectionBuffer();
+    const html = await structureDocxSectionPages(
+      '<p>Contenu réel de la page</p><div class="page-break"></div>',
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(1);
+    expect(pages[0]?.textContent).toContain("Contenu réel de la page");
+    expect(pages[0]?.textContent).not.toContain("Contenu réel de la pageContenu réel de la page");
+  });
+
+  it("ignore un saut de page isolé avant le premier contenu au lieu de décaler tout le document", async () => {
+    const buffer = await makeSectionBuffer();
+    const html = await structureDocxSectionPages(
+      '<div class="page-break"></div><p>Début réel du document</p>',
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(1);
+    expect(pages[0]?.textContent).toBe("Début réel du document");
+  });
+});
