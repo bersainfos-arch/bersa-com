@@ -1752,7 +1752,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
   for (const abstract of Array.from(numberingDoc.getElementsByTagNameNS("*", "abstractNum"))) {
     const abstractId = attr(abstract, "abstractNumId");
     if (!abstractId) continue;
-    const byLevel = new Map<number, { format: string; start: number }>();
+    const byLevel = new Map<number, { format: string; start: number; marker: string }>();
     for (const level of Array.from(abstract.children).filter(node => node.localName === "lvl")) {
       const index = Number(attr(level, "ilvl"));
       const format = attr(child(level, "numFmt"), "val");
@@ -1768,7 +1768,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     const numId = attr(num, "numId");
     const abstractId = attr(child(num, "abstractNumId"), "val");
     if (!numId || !abstractId) continue;
-    const byLevel = new Map<number, { format: string; start: number }>();
+    const byLevel = new Map<number, { format: string; start: number; marker: string }>();
     for (const [index, value] of levels.get(abstractId) || []) byLevel.set(index, { ...value });
     for (const override of Array.from(num.children).filter(node => node.localName === "lvlOverride")) {
       const index = Number(attr(override, "ilvl"));
