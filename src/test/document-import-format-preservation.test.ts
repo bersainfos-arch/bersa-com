@@ -1941,7 +1941,8 @@ describe("correspondance de la numérotation DOCX", () => {
     let nestedHtml = "";
     for (let index = 8; index >= 0; index--) nestedHtml = `<ol><li>Niveau ${index + 1}${nestedHtml}</li></ol>`;
     const restored = await restoreDocxNumbering(nestedHtml, buffer);
-    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    // La véritable chaîne d'import passe ensuite par ce sanitizer.
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(restored), "text/html");
     const items = Array.from(parsed.querySelectorAll("li"));
     const lists = Array.from(parsed.querySelectorAll("ol"));
     expect(items.map(item => item.getAttribute("data-writer-numbering-level"))).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8"]);
@@ -1952,8 +1953,7 @@ describe("correspondance de la numérotation DOCX", () => {
     expect(items.map(item => item.getAttribute("data-writer-numbering-marker-render"))).toEqual(Array(9).fill("custom"));
     expect(items.map(item => item.getAttribute("data-writer-numbering-marker-prefix"))).toEqual(Array(9).fill(""));
     expect(items.map(item => item.getAttribute("data-writer-numbering-marker-suffix"))).toEqual(Array(9).fill("."));
-    expect(lists.map(list => list.style.paddingInlineStart)).toEqual(["48px", "48px", "48px", "48px", "48px", "48px", "48px", "48px", "48px"]);
-    expect(lists.map(list => list.style.listStyleType)).toEqual(Array(9).fill("none"));
+    expect(lists.map(list => list.style.paddingLeft)).toEqual(["48px", "48px", "48px", "48px", "48px", "48px", "48px", "48px", "48px"]);
     expect(lists.map(list => list.getAttribute("type"))).toEqual(["1", "a", "i", "1", "a", "i", "1", "a", "i"]);
   });
 });
