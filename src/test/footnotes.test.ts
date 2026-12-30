@@ -5,6 +5,8 @@ import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, forma
 import { restoreDocxFootnotes, restoreDocxEndnotes, restoreMammothFootnotes } from "@/lib/document-import";
 import JSZip from "jszip";
 import { Bookmark } from "@/lib/writer-layout";
+import { sanitizeDocumentHtml } from "@/lib/document-import";
+import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -369,6 +371,33 @@ describe("références Word hors zones de texte", () => {
   });
 });
 
+
+describe("chaîne complète d'import des notes de bas de page", () => {
+  it("conserve les appels et le contenu des notes après restauration OOXML, nettoyage et parsing Writer", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Phrase avec note</w:t></w:r><w:r><w:footnoteReference w:id="4"/></w:r></w:p>
+    </w:body></w:document>`);
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>
+      <w:footnote w:id="4"><w:p><w:r><w:t>Note complète à conserver.</w:t></w:r></w:p></w:footnote>
+    </w:footnotes>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxFootnotes("<p>Phrase avec note</p>", buffer);
+    const safe = sanitizeDocumentHtml(restored);
+    const normalized = normalizeWriterDocumentHtml(safe);
+    const imported = new Editor({ extensions: [StarterKit, Footnote], content: normalized });
+    try {
+      const notes = collectFootnotes(imported);
+      expect(notes).toHaveLength(1);
+      expect(notes[0]?.number).toBe(4);
+      expect(notes[0]?.note).toBe("Note complète à conserver.");
+      expect(imported.getHTML()).toContain('href="#fn-4"');
+    } finally {
+      imported.destroy();
+    }
+  });
+});
 
 describe("ancres des notes et références après parsing ProseMirror", () => {
   it("conserve les cibles des notes de fin et les liens de retour dans l'éditeur", async () => {
