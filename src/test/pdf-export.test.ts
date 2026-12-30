@@ -21,7 +21,7 @@ describe("notes de fin dans le PDF", () => {
     expect(pdfEndnoteContentText([
       { type: "paragraph", content: [{ type: "text", text: "Ligne un" }, { type: "hardBreak" }, { type: "text", text: "Ligne deux" }] },
       { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Élément" }] }] }] },
-    ])).toBe("Ligne un\nLigne deux• Élément");
+    ])).toBe("Ligne un\nLigne deux\n• Élément");
   });
 });
 
