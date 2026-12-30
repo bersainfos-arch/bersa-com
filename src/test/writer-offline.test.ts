@@ -82,6 +82,25 @@ describe("accès hors ligne BERSA Writer", () => {
     expect(response).toBeUndefined();
   });
 
+  it("protège les ressources du shell même après plus de 180 pages visitées", async () => {
+    const harness = createServiceWorkerHarness(async request => new Response(request.url));
+    harness.entries.set("https://bersa.test/", new Response("<html>shell</html>"));
+    harness.entries.set("https://bersa.test/assets/main.js", new Response("application"));
+    for (let index = 0; index < 200; index += 1) {
+      const response = await harness.dispatchFetch({
+        method: "GET",
+        url: `https://bersa.test/document-${index}`,
+        mode: "navigate",
+      });
+      expect(response).toBeDefined();
+    }
+    expect(harness.entries.has("https://bersa.test/")).toBe(true);
+    expect(harness.entries.has("https://bersa.test/assets/main.js")).toBe(true);
+    expect(harness.entries.has("https://bersa.test/document-199")).toBe(true);
+    expect(harness.entries.has("https://bersa.test/document-0")).toBe(false);
+    expect(harness.entries.size).toBeLessThanOrEqual(152);
+  });
+
   it("conserve un service worker syntaxiquement valide", () => {
     expect(() => new Script(workerSource)).not.toThrow();
   });
