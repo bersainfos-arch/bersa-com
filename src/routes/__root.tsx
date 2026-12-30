@@ -128,6 +128,10 @@ function RootComponent() {
     // example when an editor tab outlives a production deployment. Reload once
     // so the browser receives the HTML and chunk manifest from the same build.
     const onPreloadError = (event: Event) => {
+      // Never reload the live editor automatically: its document may contain
+      // unsaved changes. HomeEditor reports the failed export and keeps the
+      // current document open so the user can save it before refreshing.
+      if (window.location.pathname.startsWith("/redaction")) return;
       const payload = (event as Event & { payload?: unknown }).payload;
       const message = payload instanceof Error ? payload.message : String(payload ?? "module-preload");
       const recoveryKey = `bersa-preload-recovery:${window.location.pathname}:${message.slice(0, 160)}`;
