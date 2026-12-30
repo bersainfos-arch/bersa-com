@@ -77,6 +77,7 @@ describe("signets et liens internes DOCX", () => {
     const restored = await restoreDocxBookmarks(html, bytes);
     const parsed = new DOMParser().parseFromString(restored, "text/html");
     expect(parsed.querySelector("h1")?.id).toBe("HeadingOne");
+    expect(parsed.querySelector('h1 span[data-bookmark="HeadingOne"]')?.textContent).toBe("Chapitre un");
     expect(parsed.querySelector("p a")?.getAttribute("href")).toBe("#HeadingOne");
     expect(parsed.querySelector("p")?.textContent).toBe("Chapitre un");
     expect(parsed.querySelector("h1")?.textContent).toBe("Chapitre un");
