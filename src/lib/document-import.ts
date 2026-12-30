@@ -1870,7 +1870,15 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     // avec le glyphe OOXML enregistré séparément pour le rendu.
     bullet: "bullet",
   };
-  type NumberingLevel = { format: string; start: number; marker: string; markerFont: string };
+  type NumberingLevel = {
+    format: string;
+    start: number;
+    marker: string;
+    markerFont: string;
+    indentLeft: number;
+    hanging: number;
+    alignment: string;
+  };
   const normalizeBulletGlyph = (marker: string, font: string) => {
     const code = marker.codePointAt(0) || 0;
     const family = font.toLowerCase().replace(/["']/g, "");
@@ -1903,7 +1911,15 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       const marker = attr(child(level, "lvlText"), "val");
       const fonts = child(child(level, "rPr"), "rFonts");
       const markerFont = attr(fonts, "ascii") || attr(fonts, "hAnsi") || attr(fonts, "cs");
-      if (Number.isInteger(index) && index >= 0 && format) byLevel.set(index, { format, start, marker, markerFont });
+      const indentation = child(child(level, "pPr"), "ind");
+      const indentLeftRaw = attr(indentation, "left") || attr(indentation, "start");
+      const hangingRaw = attr(indentation, "hanging");
+      const indentLeft = indentLeftRaw && Number.isFinite(Number(indentLeftRaw)) ? Math.max(0, Number(indentLeftRaw)) : 0;
+      const hanging = hangingRaw && Number.isFinite(Number(hangingRaw)) ? Math.max(0, Number(hangingRaw)) : 0;
+      const alignment = attr(child(level, "lvlJc"), "val") || "left";
+      if (Number.isInteger(index) && index >= 0 && format) {
+        byLevel.set(index, { format, start, marker, markerFont, indentLeft, hanging, alignment });
+      }
     }
     levels.set(abstractId, byLevel);
   }
@@ -1918,7 +1934,9 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     for (const override of Array.from(num.children).filter(node => node.localName === "lvlOverride")) {
       const index = Number(attr(override, "ilvl"));
       if (!Number.isInteger(index) || index < 0) continue;
-      const existing = byLevel.get(index) || { format: "", start: 1, marker: "", markerFont: "" };
+      const existing = byLevel.get(index) || {
+        format: "", start: 1, marker: "", markerFont: "", indentLeft: 0, hanging: 0, alignment: "left",
+      };
       const overrideLevel = child(override, "lvl");
       const format = attr(child(overrideLevel, "numFmt"), "val") || existing.format;
       const startOverride = Number(attr(child(override, "startOverride"), "val"));
@@ -1928,7 +1946,13 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       const marker = attr(child(overrideLevel, "lvlText"), "val") || existing.marker;
       const fonts = child(child(overrideLevel, "rPr"), "rFonts");
       const markerFont = attr(fonts, "ascii") || attr(fonts, "hAnsi") || attr(fonts, "cs") || existing.markerFont;
-      byLevel.set(index, { format, start, marker, markerFont });
+      const indentation = child(child(overrideLevel, "pPr"), "ind");
+      const indentLeftRaw = attr(indentation, "left") || attr(indentation, "start");
+      const hangingRaw = attr(indentation, "hanging");
+      const indentLeft = indentLeftRaw && Number.isFinite(Number(indentLeftRaw)) ? Math.max(0, Number(indentLeftRaw)) : existing.indentLeft;
+      const hanging = hangingRaw && Number.isFinite(Number(hangingRaw)) ? Math.max(0, Number(hangingRaw)) : existing.hanging;
+      const alignment = attr(child(overrideLevel, "lvlJc"), "val") || existing.alignment;
+      byLevel.set(index, { format, start, marker, markerFont, indentLeft, hanging, alignment });
     }
     instances.set(numId, byLevel);
   }
@@ -1942,7 +1966,18 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     return normalize(clone.textContent || "");
   };
   const used = new Set<number>();
-  const assignments: Array<{ targetIndex: number; format: string; start: number; level: number; marker: string; sourceMarker: string; markerFont: string }> = [];
+  const assignments: Array<{
+    targetIndex: number;
+    format: string;
+    start: number;
+    level: number;
+    marker: string;
+    sourceMarker: string;
+    markerFont: string;
+    indentLeft: number;
+    hanging: number;
+    alignment: string;
+  }> = [];
   for (const paragraph of sourceParagraphs) {
     const pPr = child(paragraph, "pPr");
     const numPr = child(pPr, "numPr");
@@ -1961,7 +1996,10 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     used.add(targetIndex);
     const sourceMarker = definition.marker;
     const marker = format === "bullet" ? normalizeBulletGlyph(sourceMarker, definition.markerFont) : sourceMarker;
-    assignments.push({ targetIndex, format, start: definition.start, level, marker, sourceMarker, markerFont: definition.markerFont });
+    assignments.push({
+      targetIndex, format, start: definition.start, level, marker, sourceMarker, markerFont: definition.markerFont,
+      indentLeft: definition.indentLeft, hanging: definition.hanging, alignment: definition.alignment,
+    });
   }
 
   const resultDoc = new DOMParser().parseFromString(html, "text/html");
@@ -1976,6 +2014,9 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     if (assignment.marker) target.setAttribute("data-writer-numbering-marker", assignment.marker);
     if (assignment.sourceMarker) target.setAttribute("data-writer-numbering-source-marker", assignment.sourceMarker);
     if (assignment.markerFont) target.setAttribute("data-writer-numbering-font-family", assignment.markerFont);
+    if (assignment.indentLeft > 0) target.setAttribute("data-writer-numbering-indent-left-twips", String(assignment.indentLeft));
+    if (assignment.hanging > 0) target.setAttribute("data-writer-numbering-hanging-twips", String(assignment.hanging));
+    if (assignment.alignment) target.setAttribute("data-writer-numbering-alignment", assignment.alignment);
   }
   const lists = Array.from(resultDoc.body.querySelectorAll<HTMLOListElement | HTMLUListElement>("ol,ul"));
   for (const list of lists) {
@@ -1985,8 +2026,18 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       .filter((entry): entry is typeof assignments[number] => Boolean(entry));
     if (!mapped.length) continue;
     const formats = new Set(mapped.map(entry => entry.format));
-    if (formats.size !== 1 || mapped.length !== directItems.length) continue;
+    const levelsInList = new Set(mapped.map(entry => entry.level));
+    if (formats.size !== 1 || levelsInList.size !== 1 || mapped.length !== directItems.length) continue;
     const first = mapped[0]!;
+    const parentItem = list.parentElement?.closest<HTMLElement>("li[data-writer-numbering-indent-left-twips]");
+    const parentIndent = Number(parentItem?.getAttribute("data-writer-numbering-indent-left-twips")) || 0;
+    if (first.indentLeft > 0) {
+      const indentDeltaTwips = Math.max(0, first.indentLeft - parentIndent);
+      list.style.paddingInlineStart = `${indentDeltaTwips / 15}px`;
+      list.setAttribute("data-writer-numbering-indent-left-twips", String(first.indentLeft));
+      list.setAttribute("data-writer-numbering-hanging-twips", String(first.hanging));
+      list.setAttribute("data-writer-numbering-alignment", first.alignment);
+    }
     if (first.format === "bullet" && list.tagName === "UL") {
       const glyph = first.marker.trim();
       const bulletStyle = /▪|■|▣|◼/.test(glyph) ? "square"
