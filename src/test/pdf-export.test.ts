@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentText, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -15,6 +15,15 @@ describe("notes de fin dans le PDF", () => {
       { number: "4", note: "Première partie.\nDeuxième partie." },
       { number: "5", note: "Note de fin cinq" },
     ]);
+  });
+
+  it("préfère le contenu structuré d'une note au texte de secours", () => {
+    expect(pdfNoteReferenceText(
+      '[{"type":"paragraph","content":[{"type":"text","text":"Note structurée."}]}]',
+      "Texte plat",
+    )).toBe("Note structurée.");
+    expect(pdfNoteReferenceText("contenu invalide", "Texte plat")).toBe("Texte plat");
+    expect(pdfNoteReferenceText(undefined, "Texte plat")).toBe("Texte plat");
   });
 
   it("conserve les sauts et les listes dans le texte structuré des notes", () => {
