@@ -297,6 +297,9 @@ describe("restauration native des réglages de page Writer", () => {
     // Les notes affichées gagnent une réserve de sécurité avant de remonter dans le corps.
     expect(readFileSync("src/lib/editor-pagination.ts", "utf8")).toContain("safetyGap = 10");
     const noteCss = readFileSync("src/styles.css", "utf8");
+    const homeEditor = readFileSync("src/components/HomeEditor.tsx", "utf8");
+    expect(homeEditor).toContain('a.endnote-link');
+    expect(homeEditor).toContain('a[href^="#endnote-ref-"]');
     expect(noteCss).toContain(".writer-internal-notes.separator-solid hr");
     expect(noteCss).toContain(".writer-internal-notes.separator-dotted hr");
     expect(noteCss).toContain(".writer-internal-notes.separator-double hr");
