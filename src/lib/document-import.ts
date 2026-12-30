@@ -729,7 +729,16 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
       const targetMarker = doc.createElement("span");
       targetMarker.setAttribute("data-bookmark", `endnote-${note.id}`);
       targetMarker.id = `endnote-${note.id}`;
-      item.insertBefore(targetMarker, item.firstChild);
+      // Une marque inline vide est éliminée par ProseMirror. L'ancre doit
+      // envelopper le premier contenu réel pour survivre au parsing.
+      const firstParagraph = item.querySelector("p");
+      if (firstParagraph) {
+        while (firstParagraph.firstChild) targetMarker.appendChild(firstParagraph.firstChild);
+        firstParagraph.appendChild(targetMarker);
+      } else {
+        while (item.firstChild) targetMarker.appendChild(item.firstChild);
+        item.appendChild(targetMarker);
+      }
       list.appendChild(item);
     }
     section.appendChild(list);
@@ -792,13 +801,13 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
             const back = doc.createElement("a");
             // L'id porté par <a> seul est perdu lors du parsing Writer.
             // Le marqueur conserve la cible du lien de retour après import.
+            back.href = `#${anchor.id}`;
+            back.setAttribute("aria-label", "Retour au texte");
             const backTarget = doc.createElement("span");
             backTarget.setAttribute("data-bookmark", anchor.id);
             backTarget.id = anchor.id;
-            item.appendChild(backTarget);
-            back.href = `#${anchor.id}`;
-            back.setAttribute("aria-label", "Retour au texte");
-            back.textContent = " ↩";
+            backTarget.textContent = "↩";
+            back.appendChild(backTarget);
             item.appendChild(back);
           }
         }
