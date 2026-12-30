@@ -370,7 +370,8 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
       <w:background w:themeColor="accent2" w:themeTint="80"/>
       <w:body><w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/>
         <w:pgBorders w:offsetFrom="page">
-          <w:top w:val="single" w:sz="12" w:space="24" w:themeColor="accent1" w:themeTint="7F"/>
+          <w:top w:val="single" w:sz="12" w:space="24"/>
+          <w:right w:val="single" w:themeColor="accent1" w:themeTint="7F"/>
           <w:bottom w:val="none"/>
         </w:pgBorders>
       </w:sectPr></w:body>
@@ -384,6 +385,18 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
       pageBorderColor: "#a7c0de",
       pageColor: "#e0a8a6",
     });
+  });
+
+  it("considère nil comme une bordure désactivée selon OOXML", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgBorders>
+        <w:top w:val="nil"/><w:right w:val="none"/><w:bottom w:val="nil"/><w:left w:val="none"/>
+      </w:pgBorders></w:sectPr>
+    </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    expect(await readDocxLayout(bytes)).toMatchObject({ pageBorder: false });
   });
 
   it("préserve la position Word des notes de bas de page et respecte la priorité de section", async () => {
