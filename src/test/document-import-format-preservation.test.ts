@@ -1037,7 +1037,8 @@ describe("restauration des formes DrawingML sans texte", () => {
           <a:xfrm rot="5400000"><a:ext cx="1143000" cy="762000"/></a:xfrm>
           <a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>
           <a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>
-        </wps:spPr></wps:wsp></a:graphicData></a:graphic>
+        </wps:spPr><wps:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr typeface="Georgia" sz="1200"/><a:t>Texte de la forme</a:t></a:r></a:p></wps:txBody>
+        </wps:wsp></a:graphicData></a:graphic>
       </wp:anchor></w:drawing></w:r><w:r><w:t>Texte d’ancrage</w:t></w:r></w:p></w:body>
     </w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
@@ -1045,7 +1046,9 @@ describe("restauration des formes DrawingML sans texte", () => {
     const shape = new DOMParser().parseFromString(html, "text/html")
       .querySelector('svg[data-bersa-vector-shape][data-bersa-shape="Cercle"]');
     expect(shape).not.toBeNull();
-    expect(shape?.getAttribute("data-bersa-text")).toBe("");
+    expect(shape?.getAttribute("data-bersa-text")).toBe("Texte de la forme");
+    expect(shape?.getAttribute("data-bersa-text-font-family")).toBe("Georgia");
+    expect(shape?.getAttribute("data-bersa-text-size")).toBe("8");
     expect(shape?.getAttribute("data-bersa-fill")).toBe("#FF0000");
     expect(shape?.getAttribute("data-bersa-rotation")).toBe("90");
   });
