@@ -1323,6 +1323,13 @@ describe("actualisation des anciennes pages après pagination", () => {
     expect(source).toContain("observePageGeometry();");
     expect(source).toContain("resolveWriterVisualPageTops");
   });
+
+  it("regroupe les mesures DOM des grandes pages sur une seule frame", () => {
+    const source = readFileSync("src/components/WriterPaper.tsx", "utf8");
+    expect(source).toContain("window.requestAnimationFrame");
+    expect(source).toContain("records.some(record => record.type === \"childList\")");
+    expect(source).toContain("window.cancelAnimationFrame");
+  });
 });
 
 describe("fond et limites des surfaces physiques de page", () => {
