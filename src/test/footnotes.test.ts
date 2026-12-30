@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
+import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
 import { restoreDocxFootnotes, restoreMammothFootnotes } from "@/lib/document-import";
 import JSZip from "jszip";
 
@@ -256,4 +256,15 @@ describe("options de notes de bas de page", () => {
     }
   });
 
+});
+describe("intégrité du contenu des notes importées", () => {
+  it("conserve le rendu riche lorsque tous les caractères du texte source sont présents", () => {
+    expect(isFootnoteRichContentComplete("Référence juridique et auteur.", "Référence juridique et auteur.")).toBe(true);
+    expect(isFootnoteRichContentComplete("Référence\\n juridique et auteur.", "Référence juridique et auteur.")).toBe(true);
+  });
+
+  it("bascule vers le texte OOXML complet lorsqu'une partie manque dans le contenu riche", () => {
+    expect(isFootnoteRichContentComplete("Référence juridique.", "Référence juridique et auteur.")).toBe(false);
+    expect(isFootnoteRichContentComplete("", "Contenu intégral de la note.")).toBe(false);
+  });
 });
