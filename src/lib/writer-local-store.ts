@@ -37,7 +37,9 @@ function openDatabase(): Promise<IDBDatabase | null> {
       };
     } catch {
       finish(null);
-      if (databasePromise === pending) databasePromise = null;
+      Promise.resolve().then(() => {
+        if (databasePromise === pending) databasePromise = null;
+      });
     }
   });
   databasePromise = pending;
