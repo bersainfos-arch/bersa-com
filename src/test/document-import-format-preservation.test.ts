@@ -350,6 +350,22 @@ describe("préservation des paragraphes Word vides", () => {
 });
 
 describe("restauration de la position des images Word", () => {
+  it("ignore les images des zones de texte pour ne pas décaler les dimensions du corps", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <w:body>
+        <w:p><w:r><w:drawing><wp:anchor><wp:extent cx="95250" cy="95250"/><a:graphic><a:graphicData><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill><a:blip r:embed="rIdTextBox"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>
+        <w:p><w:r><w:drawing><wp:anchor><wp:extent cx="1905000" cy="952500"/><a:graphic><a:graphicData><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill><a:blip r:embed="rIdBody"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>
+        <w:sectPr/>
+      </w:body>
+    </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxImageDimensions('<p><img src="body-image.png" /></p>', buffer);
+    const image = new DOMParser().parseFromString(html, "text/html").querySelector("img");
+    expect(image?.getAttribute("width")).toBe("200");
+    expect(image?.getAttribute("height")).toBe("100");
+  });
   it("récupère alignement, décalages, habillage et calque des images ancrées", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
