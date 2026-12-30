@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
@@ -60,6 +60,37 @@ describe("import DOCX de bout en bout", () => {
     expect(importedShape?.getAttribute("data-bersa-stroke")?.toLowerCase()).toBe("#1f4e79");
     expect(imported.layout).toMatchObject({ format: "Letter", orientation: "Paysage" });
     expect(parsed.querySelector(".page-break")).toBeNull();
+  });
+});
+
+describe("signets et liens internes DOCX", () => {
+  it("rétablit les cibles des signets et les liens de table des matières après conversion", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:hyperlink w:anchor="HeadingOne"><w:r><w:t>Chapitre un</w:t></w:r></w:hyperlink></w:p>' +
+      '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:id="7" w:name="HeadingOne"/>' +
+      '<w:r><w:t>Chapitre un</w:t></w:r><w:bookmarkEnd w:id="7"/></w:p>' +
+      '</w:body></w:document>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = '<p><a>Chapitre un</a></p><h1>Chapitre un</h1>';
+    const restored = await restoreDocxBookmarks(html, bytes);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    expect(parsed.querySelector("h1")?.id).toBe("HeadingOne");
+    expect(parsed.querySelector("p a")?.getAttribute("href")).toBe("#HeadingOne");
+    expect(parsed.querySelector("p")?.textContent).toBe("Chapitre un");
+    expect(parsed.querySelector("h1")?.textContent).toBe("Chapitre un");
+  });
+
+  it("ne modifie pas le HTML lorsqu'un signet ne possède aucune cible convertie", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:bookmarkStart w:id="1" w:name="MissingTarget"/><w:r><w:t>Texte absent</w:t></w:r></w:p>' +
+      '</w:body></w:document>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = "<p>Texte conservé</p>";
+    await expect(restoreDocxBookmarks(html, bytes)).resolves.toBe(html);
   });
 });
 
