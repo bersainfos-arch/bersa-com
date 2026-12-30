@@ -1900,18 +1900,20 @@ describe("correspondance de la numérotation DOCX", () => {
     zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
       <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="9"/></w:numPr></w:pPr><w:r><w:t>Puces carrées WPS</w:t></w:r></w:p>
       <w:p><w:pPr><w:numPr><w:ilvl w:val="1"/><w:numId w:val="9"/></w:numPr></w:pPr><w:r><w:t>Puces rondes WPS</w:t></w:r></w:p>
+      <w:p><w:pPr><w:numPr><w:ilvl w:val="2"/><w:numId w:val="9"/></w:numPr></w:pPr><w:r><w:t>Puces horloge WPS</w:t></w:r></w:p>
       <w:sectPr/>
     </w:body></w:document>`);
     zip.file("word/numbering.xml", `<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
       <w:abstractNum w:abstractNumId="12">
         <w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="&#xF06E;"/><w:rPr><w:rFonts w:ascii="Wingdings" w:hAnsi="Wingdings"/></w:rPr></w:lvl>
         <w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="&#xF0B7;"/><w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol"/></w:rPr></w:lvl>
+        <w:lvl w:ilvl="2"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="&#xF0B7;"/><w:rPr><w:rFonts w:ascii="Wingdings" w:hAnsi="Wingdings"/></w:rPr></w:lvl>
       </w:abstractNum>
       <w:num w:numId="9"><w:abstractNumId w:val="12"/></w:num>
     </w:numbering>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const restored = await restoreDocxNumbering(
-      "<ul><li>Puces carrées WPS<ul><li>Puces rondes WPS</li></ul></li></ul>",
+      "<ul><li>Puces carrées WPS<ul><li>Puces rondes WPS<ul><li>Puces horloge WPS</li></ul></li></ul></li></ul>",
       buffer,
     );
     const parsed = new DOMParser().parseFromString(restored, "text/html");
@@ -1922,6 +1924,9 @@ describe("correspondance de la numérotation DOCX", () => {
     expect(items[1]?.getAttribute("data-writer-numbering-marker")).toBe("•");
     expect(items[1]?.getAttribute("data-writer-numbering-source-marker")).toBe("\uF0B7");
     expect(items[1]?.getAttribute("data-writer-numbering-font-family")).toBe("Symbol");
+    expect(items[2]?.getAttribute("data-writer-numbering-marker")).toBe("🕐");
+    expect(items[2]?.getAttribute("data-writer-numbering-source-marker")).toBe("\uF0B7");
+    expect(items[2]?.getAttribute("data-writer-numbering-font-family")).toBe("Wingdings");
   });
 
   it("restitue les neuf niveaux de numérotation intégrés aux modèles WPS", async () => {
