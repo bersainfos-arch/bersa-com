@@ -1476,6 +1476,36 @@ describe("export DOCX des textes de formes", () => {
 });
 
 
+
+describe("correspondance des styles DOCX", () => {
+  it("ignore le texte des formes ancrées pour ne pas voler le style du corps", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+        <w:body>
+          <w:p>
+            <w:r><w:drawing><wps:wsp><wps:txBody>
+              <a:bodyPr/><a:lstStyle/>
+              <a:p><a:pPr algn="ctr"/><a:r><a:t>Texte identique</a:t></a:r></a:p>
+            </wps:txBody></wps:wsp></w:drawing></w:r>
+          </w:p>
+          <w:p><w:pPr><w:pStyle w:val="BodyText"/><w:jc w:val="right"/></w:pPr>
+            <w:r><w:t>Texte identique</w:t></w:r>
+          </w:p>
+          <w:sectPr/>
+        </w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>Texte identique</p>", buffer);
+    const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
+    expect(paragraph?.getAttribute("data-word-style")).toBe("BodyText");
+    expect(paragraph?.style.textAlign).toBe("right");
+  });
+});
+
 describe("rendu des styles mixtes dans les formes", () => {
   it("conserve la police, la taille, la couleur et les attributs par segment après le retour à la ligne", () => {
     const lines = ["Texte important", "suite"];
