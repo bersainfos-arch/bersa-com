@@ -14,7 +14,7 @@ import { WriterShape } from "@/lib/writer-shape";
 import { WriterTextBox } from "@/lib/writer-text-box";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
-import { readWriterLocalDraft, saveWriterLocalDraft } from "@/lib/writer-local-store";
+import { readWriterLocalDraft, saveWriterLocalDraft, reconcileWriterLocalValues } from "@/lib/writer-local-store";
 import { navigateToTocTarget, refreshToc } from "@/lib/toc";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyleKit } from "@tiptap/extension-text-style";
@@ -338,31 +338,7 @@ async function readLatestWriterLocalValue(key: string): Promise<string | null> {
   let localValue: string | null = null;
   try { localValue = localStorage.getItem(key); } catch {}
   const indexedValue = await readWriterLocalDraft(key);
-  if (!localValue) return indexedValue;
-  if (!indexedValue || localValue === indexedValue) return localValue;
-  try {
-    const localParsed: unknown = JSON.parse(localValue);
-    const indexedParsed: unknown = JSON.parse(indexedValue);
-    if (Array.isArray(localParsed) && Array.isArray(indexedParsed)) {
-      const merged = [...localParsed, ...indexedParsed].filter((value, index, values) =>
-        typeof value === "string" && values.indexOf(value) === index
-      );
-      return JSON.stringify(merged);
-    }
-    if (
-      localParsed && typeof localParsed === "object" &&
-      indexedParsed && typeof indexedParsed === "object"
-    ) {
-      const localUpdatedAt = Date.parse(String((localParsed as { updatedAt?: unknown }).updatedAt || ""));
-      const indexedUpdatedAt = Date.parse(String((indexedParsed as { updatedAt?: unknown }).updatedAt || ""));
-      if (Number.isFinite(indexedUpdatedAt) && (!Number.isFinite(localUpdatedAt) || indexedUpdatedAt > localUpdatedAt)) {
-        return indexedValue;
-      }
-    }
-  } catch {
-    // Les valeurs non JSON (par exemple l'identifiant actif) gardent la priorité locale.
-  }
-  return localValue;
+  return reconcileWriterLocalValues(localValue, indexedValue);
 }
 
 export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
