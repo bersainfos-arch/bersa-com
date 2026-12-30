@@ -152,6 +152,10 @@ function RootComponent() {
     }
     const onWorkerMessage = (event: MessageEvent<{ type?: string; version?: string }>) => {
       if (event.data?.type !== "BERSA_APP_UPDATED" || !event.data.version) return;
+      // A service-worker update must not discard an unsaved Writer document.
+      // On the editor route, the user refreshes after saving; other routes can
+      // safely reload to pick up the new application shell.
+      if (window.location.pathname.startsWith("/redaction")) return;
       const reloadKey = `bersa-app-updated:${event.data.version}`;
       try {
         if (sessionStorage.getItem(reloadKey)) return;
