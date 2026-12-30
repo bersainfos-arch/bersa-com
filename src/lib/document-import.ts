@@ -1744,8 +1744,11 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     upperLetter: "A",
     lowerRoman: "i",
     upperRoman: "I",
+    // Les puces sont conservées comme une vraie liste non ordonnée,
+    // avec le glyphe OOXML enregistré séparément pour le rendu.
+    bullet: "bullet",
   };
-  const levels = new Map<string, Map<number, { format: string; start: number }>>();
+  const levels = new Map<string, Map<number, { format: string; start: number; marker: string }>>();
   for (const abstract of Array.from(numberingDoc.getElementsByTagNameNS("*", "abstractNum"))) {
     const abstractId = attr(abstract, "abstractNumId");
     if (!abstractId) continue;
@@ -1754,12 +1757,13 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       const index = Number(attr(level, "ilvl"));
       const format = attr(child(level, "numFmt"), "val");
       const start = Number(attr(child(level, "start"), "val")) || 1;
-      if (Number.isInteger(index) && index >= 0 && format) byLevel.set(index, { format, start });
+      const marker = attr(child(level, "lvlText"), "val");
+      if (Number.isInteger(index) && index >= 0 && format) byLevel.set(index, { format, start, marker });
     }
     levels.set(abstractId, byLevel);
   }
 
-  const instances = new Map<string, Map<number, { format: string; start: number }>>();
+  const instances = new Map<string, Map<number, { format: string; start: number; marker: string }>>();
   for (const num of Array.from(numberingDoc.getElementsByTagNameNS("*", "num"))) {
     const numId = attr(num, "numId");
     const abstractId = attr(child(num, "abstractNumId"), "val");
@@ -1769,14 +1773,15 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     for (const override of Array.from(num.children).filter(node => node.localName === "lvlOverride")) {
       const index = Number(attr(override, "ilvl"));
       if (!Number.isInteger(index) || index < 0) continue;
-      const existing = byLevel.get(index) || { format: "", start: 1 };
+      const existing = byLevel.get(index) || { format: "", start: 1, marker: "" };
       const overrideLevel = child(override, "lvl");
       const format = attr(child(overrideLevel, "numFmt"), "val") || existing.format;
       const startOverride = Number(attr(child(override, "startOverride"), "val"));
       const start = Number.isFinite(startOverride) && startOverride > 0
         ? startOverride
         : Number(attr(child(overrideLevel, "start"), "val")) || existing.start;
-      byLevel.set(index, { format, start });
+      const marker = attr(child(overrideLevel, "lvlText"), "val") || existing.marker;
+      byLevel.set(index, { format, start, marker });
     }
     instances.set(numId, byLevel);
   }
@@ -1790,7 +1795,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     return normalize(clone.textContent || "");
   };
   const used = new Set<number>();
-  const assignments: Array<{ targetIndex: number; format: string; start: number; level: number }> = [];
+  const assignments: Array<{ targetIndex: number; format: string; start: number; level: number; marker: string }> = [];
   for (const paragraph of sourceParagraphs) {
     const pPr = child(paragraph, "pPr");
     const numPr = child(pPr, "numPr");
@@ -1807,7 +1812,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     const targetIndex = targets.findIndex((item, index) => !used.has(index) && ownText(item) === text);
     if (targetIndex < 0) continue;
     used.add(targetIndex);
-    assignments.push({ targetIndex, format, start: definition.start, level });
+    assignments.push({ targetIndex, format, start: definition.start, level, marker: definition.marker });
   }
 
   const resultDoc = new DOMParser().parseFromString(html, "text/html");
@@ -1818,8 +1823,10 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     if (!target) continue;
     target.setAttribute("data-writer-numbering-restored", "true");
     target.setAttribute("data-writer-numbering-level", String(assignment.level));
+    target.setAttribute("data-writer-numbering-format", assignment.format);
+    if (assignment.marker) target.setAttribute("data-writer-numbering-marker", assignment.marker);
   }
-  const lists = Array.from(resultDoc.body.querySelectorAll<HTMLOListElement>("ol"));
+  const lists = Array.from(resultDoc.body.querySelectorAll<HTMLOListElement | HTMLUListElement>("ol,ul"));
   for (const list of lists) {
     const directItems = Array.from(list.children).filter((item): item is HTMLElement => item.tagName === "LI");
     const mapped = directItems
@@ -1828,9 +1835,18 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     if (!mapped.length) continue;
     const formats = new Set(mapped.map(entry => entry.format));
     if (formats.size !== 1 || mapped.length !== directItems.length) continue;
-    list.setAttribute("type", mapped[0]!.format);
     const first = mapped[0]!;
-    if (first.start !== 1) list.setAttribute("start", String(first.start));
+    if (first.format === "bullet" && list.tagName === "UL") {
+      const glyph = first.marker.trim();
+      const bulletStyle = /▪|■|▣|◼/.test(glyph) ? "square"
+        : /○|◦|o/i.test(glyph) ? "circle" : "disc";
+      list.style.listStyleType = bulletStyle;
+      list.setAttribute("data-writer-numbering-format", "bullet");
+      list.setAttribute("data-writer-numbering-marker", glyph || "•");
+    } else if (list.tagName === "OL" && first.format !== "bullet") {
+      list.setAttribute("type", first.format);
+      if (first.start !== 1) list.setAttribute("start", String(first.start));
+    }
   }
   return resultDoc.body.innerHTML;
 }
