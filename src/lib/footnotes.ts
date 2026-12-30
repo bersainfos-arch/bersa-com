@@ -116,7 +116,7 @@ export const Endnote = Node.create({
   addAttributes() {
     return {
       number: { default: 0, parseHTML: element => Number(element.getAttribute("data-en-num")) || 0 },
-      referenceId: { default: "", parseHTML: element => element.getAttribute("id") || "" },
+      referenceId: { default: "", parseHTML: element => element.querySelector("a")?.getAttribute("id") || element.getAttribute("id") || "" },
       note: { default: "", parseHTML: element => element.getAttribute("data-en-note") || "" },
       noteContent: { default: null, parseHTML: element => {
         const raw = element.getAttribute("data-en-content");
@@ -131,12 +131,12 @@ export const Endnote = Node.create({
     return ["sup", {
       class: "endnote-ref",
       "data-en-num": number,
-      ...(node.attrs["referenceId"] ? { id: node.attrs["referenceId"] } : {}),
       "data-en-note": node.attrs["note"],
       "data-en-content": node.attrs["noteContent"] ? JSON.stringify(node.attrs["noteContent"]) : null,
     }, ["a", {
       href: `#endnote-${number}`,
       class: "endnote-link",
+      ...(node.attrs["referenceId"] ? { id: node.attrs["referenceId"] } : {}),
       "aria-label": `Aller à la note de fin ${number}`,
     }, String(number)]];
   },
