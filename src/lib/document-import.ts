@@ -2742,6 +2742,10 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   // ordre HTML ; les apparier ici peut voler le style d'un paragraphe homonyme
   // du corps et décaler toutes les correspondances suivantes.
   const sources = Array.from(documentBody?.getElementsByTagNameNS("*", "p") || []).filter(paragraph => {
+    // Un paragraphe d'ancrage Word peut lui-même contenir la forme, même si
+    // son parent n'est pas une zone de texte : exclure aussi ce cas.
+    if (paragraph.getElementsByTagNameNS("*", "txbxContent").length
+      || paragraph.getElementsByTagNameNS("*", "txBody").length) return false;
     let parent: Element | null = paragraph.parentElement;
     while (parent && parent !== documentBody) {
       if (parent.localName === "txbxContent" || parent.localName === "txBody") return false;
