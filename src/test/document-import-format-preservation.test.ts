@@ -103,7 +103,7 @@ describe("styles de tableaux WPS et Word", () => {
     expect(cells[0]?.style.backgroundColor).toBe("rgb(79, 129, 189)");
     expect(cells[0]?.style.fontWeight).toBe("bold");
     expect(cells[0]?.style.color).toBe("rgb(255, 255, 255)");
-    expect(cells[0]?.style.paddingTop).toBe("8px");
+    expect(cells[0]?.getAttribute("style")).toContain("padding:8px");
     expect(cells[0]?.style.borderTopStyle).toBe("solid");
     expect(cells[0]?.style.borderTopColor).toBe("rgb(79, 129, 189)");
     expect(cells[1]?.style.backgroundColor).toBe("rgb(220, 230, 241)");
