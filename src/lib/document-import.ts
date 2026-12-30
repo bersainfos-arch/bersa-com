@@ -1866,9 +1866,11 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       // de texte. Elle doit tout de même devenir un objet Writer éditable.
       const firstRunProperties = textParagraphs.map(paragraph => paragraph.getElementsByTagNameNS("*", "rPr")[0]).find(Boolean) || null;
       const runFonts = firstRunProperties?.getElementsByTagNameNS("*", "rFonts")[0] || null;
+      const drawingLatinFont = firstRunProperties?.getElementsByTagNameNS("*", "latin")[0] || null;
       const textFontFamily = getAttributeByLocalName(runFonts, "ascii")
         || getAttributeByLocalName(runFonts, "hAnsi")
         || getAttributeByLocalName(runFonts, "cs")
+        || drawingLatinFont?.getAttribute("typeface")
         || "Arial";
       const wordHalfPoints = Number(getAttributeByLocalName(firstRunProperties?.getElementsByTagNameNS("*", "sz")[0], "val"));
       const drawingPoints = Number(firstRunProperties?.getAttribute("sz"));
