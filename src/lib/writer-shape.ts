@@ -247,7 +247,7 @@ export function layoutWriterShapeTextRuns(text: string, textRuns: unknown, lines
   const runs = sourceRuns.length ? sourceRuns : [{ text, ...fallback }];
   const normalized = runs.map(run => ({
     text: String(run["text"] || ""),
-    fontFamily: typeof run["fontFamily"] === "string" ? run["fontFamily"].replace(/[<>"'\\u0000-\\u001f]/g, "").slice(0, 120) : fallback.fontFamily,
+    fontFamily: typeof run["fontFamily"] === "string" ? run["fontFamily"].replace(/[<>"'\\]/g, "").replace(/[\u0000-\u001f]/g, "").slice(0, 120) : fallback.fontFamily,
     fontSize: Math.max(6, Math.min(32, Number(run["fontSize"]) || fallback.fontSize)),
     color: typeof run["color"] === "string" && /^#[0-9a-f]{6}$/i.test(run["color"]) ? run["color"] : fallback.color,
     bold: run["bold"] === true, italic: run["italic"] === true, underline: run["underline"] === true,
@@ -266,7 +266,7 @@ export function layoutWriterShapeTextRuns(text: string, textRuns: unknown, lines
     const chunks: typeof result[number] = [];
     for (let characterIndex = 0; characterIndex < line.length; characterIndex++) {
       let current = nextCharacter();
-      while (current && (current.character === "\\r" || current.character === "\\n")) current = nextCharacter();
+      while (current && (current.character === "\r" || current.character === "\n")) current = nextCharacter();
       if (!current) break;
       const style = current.style, previous = chunks[chunks.length - 1];
       if (previous && previous.fontFamily === style.fontFamily && previous.fontSize === style.fontSize && previous.color === style.color && previous.bold === style.bold && previous.italic === style.italic && previous.underline === style.underline) previous.text += current.character;
