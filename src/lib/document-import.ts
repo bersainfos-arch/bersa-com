@@ -3144,7 +3144,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
     const withDirectFormatting = await restoreDocxDirectFormatting(result.value, buffer).catch(() => result.value);
-    const withTableFormatting = await restoreDocxTableFormatting(withDirectFormatting, buffer).catch(() => withDirectFormatting);
+    const withBookmarks = await restoreDocxBookmarks(withDirectFormatting, buffer).catch(() => withDirectFormatting);
+    const withTableFormatting = await restoreDocxTableFormatting(withBookmarks, buffer).catch(() => withBookmarks);
     const withNumbering = await restoreDocxNumbering(withTableFormatting, buffer).catch(() => withTableFormatting);
     const withPageBreaks = await restoreDocxPageBreaks(withNumbering, buffer);
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
