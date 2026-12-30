@@ -3345,6 +3345,17 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
     const tableStyleId = attr(directChildren(tableProperties || sourceTable, "tblStyle")[0] || null, "val");
     const styleChain = tableStyleId ? tableStyleChain(tableStyleId) : [];
     if (tableStyleId) targetTable.setAttribute("data-writer-table-style", tableStyleId);
+    // Les propriétés générales du style de tableau (tblPr) sont distinctes
+    // des règles conditionnelles (tblStylePr). Elles portent notamment les
+    // bordures de grille et les marges de cellules des modèles WPS.
+    const styledTableProperties = styleChain
+      .map(style => directChildren(style, "tblPr")[0])
+      .filter((value): value is Element => Boolean(value));
+    const tableProperty = (name: string) =>
+      directChildren(tableProperties || sourceTable, name)[0]
+      || [...styledTableProperties].reverse().map(parent => directChildren(parent, name)[0]).find(Boolean);
+    const tableBorders = tableProperty("tblBorders");
+    const tableCellMargins = tableProperty("tblCellMar");
     const tableLook = directChildren(tableProperties || sourceTable, "tblLook")[0];
     const lookEnabled = (name: string, fallback: boolean) => {
       const value = attr(tableLook || null, name);
@@ -3363,6 +3374,18 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       targetTable.setAttribute("data-writer-table-width", String(tableWidthPx));
       targetTable.style.width = tableWidthPx + "px";
     }
+    if (tableBorders) {
+      targetTable.style.borderCollapse = "collapse";
+      targetTable.style.borderSpacing = "0";
+    }
+    const tableMargin = (side: string) => directChildren(tableCellMargins || sourceTable, side)[0];
+    const marginCss = (side: string) => {
+      const node = tableMargin(side);
+      const amount = Number(attr(node || null, "w"));
+      const unit = attr(node || null, "type");
+      return Number.isFinite(amount) && amount >= 0 && amount <= 31680 && (!unit || unit === "dxa")
+        ? Math.round((amount / 15) * 100) / 100 : undefined;
+    };
     sourceRows.forEach((sourceRow, rowIndex) => {
       const targetRow = targetRows[rowIndex];
       if (!targetRow) return;
@@ -3492,11 +3515,30 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         }
         const vertical = attr(cellProperty("vAlign") || null, "val");
         if (["top", "center", "bottom"].includes(vertical)) css.push("vertical-align:" + (vertical === "center" ? "middle" : vertical));
-        const borders = cellProperty("tcBorders");
-        if (borders) {
-          const edgeNames = ["top", "right", "bottom", "left"] as const;
-          const edges = edgeNames.map(edge => {
-            const node = directChildren(borders, edge)[0];
+        const cellMargins = cellProperty("tcMar");
+        const padding = (["top", "right", "bottom", "left"] as const)
+          .map(side => {
+            const direct = directChildren(cellMargins || sourceCell, side)[0];
+            const amount = direct ? Number(attr(direct, "w")) : marginCss(side);
+            const unit = attr(direct || null, "type");
+            return amount !== undefined && Number.isFinite(amount) && amount >= 0 && amount <= 31680
+              && (!direct || !unit || unit === "dxa")
+              ? Math.round((amount / 15) * 100) / 100 + "px" : "";
+          });
+        if (padding.some(Boolean)) css.push("padding:" + (padding.map(value => value || "0px").join(" ")));
+        const cellBorders = cellProperty("tcBorders");
+        const edgeNames = ["top", "right", "bottom", "left"] as const;
+        const tableEdgeForCell = (edge: typeof edgeNames[number]) => {
+          const outer = edge === "top" ? rowIndex === 0
+            : edge === "bottom" ? rowIndex === sourceRows.length - 1
+            : edge === "left" ? cellIndex === 0
+            : cellIndex === sourceCells.length - 1;
+          if (outer) return edge;
+          return edge === "top" || edge === "bottom" ? "insideH" : "insideV";
+        };
+        const edges = edgeNames.map(edge => {
+            const node = directChildren(cellBorders || sourceCell, edge)[0]
+              || directChildren(tableBorders || sourceTable, tableEdgeForCell(edge))[0];
             if (!node) return null;
             const rawValue = attr(node, "val");
             const style = rawValue === "nil" || rawValue === "none" ? "none" : borderStyle(rawValue);
