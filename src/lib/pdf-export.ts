@@ -441,7 +441,7 @@ export function collectPdfEndnotes(root: ParentNode): PdfEndnoteItem[] {
     const number = item.dataset["wordEndnoteId"] || "";
     if (!notes.has(number)) add(number, item.innerText || item.textContent || "");
   });
-  return Array.from(notes, ([number, note]) => ({ number, note }));
+  return Array.from(notes, ([number, note]) => ({ number, note })).filter(item => item.note.trim().length > 0);
 }
 
 /** Répartit toutes les lignes de notes sur des feuilles sans en supprimer. */
