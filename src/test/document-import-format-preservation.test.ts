@@ -1073,6 +1073,25 @@ describe("préservation de la mise en forme importée", () => {
     expect(minor?.getAttribute("style")).toContain("Calibri");
   });
 
+  it("résout les couleurs de thème et les teintes OOXML comme WPS", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p>
+        <w:r><w:rPr><w:color w:themeColor="accent1" w:themeTint="7F"/></w:rPr><w:t>Couleur accent teintée</w:t></w:r>
+        <w:r><w:rPr><w:color w:themeColor="text1"/></w:rPr><w:t>Couleur texte système</w:t></w:r>
+      </w:p><w:sectPr/>
+    </w:body></w:document>`);
+    zip.file("word/theme/theme1.xml", `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements>
+      <a:clrScheme name="Office"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:accent1><a:srgbClr val="4F81BD"/></a:accent1></a:clrScheme>
+    </a:themeElements></a:theme>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting("<p>Couleur accent teintéeCouleur texte système</p>", buffer);
+    const spans = Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll<HTMLElement>("span[data-word-run]"));
+    expect(spans.find(span => span.textContent === "Couleur accent teintée")?.style.color).toBe("rgb(167, 192, 222)");
+    expect(spans.find(span => span.textContent === "Couleur texte système")?.style.color).toBe("rgb(0, 0, 0)");
+  });
+
   it("neutralise un retrait droit DOCX négatif qui ferait sortir le texte du papier", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
