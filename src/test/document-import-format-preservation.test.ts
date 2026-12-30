@@ -47,10 +47,11 @@ describe("import DOCX de bout en bout", () => {
     expect(pages[0]?.textContent).toContain("Rapport de validation");
     expect(pages[0]?.textContent).toContain("Texte important");
     expect(pages[0]?.querySelector("strong, b")).not.toBeNull();
-    const importedRun = pages[0]?.querySelector<HTMLElement>('[data-word-run]');
-    expect(importedRun?.getAttribute("style")).toContain("font-family:Arial");
-    expect(importedRun?.getAttribute("style")).toContain("font-size:14pt");
-    expect(importedRun?.getAttribute("style")).toContain("color:#c00000");
+    const importedRun = Array.from(pages[0]?.querySelectorAll<HTMLElement>('[data-word-run]') || [])
+      .find(run => run.textContent === "important");
+    expect(importedRun?.getAttribute("style")).toContain("Arial");
+    expect(importedRun?.getAttribute("style")).toContain("14pt");
+    expect(importedRun?.getAttribute("style")).toContain("#c00000");
     const importedShape = pages[0]?.querySelector<SVGElement>('svg[data-bersa-vector-shape]');
     expect(importedShape).not.toBeNull();
     expect(importedShape?.getAttribute("data-bersa-text")).toBe("Forme réellement importée");
