@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/react";
 import { DOMParser as ProseMirrorDOMParser, DOMSerializer } from "@tiptap/pm/model";
 import type { FootnoteItem } from "@/lib/footnotes";
-import { preserveFootnoteParagraphAttributes, updateFootnoteContent } from "@/lib/footnotes";
+import { isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnoteContent } from "@/lib/footnotes";
 
 type Props = {
   editor: Editor;
@@ -51,7 +51,7 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
       // vide en texte (structures incompatibles ou blocs non reconnus). Ne jamais
       // laisser une note importée invisible : le texte OOXML extrait reste la
       // source de repli fiable, découpée en paragraphes sans HTML interprétable.
-      if (!fragment.textContent?.trim() && item.note.trim()) {
+      if (item.note.trim() && !isFootnoteRichContentComplete(fragment.textContent || "", item.note)) {
         const paragraphs = item.note.split(/\r?\n/).map(line => {
           const paragraph = document.createElement("p");
           paragraph.textContent = line;
