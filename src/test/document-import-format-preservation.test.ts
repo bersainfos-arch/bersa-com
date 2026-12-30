@@ -1929,6 +1929,26 @@ describe("correspondance de la numérotation DOCX", () => {
     expect(items[2]?.getAttribute("data-writer-numbering-font-family")).toBe("Wingdings");
   });
 
+
+  it("préserve le format Word decimalZero avec des zéros initiaux", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="31"/></w:numPr></w:pPr><w:r><w:t>Premier</w:t></w:r></w:p>
+      <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="31"/></w:numPr></w:pPr><w:r><w:t>Deuxième</w:t></w:r></w:p>
+      <w:sectPr/></w:body></w:document>`);
+    zip.file("word/numbering.xml", `<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:abstractNum w:abstractNumId="30"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimalZero"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>
+      <w:num w:numId="31"><w:abstractNumId w:val="30"/></w:num></w:numbering>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxNumbering("<ol><li>Premier</li><li>Deuxième</li></ol>", buffer);
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(restored), "text/html");
+    const items = Array.from(parsed.querySelectorAll("li"));
+    expect(items.map(item => item.getAttribute("data-writer-numbering-format"))).toEqual(["decimalZero", "decimalZero"]);
+    expect(items.every(item => item.getAttribute("data-writer-numbering-marker-render") === "custom")).toBe(true);
+    expect(parsed.querySelector("ol")?.getAttribute("type")).toBe("1");
+  });
+
   it("restitue les neuf niveaux de numérotation intégrés aux modèles WPS", async () => {
     const { default: JSZip } = await import("jszip");
     const zip = new JSZip();
