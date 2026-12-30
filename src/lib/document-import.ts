@@ -3570,7 +3570,6 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
             // CSS qui ne reconstruisent pas borderStyle depuis quatre côtés distincts.
             css.push("border:" + first.width + "px " + first.style + " " + first.color);
           }
-        }
         if (css.length) {
           const existing = targetCell.getAttribute("style") || "";
           targetCell.setAttribute("style", [existing, ...css].filter(Boolean).join(";"));
