@@ -1871,7 +1871,10 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
             parts.push(element.textContent || "");
             return;
           }
-          if (element.localName === "br") {
+          // WordprocessingML peut encoder un saut manuel avec <w:cr/>,
+          // tandis que DrawingML utilise <a:br/>. Les deux sont des retours
+          // visibles et doivent produire le même caractère dans Writer.
+          if (element.localName === "br" || element.localName === "cr") {
             parts.push("\n");
             return;
           }
