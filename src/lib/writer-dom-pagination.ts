@@ -35,12 +35,17 @@ function mergeInlineLineRects(rectangles: DOMRectList | readonly DOMRect[]): Arr
   const lines: Array<{ top: number; bottom: number; left: number; right: number }> = [];
 
   for (const rect of sorted) {
-    const line = lines.find(candidate => {
-      const overlap = Math.min(candidate.bottom, rect.bottom) - Math.max(candidate.top, rect.top);
-      const minHeight = Math.min(candidate.bottom - candidate.top, rect.height);
-      return Math.abs(candidate.top - rect.top) <= 1.5 || overlap >= minHeight * 0.5;
-    });
-    if (line) {
+    // Les rectangles sont triés par coordonnée verticale : les fragments
+    // d'une même ligne sont donc contigus. Comparer uniquement avec la ligne
+    // courante évite une recherche dans toutes les lignes déjà mesurées
+    // (coût quadratique sur les paragraphes très longs).
+    const line = lines[lines.length - 1];
+    const overlapsCurrentLine = line && (() => {
+      const overlap = Math.min(line.bottom, rect.bottom) - Math.max(line.top, rect.top);
+      const minHeight = Math.min(line.bottom - line.top, rect.height);
+      return Math.abs(line.top - rect.top) <= 1.5 || overlap >= minHeight * 0.5;
+    })();
+    if (line && overlapsCurrentLine) {
       line.top = Math.min(line.top, rect.top);
       line.bottom = Math.max(line.bottom, rect.bottom);
       line.left = Math.min(line.left, rect.left);
