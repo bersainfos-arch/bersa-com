@@ -2949,6 +2949,50 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const target = targets[index];
     if (!target) continue;
     cursor = index + 1;
+
+    // Mammoth convertit parfois w:tab en espace ordinaire. Rétablir les
+    // tabulations à leur position OOXML dans les nœuds texte HTML, sans
+    // reconstruire le paragraphe ni perdre les marques et liens déjà importés.
+    const sourceText = readParagraphText(source);
+    const tabPositions: number[] = [];
+    for (let tabIndex = sourceText.indexOf("\\t"); tabIndex >= 0; tabIndex = sourceText.indexOf("\\t", tabIndex + 1)) {
+      tabPositions.push(tabIndex);
+    }
+    if (tabPositions.length) {
+      const replaceTabAt = (position: number) => {
+        let consumed = 0;
+        const visit = (parent: Node): boolean => {
+          for (const child of Array.from(parent.childNodes)) {
+            if (child.nodeType === Node.TEXT_NODE) {
+              const node = child as Text;
+              const value = node.nodeValue || "";
+              if (position >= consumed && position < consumed + value.length) {
+                const localIndex = position - consumed;
+                if (/\\s/.test(value[localIndex] || "") && value[localIndex] !== "\\n" && value[localIndex] !== "\\r") {
+                  node.nodeValue = value.slice(0, localIndex) + "\\t" + value.slice(localIndex + 1);
+                }
+                return true;
+              }
+              consumed += value.length;
+              continue;
+            }
+            if (child.nodeType !== Node.ELEMENT_NODE) continue;
+            const element = child as Element;
+            if (element.tagName.toLowerCase() === "a" && element instanceof HTMLAnchorElement && isFootnoteReferenceAnchor(element)) continue;
+            if (element.tagName.toLowerCase() === "br") {
+              consumed += 1;
+              continue;
+            }
+            if (visit(element)) return true;
+          }
+          return false;
+        };
+        visit(target);
+      };
+      tabPositions.forEach(replaceTabAt);
+      target.style.whiteSpace = "pre-wrap";
+    }
+
     const pPr = direct(source, "pPr"), styleId = val(direct(pPr, "pStyle"), "val") || defaultParagraphStyleId;
     const pChain = [...inherited(styleId, "p"), ...(pPr ? [pPr] : [])];
     const pCss = paragraphCss(pChain);
