@@ -2955,7 +2955,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     // reconstruire le paragraphe ni perdre les marques et liens déjà importés.
     const sourceText = readParagraphText(source);
     const tabPositions: number[] = [];
-    for (let tabIndex = sourceText.indexOf("\\t"); tabIndex >= 0; tabIndex = sourceText.indexOf("\\t", tabIndex + 1)) {
+    for (let tabIndex = sourceText.indexOf("\t"); tabIndex >= 0; tabIndex = sourceText.indexOf("\t", tabIndex + 1)) {
       tabPositions.push(tabIndex);
     }
     if (tabPositions.length) {
@@ -2968,8 +2968,8 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
               const value = node.nodeValue || "";
               if (position >= consumed && position < consumed + value.length) {
                 const localIndex = position - consumed;
-                if (/\\s/.test(value[localIndex] || "") && value[localIndex] !== "\\n" && value[localIndex] !== "\\r") {
-                  node.nodeValue = value.slice(0, localIndex) + "\\t" + value.slice(localIndex + 1);
+                if (/\s/.test(value[localIndex] || "") && value[localIndex] !== "\n" && value[localIndex] !== "\r") {
+                  node.nodeValue = value.slice(0, localIndex) + "\t" + value.slice(localIndex + 1);
                 }
                 return true;
               }
