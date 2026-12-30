@@ -1747,15 +1747,16 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const pageBorders = section?.getElementsByTagNameNS("*", "pgBorders")[0];
   if (pageBorders) {
     const edges = ["top", "right", "bottom", "left"].flatMap(edge => Array.from(pageBorders.getElementsByTagNameNS("*", edge)));
-    const activeEdges = edges.filter(edge => (getAttributeByLocalName(edge, "val") || edge.getAttribute("w:val") || "single") !== "none");
+    const activeEdges = edges.filter(edge => {
+      const value = (getAttributeByLocalName(edge, "val") || edge.getAttribute("w:val") || "single").toLowerCase();
+      return value !== "none" && value !== "nil";
+    });
     layout.pageBorder = activeEdges.length > 0;
-    // Writer possède une couleur uniforme de contour. Utiliser la première
-    // bordure active évite de remplacer silencieusement la couleur WPS par
-    // la couleur par défaut du thème de l'application.
+    // Writer possède une couleur uniforme de contour. Préférer une arête qui
+    // déclare réellement une couleur ; une arête sans attribut couleur ne doit
+    // pas masquer la teinte explicite portée par une autre arête WPS.
     const sourceEdge = activeEdges.find(edge =>
-      getAttributeByLocalName(edge, "themeColor")
-      || getAttributeByLocalName(edge, "color")
-      || getAttributeByLocalName(edge, "val") === "single",
+      getAttributeByLocalName(edge, "themeColor") || getAttributeByLocalName(edge, "color"),
     ) || activeEdges[0];
     if (sourceEdge) {
       const sourceColor = getAttributeByLocalName(sourceEdge, "color") || "";
@@ -1765,7 +1766,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
         sourceColor,
         getAttributeByLocalName(sourceEdge, "themeTint") || "",
         getAttributeByLocalName(sourceEdge, "themeShade") || "",
-      ) || (sourceColor.toLowerCase() === "auto" ? "#000000" : "");
+      ) || (sourceColor.toLowerCase() === "auto" || !sourceColor ? "#000000" : "");
       if (borderColor) layout.pageBorderColor = borderColor;
     }
   }
