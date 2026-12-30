@@ -429,19 +429,29 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const observedGeometry = new WeakSet<Element>();
     let measureFrame: number | null = null;
     let needsGeometryObservation = false;
+    const geometrySelector = `${WRITER_STRUCTURAL_PAGE_SELECTOR}, ${WRITER_PAGE_BREAK_SELECTOR}`;
+    const observeGeometryElement = (element: HTMLElement) => {
+      if (observedGeometry.has(element)) return;
+      observedGeometry.add(element);
+      resize.observe(element);
+    };
     const observePageGeometry = () => {
       // Les feuilles et les coupures suffisent à mesurer la géométrie visuelle.
       // Observer chaque paragraphe/run ajoutait des milliers de cibles sur les
       // longs documents ; MutationObserver ci-dessous relance déjà la mesure
       // lors des changements de contenu, même si la hauteur totale reste stable.
       resize.observe(sheet);
-      sheet.querySelectorAll<HTMLElement>(
-        `${WRITER_STRUCTURAL_PAGE_SELECTOR}, ${WRITER_PAGE_BREAK_SELECTOR}`,
-      ).forEach(element => {
-        if (observedGeometry.has(element)) return;
-        observedGeometry.add(element);
-        resize.observe(element);
-      });
+      sheet.querySelectorAll<HTMLElement>(geometrySelector).forEach(observeGeometryElement);
+    };
+    const observeAddedPageGeometry = (records: MutationRecord[]) => {
+      // Lorsqu'une page est ajoutée, ne parcourir que ce nouveau sous-arbre :
+      // rescanner tout le document à chaque ajout rendait les imports longs
+      // inutilement coûteux (O(n²) sur une succession de pages).
+      records.forEach(record => record.addedNodes.forEach(node => {
+        if (!(node instanceof HTMLElement)) return;
+        if (node.matches(geometrySelector)) observeGeometryElement(node);
+        node.querySelectorAll<HTMLElement>(geometrySelector).forEach(observeGeometryElement);
+      }));
     };
     const scheduleMeasure = (observeNewGeometry = false) => {
       needsGeometryObservation ||= observeNewGeometry;
@@ -461,7 +471,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const resize = new ResizeObserver(() => scheduleMeasure());
     observePageGeometry();
     const mutation = new MutationObserver(records => {
-      scheduleMeasure(records.some(record => record.type === "childList"));
+      const addedGeometry = records.some(record => record.type === "childList" && record.addedNodes.length > 0);
+      if (addedGeometry) observeAddedPageGeometry(records);
+      scheduleMeasure(false);
     });
     mutation.observe(sheet, { attributes: true, characterData: true, childList: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings", "data-next-page", "style"] });
     sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
