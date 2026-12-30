@@ -179,14 +179,14 @@ describe("options de notes de bas de page", () => {
   it("restaure les polices de thème Office dans le contenu riche des notes", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:footnoteReference w:id="1"/></w:r></w:p></w:body></w:document>');
-    zip.file("word/footnotes.xml", '<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:id="1"><w:p><w:r><w:rPr><w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi"/></w:rPr><w:t>Note avec police du thème</w:t></w:r></w:p></w:footnote></w:footnotes>');
-    zip.file("word/theme/theme1.xml", '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Cambria"/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>');
+    zip.file("word/footnotes.xml", '<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:id="1"><w:p><w:r><w:rPr><w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi"/><w:color w:themeColor="accent2"/></w:rPr><w:t>Note avec police et couleur du thème</w:t></w:r></w:p></w:footnote></w:footnotes>');
+    zip.file("word/theme/theme1.xml", '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="Office"><a:accent2><a:srgbClr val="C0504D"/></a:accent2></a:clrScheme><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Cambria"/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>');
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const restored = await restoreDocxFootnotes('<p><a href="#footnote-1"><sup>1</sup></a></p>', buffer);
     const marker = new DOMParser().parseFromString(restored, "text/html").querySelector<HTMLElement>("sup.footnote-ref");
     const noteContent = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
     expect(noteContent[0]?.content[0]?.marks).toEqual(expect.arrayContaining([
-      expect.objectContaining({ type: "textStyle", attrs: expect.objectContaining({ fontFamily: "Calibri" }) }),
+      expect.objectContaining({ type: "textStyle", attrs: expect.objectContaining({ fontFamily: "Calibri", color: "#c0504d" }) }),
     ]));
   });
 
