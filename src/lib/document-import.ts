@@ -772,6 +772,15 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
   const doc = new DOMParser().parseFromString(html, "text/html");
   let section = doc.querySelector<HTMLElement>("[data-writer-endnotes]");
   if (!section) {
+    // Mammoth peut déjà avoir matérialisé les notes de fin sous forme de liste
+    // HTML. Les conserver puis ajouter la version OOXML crée deux copies de
+    // chaque note. Remplacer uniquement ses entrées identifiées comme endnotes;
+    // les notes de bas de page (_ftn/footnote) restent traitées séparément.
+    doc.querySelectorAll<HTMLElement>('li[id^="endnote-"], li[id^="_edn"]').forEach(item => {
+      const list = item.parentElement;
+      item.remove();
+      if (list && ["ol", "ul"].includes(list.tagName.toLowerCase()) && !list.children.length) list.remove();
+    });
     section = doc.createElement("section");
     section.setAttribute("data-writer-endnotes", "true");
     section.setAttribute("aria-label", "Notes de fin");
