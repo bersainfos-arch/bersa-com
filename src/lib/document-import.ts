@@ -186,10 +186,10 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
         if (tag === "span" && element.hasAttribute("style")) {
           const style = element.style;
           const attrs: Record<string, unknown> = {};
-          if (style.fontFamily) attrs.fontFamily = style.fontFamily;
-          if (style.fontSize) attrs.fontSize = style.fontSize;
-          if (/^#[0-9a-f]{3,8}$/i.test(style.color)) attrs.color = style.color;
-          if (/^#[0-9a-f]{3,8}$/i.test(style.backgroundColor)) attrs.backgroundColor = style.backgroundColor;
+          if (style["fontFamily"]) attrs.fontFamily = style["fontFamily"];
+          if (style["fontSize"]) attrs.fontSize = style["fontSize"];
+          if (/^#[0-9a-f]{3,8}$/i.test(style["color"])) attrs.color = style["color"];
+          if (/^#[0-9a-f]{3,8}$/i.test(style["backgroundColor"])) attrs.backgroundColor = style["backgroundColor"];
           if (Object.keys(attrs).length) addMark("textStyle", attrs);
         }
         result.push(...inlineNoteNodes(element, marks));
@@ -203,12 +203,12 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     // Retirer du JSON le même numéro d'appel que celui retiré du texte plat.
     const stripLeadingNumber = (nodes: Array<Record<string, unknown>>): void => {
       for (const node of nodes) {
-        if (node.type === "text" && typeof node.text === "string") {
-          node.text = node.text.replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "");
+        if (node["type"] === "text" && typeof node["text"] === "string") {
+          node["text"] = node["text"].replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "");
           return;
         }
-        if (Array.isArray(node.content)) {
-          stripLeadingNumber(node.content as Array<Record<string, unknown>>);
+        if (Array.isArray(node["content"])) {
+          stripLeadingNumber(node["content"] as Array<Record<string, unknown>>);
           return;
         }
       }
@@ -224,7 +224,7 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     sup.setAttribute("data-fn-start", String(startAt));
     sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
     sup.setAttribute("data-note", note);
-    if (noteContentJson.some(block => Array.isArray(block.content) && block.content.length)) {
+    if (noteContentJson.some(block => Array.isArray(block["content"]) && block["content"].length)) {
       sup.setAttribute("data-note-content", JSON.stringify(noteContentJson));
     }
     sup.title = `${note} (Cliquer pour voir la note)`;
@@ -418,7 +418,7 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
     };
     const walk = (node: Element) => {
       if (node.localName === "rPr") return;
-      if (node.localName === "t" || node.localName === "delText") appendText(node.textContent || "");
+      if (node.localName === "t" || node.localName === "delText") appendText(node["text"]Content || "");
       else if (node.localName === "tab") appendText("\t");
       else if (node.localName === "br" || node.localName === "cr") children.push({ type: "hardBreak" });
       else if (node.localName === "noBreakHyphen") appendText("‑");
@@ -735,9 +735,9 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
   });
   const escapeNoteHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const renderNoteNodes = (nodes: any[]): string => nodes.map(node => {
-    if (node.type === "hardBreak") return "<br>";
-    if (node.type !== "text") return "";
-    let value = escapeNoteHtml(String(node.text || "")).replace(/\n/g, "<br>");
+    if (node["type"] === "hardBreak") return "<br>";
+    if (node["type"] !== "text") return "";
+    let value = escapeNoteHtml(String(node["text"] || "")).replace(/\n/g, "<br>");
     for (const mark of node.marks || []) {
       const attrs = mark.attrs || {};
       if (mark.type === "bold") value = "<strong>" + value + "</strong>";
@@ -825,7 +825,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
           .filter(id => /^\d+$/.test(id) && notes.some(note => note.id === id));
         if (!references.length) continue;
         const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t"))
-          .map(node => node.textContent || "").join(""));
+          .map(node => node["text"]Content || "").join(""));
         if (!text) continue;
         let matched = -1;
         for (let index = cursor; index < targets.length; index++) {
@@ -1466,14 +1466,14 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
       const doc = new DOMParser().parseFromString(xml, "application/xml");
       const paragraphs = Array.from(doc.getElementsByTagNameNS("*", "p"));
       const pageParagraph = paragraphs.find(paragraph => {
-        const instructions = Array.from(paragraph.getElementsByTagNameNS("*", "instrText")).map(node => node.textContent || "");
+        const instructions = Array.from(paragraph.getElementsByTagNameNS("*", "instrText")).map(node => node["text"]Content || "");
         const simpleFields = Array.from(paragraph.getElementsByTagNameNS("*", "fldSimple")).map(node =>
           getAttributeByLocalName(node, "instr") || node.getAttribute("w:instr") || "",
         );
         return [...instructions, ...simpleFields].some(value => /\bPAGE\b/i.test(value));
       });
       if (!pageParagraph) continue;
-      const instructions = Array.from(pageParagraph.getElementsByTagNameNS("*", "instrText")).map(node => node.textContent || "");
+      const instructions = Array.from(pageParagraph.getElementsByTagNameNS("*", "instrText")).map(node => node["text"]Content || "");
       const simpleFields = Array.from(pageParagraph.getElementsByTagNameNS("*", "fldSimple")).map(node =>
         getAttributeByLocalName(node, "instr") || node.getAttribute("w:instr") || "",
       );
@@ -1662,7 +1662,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     if (!definition) continue;
     const format = formatTypes[definition.format];
     if (!format) continue;
-    const text = normalize(Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join(""));
+    const text = normalize(Array.from(paragraph.getElementsByTagNameNS("*", "t")).map(node => node["text"]Content || "").join(""));
     if (!text) continue;
     const targetIndex = targets.findIndex((item, index) => !used.has(index) && ownText(item) === text);
     if (targetIndex < 0) continue;
@@ -1789,7 +1789,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     // paragraphe porteur : l’inclure fausse la correspondance avec Mammoth.
     const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t"))
       .filter(node => !isInsideTextBox(node))
-      .map(node => node.textContent || "").join(""));
+      .map(node => node["text"]Content || "").join(""));
     const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br"))
       .filter(node => !isInsideTextBox(node))
       .some(node => (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "page");
@@ -2136,7 +2136,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
           }
           return true;
         })
-        .map(node => node.textContent || "").join(""));
+        .map(node => node["text"]Content || "").join(""));
       const target = sourceText ? htmlParagraphs.find(paragraph => normalize(paragraph.textContent || "") === sourceText)
         : htmlParagraphs[Math.min(sourceIndex, Math.max(0, htmlParagraphs.length - 1))];
       if (target) target.insertAdjacentElement("afterend", svg);
@@ -2235,7 +2235,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       svg.setAttribute("aria-label", "Forme Word VML importée");
       const sourceText = normalize(Array.from(sourceParagraph.getElementsByTagNameNS("*", "t"))
         .filter(node => !textContent?.contains(node))
-        .map(node => node.textContent || "").join(""));
+        .map(node => node["text"]Content || "").join(""));
       const target = sourceText ? htmlParagraphs.find(paragraph => normalize(paragraph.textContent || "") === sourceText)
         : htmlParagraphs[Math.min(sourceIndex, Math.max(0, htmlParagraphs.length - 1))];
       if (target) target.insertAdjacentElement("afterend", svg);
@@ -2387,10 +2387,10 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
       if (style.underline) result = "<u>" + result + "</u>";
       if (style.strike) result = "<s>" + result + "</s>";
       const css = [
-        style.color ? "color:" + style.color : "",
+        style["color"] ? "color:" + style["color"] : "",
         style.background && style.background !== "transparent" ? "background-color:" + style.background : "",
-        style.fontSize ? "font-size:" + style.fontSize : "",
-        style.fontFamily ? "font-family:" + style.fontFamily : "",
+        style["fontSize"] ? "font-size:" + style["fontSize"] : "",
+        style["fontFamily"] ? "font-family:" + style["fontFamily"] : "",
       ].filter(Boolean).join(";");
       return css ? '<span style="' + esc(css) + '">' + result + "</span>" : result;
     }
@@ -2448,7 +2448,7 @@ export async function restoreMammothComments(html: string, buffer: ArrayBuffer):
     const id = getAttributeByLocalName(comment, "id") || comment.getAttribute("w:id");
     if (!id) continue;
     const author = getAttributeByLocalName(comment, "author") || comment.getAttribute("w:author") || "WPS";
-    const text = Array.from(comment.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
+    const text = Array.from(comment.getElementsByTagNameNS("*", "t")).map(node => node["text"]Content || "").join("");
     if (text.trim()) commentDetails.set(id, { author, text });
   }
 
@@ -3036,7 +3036,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const baseRun = [...inherited(styleId, "r"), ...(paragraphRunProperties ? [paragraphRunProperties] : [])];
     let offset = 0;
     for (const run of Array.from(source.getElementsByTagNameNS("*", "r"))) {
-      const runText = Array.from(run.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
+      const runText = Array.from(run.getElementsByTagNameNS("*", "t")).map(node => node["text"]Content || "").join("");
       if (!runText) continue;
       const comparableText = readHtmlBlockText(target);
       const start = comparableText.indexOf(runText, offset);
