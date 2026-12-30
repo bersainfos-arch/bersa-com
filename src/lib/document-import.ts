@@ -45,7 +45,7 @@ export const WRITER_IMPORT_FORMATS = {
   spreadsheetText: [".csv"],
   markdown: [".md"],
   plainText: [".txt"],
-  image: [".png", ".jpg", ".jpeg", ".webp"],
+  image: [".png", ".jpg", ".jpeg", ".jpe", ".gif", ".webp"],
 } as const;
 
 /** Reconstruit les retours à la ligne réels signalés par PDF.js. */
