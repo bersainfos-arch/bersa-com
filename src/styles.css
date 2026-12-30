@@ -13280,3 +13280,10 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   background-image: none !important;
   box-shadow: none !important;
 }
+
+
+/* Marqueurs de listes WPS importés : utiliser le glyphe Unicode normalisé
+   enregistré sur chaque élément, plutôt qu'un symbole générique du navigateur. */
+.home-editor .writer-editor-content li[data-writer-numbering-format="bullet"]::marker {
+  content: attr(data-writer-numbering-marker) " ";
+}
