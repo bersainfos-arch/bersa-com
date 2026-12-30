@@ -1,7 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
+
+describe("import DOCX de bout en bout", () => {
+  it("passe par le véritable importeur et restitue le contenu dans une feuille Writer", async () => {
+    const source = {
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Rapport de validation" }] },
+        { type: "paragraph", attrs: { textAlign: "justify" }, content: [
+          { type: "text", text: "Texte " },
+          { type: "text", text: "important", marks: [{ type: "bold" }] },
+        ] },
+      ],
+    };
+    const bytes = buildDocxBytes(source, { format: "Letter", landscape: true, marginCm: 1.5 });
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const file = new File([buffer], "roundtrip-writer.docx", {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    });
+
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+
+    expect(pages).toHaveLength(1);
+    expect(pages[0]?.textContent).toContain("Rapport de validation");
+    expect(pages[0]?.textContent).toContain("Texte important");
+    expect(pages[0]?.querySelector("strong, b")).not.toBeNull();
+    expect(imported.layout).toMatchObject({ format: "Letter", orientation: "Paysage" });
+    expect(parsed.querySelector(".page-break")).toBeNull();
+  });
+});
 
 describe("contrat unique des formats importables dans Writer", () => {
   it("dérive le sélecteur de fichiers du registre canonique sans liste parallèle", () => {
