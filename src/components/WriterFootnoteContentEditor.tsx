@@ -33,6 +33,23 @@ export function serializeFootnoteContent(
   return DOMSerializer.fromSchema(editor.schema).serializeFragment(page.content);
 }
 
+/** Parse les blocs d'une note comme une tranche indépendante.
+ * Le document Writer racine n'accepte que writerPage+ : parse() sur un div
+ * de paragraphes crée donc un doc invalide et peut supprimer tout le texte.
+ * parseSlice() respecte le schéma des blocs sans imposer cette racine.
+ */
+export function parseFootnoteContent(
+  editor: Editor,
+  root: HTMLElement,
+  previousContent: Array<Record<string, unknown>>,
+): { note: string; content: Array<Record<string, unknown>> } {
+  const parsed = ProseMirrorDOMParser.fromSchema(editor.schema).parseSlice(root);
+  const parsedContent = parsed.content.toJSON() as Array<Record<string, unknown>>;
+  const content = preserveFootnoteParagraphAttributes(parsedContent, previousContent);
+  const note = parsed.content.textBetween(0, parsed.content.size, "\n");
+  return { note, content };
+}
+
 /** Zone d’édition utilisant le schéma Writer pour conserver les marques et liens des notes. */
 export function WriterFootnoteContentEditor({ editor, item, label, className = "" }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -77,15 +94,11 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
     const root = rootRef.current;
     if (!root) return;
     try {
-      const parsed = ProseMirrorDOMParser.fromSchema(editor.schema).parse(root);
-      const parsedContent = parsed.content.toJSON() as Array<Record<string, unknown>>;
-      // Ne pas propager les attributs du premier paragraphe à toute la note :
-      // chaque paragraphe garde ses propres réglages Word (style, langue, taille).
-      // Un paragraphe nouvellement créé hérite du dernier paragraphe existant.
-      const nextContent = preserveFootnoteParagraphAttributes(parsedContent, content);
-      const note = parsed.textBetween(0, parsed.content.size, "\n");
-      lastRenderedKey.current = JSON.stringify({ note, content: nextContent });
-      updateFootnoteContent(editor, item.pos, note, nextContent);
+      // La racine du schéma Writer exige writerPage+ : parse() jetterait
+      // les paragraphes de note comme nœuds orphelins. parseSlice() les conserve.
+      const parsed = parseFootnoteContent(editor, root, content);
+      lastRenderedKey.current = JSON.stringify(parsed);
+      updateFootnoteContent(editor, item.pos, parsed.note, parsed.content);
     } catch {
       // Garder la dernière note valide si le DOM est temporairement incomplet.
     }
