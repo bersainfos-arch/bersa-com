@@ -7,6 +7,8 @@ import JSZip from "jszip";
 import { Bookmark } from "@/lib/writer-layout";
 import { sanitizeDocumentHtml } from "@/lib/document-import";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
+import { buildDocxBytes } from "@/lib/docx-export";
+import mammoth from "mammoth";
 
 let editor: Editor | undefined;
 afterEach(() => editor?.destroy());
@@ -375,6 +377,45 @@ describe("références Word hors zones de texte", () => {
 });
 
 
+describe("aller-retour DOCX des notes riches", () => {
+  it("préserve le contenu structuré, le gras et l’alignement après export puis réimport", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", content: [
+        { type: "text", text: "Texte avant " },
+        { type: "footnote", attrs: { number: 7, note: "Contenu de secours", noteContent: [{
+          type: "paragraph",
+          attrs: { textAlign: "right", fontFamily: "Arial", fontSize: "10pt" },
+          content: [{ type: "text", text: "Note riche réimportée", marks: [{ type: "bold" }] }],
+        }] } },
+        { type: "text", text: " texte après." },
+      ] }],
+    });
+    const converted = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
+    const restored = await restoreDocxFootnotes(converted.value, bytes);
+    const safe = sanitizeDocumentHtml(restored);
+    const normalized = normalizeWriterDocumentHtml(safe);
+    const imported = new Editor({ extensions: [StarterKit, Footnote], content: normalized });
+    try {
+      const notes = collectFootnotes(imported);
+      expect(notes).toHaveLength(1);
+      expect(notes[0]?.number).toBe(7);
+      expect(notes[0]?.noteContent).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+          type: "paragraph",
+          attrs: expect.objectContaining({ textAlign: "right" }),
+          content: expect.arrayContaining([
+            expect.objectContaining({
+              type: "text",
+              text: "Note riche réimportée",
+              marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]),
+            }),
+          ]),
+        }),
+      ]));
+    } finally { imported.destroy(); }
+  });
+});
 describe("chaîne complète d'import des notes de bas de page", () => {
   it("conserve les appels et le contenu des notes après restauration OOXML, nettoyage et parsing Writer", async () => {
     const zip = new JSZip();
