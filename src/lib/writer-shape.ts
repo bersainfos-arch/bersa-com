@@ -241,6 +241,42 @@ export function layoutWriterShapeText(text: string, width: number, height: numbe
   return { lines, fontSize, lineHeight, firstY: 50 - ((lines.length - 1) * lineHeight) / 2 };
 }
 
+/** Découpe les segments typographiques sur les lignes calculées, sans perdre leurs styles. */
+export function layoutWriterShapeTextRuns(text: string, textRuns: unknown, lines: string[], fallback: { fontFamily: string; fontSize: number; color: string }) {
+  const sourceRuns = Array.isArray(textRuns) ? textRuns.filter((run): run is Record<string, unknown> => Boolean(run) && typeof run === "object" && typeof (run as Record<string, unknown>)["text"] === "string") : [];
+  const runs = sourceRuns.length ? sourceRuns : [{ text, ...fallback }];
+  const normalized = runs.map(run => ({
+    text: String(run["text"] || ""),
+    fontFamily: typeof run["fontFamily"] === "string" ? run["fontFamily"].replace(/[<>"'\\u0000-\\u001f]/g, "").slice(0, 120) : fallback.fontFamily,
+    fontSize: Math.max(6, Math.min(32, Number(run["fontSize"]) || fallback.fontSize)),
+    color: typeof run["color"] === "string" && /^#[0-9a-f]{6}$/i.test(run["color"]) ? run["color"] : fallback.color,
+    bold: run["bold"] === true, italic: run["italic"] === true, underline: run["underline"] === true,
+  }));
+  let runIndex = 0, runOffset = 0;
+  const nextCharacter = () => {
+    while (runIndex < normalized.length) {
+      const run = normalized[runIndex]!;
+      if (runOffset < run.text.length) return { character: run.text[runOffset++]!, style: run };
+      runIndex++; runOffset = 0;
+    }
+    return null;
+  };
+  const result: Array<Array<{ text: string; fontFamily: string; fontSize: number; color: string; bold: boolean; italic: boolean; underline: boolean }>> = [];
+  for (const line of lines) {
+    const chunks: typeof result[number] = [];
+    for (const expected of line) {
+      let current = nextCharacter();
+      while (current && (current.character === "\\r" || current.character === "\\n")) current = nextCharacter();
+      if (!current) break;
+      const style = current.style, previous = chunks[chunks.length - 1];
+      if (previous && previous.fontFamily === style.fontFamily && previous.fontSize === style.fontSize && previous.color === style.color && previous.bold === style.bold && previous.italic === style.italic && previous.underline === style.underline) previous.text += current.character;
+      else chunks.push({ text: current.character, fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.color, bold: style.bold, italic: style.italic, underline: style.underline });
+    }
+    result.push(chunks);
+  }
+  return result;
+}
+
 /** Forme vectorielle native : un véritable nœud atomique dans le document ProseMirror. */
 let writerShapeNodeViewSequence = 0;
 
@@ -741,6 +777,7 @@ export const WriterShape = Node.create({
     const textAnchor = textAlign === "left" ? "start" : textAlign === "right" ? "end" : "middle";
     const textX = textAlign === "left" ? 8 : textAlign === "right" ? 152 : 80;
     const textLayout = layoutWriterShapeText(text, shape.width, shape.height, textSize);
+    const textRunLines = layoutWriterShapeTextRuns(text, node.attrs["textRuns"], textLayout.lines, { fontFamily: textFontFamily, fontSize: textLayout.fontSize, color: textColor });
     const imageSrc = String(node.attrs["imageSrc"] || "");
     const safeImage = /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(imageSrc) ? imageSrc : "";
     const shapeId = String(node.attrs["shapeId"] || "writer-shape");
@@ -762,7 +799,7 @@ export const WriterShape = Node.create({
       ["g", { transform: `rotate(${shape.rotation} 80 50)` },
         ...(safeImage ? [["image", { href: safeImage, x: 0, y: 0, width: 160, height: 100, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${clipId})` }] as const] : []),
         ["path", { d: shape.path, fill: safeImage ? "none" : shape.fill, stroke: shape.stroke, "stroke-width": shape.strokeWidth, "stroke-linecap": "round", "stroke-linejoin": "round" }],
-        ...(text ? [["text", { "text-anchor": textAnchor, "font-size": textLayout.fontSize, "font-family": textFontFamily, "xml:space": "preserve", fill: textColor, "pointer-events": "none", "clip-path": `url(#${clipId})` }, ...textLayout.lines.map((line, index) => ["tspan", { x: textX, y: textLayout.firstY + index * textLayout.lineHeight }, line] as const)] as const] : []),
+        ...(text ? [["text", { "text-anchor": textAnchor, "font-size": textLayout.fontSize, "font-family": textFontFamily, "xml:space": "preserve", fill: textColor, "pointer-events": "none", "clip-path": `url(#${clipId})` }, ...textRunLines.flatMap((line, lineIndex) => line.length ? line.map((run, runIndex) => ["tspan", { ...(runIndex === 0 ? { x: textX, y: textLayout.firstY + lineIndex * textLayout.lineHeight } : {}), "font-family": run.fontFamily, "font-size": run.fontSize, fill: run.color, ...(run.bold ? { "font-weight": "bold" } : {}), ...(run.italic ? { "font-style": "italic" } : {}), ...(run.underline ? { "text-decoration": "underline" } : {}) }, run.text] as const) : [["tspan", { x: textX, y: textLayout.firstY + lineIndex * textLayout.lineHeight }, ""] as const])] as const] : []),
       ],
     ];
   },
