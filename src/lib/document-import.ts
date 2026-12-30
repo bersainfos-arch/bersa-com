@@ -204,7 +204,9 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     const stripLeadingNumber = (nodes: Array<Record<string, unknown>>): void => {
       for (const node of nodes) {
         if (node["type"] === "text" && typeof node["text"] === "string") {
-          node["text"] = node["text"].replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "");
+          const cleanedText = node["text"].replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "");
+          if (cleanedText) node["text"] = cleanedText;
+          else nodes.splice(nodes.indexOf(node), 1);
           return;
         }
         if (Array.isArray(node["content"])) {
