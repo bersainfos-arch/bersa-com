@@ -320,6 +320,35 @@ describe("galerie vectorielle Writer", () => {
     expect(editor.getJSON().content?.[0]?.attrs?.["rotation"]).toBe(15);
   });
 
+  it("conserve intégralement un texte de forme de plus de 160 caractères par les deux éditeurs", () => {
+    const longText = "Texte long de forme ".repeat(24).trim();
+    editor = new Editor({
+      extensions: [StarterKit, WriterShape],
+      content: { type: "doc", content: [{ type: "writerShape", attrs: {
+        shape: "Rectangle", width: 360, height: 180, text: "",
+        shapeId: "shape-long-text",
+      } }] },
+    });
+    editor.commands.setNodeSelection(0);
+    const wrapper = editor.view.dom.querySelector<HTMLElement>(".writer-shape-node");
+    const textEditor = wrapper?.querySelector<HTMLElement>('[aria-label="Écrire dans la forme"]');
+    expect(textEditor).not.toBeNull();
+    if (!textEditor || !wrapper) return;
+
+    textEditor.textContent = longText;
+    textEditor.dispatchEvent(new FocusEvent("blur"));
+    expect(editor.getJSON().content?.[0]?.attrs?.["text"]).toBe(longText);
+
+    const toolbar = wrapper.querySelector<HTMLElement>(".writer-shape-toolbar");
+    if (toolbar) toolbar.style.display = "flex";
+    const textInput = wrapper.querySelector<HTMLInputElement>('[aria-label="Texte à l’intérieur de la forme"]');
+    expect(textInput).not.toBeNull();
+    if (!textInput) return;
+    textInput.value = longText;
+    textInput.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(editor.getJSON().content?.[0]?.attrs?.["text"]).toBe(longText);
+  });
+
   it("redimensionne la forme dans les huit directions", () => {
     const cases = [
       ["nw", 230, 130, 10, 20], ["n", 240, 130, 0, 20], ["ne", 250, 130, 0, 20], ["e", 250, 150, 0, 0],
