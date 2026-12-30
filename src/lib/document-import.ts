@@ -718,18 +718,18 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
       const item = doc.createElement("li");
       item.id = `endnote-${note.id}`;
       item.setAttribute("data-word-endnote-id", note.id);
-      // Le schéma ProseMirror ne conserve pas l'id natif d'un <li>.
-      // Un marqueur inline dédié maintient la cible des renvois #endnote-*.
-      const targetMarker = doc.createElement("span");
-      targetMarker.setAttribute("data-bookmark", `endnote-${note.id}`);
-      targetMarker.id = `endnote-${note.id}`;
-      item.appendChild(targetMarker);
       const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles) as any[];
       if (paragraphs.length) {
         item.innerHTML = paragraphs.map(paragraph => "<p>" + renderNoteNodes(paragraph.content || []) + "</p>").join("");
       } else {
         item.textContent = note.text;
       }
+      // Le schéma ProseMirror ne conserve pas l'id natif d'un <li>.
+      // Un marqueur inline dédié maintient la cible des renvois #endnote-*.
+      const targetMarker = doc.createElement("span");
+      targetMarker.setAttribute("data-bookmark", `endnote-${note.id}`);
+      targetMarker.id = `endnote-${note.id}`;
+      item.insertBefore(targetMarker, item.firstChild);
       list.appendChild(item);
     }
     section.appendChild(list);
