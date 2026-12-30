@@ -1861,7 +1861,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   const formatTypes: Record<string, string> = {
     decimal: "1",
-    decimalZero: "1",
+    decimalZero: "decimalZero",
     lowerLetter: "a",
     upperLetter: "A",
     lowerRoman: "i",
@@ -2066,7 +2066,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       list.setAttribute("data-writer-numbering-format", first.format);
       // Garder le type natif pour la sémantique/accessibilité ; le CSS ne
       // masque que le marqueur visuel lorsqu'un marqueur WPS custom est rendu.
-      list.setAttribute("type", first.format);
+      list.setAttribute("type", first.format === "decimalZero" ? "1" : first.format);
       if (first.start !== 1) list.setAttribute("start", String(first.start));
     }
   }
