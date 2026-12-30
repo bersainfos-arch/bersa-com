@@ -424,13 +424,22 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const alignment = ["left", "center", "right"].includes(String(n.attrs?.align)) ? String(n.attrs?.align) : "center";
         const shapeId = ctx.shapeCounter ? ctx.shapeCounter.value++ : index + 1;
         const description = esc(name);
-        const shapeText = String(n.attrs?.text || "").slice(0, 160);
+        // Ne pas tronquer le texte d'une forme à 160 caractères : les formes importées
+        // peuvent contenir plusieurs paragraphes et un texte bien plus long.
+        const shapeText = String(n.attrs?.text || "").slice(0, 12000);
         const shapeLanguageRaw = String(n.attrs?.lang || ctx.inheritedLocale?.lang || "fr-FR");
         const shapeLanguage = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(shapeLanguageRaw) ? esc(shapeLanguageRaw) : "fr-FR";
         const rawTextColor = String(n.attrs?.textColor || "#172033");
         const textColor = /^#[0-9a-f]{6}$/i.test(rawTextColor) ? rawTextColor.slice(1).toUpperCase() : "172033";
         const textSize = Math.round(Math.max(8, Math.min(32, Number(n.attrs?.textSize) || 12)) * 100);
-        const textBody = shapeText ? `<wps:txBody><a:bodyPr wrap="square" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="${shapeLanguage}" sz="${textSize}"><a:solidFill><a:srgbClr val="${textColor}"/></a:solidFill><a:latin typeface="Arial"/></a:rPr><a:t xml:space="preserve">${esc(shapeText)}</a:t></a:r><a:endParaRPr lang="${shapeLanguage}"/></a:p></wps:txBody>` : "";
+        const rawTextFontFamily = String(n.attrs?.textFontFamily || "Arial").trim().slice(0, 120);
+        const textFontFamily = esc(rawTextFontFamily.replace(/[\u0000-\u001f]/g, "") || "Arial");
+        const textAlignment = String(n.attrs?.textAlign || "center");
+        const drawingAlignment = textAlignment === "left" ? "l" : textAlignment === "right" ? "r" : "ctr";
+        const textParagraphs = shapeText.split(/\r?\n/).map(paragraph =>
+          `<a:p><a:pPr algn="${drawingAlignment}"/><a:r><a:rPr lang="${shapeLanguage}" sz="${textSize}"><a:solidFill><a:srgbClr val="${textColor}"/></a:solidFill><a:latin typeface="${textFontFamily}"/></a:rPr><a:t xml:space="preserve">${esc(paragraph)}</a:t></a:r><a:endParaRPr lang="${shapeLanguage}"/></a:p>`
+        ).join("");
+        const textBody = shapeText ? `<wps:txBody><a:bodyPr wrap="square" anchor="ctr"/><a:lstStyle/>${textParagraphs}</wps:txBody>` : "";
         const offsetX = Math.round((Number(n.attrs?.offsetX) || 0) * 9525);
         const offsetY = Math.round((Number(n.attrs?.offsetY) || 0) * 9525);
         const shapeGraphic = `<wp:docPr id="${shapeId}" name="${description}" descr="Forme vectorielle BERSA Writer"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr/><wps:spPr><a:xfrm rot="${rotation}"><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom>${fill}<a:ln w="${strokeWidth}"><a:solidFill><a:srgbClr val="${stroke}"/></a:solidFill></a:ln></wps:spPr>${textBody}</wps:wsp></a:graphicData></a:graphic>`;
