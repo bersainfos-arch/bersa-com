@@ -2483,6 +2483,11 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
         if (collision && collision !== target) targetId = name + "-writer-" + (attr(bookmark, "id") || "target");
         target.id = targetId;
       }
+      // Tiptap conserve les signets sous forme de marque inline data-bookmark.
+      const marker = doc.createElement("span");
+      marker.setAttribute("data-bookmark", name);
+      while (target.firstChild) marker.appendChild(target.firstChild);
+      target.appendChild(marker);
       target.setAttribute("data-writer-bookmark", name);
       bookmarkTargets.set(name, targetId);
     }
