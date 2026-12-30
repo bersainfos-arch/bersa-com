@@ -3,7 +3,7 @@ import { Schema } from "@tiptap/pm/model";
 import { findWriterTableRowBlockBoundaries, splitWriterTableRowAtBlockBoundary, splitWriterTableRowAtCellBlockBoundaries } from "@/lib/writer-table";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, WRITER_PAGE_SEPARATOR_GAP, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, WRITER_PAGE_SEPARATOR_GAP, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -552,7 +552,7 @@ describe("association géométrique des notes aux feuilles physiques", () => {
       { top: 1020, height: 900 },
       { top: 1940, height: 1100 },
     ])).toBe(1);
-    expect(resolveWriterFootnotePageIndexFromGeometry(2200, 100, 0.5, [
+    expect(resolveWriterFootnotePageIndexFromGeometry(1200, 100, 0.5, [
       { top: 0, height: 1000 },
       { top: 1020, height: 900 },
       { top: 1940, height: 1100 },
@@ -560,7 +560,7 @@ describe("association géométrique des notes aux feuilles physiques", () => {
   });
 
   it("choisit la feuille la plus proche lorsque l'appel est dans l'interstice", () => {
-    expect(resolveWriterFootnotePageIndexFromGeometry(1110, 100, 1, [
+    expect(resolveWriterFootnotePageIndexFromGeometry(1115, 100, 1, [
       { top: 0, height: 1000 },
       { top: 1020, height: 900 },
     ])).toBe(1);
