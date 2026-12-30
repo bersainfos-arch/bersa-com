@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
+import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Endnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
 import { restoreDocxFootnotes, restoreDocxEndnotes, restoreMammothFootnotes } from "@/lib/document-import";
 import JSZip from "jszip";
 import { Bookmark } from "@/lib/writer-layout";
@@ -377,6 +377,49 @@ describe("références Word hors zones de texte", () => {
   });
 });
 
+
+describe("aller-retour DOCX des notes de fin natives", () => {
+  it("convertit les renvois Word en nœuds Writer et réexporte word/endnotes.xml", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:r><w:t>Texte principal</w:t></w:r><w:r><w:endnoteReference w:id="4"/></w:r></w:p></w:body>
+      </w:document>`);
+    zip.file("word/endnotes.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:endnote w:id="4"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>Contenu de la note de fin</w:t></w:r></w:p></w:endnote>
+      </w:endnotes>`);
+    const source = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxEndnotes("<p>Texte principal</p>", source);
+    const imported = new Editor({ extensions: [StarterKit, Endnote, Bookmark], content: restored });
+    try {
+      const endnoteNode: any[] = [];
+      imported.state.doc.descendants(node => { if (node.type.name === "endnote") endnoteNode.push(node.toJSON()); });
+      expect(endnoteNode).toHaveLength(1);
+      expect(endnoteNode[0]?.attrs?.number).toBe(4);
+      expect(endnoteNode[0]?.attrs?.noteContent?.[0]?.content?.[0]?.text).toBe("Contenu de la note de fin");
+      const saved = serializeWriterDraft(imported.getJSON(), { format: "A4" });
+      const reopened = new Editor({ extensions: [StarterKit, Endnote, Bookmark], content: parseWriterDraft(saved).document as any });
+      try {
+        const reopenedNotes: any[] = [];
+        reopened.state.doc.descendants(node => { if (node.type.name === "endnote") reopenedNotes.push(node.toJSON()); });
+        expect(reopenedNotes[0]?.attrs?.noteContent).toEqual(endnoteNode[0]?.attrs?.noteContent);
+        const exported = await JSZip.loadAsync(buildDocxBytes(reopened.getJSON()));
+        const documentXml = await exported.file("word/document.xml")!.async("string");
+        const endnotesXml = await exported.file("word/endnotes.xml")!.async("string");
+        const relationships = await exported.file("word/_rels/document.xml.rels")!.async("string");
+        const contentTypes = await exported.file("[Content_Types].xml")!.async("string");
+        expect(documentXml).toContain('<w:endnoteReference w:id="4"/>');
+        expect(documentXml).not.toContain("Notes de fin");
+        expect(endnotesXml).toContain('<w:endnote w:id="4">');
+        expect(endnotesXml).toContain("<w:endnoteRef/>");
+        expect(endnotesXml).toContain("Contenu de la note de fin");
+        expect(relationships).toContain('Target="endnotes.xml"');
+        expect(contentTypes).toContain("/word/endnotes.xml");
+      } finally { reopened.destroy(); }
+    } finally { imported.destroy(); }
+  });
+});
 
 describe("aller-retour DOCX des notes riches", () => {
   it("préserve le contenu structuré, le gras et l’alignement après export puis réimport", async () => {
