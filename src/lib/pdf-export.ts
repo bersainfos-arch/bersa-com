@@ -419,6 +419,17 @@ export function pdfEndnoteContentText(value: unknown): string {
   return visit(value).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+/** Lit le contenu structuré d'une note et utilise le texte plat uniquement en secours. */
+export function pdfNoteReferenceText(rawContent: string | undefined, fallback: string | undefined): string {
+  if (rawContent) {
+    try {
+      const structured = pdfEndnoteContentText(JSON.parse(rawContent));
+      if (structured) return structured;
+    } catch { /* Utiliser le texte de secours. */ }
+  }
+  return fallback || "";
+}
+
 /** Collecte une seule fois chaque note de fin, même si son appel apparaît plusieurs fois. */
 export function collectPdfEndnotes(root: ParentNode): PdfEndnoteItem[] {
   const notes = new Map<string, string>();
@@ -430,12 +441,8 @@ export function collectPdfEndnotes(root: ParentNode): PdfEndnoteItem[] {
   };
   root.querySelectorAll<HTMLElement>("sup.endnote-ref[data-en-num]").forEach(reference => {
     const number = reference.dataset["enNum"] || "";
-    let note = "";
-    const raw = reference.dataset["enContent"];
-    if (raw) {
-      try { note = pdfEndnoteContentText(JSON.parse(raw)); } catch { /* Utiliser le texte de secours. */ }
-    }
-    add(number, note || reference.dataset["enNote"] || "");
+    const note = pdfNoteReferenceText(reference.dataset["enContent"], reference.dataset["enNote"]);
+    add(number, note);
   });
   root.querySelectorAll<HTMLElement>("[data-writer-endnotes] li[data-word-endnote-id]").forEach(item => {
     const number = item.dataset["wordEndnoteId"] || "";
@@ -661,7 +668,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   const refreshNotes = (page: typeof pages[number]) => {
     page.notes.replaceChildren();
     const refs = Array.from(page.body.querySelectorAll<HTMLElement>("sup.footnote-ref"));
-    page.footnotes = refs.map(ref => ({ number: ref.dataset["fnNum"] || "", note: ref.dataset["note"] || "" }));
+    page.footnotes = refs.map(ref => ({ number: ref.dataset["fnNum"] || "", note: pdfNoteReferenceText(ref.dataset["noteContent"], ref.dataset["note"]) }));
     if (!refs.length) return;
     const rule = document.createElement("hr"); rule.style.cssText = "width:30%;margin:0 0 8px;border:0;border-top:1px solid currentColor;"; page.notes.appendChild(rule);
     refs.forEach(ref => { const p = document.createElement("p"); p.style.margin = "2px 0"; p.style.whiteSpace = "pre-wrap"; p.style.overflowWrap = "anywhere"; p.textContent = `${ref.dataset["fnNum"]}. ${ref.dataset["note"] || ""}`; page.notes.appendChild(p); });
