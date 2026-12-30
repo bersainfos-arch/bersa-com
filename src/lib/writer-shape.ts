@@ -370,7 +370,8 @@ export const WriterShape = Node.create({
           label.setAttribute("text-anchor", textAnchor);
           label.setAttribute("font-size", String(textLayout.fontSize));
           label.setAttribute("clip-path", `url(#${clipId})`);
-          label.setAttribute("font-family", textFontFamily);\n          label.setAttribute("xml:space", "preserve");
+          label.setAttribute("font-family", textFontFamily);
+          label.setAttribute("xml:space", "preserve");
           label.setAttribute("fill", textColor);
           label.setAttribute("pointer-events", "none");
           lines.forEach((line, index) => {
