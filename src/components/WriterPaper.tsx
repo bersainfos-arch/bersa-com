@@ -476,7 +476,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       scheduleMeasure(false);
     });
     mutation.observe(sheet, { attributes: true, characterData: true, childList: true, subtree: true, attributeFilter: ["data-pages", "data-page-settings", "data-next-page", "style"] });
-    sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
+    sheet.dispatchEvent(new CustomEvent("writer-layout-change", { bubbles: true }));
     measure();
     return () => {
       resize.disconnect();
@@ -629,7 +629,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       const value = JSON.stringify(reserves);
       if (sheet.dataset["noteReserves"] !== value) {
         sheet.dataset["noteReserves"] = value;
-        sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
+        sheet.dispatchEvent(new CustomEvent("writer-layout-change", { bubbles: true }));
       }
       if (sheet.dataset["noteReserve"] !== undefined) delete sheet.dataset["noteReserve"];
     };
@@ -715,7 +715,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           changed = true;
         }
       }
-      if (changed) sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
+      if (changed) sheet.dispatchEvent(new CustomEvent("writer-layout-change", { bubbles: true }));
     };
     const observer = new ResizeObserver(measureMarginBands);
     root.querySelectorAll(".writer-internal-header, .writer-header-page-number, .writer-internal-footer, .writer-footer-row textarea").forEach(el => observer.observe(el));
