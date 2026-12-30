@@ -172,8 +172,8 @@ describe("import RTF", () => {
     const html = decodeRtfToHtml("{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}Texte {\\b gras} et {\\i italique}.\\par Deuxi\\'e8me ligne : \\'e9t\\u233? \\{ok\\}.}");
     const doc = new DOMParser().parseFromString(html, "text/html");
     expect(doc.body.querySelectorAll("p")).toHaveLength(2);
-    expect(doc.body.querySelector("p strong, p b")?.textContent).toBe("gras");
-    expect(doc.body.querySelector("p em, p i")?.textContent).toBe("italique");
+    expect(Array.from(doc.body.querySelectorAll("p span")).find(node => node.textContent === "gras")?.getAttribute("style")).toContain("font-weight:bold");
+    expect(Array.from(doc.body.querySelectorAll("p span")).find(node => node.textContent === "italique")?.getAttribute("style")).toContain("font-style:italic");
     expect(doc.body.textContent).toContain("Deuxième ligne");
     expect(doc.body.textContent).toContain("été");
     expect(doc.body.textContent).toContain("{ok}");
@@ -191,7 +191,7 @@ describe("import RTF", () => {
     const imported = await importDocumentFile(file);
     const doc = new DOMParser().parseFromString(imported.html, "text/html");
     expect(doc.body.textContent).toContain("BERSA Writer");
-    expect(doc.body.querySelector("strong, b")?.textContent).toBe("BERSA");
+    expect(Array.from(doc.body.querySelectorAll("span")).find(node => node.textContent === "BERSA")?.getAttribute("style")).toContain("font-weight:bold");
     expect(doc.body.querySelectorAll("p")).toHaveLength(2);
     expect(() => decodeRtfToHtml("pas du RTF")).toThrow("Fichier RTF invalide.");
   });
