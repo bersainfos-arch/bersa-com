@@ -203,6 +203,8 @@ describe("contrat unique des formats importables dans Writer", () => {
     ]);
     expect(WRITER_IMPORT_EXTENSIONS).not.toContain(".doc");
     expect(WRITER_IMPORT_EXTENSIONS).toContain(".rtf");
+    expect(WRITER_IMPORT_FORMATS.image).toContain(".gif");
+    expect(WRITER_IMPORT_FORMATS.image).toContain(".jpe");
   });
 
   it("reconnaît les variantes Word OOXML sans sensibilité à la casse", () => {
