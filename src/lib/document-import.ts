@@ -2062,8 +2062,10 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       list.setAttribute("data-writer-numbering-marker", glyph || "•");
     } else if (list.tagName === "OL" && first.format !== "bullet") {
       list.setAttribute("data-writer-numbering-format", first.format);
+      // Garder le type natif pour la sémantique/accessibilité ; le CSS ne
+      // masque que le marqueur visuel lorsqu'un marqueur WPS custom est rendu.
+      list.setAttribute("type", first.format);
       if (mapped.every(entry => entry.customMarker)) list.style.listStyleType = "none";
-      else list.setAttribute("type", first.format);
       if (first.start !== 1) list.setAttribute("start", String(first.start));
     }
   }
