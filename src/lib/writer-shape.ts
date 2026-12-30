@@ -388,7 +388,7 @@ export const WriterShape = Node.create({
       toolbar.append(fillToggle);
       const strokeWidthInput = addInput("Épaisseur du contour", "range", String(Math.max(1, Math.min(12, Number(node.attrs["strokeWidth"]) || 2))), "72px", v => updateAttrs({ strokeWidth: Number(v) }));
       strokeWidthInput.min = "1"; strokeWidthInput.max = "12"; strokeWidthInput.step = "1";
-      const textInput = addInput("Texte à l’intérieur de la forme", "text", String(node.attrs["text"] || ""), "132px", v => updateAttrs({ text: v.slice(0,160) }));
+      const textInput = addInput("Texte à l’intérieur de la forme", "text", String(node.attrs["text"] || ""), "132px", v => updateAttrs({ text: v.slice(0,12000) }));
       textInput.placeholder = "Texte dans la forme";
       addInput("Couleur du texte", "color", color(node.attrs["textColor"], "#172033"), "30px", v => updateAttrs({ textColor: v }));
       const textSizeInput = addInput("Taille du texte", "range", String(Math.max(8, Math.min(32, Number(node.attrs["textSize"]) || 12))), "72px", v => updateAttrs({ textSize: Number(v) }));
@@ -472,7 +472,7 @@ export const WriterShape = Node.create({
       textEditor.addEventListener("dblclick", event => event.stopPropagation());
       textEditor.addEventListener("blur", () => {
         if (!textEditor) return;
-        const value = (textEditor.innerText || textEditor.textContent || "").slice(0, 160);
+        const value = (textEditor.innerText || textEditor.textContent || "").slice(0, 12000);
         textEditor.style.display = "none";
         updateAttrs({ text: value });
       });
