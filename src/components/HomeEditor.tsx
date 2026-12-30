@@ -2300,7 +2300,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           onClickCapture={e => {
             const target = e.target;
             if (!(target instanceof Element)) return;
-            const anchor = target.closest<HTMLAnchorElement>("a.footnote-link, a.a4-footnote-backlink");
+            const anchor = target.closest<HTMLAnchorElement>("a.footnote-link, a.a4-footnote-backlink, a.endnote-link, a[href^=\"#endnote-ref-\"]");
             const hash = anchor?.getAttribute("href");
             if (!hash?.startsWith("#")) return;
             // Intercepter avant ProseMirror et le navigateur : un lien de note
