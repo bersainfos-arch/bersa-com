@@ -459,8 +459,31 @@ function xmlFootnoteText(element: Element): string {
 /** Cache les styles Word résolus pour toutes les notes d'un même document. */
 const footnoteStyleResolutionCache = new WeakMap<Map<string, Element>, { run: Map<string, any[]>; alignment: Map<string, string> }>();
 
+/** Résout les familles de polices major/minor du thème OOXML pour les notes. */
+function readDocxThemeFontFamilies(source: string): Record<string, string> {
+  if (!source) return {};
+  const doc = new DOMParser().parseFromString(source, "application/xml");
+  if (doc.querySelector("parsererror")) return {};
+  const scheme = doc.getElementsByTagNameNS("*", "fontScheme")[0];
+  const result: Record<string, string> = {};
+  for (const groupName of ["majorFont", "minorFont"]) {
+    const group = Array.from(scheme?.children || []).find(child => child.localName === groupName);
+    for (const script of ["latin", "ea", "cs"]) {
+      const font = Array.from(group?.children || []).find(child => child.localName === script);
+      const family = font?.getAttribute("typeface")?.trim() || "";
+      if (family) result[groupName + ":" + script] = family;
+    }
+  }
+  return result;
+}
+
 /** Convertit les paragraphes OOXML d'une note en contenu Tiptap structuré. */
-function xmlFootnoteContent(element: Element, relationships: Map<string, string>, styles: Map<string, Element>): unknown[] {
+function xmlFootnoteContent(
+  element: Element,
+  relationships: Map<string, string>,
+  styles: Map<string, Element>,
+  themeFonts: Record<string, string> = {},
+): unknown[] {
   const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
   const readProperties = (properties: Element | null): any[] => {
     const marks: any[] = [];
@@ -477,7 +500,17 @@ function xmlFootnoteContent(element: Element, relationships: Map<string, string>
         const value = getAttributeByLocalName(property, "val");
         if (value && /^[0-9a-f]{6}$/i.test(value)) marks.push({ type: "textStyle", attrs: { color: "#" + value } });
       } else if (property.localName === "rFonts") {
-        const value = getAttributeByLocalName(property, "ascii") || getAttributeByLocalName(property, "hAnsi") || getAttributeByLocalName(property, "cs");
+        const directFont = getAttributeByLocalName(property, "ascii")
+          || getAttributeByLocalName(property, "hAnsi")
+          || getAttributeByLocalName(property, "eastAsia")
+          || getAttributeByLocalName(property, "cs");
+        const themeToken = getAttributeByLocalName(property, "asciiTheme")
+          || getAttributeByLocalName(property, "hAnsiTheme")
+          || getAttributeByLocalName(property, "eastAsiaTheme")
+          || getAttributeByLocalName(property, "cstheme");
+        const group = themeToken.startsWith("major") ? "majorFont" : themeToken.startsWith("minor") ? "minorFont" : "";
+        const script = /EastAsia$/i.test(themeToken) ? "ea" : /Bidi$/i.test(themeToken) ? "cs" : "latin";
+        const value = directFont || (group ? themeFonts[group + ":" + script] || "" : "");
         if (value) marks.push({ type: "textStyle", attrs: { fontFamily: value } });
       } else if (property.localName === "lang") {
         const value = getAttributeByLocalName(property, "val");
@@ -620,9 +653,11 @@ export async function restoreDocxFootnotes(
     documentPart.async("string"),
     zip.file("word/_rels/footnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
     zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
+    zip.file("word/theme/theme1.xml")?.async("string") ?? Promise.resolve(""),
   ]);
   const relationshipsXml = relationshipsSource ? new DOMParser().parseFromString(relationshipsSource, "application/xml") : null;
   const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
+  const footnoteThemeFonts = readDocxThemeFontFamilies(themeSource);
   // Les styles Word sont communs à toutes les notes : les indexer une seule
   // fois évite de reparcourir styles.xml pour chaque note d'un mémoire long.
   const footnoteStyles = new Map<string, Element>();
@@ -645,7 +680,7 @@ export async function restoreDocxFootnotes(
       id: getAttributeByLocalName(note, "id") || note.getAttribute("w:id") || "",
       type: getAttributeByLocalName(note, "type") || note.getAttribute("w:type") || "",
       text: xmlFootnoteText(note),
-      content: xmlFootnoteContent(note, noteRelationships, footnoteStyles),
+      content: xmlFootnoteContent(note, noteRelationships, footnoteStyles, footnoteThemeFonts),
     }))
     .filter(note => /^-?\d+$/.test(note.id) && !note.type && note.text.trim());
   if (!notes.length) return html;
@@ -849,8 +884,10 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
   const [stylesSource, relationshipsSource] = await Promise.all([
     zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
     zip.file("word/_rels/endnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
+    zip.file("word/theme/theme1.xml")?.async("string") ?? Promise.resolve(""),
   ]);
   const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
+  const endnoteThemeFonts = readDocxThemeFontFamilies(themeSource);
   const endnoteStyles = new Map<string, Element>();
   Array.from(stylesXml?.getElementsByTagNameNS("*", "style") ?? []).forEach(style => {
     const id = getAttributeByLocalName(style, "styleId");
@@ -921,7 +958,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
       const item = doc.createElement("li");
       item.id = `endnote-${note.id}`;
       item.setAttribute("data-word-endnote-id", note.id);
-      const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles) as any[];
+      const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles, endnoteThemeFonts) as any[];
       if (paragraphs.length) {
         item.innerHTML = paragraphs.map(paragraph => "<p>" + renderNoteNodes(paragraph.content || []) + "</p>").join("");
       } else {
@@ -1015,7 +1052,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
           }
           const note = notes.find(candidate => candidate.id === id);
           if (note) {
-            const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles) as any[];
+            const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles, endnoteThemeFonts) as any[];
             const noteContent = paragraphs.length ? paragraphs : [{ type: "paragraph", content: [{ type: "text", text: note.text }] }];
             const endnoteReference = doc.createElement("sup");
             endnoteReference.className = "endnote-ref";
