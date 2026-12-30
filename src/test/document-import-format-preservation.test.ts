@@ -79,7 +79,11 @@ describe("styles de tableaux WPS et Word", () => {
       </w:tbl><w:sectPr/>
     </w:body></w:document>`);
     zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-      <w:style w:type="table"><w:name w:val="Medium Grid 3 Accent 1"/>
+      <w:style w:type="table" w:styleId="NormalTable"><w:name w:val="Normal Table"/>
+        <w:tblPr><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr>
+      </w:style>
+      <w:style w:type="table" w:styleId="MediumGrid3"><w:name w:val="Medium Grid 3 Accent 1"/><w:basedOn w:val="NormalTable"/>
+        <w:tblPr><w:tblBorders><w:top w:val="single" w:sz="8" w:color="4F81BD"/><w:left w:val="single" w:sz="8" w:color="4F81BD"/><w:bottom w:val="single" w:sz="8" w:color="4F81BD"/><w:right w:val="single" w:sz="8" w:color="4F81BD"/><w:insideH w:val="single" w:sz="4" w:color="9BBB59"/><w:insideV w:val="single" w:sz="4" w:color="9BBB59"/></w:tblBorders></w:tblPr>
         <w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:tcPr><w:shd w:val="clear" w:fill="4F81BD"/></w:tcPr></w:tblStylePr>
         <w:tblStylePr w:type="lastRow"><w:tcPr><w:shd w:val="clear" w:fill="9BBB59"/></w:tcPr></w:tblStylePr>
       </w:style>
@@ -95,7 +99,12 @@ describe("styles de tableaux WPS et Word", () => {
     expect(cells[0]?.style.backgroundColor).toBe("rgb(79, 129, 189)");
     expect(cells[0]?.style.fontWeight).toBe("bold");
     expect(cells[0]?.style.color).toBe("rgb(255, 255, 255)");
+    expect(cells[0]?.style.paddingTop).toBe("8px");
+    expect(cells[0]?.style.borderTopStyle).toBe("solid");
+    expect(cells[0]?.style.borderTopColor).toBe("rgb(79, 129, 189)");
     expect(cells[1]?.style.backgroundColor).toBe("rgb(192, 0, 0)");
+    expect(cells[1]?.style.borderLeftStyle).toBe("solid");
+    expect(cells[1]?.style.borderLeftColor).toBe("rgb(79, 129, 189)");
   });
 });
 
