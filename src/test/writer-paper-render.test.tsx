@@ -1594,7 +1594,7 @@ describe("stabilité et transparence de la zone des notes", () => {
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
     const measurement = paper.slice(start, end);
-    expect(measurement).toContain("sheet.dispatchEvent(new CustomEvent(\"writer-layout-change\"))");
+    expect(measurement).toContain('sheet.dispatchEvent(new CustomEvent("writer-layout-change", { bubbles: true }))');
     const scheduling = paper.slice(end - 900, end);
     expect(scheduling).toContain("window.requestAnimationFrame");
     expect(scheduling).toContain("measureNotesNow()");
