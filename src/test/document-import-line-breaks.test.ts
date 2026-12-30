@@ -104,8 +104,9 @@ describe("retours à la ligne DOCX de bout en bout", () => {
     const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(imported.html));
     const editor = new Editor({
       extensions: [StarterKit.configure({ document: false, orderedList: false }), WriterDocument, WriterPageNode],
-      content: normalized,
+      content: { type: "doc", content: [{ type: "writerPage", content: [{ type: "paragraph" }] }] },
     });
+    editor.commands.setContent(normalized, { parseOptions: { preserveWhitespace: "full" } });
     try {
       const serialized = new DOMParser().parseFromString(editor.getHTML(), "text/html");
       const paragraph = serialized.querySelector("p");
