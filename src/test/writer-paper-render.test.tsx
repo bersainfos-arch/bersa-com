@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
-import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterVisualPageDimensions, resolveWriterVisualPageLayouts, resolveWriterVisualPageTops } from "@/components/WriterPaper";
+import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterSectionPageOrdinals, resolveWriterVisualPageDimensions, resolveWriterVisualPageLayouts, resolveWriterVisualPageTops } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
 import { isWriterVerticalScrollContainer, resolveWriterVisiblePage } from "@/lib/writer-visible-page";
 import { WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
@@ -1513,5 +1513,30 @@ describe("fonds uniques des pages physiques Writer", () => {
     expect(surfaceRules).toContain("contain: paint !important;");
     expect(surfaceRules).not.toContain("min-height:");
     expect(surfaceRules).not.toContain("height: 100%");
+  });
+});
+
+
+describe("numérotation des continuations de section", () => {
+  it("calcule les ordinaux en un parcours et redémarre à chaque section", () => {
+    const count = 10_000;
+    const pages = Array.from({ length: count }, (_, index) => ({
+      structuralPageIndex: index < 9_999 ? 0 : 1,
+    }));
+    const ordinals = resolveWriterSectionPageOrdinals(pages);
+    expect(ordinals).toHaveLength(count);
+    expect(ordinals[0]).toBe(1);
+    expect(ordinals[9_998]).toBe(9_999);
+    expect(ordinals[9_999]).toBe(1);
+  });
+
+  it("préserve la numérotation lorsque les sections alternent", () => {
+    expect(resolveWriterSectionPageOrdinals([
+      { structuralPageIndex: 0 },
+      { structuralPageIndex: 0 },
+      { structuralPageIndex: 1 },
+      { structuralPageIndex: 0 },
+      { structuralPageIndex: 1 },
+    ])).toEqual([1, 2, 1, 3, 2]);
   });
 });
