@@ -13287,3 +13287,39 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .home-editor .writer-editor-content li[data-writer-numbering-format="bullet"]::marker {
   content: attr(data-writer-numbering-marker) " ";
 }
+
+
+/* Marqueurs numérotés WPS : alignement et retrait suspendu issus de w:lvlJc/w:ind. */
+.home-editor .writer-editor-content li[data-writer-numbering-marker-render="custom"] {
+  position: relative;
+  list-style: none !important;
+}
+.home-editor .writer-editor-content li[data-writer-numbering-marker-render="custom"]::before {
+  position: absolute;
+  inset-inline-start: -24px;
+  width: 24px;
+  white-space: pre;
+  text-align: right;
+}
+.home-editor .writer-editor-content li[data-writer-numbering-marker-render="custom"][data-writer-numbering-hanging-twips="180"]::before {
+  inset-inline-start: -12px;
+  width: 12px;
+}
+.home-editor .writer-editor-content li[data-writer-numbering-marker-render="custom"][data-writer-numbering-alignment="left"]::before {
+  text-align: left;
+}
+.home-editor .writer-editor-content li[data-writer-numbering-format="1"][data-writer-numbering-marker-render="custom"]::before {
+  content: attr(data-writer-numbering-marker-prefix) counter(list-item, decimal) attr(data-writer-numbering-marker-suffix);
+}
+.home-editor .writer-editor-content li[data-writer-numbering-format="a"][data-writer-numbering-marker-render="custom"]::before {
+  content: attr(data-writer-numbering-marker-prefix) counter(list-item, lower-alpha) attr(data-writer-numbering-marker-suffix);
+}
+.home-editor .writer-editor-content li[data-writer-numbering-format="A"][data-writer-numbering-marker-render="custom"]::before {
+  content: attr(data-writer-numbering-marker-prefix) counter(list-item, upper-alpha) attr(data-writer-numbering-marker-suffix);
+}
+.home-editor .writer-editor-content li[data-writer-numbering-format="i"][data-writer-numbering-marker-render="custom"]::before {
+  content: attr(data-writer-numbering-marker-prefix) counter(list-item, lower-roman) attr(data-writer-numbering-marker-suffix);
+}
+.home-editor .writer-editor-content li[data-writer-numbering-format="I"][data-writer-numbering-marker-render="custom"]::before {
+  content: attr(data-writer-numbering-marker-prefix) counter(list-item, upper-roman) attr(data-writer-numbering-marker-suffix);
+}
