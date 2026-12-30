@@ -48,8 +48,11 @@ export const WRITER_IMPORT_FORMATS = {
 } as const;
 
 /** Reconstruit les retours à la ligne réels signalés par PDF.js. */
-export function pdfTextItemsToPlainText(items: readonly { str?: string; hasEOL?: boolean }[]): string {
-  return items.map(item => (typeof item.str === "string" ? item.str + (item.hasEOL ? "\n" : " ") : "")).join("");
+export function pdfTextItemsToPlainText(items: readonly unknown[]): string {
+  return items.map(item => {
+    if (!item || typeof item !== "object" || !("str" in item) || typeof item.str !== "string") return "";
+    return item.str + ("hasEOL" in item && item.hasEOL === true ? "\n" : " ");
+  }).join("");
 }
 
 export const WRITER_IMPORT_EXTENSIONS = Object.values(WRITER_IMPORT_FORMATS).flat();
