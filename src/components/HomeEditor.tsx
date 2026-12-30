@@ -835,7 +835,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         })() || await readWriterLocalDraft("bersa_writer_active_local_draft_id");
         if (activeLocalId) {
           const localKey = "bersa_writer_draft_" + activeLocalId;
-          const previousRaw = localStorage.getItem(localKey);
+          const previousRaw = (() => {
+            try { return localStorage.getItem(localKey); } catch { return null; }
+          })() || await readWriterLocalDraft(localKey);
           if (previousRaw) {
             const previous = JSON.parse(previousRaw) as { createdAt?: string; [key: string]: unknown };
             const updated = {
