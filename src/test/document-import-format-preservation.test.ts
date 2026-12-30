@@ -1630,3 +1630,50 @@ describe("correspondance de la numérotation DOCX", () => {
     expect(parsed.querySelector("li")?.getAttribute("data-writer-numbering-restored")).toBe("true");
   });
 });
+
+
+describe("références croisées Word", () => {
+  it("transforme un champ REF complexe en lien vers le signet cible", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:bookmarkStart w:id="4" w:name="ChapitreCible"/><w:r><w:t>Chapitre cible</w:t></w:r><w:bookmarkEnd w:id="4"/></w:p>
+          <w:p><w:r><w:t>Voir le chapitre </w:t></w:r>
+            <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+            <w:r><w:instrText xml:space="preserve"> REF ChapitreCible \\h </w:instrText></w:r>
+            <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+            <w:r><w:t>1</w:t></w:r>
+            <w:r><w:fldChar w:fldCharType="end"/></w:r>
+          </w:p>
+        </w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxBookmarks("<p>Chapitre cible</p><p>Voir le chapitre 1</p>", buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const link = Array.from(parsed.querySelectorAll<HTMLAnchorElement>("a"))
+      .find(anchor => anchor.textContent === "1");
+    expect(parsed.querySelector("p[data-writer-bookmark='ChapitreCible']")?.id).toBe("ChapitreCible");
+    expect(link?.getAttribute("href")).toBe("#ChapitreCible");
+    expect(link?.getAttribute("data-writer-cross-reference")).toMatch(/^REF/);
+  });
+
+  it("restaure aussi les références croisées Word sous forme de champ simple", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:bookmarkStart w:id="8" w:name="AnnexeA"/><w:r><w:t>Annexe A</w:t></w:r><w:bookmarkEnd w:id="8"/></w:p>
+          <w:p><w:r><w:t>Consulter </w:t></w:r><w:fldSimple w:instr=" REF AnnexeA \\h "><w:r><w:t>Annexe A</w:t></w:r></w:fldSimple></w:p>
+        </w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxBookmarks("<p>Annexe A</p><p>Consulter Annexe A</p>", buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const link = Array.from(parsed.querySelectorAll<HTMLAnchorElement>("a"))
+      .find(anchor => anchor.textContent === "Annexe A" && anchor.getAttribute("href") === "#AnnexeA");
+    expect(link).toBeTruthy();
+  });
+});
