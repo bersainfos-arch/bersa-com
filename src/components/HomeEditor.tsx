@@ -824,7 +824,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   useEffect(() => {
     if (!editor) return;
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
-    const persistLocalDraft = () => {
+    const persistLocalDraft = async () => {
       const now = new Date().toISOString();
       // Si le document ouvert provient de la liste des brouillons locaux,
       // mettre à jour cette entrée à chaque modification, sans attendre un
