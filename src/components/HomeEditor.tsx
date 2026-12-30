@@ -681,7 +681,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   useEffect(() => {
     const sheet = editor?.view.dom;
     if (!sheet) return;
-    sheet.dispatchEvent(new CustomEvent("writer-layout-change"));
+    sheet.dispatchEvent(new CustomEvent("writer-layout-change", { bubbles: true }));
     if (fitText && deskRef.current) deskRef.current.scrollLeft = writerTextFit(deskRef.current.clientWidth, settings.orientation, settings.margin, settings.format).scrollLeft;
   }, [editor, settings.zoom, settings.orientation, settings.margin, settings.format, fitText]);
 
