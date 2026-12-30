@@ -3311,24 +3311,25 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
   // des cellules du document. WPS s’appuie notamment sur les variantes
   // "Medium Grid 3 Accent 1…6" et leurs règles firstRow/band1Horz.
   const tableStyles = new Map<string, Element>();
+  const normalizeTableStyleKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
   Array.from(stylesXml?.getElementsByTagNameNS("*", "style") ?? []).forEach(style => {
     if (attr(style, "type") !== "table") return;
     const id = attr(style, "styleId");
     const name = attr(directChildren(style, "name")[0] || null, "val");
-    if (id) tableStyles.set(id.toLowerCase(), style);
-    if (name) tableStyles.set(name.toLowerCase(), style);
+    if (id) tableStyles.set(normalizeTableStyleKey(id), style);
+    if (name) tableStyles.set(normalizeTableStyleKey(name), style);
   });
   const tableStyleChain = (id: string) => {
     const chain: Element[] = [];
     const seen = new Set<string>();
-    let current = tableStyles.get(id.toLowerCase());
+    let current = tableStyles.get(normalizeTableStyleKey(id));
     while (current && chain.length < 16) {
       const currentId = attr(current, "styleId") || attr(directChildren(current, "name")[0] || null, "val");
-      if (!currentId || seen.has(currentId.toLowerCase())) break;
-      seen.add(currentId.toLowerCase());
+      if (!currentId || seen.has(normalizeTableStyleKey(currentId))) break;
+      seen.add(normalizeTableStyleKey(currentId));
       chain.unshift(current);
       const basedOn = attr(directChildren(current, "basedOn")[0] || null, "val");
-      current = basedOn ? tableStyles.get(basedOn.toLowerCase()) : undefined;
+      current = basedOn ? tableStyles.get(normalizeTableStyleKey(basedOn)) : undefined;
     }
     return chain;
   };
