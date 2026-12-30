@@ -413,7 +413,9 @@ describe("ancres des notes et références après parsing ProseMirror", () => {
     </w:body></w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const html = await restoreDocxEndnotes("<p>Consulter la référence</p>", buffer);
-    const imported = new Editor({ extensions: [StarterKit, Bookmark], content: html });
+    const safeHtml = sanitizeDocumentHtml(html);
+    const normalizedHtml = normalizeWriterDocumentHtml(safeHtml);
+    const imported = new Editor({ extensions: [StarterKit, Bookmark], content: normalizedHtml });
     try {
       const target = imported.view.dom.querySelector<HTMLElement>('[data-bookmark="endnote-7"]');
       const reference = imported.view.dom.querySelector<HTMLAnchorElement>('a[href="#endnote-7"]');
