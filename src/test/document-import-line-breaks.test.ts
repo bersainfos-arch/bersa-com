@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
-import { restoreDocxDirectFormatting, restoreDocxFootnotes } from "@/lib/document-import";
+import { importDocumentFile, restoreDocxDirectFormatting, restoreDocxFootnotes, sanitizeDocumentHtml } from "@/lib/document-import";
+import { Editor, Node } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { WriterPageNode } from "@/lib/writer-page-node";
+import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
+
+const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
 
 describe("correspondance du texte Word avec les tabulations et retours à la ligne", () => {
   it("restaure les styles du paragraphe et des runs après des éléments OOXML séparés", async () => {
@@ -71,4 +77,45 @@ describe("correspondance du texte Word avec les tabulations et retours à la lig
     expect(content[1]?.content?.[0]?.text).toBe("Deuxième paragraphe");
   });
 
+});
+
+
+describe("retours à la ligne DOCX de bout en bout", () => {
+  it("conserve les tabulations et les sauts de ligne OOXML après importation et parsing multipage Writer", async () => {
+    const zip = new JSZip();
+    zip.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    zip.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    zip.file("word/document.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:r><w:t>Avant</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>Après</w:t></w:r>' +
+      '<w:r><w:br/></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>Fin</w:t></w:r></w:p>' +
+      '<w:sectPr/></w:body></w:document>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "retours-ligne.docx", size: buffer.byteLength, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", arrayBuffer: async () => buffer } as File;
+
+    const imported = await importDocumentFile(file);
+    const importedDom = new DOMParser().parseFromString(imported.html, "text/html");
+    const importedParagraph = importedDom.querySelector("p");
+    expect(importedParagraph?.textContent).toContain("Avant");
+    expect(importedParagraph?.textContent).toContain("Après");
+    expect(importedParagraph?.querySelector("br")).not.toBeNull();
+    expect(importedParagraph?.textContent).toContain("\t");
+
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(imported.html));
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ document: false, orderedList: false }), WriterDocument, WriterPageNode],
+      content: normalized,
+    });
+    try {
+      const serialized = new DOMParser().parseFromString(editor.getHTML(), "text/html");
+      const paragraph = serialized.querySelector("p");
+      expect(paragraph?.querySelector("br")).not.toBeNull();
+      expect(paragraph?.textContent).toContain("Avant");
+      expect(paragraph?.textContent).toContain("Après");
+      expect(paragraph?.textContent).toContain("\t");
+      expect(serialized.querySelector("strong")?.textContent).toBe("Fin");
+    } finally {
+      editor.destroy();
+    }
+  });
 });
