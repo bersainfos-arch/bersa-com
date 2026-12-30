@@ -1159,3 +1159,46 @@ describe("préservation des notes Word non encore rattachées", () => {
     expect(parsed.querySelector("#footnote-2")?.textContent).toContain("Note deux");
   });
 });
+
+
+describe("position des notes par section DOCX", () => {
+  it("n'hérite pas la position d'une section précédente et revient au réglage global Word", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:t>Texte de la première section</w:t></w:r><w:pPr><w:sectPr>
+            <w:pgSz w:w="11906" w:h="16838"/>
+            <w:footnotePr><w:pos w:val="beneathText"/></w:footnotePr>
+          </w:sectPr></w:pPr></w:p>
+          <w:p><w:r><w:t>Texte de la deuxième section</w:t></w:r></w:p>
+          <w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>
+        </w:body>
+      </w:document>`);
+    zip.file("word/settings.xml", `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:footnotePr><w:pos w:val="pageBottom"/></w:footnotePr>
+    </w:settings>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const source = document.createElement("div");
+    source.innerHTML = "<p>Texte de la première section</p>";
+    const marker = document.createElement("div");
+    marker.className = "page-break section-break";
+    marker.setAttribute("data-section-break", "true");
+    marker.setAttribute("data-section-layout", JSON.stringify({ type: "nextPage", width: "11906", height: "16838" }));
+    const second = document.createElement("p");
+    second.textContent = "Texte de la deuxième section";
+    source.append(marker, second);
+
+    const html = await structureDocxSectionPages(source.innerHTML, buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(2);
+    expect(JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
+      footnotePosition: "beneathText",
+    });
+    expect(JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}")).toMatchObject({
+      footnotePosition: "pageBottom",
+    });
+  });
+});
