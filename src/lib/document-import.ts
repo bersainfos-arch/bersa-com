@@ -2536,26 +2536,37 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       const css = runCss([...baseRun, ...(runStyle ? inherited(runStyle, "r", false) : []), ...(rPr ? [rPr] : [])]);
       if (!css.length) continue;
             const locate = (position: number): { node: Text; offset: number } | null => {
-        const walker = doc.createTreeWalker(target, NodeFilter.SHOW_TEXT);
-        const textNodes: Text[] = [];
-        let current: Node | null;
-        while ((current = walker.nextNode())) {
-          const node = current as Text;
-          const anchor = node.parentElement?.closest("a[href]");
-          if (anchor instanceof HTMLAnchorElement && isFootnoteReferenceAnchor(anchor)) continue;
-          textNodes.push(node);
-        }
         let consumed = 0;
-        for (const node of textNodes) {
-          const length = node.nodeValue?.length || 0;
-          // Une position exactement à la frontière appartient au nœud suivant.
-          // Cela évite de créer une plage vide à la fin du texte précédant une note.
-          if (position < consumed + length) return { node, offset: position - consumed };
-          consumed += length;
-        }
-        const last = textNodes[textNodes.length - 1];
-        return last && position === consumed
-          ? { node: last, offset: last.nodeValue?.length || 0 }
+        let lastText: Text | null = null;
+        const visit = (parent: Node): { node: Text; offset: number } | null => {
+          for (const child of Array.from(parent.childNodes)) {
+            if (child.nodeType === Node.TEXT_NODE) {
+              const node = child as Text;
+              const anchor = node.parentElement?.closest("a[href]");
+              if (anchor instanceof HTMLAnchorElement && isFootnoteReferenceAnchor(anchor)) continue;
+              const length = node.nodeValue?.length || 0;
+              lastText = node;
+              // Les frontières appartiennent au nœud suivant, jamais au précédent.
+              if (position < consumed + length) return { node, offset: position - consumed };
+              consumed += length;
+              continue;
+            }
+            if (child.nodeType !== Node.ELEMENT_NODE) continue;
+            const element = child as Element;
+            if (element.tagName.toLowerCase() === "a" && element instanceof HTMLAnchorElement && isFootnoteReferenceAnchor(element)) continue;
+            if (element.tagName.toLowerCase() === "br") {
+              consumed += 1; // readHtmlBlockText représente <br> par un saut de ligne.
+              continue;
+            }
+            const found = visit(element);
+            if (found) return found;
+          }
+          return null;
+        };
+        const found = visit(target);
+        if (found) return found;
+        return lastText && position === consumed
+          ? { node: lastText, offset: lastText.nodeValue?.length || 0 }
           : null;
       };
       const a = locate(start), b = locate(start + runText.length);
