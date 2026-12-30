@@ -400,6 +400,49 @@ export function splitMarginTextLines(value: string | undefined, maxWidth: number
   return value.split(/\r?\n/).flatMap(line => line ? splitText(line, maxWidth) : [""]);
 }
 
+export interface PdfEndnoteItem { number: string; note: string }
+
+/** Convertit le contenu ProseMirror riche d'une note de fin en texte PDF sans perdre les paragraphes. */
+export function pdfEndnoteContentText(value: unknown): string {
+  const visit = (node: any): string => {
+    if (node == null) return "";
+    if (typeof node === "string") return node;
+    if (Array.isArray(node)) return node.map(visit).join("");
+    if (typeof node !== "object") return "";
+    if (node.type === "text") return String(node.text || "");
+    if (node.type === "hardBreak") return "\n";
+    const children = Array.isArray(node.content) ? node.content.map(visit).join("") : "";
+    if (node.type === "paragraph" || node.type === "heading") return children + "\n";
+    if (node.type === "listItem") return "• " + children.trim() + "\n";
+    return children;
+  };
+  return visit(value).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** Collecte une seule fois chaque note de fin, même si son appel apparaît plusieurs fois. */
+export function collectPdfEndnotes(root: ParentNode): PdfEndnoteItem[] {
+  const notes = new Map<string, string>();
+  const add = (number: string, note: string) => {
+    const key = String(number || "").trim();
+    if (!key) return;
+    const existing = notes.get(key) || "";
+    if (!existing || note.length > existing.length) notes.set(key, note);
+  };
+  root.querySelectorAll<HTMLElement>("sup.endnote-ref[data-en-num]").forEach(reference => {
+    const number = reference.dataset["enNum"] || "";
+    let note = "";
+    const raw = reference.dataset["enContent"];
+    if (raw) {
+      try { note = pdfEndnoteContentText(JSON.parse(raw)); } catch { /* Utiliser le texte de secours. */ }
+    }
+    add(number, note || reference.dataset["enNote"] || "");
+  });
+  root.querySelectorAll<HTMLElement>("[data-writer-endnotes] li[data-word-endnote-id]").forEach(item => {
+    add(item.dataset["wordEndnoteId"] || "", item.innerText || item.textContent || "");
+  });
+  return Array.from(notes, ([number, note]) => ({ number, note }));
+}
+
 /** Répartit toutes les lignes de notes sur des feuilles sans en supprimer. */
 export function paginateFootnoteLines(lines: string[], firstPageLimit: number, continuationLimit: number): string[][] {
   if (!lines.length) return [];
@@ -528,6 +571,8 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   // Le PDF est composé avec des objets texte/vectoriels. Aucune capture de feuille complète en PNG.
   const { jsPDF } = await import("jspdf");
   const source = document.createElement("div"); source.innerHTML = extractWriterDocumentHtml(html);
+  const endnotes = collectPdfEndnotes(source);
+  source.querySelectorAll("[data-writer-endnotes]").forEach(section => section.remove());
   const firstWriterPage = source.querySelector<HTMLElement>("section[data-writer-page]");
   const initialLayout = pdfSectionPageLayout(firstWriterPage?.getAttribute("data-page-settings") ?? null, opts);
   let activeLayout = initialLayout;
@@ -1042,6 +1087,59 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         drawWatermark();
         drawFootnoteGroup(continuation);
         drawPageMargins(renderedPageNumber);
+      }
+    }
+    if (endnotes.length) {
+      const endnoteLayout = pages.at(-1)?.layout || initialLayout;
+      activateLayout(endnoteLayout);
+      const mmPerPx = 25.4 / 96;
+      const endnoteLeft = leftMarginMm;
+      const endnoteWidth = Math.max(10, wmm - leftMarginMm - rightMarginMm);
+      const lineHeight = 4.2;
+      const topY = Math.max(12, reserves.top * mmPerPx + 5);
+      const bottomY = hmm - reserves.bottom * mmPerPx - 4;
+      const drawEndnotePage = (withHeading: boolean) => {
+        pdf.addPage([wmm, hmm], endnoteLayout.orientation === "Paysage" ? "landscape" : "portrait");
+        renderedPageNumber++;
+        const paperHex = endnoteLayout.pageColor.replace("#", "");
+        if (/^[0-9a-f]{6}$/i.test(paperHex)) {
+          pdf.setFillColor(parseInt(paperHex.slice(0, 2), 16), parseInt(paperHex.slice(2, 4), 16), parseInt(paperHex.slice(4, 6), 16));
+          pdf.rect(0, 0, wmm, hmm, "F");
+        }
+        if (endnoteLayout.pageBorder) {
+          const border = pdfPageBorderGeometry(wmm, hmm);
+          const borderHex = endnoteLayout.pageBorderColor.replace("#", "");
+          pdf.setDrawColor(parseInt(borderHex.slice(0, 2), 16), parseInt(borderHex.slice(2, 4), 16), parseInt(borderHex.slice(4, 6), 16));
+          pdf.setLineWidth(0.53);
+          pdf.rect(border.x, border.y, border.width, border.height);
+        }
+        drawWatermark();
+        drawPageMargins(renderedPageNumber);
+        let y = topY;
+        if (withHeading) {
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(13);
+          pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
+          pdf.text("Notes de fin", endnoteLeft, y);
+          y += 9;
+        }
+        return { y };
+      };
+      let state = drawEndnotePage(true);
+      for (const item of endnotes) {
+        const text = item.note.trim();
+        if (!text) continue;
+        const wrapped = pdf.splitTextToSize(text, endnoteWidth - 9);
+        const lines = [\`\${item.number}. \${wrapped[0] || ""}\`, ...wrapped.slice(1).map(line => \`   \${line}\`)];
+        for (const line of lines) {
+          if (state.y + lineHeight > bottomY) state = drawEndnotePage(false);
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(9);
+          pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
+          pdf.text(line, endnoteLeft, state.y);
+          state.y += lineHeight;
+        }
+        state.y += 2;
       }
     }
     return pdf.output("blob");
