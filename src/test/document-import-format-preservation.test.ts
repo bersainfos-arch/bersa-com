@@ -1135,3 +1135,27 @@ describe("restauration des notes Word sur les documents volumineux", () => {
     expect(references[count - 1]?.getAttribute("data-fn-num")).toBe(String(count));
   });
 });
+
+describe("préservation des notes Word non encore rattachées", () => {
+  it("ne supprime pas les notes dont le paragraphe source n'a pas été retrouvé", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:footnote w:id="1"><w:p><w:r><w:t>Note un</w:t></w:r></w:p></w:footnote>
+      <w:footnote w:id="2"><w:p><w:r><w:t>Note deux</w:t></w:r></w:p></w:footnote>
+    </w:footnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Paragraphe un</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r></w:p>
+      <w:p><w:r><w:t>Paragraphe deux absent du HTML</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxFootnotes(
+      '<p>Paragraphe un<a href="#footnote-1">1</a></p><ol><li id="footnote-1">Note un</li><li id="footnote-2">Note deux</li></ol>',
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    expect(parsed.querySelector('sup.footnote-ref[data-note="Note un"]')).toBeInTheDocument();
+    expect(parsed.querySelector("#footnote-1")).toBeNull();
+    expect(parsed.querySelector("#footnote-2")).toHaveTextContent("Note deux");
+  });
+});
