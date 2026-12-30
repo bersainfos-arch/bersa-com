@@ -2048,7 +2048,9 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
     const parentIndent = Number(parentItem?.getAttribute("data-writer-numbering-indent-left-twips")) || 0;
     if (first.indentLeft > 0) {
       const indentDeltaTwips = Math.max(0, first.indentLeft - parentIndent);
-      list.style.paddingInlineStart = `${indentDeltaTwips / 15}px`;
+      // padding-left est explicitement autorisé par le sanitizer HTML
+      // de Writer ; padding-inline-start serait supprimé à l'import final.
+      list.style.paddingLeft = `${indentDeltaTwips / 15}px`;
       list.setAttribute("data-writer-numbering-indent-left-twips", String(first.indentLeft));
       list.setAttribute("data-writer-numbering-hanging-twips", String(first.hanging));
       list.setAttribute("data-writer-numbering-alignment", first.alignment);
@@ -2065,7 +2067,6 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       // Garder le type natif pour la sémantique/accessibilité ; le CSS ne
       // masque que le marqueur visuel lorsqu'un marqueur WPS custom est rendu.
       list.setAttribute("type", first.format);
-      if (mapped.every(entry => entry.customMarker)) list.style.listStyleType = "none";
       if (first.start !== 1) list.setAttribute("start", String(first.start));
     }
   }
