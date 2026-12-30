@@ -1004,14 +1004,28 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       gutter: inherited("pgMar", "gutter", "gutter"),
       footnotePosition: (() => {
         if (explicit["footnotePosition"] === "beneathText" || explicit["footnotePosition"] === "pageBottom") return explicit["footnotePosition"];
-        for (let index = sectionIndex; index >= 0; index -= 1) {
-          const owner = sectionNodes[index];
-          const node = owner ? Array.from(owner.getElementsByTagNameNS("*", "footnotePr"))[0] : undefined;
-          const position = node ? Array.from(node.children).find(child => child.localName === "pos") : undefined;
-          const value = read(position, "val");
-          if (value === "beneathText" || value === "pageBottom") return value;
-        }
-        return "";
+        // Contrairement aux dimensions de page, le réglage des notes n'est
+        // pas hérité de la section précédente : chaque section utilise son
+        // propre footnotePr, puis le réglage global de word/settings.xml.
+        // Hériter du premier sectPr propageait par erreur beneathText à toutes
+        // les sections suivantes, même lorsque Word demandait pageBottom.
+        const sectionNode = sectionNodes[sectionIndex];
+        const sectionFootnotePr = sectionNode
+          ? Array.from(sectionNode.children).find(child => child.localName === "footnotePr")
+          : undefined;
+        const sectionPosition = sectionFootnotePr
+          ? Array.from(sectionFootnotePr.children).find(child => child.localName === "pos")
+          : undefined;
+        const sectionValue = read(sectionPosition, "val");
+        if (sectionValue === "beneathText" || sectionValue === "pageBottom") return sectionValue;
+        const globalFootnotePr = settingsXml
+          ? Array.from(settingsXml.getElementsByTagNameNS("*", "footnotePr"))[0]
+          : undefined;
+        const globalPosition = globalFootnotePr
+          ? Array.from(globalFootnotePr.children).find(child => child.localName === "pos")
+          : undefined;
+        const globalValue = read(globalPosition, "val");
+        return globalValue === "beneathText" || globalValue === "pageBottom" ? globalValue : "";
       })(),
       columns: inherited("cols", "num", "columns"), columnSpace: inherited("cols", "space", "columnSpace"), columnSeparator: inherited("cols", "sep", "columnSeparator"),
       columnEqualWidth: inherited("cols", "equalWidth", "columnEqualWidth"),
