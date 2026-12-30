@@ -438,7 +438,8 @@ export function collectPdfEndnotes(root: ParentNode): PdfEndnoteItem[] {
     add(number, note || reference.dataset["enNote"] || "");
   });
   root.querySelectorAll<HTMLElement>("[data-writer-endnotes] li[data-word-endnote-id]").forEach(item => {
-    add(item.dataset["wordEndnoteId"] || "", item.innerText || item.textContent || "");
+    const number = item.dataset["wordEndnoteId"] || "";
+    if (!notes.has(number)) add(number, item.innerText || item.textContent || "");
   });
   return Array.from(notes, ([number, note]) => ({ number, note }));
 }
