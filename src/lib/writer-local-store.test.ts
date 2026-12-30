@@ -38,9 +38,8 @@ describe("writer-local-store IndexedDB recovery", () => {
     successfulRequest["result"] = database;
     const secondRead = readWriterLocalDraft("draft-1");
     queueMicrotask(() => {
-      (successfulRequest["onsuccess"] as ((event: Event) => void) | null)?.(
-        Object.assign(new Event("success"), { target: { result: database } }),
-      );
+      // IndexedDB callbacks read request.result; Event.target is read-only.
+      (successfulRequest["onsuccess"] as ((event: Event) => void) | null)?.(new Event("success"));
     });
 
     await expect(secondRead).resolves.toBe("document restauré");
