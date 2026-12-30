@@ -72,14 +72,14 @@ describe("styles de tableaux WPS et Word", () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
     zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
-      <w:tbl><w:tblPr><w:tblStyle w:val="AccentGrid"/><w:tblLook w:firstRow="1" w:lastRow="1" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr>
+      <w:tbl><w:tblPr><w:tblStyle w:val="MediumGrid3Accent1"/><w:tblLook w:firstRow="1" w:lastRow="1" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr>
         <w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>
         <w:tr><w:tc><w:p><w:r><w:t>En-tête du tableau</w:t></w:r></w:p></w:tc></w:tr>
         <w:tr><w:tc><w:tcPr><w:shd w:val="clear" w:fill="C00000"/></w:tcPr><w:p><w:r><w:t>Cellule personnalisée</w:t></w:r></w:p></w:tc></w:tr>
       </w:tbl><w:sectPr/>
     </w:body></w:document>`);
     zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-      <w:style w:type="table" w:styleId="AccentGrid"><w:name w:val="Medium Grid 3 Accent 1"/>
+      <w:style w:type="table"><w:name w:val="Medium Grid 3 Accent 1"/>
         <w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:tcPr><w:shd w:val="clear" w:fill="4F81BD"/></w:tcPr></w:tblStylePr>
         <w:tblStylePr w:type="lastRow"><w:tcPr><w:shd w:val="clear" w:fill="9BBB59"/></w:tcPr></w:tblStylePr>
       </w:style>
@@ -91,7 +91,7 @@ describe("styles de tableaux WPS et Word", () => {
     );
     const table = new DOMParser().parseFromString(html, "text/html").querySelector("table");
     const cells = Array.from(table?.querySelectorAll("td") || []);
-    expect(table?.getAttribute("data-writer-table-style")).toBe("AccentGrid");
+    expect(table?.getAttribute("data-writer-table-style")).toBe("MediumGrid3Accent1");
     expect(cells[0]?.style.backgroundColor).toBe("rgb(79, 129, 189)");
     expect(cells[0]?.style.fontWeight).toBe("bold");
     expect(cells[0]?.style.color).toBe("rgb(255, 255, 255)");
