@@ -3275,13 +3275,15 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
   const zip = await loadDocxZip(buffer);
   const main = zip.file("word/document.xml");
   if (!main) return html;
-  const [mainSource, stylesSource] = await Promise.all([
+  const [mainSource, stylesSource, themeSource] = await Promise.all([
     main.async("string"),
     zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
+    zip.file("word/theme/theme1.xml")?.async("string") ?? Promise.resolve(""),
   ]);
   const xml = new DOMParser().parseFromString(mainSource, "application/xml");
   const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
-  if (xml.querySelector("parsererror") || stylesXml?.querySelector("parsererror")) return html;
+  const themeXml = themeSource ? new DOMParser().parseFromString(themeSource, "application/xml") : null;
+  if (xml.querySelector("parsererror") || stylesXml?.querySelector("parsererror") || themeXml?.querySelector("parsererror")) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
   // Les tableaux contenus dans les zones de texte flottantes sont des objets
   // internes aux formes, pas des tableaux du flux principal Mammoth. Les compter
@@ -3302,7 +3304,36 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
     const found = Array.from(element.attributes).find(item => item.localName === name);
     return found?.value || "";
   };
-      const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  const themeScheme = themeXml?.getElementsByTagNameNS("*", "clrScheme")[0];
+  const themeAliases: Record<string, string> = {
+    text1: "dk1", background1: "lt1", text2: "dk2", background2: "lt2",
+  };
+  const resolveOoxmlColor = (node: Element | null, valueName: string, themeName: string) => {
+    if (!node) return "";
+    const direct = attr(node, valueName);
+    let hex = /^[0-9a-f]{6}$/i.test(direct) ? direct : "";
+    if (!hex) {
+      const token = attr(node, themeName);
+      const themeKey = themeAliases[token] || token;
+      const entry = themeScheme ? directChildren(themeScheme, themeKey)[0] : undefined;
+      const rgb = entry && (directChildren(entry, "srgbClr")[0] || directChildren(entry, "sysClr")[0]);
+      const candidate = attr(rgb || null, "val") || attr(rgb || null, "lastClr");
+      if (/^[0-9a-f]{6}$/i.test(candidate)) hex = candidate;
+    }
+    if (!hex) return "";
+    const tint = attr(node, "themeTint");
+    const shade = attr(node, "themeShade");
+    if (/^[0-9a-f]{2}$/i.test(tint) || /^[0-9a-f]{2}$/i.test(shade)) {
+      const amount = parseInt(tint || shade, 16) / 255;
+      const channels = [0, 2, 4].map(index => parseInt(hex.slice(index, index + 2), 16));
+      hex = channels.map(channel => {
+        const value = tint ? channel + (255 - channel) * amount : channel * amount;
+        return Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, "0");
+      }).join("");
+    }
+    return "#" + hex.toLowerCase();
+  };
+  const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   const borderStyle = (value: string) => ({
     single: "solid", thick: "solid", double: "double", dotted: "dotted",
     dashed: "dashed", dashSmallGap: "dashed", dotDash: "dashed", dotDotDash: "dashed",
@@ -3499,17 +3530,16 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
         if (bold) css.push("font-weight:" + (["0", "false", "off"].includes(attr(bold, "val").toLowerCase()) ? "normal" : "bold"));
         const italic = runProperty("i");
         if (italic) css.push("font-style:" + (["0", "false", "off"].includes(attr(italic, "val").toLowerCase()) ? "normal" : "italic"));
-        const runColor = attr(runProperty("color") || null, "val");
-        if (/^[0-9a-f]{6}$/i.test(runColor)) css.push("color:#" + runColor.toLowerCase());
+        const runColor = resolveOoxmlColor(runProperty("color") || null, "val", "themeColor");
+        if (runColor) css.push("color:" + runColor);
         const fonts = runProperty("rFonts");
         const fontFamily = attr(fonts || null, "ascii") || attr(fonts || null, "hAnsi") || attr(fonts || null, "eastAsia");
         if (/^[\\w ,'-]{1,80}$/.test(fontFamily)) css.push("font-family:'" + fontFamily.replace(/['\\\\]/g, "") + "'");
         const size = Number(attr(runProperty("sz") || null, "val"));
         if (Number.isFinite(size) && size >= 8 && size <= 400) css.push("font-size:" + (size / 2) + "pt");
         const shading = cellProperty("shd");
-        const fill = attr(shading || null, "fill");
-        if (/^[0-9a-f]{6}$/i.test(fill)) {
-          const color = "#" + fill.toLowerCase();
+        const color = resolveOoxmlColor(shading || null, "fill", "themeFill");
+        if (color) {
           targetCell.setAttribute("data-writer-cell-bg", color);
           css.push("background-color:" + color);
         }
@@ -3542,10 +3572,10 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
             if (!node) return null;
             const rawValue = attr(node, "val");
             const style = rawValue === "nil" || rawValue === "none" ? "none" : borderStyle(rawValue);
-            const color = attr(node, "color");
+            const edgeColor = resolveOoxmlColor(node, "color", "themeColor");
             const size = Number(attr(node, "sz"));
             const width = Number.isFinite(size) && size > 0 ? Math.max(0.5, size / 6) : 0;
-            const edgeColor = /^[0-9a-f]{6}$/i.test(color) ? "#" + color.toLowerCase() : "";
+            
             targetCell.setAttribute("data-writer-cell-border-" + edge + "-style", style || "none");
             if (edgeColor) targetCell.setAttribute("data-writer-cell-border-" + edge + "-color", edgeColor);
             targetCell.setAttribute("data-writer-cell-border-" + edge + "-width", String(width));
