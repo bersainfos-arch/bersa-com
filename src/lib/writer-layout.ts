@@ -75,9 +75,18 @@ export function findBookmarkRange(editor: Editor, name: string): { from: number;
 export const Bookmark = Mark.create({
   name: "bookmark",
   inclusive: false,
-  addAttributes: () => ({ name: { default: "", parseHTML: el => el.getAttribute("data-bookmark") } }),
+  addAttributes: () => ({
+    name: { default: "", parseHTML: el => el.getAttribute("data-bookmark") },
+    // Les liens internes Word utilisent des fragments #id. Conserver l'identifiant
+    // sur le marqueur ProseMirror est indispensable : l'id du paragraphe parent
+    // est sinon perdu au parsing HTML.
+    id: { default: "", parseHTML: el => el.getAttribute("id") || "" },
+  }),
   parseHTML: () => [{ tag: "span[data-bookmark]" }],
-  renderHTML: ({ mark }) => ["span", { "data-bookmark": mark.attrs["name"] }, 0],
+  renderHTML: ({ mark }) => ["span", {
+    "data-bookmark": mark.attrs["name"],
+    ...(mark.attrs["id"] ? { id: mark.attrs["id"] } : {}),
+  }, 0],
 });
 
 export function setParagraphLayout(editor: Editor, attrs: Record<string, unknown>) {
