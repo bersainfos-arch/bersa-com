@@ -90,6 +90,8 @@ describe("options de notes de bas de page", () => {
   it.each([
     '<p><sup><a href="#footnote-1">1</a></sup></p><ol><li id="footnote-1">Note importée</li></ol>',
     '<p><a href="#footnote-1"><sup>1</sup></a></p><ol><li id="footnote-1">Note importée</li></ol>',
+    '<p><a href="#footnote-ref-1"><sup>1</sup></a></p><ol><li id="footnote-1">Note importée</li></ol>',
+    '<p><a href="#_ftnref1"><sup>1</sup></a></p><ol><li id="footnote-1">Note importée</li></ol>',
   ])("détache l'appel de note du lien de navigation externe Word", html => {
     const restored = restoreMammothFootnotes(html);
     const doc = new DOMParser().parseFromString(restored, "text/html");
