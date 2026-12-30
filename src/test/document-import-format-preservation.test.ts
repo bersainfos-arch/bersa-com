@@ -1440,5 +1440,4 @@ describe("export DOCX des textes de formes", () => {
     expect(xml).toContain(">Texte </a:t>");
     expect(xml).toContain(">important</a:t>");
   });
-  });
 });
