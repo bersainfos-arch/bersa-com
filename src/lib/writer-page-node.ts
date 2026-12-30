@@ -274,7 +274,7 @@ export const WriterPageNode = Node.create({
   },
 
   addNodeView() {
-    return ({ node, editor }) => {
+    return ({ node }) => {
       const dom = document.createElement("section");
       dom.className = "writer-page-node";
       dom.setAttribute("data-writer-page", "");
