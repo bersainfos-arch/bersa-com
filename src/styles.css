@@ -13311,6 +13311,9 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .home-editor .writer-editor-content li[data-writer-numbering-format="1"][data-writer-numbering-marker-render="custom"]::before {
   content: attr(data-writer-numbering-marker-prefix) counter(list-item, decimal) attr(data-writer-numbering-marker-suffix);
 }
+.home-editor .writer-editor-content li[data-writer-numbering-format="decimalZero"][data-writer-numbering-marker-render="custom"]::before {
+  content: attr(data-writer-numbering-marker-prefix) counter(list-item, decimal-leading-zero) attr(data-writer-numbering-marker-suffix);
+}
 .home-editor .writer-editor-content li[data-writer-numbering-format="a"][data-writer-numbering-marker-render="custom"]::before {
   content: attr(data-writer-numbering-marker-prefix) counter(list-item, lower-alpha) attr(data-writer-numbering-marker-suffix);
 }
