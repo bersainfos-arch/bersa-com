@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { Script } from "node:vm";
+import { runInNewContext, Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const workerSource = await readFile(resolve(process.cwd(), "public/sw.js"), "utf8");
@@ -11,7 +11,77 @@ const cvSource = await readFile(resolve(process.cwd(), "src/routes/cv-studio.tsx
 const antiPlagiarismSource = await readFile(resolve(process.cwd(), "src/routes/anti-plagiat.tsx"), "utf8");
 const documentsSource = await readFile(resolve(process.cwd(), "src/routes/documents.tsx"), "utf8");
 
+
+function createServiceWorkerHarness(fetchImpl: typeof fetch = fetch) {
+  const listeners = new Map<string, (event: any) => void>();
+  const entries = new Map<string, Response>();
+  const cache = {
+    async match(key: string | { url: string }) {
+      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key.url;
+      return entries.get(url)?.clone();
+    },
+    async put(key: string | { url: string }, response: Response) {
+      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key.url;
+      entries.set(url, response.clone());
+    },
+    async keys() {
+      return [...entries.keys()].map(url => ({ url }));
+    },
+    async delete(key: string | { url: string }) {
+      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key.url;
+      return entries.delete(url);
+    },
+  };
+  const self = {
+    location: { origin: "https://bersa.test" },
+    addEventListener: (type: string, listener: (event: any) => void) => listeners.set(type, listener),
+    skipWaiting: async () => undefined,
+    clients: { claim: async () => undefined, matchAll: async () => [] },
+  };
+  const caches = {
+    open: async () => cache,
+    keys: async () => ["bersa-writer-shell-test"],
+    delete: async () => true,
+  };
+  runInNewContext(workerSource, { self, caches, URL, fetch: fetchImpl, Response, Promise });
+  return {
+    entries,
+    dispatchFetch(request: { method: string; url: string; mode: string }) {
+      let responsePromise: Promise<Response> | undefined;
+      const event = {
+        request,
+        respondWith: (promise: Promise<Response>) => { responsePromise = promise; },
+        waitUntil: (_promise: Promise<unknown>) => undefined,
+      };
+      listeners.get("fetch")?.(event);
+      return responsePromise;
+    },
+  };
+}
+
 describe("accès hors ligne BERSA Writer", () => {
+  it("sert réellement une route Writer déjà visitée lorsque le réseau tombe", async () => {
+    const harness = createServiceWorkerHarness(async () => { throw new Error("offline"); });
+    harness.entries.set("https://bersa.test/redaction", new Response("éditeur conservé"));
+    const response = await harness.dispatchFetch({
+      method: "GET",
+      url: "https://bersa.test/redaction",
+      mode: "navigate",
+    });
+    expect(response).toBeDefined();
+    await expect(response!.text()).resolves.toBe("éditeur conservé");
+  });
+
+  it("laisse les API hors du cache applicatif et ne les intercepte pas", () => {
+    const harness = createServiceWorkerHarness(async () => new Response("network"));
+    const response = harness.dispatchFetch({
+      method: "GET",
+      url: "https://bersa.test/api/documents",
+      mode: "cors",
+    });
+    expect(response).toBeUndefined();
+  });
+
   it("conserve un service worker syntaxiquement valide", () => {
     expect(() => new Script(workerSource)).not.toThrow();
   });
