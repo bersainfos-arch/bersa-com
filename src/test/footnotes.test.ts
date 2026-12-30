@@ -245,6 +245,8 @@ describe("options de notes de bas de page", () => {
       expect(importedContent?.[0]?.["content"]).toEqual(expect.arrayContaining([
         expect.objectContaining({ type: "text", text: "Texte gras", marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]) }),
       ]));
+      expect(JSON.stringify(importedContent)).not.toContain('"text":""');
+      expect(() => importedContent?.map(block => importedEditor.schema.nodeFromJSON(block))).not.toThrow();
     } finally {
       importedEditor.destroy();
     }
