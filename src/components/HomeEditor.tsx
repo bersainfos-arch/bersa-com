@@ -1893,6 +1893,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   // sur une page éloignée pendant que l'utilisateur parcourt le document).
   useEffect(() => {
     if (!editor?.view?.dom) return;
+    lastVisibleSettingsPage.current = null;
+    syncingVisiblePageSettings.current = false;
+    setActiveStructuralPageIndex(0);
     const dom = editor.view.dom as HTMLElement;
     const scrollParents: HTMLElement[] = [];
     let ancestor = dom.parentElement;
