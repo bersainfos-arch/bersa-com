@@ -845,11 +845,19 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               wordCount: countWriterWords(editor.getText()),
               category: isAcademicGenerated ? "academic" : "general",
             };
-            localStorage.setItem(localKey, JSON.stringify(updated));
-            const index = JSON.parse(localStorage.getItem("bersa_writer_drafts_index") || "[]") as string[];
+            const serialized = JSON.stringify(updated);
+            try { localStorage.setItem(localKey, serialized); } catch {
+              // Le brouillon complet reste conservé dans IndexedDB si localStorage est saturé.
+            }
+            void saveWriterLocalDraft(localKey, serialized);
+            const rawIndex = localStorage.getItem("bersa_writer_drafts_index")
+              || await readWriterLocalDraft("bersa_writer_drafts_index");
+            const index = rawIndex ? JSON.parse(rawIndex) as string[] : [];
             if (!index.includes(activeLocalId)) {
               index.unshift(activeLocalId);
-              localStorage.setItem("bersa_writer_drafts_index", JSON.stringify(index.slice(0, 40)));
+              const nextIndex = JSON.stringify(index.slice(0, 40));
+              try { localStorage.setItem("bersa_writer_drafts_index", nextIndex); } catch {}
+              void saveWriterLocalDraft("bersa_writer_drafts_index", nextIndex);
             }
           }
         }
@@ -1279,10 +1287,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setWriterDraftsLoading(true);
     const localDrafts: WriterOpenDraft[] = [];
     try {
-      const rawIndex = localStorage.getItem("bersa_writer_drafts_index");
+      const rawIndex = localStorage.getItem("bersa_writer_drafts_index")
+        || await readWriterLocalDraft("bersa_writer_drafts_index");
       const index: string[] = rawIndex ? JSON.parse(rawIndex) : [];
       for (const id of index) {
-        const raw = localStorage.getItem("bersa_writer_draft_" + id);
+        const draftKey = "bersa_writer_draft_" + id;
+        const raw = localStorage.getItem(draftKey) || await readWriterLocalDraft(draftKey);
         if (!raw) continue;
         try {
           const draft = JSON.parse(raw) as { title?: string; updatedAt?: string; wordCount?: number; content?: string };
@@ -1334,7 +1344,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     try {
       if (id.startsWith("local:")) {
         const localId = id.slice("local:".length);
-        const raw = localStorage.getItem("bersa_writer_draft_" + localId);
+        const draftKey = "bersa_writer_draft_" + localId;
+        const raw = localStorage.getItem(draftKey) || await readWriterLocalDraft(draftKey);
         if (!raw) throw new Error("Brouillon local introuvable.");
         const draft = JSON.parse(raw) as { content: string; title: string; createdAt?: string; updatedAt?: string; category?: string };
         documentGeneration.current += 1;
@@ -1378,14 +1389,17 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     }
   };
 
-  const saveLocalWriterDraft = () => {
+  const saveLocalWriterDraft = async () => {
     if (!editor) return;
     try {
-      const storedActiveId = localStorage.getItem("bersa_writer_active_local_draft_id");
+      let storedActiveId: string | null = null;
+      try { storedActiveId = localStorage.getItem("bersa_writer_active_local_draft_id"); } catch {}
       const id = storedActiveId || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "local-" + Date.now());
       const now = new Date().toISOString();
-      const index: string[] = JSON.parse(localStorage.getItem("bersa_writer_drafts_index") || "[]");
-      const previousRaw = localStorage.getItem("bersa_writer_draft_" + id);
+      const draftKey = "bersa_writer_draft_" + id;
+      const previousRaw = (() => {
+        try { return localStorage.getItem(draftKey); } catch { return null; }
+      })() || await readWriterLocalDraft(draftKey);
       const previousDraft = previousRaw ? JSON.parse(previousRaw) as { createdAt?: string } : null;
       const draft = {
         title: docFileName,
@@ -1395,13 +1409,28 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         wordCount: countWriterWords(editor.getText()),
         category: isAcademicGenerated ? "academic" : "general",
       };
-      localStorage.setItem("bersa_writer_draft_" + id, JSON.stringify(draft));
+      const serialized = JSON.stringify(draft);
+      const indexedDbSaved = await saveWriterLocalDraft(draftKey, serialized);
+      let localDraftSaved = false;
+      try { localStorage.setItem(draftKey, serialized); localDraftSaved = true; } catch {
+        // Les documents volumineux sont conservés dans IndexedDB.
+      }
+      const rawIndex = (() => {
+        try { return localStorage.getItem("bersa_writer_drafts_index"); } catch { return null; }
+      })() || await readWriterLocalDraft("bersa_writer_drafts_index");
+      const index: string[] = rawIndex ? JSON.parse(rawIndex) : [];
       if (!index.includes(id)) index.unshift(id);
-      localStorage.setItem("bersa_writer_drafts_index", JSON.stringify(index.slice(0, 40)));
-      localStorage.setItem("bersa_writer_active_local_draft_id", id);
+      const serializedIndex = JSON.stringify(index.slice(0, 40));
+      const indexedDbIndexSaved = await saveWriterLocalDraft("bersa_writer_drafts_index", serializedIndex);
+      let localIndexSaved = false;
+      try { localStorage.setItem("bersa_writer_drafts_index", serializedIndex); localIndexSaved = true; } catch {}
+      try { localStorage.setItem("bersa_writer_active_local_draft_id", id); } catch {}
+      if (!(indexedDbSaved || localDraftSaved) || !(indexedDbIndexSaved || localIndexSaved)) {
+        throw new Error("Le stockage local n'a pas confirmé l'enregistrement complet.");
+      }
       toast.success("Brouillon enregistré sur cet appareil.");
     } catch {
-      toast.error("Le stockage local est saturé ou indisponible. Utilisez l’enregistrement sur l’appareil.");
+      toast.error("Le stockage local est saturé ou indisponible. Exportez le document pour conserver une copie.");
     }
   };
 
