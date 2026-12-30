@@ -123,6 +123,35 @@ describe("options de notes de bas de page", () => {
     expect(doc.querySelector("sup.footnote-ref")?.id).toBe("fnref-1");
   });
 
+  it("conserve le format riche des notes OOXML jusqu'au modèle ProseMirror", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:footnoteReference w:id="1"/></w:r></w:p></w:body></w:document>');
+    zip.file("word/footnotes.xml", '<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:id="1"><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Texte important</w:t></w:r><w:r><w:t xml:space="preserve"> et suite</w:t></w:r></w:p></w:footnote></w:footnotes>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxFootnotes('<p><a href="#footnote-1"><sup>1</sup></a></p>', buffer);
+    const html = new DOMParser().parseFromString(restored, "text/html");
+    const marker = html.querySelector<HTMLElement>("sup.footnote-ref");
+    expect(marker?.dataset["note"]).toBe("Texte important et suite");
+    expect(marker?.dataset["noteContent"]).toBeTruthy();
+
+    const importedEditor = new Editor({ extensions: [StarterKit, Footnote], content: restored });
+    try {
+      const imported = collectFootnotes(importedEditor);
+      expect(imported).toHaveLength(1);
+      expect(imported[0]?.noteContent).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+          type: "paragraph",
+          content: expect.arrayContaining([
+            expect.objectContaining({ type: "text", text: "Texte important", marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]) }),
+          ]),
+        }),
+      ]));
+      expect(importedEditor.getHTML()).toContain('"type":"bold"');
+    } finally {
+      importedEditor.destroy();
+    }
+  });
+
   it("restaure les 225 notes d’un document DOCX long avec plusieurs sections", async () => {
     const zip = new JSZip();
     // Le mémoire réel contient 225 appels dans 182 paragraphes :
