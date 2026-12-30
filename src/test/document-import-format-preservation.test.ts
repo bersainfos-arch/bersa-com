@@ -1109,6 +1109,28 @@ describe("préservation des formes décoratives VML", () => {
     expect(shape?.getAttribute("data-bersa-rotation")).toBe("45");
     expect(shape?.getAttribute("data-bersa-text")).toBe("");
   });
+
+  it("conserve les espaces, sauts manuels, tabulations et paragraphes vides du texte VML", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:v="urn:schemas-microsoft-com:vml">
+        <w:body><w:p><w:r><w:pict>
+          <v:shape style="width:180pt;height:90pt">
+            <v:textbox><w:txbxContent>
+              <w:p><w:r><w:t xml:space="preserve">  Avant  </w:t><w:br/><w:t>Après</w:t><w:cr/><w:tab/><w:t>Suite  </w:t></w:r></w:p>
+              <w:p/>
+              <w:p><w:r><w:t>Dernière ligne</w:t></w:r></w:p>
+            </w:txbxContent></v:textbox>
+          </v:shape>
+        </w:pict></w:r></w:p></w:body>
+      </w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxTextBoxes("<p>Texte avant la forme</p>", bytes);
+    const shape = new DOMParser().parseFromString(html, "text/html").querySelector("svg[data-bersa-vector-shape]");
+    expect(shape?.getAttribute("data-bersa-text")).toBe("  Avant  \\nAprès\\n\\tSuite  \\n\\nDernière ligne");
+  });
 });
 
 describe("affectation du contenu aux pages et marges propres à chaque section", () => {
