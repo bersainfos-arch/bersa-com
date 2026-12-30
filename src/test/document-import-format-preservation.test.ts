@@ -85,9 +85,10 @@ describe("styles de tableaux WPS et Word", () => {
       <w:style w:type="table" w:styleId="MediumGrid3"><w:name w:val="Medium Grid 3 Accent 1"/><w:basedOn w:val="NormalTable"/>
         <w:tblPr><w:tblBorders><w:top w:val="single" w:sz="8" w:color="4F81BD"/><w:left w:val="single" w:sz="8" w:color="4F81BD"/><w:bottom w:val="single" w:sz="8" w:color="4F81BD"/><w:right w:val="single" w:sz="8" w:color="4F81BD"/><w:insideH w:val="single" w:sz="4" w:color="9BBB59"/><w:insideV w:val="single" w:sz="4" w:color="9BBB59"/></w:tblBorders></w:tblPr>
         <w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:tcPr><w:shd w:val="clear" w:fill="4F81BD"/></w:tcPr></w:tblStylePr>
-        <w:tblStylePr w:type="lastRow"><w:tcPr><w:shd w:val="clear" w:fill="9BBB59"/></w:tcPr></w:tblStylePr>
+        <w:tblStylePr w:type="lastRow"><w:rPr><w:color w:val="auto" w:themeColor="accent1"/></w:rPr><w:tcPr><w:shd w:val="clear" w:fill="9BBB59"/></w:tcPr></w:tblStylePr>
       </w:style>
     </w:styles>`);
+    zip.file("word/theme/theme1.xml", `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="Office"><a:accent1><a:srgbClr val="4F81BD"/></a:accent1><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1></a:clrScheme></a:themeElements></a:theme>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const html = await restoreDocxTableFormatting(
       "<table><tbody><tr><td><p>En-tête du tableau</p></td></tr><tr><td><p>Cellule personnalisée</p></td></tr></tbody></table>",
@@ -103,6 +104,7 @@ describe("styles de tableaux WPS et Word", () => {
     expect(cells[0]?.style.borderTopStyle).toBe("solid");
     expect(cells[0]?.style.borderTopColor).toBe("rgb(79, 129, 189)");
     expect(cells[1]?.style.backgroundColor).toBe("rgb(192, 0, 0)");
+    expect(cells[1]?.style.color).toBe("rgb(79, 129, 189)");
     expect(cells[1]?.style.borderLeftStyle).toBe("solid");
     expect(cells[1]?.style.borderLeftColor).toBe("rgb(79, 129, 189)");
   });
