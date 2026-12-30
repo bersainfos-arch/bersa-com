@@ -2485,14 +2485,10 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
     return parts.join("");
   };
 
-  const sourceParagraphs = Array.from(body.getElementsByTagNameNS("*", "p")).filter(paragraph => {
-    let parent: Element | null = paragraph.parentElement;
-    while (parent && parent !== body) {
-      if (parent.localName === "txbxContent" || parent.localName === "txBody") return false;
-      parent = parent.parentElement;
-    }
-    return true;
-  });
+  // Exclure aussi les paragraphes enveloppes qui contiennent une zone de texte :
+  // sinon leur texte interne peut voler la correspondance du paragraphe principal
+  // et attribuer un signet Word à la mauvaise cible (sommaire/référence croisée).
+  const sourceParagraphs = getDocxMainBodyParagraphs(xml);
   const doc = new DOMParser().parseFromString(html, "text/html");
   const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li,td,th"))
     .filter(target => !["td", "th"].includes(target.tagName.toLowerCase())
