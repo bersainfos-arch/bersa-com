@@ -2873,7 +2873,17 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
   const xml = new DOMParser().parseFromString(await main.async("string"), "application/xml");
   if (xml.querySelector("parsererror")) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const sourceTables = Array.from(xml.getElementsByTagNameNS("*", "tbl"));
+  // Les tableaux contenus dans les zones de texte flottantes sont des objets
+  // internes aux formes, pas des tableaux du flux principal Mammoth. Les compter
+  // ici décale les styles/largeurs de tous les tableaux ordinaires qui suivent.
+  const sourceTables = Array.from(xml.getElementsByTagNameNS("*", "tbl")).filter(table => {
+    let parent: Element | null = table.parentElement;
+    while (parent && parent !== xml.documentElement) {
+      if (parent.localName === "txbxContent" || parent.localName === "txBody") return false;
+      parent = parent.parentElement;
+    }
+    return true;
+  });
   const targetTables = Array.from(doc.querySelectorAll<HTMLTableElement>("table"));
   const directChildren = (parent: Element, name: string) =>
     Array.from(parent.children).filter(child => child.localName === name);
