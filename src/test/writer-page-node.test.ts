@@ -1284,6 +1284,14 @@ describe("mesure des lignes de texte dans le pied de feuille", () => {
     ], 22)).toBe(44);
   });
 
+  it("mesure efficacement les paragraphes longs contenant de nombreux fragments inline", () => {
+    const rects = Array.from({ length: 2500 }, (_, index) => [
+      { top: index * 22, height: 14 },
+      { top: index * 22 + 0.5, height: 14 },
+    ]).flat();
+    expect(calculateWriterTextLinesHeight(rects, 22)).toBe(2500 * 22);
+  });
+
   it("ignore les rectangles invalides et protège une interligne invalide", () => {
     expect(calculateWriterTextLinesHeight([
       { top: 10, height: 12 },
