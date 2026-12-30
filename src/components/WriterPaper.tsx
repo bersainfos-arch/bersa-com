@@ -540,7 +540,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   useEffect(() => {
     const sheet = editor?.view.dom, root = host.current;
     if (!sheet || !root) return;
-    const measureNotes = () => {
+    const measureNotesNow = () => {
       const marginPages = Array.from(root.querySelectorAll<HTMLElement>(".writer-page-margins"));
       // Construire les index DOM une seule fois par mesure évite les
       // querySelector répétés pour chaque page (quadratique sur les mémoires
@@ -633,6 +633,17 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       }
       if (sheet.dataset["noteReserve"] !== undefined) delete sheet.dataset["noteReserve"];
     };
+    // ResizeObserver ne doit jamais écrire dans le DOM pendant sa phase de notification.
+    // Déporter les lectures et l'éventuelle mise à jour de pagination à la frame suivante
+    // évite les cycles de redimensionnement et les oscillations visibles du texte.
+    let measureFrame: number | null = null;
+    const measureNotes = () => {
+      if (measureFrame !== null) return;
+      measureFrame = window.requestAnimationFrame(() => {
+        measureFrame = null;
+        measureNotesNow();
+      });
+    };
     const observer = new ResizeObserver(measureNotes);
     // Le calcul des notes ne dépend que des pages qui en portent réellement.
     // Observer tous les nœuds du document multipliait inutilement les
@@ -662,7 +673,10 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       if (marker) observer.observe(marker);
     });
     measureNotes();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (measureFrame !== null) window.cancelAnimationFrame(measureFrame);
+    };
   }, [editor, footnotes, layout.height, layout.pages, layout.pageLayouts]);
 
   // Mesure les véritables hauteurs des en-têtes et pieds (y compris les retours à la ligne).
