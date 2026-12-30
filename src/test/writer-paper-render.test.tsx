@@ -1555,3 +1555,19 @@ describe("numérotation des continuations de section", () => {
     ])).toEqual([1, 2, 1, 3, 2]);
   });
 });
+
+
+describe("transparence de la zone de notes de bas de page", () => {
+  it("supprime le rectangle de fond sans masquer le séparateur ni désactiver la saisie", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("la zone des notes reste intégrée au papier");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rules = styles.slice(start);
+    expect(rules).toContain(".writer-internal-notes");
+    expect(rules).toContain("background: transparent !important;");
+    expect(rules).toContain("background-color: transparent !important;");
+    expect(rules).toContain(".writer-footnote-content");
+    expect(rules).not.toContain("display: none");
+    expect(rules).not.toContain("pointer-events: none");
+  });
+});
