@@ -262,20 +262,16 @@ export function resolveWriterFootnotePageIndexFromGeometry(
   if (!pages.length || ![anchorCenterTop, hostTop, scale].every(Number.isFinite) || scale <= 0) return null;
   const paperTop = (anchorCenterTop - hostTop) / scale;
   if (!Number.isFinite(paperTop)) return null;
-  let nearestIndex = 0;
-  let nearestDistance = Number.POSITIVE_INFINITY;
   for (let index = 0; index < pages.length; index += 1) {
     const page = pages[index];
     if (!page || !Number.isFinite(page.top) || !Number.isFinite(page.height) || page.height <= 0) continue;
     const bottom = page.top + page.height;
+    // Une ancre située dans l'interstice, avant la première page ou après la
+    // dernière ne doit jamais être affectée arbitrairement à une feuille voisine.
+    // Le résolveur structurel peut alors fournir le repli stable du document.
     if (paperTop >= page.top && paperTop <= bottom) return index;
-    const distance = paperTop < page.top ? page.top - paperTop : paperTop - bottom;
-    if (distance < nearestDistance) {
-      nearestDistance = distance;
-      nearestIndex = index;
-    }
   }
-  return Number.isFinite(nearestDistance) ? nearestIndex : null;
+  return null;
 }
 
 export function resolveWriterFootnotePageIndicesInOrder(
