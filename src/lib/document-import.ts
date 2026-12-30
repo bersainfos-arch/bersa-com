@@ -3386,7 +3386,10 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       directChildren(tableProperties || sourceTable, name)[0]
       || [...styledTableProperties].reverse().map(parent => directChildren(parent, name)[0]).find(Boolean);
     const tableBorders = tableProperty("tblBorders");
-    const tableCellMargins = tableProperty("tblCellMar");
+    const tableCellMargins = directChildren(tableProperties || sourceTable, "tblCellMar")[0]
+      || [...styleChain].reverse()
+        .map(style => directChildren(directChildren(style, "tblPr")[0] || style, "tblCellMar")[0])
+        .find((value): value is Element => Boolean(value));
     const tableLook = directChildren(tableProperties || sourceTable, "tblLook")[0];
     const lookEnabled = (name: string, fallback: boolean) => {
       const value = attr(tableLook || null, name);
@@ -3413,11 +3416,12 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       targetTable.style.borderCollapse = "collapse";
       targetTable.style.borderSpacing = "0";
     }
-    const tableMargin = (side: string) => directChildren(tableCellMargins || sourceTable, side)[0];
+    const tableMargin = (side: string) => tableCellMargins ? directChildren(tableCellMargins, side)[0] : undefined;
     const marginCss = (side: string) => {
       const node = tableMargin(side);
-      const amount = Number(attr(node || null, "w"));
-      const unit = attr(node || null, "type");
+      if (!node) return undefined;
+      const amount = Number(attr(node, "w"));
+      const unit = attr(node, "type");
       return Number.isFinite(amount) && amount >= 0 && amount <= 31680 && (!unit || unit === "dxa")
         ? Math.round((amount / 15) * 100) / 100 : undefined;
     };
