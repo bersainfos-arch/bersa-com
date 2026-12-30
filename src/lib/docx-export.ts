@@ -738,7 +738,7 @@ function docxNodeText(node: JNode): string {
   return node.type === "text" ? String(node.text || "") : (node.content || []).map(docxNodeText).join("");
 }
 function hasDocxEndnoteBookmark(node: JNode): boolean {
-  if ((node.marks || []).some(mark => mark.type === "bookmark" && /^endnote-\d+$/.test(String(mark.attrs?.name || "")))) return true;
+  if ((node.marks || []).some(mark => mark.type === "bookmark" && /^endnote-(?:ref-)?\d+$/.test(String(mark.attrs?.name || "")))) return true;
   return (node.content || []).some(hasDocxEndnoteBookmark);
 }
 function stripDocxEndnoteSection(node: JNode): JNode {
@@ -746,10 +746,22 @@ function stripDocxEndnoteSection(node: JNode): JNode {
   const next: JNode[] = [];
   for (let index = 0; index < content.length; index++) {
     const current = content[index]!;
-    const following = content[index + 1];
     const isHeading = current.type === "heading" && docxNodeText(current).trim().toLocaleLowerCase() === "notes de fin";
-    const isEndnoteList = following?.type === "orderedList" && (following.content || []).some(hasDocxEndnoteBookmark);
-    if (isHeading && isEndnoteList) { index++; continue; }
+    if (isHeading) {
+      // Writer peut aplatir la liste des notes en paragraphes numérotés.
+      // Les signets endnote-* et endnote-ref-* identifient alors les blocs
+      // de notes de manière stable, indépendamment du type de liste.
+      let endnoteSectionEnd = index + 1;
+      let foundEndnoteContent = false;
+      while (endnoteSectionEnd < content.length && hasDocxEndnoteBookmark(content[endnoteSectionEnd]!)) {
+        foundEndnoteContent = true;
+        endnoteSectionEnd++;
+      }
+      if (foundEndnoteContent) {
+        index = endnoteSectionEnd - 1;
+        continue;
+      }
+    }
     next.push(stripDocxEndnoteSection(current));
   }
   return { ...node, ...(node.content ? { content: next } : {}) };
