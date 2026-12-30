@@ -17,9 +17,14 @@ describe("import DOCX de bout en bout", () => {
     };
     const bytes = buildDocxBytes(source, { format: "Letter", landscape: true, marginCm: 1.5 });
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-    const file = new File([buffer], "roundtrip-writer.docx", {
+    // L'environnement de test ne fournit pas toujours File.arrayBuffer().
+    // Le contrat de l'importeur est le nom, la taille et la lecture binaire.
+    const file = {
+      name: "roundtrip-writer.docx",
+      size: buffer.byteLength,
       type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    });
+      arrayBuffer: async () => buffer,
+    } as File;
 
     const imported = await importDocumentFile(file);
     const parsed = new DOMParser().parseFromString(imported.html, "text/html");
