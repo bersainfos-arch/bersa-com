@@ -1403,8 +1403,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     }
   };
 
-  const saveLocalWriterDraft = async () => {
-    if (!editor) return;
+  const saveLocalWriterDraft = async (): Promise<boolean> => {
+    if (!editor) return false;
     try {
       let storedActiveId: string | null = null;
       try { storedActiveId = localStorage.getItem("bersa_writer_active_local_draft_id"); } catch {}
@@ -1440,8 +1440,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         throw new Error("Le stockage local n'a pas confirmé l'enregistrement complet.");
       }
       toast.success("Brouillon enregistré sur cet appareil.");
+      return true;
     } catch {
       toast.error("Le stockage local est saturé ou indisponible. Exportez le document pour conserver une copie.");
+      return false;
     }
   };
 
@@ -1597,9 +1599,21 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         if (!active) return;
         const message = error instanceof Error ? error.message : "";
         const staleModule = /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(message);
-        toast.error(staleModule
-          ? "Le module d’export n’a pas pu être chargé. Actualisez BERSA Writer puis réessayez. Votre document reste ouvert."
-          : message ? `Préparation du document impossible : ${message}` : "Préparation du document impossible.");
+        if (staleModule) {
+          toast.error("Le module d’export appartient à une ancienne version de l’application.", {
+            description: "Enregistrez d’abord une copie locale de votre document, puis actualisez BERSA Writer pour charger les modules compatibles.",
+            duration: Infinity,
+            action: {
+              label: "Enregistrer puis actualiser",
+              onClick: async () => {
+                const saved = await saveLocalWriterDraft();
+                if (saved) window.location.reload();
+              },
+            },
+          });
+        } else {
+          toast.error(message ? `Préparation du document impossible : ${message}` : "Préparation du document impossible.");
+        }
       })
       .finally(() => { if (active) setPreparingDocument(false); });
     return () => { active = false; };
