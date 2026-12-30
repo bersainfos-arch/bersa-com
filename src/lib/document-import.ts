@@ -2306,6 +2306,20 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   };
       const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   const readHtmlBlockText = (block: HTMLElement) => {
+    // Mammoth ajoute le numéro visible de l'appel dans un lien d'ancre,
+    // alors que w:footnoteReference ne contribue aucun caractère à w:t.
+    // Retirer uniquement ces liens du texte de comparaison permet de retrouver
+    // le paragraphe source sans supprimer l'appel du HTML réellement importé.
+    const comparable = block.cloneNode(true) as HTMLElement;
+    comparable.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(anchor => {
+      const href = anchor.getAttribute("href") || "";
+      const fragment = href.slice(href.lastIndexOf("#") + 1);
+      let decoded = fragment;
+      try { decoded = decodeURIComponent(fragment); } catch { /* fragment conservé */ }
+      if (/^(?:footnote-(?:ref-)?|_ftn(?:ref)?|ftn(?:ref)?|endnote-(?:ref-)?|_edn(?:ref)?|edn(?:ref)?)-?\d+$/i.test(decoded.trim())) {
+        anchor.remove();
+      }
+    });
     let value = "";
     const visit = (node: Node) => {
       if (node.nodeType === Node.TEXT_NODE) { value += node.nodeValue || ""; return; }
@@ -2314,7 +2328,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       if (element.tagName.toLowerCase() === "br") { value += "\n"; return; }
       Array.from(element.childNodes).forEach(visit);
     };
-    visit(block);
+    visit(comparable);
     return value;
   };
   const pt = (raw: string) => {
