@@ -1706,7 +1706,8 @@ describe("stabilité des NodeViews de feuilles", () => {
   it("conserve la synchronisation ciblée des réglages de page après un événement de mise en page", () => {
     const source = readFileSync("src/lib/writer-page-node.ts", "utf8");
     expect(source).toContain("const syncMeasuredReserves = () => syncPageAttributes(currentNode)");
-    expect(source).toContain("target === dom || target.contains(dom)");
+    expect(source).toContain("const onWriterLayoutChange = () => syncMeasuredReserves()");
+    expect(source).not.toContain("target.contains(dom)");
     expect(source).toContain("ownerDocument.removeEventListener(\"writer-layout-change\", onWriterLayoutChange, true)");
   });
 });
