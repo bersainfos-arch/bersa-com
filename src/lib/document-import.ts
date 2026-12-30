@@ -95,7 +95,7 @@ async function readDocumentText(file: File): Promise<string> {
  * en forme sont empilés pour respecter la portée des accolades RTF.
  */
 export function decodeRtfToHtml(source: string): string {
-  if (!/^\\s*\\{\\s*\\\\rtf/i.test(source)) throw new Error("Fichier RTF invalide.");
+  if (!/^\s*\{\s*\\rtf/i.test(source)) throw new Error("Fichier RTF invalide.");
   type RtfState = { skip: boolean; bold: boolean; italic: boolean; underline: boolean; strike: boolean; fontSize: number };
   const initial = (): RtfState => ({ skip: false, bold: false, italic: false, underline: false, strike: false, fontSize: 24 });
   const stack: RtfState[] = [initial()];
@@ -110,11 +110,11 @@ export function decodeRtfToHtml(source: string): string {
     s.italic ? "font-style:italic" : "",
     s.underline ? "text-decoration:underline" : "",
     s.strike ? "text-decoration:line-through" : "",
-    s.fontSize !== 24 ? `font-size:${Math.max(6, Math.min(200, s.fontSize / 2))}pt` : "",
+    s.fontSize !== 24 ? "font-size:" + Math.max(6, Math.min(200, s.fontSize / 2)) + "pt" : "",
   ].filter(Boolean).join(";");
   const flushRun = () => {
     if (!run) return;
-    paragraph += runStyle ? `<span style="${runStyle}">${escape(run)}</span>` : escape(run);
+    paragraph += runStyle ? '<span style="' + runStyle + '">' + escape(run) + "</span>" : escape(run);
     run = "";
   };
   const emit = (value: string) => {
@@ -126,7 +126,7 @@ export function decodeRtfToHtml(source: string): string {
   };
   const flushParagraph = () => {
     flushRun();
-    paragraphs.push(`<p>${paragraph || ""}</p>`);
+    paragraphs.push("<p>" + paragraph + "</p>");
     paragraph = "";
     runStyle = "";
   };
@@ -134,19 +134,13 @@ export function decodeRtfToHtml(source: string): string {
   const bytes: number[] = [];
   const decodeHexBytes = () => {
     if (!bytes.length) return;
-    const value = new TextDecoder("windows-1252").decode(new Uint8Array(bytes.splice(0)));
-    emit(value);
+    emit(new TextDecoder("windows-1252").decode(new Uint8Array(bytes.splice(0))));
   };
   let ucSkip = 1;
   let fallbackSkip = 0;
   for (let i = 0; i < source.length;) {
     const ch = source[i]!;
-    if (ch === "{") {
-      decodeHexBytes();
-      stack.push({ ...state });
-      i++;
-      continue;
-    }
+    if (ch === "{") { decodeHexBytes(); stack.push({ ...state }); i++; continue; }
     if (ch === "}") {
       decodeHexBytes();
       if (stack.length > 1) stack.pop();
@@ -154,9 +148,9 @@ export function decodeRtfToHtml(source: string): string {
       i++;
       continue;
     }
-    if (ch !== "\\\\") {
+    if (ch !== "\\") {
       if (fallbackSkip > 0) { fallbackSkip--; i++; continue; }
-      if (ch === "\\r" || ch === "\\n") { i++; continue; }
+      if (ch === "\r" || ch === "\n") { i++; continue; }
       emit(ch);
       i++;
       continue;
@@ -168,13 +162,12 @@ export function decodeRtfToHtml(source: string): string {
     if (symbol === "'" && /^[0-9a-f]{2}$/i.test(source.slice(i + 1, i + 3))) {
       bytes.push(parseInt(source.slice(i + 1, i + 3), 16)); i += 3; continue;
     }
-    if (symbol === "\\\\" || symbol === "{" || symbol === "}") { emit(symbol); i++; continue; }
-    if (symbol === "~") { emit("\\u00a0"); i++; continue; }
-    if (symbol === "_") { emit("\\u2011"); i++; continue; }
-    if (symbol === "-") { emit("\\u00ad"); i++; continue; }
+    if (symbol === "\\" || symbol === "{" || symbol === "}") { emit(symbol); i++; continue; }
+    if (symbol === "~") { emit("\u00a0"); i++; continue; }
+    if (symbol === "_") { emit("\u2011"); i++; continue; }
+    if (symbol === "-") { emit("\u00ad"); i++; continue; }
     if (!/[a-z]/i.test(symbol)) {
       if (symbol === "*") state.skip = true;
-      else if (symbol === "~") emit("\\u00a0");
       i++;
       continue;
     }
@@ -184,7 +177,7 @@ export function decodeRtfToHtml(source: string): string {
     let sign = 1;
     if (source[i] === "-") { sign = -1; i++; }
     const numberStart = i;
-    while (i < source.length && /\\d/.test(source[i]!)) i++;
+    while (i < source.length && /\d/.test(source[i]!)) i++;
     const hasNumber = i > numberStart;
     const parameter = hasNumber ? sign * Number(source.slice(numberStart, i)) : undefined;
     if (source[i] === " ") i++;
@@ -201,16 +194,15 @@ export function decodeRtfToHtml(source: string): string {
       case "uc": if (parameter !== undefined) ucSkip = Math.max(0, Math.min(16, parameter)); break;
       case "u": if (parameter !== undefined) { emit(String.fromCharCode((parameter + 65536) % 65536)); fallbackSkip = ucSkip; } break;
       case "par": case "row": flushParagraph(); break;
-      case "line": emit("\\n"); break;
-      case "tab": emit("\\t"); break;
-      case "emdash": emit("\\u2014"); break;
-      case "endash": emit("\\u2013"); break;
-      case "bullet": emit("\\u2022"); break;
-      case "lquote": emit("\\u2018"); break;
-      case "rquote": emit("\\u2019"); break;
-      case "ldblquote": emit("\\u201c"); break;
-      case "rdblquote": emit("\\u201d"); break;
-      case "ansi": case "ansicpg": case "deff": case "viewkind": case "viewscale": case "lang": case "f": case "cf": case "highlight": case "chcbpat": case "paperw": case "paperh": case "margl": case "margr": case "margt": case "margb": case "widowctrl": case "hyphauto": break;
+      case "line": emit("\n"); break;
+      case "tab": emit("\t"); break;
+      case "emdash": emit("\u2014"); break;
+      case "endash": emit("\u2013"); break;
+      case "bullet": emit("\u2022"); break;
+      case "lquote": emit("\u2018"); break;
+      case "rquote": emit("\u2019"); break;
+      case "ldblquote": emit("\u201c"); break;
+      case "rdblquote": emit("\u201d"); break;
       default: break;
     }
   }
@@ -3597,14 +3589,20 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     return { html: retainedHtml, ...(layout ? { layout } : {}) };
   }
 
-  // 2. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
+  // 2. RTF : conversion locale des paragraphes et marques typographiques.
+  if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.richText)) {
+    const source = await readDocumentText(file);
+    return { html: sanitizeDocumentHtml(decodeRtfToHtml(source)) };
+  }
+
+  // 3. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.openDocument)) {
     const buffer = await file.arrayBuffer();
     const [html, layout] = await Promise.all([readOdtHtml(buffer), readOdtLayout(buffer).catch(() => undefined)]);
     return { html, ...(layout ? { layout } : {}) };
   }
 
-  // 3. Pages HTML et anciens fichiers .doc exportés en HTML.
+  // 4. Pages HTML et anciens fichiers .doc exportés en HTML.
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.web) || /\.doc$/i.test(file.name)) {
     const text = await readDocumentText(file);
     if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
@@ -3617,7 +3615,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     return { html: textHtml(text) };
   }
 
-  // 4. Fichiers PDF (extraction du texte et pagination)
+  // 5. Fichiers PDF (extraction du texte et pagination)
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.pdf)) {
     const pdfjs = await import("pdfjs-dist");
     try {
@@ -3646,13 +3644,13 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     };
   }
 
-  // 5. CSV : tableau lisible avec détection du séparateur et des champs entre guillemets
+  // 6. CSV : tableau lisible avec détection du séparateur et des champs entre guillemets
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.spreadsheetText)) return { html: csvHtml(await readDocumentText(file)) };
 
-  // 6. Markdown : titres, listes, citations, code et liens sûrs
+  // 7. Markdown : titres, listes, citations, code et liens sûrs
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.markdown)) return { html: markdownHtml(await readDocumentText(file)) };
 
-  // 7. Fichiers texte simples
+  // 8. Fichiers texte simples
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.plainText)) return { html: textHtml(await readDocumentText(file)) };
 
   throw new Error("Format non pris en charge. Formats disponibles : " + WRITER_IMPORT_ACCEPT.split(",").join(", ") + ". Les anciens .doc binaires doivent être convertis en .docx.");
