@@ -391,7 +391,8 @@ describe("aller-retour DOCX des notes de fin natives", () => {
       </w:endnotes>`);
     const source = await zip.generateAsync({ type: "arraybuffer" });
     const restored = await restoreDocxEndnotes("<p>Texte principal</p>", source);
-    const imported = new Editor({ extensions: [StarterKit, Endnote, Bookmark], content: restored });
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(restored));
+    const imported = new Editor({ extensions: [StarterKit, Endnote, Bookmark], content: normalized });
     try {
       const endnoteNode: any[] = [];
       imported.state.doc.descendants(node => { if (node.type.name === "endnote") endnoteNode.push(node.toJSON()); });
