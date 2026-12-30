@@ -3425,8 +3425,12 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       if (!node) return undefined;
       const amount = Number(attr(node, "w"));
       const unit = attr(node, "type");
+      // Conserver l'unité OOXML (twips) ici : le convertisseur commun des
+      // cellules applique /15 une seule fois au moment d'écrire le CSS.
+      // Retourner des pixels provoquait une seconde conversion (/15) et
+      // réduisait 120 twips (8 px) à 0,53 px.
       return Number.isFinite(amount) && amount >= 0 && amount <= 31680 && (!unit || unit === "dxa")
-        ? Math.round((amount / 15) * 100) / 100 : undefined;
+        ? amount : undefined;
     };
     sourceRows.forEach((sourceRow, rowIndex) => {
       const targetRow = targetRows[rowIndex];
