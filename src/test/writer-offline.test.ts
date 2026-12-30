@@ -137,7 +137,15 @@ describe("accès hors ligne BERSA Writer", () => {
     expect(editorSource).toContain('window.addEventListener("offline", onOffline)');
     expect(editorSource).toContain('window.addEventListener("online", onOnline)');
     expect(editorSource).toContain("scheduleCloudSave(0)");
-    expect(editorSource).toContain("saveWriterLocalDraft(key, json)");
+    const persistStart = editorSource.indexOf("const persistLocalDraft = async () =>");
+    const persistEnd = editorSource.indexOf("\n    };", persistStart);
+    const persistBody = editorSource.slice(persistStart, persistEnd);
+    expect(persistBody).toContain("const snapshotHtml = attachLayout(editor.getHTML(), layoutOf())");
+    expect(persistBody).toContain("const snapshotText = editor.getText()");
+    expect(persistBody).toContain("localStorage.setItem(primaryKey, primaryJson)");
+    expect(persistBody).toContain("saveWriterLocalDraft(primaryKey, primaryJson)");
+    expect(persistBody.indexOf("localStorage.setItem(primaryKey, primaryJson)"))
+      .toBeLessThan(persistBody.indexOf("await readLatestWriterLocalValue("));
     expect(editorSource).toContain("await readWriterLocalDraft(draftKey)");
   });
 
