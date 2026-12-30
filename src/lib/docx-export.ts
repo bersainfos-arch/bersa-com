@@ -426,7 +426,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
         const description = esc(name);
         // Ne pas tronquer le texte d'une forme à 160 caractères : les formes importées
         // peuvent contenir plusieurs paragraphes et un texte bien plus long.
-        const shapeText = String(n.attrs?.text || "").slice(0, 12000);
+        const shapeText = String(n.attrs?.text || "");
         const shapeLanguageRaw = String(n.attrs?.lang || ctx.inheritedLocale?.lang || "fr-FR");
         const shapeLanguage = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(shapeLanguageRaw) ? esc(shapeLanguageRaw) : "fr-FR";
         const rawTextColor = String(n.attrs?.textColor || "#172033");
