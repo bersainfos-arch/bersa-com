@@ -2736,7 +2736,19 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li,td,th"))
     .filter(target => !["li", "td", "th"].includes(target.tagName.toLowerCase())
       || !target.querySelector("p,h1,h2,h3,h4,h5,h6"));
-  const sources = Array.from(xml.getElementsByTagNameNS("*", "body")[0]?.getElementsByTagNameNS("*", "p") || []);
+  const documentBody = xml.getElementsByTagNameNS("*", "body")[0];
+  // Les paragraphes des zones de texte DrawingML ne font pas partie du flux
+  // principal. Les Mammoth n'expose pas toujours ces paragraphes dans le même
+  // ordre HTML ; les apparier ici peut voler le style d'un paragraphe homonyme
+  // du corps et décaler toutes les correspondances suivantes.
+  const sources = Array.from(documentBody?.getElementsByTagNameNS("*", "p") || []).filter(paragraph => {
+    let parent: Element | null = paragraph.parentElement;
+    while (parent && parent !== documentBody) {
+      if (parent.localName === "txbxContent" || parent.localName === "txBody") return false;
+      parent = parent.parentElement;
+    }
+    return true;
+  });
   // Reconstruire le texte OOXML dans son ordre réel : Word stocke les tabulations
   // et retours à la ligne dans des éléments distincts des nœuds w:t.
   const readParagraphText = (paragraph: Element) => {
