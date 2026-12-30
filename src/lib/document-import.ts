@@ -497,6 +497,7 @@ export async function restoreDocxFootnotes(
   const startAt = Math.max(1, Number(options.footnoteStartAt) || 1);
   const hasStartOverride = Number.isInteger(options.footnoteStartAt) && Number(options.footnoteStartAt) > 0;
   let restoredCount = 0;
+  const restoredNoteIds = new Set<string>();
   let cursor = 0;
   for (const source of referencesByParagraph) {
     const sourceText = normalize(source.text);
@@ -567,11 +568,18 @@ export async function restoreDocxFootnotes(
         target.appendChild(sup);
       }
       used.set(id, occurrence + 1);
+      restoredNoteIds.add(id);
       restoredCount++;
     }
   }
   if (!restoredCount) return html;
-  doc.querySelectorAll<HTMLElement>('li[id^="footnote-"],li[id^="_ftn"],li[id^="ftn"]').forEach(item => item.remove());
+  // Ne supprimer que les entrées dont l'appel a réellement été restauré.
+  // Si un paragraphe Word ne peut pas être rapproché du HTML Mammoth, son
+  // entrée doit rester disponible pour le mécanisme de secours Mammoth.
+  doc.querySelectorAll<HTMLElement>('li[id^="footnote-"],li[id^="_ftn"],li[id^="ftn"]').forEach(item => {
+    const match = item.id.match(/^(?:footnote-|_ftn|ftn)(-?\\d+)$/i);
+    if (match && restoredNoteIds.has(match[1]!)) item.remove();
+  });
   return doc.body.innerHTML;
 }
 
