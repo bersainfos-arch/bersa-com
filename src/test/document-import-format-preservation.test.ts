@@ -3,7 +3,7 @@ import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import { Bookmark } from "@/lib/writer-layout";
-import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, decodeRtfToHtml, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
@@ -146,6 +146,7 @@ describe("contrat unique des formats importables dans Writer", () => {
     expect(WRITER_IMPORT_EXTENSIONS).toEqual([
       ...WRITER_IMPORT_FORMATS.openXmlWord,
       ...WRITER_IMPORT_FORMATS.openDocument,
+      ...WRITER_IMPORT_FORMATS.richText,
       ...WRITER_IMPORT_FORMATS.web,
       ...WRITER_IMPORT_FORMATS.pdf,
       ...WRITER_IMPORT_FORMATS.spreadsheetText,
@@ -154,7 +155,7 @@ describe("contrat unique des formats importables dans Writer", () => {
       ...WRITER_IMPORT_FORMATS.image,
     ]);
     expect(WRITER_IMPORT_EXTENSIONS).not.toContain(".doc");
-    expect(WRITER_IMPORT_EXTENSIONS).not.toContain(".rtf");
+    expect(WRITER_IMPORT_EXTENSIONS).toContain(".rtf");
   });
 
   it("reconnaît les variantes Word OOXML sans sensibilité à la casse", () => {
@@ -163,6 +164,36 @@ describe("contrat unique des formats importables dans Writer", () => {
     }
     expect(isOpenXmlWordFileName("ancien.doc")).toBe(false);
     expect(isOpenXmlWordFileName("document.rtf")).toBe(false);
+  });
+});
+
+describe("import RTF", () => {
+  it("conserve les paragraphes, marques typographiques, échappements et caractères Unicode", () => {
+    const html = decodeRtfToHtml("{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}Texte {\\b gras} et {\\i italique}.\\par Deuxi\\'e8me ligne : \\'e9t\\u233? \\{ok\\}.}");
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.body.querySelectorAll("p")).toHaveLength(2);
+    expect(doc.body.querySelector("p strong, p b")?.textContent).toBe("gras");
+    expect(doc.body.querySelector("p em, p i")?.textContent).toBe("italique");
+    expect(doc.body.textContent).toContain("Deuxième ligne");
+    expect(doc.body.textContent).toContain("été");
+    expect(doc.body.textContent).toContain("{ok}");
+    expect(doc.body.textContent).not.toContain("Arial");
+  });
+
+  it("importe un fichier RTF par le sélecteur Writer et refuse un flux invalide", async () => {
+    const source = "{\\\\rtf1\\\\ansi\\\\b BERSA\\\\b0 Writer\\\\par Deuxième paragraphe}";
+    const bytes = new TextEncoder().encode(source);
+    const file = {
+      name: "rapport.rtf",
+      size: bytes.byteLength,
+      arrayBuffer: async () => bytes.buffer,
+    } as File;
+    const imported = await importDocumentFile(file);
+    const doc = new DOMParser().parseFromString(imported.html, "text/html");
+    expect(doc.body.textContent).toContain("BERSA Writer");
+    expect(doc.body.querySelector("strong, b")?.textContent).toBe("BERSA");
+    expect(doc.body.querySelectorAll("p")).toHaveLength(2);
+    expect(() => decodeRtfToHtml("pas du RTF")).toThrow("Fichier RTF invalide.");
   });
 });
 
