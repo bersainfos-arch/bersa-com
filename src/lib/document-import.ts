@@ -2535,18 +2535,28 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       const rPr = direct(run, "rPr"), runStyle = val(direct(rPr, "rStyle"), "val");
       const css = runCss([...baseRun, ...(runStyle ? inherited(runStyle, "r", false) : []), ...(rPr ? [rPr] : [])]);
       if (!css.length) continue;
-      const locate = (position: number): { node: Text; offset: number } | null => {
+            const locate = (position: number): { node: Text; offset: number } | null => {
         const walker = doc.createTreeWalker(target, NodeFilter.SHOW_TEXT);
-        let consumed = 0, current: Node | null;
+        const textNodes: Text[] = [];
+        let current: Node | null;
         while ((current = walker.nextNode())) {
           const node = current as Text;
           const anchor = node.parentElement?.closest("a[href]");
           if (anchor instanceof HTMLAnchorElement && isFootnoteReferenceAnchor(anchor)) continue;
+          textNodes.push(node);
+        }
+        let consumed = 0;
+        for (const node of textNodes) {
           const length = node.nodeValue?.length || 0;
-          if (position <= consumed + length) return { node, offset: position - consumed };
+          // Une position exactement à la frontière appartient au nœud suivant.
+          // Cela évite de créer une plage vide à la fin du texte précédant une note.
+          if (position < consumed + length) return { node, offset: position - consumed };
           consumed += length;
         }
-        return null;
+        const last = textNodes[textNodes.length - 1];
+        return last && position === consumed
+          ? { node: last, offset: last.nodeValue?.length || 0 }
+          : null;
       };
       const a = locate(start), b = locate(start + runText.length);
       if (!a || !b) continue;
