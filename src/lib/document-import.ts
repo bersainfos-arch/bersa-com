@@ -3327,18 +3327,23 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
   const resolveOoxmlColor = (node: Element | null, valueName: string, themeName: string) => {
     if (!node) return "";
     const direct = attr(node, valueName);
-    let hex = /^[0-9a-f]{6}$/i.test(direct) ? direct : "";
-    if (!hex) {
-      const token = attr(node, themeName);
-      const themeKey = themeAliases[token] || token;
+    const themeToken = attr(node, themeName);
+    // In WordprocessingML the theme reference is authoritative when present;
+    // val/fill is only its cached fallback. WPS writes themeFill together with
+    // themeFillTint/themeFillShade, so looking only for themeTint/themeShade
+    // silently loses the actual table-cell shading.
+    let hex = "";
+    if (themeToken) {
+      const themeKey = themeAliases[themeToken] || themeToken;
       const entry = themeScheme ? directChildren(themeScheme, themeKey)[0] : undefined;
       const rgb = entry && (directChildren(entry, "srgbClr")[0] || directChildren(entry, "sysClr")[0]);
       const candidate = attr(rgb || null, "val") || attr(rgb || null, "lastClr");
       if (/^[0-9a-f]{6}$/i.test(candidate)) hex = candidate;
     }
+    if (!hex && /^[0-9a-f]{6}$/i.test(direct)) hex = direct;
     if (!hex) return "";
-    const tint = attr(node, "themeTint");
-    const shade = attr(node, "themeShade");
+    const tint = attr(node, themeName === "themeFill" ? "themeFillTint" : "themeTint");
+    const shade = attr(node, themeName === "themeFill" ? "themeFillShade" : "themeShade");
     if (/^[0-9a-f]{2}$/i.test(tint) || /^[0-9a-f]{2}$/i.test(shade)) {
       const amount = parseInt(tint || shade, 16) / 255;
       const channels = [0, 2, 4].map(index => parseInt(hex.slice(index, index + 2), 16));
