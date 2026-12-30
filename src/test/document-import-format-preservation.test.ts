@@ -1055,6 +1055,23 @@ describe("restauration des formes DrawingML sans texte", () => {
   });
 });
 
+describe("préservation des retours et tabulations dans les textes de formes DOCX", () => {
+  it("restitue les sauts internes, tabulations, lignes vides et espaces significatifs", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+      <w:body><w:p><w:r><w:drawing><wp:anchor><a:graphic><a:graphicData><wps:wsp><wps:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></wps:spPr><wps:txBody><a:bodyPr/><a:lstStyle/>
+        <a:p><a:r><a:t xml:space="preserve">  Avant</a:t></a:r><a:br/><a:r><a:t>Après</a:t></a:r><a:tab/><a:r><a:t>Suite  </a:t></a:r></a:p>
+        <a:p><a:r><a:t>Deuxième paragraphe</a:t></a:r></a:p>
+      </wps:txBody></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r><w:r><w:t>Texte d’ancrage</w:t></w:r></w:p></w:body>
+    </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxTextBoxes("<p>Texte d’ancrage</p>", buffer);
+    const shape = new DOMParser().parseFromString(html, "text/html").querySelector<SVGElement>("svg[data-bersa-vector-shape]");
+    expect(shape?.getAttribute("data-bersa-text")).toBe("  Avant\\nAprès\\tSuite  \\nDeuxième paragraphe");
+  });
+});
+
 describe("préservation des formes décoratives VML", () => {
   it("importe une forme VML sans zone de texte avec ses dimensions, couleur et rotation", async () => {
     const JSZip = (await import("jszip")).default;
