@@ -16,6 +16,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "../lib/i18n";
 import { Toaster } from "../components/ui/sonner";
+import { toast } from "sonner";
 
 function NotFoundComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -152,16 +153,26 @@ function RootComponent() {
     }
     const onWorkerMessage = (event: MessageEvent<{ type?: string; version?: string }>) => {
       if (event.data?.type !== "BERSA_APP_UPDATED" || !event.data.version) return;
-      // A service-worker update must not discard an unsaved Writer document.
-      // On the editor route, the user refreshes after saving; other routes can
-      // safely reload to pick up the new application shell.
-      if (window.location.pathname.startsWith("/redaction")) return;
+      const isWriterEditor = window.location.pathname.startsWith("/redaction");
       const reloadKey = `bersa-app-updated:${event.data.version}`;
       try {
         if (sessionStorage.getItem(reloadKey)) return;
         sessionStorage.setItem(reloadKey, "1");
       } catch {
         // Without session storage, avoid repeated reloads on constrained devices.
+        return;
+      }
+      if (isWriterEditor) {
+        // Ne jamais perdre un document non enregistré : proposer une action
+        // explicite et rappeler de sauvegarder avant de charger le nouveau bundle.
+        toast.info("Une nouvelle version de BERSA Writer est disponible.", {
+          description: "Enregistrez d’abord votre document, puis actualisez pour appliquer la mise à jour.",
+          duration: Infinity,
+          action: {
+            label: "Actualiser",
+            onClick: () => window.location.reload(),
+          },
+        });
         return;
       }
       window.location.reload();
