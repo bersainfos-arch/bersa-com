@@ -648,7 +648,7 @@ export async function restoreDocxFootnotes(
   const notesPart = zip.file("word/footnotes.xml");
   const documentPart = zip.file("word/document.xml");
   if (!notesPart || !documentPart) return html;
-  const [notesSource, documentSource, relationshipsSource, stylesSource] = await Promise.all([
+  const [notesSource, documentSource, relationshipsSource, stylesSource, themeSource] = await Promise.all([
     notesPart.async("string"),
     documentPart.async("string"),
     zip.file("word/_rels/footnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
@@ -881,7 +881,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
   if (!part) return html;
   const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
   if (xml.querySelector("parsererror")) return html;
-  const [stylesSource, relationshipsSource] = await Promise.all([
+  const [stylesSource, relationshipsSource, themeSource] = await Promise.all([
     zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
     zip.file("word/_rels/endnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
     zip.file("word/theme/theme1.xml")?.async("string") ?? Promise.resolve(""),
