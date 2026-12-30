@@ -2185,14 +2185,23 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             ["--writer-column-rule" as string]: settings.columnSeparator ? "1px solid #cbd5e1" : "none"
           } as React.CSSProperties}
           className={`bersa-writer-workspace writer-paper-desk view-${settings.viewMode} margin-${settings.margin} orientation-${settings.orientation} format-${settings.format} zoom-${settings.zoom.replace("%", "")} cols-${settings.columns || 1}${settings.pageBorder ? " page-border" : ""}${settings.nightMode ? " writer-night" : ""}${settings.eyeCare ? " writer-eye-care" : ""}${settings.showComments === false ? " hide-comments" : ""}${settings.showRevisions === false ? " hide-revisions" : ""}${settings.showMarks ? " show-marks" : ""}`}
-          onClick={e => {
-            const anchor = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.footnote-link, a.a4-footnote-backlink");
-            if (anchor) {
-              const hash = anchor.getAttribute("href");
-              if (hash && hash.startsWith("#")) {
-                e.preventDefault();
-                scrollToTarget(hash.slice(1));
-              }
+          onClickCapture={e => {
+            const target = e.target;
+            if (!(target instanceof Element)) return;
+            const anchor = target.closest<HTMLAnchorElement>("a.footnote-link, a.a4-footnote-backlink");
+            const hash = anchor?.getAttribute("href");
+            if (!hash?.startsWith("#")) return;
+            // Intercepter avant ProseMirror et le navigateur : un lien de note
+            // ne doit jamais déclencher une navigation vers la route d'accueil.
+            e.preventDefault();
+            e.stopPropagation();
+            const targetId = hash.slice(1);
+            const localTarget = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[id]"))
+              .find(element => element.id === targetId);
+            localTarget?.scrollIntoView({ behavior: "smooth", block: "center" });
+            if (localTarget) {
+              localTarget.classList.add("bg-primary/20", "transition-colors");
+              window.setTimeout(() => localTarget.classList.remove("bg-primary/20"), 1500);
             }
           }}
         >
