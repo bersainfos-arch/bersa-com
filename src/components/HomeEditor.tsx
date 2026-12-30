@@ -334,6 +334,37 @@ const withDocumentExtension = (value: string, extension: WriterFileExtension) =>
   return safe + "." + extension;
 };
 
+async function readLatestWriterLocalValue(key: string): Promise<string | null> {
+  let localValue: string | null = null;
+  try { localValue = localStorage.getItem(key); } catch {}
+  const indexedValue = await readWriterLocalDraft(key);
+  if (!localValue) return indexedValue;
+  if (!indexedValue || localValue === indexedValue) return localValue;
+  try {
+    const localParsed: unknown = JSON.parse(localValue);
+    const indexedParsed: unknown = JSON.parse(indexedValue);
+    if (Array.isArray(localParsed) && Array.isArray(indexedParsed)) {
+      const merged = [...localParsed, ...indexedParsed].filter((value, index, values) =>
+        typeof value === "string" && values.indexOf(value) === index
+      );
+      return JSON.stringify(merged);
+    }
+    if (
+      localParsed && typeof localParsed === "object" &&
+      indexedParsed && typeof indexedParsed === "object"
+    ) {
+      const localUpdatedAt = Date.parse(String((localParsed as { updatedAt?: unknown }).updatedAt || ""));
+      const indexedUpdatedAt = Date.parse(String((indexedParsed as { updatedAt?: unknown }).updatedAt || ""));
+      if (Number.isFinite(indexedUpdatedAt) && (!Number.isFinite(localUpdatedAt) || indexedUpdatedAt > localUpdatedAt)) {
+        return indexedValue;
+      }
+    }
+  } catch {
+    // Les valeurs non JSON (par exemple l'identifiant actif) gardent la priorité locale.
+  }
+  return localValue;
+}
+
 export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const nav = useNavigate();
   const { quota, setQuota } = useDailyQuota();
@@ -830,14 +861,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       // mettre à jour cette entrée à chaque modification, sans attendre un
       // nouveau clic sur Enregistrer. Cela conserve aussi sa mise en page A4.
       try {
-        const activeLocalId = (() => {
-          try { return localStorage.getItem("bersa_writer_active_local_draft_id"); } catch { return null; }
-        })() || await readWriterLocalDraft("bersa_writer_active_local_draft_id");
+        const activeLocalId = await readLatestWriterLocalValue("bersa_writer_active_local_draft_id");
         if (activeLocalId) {
           const localKey = "bersa_writer_draft_" + activeLocalId;
-          const previousRaw = (() => {
-            try { return localStorage.getItem(localKey); } catch { return null; }
-          })() || await readWriterLocalDraft(localKey);
+          const previousRaw = await readLatestWriterLocalValue(localKey);
           if (previousRaw) {
             const previous = JSON.parse(previousRaw) as { createdAt?: string; [key: string]: unknown };
             const updated = {
@@ -854,9 +881,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               // Le brouillon complet reste conservé dans IndexedDB si localStorage est saturé.
             }
             void saveWriterLocalDraft(localKey, serialized);
-            const rawIndex = (() => {
-              try { return localStorage.getItem("bersa_writer_drafts_index"); } catch { return null; }
-            })() || await readWriterLocalDraft("bersa_writer_drafts_index");
+            const rawIndex = await readLatestWriterLocalValue("bersa_writer_drafts_index");
             const index = rawIndex ? JSON.parse(rawIndex) as string[] : [];
             if (!index.includes(activeLocalId)) {
               index.unshift(activeLocalId);
@@ -1292,15 +1317,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setWriterDraftsLoading(true);
     const localDrafts: WriterOpenDraft[] = [];
     try {
-      const rawIndex = (() => {
-        try { return localStorage.getItem("bersa_writer_drafts_index"); } catch { return null; }
-      })() || await readWriterLocalDraft("bersa_writer_drafts_index");
+      const rawIndex = await readLatestWriterLocalValue("bersa_writer_drafts_index");
       const index: string[] = rawIndex ? JSON.parse(rawIndex) : [];
       for (const id of index) {
         const draftKey = "bersa_writer_draft_" + id;
-        const raw = (() => {
-          try { return localStorage.getItem(draftKey); } catch { return null; }
-        })() || await readWriterLocalDraft(draftKey);
+        const raw = await readLatestWriterLocalValue(draftKey);
         if (!raw) continue;
         try {
           const draft = JSON.parse(raw) as { title?: string; updatedAt?: string; wordCount?: number; content?: string };
@@ -1353,9 +1374,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (id.startsWith("local:")) {
         const localId = id.slice("local:".length);
         const draftKey = "bersa_writer_draft_" + localId;
-        const raw = (() => {
-          try { return localStorage.getItem(draftKey); } catch { return null; }
-        })() || await readWriterLocalDraft(draftKey);
+        const raw = await readLatestWriterLocalValue(draftKey);
         if (!raw) throw new Error("Brouillon local introuvable.");
         const draft = JSON.parse(raw) as { content: string; title: string; createdAt?: string; updatedAt?: string; category?: string };
         documentGeneration.current += 1;
@@ -1408,9 +1427,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const id = storedActiveId || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "local-" + Date.now());
       const now = new Date().toISOString();
       const draftKey = "bersa_writer_draft_" + id;
-      const previousRaw = (() => {
-        try { return localStorage.getItem(draftKey); } catch { return null; }
-      })() || await readWriterLocalDraft(draftKey);
+      const previousRaw = await readLatestWriterLocalValue(draftKey);
       const previousDraft = previousRaw ? JSON.parse(previousRaw) as { createdAt?: string } : null;
       const draft = {
         title: docFileName,
@@ -1426,9 +1443,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       try { localStorage.setItem(draftKey, serialized); localDraftSaved = true; } catch {
         // Les documents volumineux sont conservés dans IndexedDB.
       }
-      const rawIndex = (() => {
-        try { return localStorage.getItem("bersa_writer_drafts_index"); } catch { return null; }
-      })() || await readWriterLocalDraft("bersa_writer_drafts_index");
+      const rawIndex = await readLatestWriterLocalValue("bersa_writer_drafts_index");
       const index: string[] = rawIndex ? JSON.parse(rawIndex) : [];
       if (!index.includes(id)) index.unshift(id);
       const serializedIndex = JSON.stringify(index.slice(0, 40));
