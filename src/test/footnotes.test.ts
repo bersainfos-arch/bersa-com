@@ -506,8 +506,16 @@ describe("ancres des notes et références après parsing ProseMirror", () => {
     const html = await restoreDocxEndnotes("<p>Consulter la référence</p>", buffer);
     const safeHtml = sanitizeDocumentHtml(html);
     const normalizedHtml = normalizeWriterDocumentHtml(safeHtml);
-    const imported = new Editor({ extensions: [StarterKit, Bookmark], content: normalizedHtml });
+    const imported = new Editor({ extensions: [StarterKit, Endnote, Bookmark], content: normalizedHtml });
     try {
+      const endnoteNodes: Array<{ attrs: Record<string, unknown> }> = [];
+      imported.state.doc.descendants(node => { if (node.type.name === "endnote") endnoteNodes.push({ attrs: node.attrs as Record<string, unknown> }); });
+      expect(endnoteNodes).toHaveLength(1);
+      expect(endnoteNodes[0]?.attrs["number"]).toBe(7);
+      expect(endnoteNodes[0]?.attrs["note"]).toBe("Référence bibliographique complète.");
+      expect(endnoteNodes[0]?.attrs["noteContent"]).toEqual(expect.arrayContaining([
+        expect.objectContaining({ type: "paragraph", content: expect.arrayContaining([expect.objectContaining({ type: "text", text: "Référence bibliographique complète." })]) }),
+      ]));
       const target = imported.view.dom.querySelector<HTMLElement>('[data-bookmark="endnote-7"]');
       const reference = imported.view.dom.querySelector<HTMLAnchorElement>('a[href="#endnote-7"]');
       const backLink = imported.view.dom.querySelector<HTMLAnchorElement>('a[href^="#endnote-ref-7"]');
