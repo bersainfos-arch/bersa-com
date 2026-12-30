@@ -47,9 +47,12 @@ describe("BERSA Writer — colonnes du document", () => {
 
   it("synchronise seulement les réglages modifiés sans aplatir les sections", () => {
     expect(home).toContain("getWriterPageLayoutChangedKeys(previous, settings)");
-    expect(home).toContain("persistWriterPageSettings(editor, settings, undefined, changedKeys)");
+    expect(home).toContain("persistWriterPageSettings(editor, settings, activeStructuralPageIndex, changedKeys)");
+    expect(home).toContain("setActiveStructuralPageIndex(resolvedIndex)");
+    expect(home).toContain('data-writer-page-surface="${visiblePage}"');
+    expect(home).toContain("syncingVisiblePageSettings.current = true");
     expect(pageNode).toContain("getWriterPageLayoutChangedKeys");
-    expect(home).toContain("}, [editor, settings]);");
+    expect(home).toContain("}, [editor, settings, activeStructuralPageIndex]);");
   });
 
   it("conserve la configuration des colonnes dans les données de mise en page", () => {
