@@ -850,8 +850,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
               // Le brouillon complet reste conservé dans IndexedDB si localStorage est saturé.
             }
             void saveWriterLocalDraft(localKey, serialized);
-            const rawIndex = localStorage.getItem("bersa_writer_drafts_index")
-              || await readWriterLocalDraft("bersa_writer_drafts_index");
+            const rawIndex = (() => {
+              try { return localStorage.getItem("bersa_writer_drafts_index"); } catch { return null; }
+            })() || await readWriterLocalDraft("bersa_writer_drafts_index");
             const index = rawIndex ? JSON.parse(rawIndex) as string[] : [];
             if (!index.includes(activeLocalId)) {
               index.unshift(activeLocalId);
@@ -1287,12 +1288,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     setWriterDraftsLoading(true);
     const localDrafts: WriterOpenDraft[] = [];
     try {
-      const rawIndex = localStorage.getItem("bersa_writer_drafts_index")
-        || await readWriterLocalDraft("bersa_writer_drafts_index");
+      const rawIndex = (() => {
+        try { return localStorage.getItem("bersa_writer_drafts_index"); } catch { return null; }
+      })() || await readWriterLocalDraft("bersa_writer_drafts_index");
       const index: string[] = rawIndex ? JSON.parse(rawIndex) : [];
       for (const id of index) {
         const draftKey = "bersa_writer_draft_" + id;
-        const raw = localStorage.getItem(draftKey) || await readWriterLocalDraft(draftKey);
+        const raw = (() => {
+          try { return localStorage.getItem(draftKey); } catch { return null; }
+        })() || await readWriterLocalDraft(draftKey);
         if (!raw) continue;
         try {
           const draft = JSON.parse(raw) as { title?: string; updatedAt?: string; wordCount?: number; content?: string };
@@ -1345,7 +1349,9 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       if (id.startsWith("local:")) {
         const localId = id.slice("local:".length);
         const draftKey = "bersa_writer_draft_" + localId;
-        const raw = localStorage.getItem(draftKey) || await readWriterLocalDraft(draftKey);
+        const raw = (() => {
+          try { return localStorage.getItem(draftKey); } catch { return null; }
+        })() || await readWriterLocalDraft(draftKey);
         if (!raw) throw new Error("Brouillon local introuvable.");
         const draft = JSON.parse(raw) as { content: string; title: string; createdAt?: string; updatedAt?: string; category?: string };
         documentGeneration.current += 1;
