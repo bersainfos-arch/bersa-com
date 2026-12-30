@@ -76,7 +76,7 @@ describe("styles de tableaux WPS et Word", () => {
         <w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>
         <w:tr><w:tc><w:p><w:r><w:t>En-tête du tableau</w:t></w:r></w:p></w:tc></w:tr>
         <w:tr><w:tc><w:p><w:r><w:t>Première ligne de données</w:t></w:r></w:p></w:tc></w:tr>
-        <w:tr><w:tc><w:tcPr><w:shd w:val="clear" w:fill="C00000"/></w:tcPr><w:p><w:r><w:t>Cellule personnalisée</w:t></w:r></w:p></w:tc></w:tr>
+        <w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w="30" w:type="dxa"/></w:tcMar><w:shd w:val="clear" w:fill="C00000"/></w:tcPr><w:p><w:r><w:t>Cellule personnalisée</w:t></w:r></w:p></w:tc></w:tr>
       </w:tbl><w:sectPr/>
     </w:body></w:document>`);
     zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -109,6 +109,7 @@ describe("styles de tableaux WPS et Word", () => {
     expect(cells[1]?.style.backgroundColor).toBe("rgb(220, 230, 241)");
     expect(cells[2]?.style.backgroundColor).toBe("rgb(192, 0, 0)");
     expect(cells[2]?.style.color).toBe("rgb(79, 129, 189)");
+    expect(cells[2]?.style.paddingTop).toBe("2px");
     expect(cells[1]?.style.borderLeftStyle).toBe("solid");
     expect(cells[1]?.style.borderLeftColor).toBe("rgb(79, 129, 189)");
   });
