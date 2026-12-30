@@ -191,7 +191,7 @@ describe("import RTF", () => {
     const imported = await importDocumentFile(file);
     const doc = new DOMParser().parseFromString(imported.html, "text/html");
     expect(doc.body.textContent).toContain("BERSA Writer");
-    expect(Array.from(doc.body.querySelectorAll("span")).find(node => node.textContent === "BERSA")?.getAttribute("style")).toContain("font-weight:bold");
+    expect(Array.from(doc.body.querySelectorAll<HTMLElement>("span")).find(node => node.textContent === "BERSA")?.style.fontWeight).toBe("bold");
     expect(doc.body.querySelectorAll("p")).toHaveLength(2);
     expect(() => decodeRtfToHtml("pas du RTF")).toThrow("Fichier RTF invalide.");
   });
