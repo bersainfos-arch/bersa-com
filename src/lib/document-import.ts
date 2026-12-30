@@ -2956,13 +2956,15 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const zip = await loadDocxZip(buffer);
   const main = zip.file("word/document.xml");
   if (!main) return html;
-  const [mainXml, stylesXml] = await Promise.all([
+  const [mainXml, stylesXml, themeXml] = await Promise.all([
     main.async("string"),
     zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
+    zip.file("word/theme/theme1.xml")?.async("string") ?? Promise.resolve(""),
   ]);
   const xml = new DOMParser().parseFromString(mainXml, "application/xml");
   const stylesDoc = stylesXml ? new DOMParser().parseFromString(stylesXml, "application/xml") : null;
-  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror")) return html;
+  const themeDoc = themeXml ? new DOMParser().parseFromString(themeXml, "application/xml") : null;
+  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror")) return html;
 
   const direct = (parent: Element | null | undefined, name: string) =>
     parent ? Array.from(parent.children).find(child => child.localName === name) || null : null;
@@ -3044,6 +3046,16 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     }
     return null;
   };
+  const themeFontScheme = themeDoc?.getElementsByTagNameNS("*", "fontScheme")[0] || null;
+  const resolveThemeFont = (token: string) => {
+    const value = token.trim();
+    if (!value) return "";
+    const groupName = value.startsWith("major") ? "majorFont" : value.startsWith("minor") ? "minorFont" : "";
+    if (!groupName) return "";
+    const script = /EastAsia$/i.test(value) ? "ea" : /Bidi$/i.test(value) ? "cs" : "latin";
+    const group = direct(themeFontScheme, groupName);
+    return val(direct(group, script), "typeface").trim();
+  };
   const paragraphCss = (chain: Element[]) => {
     const css: string[] = [];
     const alignment = val(props(chain, "jc"), "val");
@@ -3102,10 +3114,14 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const highlights: Record<string, string> = { yellow:"#ffff00", green:"#00ff00", cyan:"#00ffff", magenta:"#ff00ff", red:"#ff0000", blue:"#0000ff", white:"#ffffff", black:"#000000", darkBlue:"#000080", darkGreen:"#008000", darkRed:"#800000", darkYellow:"#808000", darkGray:"#808080", lightGray:"#c0c0c0" };
     if (highlights[highlight]) css.push("background-color:" + highlights[highlight]);
     const fonts = props(chain, "rFonts");
-    // Word peut déclarer une famille différente pour les alphabets latins,
-    // asiatiques et complexes. La pile CSS conserve ces familles comme replis.
-    const fontFamilies = ["ascii", "hAnsi", "eastAsia", "cs"]
-      .map(key => val(fonts, key).trim())
+    // Word/WPS peut référencer la police du thème au lieu d'écrire son nom.
+    // Les noms major/minor viennent de word/theme/theme1.xml (latin, ea, cs).
+    // Une famille explicite garde toujours la priorité sur son alias de thème.
+    const fontFamilies = ([
+      ["ascii", "asciiTheme"], ["hAnsi", "hAnsiTheme"],
+      ["eastAsia", "eastAsiaTheme"], ["cs", "cstheme"],
+    ] as const)
+      .map(([directKey, themeKey]) => val(fonts, directKey).trim() || resolveThemeFont(val(fonts, themeKey)))
       .filter((font, index, all) => Boolean(font) && all.indexOf(font) === index && font.length <= 120 && !/[;{}<>]/.test(font));
     if (fontFamilies.length) css.push("font-family:" + fontFamilies.map(font => JSON.stringify(font.replace(/["\\]/g, ""))).join(","));
     const size = Number(val(props(chain, "sz"), "val")) || Number(val(props(chain, "szCs"), "val"));
