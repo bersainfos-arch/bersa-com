@@ -116,6 +116,7 @@ export const Endnote = Node.create({
   addAttributes() {
     return {
       number: { default: 0, parseHTML: element => Number(element.getAttribute("data-en-num")) || 0 },
+      referenceId: { default: "", parseHTML: element => element.getAttribute("id") || "" },
       note: { default: "", parseHTML: element => element.getAttribute("data-en-note") || "" },
       noteContent: { default: null, parseHTML: element => {
         const raw = element.getAttribute("data-en-content");
@@ -130,6 +131,7 @@ export const Endnote = Node.create({
     return ["sup", {
       class: "endnote-ref",
       "data-en-num": number,
+      ...(node.attrs["referenceId"] ? { id: node.attrs["referenceId"] } : {}),
       "data-en-note": node.attrs["note"],
       "data-en-content": node.attrs["noteContent"] ? JSON.stringify(node.attrs["noteContent"]) : null,
     }, ["a", {
