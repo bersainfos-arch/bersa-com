@@ -1165,16 +1165,55 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       };
       let state = drawEndnotePage(true);
       for (const item of endnotes) {
-        const text = item.note.trim();
-        if (!text) continue;
-        const wrapped = pdf.splitTextToSize(text, endnoteWidth - 9);
-        const lines = [`${item.number}. ${wrapped[0] || ""}`, ...wrapped.slice(1).map((line: string) => `   ${line}`)];
-        for (const line of lines) {
+        if (!item.note.trim()) continue;
+        pdf.setFontSize(9);
+        pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
+        const sourceRuns = item.runs?.length ? item.runs : [{ text: item.note, bold: false, italic: false, underline: false, strike: false }];
+        const lines: Array<Array<{ text: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean }>> = [[]];
+        let lineWidth = 0;
+        const availableWidth = endnoteWidth - 9;
+        const fontStyle = (run: { bold: boolean; italic: boolean }) => run.bold && run.italic ? "bolditalic" : run.bold ? "bold" : run.italic ? "italic" : "normal";
+        const measure = (text: string, run: { bold: boolean; italic: boolean }) => {
+          pdf.setFont("helvetica", fontStyle(run));
+          return pdf.getTextWidth(text);
+        };
+        const nextLine = () => { lines.push([]); lineWidth = 0; };
+        for (const run of sourceRuns) {
+          const tokens = run.text.match(/\n|[^\S\n]+|[^\s]+/gu) || [];
+          for (const token of tokens) {
+            if (token === "\n") { nextLine(); continue; }
+            if (!lineWidth && /^\s+$/.test(token)) continue;
+            const width = measure(token, run);
+            if (lineWidth > 0 && lineWidth + width > availableWidth) {
+              nextLine();
+              if (/^\s+$/.test(token)) continue;
+            }
+            lines[lines.length - 1]?.push({ text: token, bold: run.bold, italic: run.italic, underline: run.underline, strike: run.strike });
+            lineWidth += measure(token, run);
+          }
+        }
+        if (lines.length && !lines[lines.length - 1]?.length) lines.pop();
+        for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
           if (state.y + lineHeight > bottomY) state = drawEndnotePage(false);
-          pdf.setFont("helvetica", "normal");
-          pdf.setFontSize(9);
-          pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
-          pdf.text(line, endnoteLeft, state.y);
+          const line = lines[lineIndex] || [];
+          let x = endnoteLeft + (lineIndex === 0 ? 0 : 3);
+          if (lineIndex === 0) {
+            const prefix = String(item.number) + ". ";
+            pdf.setFont("helvetica", "bold");
+            pdf.text(prefix, x, state.y);
+            x += pdf.getTextWidth(prefix);
+          }
+          for (const run of line) {
+            pdf.setFont("helvetica", fontStyle(run));
+            const width = pdf.getTextWidth(run.text);
+            pdf.text(run.text, x, state.y);
+            if (run.underline || run.strike) {
+              pdf.setLineWidth(0.15);
+              if (run.underline) pdf.line(x, state.y + 0.6, x + width, state.y + 0.6);
+              if (run.strike) pdf.line(x, state.y - 1.1, x + width, state.y - 1.1);
+            }
+            x += width;
+          }
           state.y += lineHeight;
         }
         state.y += 2;
