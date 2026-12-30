@@ -1800,10 +1800,10 @@ describe("correspondance de la numérotation DOCX", () => {
     const parsed = new DOMParser().parseFromString(restored, "text/html");
     const items = Array.from(parsed.querySelectorAll("li"));
     expect(items[0]?.getAttribute("data-writer-numbering-marker")).toBe("■");
-    expect(items[0]?.getAttribute("data-writer-numbering-source-marker")).toBe("\\uF06E");
+    expect(items[0]?.getAttribute("data-writer-numbering-source-marker")).toBe("\uF06E");
     expect(items[0]?.getAttribute("data-writer-numbering-font-family")).toBe("Wingdings");
     expect(items[1]?.getAttribute("data-writer-numbering-marker")).toBe("•");
-    expect(items[1]?.getAttribute("data-writer-numbering-source-marker")).toBe("\\uF0B7");
+    expect(items[1]?.getAttribute("data-writer-numbering-source-marker")).toBe("\uF0B7");
     expect(items[1]?.getAttribute("data-writer-numbering-font-family")).toBe("Symbol");
   });
 });
