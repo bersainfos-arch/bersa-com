@@ -3337,7 +3337,9 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
       const themeKey = themeAliases[themeToken] || themeToken;
       const entry = themeScheme ? directChildren(themeScheme, themeKey)[0] : undefined;
       const rgb = entry && (directChildren(entry, "srgbClr")[0] || directChildren(entry, "sysClr")[0]);
-      const candidate = attr(rgb || null, "val") || attr(rgb || null, "lastClr");
+      const themeValue = attr(rgb || null, "val");
+      const systemFallback = attr(rgb || null, "lastClr");
+      const candidate = /^[0-9a-f]{6}$/i.test(themeValue) ? themeValue : systemFallback;
       if (/^[0-9a-f]{6}$/i.test(candidate)) hex = candidate;
     }
     if (!hex && /^[0-9a-f]{6}$/i.test(direct)) hex = direct;
