@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decodeDocumentText, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
+import JSZip from "jszip";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 
 describe("extraction du texte PDF", () => {
@@ -1332,5 +1333,27 @@ describe("normalisation des frontières de pages importées", () => {
     const pages = Array.from(parsed.querySelectorAll("section[data-writer-page]"));
     expect(pages).toHaveLength(1);
     expect(pages[0]?.textContent).toBe("Début réel du document");
+  });
+});
+describe("export DOCX des textes de formes", () => {
+  it("préserve police, alignement, paragraphes et texte long dans une forme", async () => {
+    const longText = "A".repeat(240) + "\nDeuxième paragraphe";
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "writerShape",
+        attrs: {
+          shape: "Rectangle", width: 220, height: 110, text: longText,
+          textFontFamily: "Georgia", textSize: 16, textColor: "#c00000", textAlign: "left",
+        },
+      }],
+    });
+    const zip = await JSZip.loadAsync(bytes);
+    const xml = await zip.file("word/document.xml")?.async("string");
+    expect(xml).toContain('<a:latin typeface="Georgia"/>');
+    expect(xml).toContain('<a:pPr algn="l"/>');
+    expect(xml).toContain("A".repeat(240));
+    expect(xml).toContain("Deuxième paragraphe");
+    expect(xml?.match(/<a:p>/g)).toHaveLength(2);
   });
 });
