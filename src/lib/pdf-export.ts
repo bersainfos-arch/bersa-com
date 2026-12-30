@@ -437,7 +437,12 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
   visit(value);
   while (output.length) {
     const last = output[output.length - 1];
-    if (!last || !/^\s*$/.test(last.text)) break;
+    if (!last) break;
+    const trimmed = last.text.replace(/\s+$/u, "");
+    if (trimmed) {
+      last.text = trimmed;
+      break;
+    }
     output.pop();
   }
   return output;
