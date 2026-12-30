@@ -16,19 +16,19 @@ function createServiceWorkerHarness(fetchImpl: typeof fetch = fetch) {
   const listeners = new Map<string, (event: any) => void>();
   const entries = new Map<string, Response>();
   const cache = {
-    async match(key: string | { url: string }) {
-      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key.url;
+    async match(key: RequestInfo) {
+      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key instanceof URL ? key.href : key.url;
       return entries.get(url)?.clone();
     },
-    async put(key: string | { url: string }, response: Response) {
-      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key.url;
+    async put(key: RequestInfo, response: Response) {
+      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key instanceof URL ? key.href : key.url;
       entries.set(url, response.clone());
     },
     async keys() {
       return [...entries.keys()].map(url => ({ url }));
     },
-    async delete(key: string | { url: string }) {
-      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key.url;
+    async delete(key: RequestInfo) {
+      const url = typeof key === "string" ? new URL(key, "https://bersa.test").href : key instanceof URL ? key.href : key.url;
       return entries.delete(url);
     },
   };
