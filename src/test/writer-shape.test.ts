@@ -334,8 +334,8 @@ describe("galerie vectorielle Writer", () => {
     expect(textEditor?.style.fontSize).toBe("16px");
   });
 
-  it("conserve intégralement un texte de forme de plus de 160 caractères par les deux éditeurs", () => {
-    const longText = "Texte long de forme ".repeat(24).trim();
+  it("conserve intégralement un texte de forme de plus de 12 000 caractères par les deux éditeurs", () => {
+    const longText = "Texte long de forme ".repeat(700).trim();
     editor = new Editor({
       extensions: [StarterKit, WriterShape],
       content: { type: "doc", content: [{ type: "writerShape", attrs: {
@@ -352,6 +352,7 @@ describe("galerie vectorielle Writer", () => {
     textEditor.textContent = longText;
     textEditor.dispatchEvent(new FocusEvent("blur"));
     expect(editor.getJSON().content?.[0]?.attrs?.["text"]).toBe(longText);
+    expect(editor.getHTML()).toContain(longText);
 
     const toolbar = wrapper.querySelector<HTMLElement>(".writer-shape-toolbar");
     if (toolbar) toolbar.style.display = "flex";
