@@ -99,6 +99,7 @@ describe("styles de tableaux WPS et Word", () => {
     const table = new DOMParser().parseFromString(html, "text/html").querySelector("table");
     const cells = Array.from(table?.querySelectorAll("td") || []);
     expect(table?.getAttribute("data-writer-table-style")).toBe("MediumGrid3Accent1");
+    expect(table?.getAttribute("data-writer-table-cell-margins")).toBe("120,90,60,90");
     expect(cells[0]?.style.backgroundColor).toBe("rgb(79, 129, 189)");
     expect(cells[0]?.style.fontWeight).toBe("bold");
     expect(cells[0]?.style.color).toBe("rgb(255, 255, 255)");
