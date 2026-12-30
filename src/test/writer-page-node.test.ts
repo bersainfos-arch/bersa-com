@@ -65,7 +65,7 @@ describe("édition du contenu riche des notes avec le schéma Writer", () => {
       const parsed = parseFootnoteContent(instance, root, []);
       expect(parsed.note).toBe("Note mise à jour et suite.\\nDeuxième paragraphe.");
       expect(parsed.content).toHaveLength(2);
-      expect(parsed.content[0]?.content).toEqual(expect.arrayContaining([
+      expect(parsed.content[0]?.["content"]).toEqual(expect.arrayContaining([
         expect.objectContaining({
           text: "Note mise à jour",
           marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]),
