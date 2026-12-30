@@ -2031,8 +2031,6 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
       target.setAttribute("data-writer-numbering-marker-render", "custom");
       target.setAttribute("data-writer-numbering-marker-prefix", assignment.markerPrefix);
       target.setAttribute("data-writer-numbering-marker-suffix", assignment.markerSuffix);
-      target.style.setProperty("--writer-numbering-hanging", `${Math.max(0, assignment.hanging) / 15}px`);
-      target.style.setProperty("--writer-numbering-alignment", assignment.alignment === "left" ? "left" : "right");
     }
   }
   const lists = Array.from(resultDoc.body.querySelectorAll<HTMLOListElement | HTMLUListElement>("ol,ul"));
