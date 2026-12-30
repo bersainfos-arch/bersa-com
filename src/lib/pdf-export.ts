@@ -1131,7 +1131,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         const text = item.note.trim();
         if (!text) continue;
         const wrapped = pdf.splitTextToSize(text, endnoteWidth - 9);
-        const lines = [\`\${item.number}. \${wrapped[0] || ""}\`, ...wrapped.slice(1).map(line => \`   \${line}\`)];
+        const lines = [`${item.number}. ${wrapped[0] || ""}`, ...wrapped.slice(1).map(line => `   ${line}`)];
         for (const line of lines) {
           if (state.y + lineHeight > bottomY) state = drawEndnotePage(false);
           pdf.setFont("helvetica", "normal");
