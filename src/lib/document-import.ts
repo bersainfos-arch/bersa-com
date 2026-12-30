@@ -154,6 +154,9 @@ export function decodeRtfToHtml(source: string): string {
     if (ch !== "\\") {
       if (fallbackSkip > 0) { fallbackSkip--; i++; continue; }
       if (ch === "\r" || ch === "\n") { i++; continue; }
+      // Les octets \\'hh doivent être émis avant le caractère ordinaire
+      // suivant ; sinon un accent se retrouve après la lettre suivante.
+      decodeHexBytes();
       emit(ch);
       i++;
       continue;
