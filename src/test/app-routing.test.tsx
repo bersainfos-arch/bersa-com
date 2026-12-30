@@ -25,4 +25,11 @@ describe("App routing", () => {
     expect(source).not.toContain('navigate({ to: "/redaction" })');
   });
 
+  it("never reloads the live Writer editor automatically during chunk or service-worker updates", () => {
+    const source = readFileSync("src/routes/__root.tsx", "utf8");
+    const editorGuards = source.match(/if \(window\.location\.pathname\.startsWith\("\/redaction"\)\) return;/g) ?? [];
+
+    expect(editorGuards).toHaveLength(2);
+  });
+
 });
