@@ -28,7 +28,7 @@ function footnoteParagraphsXml(value: string): string {
       const text = part ? '<w:r><w:t xml:space="preserve">' + esc(part) + '</w:t></w:r>' : "";
       return tabIndex === 0 ? text : '<w:r><w:tab/></w:r>' + text;
     }).join("");
-    const reference = index === 0 ? `<w:r><w:${referenceElement}/></w:r>` : "";
+    const reference = index === 0 ? '<w:r><w:footnoteRef/></w:r>' : "";
     return "<w:p>" + reference + content + "</w:p>";
   }).join("");
 }
@@ -52,7 +52,7 @@ function structuredFootnoteParagraphsXml(content: JNode[] | undefined, links: Li
       : textAlign === "justify" ? "both" : "";
     const paragraphProperties = `${styleId ? `<w:pStyle w:val="${esc(styleId)}"/>` : ""}${alignment ? `<w:jc w:val="${alignment}"/>` : ""}${fontFamily || fontSize || lang ? `<w:rPr>${fontFamily ? `<w:rFonts w:ascii="${esc(fontFamily)}" w:hAnsi="${esc(fontFamily)}" w:cs="${esc(fontFamily)}"/>` : ""}${fontSize ? `<w:sz w:val="${fontSize}"/><w:szCs w:val="${fontSize}"/>` : ""}${lang ? `<w:lang w:val="${esc(lang)}"/>` : ""}</w:rPr>` : ""}`;
     const body = runs(children, links, "", new Map(), lang);
-    const reference = index === 0 ? '<w:r><w:footnoteRef/></w:r>' : "";
+    const reference = index === 0 ? `<w:r><w:${referenceElement}/></w:r>` : "";
     return `<w:p>${paragraphProperties ? `<w:pPr>${paragraphProperties}</w:pPr>` : ""}${reference}${body}</w:p>`;
   }).join("");
 }
