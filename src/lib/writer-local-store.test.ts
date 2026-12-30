@@ -35,6 +35,7 @@ describe("writer-local-store IndexedDB recovery", () => {
         }),
       }),
     };
+    successfulRequest["result"] = database;
     const secondRead = readWriterLocalDraft("draft-1");
     queueMicrotask(() => {
       (successfulRequest["onsuccess"] as ((event: Event) => void) | null)?.(
