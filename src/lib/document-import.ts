@@ -1888,6 +1888,53 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
         return parts.join("");
       };
       const text = textParagraphs.map(readShapeParagraph).join("\n");
+      // Conserver les styles de chaque run OOXML : une zone de texte peut
+      // mélanger plusieurs polices, couleurs et emphases dans un même paragraphe.
+      const textRuns: Array<{text:string;fontFamily?:string;fontSize?:number;color?:string;bold?:boolean;italic?:boolean;underline?:boolean}> = [];
+      const appendStyledText = (value:string, properties:Element|null) => {
+        if (!value) return;
+        const children = Array.from(properties?.children || []);
+        const fonts = children.find(node => node.localName === "rFonts");
+        const latin = children.find(node => node.localName === "latin");
+        const fontFamily = getAttributeByLocalName(fonts || null,"ascii") || getAttributeByLocalName(fonts || null,"hAnsi")
+          || getAttributeByLocalName(fonts || null,"cs") || latin?.getAttribute("typeface") || undefined;
+        const wordSize = Number(getAttributeByLocalName(children.find(node => node.localName === "sz") || null,"val"));
+        const drawingSize = Number(properties?.getAttribute("sz"));
+        const fontSize = wordSize > 0 ? wordSize/1.5 : drawingSize > 0 ? drawingSize/75 : undefined;
+        const wordColor = getAttributeByLocalName(children.find(node => node.localName === "color") || null,"val");
+        const fill = children.find(node => node.localName === "solidFill");
+        const drawingColor = getAttributeByLocalName(fill?.getElementsByTagNameNS("*","srgbClr")[0] || null,"val");
+        const rawColor = wordColor || drawingColor;
+        const color = /^[0-9a-f]{6}$/i.test(rawColor || "") ? "#"+rawColor : undefined;
+        const flag = (name:string) => children.find(node => node.localName === name);
+        const enabled = (name:string,node:Element|undefined) => node
+          ? !["0","false","none"].includes(getAttributeByLocalName(node,"val") || "1")
+          : ["1","true"].includes(properties?.getAttribute(name) || "");
+        const run = {text:value,...(fontFamily?{fontFamily:fontFamily.slice(0,120)}:{}),
+          ...(fontSize && Number.isFinite(fontSize)?{fontSize:Math.max(6,Math.min(96,fontSize))}:{}),
+          ...(color?{color}:{}),...(enabled("b",flag("b"))?{bold:true}:{}),
+          ...(enabled("i",flag("i"))?{italic:true}:{}),...(enabled("u",flag("u"))?{underline:true}:{})};
+        const previous = textRuns[textRuns.length-1];
+        if (previous && JSON.stringify({...previous,text:""}) === JSON.stringify({...run,text:""})) previous.text += value;
+        else textRuns.push(run);
+      };
+      textParagraphs.forEach((paragraph, paragraphIndex) => {
+        if (paragraphIndex) appendStyledText("\n",null);
+        const visit = (node:Node, properties:Element|null) => {
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          const element = node as Element;
+          if (element.localName === "t") { appendStyledText(element.textContent || "",properties); return; }
+          if (["br","cr"].includes(element.localName)) { appendStyledText("\n",properties); return; }
+          if (element.localName === "tab") { appendStyledText("\t",properties); return; }
+          Array.from(element.childNodes).forEach(child => visit(child,properties));
+        };
+        Array.from(paragraph.childNodes).forEach(child => {
+          if (child.nodeType === Node.ELEMENT_NODE && ["r","fld"].includes((child as Element).localName)) {
+            const properties = Array.from((child as Element).children).find(node => node.localName === "rPr") || null;
+            Array.from(child.childNodes).forEach(part => visit(part,properties));
+          } else visit(child,null);
+        });
+      });
       // Une forme Word peut être purement décorative et ne contenir aucune zone
       // de texte. Elle doit tout de même devenir un objet Writer éditable.
       const firstRunProperties = textParagraphs.map(paragraph => paragraph.getElementsByTagNameNS("*", "rPr")[0]).find(Boolean) || null;
@@ -1954,6 +2001,7 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
       svg.setAttribute("data-bersa-offset-x", String(offset("H"))); svg.setAttribute("data-bersa-offset-y", String(offset("V")));
       svg.setAttribute("data-bersa-shape-id", "docx-shape-" + sourceIndex + "-" + inserted);
       svg.setAttribute("aria-label", "Forme Word importée");
+      if (textRuns.length) svg.setAttribute("data-bersa-text-runs", JSON.stringify(textRuns));
       const sourceText = normalize(Array.from(sourceParagraph.getElementsByTagNameNS("*", "t"))
         .filter(node => {
           let parent: Element | null = node.parentElement;

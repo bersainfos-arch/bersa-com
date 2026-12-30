@@ -261,6 +261,7 @@ export const WriterShape = Node.create({
       rotation: { default: 0, parseHTML: el => Number(el.getAttribute("data-bersa-rotation")) || 0, renderHTML: a => ({ "data-bersa-rotation": String(a["rotation"] || 0) }) },
       align: { default: "center", parseHTML: el => el.getAttribute("data-bersa-align") || "center", renderHTML: a => ({ "data-bersa-align": String(a["align"] || "center") }) },
       text: { default: "", parseHTML: el => el.getAttribute("data-bersa-text") || "", renderHTML: a => ({ "data-bersa-text": String(a["text"] || "") }) },
+      textRuns: { default: null, parseHTML: el => { const raw = el.getAttribute("data-bersa-text-runs"); if (!raw || raw.length > 2000000) return null; try { const value = JSON.parse(raw); return Array.isArray(value) && value.length <= 50000 ? value : null; } catch { return null; } }, renderHTML: a => { const value = a["textRuns"]; return Array.isArray(value) && value.length ? { "data-bersa-text-runs": JSON.stringify(value).slice(0,2000000) } : {}; } },
       textColor: { default: "#172033", parseHTML: el => el.getAttribute("data-bersa-text-color") || "#172033", renderHTML: a => ({ "data-bersa-text-color": String(a["textColor"] || "#172033") }) },
       textFontFamily: { default: "Arial", parseHTML: el => el.getAttribute("data-bersa-text-font-family") || "Arial", renderHTML: a => ({ "data-bersa-text-font-family": String(a["textFontFamily"] || "Arial").slice(0, 120) }) },
       textSize: { default: 12, parseHTML: el => Number(el.getAttribute("data-bersa-text-size")) || 12, renderHTML: a => ({ "data-bersa-text-size": String(a["textSize"] || 12) }) },
@@ -305,7 +306,28 @@ export const WriterShape = Node.create({
         const textX = textAlign === "left" ? 8 : textAlign === "right" ? 152 : 80;
         const textLayout = layoutWriterShapeText(text, 160, 100, textSize);
         if (textEditor) {
-          if (document.activeElement !== textEditor) textEditor.textContent = text;
+          if (document.activeElement !== textEditor) {
+            const runs = Array.isArray(attrs["textRuns"]) ? attrs["textRuns"] as Array<Record<string,unknown>> : [];
+            if (!runs.length) textEditor.textContent = text;
+            else {
+              const fragment = document.createDocumentFragment();
+              runs.forEach(run => {
+                const span = document.createElement("span");
+                const family = typeof run.fontFamily === "string" ? run.fontFamily.replace(/[<>"'\u0000-\u001f]/g,"").slice(0,120) : "";
+                const size = Number(run.fontSize);
+                const color = typeof run.color === "string" && /^#[0-9a-f]{6}$/i.test(run.color) ? run.color : "";
+                if (family) span.style.fontFamily = family;
+                if (Number.isFinite(size) && size >= 6 && size <= 96) span.style.fontSize = size+"px";
+                if (color) span.style.color = color;
+                if (run.bold === true) span.style.fontWeight = "700";
+                if (run.italic === true) span.style.fontStyle = "italic";
+                if (run.underline === true) span.style.textDecoration = "underline";
+                span.textContent = String(run.text || "");
+                fragment.append(span);
+              });
+              textEditor.replaceChildren(fragment);
+            }
+          }
           textEditor.style.color = textColor;
           textEditor.style.fontSize = `${textSize}px`;
           textEditor.style.fontFamily = textFontFamily;
@@ -512,8 +534,27 @@ export const WriterShape = Node.create({
       textEditor.addEventListener("blur", () => {
         if (!textEditor) return;
         const value = (textEditor.innerText || textEditor.textContent || "");
+        const editedRuns: Array<Record<string,unknown>> = [];
+        const walker = document.createTreeWalker(textEditor,NodeFilter.SHOW_TEXT);
+        let currentText:Node|null;
+        while ((currentText = walker.nextNode())) {
+          const content = currentText.nodeValue || "";
+          if (!content) continue;
+          const style = currentText.parentElement ? window.getComputedStyle(currentText.parentElement) : null;
+          const family = style?.fontFamily.replace(/[<>"'\u0000-\u001f]/g,"").slice(0,120);
+          const size = Number.parseFloat(style?.fontSize || "");
+          const rgb = style?.color.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+          const color = rgb ? "#"+rgb.slice(1).map(part=>Number(part).toString(16).padStart(2,"0")).join("") : undefined;
+          const run = {text:content,...(family?{fontFamily:family}:{}),...(Number.isFinite(size)?{fontSize:size}:{}),
+            ...(color?{color}:{}),...(style?.fontWeight==="bold" || Number(style?.fontWeight)>=600?{bold:true}:{}),
+            ...(style?.fontStyle==="italic"?{italic:true}:{}),...(style?.textDecorationLine.includes("underline")?{underline:true}:{})};
+          const previous = editedRuns[editedRuns.length-1];
+          if (previous && JSON.stringify({...previous,text:""})===JSON.stringify({...run,text:""})) previous.text=String(previous.text||"")+content;
+          else editedRuns.push(run);
+        }
+        if (editedRuns.map(run=>String(run.text||"")).join("") !== value) { editedRuns.length=0; editedRuns.push({text:value}); }
         textEditor.style.display = "none";
-        updateAttrs({ text: value });
+        updateAttrs({ text: value, textRuns: editedRuns.length ? editedRuns : null });
       });
       let borderToolsOpen = false;
       const beginTextEditing = () => {

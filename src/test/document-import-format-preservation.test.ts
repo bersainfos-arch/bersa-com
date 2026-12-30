@@ -1037,7 +1037,7 @@ describe("restauration des formes DrawingML sans texte", () => {
           <a:xfrm rot="5400000"><a:ext cx="1143000" cy="762000"/></a:xfrm>
           <a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>
           <a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>
-        </wps:spPr><wps:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="l"/><a:r><a:rPr sz="1200"><a:latin typeface="Georgia"/></a:rPr><a:t>Texte de la forme</a:t></a:r></a:p></wps:txBody>
+        </wps:spPr><wps:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="l"/><a:r><a:rPr sz="1200"><a:latin typeface="Georgia"/></a:rPr><a:t>Texte </a:t></a:r><a:r><a:rPr sz="1400" b="1"><a:solidFill><a:srgbClr val="C00000"/></a:solidFill><a:latin typeface="Arial"/></a:rPr><a:t>important</a:t></a:r></a:p></wps:txBody>
         </wps:wsp></a:graphicData></a:graphic>
       </wp:anchor></w:drawing></w:r><w:r><w:t>Texte d’ancrage</w:t></w:r></w:p></w:body>
     </w:document>`);
@@ -1050,6 +1050,10 @@ describe("restauration des formes DrawingML sans texte", () => {
     expect(shape?.getAttribute("data-bersa-text-font-family")).toBe("Georgia");
     expect(shape?.getAttribute("data-bersa-text-size")).toBe("16");
     expect(shape?.getAttribute("data-bersa-text-align")).toBe("left");
+    const runs = JSON.parse(shape?.getAttribute("data-bersa-text-runs") || "[]");
+    expect(runs).toHaveLength(2);
+    expect(runs[0]).toMatchObject({ text: "Texte ", fontFamily: "Georgia" });
+    expect(runs[1]).toMatchObject({ text: "important", fontFamily: "Arial", color: "#C00000", bold: true });
     expect(shape?.getAttribute("data-bersa-fill")).toBe("#FF0000");
     expect(shape?.getAttribute("data-bersa-rotation")).toBe("90");
   });
