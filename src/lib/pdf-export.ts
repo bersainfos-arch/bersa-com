@@ -400,8 +400,20 @@ export function splitMarginTextLines(value: string | undefined, maxWidth: number
   return value.split(/\r?\n/).flatMap(line => line ? splitText(line, maxWidth) : [""]);
 }
 
-export interface PdfEndnoteRun { text: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean }
+export interface PdfEndnoteRun { text: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean; fontFamily?: string; fontSize?: string; color?: string }
 export interface PdfEndnoteItem { number: string; note: string; runs?: PdfEndnoteRun[] }
+
+/** Normalise une taille de note vers des points PDF, sans accepter de valeur CSS arbitraire. */
+export function pdfEndnoteFontSize(value: unknown, fallback = 9): number {
+  if (typeof value === "number" && Number.isFinite(value)) return Math.min(72, Math.max(5, value));
+  if (typeof value !== "string") return fallback;
+  const match = value.trim().match(/^(\d+(?:\.\d+)?)(pt|px|em|rem)?$/i);
+  if (!match) return fallback;
+  const amount = Number(match[1]);
+  const unit = (match[2] || "pt").toLowerCase();
+  const points = unit === "px" ? amount * 0.75 : unit === "em" || unit === "rem" ? amount * fallback : amount;
+  return Number.isFinite(points) ? Math.min(72, Math.max(5, points)) : fallback;
+}
 
 /** Extrait les segments de texte et leurs styles OOXML/ProseMirror pour le rendu PDF. */
 export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
@@ -409,7 +421,10 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
   const push = (text: string, style: Omit<PdfEndnoteRun, "text">) => {
     if (!text) return;
     const previous = output[output.length - 1];
-    if (previous && previous.bold === style.bold && previous.italic === style.italic && previous.underline === style.underline && previous.strike === style.strike) previous.text += text;
+    const sameStyle = previous && previous.bold === style.bold && previous.italic === style.italic
+      && previous.underline === style.underline && previous.strike === style.strike
+      && previous.fontFamily === style.fontFamily && previous.fontSize === style.fontSize && previous.color === style.color;
+    if (sameStyle) previous.text += text;
     else output.push({ text, ...style });
   };
   const visit = (node: any, inherited: Omit<PdfEndnoteRun, "text"> = { bold: false, italic: false, underline: false, strike: false }) => {
@@ -418,13 +433,19 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
     if (Array.isArray(node)) { node.forEach(child => visit(child, inherited)); return; }
     if (typeof node !== "object") return;
     if (node.type === "text") {
-      let style = { ...inherited };
+      const style = { ...inherited };
       for (const mark of Array.isArray(node.marks) ? node.marks : []) {
         const name = mark?.type;
+        const attrs = mark?.attrs && typeof mark.attrs === "object" ? mark.attrs : {};
         if (name === "bold" || name === "strong") style.bold = true;
         if (name === "italic" || name === "em") style.italic = true;
         if (name === "underline") style.underline = true;
         if (name === "strike" || name === "strikethrough") style.strike = true;
+        if (name === "textStyle") {
+          if (typeof attrs.fontFamily === "string" && /^[\w ,'-]{1,80}$/.test(attrs.fontFamily)) style.fontFamily = attrs.fontFamily;
+          if (typeof attrs.fontSize === "string" && /^\d+(?:\.\d+)?(?:pt|px|em|rem)?$/i.test(attrs.fontSize)) style.fontSize = attrs.fontSize;
+          if (typeof attrs.color === "string" && /^#?[0-9a-f]{6}$/i.test(attrs.color)) style.color = attrs.color.startsWith("#") ? attrs.color : "#" + attrs.color;
+        }
       }
       push(String(node.text || ""), style);
       return;
@@ -439,15 +460,11 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
     const last = output[output.length - 1];
     if (!last) break;
     const trimmed = last.text.replace(/\s+$/u, "");
-    if (trimmed) {
-      last.text = trimmed;
-      break;
-    }
+    if (trimmed) { last.text = trimmed; break; }
     output.pop();
   }
   return output;
 }
-
 /** Convertit le contenu ProseMirror riche d'une note de fin en texte PDF sans perdre les paragraphes. */
 export function pdfEndnoteContentText(value: unknown): string {
   return pdfEndnoteContentRuns(value).map(run => run.text).join("")
@@ -1142,7 +1159,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       const mmPerPx = 25.4 / 96;
       const endnoteLeft = leftMarginMm;
       const endnoteWidth = Math.max(10, wmm - leftMarginMm - rightMarginMm);
-      const lineHeight = 4.2;
+      const baseLineHeight = 4.2;
       // Les notes de fin héritent de la famille typographique de la section Word,
       // tout en conservant leur corps de note compact (9 pt).
       const endnoteFontFamily = pdfFontFamily(endnoteLayout.fontFamily || opts.fontFamily || "Aptos");
@@ -1185,8 +1202,11 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         let lineWidth = 0;
         const availableWidth = endnoteWidth - 9;
         const fontStyle = (run: { bold: boolean; italic: boolean }) => run.bold && run.italic ? "bolditalic" : run.bold ? "bold" : run.italic ? "italic" : "normal";
-        const measure = (text: string, run: { bold: boolean; italic: boolean }) => {
-          pdf.setFont(endnoteFontFamily, fontStyle(run));
+        const runFamily = (run: { fontFamily?: string }) => pdfFontFamily(run.fontFamily || endnoteLayout.fontFamily || opts.fontFamily || "Aptos");
+        const runSize = (run: { fontSize?: string }) => pdfEndnoteFontSize(run.fontSize, 9);
+        const measure = (text: string, run: { bold: boolean; italic: boolean; fontFamily?: string; fontSize?: string }) => {
+          pdf.setFont(runFamily(run), fontStyle(run));
+          pdf.setFontSize(runSize(run));
           return pdf.getTextWidth(text);
         };
         const nextLine = () => { lines.push([]); lineWidth = 0; };
@@ -1200,23 +1220,29 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
               nextLine();
               if (/^\s+$/.test(token)) continue;
             }
-            lines[lines.length - 1]?.push({ text: token, bold: run.bold, italic: run.italic, underline: run.underline, strike: run.strike });
+            lines[lines.length - 1]?.push({ text: token, bold: run.bold, italic: run.italic, underline: run.underline, strike: run.strike, fontFamily: run.fontFamily, fontSize: run.fontSize, color: run.color });
             lineWidth += measure(token, run);
           }
         }
         if (lines.length && !lines[lines.length - 1]?.length) lines.pop();
         for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-          if (state.y + lineHeight > bottomY) state = drawEndnotePage(false);
           const line = lines[lineIndex] || [];
+          const lineHeight = Math.max(baseLineHeight, ...line.map(run => runSize(run) * 0.3528 * 1.2));
+          if (state.y + lineHeight > bottomY) state = drawEndnotePage(false);
           let x = endnoteLeft + (lineIndex === 0 ? 0 : 3);
           if (lineIndex === 0) {
             const prefix = String(item.number) + ". ";
             pdf.setFont(endnoteFontFamily, "bold");
+            pdf.setFontSize(9);
+            pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
             pdf.text(prefix, x, state.y);
             x += pdf.getTextWidth(prefix);
           }
           for (const run of line) {
-            pdf.setFont(endnoteFontFamily, fontStyle(run));
+            pdf.setFont(runFamily(run), fontStyle(run));
+            pdf.setFontSize(runSize(run));
+            const runColor = typeof run.color === "string" && /^#?[0-9a-f]{6}$/i.test(run.color) ? run.color.replace("#", "") : pageInk;
+            pdf.setTextColor(parseInt(runColor.slice(0, 2), 16), parseInt(runColor.slice(2, 4), 16), parseInt(runColor.slice(4, 6), 16));
             const width = pdf.getTextWidth(run.text);
             pdf.text(run.text, x, state.y);
             if (run.underline || run.strike) {
