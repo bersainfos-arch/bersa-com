@@ -190,14 +190,24 @@ describe("en-têtes et pieds alternés dans les exports PDF", () => {
   });
 });
 
-describe("couleurs globales du papier en PDF", () => {
-  it("impose le même fond et la même couleur de bordure aux sections importées", () => {
+describe("couleurs du papier propres à chaque section en PDF", () => {
+  it("préserve le fond et la bordure définis par la section importée", () => {
     const layout = pdfSectionPageLayout(
       { pageColor: "#eff6ff", pageBorderColor: "#ef4444", pageBorder: true },
       { format: "A4", marginPx: 72, pageColor: "#f8fafc", pageBorderColor: "#2563eb", pageBorder: true },
     );
-    expect(layout.pageColor).toBe("#f8fafc");
-    expect(layout.pageBorderColor).toBe("#2563eb");
+    expect(layout.pageColor).toBe("#eff6ff");
+    expect(layout.pageBorder).toBe(true);
+    expect(layout.pageBorderColor).toBe("#ef4444");
+  });
+
+  it("respecte la désactivation explicite de la bordure malgré le réglage global", () => {
+    const layout = pdfSectionPageLayout(
+      { pageBorder: false, pageBorderColor: "#ef4444" },
+      { format: "A4", marginPx: 72, pageBorder: true, pageBorderColor: "#2563eb" },
+    );
+    expect(layout.pageBorder).toBe(false);
+    expect(layout.pageBorderColor).toBe("#ef4444");
   });
 });
 
