@@ -502,7 +502,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       }
       return {
         kind: "footnote" as const,
-        id: element.dataset["fnId"] || element.id.replace(/^fnref-/, ""),
+        id: element.dataset["fnId"] || undefined,
         number: Number(element.dataset["fnNum"]),
         inPage: Boolean(element.closest(WRITER_STRUCTURAL_PAGE_SELECTOR)),
       };
