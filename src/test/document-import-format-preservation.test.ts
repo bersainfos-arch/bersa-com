@@ -2351,7 +2351,7 @@ describe("imports DOCX sans faux succès", () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
     zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
-      <w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:t>Inter-\u00adnationalisation du savoir</w:t></w:r></w:p>
+      <w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:t>Inter\u00adnationalisation du savoir</w:t></w:r></w:p>
     </w:body></w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const restored = await restoreDocxDirectFormatting(
