@@ -3590,7 +3590,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   };
   let cursor = 0;
   const pendingTabRestorations: Array<{ target: HTMLElement; positions: number[] }> = [];
-  for (const source of sources) {
+  for (const [sourceIndex, source] of sources.entries()) {
     const text = readParagraphText(source);
     const pPr = direct(source, "pPr");
     const styleId = val(direct(pPr, "pStyle"), "val") || defaultParagraphStyleId;
@@ -3624,7 +3624,14 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       // En revanche, tout paragraphe non vide aligné reste bloquant si sa cible
       // manque, afin de ne jamais valider silencieusement un import incomplet.
       if (sourceAlignment && normalizeForParagraphMatch(text)) {
-        throw new Error("Import Word interrompu : un paragraphe avec alignement « " + sourceAlignment + " » n'a pas pu être associé au contenu converti. Le document n'a pas été importé partiellement.");
+        const normalizedText = normalizeForParagraphMatch(text);
+        const excerpt = normalizedText.slice(0, 100);
+        throw new Error(
+          "Import Word interrompu : le paragraphe Word n°" + (sourceIndex + 1)
+          + " (alignement « " + sourceAlignment + " ») n'a pas pu être associé au contenu converti."
+          + (excerpt ? " Début du texte : « " + excerpt + (normalizedText.length > 100 ? "…" : "") + " »." : "")
+          + " Le document n'a pas été importé partiellement."
+        );
       }
       continue;
     }
