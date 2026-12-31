@@ -4,6 +4,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
 import { WriterPageNode } from "@/lib/writer-page-node";
+import { Footnote, collectFootnotes } from "@/lib/footnotes";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import Link from "@tiptap/extension-link";
 import { Bookmark } from "@/lib/writer-layout";
@@ -2315,5 +2316,43 @@ describe("sauts de page Word avec notes", () => {
     const marker = parsed.querySelector(".page-break");
     expect(marker).not.toBeNull();
     expect(marker?.nextElementSibling?.textContent).toContain("Contenu de la page suivante");
+  });
+});
+
+describe("intégration des notes Word dans le document Writer", () => {
+  it("conserve le contenu de la note après conversion HTML et analyse ProseMirror", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:footnote w:id="3"><w:p><w:r><w:t>Contenu intégral de la note de référence.</w:t></w:r></w:p></w:footnote>
+    </w:footnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Phrase source</w:t></w:r><w:r><w:footnoteReference w:id="3"/></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxFootnotes(
+      '<p>Phrase source<a href="#footnote-3"><sup>3</sup></a></p>',
+      buffer,
+    );
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(restored));
+    const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({ document: false, orderedList: false }),
+        WriterDocument,
+        WriterPageNode,
+        Footnote,
+      ],
+      content: normalized,
+    });
+    try {
+      const notes = collectFootnotes(editor);
+      expect(notes).toHaveLength(1);
+      expect(notes[0]?.number).toBe(3);
+      expect(notes[0]?.note).toContain("Contenu intégral de la note de référence.");
+      expect(editor.getHTML()).toContain('class="footnote-ref"');
+    } finally {
+      editor.destroy();
+    }
   });
 });
