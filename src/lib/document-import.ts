@@ -2170,7 +2170,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   const documentFile = zip.file("word/document.xml");
   if (!documentFile) return html;
   const xml = new DOMParser().parseFromString(await documentFile.async("string"), "application/xml");
-  if (xml.querySelector("parsererror")) return html;
+  if (xml.querySelector("parsererror")) throw new Error("Import Word interrompu : le XML des sauts de page et des sections est illisible.");
 
   const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   // Mammoth ajoute le numéro d'appel dans une ancre, alors que
@@ -2312,7 +2312,14 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
         break;
       }
     }
-    if (matchedIndex < 0) continue;
+    if (matchedIndex < 0) {
+      if (pageBreakBefore || explicitBreak || sectionBreak) {
+        const kind = sectionBreak ? "saut de section" : explicitBreak ? "saut de page explicite" : "saut de page avant paragraphe";
+        const excerpt = text.slice(0, 100).replace(/\s+/g, " ");
+        throw new Error(`Import Word interrompu : le paragraphe portant un ${kind} n'a pas pu être retrouvé après conversion ( « ${excerpt} » ). Le document n'a pas été importé avec une pagination incomplète.`);
+      }
+      continue;
+    }
     const target = htmlParagraphs[matchedIndex];
     if (!target) continue;
     cursor = matchedIndex + 1;
