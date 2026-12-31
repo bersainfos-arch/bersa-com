@@ -1202,8 +1202,8 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         let lineWidth = 0;
         const availableWidth = endnoteWidth - 9;
         const fontStyle = (run: { bold: boolean; italic: boolean }) => run.bold && run.italic ? "bolditalic" : run.bold ? "bold" : run.italic ? "italic" : "normal";
-        const runFamily = (run: PdfEndnoteRun) => pdfFontFamily(run.fontFamily || endnoteLayout.fontFamily || opts.fontFamily || "Aptos");
-        const runSize = (run: PdfEndnoteRun) => pdfEndnoteFontSize(run.fontSize, 9);
+        const runFamily = (run: { fontFamily?: string | undefined }) => pdfFontFamily(run.fontFamily || endnoteLayout.fontFamily || opts.fontFamily || "Aptos");
+        const runSize = (run: { fontSize?: string | undefined }) => pdfEndnoteFontSize(run.fontSize, 9);
         const measure = (text: string, run: { bold: boolean; italic: boolean; fontFamily?: string; fontSize?: string }) => {
           pdf.setFont(runFamily(run), fontStyle(run));
           pdf.setFontSize(runSize(run));
@@ -1220,7 +1220,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
               nextLine();
               if (/^\s+$/.test(token)) continue;
             }
-            lines[lines.length - 1]?.push({ text: token, bold: run.bold, italic: run.italic, underline: run.underline, strike: run.strike, fontFamily: run.fontFamily, fontSize: run.fontSize, color: run.color });
+            lines[lines.length - 1]?.push({ text: token, bold: run.bold, italic: run.italic, underline: run.underline, strike: run.strike, ...(run.fontFamily ? { fontFamily: run.fontFamily } : {}), ...(run.fontSize ? { fontSize: run.fontSize } : {}), ...(run.color ? { color: run.color } : {}) });
             lineWidth += measure(token, run);
           }
         }
