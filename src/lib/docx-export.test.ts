@@ -5,6 +5,28 @@ import { buildDocxBytes } from "./docx-export";
 const sample = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Document BERSA de contrôle" }] }] };
 
 describe("export DOCX BERSA", () => {
+  it("réexporte REF, NOTEREF et PAGEREF comme champs Word actualisables", async () => {
+    const document = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [
+          { type: "text", text: "Chapitre cible", marks: [{ type: "bookmark", attrs: { name: "ChapitreCible" } }] },
+        ] },
+        { type: "paragraph", content: [
+          { type: "text", text: "Voir chapitre", marks: [{ type: "link", attrs: { href: "#ChapitreCible", writerCrossReference: "REF ChapitreCible" } }] },
+          { type: "text", text: " ; note 2", marks: [{ type: "link", attrs: { href: "#NoteCible", writerCrossReference: "NOTEREF NoteCible" } }] },
+          { type: "text", text: " ; page 8", marks: [{ type: "link", attrs: { href: "#PageCible", writerCrossReference: "PAGEREF PageCible" } }] },
+        ] },
+      ],
+    };
+    const archive = await JSZip.loadAsync(buildDocxBytes(document));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w:fldSimple w:instr="REF ChapitreCible \\\\h">');
+    expect(xml).toContain('<w:fldSimple w:instr="NOTEREF NoteCible \\\\h">');
+    expect(xml).toContain('<w:fldSimple w:instr="PAGEREF PageCible \\\\h">');
+    expect(xml).toContain('<w:bookmarkStart w:id="1" w:name="ChapitreCible"/>');
+  });
+
   it("préserve la langue et le sens de lecture détectés sur les paragraphes à l’exportation", async () => {
     const localized = {
       type: "doc",
