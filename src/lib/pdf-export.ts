@@ -742,10 +742,6 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       const noteNumber = ref.dataset["fnNum"] || "";
       const noteRoot = document.createElement("div");
       noteRoot.style.cssText = "margin:2px 0;white-space:normal;overflow-wrap:anywhere;";
-      const prefix = document.createElement("span");
-      prefix.textContent = noteNumber + ". ";
-      prefix.style.fontWeight = "bold";
-      noteRoot.appendChild(prefix);
       let runs: PdfEndnoteRun[] = [];
       const raw = ref.dataset["noteContent"];
       if (raw) {
@@ -753,7 +749,11 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       }
       if (runs.length) {
         let paragraph = document.createElement("p");
-        paragraph.style.cssText = "display:inline;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;";
+        paragraph.style.cssText = "margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
+        const prefix = document.createElement("span");
+        prefix.textContent = noteNumber + ". ";
+        prefix.style.fontWeight = "bold";
+        paragraph.appendChild(prefix);
         noteRoot.appendChild(paragraph);
         for (const run of runs) {
           const pieces = run.text.split("\n");
@@ -767,22 +767,27 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
               if (run.fontFamily) span.style.fontFamily = run.fontFamily;
               if (run.fontSize) span.style.fontSize = run.fontSize;
               if (run.color) span.style.color = run.color;
-              paragraph.style.textAlign = run.align || paragraph.style.textAlign || "left";
               paragraph.appendChild(span);
             }
             if (pieceIndex < pieces.length - 1) {
               paragraph = document.createElement("p");
-              paragraph.style.cssText = "display:inline;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;";
-              paragraph.style.textAlign = run.align || "left";
-              noteRoot.appendChild(document.createElement("br"));
+              paragraph.style.cssText = "margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
               noteRoot.appendChild(paragraph);
             }
           });
+          paragraph.style.textAlign = run.align || paragraph.style.textAlign || "left";
         }
       } else {
+        const paragraph = document.createElement("p");
+        paragraph.style.cssText = "margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
+        const prefix = document.createElement("span");
+        prefix.textContent = noteNumber + ". ";
+        prefix.style.fontWeight = "bold";
+        paragraph.appendChild(prefix);
         const fallback = document.createElement("span");
         fallback.textContent = ref.dataset["note"] || "";
-        noteRoot.appendChild(fallback);
+        paragraph.appendChild(fallback);
+        noteRoot.appendChild(paragraph);
       }
       page.notes.appendChild(noteRoot);
     });
