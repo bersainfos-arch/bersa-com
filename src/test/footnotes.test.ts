@@ -12,6 +12,7 @@ import { buildDocxBytes } from "@/lib/docx-export";
 import mammoth from "mammoth";
 import { serializeWriterDraft, parseWriterDraft } from "@/lib/writer-draft";
 import { WriterPageNode } from "@/lib/writer-page-node";
+import { resolveWriterFootnotePageIndicesInOrder } from "@/lib/editor-pagination";
 
 const WriterDocument = Node.create({
   name: "doc",
@@ -821,4 +822,16 @@ describe("identité interne des notes importées", () => {
       e.destroy();
     }
   });
+  it("associe les notes à leur identifiant même lorsque leur numéro visible est identique", () => {
+    const pages = resolveWriterFootnotePageIndicesInOrder([
+      { kind: "page" },
+      { kind: "footnote", id: "docx-11-0", number: 1 },
+      { kind: "page" },
+      { kind: "footnote", id: "docx-12-1", number: 1 },
+    ], 2);
+    expect(pages.get("docx-11-0")).toBe(0);
+    expect(pages.get("docx-12-1")).toBe(1);
+    expect(pages.size).toBe(2);
+  });
+
 });
