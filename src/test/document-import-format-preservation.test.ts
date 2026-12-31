@@ -2438,6 +2438,30 @@ describe("imports DOCX sans faux succès", () => {
     expect(paragraphs[1]?.style.marginBottom).toBe("0pt");
   });
 
+  it("recrée les paragraphes Word vides omis par Mammoth à leur position d'origine", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Premier paragraphe</w:t></w:r></w:p>
+      <w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="480" w:lineRule="auto"/></w:pPr></w:p>
+      <w:p><w:r><w:t>Deuxième paragraphe</w:t></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    // Mammoth a omis le paragraphe vide situé entre les deux blocs.
+    const restored = await restoreDocxDirectFormatting(
+      "<p>Premier paragraphe</p><p>Deuxième paragraphe</p>",
+      buffer,
+    );
+    const paragraphs = Array.from(new DOMParser().parseFromString(restored, "text/html").querySelectorAll("p"));
+    expect(paragraphs).toHaveLength(3);
+    expect(paragraphs[0]?.textContent).toBe("Premier paragraphe");
+    expect(paragraphs[1]?.textContent).toBe("");
+    expect(paragraphs[1]?.style.marginTop).toBe("0pt");
+    expect(paragraphs[1]?.style.marginBottom).toBe("0pt");
+    expect(paragraphs[1]?.style.lineHeight).toBe("2");
+    expect(paragraphs[2]?.textContent).toBe("Deuxième paragraphe");
+  });
+
   it("refuse de valider un import si un paragraphe aligné Word n'a pas de cible HTML", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
