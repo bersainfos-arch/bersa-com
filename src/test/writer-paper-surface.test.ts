@@ -46,6 +46,17 @@ describe("bordure des surfaces papier", () => {
     });
   });
 
+  it("ne dessine pas un côté absent d'une bordure Word partielle", () => {
+    const result = resolveWriterPageSurfaceBorder({
+      pageBorder: true,
+      pageBorderEdges: { top: { val: "single", sz: 8, color: "#123456" }, right: { val: "none" } },
+    }, {});
+    expect(result.edges.top).toBe("1.3333333333333333px solid #123456");
+    expect(result.edges.right).toBe("0px solid transparent");
+    expect(result.edges.bottom).toBe("0px solid transparent");
+    expect(result.edges.left).toBe("0px solid transparent");
+  });
+
   it("refuse les styles inconnus et les valeurs de couleur CSS arbitraires", () => {
     const result = resolveWriterPageSurfaceBorder({
       pageBorder: true,
