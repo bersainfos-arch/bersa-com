@@ -3086,17 +3086,29 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
     Array.from(paragraph.childNodes).forEach(walk);
     return fields;
   };
+  // Un résultat identique peut apparaître plusieurs fois dans un même
+  // paragraphe (par exemple deux renvois « 3 » vers des signets distincts).
+  // Consommer chaque ancre au plus une fois évite de réaffecter la première
+  // occurrence à tous les champs suivants.
+  const usedCrossReferenceAnchors = new WeakMap<HTMLElement, Set<HTMLAnchorElement>>();
   for (const source of sourceParagraphs) {
     const target = mapped.get(source);
     if (!target) continue;
+    let usedAnchors = usedCrossReferenceAnchors.get(target);
+    if (!usedAnchors) {
+      usedAnchors = new Set<HTMLAnchorElement>();
+      usedCrossReferenceAnchors.set(target, usedAnchors);
+    }
     for (const field of crossReferenceFields(source)) {
       const match = field.instruction.match(/^\s*(?:REF|NOTEREF|PAGEREF)\s+([^\s\\]+)/i);
       const targetId = match ? bookmarkTargets.get(match[1]!) : undefined;
       if (!targetId) continue;
       const linkText = field.result;
       const existing = Array.from(target.querySelectorAll<HTMLAnchorElement>("a"))
-        .find(anchor => normalize(anchor.textContent || "") === normalize(linkText));
+        .find(anchor => !usedAnchors!.has(anchor)
+          && normalize(anchor.textContent || "") === normalize(linkText));
       if (existing) {
+        usedAnchors!.add(existing);
         existing.setAttribute("href", "#" + targetId);
         existing.setAttribute("data-writer-cross-reference", match?.[0] || "REF");
         continue;
