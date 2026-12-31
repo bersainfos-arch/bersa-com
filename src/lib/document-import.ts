@@ -695,6 +695,479 @@ function xmlFootnoteContent(
  * Mammoth ne restitue pas systématiquement le corps des notes : les marqueurs
  * peuvent alors rester dans le texte sans qu'aucune note éditable soit créée.
  */
+export function restoreMammothFootnotes(html: string, options: Partial<Pick<ImportedDocxLayout, "footnoteNumberFormat" | "footnoteStartAt" | "footnoteSeparator">> = {}): string {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  // Accepte le balisage Mammoth et les identifiants Word historiques (_ftn1).
+  const items = Array.from(doc.querySelectorAll<HTMLElement>('li[id^="footnote-"], li[id^="_ftn"], li[id^="ftn"]'));
+  let restoredCount = 0;
+  const firstNumber = Number(items[0]?.id.match(/^(?:footnote-|_ftn|ftn)(\d+)$/i)?.[1]) || 1;
+  const startAt = Math.max(1, Number(options.footnoteStartAt) || firstNumber);
+  const hasStartOverride = Number.isInteger(options.footnoteStartAt) && Number(options.footnoteStartAt) > 0;
+  for (const item of items) {
+    const match = item.id.match(/^(?:footnote-|_ftn|ftn)(\d+)$/i);
+    if (!match) continue;
+    const number = match[1]!;
+    // Les liens issus de Word peuvent varier par casse, encodage ou préfixe
+    // (_ftn1 / ftn1 / footnote-1). Comparer le fragment normalisé plutôt que
+    // l'attribut href brut évite de laisser la note dans le flux principal.
+    const normalizeFootnoteReference = (href: string | null): string | null => {
+      if (!href) return null;
+      const fragment = href.slice(href.lastIndexOf("#") + 1);
+      let decoded = fragment;
+      try { decoded = decodeURIComponent(fragment); } catch { /* fragment déjà décodé */ }
+      const match = decoded.trim().match(/^(?:footnote-(?:ref-)?|_ftn(?:ref)?|ftn(?:ref)?)(\d+)$/i);
+      return match?.[1] ?? null;
+    };
+    const reference = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))
+      .find(anchor => normalizeFootnoteReference(anchor.getAttribute("href")) === number);
+    // Mammoth peut placer l'appel dans un <sup> ou conserver un lien seul.
+    // Dans les deux cas, le remplacer par le nœud natif Writer est sûr.
+    const referenceSup = reference?.closest("sup");
+    // Word et certains convertisseurs alternent <sup><a>…</a></sup> et
+    // <a><sup>…</sup></a>. Remplacer le conteneur complet évite de laisser
+    // un lien Word externe autour du nœud atomique Writer.
+    const referenceContainer = referenceSup?.parentElement?.tagName === "A"
+      ? referenceSup.parentElement
+      : referenceSup ?? reference;
+    if (!reference || !referenceContainer) continue;
+
+    const noteContent = item.cloneNode(true) as HTMLElement;
+    noteContent.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#_ftnref"], a[href^="#ftnref"]').forEach(link => link.remove());
+    // Mammoth peut représenter une note Word par plusieurs paragraphes ou
+    // retours <br>. Ne pas les concaténer : la note Writer accepte les lignes.
+    const noteParts: string[] = [];
+    const readNoteText = (node: Node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        noteParts.push(node.nodeValue || "");
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as Element;
+      const tag = element.tagName.toLowerCase();
+      const isBlock = ["p", "div", "li"].includes(tag);
+      if (tag === "br") {
+        noteParts.push("\n");
+        return;
+      }
+      if (isBlock && noteParts.length && !noteParts[noteParts.length - 1]?.endsWith("\n")) noteParts.push("\n");
+      Array.from(element.childNodes).forEach(readNoteText);
+      if (isBlock && !noteParts[noteParts.length - 1]?.endsWith("\n")) noteParts.push("\n");
+    };
+    Array.from(noteContent.childNodes).forEach(readNoteText);
+    const note = noteParts.join("")
+      .replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "")
+      .split("\n").map(line => line.replace(/[\t ]+/g, " ").trim()).join("\n").trim();
+
+    // Les notes Mammoth qui n'ont pas pu être rapprochées de l'OOXML restent
+    // traitées par ce secours. Conserver leurs blocs et marques dans le même
+    // format JSON que restoreDocxFootnotes évite de réduire ces notes au texte brut.
+    const inlineNoteNodes = (parent: Node, inheritedMarks: Array<Record<string, unknown>> = []): Array<Record<string, unknown>> => {
+      const result: Array<Record<string, unknown>> = [];
+      for (const child of Array.from(parent.childNodes)) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          const text = child.nodeValue || "";
+          if (text) result.push({ type: "text", text, ...(inheritedMarks.length ? { marks: inheritedMarks } : {}) });
+          continue;
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE) continue;
+        const element = child as HTMLElement;
+        const tag = element.tagName.toLowerCase();
+        if (tag === "a" && /^#(?:footnote-ref-|_ftnref|ftnref)/i.test(element.getAttribute("href") || "")) continue;
+        if (tag === "br") { result.push({ type: "hardBreak" }); continue; }
+        const marks = [...inheritedMarks];
+        const addMark = (type: string, attrs?: Record<string, unknown>) => marks.push({ type, ...(attrs ? { attrs } : {}) });
+        if (tag === "strong" || tag === "b") addMark("bold");
+        else if (tag === "em" || tag === "i") addMark("italic");
+        else if (tag === "u") addMark("underline");
+        else if (tag === "s" || tag === "strike" || tag === "del") addMark("strike");
+        else if (tag === "sup") addMark("superscript");
+        else if (tag === "sub") addMark("subscript");
+        else if (tag === "a") {
+          const href = element.getAttribute("href") || "";
+          if (/^(https?:\/\/|mailto:|tel:|#)/i.test(href)) addMark("link", { href });
+        }
+        if (tag === "span" && element.hasAttribute("style")) {
+          const style = element.style;
+          const attrs: Record<string, unknown> = {};
+          if (style["fontFamily"]) attrs["fontFamily"] = style["fontFamily"];
+          if (style["fontSize"]) attrs["fontSize"] = style["fontSize"];
+          if (/^#[0-9a-f]{3,8}$/i.test(style["color"])) attrs["color"] = style["color"];
+          if (/^#[0-9a-f]{3,8}$/i.test(style["backgroundColor"])) attrs["backgroundColor"] = style["backgroundColor"];
+          if (Object.keys(attrs).length) addMark("textStyle", attrs);
+        }
+        result.push(...inlineNoteNodes(element, marks));
+      }
+      return result;
+    };
+    const blockElements = Array.from(noteContent.children).filter(element => ["p", "div"].includes(element.tagName.toLowerCase()));
+    const noteContentJson: Array<Record<string, unknown>> = blockElements.length
+      ? blockElements.map(block => ({ type: "paragraph", content: inlineNoteNodes(block) }))
+      : [{ type: "paragraph", content: inlineNoteNodes(noteContent) }];
+    // Retirer du JSON le même numéro d'appel que celui retiré du texte plat.
+    const stripLeadingNumber = (nodes: Array<Record<string, unknown>>): void => {
+      for (const node of nodes) {
+        if (node["type"] === "text" && typeof node["text"] === "string") {
+          const cleanedText = node["text"].replace(/^\s*\[?\d+\]?\s*[.)]?\s*/, "");
+          if (cleanedText) node["text"] = cleanedText;
+          else nodes.splice(nodes.indexOf(node), 1);
+          return;
+        }
+        if (Array.isArray(node["content"])) {
+          stripLeadingNumber(node["content"] as Array<Record<string, unknown>>);
+          return;
+        }
+      }
+    };
+    stripLeadingNumber(noteContentJson);
+    const displayValue = hasStartOverride ? startAt + restoredCount : Math.max(1, Number(number) || restoredCount + 1);
+    const displayNumber = formatFootnoteNumber(displayValue, options.footnoteNumberFormat || "arabic");
+    const sup = doc.createElement("sup");
+    sup.className = "footnote-ref";
+    sup.id = `fnref-mammoth-${number}-${restoredCount}`;
+    sup.setAttribute("data-fn-id", `mammoth-${number}-${restoredCount}`);
+    sup.setAttribute("data-fn-num", String(displayValue));
+    sup.setAttribute("data-fn-format", options.footnoteNumberFormat || "arabic");
+    sup.setAttribute("data-fn-start", String(startAt));
+    sup.setAttribute("data-fn-separator", options.footnoteSeparator || "solid");
+    sup.setAttribute("data-note", note);
+    if (noteContentJson.some(block => Array.isArray(block["content"]) && block["content"].length)) {
+      sup.setAttribute("data-note-content", JSON.stringify(noteContentJson));
+    }
+    sup.title = `${note} (Cliquer pour voir la note)`;
+    const link = doc.createElement("a");
+    link.href = `#fn-mammoth-${number}-${restoredCount}`;
+    link.className = "footnote-link";
+    link.setAttribute("aria-label", `Aller à la note de bas de page ${displayNumber}`);
+    link.textContent = displayNumber;
+    sup.appendChild(link);
+    referenceContainer.replaceWith(sup);
+    item.remove();
+    restoredCount += 1;
+  }
+
+  doc.querySelectorAll("ol, ul").forEach(list => {
+    if (list.children.length === 0 && !list.textContent?.trim()) list.remove();
+  });
+  return doc.body.innerHTML;
+}
+
+type ImportedDocxLayout = import("@/lib/writer-layout").SavedLayout;
+
+/** Attache le nombre de pages Word source à la première page importée.
+ * Cette valeur reste une référence du fichier d'origine et ne force pas la pagination Writer.
+ */
+export function retainDocxSourcePageCount(html: string, sourcePageCount?: number): string {
+  if (!Number.isSafeInteger(sourcePageCount) || !sourcePageCount || sourcePageCount < 1) return html;
+  const openingTag = /<section\b/i;
+  if (!openingTag.test(html)) return html;
+  return html.replace(openingTag, tag => tag + ' data-source-page-count="' + sourcePageCount + '"');
+}
+
+function xmlText(element: Element | null): string {
+  if (!element) return "";
+  const paragraphs = element.localName === "p"
+    ? [element]
+    : Array.from(element.getElementsByTagNameNS("*", "p"));
+  return paragraphs.map(paragraph => {
+    const parts: string[] = [];
+    let fieldDepth = 0;
+    let skipFieldResult = false;
+    const walk = (node: Node) => {
+      if (node.nodeType === Node.TEXT_NODE || node.nodeType !== Node.ELEMENT_NODE) return;
+      const el = node as Element;
+      if (el.localName === "fldChar") {
+        const fieldType = getAttributeByLocalName(el, "fldCharType") || el.getAttribute("w:fldCharType");
+        if (fieldType === "begin") fieldDepth++;
+        else if (fieldType === "separate" && fieldDepth > 0) skipFieldResult = true;
+        else if (fieldType === "end") {
+          fieldDepth = Math.max(0, fieldDepth - 1);
+          if (fieldDepth === 0) skipFieldResult = false;
+        }
+        return;
+      }
+      if (el.localName === "instrText") {
+        if (/\bPAGE\b/i.test(el.textContent || "")) skipFieldResult = true;
+        return;
+      }
+      // Les champs simples OOXML stockent leur instruction dans l'attribut
+      // w:instr et leur résultat calculé dans un enfant w:t. Le résultat PAGE
+      // est périmé dès que Writer repagine : ne jamais le figer comme texte
+      // d'en-tête/pied, car le numéro dynamique est géré séparément.
+      if (el.localName === "fldSimple") {
+        const instruction = getAttributeByLocalName(el, "instr") || el.getAttribute("w:instr") || "";
+        if (/\bPAGE\b/i.test(instruction)) return;
+      }
+      if (el.localName === "t") { if (!skipFieldResult) parts.push(el.textContent || ""); }
+      else if (el.localName === "tab") parts.push("\t");
+      else if (el.localName === "br" || el.localName === "cr") parts.push("\n");
+      else Array.from(el.childNodes).forEach(walk);
+    };
+    Array.from(paragraph.childNodes).forEach(walk);
+    return parts.join("").trim();
+  }).filter(Boolean).join("\n");
+}
+/**
+ * Extrait le contenu textuel des notes sans supprimer les espaces significatifs,
+ * tabulations ou paragraphes vides. Le modèle texte historique reste inchangé,
+ * mais ces caractères ne sont plus perdus dès l'importation.
+ */
+function xmlFootnoteText(element: Element): string {
+  const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
+  return paragraphs.map(paragraph => {
+    const parts: string[] = [];
+    const walk = (node: Node) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const el = node as Element;
+      if (el.localName === "t" || el.localName === "delText") parts.push(el.textContent || "");
+      else if (el.localName === "tab") parts.push("\t");
+      else if (el.localName === "br" || el.localName === "cr") parts.push("\n");
+      else if (el.localName === "noBreakHyphen") parts.push("‑");
+      else if (el.localName === "softHyphen") parts.push("­");
+      else Array.from(el.childNodes).forEach(walk);
+    };
+    Array.from(paragraph.childNodes).forEach(walk);
+    return parts.join("");
+  }).join("\n");
+}
+
+
+/** Cache les styles Word résolus pour toutes les notes d'un même document. */
+const footnoteStyleResolutionCache = new WeakMap<Map<string, Element>, { run: Map<string, any[]>; alignment: Map<string, string> }>();
+
+/** Résout les familles de polices major/minor du thème OOXML pour les notes. */
+function readDocxThemeFontFamilies(source: string): Record<string, string> {
+  if (!source) return {};
+  const doc = new DOMParser().parseFromString(source, "application/xml");
+  if (doc.querySelector("parsererror")) return {};
+  const scheme = doc.getElementsByTagNameNS("*", "fontScheme")[0];
+  const result: Record<string, string> = {};
+  for (const groupName of ["majorFont", "minorFont"]) {
+    const group = Array.from(scheme?.children || []).find(child => child.localName === groupName);
+    for (const script of ["latin", "ea", "cs"]) {
+      const font = Array.from(group?.children || []).find(child => child.localName === script);
+      const family = font?.getAttribute("typeface")?.trim() || "";
+      if (family) result[groupName + ":" + script] = family;
+    }
+  }
+  return result;
+}
+
+/** Palette de couleurs du thème Word/WPS, y compris les couleurs système de repli. */
+function readDocxThemeColorPalette(source: string): Record<string, string> {
+  if (!source) return {};
+  const doc = new DOMParser().parseFromString(source, "application/xml");
+  if (doc.querySelector("parsererror")) return {};
+  const scheme = doc.getElementsByTagNameNS("*", "clrScheme")[0];
+  const result: Record<string, string> = {};
+  for (const entry of Array.from(scheme?.children || [])) {
+    const color = Array.from(entry.children).find(child => child.localName === "srgbClr" || child.localName === "sysClr");
+    if (!color) continue;
+    const value = color.localName === "sysClr"
+      ? color.getAttribute("lastClr") || color.getAttribute("val") || ""
+      : color.getAttribute("val") || "";
+    if (/^[0-9a-f]{6}$/i.test(value)) result[entry.localName] = value.toLowerCase();
+  }
+  return result;
+}
+
+/** Résout une couleur de thème, son fallback direct et ses modificateurs tint/shade. */
+function resolveDocxThemeColor(
+  palette: Record<string, string>,
+  token: string,
+  fallback: string,
+  tint = "",
+  shade = "",
+): string {
+  const aliases: Record<string, string> = {
+    text1: "dk1", background1: "lt1", text2: "dk2", background2: "lt2",
+    dark1: "dk1", light1: "lt1", dark2: "dk2", light2: "lt2",
+    hyperlink: "hlink", followedHyperlink: "folHlink",
+  };
+  const key = aliases[token] || token;
+  let hex = token ? palette[key] || "" : "";
+  if (!hex && /^[0-9a-f]{6}$/i.test(fallback)) hex = fallback.toLowerCase();
+  if (!hex) return "";
+  if (/^[0-9a-f]{2}$/i.test(tint) || /^[0-9a-f]{2}$/i.test(shade)) {
+    const amount = parseInt(tint || shade, 16) / 255;
+    const channels = [0, 2, 4].map(index => parseInt(hex.slice(index, index + 2), 16));
+    hex = channels.map(channel => {
+      const value = tint ? channel + (255 - channel) * amount : channel * amount;
+      return Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, "0");
+    }).join("");
+  }
+  return "#" + hex;
+}
+
+/** Convertit les paragraphes OOXML d'une note en contenu Tiptap structuré. */
+function xmlFootnoteContent(
+  element: Element,
+  relationships: Map<string, string>,
+  styles: Map<string, Element>,
+  themeFonts: Record<string, string> = {},
+  themeColors: Record<string, string> = {},
+): unknown[] {
+  const paragraphs = Array.from(element.getElementsByTagNameNS("*", "p"));
+  const readProperties = (properties: Element | null): any[] => {
+    const marks: any[] = [];
+    if (!properties) return marks;
+    for (const property of Array.from(properties.children)) {
+      if (property.localName === "b" && !["0", "false", "off"].includes((getAttributeByLocalName(property, "val") || "").toLowerCase())) marks.push({ type: "bold" });
+      else if (property.localName === "i" && !["0", "false", "off"].includes((getAttributeByLocalName(property, "val") || "").toLowerCase())) marks.push({ type: "italic" });
+      else if (property.localName === "u" && getAttributeByLocalName(property, "val") !== "none") marks.push({ type: "underline" });
+      else if (property.localName === "strike" || property.localName === "dstrike") marks.push({ type: "strike" });
+      else if (property.localName === "vertAlign") {
+        const value = getAttributeByLocalName(property, "val");
+        if (value === "superscript" || value === "subscript") marks.push({ type: value });
+      } else if (property.localName === "color") {
+        const value = resolveDocxThemeColor(
+          themeColors,
+          getAttributeByLocalName(property, "themeColor") || "",
+          getAttributeByLocalName(property, "val") || "",
+          getAttributeByLocalName(property, "themeTint") || "",
+          getAttributeByLocalName(property, "themeShade") || "",
+        );
+        if (value) marks.push({ type: "textStyle", attrs: { color: value } });
+      } else if (property.localName === "rFonts") {
+        const directFont = getAttributeByLocalName(property, "ascii")
+          || getAttributeByLocalName(property, "hAnsi")
+          || getAttributeByLocalName(property, "eastAsia")
+          || getAttributeByLocalName(property, "cs");
+        const themeToken = getAttributeByLocalName(property, "asciiTheme")
+          || getAttributeByLocalName(property, "hAnsiTheme")
+          || getAttributeByLocalName(property, "eastAsiaTheme")
+          || getAttributeByLocalName(property, "cstheme")
+          || "";
+        const group = themeToken.startsWith("major") ? "majorFont" : themeToken.startsWith("minor") ? "minorFont" : "";
+        const script = /EastAsia$/i.test(themeToken) ? "ea" : /Bidi$/i.test(themeToken) ? "cs" : "latin";
+        const value = directFont || (group ? themeFonts[group + ":" + script] || "" : "");
+        if (value) marks.push({ type: "textStyle", attrs: { fontFamily: value } });
+      } else if (property.localName === "lang") {
+        const value = getAttributeByLocalName(property, "val");
+        if (value) marks.push({ type: "textStyle", attrs: { lang: value } });
+      } else if (property.localName === "sz") {
+        const value = Number(getAttributeByLocalName(property, "val"));
+        if (Number.isFinite(value) && value > 0) marks.push({ type: "textStyle", attrs: { fontSize: (value / 2) + "pt" } });
+      } else if (property.localName === "highlight") {
+        const value = getAttributeByLocalName(property, "val");
+        const colors: Record<string, string> = { yellow: "#FFFF00", green: "#00FF00", cyan: "#00FFFF", magenta: "#FF00FF", blue: "#0000FF", red: "#FF0000", darkBlue: "#00008B", darkCyan: "#008B8B", darkGreen: "#006400", darkMagenta: "#8B008B", darkRed: "#8B0000", darkYellow: "#808000", darkGray: "#A9A9A9", lightGray: "#D3D3D3", black: "#000000", white: "#FFFFFF" };
+        if (value && colors[value]) marks.push({ type: "highlight", attrs: { color: colors[value] } });
+      }
+    }
+    return marks;
+  };
+  const mergeMarks = (marks: any[]) => {
+    const textStyle = Object.assign({}, ...marks.filter(mark => mark.type === "textStyle").map(mark => mark.attrs));
+    const result = marks.filter(mark => mark.type !== "textStyle");
+    if (Object.keys(textStyle).length) result.push({ type: "textStyle", attrs: textStyle });
+    return result;
+  };
+  // Les mêmes styles et chaînes basedOn sont réutilisés par de nombreuses
+  // notes d'un mémoire. Conserver les résolutions par document évite de
+  // reparcourir la hiérarchie OOXML pour chaque paragraphe et chaque appel.
+  let resolvedStyles = footnoteStyleResolutionCache.get(styles);
+  if (!resolvedStyles) {
+    resolvedStyles = { run: new Map<string, any[]>(), alignment: new Map<string, string>() };
+    footnoteStyleResolutionCache.set(styles, resolvedStyles);
+  }
+  const readStyleProperties = (styleId: string, visited = new Set<string>()): any[] => {
+    if (!styleId || visited.has(styleId)) return [];
+    const cached = resolvedStyles!.run.get(styleId);
+    if (cached) return cached;
+    visited.add(styleId);
+    const style = styles.get(styleId);
+    if (!style) return [];
+    const basedOn = Array.from(style.children).find(child => child.localName === "basedOn");
+    const parentId = basedOn ? getAttributeByLocalName(basedOn, "val") || "" : "";
+    const properties = Array.from(style.children).find(child => child.localName === "rPr") || null;
+    const result = [...readStyleProperties(parentId, visited), ...readProperties(properties)];
+    resolvedStyles!.run.set(styleId, result);
+    return result;
+  };
+  const readStyleParagraphAlignment = (styleId: string, visited = new Set<string>()): string => {
+    if (!styleId || visited.has(styleId)) return "";
+    const cached = resolvedStyles!.alignment.get(styleId);
+    if (cached !== undefined) return cached;
+    visited.add(styleId);
+    const style = styles.get(styleId);
+    if (!style) return "";
+    const basedOn = Array.from(style.children).find(child => child.localName === "basedOn");
+    const parentId = basedOn ? getAttributeByLocalName(basedOn, "val") || "" : "";
+    const pPr = Array.from(style.children).find(child => child.localName === "pPr") || null;
+    const jc = pPr ? Array.from(pPr.children).find(child => child.localName === "jc") || null : null;
+    const result = (jc && getAttributeByLocalName(jc, "val")) || readStyleParagraphAlignment(parentId, visited);
+    resolvedStyles!.alignment.set(styleId, result);
+    return result;
+  };
+  const readRun = (run: Element, href = "", inheritedMarks: any[] = []): any[] => {
+    const properties = Array.from(run.children).find(child => child.localName === "rPr") || null;
+    const characterStyle = properties
+      ? Array.from(properties.children).find(child => child.localName === "rStyle")
+      : null;
+    const characterStyleId = characterStyle ? getAttributeByLocalName(characterStyle, "val") || "" : "";
+    const marks = mergeMarks([...inheritedMarks, ...readStyleProperties(characterStyleId), ...readProperties(properties)]);
+    const children: any[] = [];
+    const appendText = (value: string) => {
+      if (value) children.push({ type: "text", text: value, marks: [...marks, ...(href ? [{ type: "link", attrs: { href } }] : [])] });
+    };
+    const walk = (node: Element) => {
+      if (node.localName === "rPr") return;
+      if (node.localName === "t" || node.localName === "delText") appendText(node.textContent || "");
+      else if (node.localName === "tab") appendText("\t");
+      else if (node.localName === "br" || node.localName === "cr") children.push({ type: "hardBreak" });
+      else if (node.localName === "noBreakHyphen") appendText("‑");
+      else if (node.localName === "softHyphen") appendText("­");
+      else if (node.localName === "drawing" || node.localName === "pict" || node.localName === "object") return;
+      else Array.from(node.children).forEach(walk);
+    };
+    Array.from(run.children).forEach(walk);
+    return children;
+  };
+  const readContainer = (container: Element, output: any[], inheritedMarks: any[]) => {
+    for (const child of Array.from(container.children)) {
+      if (child.localName === "r") output.push(...readRun(child, "", inheritedMarks));
+      else if (child.localName === "hyperlink") {
+        const id = getAttributeByLocalName(child, "id") || "";
+        const href = relationships.get(id) || "";
+        for (const run of Array.from(child.children).filter(item => item.localName === "r")) output.push(...readRun(run, href, inheritedMarks));
+      } else if (child.localName === "smartTag" || child.localName === "sdtContent" || child.localName === "customXml") readContainer(child, output, inheritedMarks);
+    }
+  };
+  return paragraphs.map(paragraph => {
+    const pPr = Array.from(paragraph.children).find(child => child.localName === "pPr") || null;
+    const pStyle = pPr ? Array.from(pPr.children).find(child => child.localName === "pStyle") || null : null;
+    const styleId = pStyle ? getAttributeByLocalName(pStyle, "val") || "" : "";
+    const style = styles.get(styleId);
+    const styleRPr = style ? Array.from(style.children).find(child => child.localName === "rPr") || null : null;
+    const paragraphRPr = pPr ? Array.from(pPr.children).find(child => child.localName === "rPr") || null : null;
+    const inheritedMarks = mergeMarks([...readStyleProperties(styleId), ...readProperties(paragraphRPr)]);
+    const textStyle = Object.assign({}, ...inheritedMarks.filter(mark => mark.type === "textStyle").map(mark => mark.attrs));
+    const languageNode = paragraphRPr ? Array.from(paragraphRPr.children).find(child => child.localName === "lang") : null;
+    const styleLanguageNode = styleRPr ? Array.from(styleRPr.children).find(child => child.localName === "lang") : null;
+    const lang = (languageNode && getAttributeByLocalName(languageNode, "val")) || (styleLanguageNode && getAttributeByLocalName(styleLanguageNode, "val")) || "";
+    const attrs: Record<string, string> = {};
+    if (styleId) attrs["styleId"] = styleId;
+    if (lang) attrs["lang"] = lang;
+    const paragraphAlignmentNode = pPr ? Array.from(pPr.children).find(child => child.localName === "jc") || null : null;
+    const paragraphAlignment = (paragraphAlignmentNode && getAttributeByLocalName(paragraphAlignmentNode, "val"))
+      || readStyleParagraphAlignment(styleId);
+    const normalizedAlignment = paragraphAlignment === "left" || paragraphAlignment === "start" ? "left"
+      : paragraphAlignment === "center" ? "center"
+      : paragraphAlignment === "right" || paragraphAlignment === "end" ? "right"
+      : paragraphAlignment === "both" || paragraphAlignment === "distribute" ? "justify" : "";
+    if (normalizedAlignment) attrs["textAlign"] = normalizedAlignment;
+    if (textStyle["fontFamily"]) attrs["fontFamily"] = textStyle["fontFamily"];
+    if (textStyle["fontSize"]) attrs["fontSize"] = textStyle["fontSize"];
+    const content: any[] = [];
+    readContainer(paragraph, content, inheritedMarks);
+    return { type: "paragraph", ...(Object.keys(attrs).length ? { attrs } : {}), content };
+  });
+}
+
+/**
+ * Restaure les notes de bas de page directement depuis footnotes.xml.
+ * Mammoth ne restitue pas systématiquement le corps des notes : les marqueurs
+ * peuvent alors rester dans le texte sans qu'aucune note éditable soit créée.
+ */
 export async function restoreDocxFootnotes(
   html: string,
   buffer: ArrayBuffer,
