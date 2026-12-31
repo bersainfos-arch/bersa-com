@@ -10,6 +10,27 @@ export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?:
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
 type LinkRef = { id: string; href: string };
 const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) || /^#[A-Za-z_][A-Za-z0-9_.:-]{0,239}$/.test(href) ? href : "";
+function writerPageBordersXml(
+  settings: Record<string, unknown> | DocxOptions | null | undefined,
+  fallback: Record<string, unknown> | DocxOptions = {},
+): string {
+  const pageBorder = typeof settings?.pageBorder === "boolean"
+    ? settings.pageBorder
+    : fallback.pageBorder === true;
+  if (!pageBorder) return "";
+  const rawColor = typeof settings?.pageBorderColor === "string" && settings.pageBorderColor.trim()
+    ? settings.pageBorderColor.trim()
+    : typeof fallback.pageBorderColor === "string" ? fallback.pageBorderColor.trim() : "";
+  const match = rawColor.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  const shortOrLong = match?.[1] || "CBD5E1";
+  const color = (shortOrLong.length === 3
+    ? shortOrLong.split("").map(char => char + char).join("")
+    : shortOrLong).toUpperCase();
+  const edge = (name: "top" | "left" | "bottom" | "right") =>
+    `<w:${name} w:val="single" w:sz="8" w:space="18" w:color="${color}"/>`;
+  return `<w:pgBorders w:offsetFrom="page">${(["top", "left", "bottom", "right"] as const).map(edge).join("")}</w:pgBorders>`;
+}
+
 
 const esc = (s: string) => s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function runsWithLineBreaks(value: string, fontSize?: number): string {
@@ -361,8 +382,9 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           : "";
         const sectionIndex = Number(section["_sectionIndex"]);
         const sectionSettings = section["_sectionSettings"] && typeof section["_sectionSettings"] === "object" ? section["_sectionSettings"] as Record<string, unknown> : null;
+        const sectionPageBorders = writerPageBordersXml(sectionSettings, section);
         const sectionRefs = sectionSettings && Number.isInteger(sectionIndex) && sectionIndex >= 0 ? (["headerText", "firstHeaderText", "evenHeaderText"] as const).map((field, i) => Object.prototype.hasOwnProperty.call(sectionSettings, field) ? `<w:headerReference w:type="${i === 0 ? "default" : i === 1 ? "first" : "even"}" r:id="rIdSection${sectionIndex}Header${i}"/>` : "").join("") + (["footerText", "firstFooterText", "evenFooterText"] as const).map((field, i) => Object.prototype.hasOwnProperty.call(sectionSettings, field) ? `<w:footerReference w:type="${i === 0 ? "default" : i === 1 ? "first" : "even"}" r:id="rIdSection${sectionIndex}Footer${i}"/>` : "").join("") : "";
-        return `<w:p><w:pPr><w:sectPr>${sectionRefs}<w:type w:val="${type}"/>${pageNumbering}<w:pgSz w:w="${width}" w:h="${height}"${orientation}/><w:pgMar ${margins}/>${columns}${titlePage}</w:sectPr></w:pPr></w:p>`;
+        return `<w:p><w:pPr><w:sectPr>${sectionRefs}<w:type w:val="${type}"/>${pageNumbering}<w:pgSz w:w="${width}" w:h="${height}"${orientation}/><w:pgMar ${margins}/>${sectionPageBorders}${columns}${titlePage}</w:sectPr></w:pPr></w:p>`;
       }
       case "writerShape": {
         const names: Record<string, string> = {
@@ -868,8 +890,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
       : `<w:cols w:num="${columns}" w:space="${columnSpace}"${columnSeparator}/>`
     : "";
   const lineNumbers = opts.lineNumbers ? '<w:lnNumType w:countBy="1" w:restart="continuous" w:distance="360"/>' : "";
-  const pageBorderColor = /^#[0-9a-f]{6}$/i.test(opts.pageBorderColor || "") ? (opts.pageBorderColor as string).slice(1).toUpperCase() : "CBD5E1";
-  const pageBorders = opts.pageBorder ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="single" w:sz="8" w:space="18" w:color="${pageBorderColor}"/><w:left w:val="single" w:sz="8" w:space="18" w:color="${pageBorderColor}"/><w:bottom w:val="single" w:sz="8" w:space="18" w:color="${pageBorderColor}"/><w:right w:val="single" w:sz="8" w:space="18" w:color="${pageBorderColor}"/></w:pgBorders>` : "";
+
   const footnoteFormat = String(notes[0]?.attrs?.numberFormat || "arabic");
   const footnoteNumFmt = ({ arabic: "decimal", roman: "lowerRoman", letters: "lowerLetter" } as Record<string, string>)[footnoteFormat] || "decimal";
   const footnoteStart = Math.max(1, Math.min(999, Number(notes[0]?.attrs?.startAt) || 1));
@@ -877,6 +898,12 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const writerPages = (doc.content ?? []).filter(node => node.type === "writerPage");
   const useEvenOddHeaders = Boolean(opts.differentOddEvenPages || writerPages.some(page => page.attrs?.pageSettings?.differentOddEvenPages));
   const finalPageSettings = writerPages.at(-1)?.attrs?.pageSettings;
+  const finalPageBorders = writerPageBordersXml(
+    finalPageSettings && typeof finalPageSettings === "object" && !Array.isArray(finalPageSettings)
+      ? finalPageSettings as Record<string, unknown>
+      : undefined,
+    opts,
+  );
   let finalPageLayout: Record<string, unknown> | null = null;
   if (finalPageSettings && typeof finalPageSettings === "object" && !Array.isArray(finalPageSettings)) {
     try { finalPageLayout = JSON.parse(buildWriterSectionLayout(finalPageSettings)); }
@@ -945,7 +972,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   });
   const finalSectionIndex = Math.max(0, writerPages.length - 1);
   const finalSectionRefs = writerPages.length ? sectionRefsByIndex[finalSectionIndex] || "" : "";
-  const sect = `<w:sectPr>${finalSectionRefs}${!writerPages.length && hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${!writerPages.length && hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${!writerPages.length && hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${!writerPages.length && hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${!writerPages.length && hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${!writerPages.length && hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}${finalPageNumbering}<w:pgSz w:w="${finalWidth}" w:h="${finalHeight}"${finalWidth > finalHeight ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${finalTop}" w:right="${finalRight}" w:bottom="${finalBottom}" w:left="${finalLeft}" w:header="${finalHeader}" w:footer="${finalFooter}" w:gutter="${Number(finalPageLayout?.["gutter"]) || 0}"/>${pageBorders}${lineNumbers}${finalPageLayout ? finalColumnXml : columnsXml}${finalPageLayout?.["titlePage"] === true || !finalPageLayout && opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
+  const sect = `<w:sectPr>${finalSectionRefs}${!writerPages.length && hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ""}${!writerPages.length && hasFirstHeader ? '<w:headerReference w:type="first" r:id="rIdFirstHeader"/>' : ""}${!writerPages.length && hasEvenHeader ? '<w:headerReference w:type="even" r:id="rIdEvenHeader"/>' : ""}${!writerPages.length && hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ""}${!writerPages.length && hasFirstFooter ? '<w:footerReference w:type="first" r:id="rIdFirstFooter"/>' : ""}${!writerPages.length && hasEvenFooter ? '<w:footerReference w:type="even" r:id="rIdEvenFooter"/>' : ""}${footnotePr}${finalPageNumbering}<w:pgSz w:w="${finalWidth}" w:h="${finalHeight}"${finalWidth > finalHeight ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${finalTop}" w:right="${finalRight}" w:bottom="${finalBottom}" w:left="${finalLeft}" w:header="${finalHeader}" w:footer="${finalFooter}" w:gutter="${Number(finalPageLayout?.["gutter"]) || 0}"/>${finalPageBorders}${lineNumbers}${finalPageLayout ? finalColumnXml : columnsXml}${finalPageLayout?.["titlePage"] === true || !finalPageLayout && opts.differentFirstPage ? "<w:titlePg/>" : ""}</w:sectPr>`;
   const pageBackground = hex(opts.pageColor);
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}>${pageBackground ? `<w:background w:color="${pageBackground}"/>` : ""}<w:body>${body}${sect}</w:body></w:document>`;
   const commentsXml = comments.length ? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments ${NS}>${comments.map(comment => `<w:comment w:id="${comment.id}" w:author="${esc(comment.author)}" w:initials="${esc(comment.author.slice(0, 2).toUpperCase())}"><w:p><w:r><w:t xml:space="preserve">${esc(comment.text)}</w:t></w:r></w:p></w:comment>`).join("")}</w:comments>` : "";
