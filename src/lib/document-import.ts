@@ -3321,7 +3321,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const stylesDoc = stylesXml ? new DOMParser().parseFromString(stylesXml, "application/xml") : null;
   const themeDoc = themeXml ? new DOMParser().parseFromString(themeXml, "application/xml") : null;
   const settingsDoc = settingsXml ? new DOMParser().parseFromString(settingsXml, "application/xml") : null;
-  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror") || settingsDoc?.querySelector("parsererror")) {
+  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror")) {
     throw new Error("Import Word interrompu : le XML du document, des styles ou du thème est illisible.");
   }
 
