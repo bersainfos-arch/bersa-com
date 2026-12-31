@@ -735,8 +735,57 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const refs = Array.from(page.body.querySelectorAll<HTMLElement>("sup.footnote-ref"));
     page.footnotes = refs.map(ref => ({ number: ref.dataset["fnNum"] || "", note: pdfNoteReferenceText(ref.dataset["noteContent"], ref.dataset["note"]) }));
     if (!refs.length) return;
-    const rule = document.createElement("hr"); rule.style.cssText = "width:30%;margin:0 0 8px;border:0;border-top:1px solid currentColor;"; page.notes.appendChild(rule);
-    refs.forEach(ref => { const p = document.createElement("p"); p.style.margin = "2px 0"; p.style.whiteSpace = "pre-wrap"; p.style.overflowWrap = "anywhere"; p.textContent = `${ref.dataset["fnNum"]}. ${ref.dataset["note"] || ""}`; page.notes.appendChild(p); });
+    const rule = document.createElement("hr");
+    rule.style.cssText = "width:30%;margin:0 0 8px;border:0;border-top:1px solid currentColor;";
+    page.notes.appendChild(rule);
+    refs.forEach(ref => {
+      const noteNumber = ref.dataset["fnNum"] || "";
+      const noteRoot = document.createElement("div");
+      noteRoot.style.cssText = "margin:2px 0;white-space:normal;overflow-wrap:anywhere;";
+      const prefix = document.createElement("span");
+      prefix.textContent = noteNumber + ". ";
+      prefix.style.fontWeight = "bold";
+      noteRoot.appendChild(prefix);
+      let runs: PdfEndnoteRun[] = [];
+      const raw = ref.dataset["noteContent"];
+      if (raw) {
+        try { runs = pdfEndnoteContentRuns(JSON.parse(raw)); } catch { /* texte de secours */ }
+      }
+      if (runs.length) {
+        let paragraph = document.createElement("p");
+        paragraph.style.cssText = "display:inline;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;";
+        noteRoot.appendChild(paragraph);
+        for (const run of runs) {
+          const pieces = run.text.split("\n");
+          pieces.forEach((piece, pieceIndex) => {
+            if (piece) {
+              const span = document.createElement("span");
+              span.textContent = piece;
+              span.style.fontWeight = run.bold ? "bold" : "normal";
+              span.style.fontStyle = run.italic ? "italic" : "normal";
+              if (run.underline || run.strike) span.style.textDecoration = [run.underline ? "underline" : "", run.strike ? "line-through" : ""].filter(Boolean).join(" ");
+              if (run.fontFamily) span.style.fontFamily = run.fontFamily;
+              if (run.fontSize) span.style.fontSize = run.fontSize;
+              if (run.color) span.style.color = run.color;
+              paragraph.style.textAlign = run.align || paragraph.style.textAlign || "left";
+              paragraph.appendChild(span);
+            }
+            if (pieceIndex < pieces.length - 1) {
+              paragraph = document.createElement("p");
+              paragraph.style.cssText = "display:inline;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;";
+              paragraph.style.textAlign = run.align || "left";
+              noteRoot.appendChild(document.createElement("br"));
+              noteRoot.appendChild(paragraph);
+            }
+          });
+        }
+      } else {
+        const fallback = document.createElement("span");
+        fallback.textContent = ref.dataset["note"] || "";
+        noteRoot.appendChild(fallback);
+      }
+      page.notes.appendChild(noteRoot);
+    });
   };
   try {
     let page = makePage();
