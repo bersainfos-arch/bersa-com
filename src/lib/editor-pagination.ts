@@ -41,16 +41,13 @@ export function resolveWriterKeptBlockPlacement(
 }
 
 /**
- * Convertit la limite basse physique du texte en offset relatif au conteneur
- * writer-internal-bottom, lui-même ancré à 2,5 % du bas de la feuille.
- * Les notes « sous le texte » doivent s'arrêter à la marge basse, pas à la
- * distance du pied de page Word.
+ * Calcule l'offset des notes sous le texte par rapport au conteneur de pied
+ * de page. Ce conteneur est ancré à footerDistance du bas de la feuille ;
+ * la note doit remonter jusqu'à la limite basse de la zone de texte.
  */
-export function resolveWriterFootnoteBottomOffset(pageHeight: number, pageBottomInset: number, containerBottomRatio = 0.025): number {
-  const safeHeight = Number.isFinite(pageHeight) ? Math.max(0, pageHeight) : 0;
-  const safeInset = Number.isFinite(pageBottomInset) ? Math.max(0, pageBottomInset) : 0;
-  const safeRatio = Number.isFinite(containerBottomRatio) ? Math.max(0, Math.min(0.25, containerBottomRatio)) : 0.025;
-  return Math.max(0, safeInset - safeHeight * safeRatio);
+export function resolveWriterFootnoteBottomOffset(pageBottomInset: number, footerDistance: number): number {
+  const safe = (value: number) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  return Math.max(0, safe(pageBottomInset) - safe(footerDistance));
 }
 
 export const WRITER_PAGE_SEPARATOR_GAP = 16;
