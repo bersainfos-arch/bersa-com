@@ -205,7 +205,9 @@ describe("BERSA Writer — Menu Mise en page", () => {
     expect(ribbon).toContain('aria-label="Couleur de bordure"');
     expect(ribbon).toContain('aria-label="Couleur de page"');
     expect(defaults).toContain('pageColor: "#ffffff", pageBorderColor: "#cbd5e1"');
-    expect(paper).toContain('--writer-page-border');
+    expect(paper).toContain('writer-page-border-edge-top');
+    expect(paper).toContain('borderTop: border.edges.top');
+    expect(paper).toContain('resolveWriterPageSurfaceBorder(page.settings, documentSettings)');
     expect(paper).toContain('backgroundColor: page.pageColor');
   });
 
