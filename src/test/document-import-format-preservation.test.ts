@@ -711,6 +711,7 @@ describe("grille de lignes Word à l’import", () => {
       <w:p><w:r><w:t>Grille active</w:t></w:r></w:p>
       <w:p><w:pPr><w:spacing w:line="240" w:lineRule="exact"/></w:pPr><w:r><w:t>Interligne exact</w:t></w:r></w:p>
       <w:p><w:pPr><w:snapToGrid w:val="0"/></w:pPr><w:r><w:t>Grille désactivée</w:t></w:r></w:p>
+      <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Cellule</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
       <w:sectPr><w:docGrid w:type="lines" w:linePitch="312"/></w:sectPr>
     </w:body></w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
