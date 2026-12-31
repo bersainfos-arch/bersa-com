@@ -724,8 +724,9 @@ describe("grille de lignes Word à l’import", () => {
     expect(paragraphs[0]?.getAttribute("style")).toContain("line-height:15.6pt");
     expect(paragraphs[1]?.getAttribute("style")).toContain("line-height:12pt");
     expect(paragraphs[1]?.getAttribute("style")).not.toContain("15.6pt");
-    expect(paragraphs[2]?.getAttribute("style")).not.toContain("15.6pt");
-    expect(paragraphs[3]?.getAttribute("style")).not.toContain("15.6pt");
+    expect(paragraphs[2]?.getAttribute("style") ?? "").not.toContain("15.6pt");
+    const tableParagraph = parsed.querySelector("td p");
+    expect(tableParagraph?.getAttribute("style") ?? "").not.toContain("15.6pt");
   });
 });
 
