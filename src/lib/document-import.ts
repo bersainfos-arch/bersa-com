@@ -752,7 +752,13 @@ export async function restoreDocxFootnotes(
   if (!referencesByParagraph.length) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
   const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li"));
-  const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  const normalize = (value: string) => value
+    .normalize("NFC")
+    .replace(/[\u00a0\u2007\u202f\u200b\ufeff]/g, " ")
+    .replace(/[\u2011]/g, "-")
+    .replace(/\u00ad/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
   // Les ancres et les textes exacts sont indexés par cible. La recherche
   // retrouve ensuite la prochaine occurrence après le curseur, sans rescanner
   // tous les paragraphes à chaque renvoi.
@@ -3509,7 +3515,10 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const baseRun = [...inherited(styleId, "r"), ...(paragraphRunProperties ? [paragraphRunProperties] : [])];
     let offset = 0;
     for (const run of Array.from(source.getElementsByTagNameNS("*", "r"))) {
-      const runText = Array.from(run.getElementsByTagNameNS("*", "t")).map(node => node.textContent || "").join("");
+      // Lire aussi les tabulations et sauts de ligne du run : Word les
+      // stocke dans w:tab/w:br, pas dans w:t. Mammoth les convertit en espaces
+      // ou en <br>, donc conserver une unité de caractère pour l'appariement.
+      const runText = readParagraphText(run).replace(/\t/g, " ");
       if (!runText) continue;
       const comparableText = readHtmlBlockText(target);
       const start = comparableText.indexOf(runText, offset);
