@@ -1073,6 +1073,34 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
     const sourceXml = new DOMParser().parseFromString(await documentPart.async("string"), "application/xml");
     if (!sourceXml.querySelector("parsererror")) {
       const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  // Mammoth ajoute le numéro d'appel dans une ancre, alors que
+  // w:footnoteReference ne produit aucun w:t. L'exclure du rapprochement
+  // évite de perdre les sauts de page/section des paragraphes avec notes.
+  const readHtmlParagraphText = (paragraph: HTMLElement) => {
+    const comparable = paragraph.cloneNode(true) as HTMLElement;
+    comparable.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(anchor => {
+      const href = anchor.getAttribute("href") || "";
+      const fragment = href.slice(href.lastIndexOf("#") + 1);
+      let decoded = fragment;
+      try { decoded = decodeURIComponent(fragment); } catch { /* fragment conservé */ }
+      if (/^(?:footnote-(?:ref-)?|_ftn(?:ref)?|ftn(?:ref)?)-?\d+$/i.test(decoded.trim())) anchor.remove();
+    });
+    return comparable.textContent || "";
+  };
+  const readWordParagraphText = (paragraph: Element) => {
+    let value = "";
+    const visit = (node: Node) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as Element;
+      if (element.localName === "t") { value += element.textContent || ""; return; }
+      if (element.localName === "tab") { value += " "; return; }
+      if (element.localName === "br" || element.localName === "cr") { value += "\n"; return; }
+      if (["footnoteReference", "instrText", "delText", "lastRenderedPageBreak"].includes(element.localName)) return;
+      Array.from(element.childNodes).forEach(visit);
+    };
+    Array.from(paragraph.childNodes).forEach(visit);
+    return value;
+  };
       const sourceParagraphs = getDocxMainBodyParagraphs(sourceXml);
       const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
       let cursor = 0;
@@ -2257,9 +2285,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     };
     // Le texte des zones flottantes appartient à la forme, jamais au texte du
     // paragraphe porteur : l’inclure fausse la correspondance avec Mammoth.
-    const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t"))
-      .filter(node => !isInsideTextBox(node))
-      .map(node => node.textContent || "").join(""));
+    const text = normalize(readWordParagraphText(source));
     const explicitBreak = Array.from(source.getElementsByTagNameNS("*", "br"))
       .filter(node => !isInsideTextBox(node))
       .some(node => (getAttributeByLocalName(node, "type") || node.getAttribute("w:type")) === "page");
@@ -2280,7 +2306,7 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
 
     let matchedIndex = -1;
     for (let index = cursor; index < htmlParagraphs.length; index++) {
-      if (normalize(htmlParagraphs[index]?.textContent || "") === text) {
+      if (normalize(readHtmlParagraphText(htmlParagraphs[index]!)) === text) {
         matchedIndex = index;
         break;
       }
