@@ -7,7 +7,7 @@ import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceTo
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
-import { resolveWriterPageSurfaceBorder } from "@/lib/writer-paper-surface";
+import { WriterPageSurface } from "@/components/WriterPageSurface";
 
 type WriterVisualPageLayout = {
   width: number;
@@ -773,18 +773,15 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
 
   return <div ref={host} className="writer-paper-host" style={{ ["--writer-paper-layout-width" as string]: `${layout.width}px` } as React.CSSProperties}>
     <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: surfaceHeight }}>
-      {layout.pageLayouts.map((page, index) => {
-        const pageBorder = resolveWriterPageSurfaceBorder(page.settings, settings);
-        return <div
+      {layout.pageLayouts.map((page, index) => (
+        <WriterPageSurface
           key={`surface-${index}`}
-          data-writer-page-surface={index + 1}
-          data-writer-source-page-index={page.structuralPageIndex}
-          data-writer-source-page-id={page.pageId || undefined}
-          className="writer-page-surface"
-          style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, ["--writer-screen-paper-edge" as string]: pageBorder.cssValue, ["--writer-page-border" as string]: pageBorder.cssValue }}
-        >
-        </div>;
-      })}
+          page={page}
+          index={index}
+          layoutWidth={layout.width}
+          documentSettings={settings}
+        />
+      ))}
     </div>
     {children}
     <div className="writer-margin-layer" style={{ width: layout.width, left: layout.left, top: layout.top, ["--margin-font" as string]: "11px", ["--note-font" as string]: "10pt", ["--writer-page-height" as string]: `${layout.height}px` } as React.CSSProperties}>
