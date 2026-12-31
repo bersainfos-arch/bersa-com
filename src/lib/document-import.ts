@@ -3597,9 +3597,12 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       if (normalizeForParagraphMatch(readHtmlBlockText(candidate)) === normalizeForParagraphMatch(text)) { index = i; break; }
     }
     if (index < 0) {
-      // Ne jamais annoncer un import réussi en abandonnant silencieusement un
-      // paragraphe dont l'alignement Word est explicitement défini ou hérité.
-      if (sourceAlignment) {
+      // Mammoth omet certains paragraphes Word réellement vides (souvent des
+      // paragraphes de séparation avec un alignement hérité). Ils ne portent
+      // aucun texte à rattacher : ne pas les confondre avec une perte de contenu.
+      // En revanche, tout paragraphe non vide aligné reste bloquant si sa cible
+      // manque, afin de ne jamais valider silencieusement un import incomplet.
+      if (sourceAlignment && normalizeForParagraphMatch(text)) {
         throw new Error("Import Word interrompu : un paragraphe avec alignement « " + sourceAlignment + " » n'a pas pu être associé au contenu converti. Le document n'a pas été importé partiellement.");
       }
       continue;
