@@ -3602,12 +3602,29 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     // Leur texte vide est recherché dans le même ordre documentaire que les autres
     // paragraphes ; les paragraphes avec images restent également appariables.
     let index = -1;
-    // Un paragraphe Word vide ne peut être apparié qu'au prochain bloc HTML,
-    // jamais à un bloc vide recherché plus loin. Mammoth peut omettre certains
-    // paragraphes vides : chercher plus loin ferait alors consommer par ce
-    // paragraphe vide une cible vide appartenant à un paragraphe ultérieur,
-    // puis décaler tous les paragraphes réels (notamment « Résumé »).
-    const searchEnd = normalize(text) ? targets.length : Math.min(targets.length, cursor + 1);
+    // Un paragraphe Word vide peut retrouver son bloc vide plus loin seulement
+    // si aucun paragraphe Word non vide suivant ne correspond à un bloc HTML
+    // rencontré avant lui. Cela préserve les vrais espacements vides, tout en
+    // empêchant un bloc vide tardif de voler la cible d'un texte comme « Résumé »
+    // lorsque Mammoth a omis le paragraphe vide initial.
+    let searchEnd = targets.length;
+    if (!normalize(text)) {
+      for (let targetIndex = cursor; targetIndex < targets.length; targetIndex++) {
+        const candidateText = normalizeForParagraphMatch(readHtmlBlockText(targets[targetIndex]!));
+        if (!candidateText) continue;
+        const belongsToLaterParagraph = sources.slice(sourceIndex + 1).some(laterSource => {
+          const laterText = normalizeForParagraphMatch(readParagraphText(laterSource));
+          if (!laterText) return false;
+          const laterWithoutFieldResults = normalizeForParagraphMatch(readParagraphText(laterSource, true));
+          return candidateText === laterText
+            || (laterWithoutFieldResults !== laterText && candidateText === laterWithoutFieldResults);
+        });
+        if (belongsToLaterParagraph) {
+          searchEnd = targetIndex;
+          break;
+        }
+      }
+    }
     for (let i = cursor; i < searchEnd; i++) {
       const candidate = targets[i];
       if (!candidate) continue;
