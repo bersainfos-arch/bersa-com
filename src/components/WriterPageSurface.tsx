@@ -30,12 +30,27 @@ export function WriterPageSurface({
     height: page.height,
     backgroundColor: page.pageColor,
     ["--writer-screen-paper-edge"]: border.cssValue,
-    ["--writer-page-border"]: border.cssValue,
-    ["--writer-page-border-top"]: border.edges.top,
-    ["--writer-page-border-right"]: border.edges.right,
-    ["--writer-page-border-bottom"]: border.edges.bottom,
-    ["--writer-page-border-left"]: border.edges.left,
   } as CSSProperties;
+  const edgeStyle = (side: "top" | "right" | "bottom" | "left"): CSSProperties => {
+    const offset = border.offsets[side];
+    const common: CSSProperties = { position: "absolute", pointerEvents: "none", zIndex: 1 };
+    if (side === "top") return {
+      ...common, top: offset, left: border.offsets.left, right: border.offsets.right,
+      borderTop: border.edges.top,
+    };
+    if (side === "right") return {
+      ...common, top: border.offsets.top, bottom: border.offsets.bottom, right: offset,
+      borderRight: border.edges.right,
+    };
+    if (side === "bottom") return {
+      ...common, bottom: offset, left: border.offsets.left, right: border.offsets.right,
+      borderBottom: border.edges.bottom,
+    };
+    return {
+      ...common, top: border.offsets.top, bottom: border.offsets.bottom, left: offset,
+      borderLeft: border.edges.left,
+    };
+  };
 
   return (
     <div
@@ -44,6 +59,11 @@ export function WriterPageSurface({
       data-writer-source-page-id={page.pageId || undefined}
       className="writer-page-surface"
       style={style}
-    />
+    >
+      <span className="writer-page-border-edge writer-page-border-edge-top" style={edgeStyle("top")} />
+      <span className="writer-page-border-edge writer-page-border-edge-right" style={edgeStyle("right")} />
+      <span className="writer-page-border-edge writer-page-border-edge-bottom" style={edgeStyle("bottom")} />
+      <span className="writer-page-border-edge writer-page-border-edge-left" style={edgeStyle("left")} />
+    </div>
   );
 }
