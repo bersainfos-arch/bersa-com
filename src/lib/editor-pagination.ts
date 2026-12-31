@@ -287,10 +287,10 @@ export function resolveWriterFootnotePageIndexFromGeometry(
 export function resolveWriterFootnotePageIndicesInOrder(
   entries: readonly WriterFootnotePageOrderEntry[],
   pageCount: number,
-): Map<number, number> {
+): Map<string, number> {
   if (!Number.isFinite(pageCount) || pageCount < 1) return new Map();
   const lastPageIndex = Math.ceil(pageCount) - 1;
-  const result = new Map<number, number>();
+  const result = new Map<string, number>();
   let structuralPageIndex = -1;
   let precedingBreakMax = 0;
   let pendingBreakMax = 0;
