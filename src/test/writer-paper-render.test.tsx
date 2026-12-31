@@ -1390,8 +1390,6 @@ describe("fond et limites des surfaces physiques de page", () => {
     const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
     expect(paper).toContain('className="writer-page-surfaces"');
     expect(paper).toContain("WriterPageSurface");
-    expect(paper).toContain("backgroundColor: page.pageColor");
-    expect(paper).toContain("width: page.width, height: page.height");
     const physicalStart = styles.indexOf("/* BERSA Writer — surfaces physiques DOM");
     const physicalEnd = styles.indexOf("/* Les documents importés conservent", physicalStart);
     const surfaceRules = styles.slice(physicalStart, physicalEnd);
@@ -1404,13 +1402,15 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(surfaceRules).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(styles).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(styles).not.toContain(".writer-page-margin-guides {");
-    expect(paper).toContain('"--writer-screen-paper-edge" as string');
     const surfaceComponent = readFileSync("src/components/WriterPageSurface.tsx", "utf8");
     expect(surfaceComponent).toContain('className="writer-page-surface"');
+    expect(surfaceComponent).toContain("backgroundColor: page.pageColor");
+    expect(surfaceComponent).toContain("width: page.width");
+    expect(surfaceComponent).toContain('"--writer-screen-paper-edge"');
+    expect(surfaceComponent).toContain('"--writer-page-border"');
     expect(surfaceComponent).toContain("resolveWriterPageSurfaceBorder(page.settings, documentSettings)");
     const surfaceBorder = readFileSync("src/lib/writer-paper-surface.ts", "utf8");
     expect(surfaceBorder).toContain('"0px solid transparent"');
-    expect(paper).toContain('"--writer-page-border" as string');
     expect(styles).toContain("border: var(--writer-page-border, 0px solid transparent) !important;");
     expect(styles).toContain("background: transparent !important;");
   });
