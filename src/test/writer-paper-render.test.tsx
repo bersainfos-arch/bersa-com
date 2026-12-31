@@ -1402,8 +1402,14 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(physicalBounds).toContain("overflow: hidden !important;");
     expect(physicalBounds).toContain("background-clip: border-box !important;");
     expect(physicalBounds).toContain("contain: paint !important;");
-    expect(surfaceRules).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
-    expect(styles).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
+    expect(surfaceRules).toContain("--writer-page-border-top");
+    expect(surfaceRules).toContain("--writer-page-border-right");
+    expect(surfaceRules).toContain("--writer-page-border-bottom");
+    expect(surfaceRules).toContain("--writer-page-border-left");
+    expect(styles).toContain("border-top: var(--writer-page-border-top");
+    expect(styles).toContain("border-right: var(--writer-page-border-right");
+    expect(styles).toContain("border-bottom: var(--writer-page-border-bottom");
+    expect(styles).toContain("border-left: var(--writer-page-border-left");
     expect(styles).not.toContain(".writer-page-margin-guides {");
     const surfaceComponent = readFileSync("src/components/WriterPageSurface.tsx", "utf8");
     expect(surfaceComponent).toContain('className="writer-page-surface"');
