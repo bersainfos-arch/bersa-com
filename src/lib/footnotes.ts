@@ -147,7 +147,7 @@ export const Endnote = Node.create({
 });
 
 export interface FootnoteItem {
-  id: string;
+  id?: string;
   number: number;
   displayNumber: string;
   note: string;
