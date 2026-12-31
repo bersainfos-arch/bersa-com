@@ -27,6 +27,16 @@ describe("export DOCX BERSA", () => {
     expect(xml).toContain('<w:bookmarkStart w:id="1" w:name="ChapitreCible"/>');
   });
 
+  it("demande à Word d’actualiser les champs à l’ouverture du document", async () => {
+    const archive = await JSZip.loadAsync(buildDocxBytes(sample));
+    const settings = await archive.file("word/settings.xml")!.async("string");
+    const types = await archive.file("[Content_Types].xml")!.async("string");
+    const rels = await archive.file("word/_rels/document.xml.rels")!.async("string");
+    expect(settings).toContain('<w:updateFields w:val="true"/>');
+    expect(types).toContain('PartName="/word/settings.xml"');
+    expect(rels).toContain('Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"');
+  });
+
   it("préserve la langue et le sens de lecture détectés sur les paragraphes à l’exportation", async () => {
     const localized = {
       type: "doc",
