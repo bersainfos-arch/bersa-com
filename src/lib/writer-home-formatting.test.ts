@@ -133,6 +133,10 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
     expect(ribbonSource).toContain("setFontFamily(styleDraft.fontFamily)");
     expect(ribbonSource).toContain("formatSelectionBookmark.current = editor.state.selection.getBookmark()");
     expect(ribbonSource).toContain("formatSelectionBookmark.current.resolve(editor.state.doc)");
+    expect(ribbonSource).toContain("openStyleEditor = () => {\n    captureFormatSelection();");
+    expect(ribbonSource).toContain("applyStyleDraft = () => {\n    restoreFormatSelection();");
+    expect(ribbonSource).toContain("applyFontSizeDraft = () => {\n    restoreFormatSelection();");
+
     expect(ribbonSource).toContain("applyWriterParagraphLayout({paragraphLine:e.target.value})");
   });
 });
