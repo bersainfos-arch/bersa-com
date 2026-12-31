@@ -1245,14 +1245,31 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           const line = footnoteLines[Number(lineIndex)];
           if (!line) return;
           const y = startY + rowIndex * 4.2;
-          let x = leftMarginMm;
+          const alignment = line.runs.find(run => run.align)?.align || "left";
+          const contentWidth = line.runs.reduce((total, run) => {
+            pdf.setFont(pdfFontFamily(run.fontFamily || page.layout.fontFamily || opts.fontFamily || "Aptos"),
+              run.bold && run.italic ? "bolditalic" : run.bold ? "bold" : run.italic ? "italic" : "normal");
+            pdf.setFontSize(pdfEndnoteFontSize(run.fontSize, 8));
+            return total + pdf.getTextWidth(run.text);
+          }, 0);
+          let prefix = "";
+          let prefixWidth = 0;
+          if (line.number) {
+            prefix = line.number + ". ";
+            pdf.setFont(pdfFontFamily(page.layout.fontFamily || opts.fontFamily || "Aptos"), "bold");
+            pdf.setFontSize(8);
+            prefixWidth = pdf.getTextWidth(prefix);
+          }
+          const alignmentOffset = alignment === "center"
+            ? Math.max(0, (printableMarginWidth - contentWidth - prefixWidth) / 2)
+            : alignment === "right" ? Math.max(0, printableMarginWidth - contentWidth - prefixWidth) : 0;
+          let x = leftMarginMm + alignmentOffset;
           if (line.number) {
             pdf.setFont(pdfFontFamily(page.layout.fontFamily || opts.fontFamily || "Aptos"), "bold");
             pdf.setFontSize(8);
             pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
-            const prefix = line.number + ". ";
             pdf.text(prefix, x, y);
-            x += pdf.getTextWidth(prefix);
+            x += prefixWidth;
           } else {
             x += 3;
           }
