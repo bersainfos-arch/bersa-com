@@ -2408,7 +2408,7 @@ describe("imports DOCX sans faux succès", () => {
     </w:body></w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     await expect(restoreDocxDirectFormatting("<p>Contenu converti différent</p>", buffer))
-      .rejects.toThrow(/alignement « center »/);
+      .rejects.toThrow(/paragraphe Word n°1 \(alignement « center »\).*Paragraphe source centré/s);
   });
 
   it("refuse de valider un import si les appels de notes Word n'ont pas leur fichier de contenu", async () => {
