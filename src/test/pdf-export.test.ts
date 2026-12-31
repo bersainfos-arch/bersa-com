@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteContentText, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -50,6 +50,14 @@ describe("notes de fin dans le PDF", () => {
       type: "text", text: "Référence colorée", marks: [{ type: "textStyle", attrs: { fontFamily: "Cambria", fontSize: "12pt", color: "336699" } }],
     }] }]);
     expect(runs).toEqual([{ text: "Référence colorée", bold: false, italic: false, underline: false, strike: false, fontFamily: "Cambria", fontSize: "12pt", color: "#336699" }]);
+  });
+
+  it("convertit les tailles de police des notes en points PDF", () => {
+    expect(pdfEndnoteFontSize("12pt")).toBe(12);
+    expect(pdfEndnoteFontSize("16px")).toBe(12);
+    expect(pdfEndnoteFontSize("1.5em")).toBe(13.5);
+    expect(pdfEndnoteFontSize("valeur invalide")).toBe(9);
+    expect(pdfEndnoteFontSize("120pt")).toBe(72);
   });
 
   it("conserve les sauts et les listes dans le texte structuré des notes", () => {
