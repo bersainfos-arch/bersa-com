@@ -31,9 +31,10 @@ function writerPageBordersXml(
     : fallback.pageBorderEdges && typeof fallback.pageBorderEdges === "object"
       ? fallback.pageBorderEdges as Record<string, { val?: unknown; sz?: unknown; space?: unknown; color?: unknown }>
       : {};
+  const hasExplicitEdges = Object.keys(edgeSettings).length > 0;
   const edge = (name: "top" | "left" | "bottom" | "right") => {
     const item = edgeSettings[name] || {};
-    const rawValue = typeof item.val === "string" ? item.val.toLowerCase() : "single";
+    const rawValue = typeof item.val === "string" ? item.val.toLowerCase() : hasExplicitEdges && !edgeSettings[name] ? "none" : "single";
     const allowedValues = new Set(["single", "double", "dashed", "dotted", "dashdot", "dashdotstroked", "threedemboss", "threedengrave", "outset", "inset", "none", "nil"]);
     const value = allowedValues.has(rawValue) ? rawValue : "single";
     const edgeColorRaw = typeof item.color === "string" ? item.color.trim().replace(/^#/, "") : "";
