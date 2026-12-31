@@ -153,6 +153,10 @@ export function EditorRibbon({
       // Si le document a changé de structure, conserver la sélection courante plutôt que viser une mauvaise plage.
     }
   };
+  const applyWriterParagraphLayout = (attrs: Record<string, unknown>) => {
+    restoreFormatSelection();
+    return editor ? setParagraphLayout(editor, attrs) : false;
+  };
 
   const [scanning, setScanning] = useState(false);
   const scanInput = useRef<HTMLInputElement>(null);
@@ -546,7 +550,7 @@ export function EditorRibbon({
     removed ? toast.success("Texte sélectionné effacé.") : toast.error("Impossible d’effacer cette sélection.");
   };
   const applySingleSpacing = () => {
-    const ok = setParagraphLayout(editor, { paragraphLine: "1", paragraphSpacing: "0pt", paragraphBefore: "0pt" });
+    const ok = applyWriterParagraphLayout({ paragraphLine: "1", paragraphSpacing: "0pt", paragraphBefore: "0pt" });
     ok ? toast.success("Style sans interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
   };
   const imageSubcategoryByCommand: Record<string, string> = {
@@ -1385,10 +1389,10 @@ export function EditorRibbon({
           <div className="writer-home-single-surface">
           {group("Format de police", <>
             <div className="writer-home-font-row">
-              <label className="writer-home-select writer-home-font-select"><Type /><span>Police sélectionnée</span><select aria-label="Police sélectionnée" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onChange={e=>{setSettings(v=>({...v,fontFamily:e.target.value}));editor.chain().focus().setFontFamily(e.target.value).run();}}>{["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(font=><option key={font} value={font==="Dieudonné Djoma"?"'Dieudonné Djoma', Georgia, serif":font}>{font}</option>)}</select></label>
+              <label className="writer-home-select writer-home-font-select"><Type /><span>Police sélectionnée</span><select aria-label="Police sélectionnée" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onPointerDown={captureFormatSelection} onChange={e=>{restoreFormatSelection();setSettings(v=>({...v,fontFamily:e.target.value}));editor.chain().focus().setFontFamily(e.target.value).run();}}>{["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(font=><option key={font} value={font==="Dieudonné Djoma"?"'Dieudonné Djoma', Georgia, serif":font}>{font}</option>)}</select></label>
               <div className="writer-home-size-row">
                 {homeTile(<Minus />,"Réduire",()=>stepSize(-1))}
-                <label className="writer-home-size-value"><span>Taille</span><input aria-label="Taille de police" type="number" min="6" max="96" step="1" value={fontSizeDraft} onChange={e=>setFontSizeDraft(e.target.value)} onBlur={applyFontSizeDraft} onKeyDown={e=>{if(e.key==="Enter"){applyFontSizeDraft();(e.target as HTMLInputElement).blur();}}}/></label>
+                <label className="writer-home-size-value"><span>Taille</span><input aria-label="Taille de police" type="number" min="6" max="96" step="1" value={fontSizeDraft} onChange={e=>setFontSizeDraft(e.target.value)} onPointerDown={captureFormatSelection} onBlur={applyFontSizeDraft} onKeyDown={e=>{if(e.key==="Enter"){applyFontSizeDraft();(e.target as HTMLInputElement).blur();}}}/></label>
                 {homeTile(<Plus />,"Augmenter",()=>stepSize(1))}
               </div>
             </div>
@@ -1428,7 +1432,7 @@ export function EditorRibbon({
             {homeTile(<AlignJustify />,"Justifier",()=>editor.chain().focus().setTextAlign("justify").run(),editor.isActive({textAlign:"justify"}))}
             {homeTile(<IndentDecrease />,"Diminuer retrait",()=>changeIndent(editor,-1))}
             {homeTile(<IndentIncrease />,"Augmenter retrait",()=>changeIndent(editor,1))}
-            <label className="writer-home-select"><AlignVerticalSpaceAround /><span>Interligne</span><select aria-label="Interligne" value={paragraphAttrs()["paragraphLine"] || settings.lineSpacing || "1.15"} onChange={e=>{setSettings(v=>({...v,lineSpacing:e.target.value}));setParagraphLayout(editor,{paragraphLine:e.target.value});}}>{["1","1.15","1.5","2","2.5","3"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+            <label className="writer-home-select"><AlignVerticalSpaceAround /><span>Interligne</span><select aria-label="Interligne" value={paragraphAttrs()["paragraphLine"] || settings.lineSpacing || "1.15"} onPointerDown={captureFormatSelection} onChange={e=>{restoreFormatSelection();setSettings(v=>({...v,lineSpacing:e.target.value}));applyWriterParagraphLayout({paragraphLine:e.target.value});}}>{["1","1.15","1.5","2","2.5","3"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
           </div>)}
           {group("Numérotation", <div className="writer-home-command-grid">
             {homeTile(<List />,"Puces",()=>editor.chain().focus().toggleBulletList().run(),editor.isActive("bulletList"))}
@@ -1460,13 +1464,13 @@ export function EditorRibbon({
           {group("Espacement", <>
             <label className="writer-select-row"><AlignVerticalSpaceAround /><span>Interligne</span><select aria-label="Interligne" value={paragraphAttrs()["paragraphLine"] || settings.lineSpacing || "1.5"} onChange={e => {
               setSettings(s => ({ ...s, lineSpacing: e.target.value }));
-              const ok = setParagraphLayout(editor, { paragraphLine: e.target.value });
+              const ok = applyWriterParagraphLayout({ paragraphLine: e.target.value });
               ok ? toast.success("Interligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }}>{["1", "1.15", "1.5", "1.6", "2", "2.5", "3"].map(v => <option key={v} value={String(Number(v))}>{v}</option>)}{String(paragraphAttrs()["paragraphLine"] || "").endsWith("pt") && <option value={String(paragraphAttrs()["paragraphLine"])}>Personnalisé · {String(paragraphAttrs()["paragraphLine"])}</option>}</select></label>
                         <label className="writer-select-row"><AlignVerticalSpaceAround /><span>Fixe (pt)</span><input className="writer-paragraph-number-input" aria-label="Hauteur fixe de l’interligne en points" type="number" min="6" max="120" step="0.5" placeholder="18" value={String(paragraphAttrs()["paragraphLine"] || "").endsWith("pt") ? String(Number.parseFloat(String(paragraphAttrs()["paragraphLine"]))) : ""} onChange={e => {
-              if (!e.target.value) { setParagraphLayout(editor, { paragraphLine: null }); return; }
+              if (!e.target.value) { applyWriterParagraphLayout({ paragraphLine: null }); return; }
               const value = Number(e.target.value); if (!Number.isFinite(value) || value < 6 || value > 120) return;
-              const ok = setParagraphLayout(editor, { paragraphLine: `${value}pt` });
+              const ok = applyWriterParagraphLayout({ paragraphLine: `${value}pt` });
               ok ? toast.success("Interligne fixe appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }} /></label>
           </>)}
@@ -1484,27 +1488,27 @@ export function EditorRibbon({
             </div>
                         <label className="writer-select-row"><IndentIncrease /><span>Gauche (cm)</span><input className="writer-paragraph-number-input" aria-label="Retrait gauche en centimètres" type="number" min="0" max="10" step="0.1" value={String(Math.round(Number(paragraphAttrs()["indent"] || 0) * 125) / 100)} onChange={e => {
               const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 10) return;
-              const ok = setParagraphLayout(editor, { indent: value / 1.25 });
+              const ok = applyWriterParagraphLayout({ indent: value / 1.25 });
               ok ? toast.success("Retrait gauche appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }} /></label>
                         <label className="writer-select-row"><IndentIncrease /><span>1re ligne (cm)</span><input className="writer-paragraph-number-input" aria-label="Retrait de première ligne en centimètres" type="number" min="-5" max="10" step="0.1" value={String(Number(paragraphAttrs()["firstLineIndent"] || 0))} onChange={e => {
               const value = Number(e.target.value); if (!Number.isFinite(value) || value < -5 || value > 10) return;
-              const ok = setParagraphLayout(editor, { firstLineIndent: value });
+              const ok = applyWriterParagraphLayout({ firstLineIndent: value });
               ok ? toast.success("Retrait de première ligne appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }} /></label>
                         <label className="writer-select-row"><IndentDecrease /><span>Droit (cm)</span><input className="writer-paragraph-number-input" aria-label="Retrait droit en centimètres" type="number" min="0" max="10" step="0.1" value={String(Number(paragraphAttrs()["rightIndent"] || 0))} onChange={e => {
               const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0 || value > 10) return;
-              const ok = setParagraphLayout(editor, { rightIndent: value });
+              const ok = applyWriterParagraphLayout({ rightIndent: value });
               ok ? toast.success("Retrait droit appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }} /></label>
             {row(<RotateCcw />, "Réinitialiser les retraits", () => {
-              const ok = setParagraphLayout(editor, { indent: 0, firstLineIndent: 0, rightIndent: 0 });
+              const ok = applyWriterParagraphLayout({ indent: 0, firstLineIndent: 0, rightIndent: 0 });
               ok ? toast.success("Tous les retraits ont été réinitialisés.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
 
             <div className="writer-paragraph-subheading">Nettoyage des espaces</div>
             {row(<Eraser />, "Supprimer les espaces vides avant et après", () => {
-              const ok = setParagraphLayout(editor, { paragraphBefore: "0pt", paragraphSpacing: "0pt" });
+              const ok = applyWriterParagraphLayout({ paragraphBefore: "0pt", paragraphSpacing: "0pt" });
               ok ? toast.success("Espaces vides avant et après supprimés pour les paragraphes sélectionnés.") : toast.info("Sélectionnez un paragraphe à nettoyer.");
             })}
 {row(<Eraser />, "Supprimer les espaces avant le retrait de première ligne", () => {
@@ -1523,19 +1527,19 @@ export function EditorRibbon({
 
           {group("Tabulations", <>
             <label className="writer-select-row"><TextCursorInput /><span>Position (cm)</span><input className="writer-paragraph-number-input" aria-label="Position du taquet de tabulation en centimètres" type="number" min="0.5" max="15" step="0.1" placeholder="1.25" value={String(Number.parseFloat(String(paragraphAttrs()["paragraphTabSize"] || "")) || "")} onChange={e => {
-              if (!e.target.value) { setParagraphLayout(editor, { paragraphTabSize: null }); return; }
+              if (!e.target.value) { applyWriterParagraphLayout({ paragraphTabSize: null }); return; }
               const value = Number(e.target.value); if (!Number.isFinite(value) || value < 0.5 || value > 15) return;
-              const ok = setParagraphLayout(editor, { paragraphTabSize: `${value}cm` });
+              const ok = applyWriterParagraphLayout({ paragraphTabSize: `${value}cm` });
               ok ? toast.success("Position du taquet définie.") : toast.info("Placez le curseur dans un paragraphe.");
             }} /></label>
             {row(<MoveHorizontal />, "Insérer une tabulation", () => {
               if (!editor.state.selection.empty) { toast.info("Placez le curseur à l’endroit où insérer la tabulation."); return; }
-              if (!paragraphAttrs()["paragraphTabSize"]) setParagraphLayout(editor, { paragraphTabSize: "1.25cm" });
+              if (!paragraphAttrs()["paragraphTabSize"]) applyWriterParagraphLayout({ paragraphTabSize: "1.25cm" });
               const ok = editor.chain().focus().insertContent("\t").run();
               ok ? toast.success("Tabulation insérée dans le paragraphe.") : toast.error("Impossible d’insérer la tabulation ici.");
             })}
             {row(<RotateCcw />, "Réinitialiser les tabulations", () => {
-              const ok = setParagraphLayout(editor, { paragraphTabSize: null });
+              const ok = applyWriterParagraphLayout({ paragraphTabSize: null });
               ok ? toast.success("Intervalle des tabulations réinitialisé.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
           </>)}
@@ -1543,30 +1547,30 @@ export function EditorRibbon({
           <div className="writer-paragraph-column writer-paragraph-column-right">
 {group("Direction du texte", <>
             <label className="writer-select-row"><AlignLeft /><span>Sens de lecture</span><select aria-label="Direction du texte du paragraphe" value={String(paragraphAttrs()["paragraphDirection"] || "auto")} onChange={e => {
-              const ok = setParagraphLayout(editor, { paragraphDirection: e.target.value });
+              const ok = applyWriterParagraphLayout({ paragraphDirection: e.target.value });
               ok ? toast.success("Direction du texte appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
             }}><option value="auto">Automatique</option><option value="ltr">Gauche à droite</option><option value="rtl">Droite à gauche</option></select></label>
           </>)}
           {group("Pagination et continuité", <>
             {row(<WrapText />, "Lignes solidaires : " + (paragraphAttrs()["keepTogether"] ? "activé" : "désactivé"), () => {
               const next = !paragraphAttrs()["keepTogether"];
-              const ok = setParagraphLayout(editor, { keepTogether: next });
+              const ok = applyWriterParagraphLayout({ keepTogether: next });
               ok ? toast.success(next ? "Paragraphe conservé sur une même page." : "Conservation désactivée.") : toast.info("Placez le curseur dans un paragraphe.");
             }, Boolean(paragraphAttrs()["keepTogether"]))}
             {row(<Link2 />, "Lier au suivant : " + (paragraphAttrs()["keepWithNext"] ? "activé" : "désactivé"), () => {
               const blockType = editor.state.selection.$from.parent.type.name;
               const next = !editor.getAttributes(blockType)["keepWithNext"];
-              const ok = setParagraphLayout(editor, { keepWithNext: next });
+              const ok = applyWriterParagraphLayout({ keepWithNext: next });
               ok ? toast.success(next ? "Paragraphe lié au suivant." : "Liaison retirée.") : toast.info("Placez le curseur dans un paragraphe ou un titre.");
             }, Boolean(paragraphAttrs()["keepWithNext"]))}
             {row(<Rows3 />, "Veuves/orphelines : " + (paragraphAttrs()["widowControl"] === false ? "désactivé" : "activé"), () => {
               const next = paragraphAttrs()["widowControl"] === false;
-              const ok = setParagraphLayout(editor, { widowControl: next });
+              const ok = applyWriterParagraphLayout({ widowControl: next });
               ok ? toast.success(next ? "Contrôle veuves et orphelines activé." : "Contrôle veuves et orphelines désactivé.") : toast.info("Placez le curseur dans un paragraphe.");
             }, paragraphAttrs()["widowControl"] !== false)}
             {row(<ArrowDownToLine />, "Saut avant : " + (paragraphAttrs()["pageBreakBefore"] ? "activé" : "désactivé"), () => {
               const next = !paragraphAttrs()["pageBreakBefore"];
-              const ok = setParagraphLayout(editor, { pageBreakBefore: next });
+              const ok = applyWriterParagraphLayout({ pageBreakBefore: next });
               ok ? toast.success(next ? "Le paragraphe commencera sur une nouvelle page." : "Saut de page avant retiré.") : toast.info("Placez le curseur dans un paragraphe.");
             }, Boolean(paragraphAttrs()["pageBreakBefore"]))}
           </>)}
@@ -1607,27 +1611,27 @@ export function EditorRibbon({
           {group("Bordures et fond", <>
             {row(<SquareDashed />, "Bordure : " + (paragraphAttrs()["paragraphBorder"] ? "activée" : "désactivée"), () => {
               const next = !paragraphAttrs()["paragraphBorder"];
-              const ok = setParagraphLayout(editor, { paragraphBorder: next });
+              const ok = applyWriterParagraphLayout({ paragraphBorder: next });
               ok ? toast.success(next ? "Bordure ajoutée." : "Bordure retirée.") : toast.info("Placez le curseur dans un paragraphe.");
             }, Boolean(paragraphAttrs()["paragraphBorder"]))}
             <label className="writer-select-row"><SquareDashed /><span>Couleur de bordure</span><input aria-label="Couleur de bordure du paragraphe" type="color" value={String(paragraphAttrs()["paragraphBorderColor"] || "#808080")} onChange={e => {
-              const ok = setParagraphLayout(editor, { paragraphBorderColor: e.target.value, paragraphBorder: true });
+              const ok = applyWriterParagraphLayout({ paragraphBorderColor: e.target.value, paragraphBorder: true });
               ok ? toast.success("Couleur de bordure appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
             }} /></label>
             <label className="writer-select-row"><SquareDashed /><span>Épaisseur</span><select aria-label="Épaisseur de bordure" value={String(paragraphAttrs()["paragraphBorderWidth"] || "1pt")} onChange={e => {
-              const ok = setParagraphLayout(editor, { paragraphBorderWidth: e.target.value, paragraphBorder: true });
+              const ok = applyWriterParagraphLayout({ paragraphBorderWidth: e.target.value, paragraphBorder: true });
               ok ? toast.success("Épaisseur appliquée.") : toast.info("Placez le curseur dans un paragraphe.");
             }}>{["0.5pt","1pt","1.5pt","2pt","3pt"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
             <label className="writer-select-row"><SquareDashed /><span>Style</span><select aria-label="Style de bordure" value={String(paragraphAttrs()["paragraphBorderStyle"] || "solid")} onChange={e => {
-              const ok = setParagraphLayout(editor, { paragraphBorderStyle: e.target.value, paragraphBorder: true });
+              const ok = applyWriterParagraphLayout({ paragraphBorderStyle: e.target.value, paragraphBorder: true });
               ok ? toast.success("Style de bordure appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }}><option value="solid">Continue</option><option value="dashed">Tirets</option><option value="dotted">Pointillés</option><option value="double">Double</option></select></label>
             <label className="writer-select-row"><PaintBucket /><span>Couleur de fond</span><input aria-label="Couleur de fond du paragraphe" type="color" value={String(paragraphAttrs()["paragraphBackground"] || "#ffffff")} onChange={e => {
-              const ok = setParagraphLayout(editor, { paragraphBackground: e.target.value });
+              const ok = applyWriterParagraphLayout({ paragraphBackground: e.target.value });
               ok ? toast.success("Fond du paragraphe appliqué.") : toast.info("Placez le curseur dans un paragraphe.");
             }} /></label>
             {row(<RotateCcw />, "Retirer la couleur de fond", () => {
-              const ok = setParagraphLayout(editor, { paragraphBackground: null });
+              const ok = applyWriterParagraphLayout({ paragraphBackground: null });
               ok ? toast.success("Fond du paragraphe retiré.") : toast.info("Placez le curseur dans un paragraphe.");
             })}
           </>)}
@@ -2046,7 +2050,7 @@ export function EditorRibbon({
           <div className="writer-tool-panel flex flex-wrap items-center gap-2 p-2" role="group" aria-label="Panneau autonome Textes">
             {showSubcategory("Zone de texte") && row(<RectangleHorizontal />, "Zone de texte", () => { const added = editor.chain().focus().insertContent({ type: "writerTextBox", attrs: { width: "100%", borderColor: "#64748b", background: "#ffffff" }, content: [{ type: "paragraph" }] }).run(); added ? toast.success("Zone de texte ajoutée.") : toast.error("Insertion impossible."); })}
             {showSubcategory("WordArt") && row(<Type />, "WordArt", insertWordArt)}
-            {showSubcategory("Lettrine") && row(<CaseSensitive />, "Lettrine", () => { const ok = setParagraphLayout(editor, { dropCap: !editor.getAttributes("paragraph")["dropCap"] }); ok ? toast.success("Lettrine modifiée.") : toast.info("Placez le curseur dans un paragraphe."); })}
+            {showSubcategory("Lettrine") && row(<CaseSensitive />, "Lettrine", () => { const ok = applyWriterParagraphLayout({ dropCap: !editor.getAttributes("paragraph")["dropCap"] }); ok ? toast.success("Lettrine modifiée.") : toast.info("Placez le curseur dans un paragraphe."); })}
             {showSubcategory("Quick Parts") && row(<BookmarkIcon />, "Quick Parts", () => { const choice = window.prompt("Bloc rapide : date, titre, auteur, référence ou signature", "date"); if (!choice) return; const blocks: Record<string, string> = { date: new Date().toLocaleDateString("fr-FR"), titre: "TITRE DU DOCUMENT", auteur: "Auteur : __________________", référence: "Référence : __________________", signature: "Signature : __________________________" }; const value = blocks[choice.trim().toLowerCase()]; if (!value) { toast.info("Bloc rapide non reconnu. Essayez date, titre, auteur, référence ou signature."); return; } editor.chain().focus().insertContent(value).run(); toast.success("Bloc rapide inséré."); })}
             {showSubcategory("Ligne de signature") && row(<Signature />, "Ligne de signature", () => { const ok = editor.chain().focus().insertContent("Signature : ____________________________________").run(); ok ? toast.success("Ligne de signature insérée.") : toast.error("Insertion impossible."); })}
             {showSubcategory("Date et heure") && row(<Calendar />, "Date et heure", () => { const ok = editor.chain().focus().insertContent(new Date().toLocaleString("fr-FR")).run(); ok ? toast.success("Date et heure insérées.") : toast.error("Insertion impossible."); })}
