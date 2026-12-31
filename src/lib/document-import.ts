@@ -1076,15 +1076,6 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
     const sourceXml = new DOMParser().parseFromString(await documentPart.async("string"), "application/xml");
     if (!sourceXml.querySelector("parsererror")) {
       const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
-  // Mammoth et Word ne sérialisent pas toujours les mêmes caractères invisibles :
-  // les césures conditionnelles, marques directionnelles et ligatures Unicode
-  // peuvent différer sans que le texte visible du paragraphe ait changé.
-  const normalizeForParagraphMatch = (value: string) => normalize(value)
-    .normalize("NFKC")
-    .replace(/[\u00ad\u034f\u061c\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "")
-    .replace(/[\u2010-\u2015\u2212]/g, "-")
-    .replace(/\s+/g, " ")
-    .trim();
       const sourceParagraphs = getDocxMainBodyParagraphs(sourceXml);
       const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
       let cursor = 0;
@@ -3340,6 +3331,15 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     return attribute?.value || "";
   };
       const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  // Mammoth et Word ne sérialisent pas toujours les mêmes caractères invisibles :
+  // les césures conditionnelles, marques directionnelles et ligatures Unicode
+  // peuvent différer sans que le texte visible du paragraphe ait changé.
+  const normalizeForParagraphMatch = (value: string) => normalize(value)
+    .normalize("NFKC")
+    .replace(/[\u00ad\u034f\u061c\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "")
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
   const isFootnoteReferenceAnchor = (anchor: HTMLAnchorElement) => {
     const href = anchor.getAttribute("href") || "";
     const fragment = href.slice(href.lastIndexOf("#") + 1);
