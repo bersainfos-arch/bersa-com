@@ -3440,7 +3440,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const group = direct(themeFontScheme, groupName);
     return val(direct(group, script), "typeface").trim();
   };
-  const paragraphCss = (chain: Element[], sectionProperties: Element | null = null, target: HTMLElement | null = null) => {
+  const paragraphCss = (chain: Element[], sectionProperties: Element | null = null, sourceParagraph: Element | null = null) => {
     const css: string[] = [];
     const alignment = val(props(chain, "jc"), "val");
     if (alignment) css.push("text-align:" + (
@@ -3502,7 +3502,13 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const lineRuleForGrid = val(spacingForGrid, "lineRule");
     const adjustLineHeightInTable = Boolean(settingsDoc
       ?.getElementsByTagNameNS("*", "adjustLineHeightInTable").length);
-    const tableAllowsGrid = !target?.closest("td,th") || adjustLineHeightInTable;
+    let sourceParent: Element | null = sourceParagraph;
+    let sourceIsInTable = false;
+    while (sourceParent && sourceParent !== documentBody) {
+      if (sourceParent.localName === "tc") { sourceIsInTable = true; break; }
+      sourceParent = sourceParent.parentElement;
+    }
+    const tableAllowsGrid = !sourceIsInTable || adjustLineHeightInTable;
     if (gridType === "lines" && linePitch > 0 && Number.isFinite(linePitch)
       && gridEnabled && lineRuleForGrid !== "exact" && tableAllowsGrid) {
       const pitchPt = linePitch / 20;
@@ -3682,7 +3688,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       // contenu de la page Word suivante peut se retrouver sur la page précédente.
       // Recréer le bloc vide juste avant le prochain paragraphe source reconnu
       // conserve sa place et sa géométrie sans inventer un saut de page.
-      const emptyParagraphCss = paragraphCss(pChain, sectionProperties, nextTarget);
+      const emptyParagraphCss = paragraphCss(pChain, sectionProperties, source);
       const hasRestorableVerticalGeometry = emptyParagraphCss.some(rule =>
         /^(?:margin-top|margin-bottom|line-height|text-indent|margin-left|margin-right):/i.test(rule),
       );
@@ -3752,7 +3758,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     }
     if (tabPositions.length) pendingTabRestorations.push({ target, positions: tabPositions });
 
-    const pCss = paragraphCss(pChain, sectionProperties, target);
+    const pCss = paragraphCss(pChain, sectionProperties, source);
     if (pCss.length) target.setAttribute("style", [target.getAttribute("style") || "", ...pCss].filter(Boolean).join(";"));
 
     // Les règles de pagination Word peuvent être définies dans le paragraphe
