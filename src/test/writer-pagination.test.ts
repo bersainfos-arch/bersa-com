@@ -49,18 +49,18 @@ describe("mesures DOM de pagination", () => {
 });
 
 describe("position physique des notes de bas de page", () => {
-  it("ancre les notes sous le texte à la marge basse réelle de la feuille", () => {
-    // Le conteneur des notes est déjà placé à 2,5 % du bas de la page.
-    // Son offset interne doit compenser cette ancre, sans utiliser la
-    // distance du pied de page (qui correspond à une autre zone Word).
-    expect(resolveWriterFootnoteBottomOffset(1122, 96)).toBeCloseTo(67.95, 2);
-    expect(resolveWriterFootnoteBottomOffset(1056, 72)).toBeCloseTo(45.6, 2);
+  it("positionne les notes sous le texte par rapport au pied de page ancré", () => {
+    // Le conteneur parent est ancré à la distance du pied de page.
+    // L'offset remonte jusqu'à la limite basse de la zone de texte.
+    expect(resolveWriterFootnoteBottomOffset(96, 48)).toBe(48);
+    expect(resolveWriterFootnoteBottomOffset(72, 36)).toBe(36);
+    expect(resolveWriterFootnoteBottomOffset(96, 120)).toBe(0);
   });
 
   it("neutralise les mesures invalides et les valeurs négatives", () => {
-    expect(resolveWriterFootnoteBottomOffset(Number.NaN, 96)).toBe(96);
-    expect(resolveWriterFootnoteBottomOffset(1000, -10)).toBe(0);
-    expect(resolveWriterFootnoteBottomOffset(1000, 96, Number.NaN)).toBeCloseTo(71, 5);
+    expect(resolveWriterFootnoteBottomOffset(Number.NaN, 48)).toBe(0);
+    expect(resolveWriterFootnoteBottomOffset(96, Number.NaN)).toBe(96);
+    expect(resolveWriterFootnoteBottomOffset(-10, 48)).toBe(0);
   });
 });
 
