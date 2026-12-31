@@ -1580,6 +1580,9 @@ describe("fonds uniques des pages physiques Writer", () => {
     expect(surfaceRules).toContain("background-clip: border-box !important;");
     expect(surfaceRules).toContain("background-size: 100% 100% !important;");
     expect(surfaceRules).toContain("contain: paint !important;");
+    expect(surfaceRules).toContain("border: 0 !important;");
+    expect(surfaceRules).not.toContain("border-top: var(--writer-page-border-top");
+    expect(surfaceRules).not.toContain("border-right: var(--writer-page-border-right");
     expect(surfaceRules).not.toContain("min-height:");
     expect(surfaceRules).not.toContain("height: 100%");
   });
