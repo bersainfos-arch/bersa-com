@@ -2979,15 +2979,22 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
         if (collision && collision !== target) targetId = name + "-writer-" + (attr(bookmark, "id") || "target");
         target.id = targetId;
       }
-      // Tiptap conserve les signets sous forme de marque inline data-bookmark.
+      // Tiptap conserve les signets sous forme de marqueurs inline distincts.
+      // Le premier signet conserve le contenu du bloc dans son marqueur pour
+      // préserver le comportement historique ; les signets supplémentaires du
+      // même paragraphe deviennent des ancres sœurs, jamais des spans imbriqués.
       const marker = doc.createElement("span");
       marker.setAttribute("data-bookmark", name);
       marker.id = targetId;
-      // L’ancre appartient au marqueur inline, pas au bloc parent : éviter deux
-      // éléments portant le même id, qui rendraient les liens internes ambigus.
       target.removeAttribute("id");
-      while (target.firstChild) marker.appendChild(target.firstChild);
-      target.appendChild(marker);
+      const firstBookmarkMarker = Array.from(target.children)
+        .find(child => child.matches("span[data-bookmark]"));
+      if (firstBookmarkMarker) {
+        target.insertBefore(marker, firstBookmarkMarker);
+      } else {
+        while (target.firstChild) marker.appendChild(target.firstChild);
+        target.appendChild(marker);
+      }
       target.setAttribute("data-writer-bookmark", name);
       bookmarkTargets.set(name, targetId);
     }
