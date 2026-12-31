@@ -46,6 +46,24 @@ describe("bordure des surfaces papier", () => {
     });
   });
 
+  it("convertit les espacements OOXML en décalages physiques indépendants", () => {
+    const result = resolveWriterPageSurfaceBorder({
+      pageBorder: true,
+      pageBorderEdges: {
+        top: { val: "single", space: 24 },
+        right: { val: "single", space: 6 },
+        bottom: { val: "single", space: 12 },
+        left: { val: "single", space: 0 },
+      },
+    }, {});
+    expect(result.offsets).toEqual({
+      top: 32,
+      right: 8,
+      bottom: 16,
+      left: 0,
+    });
+  });
+
   it("ne dessine pas un côté absent d'une bordure Word partielle", () => {
     const result = resolveWriterPageSurfaceBorder({
       pageBorder: true,
