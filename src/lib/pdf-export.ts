@@ -400,7 +400,7 @@ export function splitMarginTextLines(value: string | undefined, maxWidth: number
   return value.split(/\r?\n/).flatMap(line => line ? splitText(line, maxWidth) : [""]);
 }
 
-export interface PdfEndnoteRun { text: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean; fontFamily?: string; fontSize?: string; color?: string }
+export interface PdfEndnoteRun { text: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean; fontFamily?: string; fontSize?: string; color?: string; align?: "left" | "center" | "right" | "justify" }
 export interface PdfEndnoteItem { number: string; note: string; runs?: PdfEndnoteRun[] }
 
 /** Normalise une taille de note vers des points PDF, sans accepter de valeur CSS arbitraire. */
@@ -423,7 +423,7 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
     const previous = output[output.length - 1];
     const sameStyle = previous && previous.bold === style.bold && previous.italic === style.italic
       && previous.underline === style.underline && previous.strike === style.strike
-      && previous.fontFamily === style.fontFamily && previous.fontSize === style.fontSize && previous.color === style.color;
+      && previous.fontFamily === style.fontFamily && previous.fontSize === style.fontSize && previous.color === style.color && previous.align === style.align;
     if (sameStyle) previous.text += text;
     else output.push({ text, ...style });
   };
@@ -451,9 +451,18 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
       return;
     }
     if (node.type === "hardBreak") { push("\n", inherited); return; }
+    if (node.type === "paragraph" || node.type === "heading") {
+      const alignment = node.attrs?.textAlign;
+      const paragraphStyle = alignment === "left" || alignment === "center" || alignment === "right" || alignment === "justify"
+        ? { ...inherited, align: alignment as "left" | "center" | "right" | "justify" }
+        : inherited;
+      if (Array.isArray(node.content)) node.content.forEach((child: unknown) => visit(child, paragraphStyle));
+      push("\n", paragraphStyle);
+      return;
+    }
     if (node.type === "listItem") push("• ", inherited);
     if (Array.isArray(node.content)) node.content.forEach((child: unknown) => visit(child, inherited));
-    if (node.type === "paragraph" || node.type === "heading" || node.type === "listItem") push("\n", inherited);
+    if (node.type === "listItem") push("\n", inherited);
   };
   visit(value);
   while (output.length) {
@@ -1229,14 +1238,25 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           const line = lines[lineIndex] || [];
           const lineHeight = Math.max(baseLineHeight, ...line.map(run => runSize(run) * 0.3528 * 1.2));
           if (state.y + lineHeight > bottomY) state = drawEndnotePage(false);
-          let x = endnoteLeft + (lineIndex === 0 ? 0 : 3);
+          const indent = lineIndex === 0 ? 0 : 3;
+          const contentWidth = line.reduce((width, run) => width + measure(run.text, run), 0);
+          let prefixWidth = 0;
+          if (lineIndex === 0) {
+            pdf.setFont(endnoteFontFamily, "bold");
+            pdf.setFontSize(9);
+            prefixWidth = pdf.getTextWidth(String(item.number) + ". ");
+          }
+          const alignment = line.find(run => run.align)?.align || "left";
+          const alignmentOffset = alignment === "center" ? Math.max(0, (availableWidth - contentWidth - prefixWidth) / 2)
+            : alignment === "right" ? Math.max(0, availableWidth - contentWidth - prefixWidth) : 0;
+          let x = endnoteLeft + indent + alignmentOffset;
           if (lineIndex === 0) {
             const prefix = String(item.number) + ". ";
             pdf.setFont(endnoteFontFamily, "bold");
             pdf.setFontSize(9);
             pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
             pdf.text(prefix, x, state.y);
-            x += pdf.getTextWidth(prefix);
+            x += prefixWidth;
           }
           for (const run of line) {
             pdf.setFont(runFamily(run), fontStyle(run));
