@@ -3645,11 +3645,52 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       }
     }
     if (index < 0) {
-      // Mammoth omet certains paragraphes Word réellement vides (souvent des
-      // paragraphes de séparation avec un alignement hérité). Ils ne portent
-      // aucun texte à rattacher : ne pas les confondre avec une perte de contenu.
-      // En revanche, tout paragraphe non vide aligné reste bloquant si sa cible
-      // manque, afin de ne jamais valider silencieusement un import incomplet.
+      // Mammoth peut supprimer un paragraphe Word vide. Le sauter compacte alors
+      // artificiellement le document : les paragraphes suivants remontent et le
+      // contenu de la page Word suivante peut se retrouver sur la page précédente.
+      // Recréer le bloc vide juste avant le prochain paragraphe source reconnu
+      // conserve sa place et sa géométrie sans inventer un saut de page.
+      if (!normalize(text)) {
+        let nextTarget: HTMLElement | null = null;
+        for (let laterIndex = sourceIndex + 1; laterIndex < sources.length && !nextTarget; laterIndex += 1) {
+          const laterSource = sources[laterIndex];
+          if (!laterSource) continue;
+          const laterText = normalizeForParagraphMatch(readParagraphText(laterSource));
+          if (!laterText) continue;
+          const laterWithoutFieldResults = normalizeForParagraphMatch(readParagraphText(laterSource, true));
+          for (let targetIndex = cursor; targetIndex < targets.length; targetIndex += 1) {
+            const candidate = targets[targetIndex];
+            if (!candidate) continue;
+            const candidateText = normalizeForParagraphMatch(readHtmlBlockText(candidate));
+            if (candidateText === laterText
+              || (laterWithoutFieldResults !== laterText && candidateText === laterWithoutFieldResults)) {
+              nextTarget = candidate;
+              break;
+            }
+          }
+        }
+        if (nextTarget?.parentNode) {
+          const placeholder = doc.createElement("p");
+          const placeholderCss = paragraphCss(pChain);
+          if (placeholderCss.length) placeholder.setAttribute("style", placeholderCss.join(";"));
+          if (styleId) placeholder.setAttribute("data-word-style", styleId);
+          const isOn = (node: Element | null) =>
+            Boolean(node) && !["0", "false", "off"].includes(val(node, "val").toLowerCase());
+          const lastOnOff = (name: string) =>
+            pChain.map(parent => direct(parent, name)).filter((node): node is Element => Boolean(node)).at(-1) || null;
+          const keepNext = lastOnOff("keepNext");
+          if (keepNext) placeholder.dataset["keepNext"] = String(isOn(keepNext));
+          const keepLines = lastOnOff("keepLines");
+          if (keepLines) placeholder.dataset["keep"] = String(isOn(keepLines));
+          const widowControl = lastOnOff("widowControl");
+          if (widowControl) placeholder.dataset["widowControl"] = String(isOn(widowControl));
+          nextTarget.parentNode.insertBefore(placeholder, nextTarget);
+          continue;
+        }
+      }
+      // Les paragraphes réellement vides sans cible sont restaurés ci-dessus
+      // lorsqu'un prochain bloc permet de déterminer leur position. En revanche,
+      // tout paragraphe non vide aligné reste bloquant si sa cible manque.
       if (sourceAlignment && normalizeForParagraphMatch(text)) {
         const normalizedText = normalizeForParagraphMatch(text);
         const excerpt = normalizedText.slice(0, 100);
