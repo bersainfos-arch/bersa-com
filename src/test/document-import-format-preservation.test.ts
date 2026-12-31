@@ -704,6 +704,37 @@ describe("grille de lignes Word à l’import", () => {
     expect(paragraphs[1]?.getAttribute("style")).toContain("line-height:15.6pt");
   });
 
+  it("conserve une série de onze paragraphes vides Word entre les mots-clés et l’introduction", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    const paragraph = (text: string) => text
+      ? '<w:p><w:pPr><w:jc w:val="both"/><w:spacing w:after="0"/></w:pPr><w:r><w:t>' + text + '</w:t></w:r></w:p>'
+      : '<w:p><w:pPr><w:jc w:val="both"/><w:spacing w:after="0"/></w:pPr></w:p>';
+    const body = [
+      paragraph("Titre"),
+      paragraph(""),
+      paragraph("Résumé"),
+      paragraph("Texte du résumé"),
+      paragraph("Mots-clés"),
+      ...Array.from({ length: 11 }, () => paragraph("")),
+      paragraph("0. INTRODUCTION"),
+    ].join("");
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '<w:sectPr><w:docGrid w:type="lines" w:linePitch="312"/></w:sectPr></w:body></w:document>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting(
+      "<p>Titre</p><p>Résumé</p><p>Texte du résumé</p><p>Mots-clés</p><p>0. INTRODUCTION</p>",
+      buffer,
+    );
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    const paragraphs = Array.from(doc.querySelectorAll("p"));
+    const introductionIndex = paragraphs.findIndex(item => item.textContent?.trim() === "0. INTRODUCTION");
+    expect(introductionIndex).toBe(15);
+    expect(paragraphs.slice(4, introductionIndex)).toHaveLength(11);
+    expect(paragraphs.slice(4, introductionIndex).every(item =>
+      item.textContent?.trim() === "" && item.getAttribute("style")?.includes("line-height:15.6pt"),
+    )).toBe(true);
+  });
+
   it("respecte les exceptions Word exact, snapToGrid désactivé et cellules de tableau", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
