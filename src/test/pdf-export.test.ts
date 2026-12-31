@@ -45,6 +45,13 @@ describe("notes de fin dans le PDF", () => {
     ]);
   });
 
+  it("préserve aussi la police, la taille et la couleur des segments Word", () => {
+    const runs = pdfEndnoteContentRuns([{ type: "paragraph", content: [{
+      type: "text", text: "Référence colorée", marks: [{ type: "textStyle", attrs: { fontFamily: "Cambria", fontSize: "12pt", color: "336699" } }],
+    }] }]);
+    expect(runs).toEqual([{ text: "Référence colorée", bold: false, italic: false, underline: false, strike: false, fontFamily: "Cambria", fontSize: "12pt", color: "#336699" }]);
+  });
+
   it("conserve les sauts et les listes dans le texte structuré des notes", () => {
     expect(pdfEndnoteContentText([
       { type: "paragraph", content: [{ type: "text", text: "Ligne un" }, { type: "hardBreak" }, { type: "text", text: "Ligne deux" }] },
