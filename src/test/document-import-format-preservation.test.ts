@@ -728,9 +728,9 @@ describe("grille de lignes Word à l’import", () => {
     const doc = new DOMParser().parseFromString(restored, "text/html");
     const paragraphs = Array.from(doc.querySelectorAll("p"));
     const introductionIndex = paragraphs.findIndex(item => item.textContent?.trim() === "0. INTRODUCTION");
-    expect(introductionIndex).toBe(15);
-    expect(paragraphs.slice(4, introductionIndex)).toHaveLength(11);
-    expect(paragraphs.slice(4, introductionIndex).every(item =>
+    expect(introductionIndex).toBe(16);
+    expect(paragraphs.slice(5, introductionIndex)).toHaveLength(11);
+    expect(paragraphs.slice(5, introductionIndex).every(item =>
       item.textContent?.trim() === "" && item.getAttribute("style")?.includes("line-height:15.6pt"),
     )).toBe(true);
   });
