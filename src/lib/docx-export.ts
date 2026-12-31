@@ -26,8 +26,27 @@ function writerPageBordersXml(
   const color = (shortOrLong.length === 3
     ? shortOrLong.split("").map(char => char + char).join("")
     : shortOrLong).toUpperCase();
-  const edge = (name: "top" | "left" | "bottom" | "right") =>
-    `<w:${name} w:val="single" w:sz="8" w:space="18" w:color="${color}"/>`;
+  const edgeSettings = settings?.pageBorderEdges && typeof settings.pageBorderEdges === "object"
+    ? settings.pageBorderEdges as Record<string, { val?: unknown; sz?: unknown; space?: unknown; color?: unknown }>
+    : fallback.pageBorderEdges && typeof fallback.pageBorderEdges === "object"
+      ? fallback.pageBorderEdges as Record<string, { val?: unknown; sz?: unknown; space?: unknown; color?: unknown }>
+      : {};
+  const edge = (name: "top" | "left" | "bottom" | "right") => {
+    const item = edgeSettings[name] || {};
+    const rawValue = typeof item.val === "string" ? item.val.toLowerCase() : "single";
+    const allowedValues = new Set(["single", "double", "dashed", "dotted", "dashdot", "dashdotstroked", "threedemboss", "threedengrave", "outset", "inset", "none", "nil"]);
+    const value = allowedValues.has(rawValue) ? rawValue : "single";
+    const edgeColorRaw = typeof item.color === "string" ? item.color.trim().replace(/^#/, "") : "";
+    const edgeColorMatch = edgeColorRaw.match(/^([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    const edgeColor = edgeColorMatch
+      ? (edgeColorRaw.length === 3 ? edgeColorRaw.split("").map(char => char + char).join("") : edgeColorRaw).toUpperCase()
+      : color;
+    const rawSize = Number(item.sz);
+    const size = Number.isFinite(rawSize) && rawSize >= 0 ? Math.min(96, Math.round(rawSize)) : 8;
+    const rawSpace = Number(item.space);
+    const space = Number.isFinite(rawSpace) && rawSpace >= 0 ? Math.min(31, Math.round(rawSpace)) : 18;
+    return `<w:${name} w:val="${value}" w:sz="${size}" w:space="${space}" w:color="${edgeColor}"/>`;
+  };
   return `<w:pgBorders w:offsetFrom="page">${(["top", "left", "bottom", "right"] as const).map(edge).join("")}</w:pgBorders>`;
 }
 
