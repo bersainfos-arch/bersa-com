@@ -350,7 +350,8 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     const displayNumber = formatFootnoteNumber(displayValue, options.footnoteNumberFormat || "arabic");
     const sup = doc.createElement("sup");
     sup.className = "footnote-ref";
-    sup.id = `fnref-${displayValue}`;
+    sup.id = `fnref-mammoth-${number}-${restoredCount}`;
+    sup.setAttribute("data-fn-id", `mammoth-${number}-${restoredCount}`);
     sup.setAttribute("data-fn-num", String(displayValue));
     sup.setAttribute("data-fn-format", options.footnoteNumberFormat || "arabic");
     sup.setAttribute("data-fn-start", String(startAt));
@@ -865,7 +866,8 @@ export async function restoreDocxFootnotes(
       const displayNumber = formatFootnoteNumber(displayValue, options.footnoteNumberFormat || "arabic");
       const sup = doc.createElement("sup");
       sup.className = "footnote-ref";
-      sup.id = `fnref-${displayValue}`;
+      sup.id = `fnref-docx-${id}-${restoredCount}`;
+      sup.setAttribute("data-fn-id", `docx-${id}-${restoredCount}`);
       sup.setAttribute("data-fn-num", String(displayValue));
       sup.setAttribute("data-fn-format", options.footnoteNumberFormat || "arabic");
       sup.setAttribute("data-fn-start", String(startAt));
