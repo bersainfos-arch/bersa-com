@@ -1833,8 +1833,8 @@ describe("mise en page indépendante de chaque feuille dans Word et WPS", () => 
     expect(pages).toHaveLength(2);
     const firstSettings = JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}");
     const secondSettings = JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}");
-    expect(firstSettings).toMatchObject({ pageBorder: true, pageBorderColor: "#1E3A8A" });
-    expect(secondSettings).toMatchObject({ pageBorder: true, pageBorderColor: "#B45309" });
+    expect(firstSettings).toMatchObject({ pageBorder: true, pageBorderColor: "#1e3a8a" });
+    expect(secondSettings).toMatchObject({ pageBorder: true, pageBorderColor: "#b45309" });
   });
 
   it("exporte les dimensions, marges et colonnes de chaque page dans des sections OOXML distinctes", async () => {
