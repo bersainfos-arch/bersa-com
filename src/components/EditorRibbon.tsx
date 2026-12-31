@@ -1392,7 +1392,7 @@ export function EditorRibbon({
           <div className="writer-home-single-surface">
           {group("Format de police", <>
             <div className="writer-home-font-row">
-              <label className="writer-home-select writer-home-font-select"><Type /><span>Police sélectionnée</span><select aria-label="Police sélectionnée" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onPointerDown={e=>{captureFormatSelection();e.preventDefault();}} onChange={e=>{restoreFormatSelection();setSettings(v=>({...v,fontFamily:e.target.value}));editor.chain().focus().setFontFamily(e.target.value).run();}}>{["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(font=><option key={font} value={font==="Dieudonné Djoma"?"'Dieudonné Djoma', Georgia, serif":font}>{font}</option>)}</select></label>
+              <label className="writer-home-select writer-home-font-select"><Type /><span>Police sélectionnée</span><select aria-label="Police sélectionnée" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onPointerDown={captureFormatSelection} onChange={e=>{restoreFormatSelection();setSettings(v=>({...v,fontFamily:e.target.value}));editor.chain().focus().setFontFamily(e.target.value).run();}}>{["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(font=><option key={font} value={font==="Dieudonné Djoma"?"'Dieudonné Djoma', Georgia, serif":font}>{font}</option>)}</select></label>
               <div className="writer-home-size-row">
                 {homeTile(<Minus />,"Réduire",()=>stepSize(-1))}
                 <label className="writer-home-size-value"><span>Taille</span><input aria-label="Taille de police" type="number" min="6" max="96" step="1" value={fontSizeDraft} onChange={e=>setFontSizeDraft(e.target.value)} onPointerDown={captureFormatSelection} onBlur={applyFontSizeDraft} onKeyDown={e=>{if(e.key==="Enter"){applyFontSizeDraft();(e.target as HTMLInputElement).blur();}}}/></label>
@@ -1457,7 +1457,8 @@ export function EditorRibbon({
           {group("Alignement", <div className="writer-tool-line">
             {[[ "left", AlignLeft, "Aligner à gauche" ], [ "center", AlignCenter, "Centrer" ], [ "right", AlignRight, "Aligner à droite" ], [ "justify", AlignJustify, "Justifier" ]].map(([align, Icon, label]) => {
               const I = Icon as typeof AlignLeft;
-              return <Button type="button" key={String(align)} size="sm" className="writer-paragraph-align-button" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} aria-pressed={editor.isActive({ textAlign: align })} title={String(label)} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => {
+              return <Button type="button" key={String(align)} size="sm" className="writer-paragraph-align-button" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} aria-pressed={editor.isActive({ textAlign: align })} title={String(label)} onPointerDown={e => { captureFormatSelection(); e.preventDefault(); }} onMouseDown={e => e.preventDefault()} onClick={() => {
+  restoreFormatSelection();
   const ok = editor.chain().focus().setTextAlign(String(align)).run();
   ok ? toast.success(String(label) + ".") : toast.info("Sélectionnez un paragraphe.");
 }}><I /><span>{align === "left" ? "Gauche" : align === "center" ? "Centrer" : align === "right" ? "Droite" : "Justifier"}</span></Button>;
