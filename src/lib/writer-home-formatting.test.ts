@@ -156,6 +156,9 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
     expect(ribbonSource).toContain("applyFontSizeDraft = () => {\n    restoreFormatSelection();");
     expect(ribbonSource).toContain("onPointerDown={captureFormatSelection} onChange={e=>{restoreFormatSelection();setSettings(v=>({...v,fontFamily:e.target.value}));");
     expect(ribbonSource).toContain("restoreFormatSelection();\n  const ok = editor.chain().focus().setTextAlign(String(align)).run();");
+    expect(ribbonSource).toContain("const runWithFormatSelection = (action: () => void) => {");
+    expect(ribbonSource).toContain("onClick={() => runWithFormatSelection(onClick)}");
+    expect(ribbonSource).toContain("onPointerDownCapture={captureFormatSelection} className={`writer-tool-panel");
 
     expect(ribbonSource).toContain("applyWriterParagraphLayout({paragraphLine:e.target.value})");
   });
