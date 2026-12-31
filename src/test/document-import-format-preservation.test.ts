@@ -1174,6 +1174,53 @@ describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
   });
 });
 
+describe("échec explicite des métadonnées de sections DOCX illisibles", () => {
+  it("refuse de convertir un document dont le XML des sections est corrompu", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", "<w:document><w:body><w:sectPr>");
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    await expect(structureDocxSectionPages("<p>Texte</p>", buffer))
+      .rejects.toThrow("XML des sections, marges et réglages de pages");
+  });
+
+  it("refuse de perdre les en-têtes lorsque le fichier de relations est corrompu", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <w:body><w:p><w:r><w:t>Texte</w:t></w:r></w:p>
+          <w:sectPr><w:headerReference w:type="default" r:id="rId1"/></w:sectPr>
+        </w:body>
+      </w:document>`);
+    zip.file("word/_rels/document.xml.rels", "<Relationships>");
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    await expect(structureDocxSectionPages("<p>Texte</p>", buffer))
+      .rejects.toThrow("relations des en-têtes et pieds de page");
+  });
+
+  it("refuse de perdre le contenu d'un en-tête dont le XML est corrompu", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <w:body><w:p><w:r><w:t>Texte</w:t></w:r></w:p>
+          <w:sectPr><w:headerReference w:type="default" r:id="rId1"/></w:sectPr>
+        </w:body>
+      </w:document>`);
+    zip.file("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8"?>
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
+      </Relationships>`);
+    zip.file("word/header1.xml", "<w:hdr>");
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    await expect(structureDocxSectionPages("<p>Texte</p>", buffer))
+      .rejects.toThrow("fichier d’en-tête ou de pied de page est illisible");
+  });
+});
+
 describe("pagination DOCX et rattachement du contenu à chaque feuille", () => {
   it("place le paragraphe imposé en début de page sur sa propre feuille sans déplacer le précédent", async () => {
     const JSZip = (await import("jszip")).default;
