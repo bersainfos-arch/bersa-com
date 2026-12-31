@@ -2297,3 +2297,23 @@ describe("imports DOCX sans faux succès", () => {
       .rejects.toThrow(/word\/footnotes.xml est absent/);
   });
 });
+
+describe("sauts de page Word avec notes", () => {
+  it("conserve la frontière de page après un paragraphe qui contient un appel de note", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Texte avec note</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r></w:p>
+      <w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Contenu de la page suivante</w:t></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxPageBreaks(
+      '<p>Texte avec note<a href="#footnote-1"><sup>1</sup></a></p><p>Contenu de la page suivante</p>',
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const marker = parsed.querySelector(".page-break");
+    expect(marker).not.toBeNull();
+    expect(marker?.nextElementSibling?.textContent).toContain("Contenu de la page suivante");
+  });
+});
