@@ -3470,8 +3470,12 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const spacing = props(chain, "spacing");
     if (spacing) {
       const beforeRaw = val(spacing, "before"), afterRaw = val(spacing, "after");
-      const before = Number(beforeRaw) > 0 ? pt(beforeRaw) : "";
-      const after = Number(afterRaw) > 0 ? pt(afterRaw) : "";
+      // Un zéro OOXML est une valeur explicite, pas une absence de réglage.
+      // L'omettre laissait réapparaître les marges par défaut du navigateur
+      // (souvent 1em avant/après chaque paragraphe), ce qui déformait tout
+      // l'espacement d'un document Word pourtant réglé à 0 pt dans WPS.
+      const before = beforeRaw !== "" ? pt(beforeRaw) : "";
+      const after = afterRaw !== "" ? pt(afterRaw) : "";
       const beforeAuto = ["1", "true", "on"].includes(val(spacing, "beforeAut").toLowerCase());
       const afterAuto = ["1", "true", "on"].includes(val(spacing, "afterAut").toLowerCase());
       if (before) css.push("margin-top:" + before);
