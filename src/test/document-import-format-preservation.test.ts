@@ -2427,3 +2427,34 @@ describe("intégration des notes Word dans le document Writer", () => {
     }
   });
 });
+
+
+describe("règles de pagination Word héritées à l'importation", () => {
+  it("préserve keepNext, keepLines et widowControl depuis les styles et leurs surcharges directes", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:styleId="Base"><w:pPr>
+        <w:keepNext/><w:keepLines/><w:widowControl w:val="0"/>
+      </w:pPr></w:style>
+      <w:style w:type="paragraph" w:styleId="HeadingRef"><w:basedOn w:val="Base"/></w:style>
+    </w:styles>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:pStyle w:val="HeadingRef"/></w:pPr><w:r><w:t>Titre hérité</w:t></w:r></w:p>
+      <w:p><w:pPr><w:pStyle w:val="HeadingRef"/><w:keepNext w:val="0"/><w:keepLines w:val="0"/><w:widowControl/></w:pPr><w:r><w:t>Paragraphe surchargé</w:t></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting(
+      "<p>Titre hérité</p><p>Paragraphe surchargé</p>",
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const [inherited, overridden] = Array.from(parsed.querySelectorAll("p"));
+    expect(inherited?.dataset["keepNext"]).toBe("true");
+    expect(inherited?.dataset["keep"]).toBe("true");
+    expect(inherited?.dataset["widowControl"]).toBe("false");
+    expect(overridden?.dataset["keepNext"]).toBe("false");
+    expect(overridden?.dataset["keep"]).toBe("false");
+    expect(overridden?.dataset["widowControl"]).toBe("true");
+  });
+});
