@@ -319,7 +319,7 @@ export function resolveWriterFootnotePageIndicesInOrder(
     // la première page : les marqueurs de coupure précédents restent la source
     // de vérité pour les continuations d'une feuille ou les imports sans wrapper.
     const pageNumber = Math.max(1, pageBase, localBreakMax);
-    result.set(entry.id || String(entry.number), Math.min(lastPageIndex, Math.max(0, pageNumber - 1)));
+    result.set(entry.id || entry.number, Math.min(lastPageIndex, Math.max(0, pageNumber - 1)));
   }
   return result;
 }
