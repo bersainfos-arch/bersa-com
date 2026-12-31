@@ -229,9 +229,11 @@ export function insertFootnote(editor: Editor, note: string) {
   const first = items.length ? editor.state.doc.nodeAt(items[0]!.pos) : null;
   const startAt = Math.max(1, Number(first?.attrs["startAt"]) || 1);
   const number = items.length ? items[items.length - 1]!.number + 1 : startAt;
+  const footnoteId = `writer-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   editor.chain().focus().insertContent({
     type: "footnote",
     attrs: {
+      footnoteId,
       note,
       number,
       startAt,
