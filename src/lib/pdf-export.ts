@@ -1198,12 +1198,12 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         pdf.setFontSize(9);
         pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
         const sourceRuns = item.runs?.length ? item.runs : [{ text: item.note, bold: false, italic: false, underline: false, strike: false }];
-        const lines: Array<Array<{ text: string; bold: boolean; italic: boolean; underline: boolean; strike: boolean }>> = [[]];
+        const lines: Array<PdfEndnoteRun[]> = [[]];
         let lineWidth = 0;
         const availableWidth = endnoteWidth - 9;
         const fontStyle = (run: { bold: boolean; italic: boolean }) => run.bold && run.italic ? "bolditalic" : run.bold ? "bold" : run.italic ? "italic" : "normal";
-        const runFamily = (run: { fontFamily?: string }) => pdfFontFamily(run.fontFamily || endnoteLayout.fontFamily || opts.fontFamily || "Aptos");
-        const runSize = (run: { fontSize?: string }) => pdfEndnoteFontSize(run.fontSize, 9);
+        const runFamily = (run: PdfEndnoteRun) => pdfFontFamily(run.fontFamily || endnoteLayout.fontFamily || opts.fontFamily || "Aptos");
+        const runSize = (run: PdfEndnoteRun) => pdfEndnoteFontSize(run.fontSize, 9);
         const measure = (text: string, run: { bold: boolean; italic: boolean; fontFamily?: string; fontSize?: string }) => {
           pdf.setFont(runFamily(run), fontStyle(run));
           pdf.setFontSize(runSize(run));
