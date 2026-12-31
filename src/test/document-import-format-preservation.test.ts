@@ -204,6 +204,32 @@ describe("signets et liens internes DOCX", () => {
     expect(parsed.querySelector('p:nth-of-type(3) a[href="#HeadingOne"]')?.textContent).toBe("3");
     expect(parsed.querySelectorAll('[id="HeadingOne"]')).toHaveLength(1);
   });
+  it("avance après un renvoi Word déjà lié avant de reconstruire le suivant au même résultat", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml",
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:bookmarkStart w:id="1" w:name="NoteA"/><w:r><w:t>Première note</w:t></w:r><w:bookmarkEnd w:id="1"/></w:p>' +
+      '<w:p><w:bookmarkStart w:id="2" w:name="NoteB"/><w:r><w:t>Deuxième note</w:t></w:r><w:bookmarkEnd w:id="2"/></w:p>' +
+      '<w:p><w:r><w:t>Voir </w:t></w:r>' +
+      '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> NOTEREF NoteA \\h </w:instrText></w:r>' +
+      '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>' +
+      '<w:r><w:t> puis </w:t></w:r>' +
+      '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> NOTEREF NoteB \\h </w:instrText></w:r>' +
+      '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>' +
+      '</w:p></w:body></w:document>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxBookmarks(
+      '<p>Première note</p><p>Deuxième note</p><p>Voir <a href="#mammoth-first">3</a> puis 3</p>',
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const links = Array.from(parsed.querySelectorAll<HTMLAnchorElement>("p:last-of-type a"));
+    expect(links.map(link => link.textContent)).toEqual(["3", "3"]);
+    expect(links.map(link => link.getAttribute("href"))).toEqual(["#NoteA", "#NoteB"]);
+    expect(links.some(link => link.querySelector("a"))).toBe(false);
+  });
+
   it("ne modifie pas le HTML lorsqu'un signet ne possède aucune cible convertie", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
