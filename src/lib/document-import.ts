@@ -3608,6 +3608,19 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
 
     const pCss = paragraphCss(pChain);
     if (pCss.length) target.setAttribute("style", [target.getAttribute("style") || "", ...pCss].filter(Boolean).join(";"));
+
+    // Les règles de pagination Word peuvent être définies dans le paragraphe
+    // ou héritées d'un style basedOn. Les perdre déplace les titres et sépare
+    // les blocs qui doivent rester ensemble, même si leur typographie est exacte.
+    const isOn = (node: Element | null) =>
+      Boolean(node) && !["0", "false", "off"].includes(val(node, "val").toLowerCase());
+    const keepNext = props(pChain, "keepNext");
+    if (keepNext) target.dataset["keepNext"] = String(isOn(keepNext));
+    const keepLines = props(pChain, "keepLines");
+    if (keepLines) target.dataset["keep"] = String(isOn(keepLines));
+    const widowControl = props(pChain, "widowControl");
+    if (widowControl) target.dataset["widowControl"] = String(isOn(widowControl));
+
     if (styleId) target.setAttribute("data-word-style", styleId);
 
     // Les propriétés de caractères placées dans w:pPr/w:rPr s'appliquent
