@@ -3557,9 +3557,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   // et retours à la ligne dans des éléments distincts des nœuds w:t.
   const readParagraphText = (paragraph: Element, omitFieldResults = false) => {
     let value = "";
-    // Les hyperliens Word anciens peuvent être encodés en champs complexes
-    // plutôt qu'en w:hyperlink. Certains convertisseurs restituent le résultat,
-    // d'autres l'omettent : le rapprochement essaie les deux représentations.
+    // Les champs complexes Word (liens, références) peuvent être restitués
+    // différemment par Mammoth. Pour la comparaison, on peut omettre uniquement
+    // leur résultat visible, tout en continuant à parcourir les marqueurs de fin.
     const fieldResults: boolean[] = [];
     const visit = (node: Node) => {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -3571,14 +3571,17 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
         else if (fieldType === "end" && fieldResults.length) fieldResults.pop();
         return;
       }
-      if (omitFieldResults && fieldResults.some(Boolean)) return;
+      // Ne jamais ignorer un conteneur entier pendant un champ : son enfant
+      // peut être le marqueur fldChar=end qui réactive la lecture du paragraphe.
+      if (omitFieldResults && fieldResults.some(Boolean)
+        && ["t", "tab", "br", "cr", "noBreakHyphen", "softHyphen"].includes(element.localName)) return;
       if (element.localName === "t") { value += element.textContent || ""; return; }
-      if (element.localName === "tab") { value += "\\t"; return; }
-      if (element.localName === "br" || element.localName === "cr") { value += "\\n"; return; }
-      if (element.localName === "noBreakHyphen") { value += "\\u2011"; return; }
-      if (element.localName === "softHyphen") { value += "\\u00ad"; return; }
-      // Ignorer les instructions de champ, le texte supprimé et les marqueurs
-      // de pagination calculés par Word : ils ne font pas partie du texte visible.
+      if (element.localName === "tab") { value += "\t"; return; }
+      if (element.localName === "br" || element.localName === "cr") { value += "\n"; return; }
+      if (element.localName === "noBreakHyphen") { value += "\u2011"; return; }
+      if (element.localName === "softHyphen") { value += "\u00ad"; return; }
+      // Les instructions, le texte supprimé et les marqueurs de pagination
+      // calculés par Word ne font pas partie du texte visible.
       if (["instrText", "delText", "lastRenderedPageBreak"].includes(element.localName)) return;
       Array.from(element.childNodes).forEach(visit);
     };
