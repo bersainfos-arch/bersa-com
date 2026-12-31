@@ -3295,11 +3295,21 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     return chain;
   };
   const props = (chain: Element[], name: string) => {
-    for (let i = chain.length - 1; i >= 0; i--) {
-      const found = direct(chain[i], name);
-      if (found) return found;
+    // Word/WPS applique une cascade attribut par attribut, pas élément par
+    // élément : un style dérivé peut ne définir que w:ascii dans w:rFonts
+    // tout en héritant w:hAnsi/w:eastAsia du style parent. Retourner le seul
+    // nœud le plus récent faisait disparaître ces propriétés héritées.
+    const matching = chain
+      .map(parent => direct(parent, name))
+      .filter((node): node is Element => Boolean(node));
+    if (!matching.length) return null;
+    const merged = matching[0]!.cloneNode(false) as Element;
+    for (const node of matching.slice(1)) {
+      for (const attribute of Array.from(node.attributes)) {
+        merged.setAttribute(attribute.name, attribute.value);
+      }
     }
-    return null;
+    return merged;
   };
   const themeFontScheme = themeDoc?.getElementsByTagNameNS("*", "fontScheme")[0] || null;
   const themeColors = readDocxThemeColorPalette(themeXml);
