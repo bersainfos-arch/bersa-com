@@ -653,7 +653,10 @@ describe("surfaces physiques des pages BERSA Writer", () => {
     expect(physicalPages).toContain(".writer-page-surface");
     expect(physicalPages).toContain("position: absolute !important;");
     expect(physicalPages).toContain("zoom: var(--writer-zoom, 1) !important;");
-    expect(physicalPages).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
+    expect(physicalPages).toContain("border-top: var(--writer-page-border-top, var(--writer-screen-paper-edge, 1px solid #111111)) !important;");
+    expect(physicalPages).toContain("border-right: var(--writer-page-border-right, var(--writer-screen-paper-edge, 1px solid #111111)) !important;");
+    expect(physicalPages).toContain("border-bottom: var(--writer-page-border-bottom, var(--writer-screen-paper-edge, 1px solid #111111)) !important;");
+    expect(physicalPages).toContain("border-left: var(--writer-page-border-left, var(--writer-screen-paper-edge, 1px solid #111111)) !important;");
     expect(physicalPages).toContain("box-shadow:");
     expect(physicalPages).toContain(".writer-editor-content");
     expect(physicalPages).toContain("z-index: 1 !important;");
