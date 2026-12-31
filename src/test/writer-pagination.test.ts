@@ -3,7 +3,7 @@ import { Schema } from "@tiptap/pm/model";
 import { findWriterTableRowBlockBoundaries, splitWriterTableRowAtBlockBoundary, splitWriterTableRowAtCellBlockBoundaries } from "@/lib/writer-table";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, WRITER_PAGE_SEPARATOR_GAP, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { calculatePageGapGeometry, WRITER_PAGE_SEPARATOR_GAP, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
@@ -45,6 +45,22 @@ describe("mesures DOM de pagination", () => {
     expect(scaleWriterDomMeasurement(120, Number.NaN)).toBe(120);
     expect(scaleWriterDomMeasurement(Number.NaN, 0.5)).toBe(0);
     expect(scaleWriterDomMeasurement(-10, 0.5)).toBe(0);
+  });
+});
+
+describe("position physique des notes de bas de page", () => {
+  it("ancre les notes sous le texte à la marge basse réelle de la feuille", () => {
+    // Le conteneur des notes est déjà placé à 2,5 % du bas de la page.
+    // Son offset interne doit compenser cette ancre, sans utiliser la
+    // distance du pied de page (qui correspond à une autre zone Word).
+    expect(resolveWriterFootnoteBottomOffset(1122, 96)).toBeCloseTo(67.95, 2);
+    expect(resolveWriterFootnoteBottomOffset(1056, 72)).toBeCloseTo(45.6, 2);
+  });
+
+  it("neutralise les mesures invalides et les valeurs négatives", () => {
+    expect(resolveWriterFootnoteBottomOffset(Number.NaN, 96)).toBe(96);
+    expect(resolveWriterFootnoteBottomOffset(1000, -10)).toBe(0);
+    expect(resolveWriterFootnoteBottomOffset(1000, 96, Number.NaN)).toBeCloseTo(71, 5);
   });
 });
 
