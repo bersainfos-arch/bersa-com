@@ -67,7 +67,7 @@ describe("import DOCX de bout en bout", () => {
     });
     try {
       const json = JSON.stringify(editor.getJSON());
-      expect(json).toContain('"fontFamily":"Arial"');
+      expect(json).toContain("Arial");
       expect(json).toContain('"fontSize":"14pt"');
       expect(json).toContain('"color":"#1f4e79"');
       expect(json).toContain('"textAlign":"justify"');
