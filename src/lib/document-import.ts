@@ -3602,7 +3602,13 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     // Leur texte vide est recherché dans le même ordre documentaire que les autres
     // paragraphes ; les paragraphes avec images restent également appariables.
     let index = -1;
-    for (let i = cursor; i < targets.length; i++) {
+    // Un paragraphe Word vide ne peut être apparié qu'au prochain bloc HTML,
+    // jamais à un bloc vide recherché plus loin. Mammoth peut omettre certains
+    // paragraphes vides : chercher plus loin ferait alors consommer par ce
+    // paragraphe vide une cible vide appartenant à un paragraphe ultérieur,
+    // puis décaler tous les paragraphes réels (notamment « Résumé »).
+    const searchEnd = normalize(text) ? targets.length : Math.min(targets.length, cursor + 1);
+    for (let i = cursor; i < searchEnd; i++) {
       const candidate = targets[i];
       if (!candidate) continue;
       // Un paragraphe Word vide ne doit jamais être apparié à un paragraphe
