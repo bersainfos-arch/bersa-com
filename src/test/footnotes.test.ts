@@ -772,3 +772,33 @@ describe("références croisées DOCX de bout en bout", () => {
     }
   });
 });
+
+
+describe("identifiants OOXML indépendants du numéro visible", () => {
+  it("conserve les numéros répétés tout en attribuant des w:id uniques à l'export DOCX", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [
+          { type: "text", text: "Section 1 " },
+          { type: "footnote", attrs: { number: 1, note: "Première note" } },
+        ] },
+        { type: "paragraph", content: [
+          { type: "text", text: "Section 2 " },
+          { type: "footnote", attrs: { number: 1, note: "Deuxième note" } },
+        ] },
+      ],
+    });
+    const zip = await JSZip.loadAsync(bytes);
+    const documentXml = await zip.file("word/document.xml")!.async("string");
+    const footnotesXml = await zip.file("word/footnotes.xml")!.async("string");
+    expect(documentXml.match(/<w:footnoteReference w:id="\d+"\/>/g)).toEqual([
+      '<w:footnoteReference w:id="1"/>',
+      '<w:footnoteReference w:id="2"/>',
+    ]);
+    expect(footnotesXml).toContain('<w:footnote w:id="1">');
+    expect(footnotesXml).toContain('<w:footnote w:id="2">');
+    expect(footnotesXml).toContain("Première note");
+    expect(footnotesXml).toContain("Deuxième note");
+  });
+});
