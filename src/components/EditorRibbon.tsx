@@ -705,7 +705,7 @@ export function EditorRibbon({
       size="sm"
       className={`h-8 px-2 text-xs font-medium gap-1.5 ${active ? "bg-primary/15 text-primary border border-primary/20" : "text-foreground"}`}
       onPointerDown={e => e.preventDefault()}
-      onMouseDown={e => e.preventDefault()}
+      onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()}
       aria-label={title || label}
       onClick={onClick}
       title={title || label}
@@ -722,7 +722,7 @@ export function EditorRibbon({
       size="icon"
       className={`h-8 w-8 ${active ? "bg-primary/15 text-primary" : "text-foreground"}`}
       onPointerDown={e => e.preventDefault()}
-      onMouseDown={e => e.preventDefault()}
+      onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()}
       aria-label={title}
       onClick={onClick}
       title={title}
@@ -1327,7 +1327,7 @@ export function EditorRibbon({
             <section className="writer-file-group" aria-label="Importer">
               <h4><FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />Document</h4>
               <div className="writer-file-grid writer-file-grid-one">
-                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={() => objectInput.current?.click()} title="Importer un document">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => objectInput.current?.click()} title="Importer un document">
                   <FilePlus className="writer-file-icon" aria-hidden="true" /><span>Importer un document</span>
                 </Button>
               </div>
@@ -1335,13 +1335,13 @@ export function EditorRibbon({
             <section className="writer-file-group" aria-label="Exporter">
               <h4><Download className="h-3.5 w-3.5" aria-hidden="true" />Exporter</h4>
               <div className="writer-file-grid">
-                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={() => exportDocument?.("docx")} title="Exporter Word (.docx)">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => exportDocument?.("docx")} title="Exporter Word (.docx)">
                   <FileText className="writer-file-icon" aria-hidden="true" /><span>Word (.docx)</span>
                 </Button>
-                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={() => exportDocument?.("txt")} title="Exporter texte (.txt)">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => exportDocument?.("txt")} title="Exporter texte (.txt)">
                   <FileText className="writer-file-icon" aria-hidden="true" /><span>Texte (.txt)</span>
                 </Button>
-                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={exportPdf} title="Exporter PDF">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={exportPdf} title="Exporter PDF">
                   <Download className="writer-file-icon writer-file-icon-pdf" aria-hidden="true" /><span>PDF</span>
                 </Button>
               </div>
@@ -1349,7 +1349,7 @@ export function EditorRibbon({
             <section className="writer-file-group" aria-label="Impression">
               <h4><Printer className="h-3.5 w-3.5" aria-hidden="true" />Sortie</h4>
               <div className="writer-file-grid writer-file-grid-one">
-                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={() => window.print()} title="Imprimer le document">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => window.print()} title="Imprimer le document">
                   <Printer className="writer-file-icon" aria-hidden="true" /><span>Imprimer</span>
                 </Button>
               </div>
@@ -1357,10 +1357,10 @@ export function EditorRibbon({
             <section className="writer-file-group" aria-label="Versions">
               <h4><Save className="h-3.5 w-3.5" aria-hidden="true" />Versions</h4>
               <div className="writer-file-grid">
-                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={saveVersion} title="Enregistrer une version">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={saveVersion} title="Enregistrer une version">
                   <Save className="writer-file-icon writer-file-icon-save" aria-hidden="true" /><span>Enregistrer</span>
                 </Button>
-                <Button type="button" variant="ghost" className="writer-file-tile" onMouseDown={e => e.preventDefault()} onClick={openVersions} title="Historique des versions">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={openVersions} title="Historique des versions">
                   <FolderOpen className="writer-file-icon" aria-hidden="true" /><span>Historique</span>
                 </Button>
               </div>
@@ -1438,7 +1438,7 @@ export function EditorRibbon({
           {group("Alignement", <div className="writer-tool-line">
             {[[ "left", AlignLeft, "Aligner à gauche" ], [ "center", AlignCenter, "Centrer" ], [ "right", AlignRight, "Aligner à droite" ], [ "justify", AlignJustify, "Justifier" ]].map(([align, Icon, label]) => {
               const I = Icon as typeof AlignLeft;
-              return <Button type="button" key={String(align)} size="sm" className="writer-paragraph-align-button" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} aria-pressed={editor.isActive({ textAlign: align })} title={String(label)} onMouseDown={e => e.preventDefault()} onClick={() => {
+              return <Button type="button" key={String(align)} size="sm" className="writer-paragraph-align-button" variant={editor.isActive({ textAlign: align }) ? "secondary" : "ghost"} aria-label={String(label)} aria-pressed={editor.isActive({ textAlign: align })} title={String(label)} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => {
   const ok = editor.chain().focus().setTextAlign(String(align)).run();
   ok ? toast.success(String(label) + ".") : toast.info("Sélectionnez un paragraphe.");
 }}><I /><span>{align === "left" ? "Gauche" : align === "center" ? "Centrer" : align === "right" ? "Droite" : "Justifier"}</span></Button>;
@@ -1628,7 +1628,7 @@ export function EditorRibbon({
           <label className="flex items-center gap-1 text-xs">Largeur <select aria-label="Largeur de la zone de texte" className="h-8 rounded border bg-background px-2" value={String(editor.getAttributes("writerTextBox")["width"] || "100%")} onChange={e => editor.chain().focus().updateAttributes("writerTextBox", { width: e.target.value }).run()}><option value="50%">50 %</option><option value="70%">70 %</option><option value="80%">80 %</option><option value="100%">100 %</option></select></label>
           <label className="flex items-center gap-1 text-xs">Bordure <input aria-label="Couleur de bordure de la zone de texte" type="color" value={String(editor.getAttributes("writerTextBox")["borderColor"] || "#64748b")} onChange={e => editor.chain().focus().updateAttributes("writerTextBox", { borderColor: e.target.value }).run()} /></label>
           <label className="flex items-center gap-1 text-xs">Fond <input aria-label="Couleur de fond de la zone de texte" type="color" value={String(editor.getAttributes("writerTextBox")["background"] || "#ffffff")} onChange={e => editor.chain().focus().updateAttributes("writerTextBox", { background: e.target.value }).run()} /></label>
-          <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteNode("writerTextBox").run(); if (ok) toast.success("Zone de texte supprimée."); }}>Supprimer</Button>
+          <Button type="button" size="sm" variant="outline" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteNode("writerTextBox").run(); if (ok) toast.success("Zone de texte supprimée."); }}>Supprimer</Button>
         </div>}
         {activeMenu === "Insérer" && <div className="writer-insert-tools">
           {group("Objets et ressources", <><Button type="button" variant="ghost" className="writer-tool-row" disabled={scanning} onClick={() => scanInput.current?.click()}><ScanText /><span>{scanning ? "Lecture en cours…" : "Scanner un Texte"}</span></Button>{row(<FolderOpen />, "Ressources du document", attach)}</>)}
@@ -2093,7 +2093,7 @@ export function EditorRibbon({
                   if (activeShapeFamily === "Organigrammes") return flow;
                   if (activeShapeFamily === "Bannières") return banner;
                   return line;
-                }).map(name => <Button key={name} type="button" variant="outline" className="h-auto min-h-[76px] min-w-0 flex-col gap-1 p-2" aria-label={`Insérer la forme ${name}`} title={name} onMouseDown={e => e.preventDefault()} onClick={() => { const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `shape-${Date.now()}-${Math.random().toString(36).slice(2)}`; const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: name, width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 2, shapeId } }).run(); if (inserted) { const match: { pos: number | null } = { pos: null }; editor.state.doc.descendants((node, pos) => { if (node.type.name === "writerShape" && node.attrs["shapeId"] === shapeId) { match.pos = pos; return false; } return true; }); if (match.pos !== null) { editor.commands.setNodeSelection(match.pos); toast.success(`Forme vectorielle « ${name} » insérée sur la feuille.`); } else toast.error("La forme n’a pas été retrouvée sur la feuille après insertion."); } else toast.error("Impossible d’insérer cette forme à cet emplacement."); }}>
+                }).map(name => <Button key={name} type="button" variant="outline" className="h-auto min-h-[76px] min-w-0 flex-col gap-1 p-2" aria-label={`Insérer la forme ${name}`} title={name} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => { const shapeId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `shape-${Date.now()}-${Math.random().toString(36).slice(2)}`; const inserted = editor.chain().focus().insertContent({ type: "writerShape", attrs: { shape: name, width: 240, height: 150, fill: "none", stroke: "#1e3a8a", strokeWidth: 2, shapeId } }).run(); if (inserted) { const match: { pos: number | null } = { pos: null }; editor.state.doc.descendants((node, pos) => { if (node.type.name === "writerShape" && node.attrs["shapeId"] === shapeId) { match.pos = pos; return false; } return true; }); if (match.pos !== null) { editor.commands.setNodeSelection(match.pos); toast.success(`Forme vectorielle « ${name} » insérée sur la feuille.`); } else toast.error("La forme n’a pas été retrouvée sur la feuille après insertion."); } else toast.error("Impossible d’insérer cette forme à cet emplacement."); }}>
                   <img src={shapeSrc(name)} alt="" aria-hidden="true" className="h-8 w-full object-contain" />
                   <span className="max-w-full truncate text-[10px]">{name}</span>
                 </Button>)}
@@ -2135,8 +2135,8 @@ export function EditorRibbon({
                   reader.readAsDataURL(file);
                 }} />
               </label>}
-              {showSubcategory("Texte et image") && String(editor.getAttributes("writerShape")["imageSrc"] || "") && <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { editor.chain().focus().updateAttributes("writerShape", { imageSrc: "" }).run(); toast.success("Image retirée de la forme."); }}>Retirer l’image</Button>}
-              {showSubcategory("Organiser") && <Button type="button" size="sm" variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteSelection().run(); if (ok) toast.success("Forme supprimée."); }}>Supprimer la forme</Button>}
+              {showSubcategory("Texte et image") && String(editor.getAttributes("writerShape")["imageSrc"] || "") && <Button type="button" size="sm" variant="outline" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => { editor.chain().focus().updateAttributes("writerShape", { imageSrc: "" }).run(); toast.success("Image retirée de la forme."); }}>Retirer l’image</Button>}
+              {showSubcategory("Organiser") && <Button type="button" size="sm" variant="outline" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => { const ok = editor.chain().focus().deleteSelection().run(); if (ok) toast.success("Forme supprimée."); }}>Supprimer la forme</Button>}
             </section>}
           </div>
         )}
@@ -2274,7 +2274,7 @@ export function EditorRibbon({
                 <div className="flex max-h-28 flex-col gap-1 overflow-y-auto" aria-label="Liste des notes de bas de page">
                   {footnotes.map(item => (
                     <div key={item.pos} className="flex min-w-0 items-center gap-1 rounded-md border border-border px-2 py-1">
-                      <Button type="button" variant="ghost" size="sm" className="min-w-0 flex-1 justify-start gap-2 px-1 text-left text-xs" aria-label={`Aller à la note ${item.displayNumber}`} onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().setNodeSelection(item.pos).scrollIntoView().run()}>
+                      <Button type="button" variant="ghost" size="sm" className="min-w-0 flex-1 justify-start gap-2 px-1 text-left text-xs" aria-label={`Aller à la note ${item.displayNumber}`} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().setNodeSelection(item.pos).scrollIntoView().run()}>
                         <Hash className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Note {item.displayNumber} · {item.note || "Contenu à compléter"}</span>
                       </Button>
                       <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-destructive" aria-label={`Supprimer la note ${item.displayNumber}`} onClick={() => {
@@ -2339,7 +2339,7 @@ export function EditorRibbon({
                     <strong className="block break-words text-xs">{source.author} ({source.year})</strong>
                     <span className="block break-words text-xs text-muted-foreground">{source.title}{source.publisher ? ` · ${source.publisher}` : ""}</span>
                   </div>
-                  <Button type="button" size="sm" variant="outline" onMouseDown={event => event.preventDefault()} onClick={() => insertSourceCitation(source)}>Citer</Button>
+                  <Button type="button" size="sm" variant="outline" onPointerDown={event => event.preventDefault()} onMouseDown={event => event.preventDefault()} onClick={() => insertSourceCitation(source)}>Citer</Button>
                   <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0 text-destructive" aria-label={`Supprimer la source ${source.author}`} onClick={() => setSources(current => current.filter(item => item.id !== source.id))}><Trash2 className="h-4 w-4" /></Button>
                 </article>)}
               </div> : <p className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">Aucune source. Ajoutez une notice pour insérer des citations dans le texte.</p>}
@@ -2347,7 +2347,7 @@ export function EditorRibbon({
                 <label className="flex items-center gap-1 text-[11px]">Style
                   <select aria-label="Style bibliographique" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={citationStyle} onChange={event => setCitationStyle(event.target.value as CitationStyle)}><option value="apa">APA 7e édition</option><option value="mla">MLA 9e édition</option><option value="chicago">Chicago auteur-date</option></select>
                 </label>
-                <Button type="button" size="sm" variant="secondary" disabled={!sources.length} onMouseDown={event => event.preventDefault()} onClick={insertSourceBibliography}>Insérer la bibliographie {citationStyle.toUpperCase()}</Button>
+                <Button type="button" size="sm" variant="secondary" disabled={!sources.length} onPointerDown={event => event.preventDefault()} onMouseDown={event => event.preventDefault()} onClick={insertSourceBibliography}>Insérer la bibliographie {citationStyle.toUpperCase()}</Button>
                 <span className="text-[10px] text-muted-foreground">Les notices sont conservées localement sur cet appareil.</span>
               </div>
             </section>
@@ -2431,7 +2431,7 @@ export function EditorRibbon({
                 <div className="flex flex-col gap-2" aria-label="Liste des commentaires">
                   {comments.map((comment, index) => (
                     <article key={`comment-${comment.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2">
-                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onMouseDown={event => event.preventDefault()} onClick={() => focusReviewComment(index)} aria-label={`Aller au commentaire ${index + 1}`}>
+                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onPointerDown={event => event.preventDefault()} onMouseDown={event => event.preventDefault()} onClick={() => focusReviewComment(index)} aria-label={`Aller au commentaire ${index + 1}`}>
                         <span className="mb-0.5 block font-semibold">Commentaire {index + 1}</span>
                         <span className="block break-words text-muted-foreground">{comment.text || "Commentaire sans texte"}</span>
                       </button>
@@ -2488,7 +2488,7 @@ export function EditorRibbon({
                 <div className="flex flex-col gap-2" aria-label="Liste des modifications suivies">
                   {trackedInsertions.map((revision, index) => (
                     <article key={`revision-${revision.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2">
-                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setTextSelection({ from: revision.from, to: revision.to }).scrollIntoView().run()} aria-label={`Aller à la modification ${index + 1}`}>
+                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onPointerDown={event => event.preventDefault()} onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setTextSelection({ from: revision.from, to: revision.to }).scrollIntoView().run()} aria-label={`Aller à la modification ${index + 1}`}>
                         <span className="mb-0.5 block font-semibold">Ajout suivi {index + 1}</span>
                         <span className="block break-words text-muted-foreground">{revision.text || "Texte ajouté"}</span>
                       </button>
@@ -2503,7 +2503,7 @@ export function EditorRibbon({
                   ))}
                   {trackedDeletions.map((revision, index) => (
                     <article key={`revision-delete-${revision.from}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-destructive/30 bg-background p-2">
-                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setTextSelection({ from: revision.from, to: revision.to }).scrollIntoView().run()} aria-label={`Aller à la suppression suivie ${index + 1}`}>
+                      <button type="button" className="min-w-0 flex-1 text-left text-xs" onPointerDown={event => event.preventDefault()} onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setTextSelection({ from: revision.from, to: revision.to }).scrollIntoView().run()} aria-label={`Aller à la suppression suivie ${index + 1}`}>
                         <span className="mb-0.5 block font-semibold">Suppression suivie {index + 1}</span>
                         <span className="block break-words text-muted-foreground line-through">{revision.text || "Texte supprimé"}</span>
                       </button>
@@ -2542,7 +2542,7 @@ export function EditorRibbon({
             {showSubcategory("Couleurs et épaisseurs") && <section className="flex flex-wrap items-center gap-2 border-t pt-3">
               <strong className="w-full text-xs">Couleurs du stylet et du surligneur</strong>
               {([["#facc15", "Jaune"], ["#f9a8d4", "Rose"], ["#fde68a", "Jaune clair"], ["#93c5fd", "Bleu"], ["#94a3b8", "Gris"]] as const).map(([color, label]) => (
-                <button key={color} type="button" aria-label={`Couleur ${label}`} title={label} onMouseDown={event => event.preventDefault()} onClick={() => setInkColor(color)} className={`h-8 w-8 rounded-full border ${inkColor === color ? "ring-2 ring-primary ring-offset-2" : "border-slate-300"}`} style={{ backgroundColor: color }} />
+                <button key={color} type="button" aria-label={`Couleur ${label}`} title={label} onPointerDown={event => event.preventDefault()} onMouseDown={event => event.preventDefault()} onClick={() => setInkColor(color)} className={`h-8 w-8 rounded-full border ${inkColor === color ? "ring-2 ring-primary ring-offset-2" : "border-slate-300"}`} style={{ backgroundColor: color }} />
               ))}
               <label className="flex items-center gap-2 text-xs">Couleur personnalisée
                 <input aria-label="Couleur personnalisée du stylet" type="color" value={inkColor} onChange={event => setInkColor(event.target.value)} className="h-8 w-9 rounded border border-input bg-background" />
