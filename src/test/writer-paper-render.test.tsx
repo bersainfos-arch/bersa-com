@@ -967,12 +967,14 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     firstPage.dataset["pageSettings"] = JSON.stringify({
       footnotePosition: "beneathText",
       footerDistance: "2cm",
+      pageBorder: true,
+      pageBorderColor: "#2563eb",
       pageInsets: { top: 96, right: 96, bottom: 96, left: 96 },
     });
     firstPage.innerHTML = '<sup data-fn-num="1"></sup>';
     const secondPage = document.createElement("section");
     secondPage.className = "writer-page-node";
-    secondPage.dataset["pageSettings"] = JSON.stringify({ footnotePosition: "pageBottom", footerDistance: "3cm" });
+    secondPage.dataset["pageSettings"] = JSON.stringify({ footnotePosition: "pageBottom", footerDistance: "3cm", pageBorder: false });
     secondPage.innerHTML = '<sup data-fn-num="2"></sup>';
     sheet.append(firstPage, secondPage);
     const editor = { view: { dom: sheet }, commands: { blur: vi.fn() } };
@@ -1009,6 +1011,9 @@ describe("éléments du document destinés à la feuille imprimée", () => {
     );
 
     await waitFor(() => expect(container.querySelectorAll(".writer-page-margins")).toHaveLength(2));
+    const pageSurfaces = Array.from(container.querySelectorAll<HTMLElement>(".writer-page-surface"));
+    expect(pageSurfaces[0]?.style.getPropertyValue("--writer-screen-paper-edge")).toBe("1px solid #2563eb");
+    expect(pageSurfaces[1]?.style.getPropertyValue("--writer-screen-paper-edge")).toBe("0px solid transparent");
     const headers = Array.from(container.querySelectorAll<HTMLTextAreaElement>(".writer-internal-header"));
     const footers = Array.from(container.querySelectorAll<HTMLTextAreaElement>(".writer-footer-row textarea"));
     expect(headers.map(field => field.value)).toEqual(["Couverture", "Pages paires"]);
