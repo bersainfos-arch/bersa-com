@@ -11,6 +11,7 @@ export type WriterPageSurfaceBorder = {
   color: string;
   cssValue: string;
   edges: Record<"top" | "right" | "bottom" | "left", string>;
+  offsets: Record<"top" | "right" | "bottom" | "left", number>;
 };
 
 /**
@@ -67,11 +68,24 @@ export function resolveWriterPageSurfaceBorder(
     bottom: edgeCss("bottom"),
     left: edgeCss("left"),
   };
+  // OOXML w:space is measured in points from the physical page edge.
+  // Convert it to CSS pixels so each edge can be placed independently.
+  const edgeOffset = (side: "top" | "right" | "bottom" | "left") => {
+    const raw = Number(sourceEdges[side]?.space);
+    return Number.isFinite(raw) && raw > 0 ? Math.min(200, raw * 96 / 72) : 0;
+  };
+  const offsets = {
+    top: edgeOffset("top"),
+    right: edgeOffset("right"),
+    bottom: edgeOffset("bottom"),
+    left: edgeOffset("left"),
+  };
 
   return {
     enabled,
     color,
     cssValue: enabled ? `1px solid ${color}` : "0px solid transparent",
     edges,
+    offsets,
   };
 }
