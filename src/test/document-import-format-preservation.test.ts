@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { Editor } from "@tiptap/core";
+import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import { TextStyleKit } from "@tiptap/extension-text-style";
+import TextAlign from "@tiptap/extension-text-align";
+import { WriterPageNode } from "@/lib/writer-page-node";
+import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import Link from "@tiptap/extension-link";
 import { Bookmark } from "@/lib/writer-layout";
 import { decodeDocumentText, decodeRtfToHtml, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
@@ -21,6 +25,58 @@ describe("extraction du texte PDF", () => {
 });
 
 describe("import DOCX de bout en bout", () => {
+  it("conserve les styles hérités jusque dans le modèle TipTap final de Writer", async () => {
+    const zip = await import("jszip");
+    const source = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Texte du corps à préserver" }] }],
+    });
+    const archive = await zip.default.loadAsync(source);
+    archive.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:pPr><w:pStyle w:val="CorpsBersa"/></w:pPr><w:r><w:t>Texte du corps à préserver</w:t></w:r></w:p>
+        <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr>
+      </w:body></w:document>`);
+    archive.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Aptos"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>
+        <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:rPr><w:rFonts w:ascii="Arial"/><w:sz w:val="28"/><w:color w:val="1F4E79"/></w:rPr></w:style>
+        <w:style w:type="paragraph" w:styleId="CorpsBersa"><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="both"/><w:spacing w:after="240"/></w:pPr></w:style>
+      </w:styles>`);
+    const bytes = await archive.generateAsync({ type: "arraybuffer" });
+    const file = {
+      name: "corps-style-heritage.docx",
+      size: bytes.byteLength,
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      arrayBuffer: async () => bytes,
+    } as File;
+
+    const imported = await importDocumentFile(file);
+    const clean = sanitizeDocumentHtml(imported.html);
+    const normalized = normalizeWriterDocumentHtml(clean);
+    const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({ document: false, orderedList: false }),
+        WriterDocument,
+        WriterPageNode,
+        TextStyleKit,
+        TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
+      ],
+      content: normalized,
+    });
+    try {
+      const json = JSON.stringify(editor.getJSON());
+      expect(json).toContain('"fontFamily":"Arial"');
+      expect(json).toContain('"fontSize":"14pt"');
+      expect(json).toContain('"color":"#1f4e79"');
+      expect(json).toContain('"textAlign":"justify"');
+      expect(editor.getText()).toContain("Texte du corps à préserver");
+    } finally {
+      editor.destroy();
+    }
+  });
+
   it("passe par le véritable importeur et restitue le contenu dans une feuille Writer", async () => {
     const source = {
       type: "doc",
