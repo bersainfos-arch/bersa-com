@@ -1403,10 +1403,11 @@ describe("fond et limites des surfaces physiques de page", () => {
     expect(physicalBounds).toContain("contain: paint !important;");
     expect(surfaceRules).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
     expect(styles).toContain("border: var(--writer-screen-paper-edge, 1px solid #111111) !important;");
-    expect(paper).toContain(' : "0px solid transparent"');
     expect(styles).not.toContain(".writer-page-margin-guides {");
     expect(paper).toContain('"--writer-screen-paper-edge" as string');
-    expect(paper).toContain(' : "0px solid transparent"');
+    expect(paper).toContain("resolveWriterPageSurfaceBorder(page.settings, settings)");
+    const surfaceBorder = readFileSync("src/lib/writer-paper-surface.ts", "utf8");
+    expect(surfaceBorder).toContain('"0px solid transparent"');
     expect(paper).toContain('"--writer-page-border" as string');
     expect(styles).toContain("border: var(--writer-page-border, 0px solid transparent) !important;");
     expect(styles).toContain("background: transparent !important;");
