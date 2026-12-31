@@ -3312,7 +3312,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const merged = matching[0]!.cloneNode(false) as Element;
     for (const node of matching.slice(1)) {
       for (const attribute of Array.from(node.attributes)) {
-        merged.setAttribute(attribute.name, attribute.value);
+        merged.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
       }
     }
     return merged;
