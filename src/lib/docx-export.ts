@@ -146,7 +146,7 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     if (n.type === "endnote") return `<w:r><w:endnoteReference w:id="${Number(n.attrs?.number) || 1}"/></w:r>`;
     if (n.type !== "text" || !n.text) return "";
     const textMark = (n.marks ?? []).find(mark => mark.type === "textStyle")?.attrs ?? {};
-    let pr = ""; let link = "";
+    let pr = ""; let link = ""; let crossReference = "";
     const runLanguage = inheritedLanguage.trim();
     if (/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(runLanguage)) pr += `<w:lang w:val="${esc(runLanguage)}" w:eastAsia="${esc(runLanguage)}" w:bidi="${esc(runLanguage)}"/>`;
     for (const m of n.marks ?? []) {
@@ -166,7 +166,7 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
         if (match) pr += `<w:spacing w:val="${Math.round(Number(match[1]) * 15)}"/>`;
       }
       else if (m.type === "highlight") pr += `<w:shd w:val="clear" w:color="auto" w:fill="${hex(m.attrs?.color) || "FFFF00"}"/>`;
-      else if (m.type === "link") link = m.attrs?.href ?? "";
+      else if (m.type === "link") { link = m.attrs?.href ?? ""; crossReference = String(m.attrs?.writerCrossReference || ""); }
     }
     const color = hex(textMark.color || inherited["color"]);
     const family = String(textMark.fontFamily || inherited["font-family"] || "").split(",")[0]?.replace(/['"]/g, "").trim();
@@ -197,9 +197,12 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     }).join("");
     const relation = links.find(item => item.href === href);
     const internalAnchor = href.startsWith("#") ? href.slice(1) : "";
-    const content = internalAnchor
-      ? `<w:hyperlink w:anchor="${esc(internalAnchor)}" w:history="1">${run}</w:hyperlink>`
-      : relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
+    const fieldMatch = crossReference.match(/^\s*(REF|NOTEREF|PAGEREF)\s+([A-Za-z_][A-Za-z0-9_.:-]{0,239})$/i);
+    const content = fieldMatch && internalAnchor
+      ? `<w:fldSimple w:instr="${esc(fieldMatch[1] + " " + fieldMatch[2] + " \\\\h")}">${run}</w:fldSimple>`
+      : internalAnchor
+        ? `<w:hyperlink w:anchor="${esc(internalAnchor)}" w:history="1">${run}</w:hyperlink>`
+        : relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
     const bookmarkName = String((n.marks ?? []).find(mark => mark.type === "bookmark")?.attrs?.name ?? "");
     let bookmarkedContent = content;
     if (bookmarkName && /^[A-Za-z_][A-Za-z0-9_.:-]{0,239}$/.test(bookmarkName) && !emittedBookmarks.has(bookmarkName)) {
