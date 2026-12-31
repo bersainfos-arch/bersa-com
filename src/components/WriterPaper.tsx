@@ -532,7 +532,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         : null;
       // La géométrie des feuilles physiques est la source de vérité ; l'ordre
       // structurel reste le secours pendant le premier rendu ou sans mesures.
-      const pageIndex = measuredPage ?? pageByFootnote.get(footnote.id || String(footnote.number)) ?? 0;
+      const pageIndex = measuredPage ?? pageByFootnote.get(footnote.id || footnote.number) ?? 0;
       const pageNotes = notesByPage.get(pageIndex);
       if (pageNotes) pageNotes.push(footnote);
       else notesByPage.set(pageIndex, [footnote]);
