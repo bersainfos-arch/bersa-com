@@ -794,7 +794,7 @@ describe("import réel des notes de bas de page Word", () => {
       "Deuxième note du paragraphe.",
     ]);
     expect(markers.map(marker => marker.getAttribute("data-fn-num"))).toEqual(["4", "9"]);
-    expect(parsed.querySelectorAll("#fnref-4, #fnref-9")).toHaveLength(2);
+    expect(parsed.querySelectorAll("#fnref-docx-4-0, #fnref-docx-9-1")).toHaveLength(2);
   });
 
   it("ne rattache pas les références sans texte à un paragraphe arbitraire et avance sur les paragraphes identiques", async () => {
