@@ -585,8 +585,8 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= reserves.length) return;
         const notes = page.querySelector<HTMLElement>(".writer-internal-notes");
         const firstInput = notes?.querySelector<HTMLElement>("[data-fn-input]");
-        const number = firstInput?.dataset["fnInput"];
-        const anchor = number ? anchorsByNumber.get(number) ?? null : null;
+        const id = firstInput?.dataset["fnInput"];
+        const anchor = id ? anchorsById.get(id) ?? null : null;
         const paper = anchor?.closest<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR);
         const content = paper?.querySelector<HTMLElement>(":scope > .writer-page-node-content");
         if (!notes || notes.offsetHeight <= 0) return;
