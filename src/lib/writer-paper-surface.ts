@@ -43,8 +43,11 @@ export function resolveWriterPageSurfaceBorder(
     : documentSettings.pageBorderEdges && typeof documentSettings.pageBorderEdges === "object"
       ? documentSettings.pageBorderEdges as Record<string, WriterPageBorderEdge>
       : {};
+  const hasExplicitEdges = Object.keys(sourceEdges).length > 0;
   const edgeCss = (side: "top" | "right" | "bottom" | "left") => {
-    const edge = sourceEdges[side] || {};
+    const edge = sourceEdges[side];
+    if (!edge && hasExplicitEdges) return "0px solid transparent";
+    if (!edge) return enabled ? `1px solid ${color}` : "0px solid transparent";
     const rawEdgeColor = typeof edge.color === "string" ? edge.color.trim() : "";
     const edgeColor = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(rawEdgeColor) ? rawEdgeColor : color;
     const rawStyle = typeof edge.val === "string" ? edge.val.toLowerCase() : "single";
