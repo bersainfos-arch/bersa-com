@@ -40,6 +40,19 @@ export function resolveWriterKeptBlockPlacement(
   return { moveToNextPage, usedAfter: moveToNextPage ? block : used + block };
 }
 
+/**
+ * Convertit la limite basse physique du texte en offset relatif au conteneur
+ * writer-internal-bottom, lui-même ancré à 2,5 % du bas de la feuille.
+ * Les notes « sous le texte » doivent s'arrêter à la marge basse, pas à la
+ * distance du pied de page Word.
+ */
+export function resolveWriterFootnoteBottomOffset(pageHeight: number, pageBottomInset: number, containerBottomRatio = 0.025): number {
+  const safeHeight = Number.isFinite(pageHeight) ? Math.max(0, pageHeight) : 0;
+  const safeInset = Number.isFinite(pageBottomInset) ? Math.max(0, pageBottomInset) : 0;
+  const safeRatio = Number.isFinite(containerBottomRatio) ? Math.max(0, Math.min(0.25, containerBottomRatio)) : 0.025;
+  return Math.max(0, safeInset - safeHeight * safeRatio);
+}
+
 export const WRITER_PAGE_SEPARATOR_GAP = 16;
 
 export function calculatePageGapGeometry(rest: number, paddingTop: number, paddingBottom: number, separator = WRITER_PAGE_SEPARATOR_GAP, reservedFootnotes = 0) {
