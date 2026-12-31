@@ -1092,6 +1092,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
     const visit = (node: Node) => {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const element = node as Element;
+      if (element.localName === "txbxContent" || element.localName === "txBody") return;
       if (element.localName === "t") { value += element.textContent || ""; return; }
       if (element.localName === "tab") { value += " "; return; }
       if (element.localName === "br" || element.localName === "cr") { value += "\n"; return; }
