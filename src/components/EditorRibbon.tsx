@@ -447,6 +447,7 @@ export function EditorRibbon({
     if (applied) toast.success("Mise en forme appliquée."); else toast.info("Sélectionnez le texte à mettre en forme.");
   };
   const openStyleEditor = () => {
+    captureFormatSelection();
     const attrs = editor.getAttributes("textStyle");
     setStyleDraft({
       fontFamily: String(attrs["fontFamily"] || settings.fontFamily || "Aptos"),
@@ -462,6 +463,7 @@ export function EditorRibbon({
     setStyleEditorOpen(true);
   };
   const applyStyleDraft = () => {
+    restoreFormatSelection();
     const size = Number(styleDraft.fontSize);
     if (!Number.isFinite(size) || size < 6 || size > 96) { toast.error("La taille doit être comprise entre 6 et 96 points."); return; }
     const chain = editor.chain().focus()
@@ -880,6 +882,7 @@ export function EditorRibbon({
   const curSize = () => parseFloat((editor.getAttributes("textStyle")["fontSize"] as string) || settings.fontSize || "11") || 11;
   const stepSize = (d: number) => { const v = Math.min(96, Math.max(6, curSize() + d)) + "pt"; setSettings((s) => ({ ...s, fontSize: v })); (editor.chain().focus() as any).setFontSize(v).run(); };
   const applyFontSizeDraft = () => {
+    restoreFormatSelection();
     const size = Number(fontSizeDraft);
     if (!Number.isFinite(size) || size < 6 || size > 96) { toast.error("La taille doit être comprise entre 6 et 96 points."); setFontSizeDraft(String(curSize())); return; }
     const value = size + "pt";
@@ -1389,7 +1392,7 @@ export function EditorRibbon({
           <div className="writer-home-single-surface">
           {group("Format de police", <>
             <div className="writer-home-font-row">
-              <label className="writer-home-select writer-home-font-select"><Type /><span>Police sélectionnée</span><select aria-label="Police sélectionnée" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onPointerDown={captureFormatSelection} onChange={e=>{restoreFormatSelection();setSettings(v=>({...v,fontFamily:e.target.value}));editor.chain().focus().setFontFamily(e.target.value).run();}}>{["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(font=><option key={font} value={font==="Dieudonné Djoma"?"'Dieudonné Djoma', Georgia, serif":font}>{font}</option>)}</select></label>
+              <label className="writer-home-select writer-home-font-select"><Type /><span>Police sélectionnée</span><select aria-label="Police sélectionnée" value={editor.getAttributes("textStyle")["fontFamily"] || settings.fontFamily || "Aptos"} onPointerDown={e=>{captureFormatSelection();e.preventDefault();}} onChange={e=>{restoreFormatSelection();setSettings(v=>({...v,fontFamily:e.target.value}));editor.chain().focus().setFontFamily(e.target.value).run();}}>{["Aptos","Arial","Calibri","Cambria","Dieudonné Djoma","Garamond","Georgia","Palatino Linotype","Times New Roman","Verdana","Courier New"].map(font=><option key={font} value={font==="Dieudonné Djoma"?"'Dieudonné Djoma', Georgia, serif":font}>{font}</option>)}</select></label>
               <div className="writer-home-size-row">
                 {homeTile(<Minus />,"Réduire",()=>stepSize(-1))}
                 <label className="writer-home-size-value"><span>Taille</span><input aria-label="Taille de police" type="number" min="6" max="96" step="1" value={fontSizeDraft} onChange={e=>setFontSizeDraft(e.target.value)} onPointerDown={captureFormatSelection} onBlur={applyFontSizeDraft} onKeyDown={e=>{if(e.key==="Enter"){applyFontSizeDraft();(e.target as HTMLInputElement).blur();}}}/></label>
