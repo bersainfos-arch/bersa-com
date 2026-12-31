@@ -2347,6 +2347,22 @@ describe("références croisées Word", () => {
 });
 
 describe("imports DOCX sans faux succès", () => {
+  it("apparie les paragraphes malgré les caractères invisibles et variantes Unicode entre Word et Mammoth", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:t>Inter-\u00adnationalisation du savoir</w:t></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting(
+      "<p>Internationalisation du savoir</p>",
+      buffer,
+    );
+    const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
+    expect(paragraph?.style.textAlign).toBe("justify");
+    expect(paragraph?.textContent).toBe("Internationalisation du savoir");
+  });
+
   it("refuse de valider un import si un paragraphe aligné Word n'a pas de cible HTML", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
