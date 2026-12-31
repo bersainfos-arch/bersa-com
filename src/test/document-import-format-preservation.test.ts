@@ -709,15 +709,18 @@ describe("import réel des notes de fin Word", () => {
     const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
     const section = parsed.querySelector("[data-writer-endnotes]");
     expect(section).not.toBeNull();
-    expect(section?.querySelector("#endnote-4")?.textContent).toContain("Première note de fin.");
-    expect(section?.querySelector("#endnote-4")?.textContent).toContain("Complément de la note.");
-    expect(section?.querySelector("#endnote-5")?.textContent).toContain("Deuxième note de fin.");
+    const endnoteItems = Array.from(section?.querySelectorAll("li") || []);
+    expect(endnoteItems[0]?.textContent).toContain("Première note de fin.");
+    expect(endnoteItems[0]?.textContent).toContain("Complément de la note.");
+    expect(endnoteItems[1]?.textContent).toContain("Deuxième note de fin.");
+    expect(section?.querySelector("#endnote-4")?.closest("li")).toBe(endnoteItems[0]);
+    expect(section?.querySelector("#endnote-5")?.closest("li")).toBe(endnoteItems[1]);
     expect(section?.querySelectorAll("li")).toHaveLength(2);
     expect(parsed.body.textContent).toContain("Texte principal");
     expect(parsed.querySelector('a[href="#endnote-4"]')?.id).toBe("endnote-ref-4");
     expect(parsed.querySelector('a[href="#endnote-5"]')?.id).toBe("endnote-ref-5");
-    expect(parsed.querySelector('#endnote-4 a[href="#endnote-ref-4"]')).not.toBeNull();
-    expect(parsed.querySelector('#endnote-5 a[href="#endnote-ref-5"]')).not.toBeNull();
+    expect(section?.querySelector('a[href="#endnote-ref-4"]')).not.toBeNull();
+    expect(section?.querySelector('a[href="#endnote-ref-5"]')).not.toBeNull();
   });
 
   it("conserve des renvois distincts et des retours pour une même note citée plusieurs fois", async () => {
