@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -17,6 +17,22 @@ describe("notes de fin dans le PDF", () => {
       { number: "5", note: "Note de fin cinq" },
     ]);
     expect(notes[0]?.runs?.map(run => run.text).join("")).toBe("Première partie.\nDeuxième partie.");
+  });
+
+  it("enveloppe les notes de bas de page en conservant les styles de chaque segment", () => {
+    const runs = pdfEndnoteContentRuns([{
+      type: "paragraph",
+      attrs: { textAlign: "right" },
+      content: [
+        { type: "text", text: "Mot normal " },
+        { type: "text", text: "mot gras", marks: [{ type: "bold" }] },
+      ],
+    }]);
+    const lines = wrapPdfEndnoteRuns(runs, 9, value => value.length);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.flat().map(run => run.text).join("")).toBe("Mot normal mot gras");
+    expect(lines.flat().some(run => run.bold && run.text.includes("gras"))).toBe(true);
+    expect(lines.flat().every(run => run.align === "right")).toBe(true);
   });
 
   it("préfère le contenu structuré d'une note au texte de secours", () => {
