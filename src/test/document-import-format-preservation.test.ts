@@ -2056,6 +2056,33 @@ describe("références croisées Word", () => {
     expect(link).toBeTruthy();
   });
 
+  it("associe les résultats identiques de références croisées à des ancres distinctes", async () => {
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:bookmarkStart w:id="21" w:name="NoteA"/><w:r><w:t>Note cible A</w:t></w:r><w:bookmarkEnd w:id="21"/></w:p>
+      <w:p><w:bookmarkStart w:id="22" w:name="PageB"/><w:r><w:t>Page cible B</w:t></w:r><w:bookmarkEnd w:id="22"/></w:p>
+      <w:p><w:r><w:t>Voir note </w:t></w:r>
+        <w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> NOTEREF NoteA \\h </w:instrText></w:r>
+        <w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>
+        <w:r><w:t> puis page </w:t></w:r>
+        <w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF PageB \\h </w:instrText></w:r>
+        <w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>
+      </w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxBookmarks(
+      '<p>Note cible A</p><p>Page cible B</p><p>Voir note <a href="#old-note">3</a> puis page <a href="#old-page">3</a></p>',
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const links = Array.from(parsed.querySelectorAll<HTMLAnchorElement>("p a"));
+    expect(links.map(link => link.getAttribute("href"))).toEqual(["#NoteA", "#PageB"]);
+    expect(links.map(link => link.getAttribute("data-writer-cross-reference"))).toEqual([
+      "NOTEREF NoteA", "PAGEREF PageB",
+    ]);
+  });
+
   it("restaure les champs NOTEREF et PAGEREF complexes vers leurs signets", async () => {
     const { default: JSZip } = await import("jszip");
     const zip = new JSZip();
