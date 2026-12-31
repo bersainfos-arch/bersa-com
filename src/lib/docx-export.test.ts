@@ -21,9 +21,9 @@ describe("export DOCX BERSA", () => {
     };
     const archive = await JSZip.loadAsync(buildDocxBytes(document));
     const xml = await archive.file("word/document.xml")!.async("string");
-    expect(xml).toContain('<w:fldSimple w:instr="REF ChapitreCible \\\\h">');
-    expect(xml).toContain('<w:fldSimple w:instr="NOTEREF NoteCible \\\\h">');
-    expect(xml).toContain('<w:fldSimple w:instr="PAGEREF PageCible \\\\h">');
+    expect(xml).toContain('<w:fldSimple w:instr="REF ChapitreCible \\h">');
+    expect(xml).toContain('<w:fldSimple w:instr="NOTEREF NoteCible \\h">');
+    expect(xml).toContain('<w:fldSimple w:instr="PAGEREF PageCible \\h">');
     expect(xml).toContain('<w:bookmarkStart w:id="1" w:name="ChapitreCible"/>');
   });
 
