@@ -452,6 +452,12 @@ describe("références Word hors zones de texte", () => {
     expect(doc.querySelector('a[href="#endnote-2"]')).not.toBeNull();
     expect(doc.querySelector('a[href="#endnote-1"]')).toBeNull();
     expect(doc.querySelector("#endnote-2")?.textContent).toContain("Note de fin du corps principal");
+    const ids = Array.from(doc.querySelectorAll<HTMLElement>("[id]")).map(element => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const backLink = doc.querySelector<HTMLAnchorElement>('a[aria-label="Retour au texte"]');
+    const backTargetId = backLink?.getAttribute("href")?.slice(1);
+    const backTarget = backTargetId ? doc.getElementById(backTargetId) : null;
+    expect(backTarget?.closest("sup.endnote-ref")).not.toBeNull();
   });
 });
 
