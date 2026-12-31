@@ -127,9 +127,12 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
 
   it("protège la sélection contre la perte de focus sur écran tactile", () => {
     expect(ribbonSource).toContain("onPointerDown={e => e.preventDefault()}");
-    expect(ribbonSource).toContain('className="writer-home-tile" onPointerDown={e => e.preventDefault()}');
-    expect(ribbonSource).toContain('className="writer-tool-row" onPointerDown={e => e.preventDefault()}');
+    expect(ribbonSource).toContain('className="writer-home-tile" onPointerDown={e => { captureFormatSelection(); e.preventDefault(); }}');
+    expect(ribbonSource).toContain('className="writer-tool-row" onPointerDown={e => { captureFormatSelection(); e.preventDefault(); }}');
     expect(ribbonSource).toContain("setTextAlign(\"justify\")");
     expect(ribbonSource).toContain("setFontFamily(styleDraft.fontFamily)");
+    expect(ribbonSource).toContain("formatSelectionBookmark.current = editor.state.selection.getBookmark()");
+    expect(ribbonSource).toContain("formatSelectionBookmark.current.resolve(editor.state.doc)");
+    expect(ribbonSource).toContain("applyWriterParagraphLayout({paragraphLine:e.target.value})");
   });
 });
