@@ -758,7 +758,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   document.body.appendChild(host);
   // Attendre les fontes web avant la capture des feuilles pour éviter les substitutions visuelles.
   if (document.fonts?.ready) await document.fonts.ready;
-  const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement; footnotes: { number: string; note: string }[]; layout: PdfSectionPageLayout }[] = [];
+  const pages: { sheet: HTMLDivElement; body: HTMLDivElement; notes: HTMLDivElement; footnotes: PdfEndnoteItem[]; layout: PdfSectionPageLayout }[] = [];
   const pdf = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: initialLayout.orientation === "Paysage" ? "landscape" : "portrait" });
   pdf.setProperties({ title: opts.title?.trim() || "Document BERSA", author: "BERSA", creator: "BERSA Writer" });
   pdf.setFontSize(9);
