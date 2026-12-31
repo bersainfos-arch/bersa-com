@@ -2417,6 +2417,27 @@ describe("imports DOCX sans faux succès", () => {
     expect(parsed.querySelector("p")?.querySelector('[data-word-run="true"]')?.textContent).toBe("Résumé");
   });
 
+  it("préserve les espacements Word explicitement réglés à zéro", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="276" w:lineRule="auto"/></w:pPr><w:r><w:t>Premier paragraphe</w:t></w:r></w:p>
+      <w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:t>Deuxième paragraphe</w:t></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting(
+      "<p>Premier paragraphe</p><p>Deuxième paragraphe</p>",
+      buffer,
+    );
+    const paragraphs = Array.from(new DOMParser().parseFromString(restored, "text/html").querySelectorAll("p"));
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0]?.style.marginTop).toBe("0pt");
+    expect(paragraphs[0]?.style.marginBottom).toBe("0pt");
+    expect(paragraphs[0]?.style.lineHeight).toBe("1.15");
+    expect(paragraphs[1]?.style.marginTop).toBe("0pt");
+    expect(paragraphs[1]?.style.marginBottom).toBe("0pt");
+  });
+
   it("refuse de valider un import si un paragraphe aligné Word n'a pas de cible HTML", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
