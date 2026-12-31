@@ -40,8 +40,8 @@ describe("import DOCX de bout en bout", () => {
     archive.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
       <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
         <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Aptos"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>
-        <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:rPr><w:rFonts w:ascii="Arial"/><w:sz w:val="28"/><w:color w:val="1F4E79"/></w:rPr></w:style>
-        <w:style w:type="paragraph" w:styleId="CorpsBersa"><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="both"/><w:spacing w:after="240"/></w:pPr></w:style>
+        <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Calibri"/><w:sz w:val="28"/><w:color w:val="1F4E79"/><w:b/></w:rPr></w:style>
+        <w:style w:type="paragraph" w:styleId="CorpsBersa"><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="both"/><w:spacing w:after="240"/></w:pPr><w:rPr><w:rFonts w:ascii="Aptos"/><w:sz w:val="26"/><w:i/></w:rPr></w:style>
       </w:styles>`);
     const bytes = await archive.generateAsync({ type: "arraybuffer" });
     const file = {
@@ -67,8 +67,11 @@ describe("import DOCX de bout en bout", () => {
     });
     try {
       const json = JSON.stringify(editor.getJSON());
-      expect(json).toContain("Arial");
-      expect(json).toContain('"fontSize":"14pt"');
+      expect(json).toContain("Aptos");
+      expect(json).toContain("Calibri");
+      expect(json).toContain('"fontSize":"13pt"');
+      expect(json).toContain('"type":"bold"');
+      expect(json).toContain('"type":"italic"');
       expect(json).toContain('"color":"#1f4e79"');
       expect(json).toContain('"textAlign":"justify"');
       expect(editor.getText()).toContain("Texte du corps à préserver");
