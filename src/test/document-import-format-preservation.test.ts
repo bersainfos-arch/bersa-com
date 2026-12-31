@@ -1200,6 +1200,30 @@ describe("pagination DOCX et rattachement du contenu à chaque feuille", () => {
     expect(parsed.querySelector(".page-break")).toBeNull();
   });
 
+  it("refuse de perdre un saut de page explicite si le paragraphe source n'est pas retrouvé", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Texte source non reconnu</w:t></w:r></w:p></w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    await expect(restoreDocxPageBreaks("<p>Texte transformé par le convertisseur</p>", buffer))
+      .rejects.toThrow("saut de page avant paragraphe");
+  });
+
+  it("refuse de perdre un saut de section si son paragraphe n'est pas retrouvé", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:pPr><w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:pPr><w:r><w:t>Section source non reconnue</w:t></w:r></w:p></w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    await expect(restoreDocxPageBreaks("<p>Contenu converti différent</p>", buffer))
+      .rejects.toThrow("saut de section");
+  });
+
   it("ne transforme pas une ancienne trace de pagination Word en saut éditorial forcé", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
