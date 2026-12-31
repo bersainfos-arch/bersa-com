@@ -474,6 +474,40 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
   }
   return output;
 }
+/** Découpe des segments typographiques en lignes PDF sans aplatir leurs styles. */
+export function wrapPdfEndnoteRuns(
+  runs: PdfEndnoteRun[],
+  maxWidth: number,
+  measure: (text: string, run: PdfEndnoteRun) => number,
+): PdfEndnoteRun[][] {
+  const lines: PdfEndnoteRun[][] = [[]];
+  let lineWidth = 0;
+  const nextLine = () => { lines.push([]); lineWidth = 0; };
+  for (const run of runs) {
+    const tokens = run.text.match(/\\n|[^\\S\\n]+|[^\\s]+/gu) || [];
+    for (const token of tokens) {
+      if (token === "\\n") { nextLine(); continue; }
+      if (!lineWidth && /^\\s+$/u.test(token)) continue;
+      const width = measure(token, run);
+      if (lineWidth > 0 && lineWidth + width > maxWidth) {
+        nextLine();
+        if (/^\\s+$/u.test(token)) continue;
+      }
+      const current = lines[lines.length - 1];
+      const previous = current?.[current.length - 1];
+      const sameStyle = previous && previous.bold === run.bold && previous.italic === run.italic
+        && previous.underline === run.underline && previous.strike === run.strike
+        && previous.fontFamily === run.fontFamily && previous.fontSize === run.fontSize
+        && previous.color === run.color && previous.align === run.align;
+      if (sameStyle) previous.text += token;
+      else current?.push({ ...run, text: token });
+      lineWidth += width;
+    }
+  }
+  while (lines.length && !lines[lines.length - 1]?.length) lines.pop();
+  return lines;
+}
+
 /** Convertit le contenu ProseMirror riche d'une note de fin en texte PDF sans perdre les paragraphes. */
 export function pdfEndnoteContentText(value: unknown): string {
   return pdfEndnoteContentRuns(value).map(run => run.text).join("")
@@ -760,12 +794,22 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const notes = document.createElement("div");
     notes.style.cssText = `position:absolute;bottom:${reserves.bottom}px;left:${layout.pageInsetsPx.left}px;right:${layout.pageInsetsPx.right}px;overflow:visible;font-size:9pt;line-height:1.2;overflow-wrap:anywhere;word-break:normal;max-width:100%;`;
     sheet.append(body, notes); host.appendChild(sheet);
-    const page = { sheet, body, notes, footnotes: [] as { number: string; note: string }[], layout }; pages.push(page); return page;
+    const page = { sheet, body, notes, footnotes: [] as PdfEndnoteItem[], layout }; pages.push(page); return page;
   };
   const refreshNotes = (page: typeof pages[number]) => {
     page.notes.replaceChildren();
     const refs = Array.from(page.body.querySelectorAll<HTMLElement>("sup.footnote-ref"));
-    page.footnotes = refs.map(ref => ({ number: ref.dataset["fnNum"] || "", note: pdfNoteReferenceText(ref.dataset["noteContent"], ref.dataset["note"]) }));
+    page.footnotes = refs.map(ref => {
+      const number = ref.dataset["fnNum"] || "";
+      const raw = ref.dataset["noteContent"];
+      let runs: PdfEndnoteRun[] = [];
+      if (raw) {
+        try { runs = pdfEndnoteContentRuns(JSON.parse(raw)); } catch { /* texte de secours */ }
+      }
+      const note = runs.map(run => run.text).join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim()
+        || ref.dataset["note"] || "";
+      return { number, note, ...(runs.length ? { runs } : {}) };
+    });
     if (!refs.length) return;
     const rule = document.createElement("hr");
     rule.style.cssText = "width:30%;margin:0 0 8px;border:0;border-top:1px solid currentColor;";
@@ -1177,24 +1221,59 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       drawWatermark();
       renderVectorPageContent(page.sheet, page.body);
 
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(8);
       const footnoteLines = page.footnotes.flatMap(item => {
-        const rawLines = (item.note || "").split(/\r?\n/).flatMap(line => line ? pdf.splitTextToSize(line, printableMarginWidth) : [""]);
-        return rawLines.map((line, index) => index === 0 ? `${item.number}. ${line}` : `   ${line}`);
+        const runs = item.runs?.length ? item.runs : [{
+          text: item.note || "", bold: false, italic: false, underline: false, strike: false,
+          fontFamily: page.layout.fontFamily, fontSize: "8pt",
+        }];
+        return wrapPdfEndnoteRuns(runs, printableMarginWidth, (value, run) => {
+          pdf.setFont(pdfFontFamily(run.fontFamily || page.layout.fontFamily || opts.fontFamily || "Aptos"),
+            run.bold && run.italic ? "bolditalic" : run.bold ? "bold" : run.italic ? "italic" : "normal");
+          pdf.setFontSize(pdfEndnoteFontSize(run.fontSize, 8));
+          return pdf.getTextWidth(value);
+        }).map((line, index) => ({ number: index === 0 ? item.number : "", runs: line }));
       });
-      const footnoteGroups = paginateFootnoteLines(footnoteLines, firstFootnoteLines, continuationFootnoteLines);
-      const drawFootnoteGroup = (lines: string[]) => {
-        if (!lines.length) return;
+      const footnoteGroups = paginateFootnoteLines(footnoteLines.map((_, index) => String(index)), firstFootnoteLines, continuationFootnoteLines);
+      const drawFootnoteGroup = (lineIndexes: string[]) => {
+        if (!lineIndexes.length) return;
         const bottomY = hmm - reserves.bottom * mmPerPx;
-        const startY = bottomY - (lines.length - 1) * 4.2;
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(8);
-        pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
+        const startY = bottomY - (lineIndexes.length - 1) * 4.2;
         pdf.setDrawColor(148, 163, 184);
         pdf.setLineWidth(0.2);
         pdf.line(leftMarginMm, startY - 2.2, Math.min(wmm - rightMarginMm, leftMarginMm + printableMarginWidth * 0.3), startY - 2.2);
-        pdf.text(lines, leftMarginMm, startY);
+        lineIndexes.forEach((lineIndex, rowIndex) => {
+          const line = footnoteLines[Number(lineIndex)];
+          if (!line) return;
+          const y = startY + rowIndex * 4.2;
+          let x = leftMarginMm;
+          if (line.number) {
+            pdf.setFont(pdfFontFamily(page.layout.fontFamily || opts.fontFamily || "Aptos"), "bold");
+            pdf.setFontSize(8);
+            pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
+            const prefix = line.number + ". ";
+            pdf.text(prefix, x, y);
+            x += pdf.getTextWidth(prefix);
+          } else {
+            x += 3;
+          }
+          for (const run of line.runs) {
+            const family = pdfFontFamily(run.fontFamily || page.layout.fontFamily || opts.fontFamily || "Aptos");
+            const style = run.bold && run.italic ? "bolditalic" : run.bold ? "bold" : run.italic ? "italic" : "normal";
+            pdf.setFont(family, style);
+            pdf.setFontSize(pdfEndnoteFontSize(run.fontSize, 8));
+            const color = typeof run.color === "string" && /^#?[0-9a-f]{6}$/i.test(run.color) ? run.color.replace("#", "") : pageInk;
+            pdf.setTextColor(parseInt(color.slice(0, 2), 16), parseInt(color.slice(2, 4), 16), parseInt(color.slice(4, 6), 16));
+            const width = pdf.getTextWidth(run.text);
+            pdf.text(run.text, x, y);
+            if (run.underline || run.strike) {
+              pdf.setDrawColor(parseInt(color.slice(0, 2), 16), parseInt(color.slice(2, 4), 16), parseInt(color.slice(4, 6), 16));
+              pdf.setLineWidth(0.12);
+              if (run.underline) pdf.line(x, y + 0.55, x + width, y + 0.55);
+              if (run.strike) pdf.line(x, y - 1.05, x + width, y - 1.05);
+            }
+            x += width;
+          }
+        });
       };
       drawFootnoteGroup(footnoteGroups[0] || []);
       drawPageMargins(renderedPageNumber);
@@ -1206,8 +1285,6 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           pdf.setFillColor(parseInt(paperHex.slice(0, 2), 16), parseInt(paperHex.slice(2, 4), 16), parseInt(paperHex.slice(4, 6), 16));
           pdf.rect(0, 0, wmm, hmm, "F");
         }
-        // Les pages ajoutées pour poursuivre une note doivent conserver
-        // le même cadre que les feuilles principales rendues depuis le papier.
         if (page.layout.pageBorder) {
           const border = pdfPageBorderGeometry(wmm, hmm);
           const borderHex = page.layout.pageBorderColor.replace("#", "");
