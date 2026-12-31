@@ -362,7 +362,7 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     }
     sup.title = `${note} (Cliquer pour voir la note)`;
     const link = doc.createElement("a");
-    link.href = `#fn-${displayValue}`;
+    link.href = `#fn-docx-${id}-${restoredCount}`;
     link.className = "footnote-link";
     link.setAttribute("aria-label", `Aller à la note de bas de page ${displayNumber}`);
     link.textContent = displayNumber;
@@ -868,6 +868,7 @@ export async function restoreDocxFootnotes(
       sup.className = "footnote-ref";
       sup.id = `fnref-docx-${id}-${restoredCount}`;
       sup.setAttribute("data-fn-id", `docx-${id}-${restoredCount}`);
+      sup.setAttribute("data-fn-docx-id", String(Number(id) > 0 ? Number(id) : restoredCount + 1));
       sup.setAttribute("data-fn-num", String(displayValue));
       sup.setAttribute("data-fn-format", options.footnoteNumberFormat || "arabic");
       sup.setAttribute("data-fn-start", String(startAt));
@@ -876,7 +877,7 @@ export async function restoreDocxFootnotes(
       if (note.content.length) sup.setAttribute("data-note-content", JSON.stringify(note.content));
       sup.title = `${note.text} (Cliquer pour voir la note)`;
       const link = doc.createElement("a");
-      link.href = `#fn-${displayValue}`;
+      link.href = `#fn-mammoth-${number}-${restoredCount}`;
       link.className = "footnote-link";
       link.setAttribute("aria-label", `Aller à la note de bas de page ${displayNumber}`);
       link.textContent = displayNumber;
