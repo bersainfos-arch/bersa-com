@@ -1387,9 +1387,25 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         : "";
       const explicitColor = typeof explicit["pageBorderColor"] === "string" ? String(explicit["pageBorderColor"]) : "";
       const pageBorderColor = /^#[0-9a-f]{6}$/i.test(explicitColor) ? explicitColor : resolvedColor;
+      const pageBorderEdges = Object.fromEntries(edges.map(edge => {
+        const edgeName = edge.localName;
+        const edgeRawColor = read(edge, "color");
+        const edgeThemeColor = read(edge, "themeColor");
+        const edgeColor = resolveDocxThemeColor(themeColors, edgeThemeColor, edgeRawColor, read(edge, "themeTint"), read(edge, "themeShade"))
+          || (edgeRawColor.toLowerCase() === "auto" || !edgeRawColor ? "#000000" : "");
+        const edgeSize = Number(read(edge, "sz"));
+        const edgeSpace = Number(read(edge, "space"));
+        return [edgeName, {
+          val: (read(edge, "val") || "single").toLowerCase(),
+          ...(Number.isFinite(edgeSize) && edgeSize > 0 ? { sz: edgeSize } : {}),
+          ...(Number.isFinite(edgeSpace) && edgeSpace >= 0 ? { space: edgeSpace } : {}),
+          ...(edgeColor ? { color: edgeColor } : {}),
+        }];
+      }));
       return {
         ...(pageBorder !== undefined ? { pageBorder } : {}),
         ...(pageBorderColor ? { pageBorderColor } : {}),
+        ...(edges.length ? { pageBorderEdges } : {}),
       };
     })();
     return JSON.stringify({
