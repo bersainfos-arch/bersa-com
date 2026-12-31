@@ -2363,6 +2363,19 @@ describe("imports DOCX sans faux succès", () => {
     expect(paragraph?.textContent).toBe("Internationalisation du savoir");
   });
 
+  it("tolère un paragraphe Word vide aligné lorsque Mammoth l'omet", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:t></w:t></w:r></w:p>
+      <w:p><w:r><w:t>Texte réel conservé</w:t></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>Texte réel conservé</p>", buffer);
+    expect(new DOMParser().parseFromString(restored, "text/html").body.textContent)
+      .toContain("Texte réel conservé");
+  });
+
   it("refuse de valider un import si un paragraphe aligné Word n'a pas de cible HTML", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
