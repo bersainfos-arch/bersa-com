@@ -481,7 +481,39 @@ export function pdfEndnoteContentText(value: unknown): string {
 }
 
 /** Lit le contenu structuré d'une note et utilise le texte plat uniquement en secours. */
-export function pdfNoteReferenceText(rawContent: string | undefined, fallback: string | undefined): string {
+export export function appendPdfFootnoteRuns(noteRoot: HTMLElement, number: string, runs: PdfEndnoteRun[]): void {
+  let paragraph = document.createElement("p");
+  paragraph.style.cssText = "margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
+  const prefix = document.createElement("span");
+  prefix.textContent = number + ". ";
+  prefix.style.fontWeight = "bold";
+  paragraph.appendChild(prefix);
+  noteRoot.appendChild(paragraph);
+  for (const run of runs) {
+    const pieces = run.text.split("\n");
+    pieces.forEach((piece, pieceIndex) => {
+      if (piece) {
+        const span = document.createElement("span");
+        span.textContent = piece;
+        span.style.fontWeight = run.bold ? "bold" : "normal";
+        span.style.fontStyle = run.italic ? "italic" : "normal";
+        if (run.underline || run.strike) span.style.textDecoration = [run.underline ? "underline" : "", run.strike ? "line-through" : ""].filter(Boolean).join(" ");
+        if (run.fontFamily) span.style.fontFamily = run.fontFamily;
+        if (run.fontSize) span.style.fontSize = run.fontSize;
+        if (run.color) span.style.color = run.color;
+        paragraph.appendChild(span);
+      }
+      if (pieceIndex < pieces.length - 1) {
+        paragraph = document.createElement("p");
+        paragraph.style.cssText = "margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
+        noteRoot.appendChild(paragraph);
+      }
+    });
+    paragraph.style.textAlign = run.align || paragraph.style.textAlign || "left";
+  }
+}
+
+function pdfNoteReferenceText(rawContent: string | undefined, fallback: string | undefined): string {
   if (rawContent) {
     try {
       const structured = pdfEndnoteContentText(JSON.parse(rawContent));
@@ -748,35 +780,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         try { runs = pdfEndnoteContentRuns(JSON.parse(raw)); } catch { /* texte de secours */ }
       }
       if (runs.length) {
-        let paragraph = document.createElement("p");
-        paragraph.style.cssText = "margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
-        const prefix = document.createElement("span");
-        prefix.textContent = noteNumber + ". ";
-        prefix.style.fontWeight = "bold";
-        paragraph.appendChild(prefix);
-        noteRoot.appendChild(paragraph);
-        for (const run of runs) {
-          const pieces = run.text.split("\n");
-          pieces.forEach((piece, pieceIndex) => {
-            if (piece) {
-              const span = document.createElement("span");
-              span.textContent = piece;
-              span.style.fontWeight = run.bold ? "bold" : "normal";
-              span.style.fontStyle = run.italic ? "italic" : "normal";
-              if (run.underline || run.strike) span.style.textDecoration = [run.underline ? "underline" : "", run.strike ? "line-through" : ""].filter(Boolean).join(" ");
-              if (run.fontFamily) span.style.fontFamily = run.fontFamily;
-              if (run.fontSize) span.style.fontSize = run.fontSize;
-              if (run.color) span.style.color = run.color;
-              paragraph.appendChild(span);
-            }
-            if (pieceIndex < pieces.length - 1) {
-              paragraph = document.createElement("p");
-              paragraph.style.cssText = "margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
-              noteRoot.appendChild(paragraph);
-            }
-          });
-          paragraph.style.textAlign = run.align || paragraph.style.textAlign || "left";
-        }
+        appendPdfFootnoteRuns(noteRoot, noteNumber, runs);
       } else {
         const paragraph = document.createElement("p");
         paragraph.style.cssText = "margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
