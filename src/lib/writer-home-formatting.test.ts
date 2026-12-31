@@ -86,6 +86,24 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
     } finally { editor.destroy(); }
   });
 
+  it("restaure exactement la plage de texte après la perte de focus d’un contrôle", () => {
+    const editor = makeEditor();
+    try {
+      editor.commands.setTextSelection({ from: 1, to: 6 });
+      const bookmark = editor.state.selection.getBookmark();
+      editor.commands.setTextSelection(12);
+      const restored = bookmark.resolve(editor.state.doc);
+      editor.view.dispatch(editor.state.tr.setSelection(restored));
+      expect(editor.state.selection.from).toBe(1);
+      expect(editor.state.selection.to).toBe(6);
+      expect(editor.chain().focus().setFontSize("18pt").run()).toBe(true);
+      const html = editor.getHTML();
+      expect(html).toContain("font-size: 18pt");
+      expect(html).toContain("Texte");
+      expect(html).toContain("à formater");
+    } finally { editor.destroy(); }
+  });
+
   it("applique un surlignage coloré réellement sérialisé dans le document", () => {
     const editor = makeEditor();
     try {
