@@ -12,7 +12,7 @@ import { decodeDocumentText, decodeRtfToHtml, pdfTextItemsToPlainText, docxSecti
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
-import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
+
 
 describe("extraction du texte PDF", () => {
   it("convertit les fins de ligne PDF.js en vrais retours à la ligne", () => {
