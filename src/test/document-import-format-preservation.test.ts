@@ -188,6 +188,33 @@ describe("signets et liens internes DOCX", () => {
     expect(parsed.querySelector("p a")?.getAttribute("href")).toBe("#HeadingOne");
   });
 
+  it("conserve deux signets distincts dans un même paragraphe sans les imbriquer", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:bookmarkStart w:id="11" w:name="PointA"/><w:r><w:t>Texte ancré</w:t></w:r>' +
+      '<w:bookmarkEnd w:id="11"/><w:bookmarkStart w:id="12" w:name="PointB"/><w:bookmarkEnd w:id="12"/></w:p>' +
+      '<w:p><w:hyperlink w:anchor="PointA"><w:r><w:t>Premier lien</w:t></w:r></w:hyperlink>' +
+      '<w:r><w:t> et </w:t></w:r><w:hyperlink w:anchor="PointB"><w:r><w:t>second lien</w:t></w:r></w:hyperlink></w:p>' +
+      '</w:body></w:document>');
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxBookmarks(
+      '<p>Texte ancré</p><p><a>Premier lien</a> et <a>second lien</a></p>',
+      bytes,
+    );
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const first = parsed.querySelector('[data-bookmark="PointA"]');
+    const second = parsed.querySelector('[data-bookmark="PointB"]');
+    expect(first?.id).toBe("PointA");
+    expect(second?.id).toBe("PointB");
+    expect(first?.parentElement).toBe(second?.parentElement);
+    expect(first?.contains(second || null)).toBe(false);
+    expect(second?.contains(first || null)).toBe(false);
+    expect(parsed.querySelector('a[href="#PointA"]')?.textContent).toBe("Premier lien");
+    expect(parsed.querySelector('a[href="#PointB"]')?.textContent).toBe("second lien");
+    expect(parsed.querySelectorAll('[id="PointA"], [id="PointB"]')).toHaveLength(2);
+  });
+
   it("rétablit les champs REF et PAGEREF Word comme liens internes", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
