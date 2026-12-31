@@ -362,7 +362,7 @@ export function restoreMammothFootnotes(html: string, options: Partial<Pick<Impo
     }
     sup.title = `${note} (Cliquer pour voir la note)`;
     const link = doc.createElement("a");
-    link.href = `#fn-${displayValue}`;
+    link.href = `#fn-mammoth-${number}-${restoredCount}`;
     link.className = "footnote-link";
     link.setAttribute("aria-label", `Aller à la note de bas de page ${displayNumber}`);
     link.textContent = displayNumber;
