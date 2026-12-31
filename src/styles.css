@@ -12166,7 +12166,10 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     background-clip: border-box !important;
     background-image: none !important;
     background-color: #ffffff;
-    border: var(--writer-screen-paper-edge, 1px solid #111111) !important;
+    border-top: var(--writer-page-border-top, var(--writer-screen-paper-edge, 1px solid #111111)) !important;
+    border-right: var(--writer-page-border-right, var(--writer-screen-paper-edge, 1px solid #111111)) !important;
+    border-bottom: var(--writer-page-border-bottom, var(--writer-screen-paper-edge, 1px solid #111111)) !important;
+    border-left: var(--writer-page-border-left, var(--writer-screen-paper-edge, 1px solid #111111)) !important;
     /* Contour noir fin à l’écran ; couleur personnalisée si définie. */
     box-shadow: none !important;
   }
