@@ -276,7 +276,7 @@ function isEmptyDocxParagraph(node: JNode | undefined): boolean {
     && !(node.content ?? []).some(child => child.type !== "text" || Boolean(child.text?.trim()));
 }
 
-function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; bookmarks: Set<string>; list?: { num: number; lvl: number } | undefined; numberingInstances?: Array<{ id: number; abstractId: number; start: number; level: number }>; nextNumberingId?: { value: number }; widthTwips: number; shapeCounter?: { value: number }; inheritedLocale?: { lang?: string; dir?: string }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number }; sectionCounter?: { value: number } }): string {
+function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comments: Map<JNode, { id: number }>; bookmarks: Set<string>; list?: { num: number; lvl: number } | undefined; numberingInstances?: Array<{ id: number; abstractId: number; start: number; level: number }>; nextNumberingId?: { value: number }; widthTwips: number; shapeCounter?: { value: number }; inheritedLocale?: { lang?: string; dir?: string }; pageGeometry?: { width: number; height: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; gutter: number }; sectionCounter?: { value: number }; pageBorderFallback?: DocxOptions }): string {
   return nodes.map((n, index) => {
     switch (n.type) {
       case "writerPage": {
@@ -382,7 +382,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           : "";
         const sectionIndex = Number(section["_sectionIndex"]);
         const sectionSettings = section["_sectionSettings"] && typeof section["_sectionSettings"] === "object" ? section["_sectionSettings"] as Record<string, unknown> : null;
-        const sectionPageBorders = writerPageBordersXml(sectionSettings, { ...opts, ...section });
+        const sectionPageBorders = writerPageBordersXml(sectionSettings, { ...(ctx.pageBorderFallback || {}), ...section });
         const sectionRefs = sectionSettings && Number.isInteger(sectionIndex) && sectionIndex >= 0 ? (["headerText", "firstHeaderText", "evenHeaderText"] as const).map((field, i) => Object.prototype.hasOwnProperty.call(sectionSettings, field) ? `<w:headerReference w:type="${i === 0 ? "default" : i === 1 ? "first" : "even"}" r:id="rIdSection${sectionIndex}Header${i}"/>` : "").join("") + (["footerText", "firstFooterText", "evenFooterText"] as const).map((field, i) => Object.prototype.hasOwnProperty.call(sectionSettings, field) ? `<w:footerReference w:type="${i === 0 ? "default" : i === 1 ? "first" : "even"}" r:id="rIdSection${sectionIndex}Footer${i}"/>` : "").join("") : "";
         return `<w:p><w:pPr><w:sectPr>${sectionRefs}<w:type w:val="${type}"/>${pageNumbering}<w:pgSz w:w="${width}" w:h="${height}"${orientation}/><w:pgMar ${margins}/>${sectionPageBorders}${columns}${titlePage}</w:sectPr></w:pPr></w:p>`;
       }
@@ -856,7 +856,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const numberingInstances: Array<{ id: number; abstractId: number; start: number; level: number }> = [];
   const nextNumberingId = { value: 7 };
   const body = blocks(doc.content, {
-    imgs, links, bookmarks: emittedBookmarks, comments: commentMap, numberingInstances, nextNumberingId, widthTwips: pw - 2 * m, shapeCounter: { value: 1 },
+    imgs, links, bookmarks: emittedBookmarks, comments: commentMap, numberingInstances, nextNumberingId, widthTwips: pw - 2 * m, shapeCounter: { value: 1 }, pageBorderFallback: opts,
     pageGeometry: {
       width: pw, height: ph, top: topMargin, right: m, bottom: bottomMargin, left: m,
       header: distanceToTwips(opts.headerDistance || "1.25cm"),
