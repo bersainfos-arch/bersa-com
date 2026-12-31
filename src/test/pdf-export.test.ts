@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -17,6 +17,13 @@ describe("notes de fin dans le PDF", () => {
       { number: "5", note: "Note de fin cinq" },
     ]);
     expect(notes[0]?.runs?.map(run => run.text).join("")).toBe("Première partie.\nDeuxième partie.");
+  });
+
+  it("positionne les notes selon l'alignement Word du paragraphe", () => {
+    expect(pdfNoteAlignmentOffset("left", 100, 40)).toBe(0);
+    expect(pdfNoteAlignmentOffset("center", 100, 40, 10)).toBe(25);
+    expect(pdfNoteAlignmentOffset("right", 100, 40, 10)).toBe(50);
+    expect(pdfNoteAlignmentOffset("right", 100, 120)).toBe(0);
   });
 
   it("enveloppe les notes de bas de page en conservant les styles de chaque segment", () => {
