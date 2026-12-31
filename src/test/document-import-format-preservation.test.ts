@@ -496,20 +496,41 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
       pageBorder: true,
       pageBorderColor: "#a7c0de",
       pageColor: "#e0a8a6",
+      pageBorderEdges: {
+        top: { val: "single", sz: 12, space: 24, color: "#000000" },
+        right: { val: "single", color: "#4f81bd" },
+        bottom: { val: "none" },
+      },
     });
   });
 
-  it("conserve les couleurs de page lors d'un aller-retour export DOCX puis réimport", async () => {
+  it("conserve les styles de bordure par côté dans un aller-retour DOCX", async () => {
     const { buildDocxBytes } = await import("@/lib/docx-export");
     const bytes = buildDocxBytes(
       { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Page avec bordure WPS" }] }] } as never,
-      { pageBorder: true, pageBorderColor: "#a7c0de", pageColor: "#e0a8a6" },
+      {
+        pageBorder: true,
+        pageBorderColor: "#a7c0de",
+        pageColor: "#e0a8a6",
+        pageBorderEdges: {
+          top: { val: "double", sz: 12, space: 24, color: "#ff0000" },
+          right: { val: "dashed", sz: 6, space: 8, color: "#00aa00" },
+          bottom: { val: "dotted", sz: 4, space: 4, color: "#0000ff" },
+          left: { val: "single", sz: 8, space: 18, color: "#222222" },
+        },
+      },
     );
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     expect(await readDocxLayout(buffer)).toMatchObject({
       pageBorder: true,
       pageBorderColor: "#a7c0de",
       pageColor: "#e0a8a6",
+      pageBorderEdges: {
+        top: { val: "double", sz: 12, space: 24, color: "#ff0000" },
+        right: { val: "dashed", sz: 6, space: 8, color: "#00aa00" },
+        bottom: { val: "dotted", sz: 4, space: 4, color: "#0000ff" },
+        left: { val: "single", sz: 8, space: 18, color: "#222222" },
+      },
     });
   });
 
