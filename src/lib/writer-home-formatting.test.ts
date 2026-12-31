@@ -124,4 +124,12 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
       expect(editor.getHTML()).toContain("<sup>");
     } finally { editor.destroy(); }
   });
+
+  it("protège la sélection contre la perte de focus sur écran tactile", () => {
+    expect(ribbonSource).toContain("onPointerDown={e => e.preventDefault()}");
+    expect(ribbonSource).toContain('className="writer-home-tile" onPointerDown={e => e.preventDefault()}');
+    expect(ribbonSource).toContain('className="writer-tool-row" onPointerDown={e => e.preventDefault()}');
+    expect(ribbonSource).toContain("setTextAlign(\"justify\")");
+    expect(ribbonSource).toContain("setFontFamily(styleDraft.fontFamily)");
+  });
 });
