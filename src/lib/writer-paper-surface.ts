@@ -1,19 +1,21 @@
+export type WriterPageBorderEdge = { val?: unknown; sz?: unknown; space?: unknown; color?: unknown };
+
 export type WriterPageBorderFallback = {
   pageBorder?: unknown;
   pageBorderColor?: unknown;
+  pageBorderEdges?: unknown;
 };
 
 export type WriterPageSurfaceBorder = {
   enabled: boolean;
   color: string;
   cssValue: string;
+  edges: Record<"top" | "right" | "bottom" | "left", string>;
 };
 
 /**
  * Resolve the visible page edge from the page's own section settings.
  * Section values take precedence; document settings are only fallbacks.
- * This keeps the physical paper surface and its margin overlay consistent
- * when an imported DOCX changes page borders between sections.
  */
 export function resolveWriterPageSurfaceBorder(
   pageSettings: WriterPageBorderFallback,
@@ -36,9 +38,36 @@ export function resolveWriterPageSurfaceBorder(
     ? requestedColor
     : fallbackColor;
 
+  const sourceEdges = pageSettings.pageBorderEdges && typeof pageSettings.pageBorderEdges === "object"
+    ? pageSettings.pageBorderEdges as Record<string, WriterPageBorderEdge>
+    : documentSettings.pageBorderEdges && typeof documentSettings.pageBorderEdges === "object"
+      ? documentSettings.pageBorderEdges as Record<string, WriterPageBorderEdge>
+      : {};
+  const edgeCss = (side: "top" | "right" | "bottom" | "left") => {
+    const edge = sourceEdges[side] || {};
+    const rawEdgeColor = typeof edge.color === "string" ? edge.color.trim() : "";
+    const edgeColor = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(rawEdgeColor) ? rawEdgeColor : color;
+    const rawStyle = typeof edge.val === "string" ? edge.val.toLowerCase() : "single";
+    const style = ({
+      single: "solid", double: "double", dashed: "dashed", dotted: "dotted",
+      dashdot: "dashed", dashdotstroked: "dashed", threedemboss: "ridge",
+      threedengrave: "groove", outset: "outset", inset: "inset",
+    } as Record<string, string>)[rawStyle] || "solid";
+    const size = Number(edge.sz);
+    const width = Number.isFinite(size) && size > 0 ? Math.max(0.5, Math.min(12, size / 6)) : 1;
+    return enabled ? `${width}px ${style} ${edgeColor}` : "0px solid transparent";
+  };
+  const edges = {
+    top: edgeCss("top"),
+    right: edgeCss("right"),
+    bottom: edgeCss("bottom"),
+    left: edgeCss("left"),
+  };
+
   return {
     enabled,
     color,
     cssValue: enabled ? `1px solid ${color}` : "0px solid transparent",
+    edges,
   };
 }
