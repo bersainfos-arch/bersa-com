@@ -3614,11 +3614,15 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     // les blocs qui doivent rester ensemble, même si leur typographie est exacte.
     const isOn = (node: Element | null) =>
       Boolean(node) && !["0", "false", "off"].includes(val(node, "val").toLowerCase());
-    const keepNext = props(pChain, "keepNext");
+    // Les éléments on/off ne sont pas des propriétés composées : c'est le
+    // dernier élément défini (val="0" compris) qui remplace les valeurs héritées.
+    const lastOnOff = (name: string) =>
+      pChain.map(parent => direct(parent, name)).filter((node): node is Element => Boolean(node)).at(-1) || null;
+    const keepNext = lastOnOff("keepNext");
     if (keepNext) target.dataset["keepNext"] = String(isOn(keepNext));
-    const keepLines = props(pChain, "keepLines");
+    const keepLines = lastOnOff("keepLines");
     if (keepLines) target.dataset["keep"] = String(isOn(keepLines));
-    const widowControl = props(pChain, "widowControl");
+    const widowControl = lastOnOff("widowControl");
     if (widowControl) target.dataset["widowControl"] = String(isOn(widowControl));
 
     if (styleId) target.setAttribute("data-word-style", styleId);
