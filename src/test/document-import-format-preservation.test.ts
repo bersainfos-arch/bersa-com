@@ -687,6 +687,35 @@ describe("import réel des notes de bas de page Word", () => {
   });
 });
 
+  it("restaure plusieurs appels de notes distinctes dans un même paragraphe Word", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:footnote w:id="4"><w:p><w:r><w:t>Première note du paragraphe.</w:t></w:r></w:p></w:footnote>
+      <w:footnote w:id="9"><w:p><w:r><w:t>Deuxième note du paragraphe.</w:t></w:r></w:p></w:footnote>
+    </w:footnotes>`);
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Phrase avec deux sources</w:t></w:r>
+        <w:r><w:footnoteReference w:id="4"/></w:r><w:r><w:t> et une autre</w:t></w:r>
+        <w:r><w:footnoteReference w:id="9"/></w:r>
+      </w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxFootnotes(
+      '<p>Phrase avec deux sources<a href="#footnote-4"><sup>4</sup></a> et une autre<a href="#footnote-9"><sup>9</sup></a></p>',
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const markers = Array.from(parsed.querySelectorAll<HTMLElement>("p sup.footnote-ref"));
+    expect(markers).toHaveLength(2);
+    expect(markers.map(marker => marker.getAttribute("data-note"))).toEqual([
+      "Première note du paragraphe.",
+      "Deuxième note du paragraphe.",
+    ]);
+    expect(markers.map(marker => marker.getAttribute("data-fn-num"))).toEqual(["4", "9"]);
+    expect(parsed.querySelectorAll("#fnref-4, #fnref-9")).toHaveLength(2);
+  });
+
   it("ne rattache pas les références sans texte à un paragraphe arbitraire et avance sur les paragraphes identiques", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
