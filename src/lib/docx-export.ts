@@ -199,7 +199,7 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
     const internalAnchor = href.startsWith("#") ? href.slice(1) : "";
     const fieldMatch = crossReference.match(/^\s*(REF|NOTEREF|PAGEREF)\s+([A-Za-z_][A-Za-z0-9_.:-]{0,239})$/i);
     const content = fieldMatch && internalAnchor
-      ? `<w:fldSimple w:instr="${esc(fieldMatch[1] + " " + fieldMatch[2] + " \\\\h")}">${run}</w:fldSimple>`
+      ? `<w:fldSimple w:instr="${esc(fieldMatch[1] + " " + fieldMatch[2] + " \\h")}">${run}</w:fldSimple>`
       : internalAnchor
         ? `<w:hyperlink w:anchor="${esc(internalAnchor)}" w:history="1">${run}</w:hyperlink>`
         : relation ? `<w:hyperlink r:id="${relation.id}" w:history="1">${run}</w:hyperlink>` : run;
