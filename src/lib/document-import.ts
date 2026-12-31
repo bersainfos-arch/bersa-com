@@ -3650,7 +3650,11 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       // contenu de la page Word suivante peut se retrouver sur la page précédente.
       // Recréer le bloc vide juste avant le prochain paragraphe source reconnu
       // conserve sa place et sa géométrie sans inventer un saut de page.
-      if (!normalize(text)) {
+      const emptyParagraphCss = paragraphCss(pChain);
+      const hasRestorableVerticalGeometry = emptyParagraphCss.some(rule =>
+        /^(?:margin-top|margin-bottom|line-height|text-indent|margin-left|margin-right):/i.test(rule),
+      );
+      if (!normalize(text) && hasRestorableVerticalGeometry) {
         let nextTarget: HTMLElement | null = null;
         for (let laterIndex = sourceIndex + 1; laterIndex < sources.length && !nextTarget; laterIndex += 1) {
           const laterSource = sources[laterIndex];
@@ -3671,8 +3675,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
         }
         if (nextTarget?.parentNode) {
           const placeholder = doc.createElement("p");
-          const placeholderCss = paragraphCss(pChain);
-          if (placeholderCss.length) placeholder.setAttribute("style", placeholderCss.join(";"));
+          if (emptyParagraphCss.length) placeholder.setAttribute("style", emptyParagraphCss.join(";"));
           if (styleId) placeholder.setAttribute("data-word-style", styleId);
           const isOn = (node: Element | null) =>
             Boolean(node) && !["0", "false", "off"].includes(val(node, "val").toLowerCase());
