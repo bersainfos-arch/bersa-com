@@ -2363,6 +2363,30 @@ describe("imports DOCX sans faux succès", () => {
     expect(paragraph?.textContent).toBe("Internationalisation du savoir");
   });
 
+  it("apparie un paragraphe justifié lorsque le convertisseur omet le résultat d'un champ Word", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:jc w:val="both"/></w:pPr>
+        <w:r><w:t xml:space="preserve">Référence disponible sur : </w:t></w:r>
+        <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+        <w:r><w:instrText xml:space="preserve"> HYPERLINK "https://example.org/article" </w:instrText></w:r>
+        <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+        <w:r><w:t>https://example.org/article</w:t></w:r>
+        <w:r><w:fldChar w:fldCharType="end"/></w:r>
+        <w:r><w:t xml:space="preserve"> (consulté le 31 décembre).</w:t></w:r>
+      </w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting(
+      "<p>Référence disponible sur :  (consulté le 31 décembre).</p>",
+      buffer,
+    );
+    const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
+    expect(paragraph?.style.textAlign).toBe("justify");
+    expect(paragraph?.textContent).toContain("Référence disponible sur");
+  });
+
   it("tolère un paragraphe Word vide aligné lorsque Mammoth l'omet", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
