@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -50,6 +50,27 @@ describe("notes de fin dans le PDF", () => {
       type: "text", text: "Référence colorée", marks: [{ type: "textStyle", attrs: { fontFamily: "Cambria", fontSize: "12pt", color: "336699" } }],
     }] }]);
     expect(runs).toEqual([{ text: "Référence colorée", bold: false, italic: false, underline: false, strike: false, fontFamily: "Cambria", fontSize: "12pt", color: "#336699" }]);
+  });
+
+  it("rend les notes de bas de page avec styles, police, couleur et alignement", () => {
+    const root = document.createElement("div");
+    appendPdfFootnoteRuns(root, "3", [
+      { text: "Note importante", bold: true, italic: false, underline: false, strike: false, fontFamily: "Cambria", fontSize: "12pt", color: "#336699", align: "right" },
+      { text: "\nSuite soulignée", bold: false, italic: true, underline: true, strike: false, align: "center" },
+    ]);
+    const paragraphs = Array.from(root.querySelectorAll("p"));
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0]?.textContent).toBe("3. Note importante");
+    expect(paragraphs[0]?.style.textAlign).toBe("right");
+    const firstRun = paragraphs[0]?.querySelector("span:not(:first-child)");
+    expect(firstRun?.style.fontWeight).toBe("bold");
+    expect(firstRun?.style.fontFamily).toContain("Cambria");
+    expect(firstRun?.style.fontSize).toBe("12pt");
+    expect(firstRun?.style.color).toBe("rgb(51, 102, 153)");
+    expect(paragraphs[1]?.textContent).toBe("Suite soulignée");
+    expect(paragraphs[1]?.style.textAlign).toBe("center");
+    expect(paragraphs[1]?.querySelector("span")?.style.fontStyle).toBe("italic");
+    expect(paragraphs[1]?.querySelector("span")?.style.textDecoration).toContain("underline");
   });
 
   it("préserve l’alignement des paragraphes de notes Word", () => {
