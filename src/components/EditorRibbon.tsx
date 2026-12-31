@@ -145,13 +145,19 @@ export function EditorRibbon({
     if (editor) formatSelectionBookmark.current = editor.state.selection.getBookmark();
   };
   const restoreFormatSelection = () => {
-    if (!editor || !formatSelectionBookmark.current) return;
+    if (!editor || !formatSelectionBookmark.current) return false;
     try {
       const selection = formatSelectionBookmark.current.resolve(editor.state.doc);
       editor.view.dispatch(editor.state.tr.setSelection(selection));
+      return true;
     } catch {
       // Si le document a changé de structure, conserver la sélection courante plutôt que viser une mauvaise plage.
+      return false;
     }
+  };
+  const runWithFormatSelection = (action: () => void) => {
+    restoreFormatSelection();
+    action();
   };
   const applyWriterParagraphLayout = (attrs: Record<string, unknown>) => {
     restoreFormatSelection();
@@ -724,9 +730,9 @@ export function EditorRibbon({
       variant={active ? "secondary" : "ghost"}
       size="sm"
       className={`h-8 px-2 text-xs font-medium gap-1.5 ${active ? "bg-primary/15 text-primary border border-primary/20" : "text-foreground"}`}
-      onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()}
+      onPointerDown={e => { captureFormatSelection(); e.preventDefault(); }} onMouseDown={e => e.preventDefault()}
       aria-label={title || label}
-      onClick={onClick}
+      onClick={() => runWithFormatSelection(onClick)}
       title={title || label}
     >
       {icon}
@@ -740,9 +746,9 @@ export function EditorRibbon({
       variant={active ? "secondary" : "ghost"}
       size="icon"
       className={`h-8 w-8 ${active ? "bg-primary/15 text-primary" : "text-foreground"}`}
-      onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()}
+      onPointerDown={e => { captureFormatSelection(); e.preventDefault(); }} onMouseDown={e => e.preventDefault()}
       aria-label={title}
-      onClick={onClick}
+      onClick={() => runWithFormatSelection(onClick)}
       title={title}
     >
       {icon}
@@ -1338,7 +1344,7 @@ export function EditorRibbon({
         </>
       )}
       {/* Boîte à outils horizontale défilable sans empilement désordonné */}
-      <div className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${menuPresentation && activeMenu === "Accueil" ? "writer-menu-home-surface" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""} ${activeMenu === "Image" ? "writer-tool-panel-image" : ""} ${activeMenu === "Formes" ? "writer-tool-panel-shapes" : ""}`} data-writer-surface={menuPresentation ? "menu" : "shortcut"}>
+      <div onPointerDownCapture={captureFormatSelection} className={`writer-tool-panel ${["Accueil", "Insérer"].includes(activeMenu) ? "writer-tool-panel-primary" : ""} ${activeMenu === "Accueil" ? "writer-tool-panel-text" : ""} ${menuPresentation && activeMenu === "Accueil" ? "writer-menu-home-surface" : ""} ${activeMenu === "Paragraphe" ? "writer-paragraph-panel" : ""} ${activeMenu === "Tableau" ? "writer-tool-panel-table" : ""} ${activeMenu === "Image" ? "writer-tool-panel-image" : ""} ${activeMenu === "Formes" ? "writer-tool-panel-shapes" : ""}`} data-writer-surface={menuPresentation ? "menu" : "shortcut"}>
     
         {/* FICHIER : commandes réelles présentées en petites tuiles regroupées. */}
         {activeMenu === "Fichier" && (
