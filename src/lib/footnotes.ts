@@ -164,7 +164,7 @@ export function collectFootnotes(editor: Editor): FootnoteItem[] {
       const number = Number(node.attrs["number"]) || items.length + 1;
       const format = node.attrs["numberFormat"] as FootnoteNumberFormat;
       items.push({
-        id: node.attrs["footnoteId"] ? String(node.attrs["footnoteId"]) : undefined,
+        ...(node.attrs["footnoteId"] ? { id: String(node.attrs["footnoteId"]) } : {}),
         number,
         displayNumber: formatFootnoteNumber(number, format),
         note: node.attrs["note"] as string,
