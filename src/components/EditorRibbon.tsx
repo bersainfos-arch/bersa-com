@@ -443,7 +443,7 @@ export function EditorRibbon({
     ["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight", "writerCharacterFormat"].forEach(mark => chain.unsetMark(mark));
     copiedFormat.marks.forEach(m => chain.setMark(m.type, m.attrs));
     const applied = chain.run();
-    if (Object.keys(copiedFormat.attrs).length) setParagraphLayout(editor, copiedFormat.attrs);
+    if (Object.keys(copiedFormat.attrs).length) applyWriterParagraphLayout(copiedFormat.attrs);
     if (applied) toast.success("Mise en forme appliquée."); else toast.info("Sélectionnez le texte à mettre en forme.");
   };
   const openStyleEditor = () => {
