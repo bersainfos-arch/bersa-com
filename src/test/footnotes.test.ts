@@ -141,7 +141,7 @@ describe("options de notes de bas de page", () => {
     const doc = new DOMParser().parseFromString(restored, "text/html");
     expect(doc.querySelector<HTMLElement>("sup.footnote-ref")?.dataset["note"])
       .toBe("Note restaurée depuis OOXML");
-    expect(doc.querySelector("sup.footnote-ref")?.id).toBe("fnref-1");
+    expect(doc.querySelector("sup.footnote-ref")?.id).toBe("fnref-docx-1-0");
   });
 
   it("conserve le format riche des notes OOXML jusqu'au modèle ProseMirror", async () => {
@@ -800,5 +800,25 @@ describe("identifiants OOXML indépendants du numéro visible", () => {
     expect(footnotesXml).toContain('<w:footnote w:id="2">');
     expect(footnotesXml).toContain("Première note");
     expect(footnotesXml).toContain("Deuxième note");
+  });
+});
+
+
+describe("identité interne des notes importées", () => {
+  it("distingue deux notes qui partagent le même numéro visible", () => {
+    const e = new Editor({
+      extensions: [StarterKit, Footnote],
+      content: '<p>Premier appel <sup class="footnote-ref" id="fnref-docx-1-0" data-fn-id="docx-1-0" data-fn-docx-id="1" data-fn-num="1" data-note="Première note"><a href="#fn-docx-1-0">1</a></sup></p><p>Second appel <sup class="footnote-ref" id="fnref-docx-2-1" data-fn-id="docx-2-1" data-fn-docx-id="2" data-fn-num="1" data-note="Deuxième note"><a href="#fn-docx-2-1">1</a></sup></p>',
+    });
+    try {
+      const notes = collectFootnotes(e);
+      expect(notes.map(note => note.number)).toEqual([1, 1]);
+      expect(notes.map(note => note.id)).toEqual(["docx-1-0", "docx-2-1"]);
+      const rendered = new DOMParser().parseFromString(e.getHTML(), "text/html");
+      expect(rendered.querySelectorAll('sup[data-fn-num="1"]')).toHaveLength(2);
+      expect(rendered.querySelectorAll('a[href="#fn-docx-1-0"], a[href="#fn-docx-2-1"]')).toHaveLength(2);
+    } finally {
+      e.destroy();
+    }
   });
 });
