@@ -1208,6 +1208,9 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   // Les quatre côtés doivent toujours être enregistrés : quatre zéros sont
   // des marges explicitement nulles, et non l'absence de métadonnées.
   settings["pageInsets"] = pageMetrics.pageInsets;
+  if (typeof section["pageBorder"] === "boolean") settings["pageBorder"] = section["pageBorder"];
+  const pageBorderColor = typeof section["pageBorderColor"] === "string" ? section["pageBorderColor"] : "";
+  if (/^#[0-9a-f]{6}$/i.test(pageBorderColor)) settings["pageBorderColor"] = pageBorderColor;
   const header = number("header");
   const footer = number("footer");
   if (header > 0) settings["headerDistance"] = (header / 1440 * 2.54).toFixed(2) + "cm";
@@ -1264,6 +1267,9 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
     ? new DOMParser().parseFromString(await settingsPart.async("string"), "application/xml")
     : null;
   const evenOddEnabled = Boolean(settingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
+  const themePart = zip.file("word/theme/theme1.xml");
+  const themeSource = themePart ? await themePart.async("string") : "";
+  const themeColors = readDocxThemeColorPalette(themeSource);
   const readSectionPart = async (sectionIndex: number, kind: "header" | "footer", pageType: "default" | "first" | "even") => {
     for (let index = Math.min(sectionIndex, sectionNodes.length - 1); index >= 0; index -= 1) {
       const reference = Array.from(sectionNodes[index]!.children).find(node =>
@@ -1356,6 +1362,30 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       : [];
     const explicitDefinitions = Array.isArray(explicit["columnDefinitions"])
       ? explicit["columnDefinitions"] : inheritedDefinitions;
+    const pageBorderSettings = (() => {
+      const pageBorders = Array.from(section.children).find(child => child.localName === "pgBorders");
+      const edges = pageBorders
+        ? Array.from(pageBorders.children).filter(edge => ["top", "right", "bottom", "left"].includes(edge.localName))
+        : [];
+      const activeEdges = edges.filter(edge => {
+        const value = (read(edge, "val") || "single").toLowerCase();
+        return value !== "none" && value !== "nil";
+      });
+      const explicitBorder = typeof explicit["pageBorder"] === "boolean" ? explicit["pageBorder"] : undefined;
+      const pageBorder = explicitBorder ?? (pageBorders ? activeEdges.length > 0 : undefined);
+      const sourceEdge = activeEdges.find(edge => read(edge, "themeColor") || read(edge, "color")) || activeEdges[0];
+      const sourceColor = sourceEdge ? read(sourceEdge, "color") : "";
+      const resolvedColor = sourceEdge
+        ? resolveDocxThemeColor(themeColors, read(sourceEdge, "themeColor"), sourceColor, read(sourceEdge, "themeTint"), read(sourceEdge, "themeShade"))
+          || (sourceColor.toLowerCase() === "auto" || !sourceColor ? "#000000" : "")
+        : "";
+      const explicitColor = typeof explicit["pageBorderColor"] === "string" ? String(explicit["pageBorderColor"]) : "";
+      const pageBorderColor = /^#[0-9a-f]{6}$/i.test(explicitColor) ? explicitColor : resolvedColor;
+      return {
+        ...(pageBorder !== undefined ? { pageBorder } : {}),
+        ...(pageBorderColor ? { pageBorderColor } : {}),
+      };
+    })();
     return JSON.stringify({
       type: typeof explicit["type"] === "string" ? explicit["type"] : "nextPage",
       width: inherited("pgSz", "w", "width"), height: inherited("pgSz", "h", "height"), orientation: inherited("pgSz", "orient", "orientation"),
@@ -1391,6 +1421,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       columnEqualWidth: inherited("cols", "equalWidth", "columnEqualWidth"),
       columnDefinitions: explicitDefinitions,
       titlePage: explicit["titlePage"] === true || Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
+      ...pageBorderSettings,
       pageNumberFormatWord: (() => { if (explicit["pageNumberFormatWord"]) return String(explicit["pageNumberFormatWord"]); for (let index = sectionIndex; index >= 0; index -= 1) { const owner = sectionNodes[index]; const node = owner ? Array.from(owner.getElementsByTagNameNS("*", "pgNumType"))[0] : undefined; const value = read(node, "fmt"); if (value) return value; } return ""; })(),
       pageNumberStart: (() => { if (explicit["pageNumberStart"] !== undefined) return String(explicit["pageNumberStart"]); for (let index = sectionIndex; index >= 0; index -= 1) { const owner = sectionNodes[index]; const node = owner ? Array.from(owner.getElementsByTagNameNS("*", "pgNumType"))[0] : undefined; const value = read(node, "start"); if (value) return value; } return ""; })(),
     });
