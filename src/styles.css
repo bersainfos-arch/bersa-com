@@ -12726,7 +12726,7 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     box-sizing: border-box !important;
     background-image: none !important;
     background-clip: border-box !important;
-    border: var(--writer-screen-paper-edge, 1px solid #111111) !important;
+    border: 0 !important;
     box-shadow: none !important;
     outline: 0 !important;
     border-radius: 0 !important;
@@ -12923,10 +12923,8 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     background-clip: border-box !important;
     background-repeat: no-repeat !important;
     background-size: 100% 100% !important;
-    border-top: var(--writer-page-border-top, var(--writer-screen-paper-edge, 1px solid #111111)) !important;
-    border-right: var(--writer-page-border-right, var(--writer-screen-paper-edge, 1px solid #111111)) !important;
-    border-bottom: var(--writer-page-border-bottom, var(--writer-screen-paper-edge, 1px solid #111111)) !important;
-    border-left: var(--writer-page-border-left, var(--writer-screen-paper-edge, 1px solid #111111)) !important;
+    /* Les quatre côtés sont dessinés par les spans dédiés, sans modifier la boîte physique. */
+    border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     outline: 0 !important;
