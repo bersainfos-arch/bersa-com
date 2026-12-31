@@ -58,18 +58,18 @@ describe("notes de fin dans le PDF", () => {
       { text: "Note importante", bold: true, italic: false, underline: false, strike: false, fontFamily: "Cambria", fontSize: "12pt", color: "#336699", align: "right" },
       { text: "\nSuite soulignée", bold: false, italic: true, underline: true, strike: false, align: "center" },
     ]);
-    const paragraphs = Array.from(root.querySelectorAll("p"));
+    const paragraphs = Array.from(root.querySelectorAll<HTMLParagraphElement>("p"));
     expect(paragraphs).toHaveLength(2);
     expect(paragraphs[0]?.textContent).toBe("3. Note importante");
     expect(paragraphs[0]?.style.textAlign).toBe("right");
-    const firstRun = paragraphs[0]?.querySelector("span:not(:first-child)");
+    const firstRun = paragraphs[0]?.querySelector<HTMLSpanElement>("span:not(:first-child)");
     expect(firstRun?.style.fontWeight).toBe("bold");
     expect(firstRun?.style.fontFamily).toContain("Cambria");
     expect(firstRun?.style.fontSize).toBe("12pt");
     expect(firstRun?.style.color).toBe("rgb(51, 102, 153)");
     expect(paragraphs[1]?.textContent).toBe("Suite soulignée");
     expect(paragraphs[1]?.style.textAlign).toBe("center");
-    expect(paragraphs[1]?.querySelector("span")?.style.fontStyle).toBe("italic");
+    expect(paragraphs[1]?.querySelector<HTMLSpanElement>("span")?.style.fontStyle).toBe("italic");
     expect(paragraphs[1]?.querySelector("span")?.style.textDecoration).toContain("underline");
   });
 
