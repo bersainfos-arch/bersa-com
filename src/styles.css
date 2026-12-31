@@ -13333,3 +13333,26 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .home-editor .writer-editor-content li[data-writer-numbering-format="I"][data-writer-numbering-marker-render="custom"]::before {
   content: attr(data-writer-numbering-marker-prefix) counter(list-item, upper-roman) attr(data-writer-numbering-marker-suffix);
 }
+
+/* BERSA Writer — statusbar mobile dans le flux, hors de la surface de lecture. */
+@media screen and (max-width: 640px) {
+  .home-editor .bersa-writer-statusbar {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 5 !important;
+    display: flex !important;
+    flex: 0 0 28px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    margin: 0 6px !important;
+    align-self: stretch !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+}
