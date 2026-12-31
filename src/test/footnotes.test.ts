@@ -190,6 +190,23 @@ describe("options de notes de bas de page", () => {
     ]));
   });
 
+  it("préserve l’alignement et les styles de paragraphe OOXML des notes", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:footnoteReference w:id="1"/></w:r></w:p></w:body></w:document>');
+    zip.file("word/footnotes.xml", '<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:id="1"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:i/><w:u w:val="single"/><w:strike/><w:sz w:val="24"/><w:color w:val="336699"/></w:rPr><w:t>Segment stylé</w:t></w:r></w:p></w:footnote></w:footnotes>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxFootnotes('<p><a href="#footnote-1"><sup>1</sup></a></p>', buffer);
+    const marker = new DOMParser().parseFromString(restored, "text/html").querySelector<HTMLElement>("sup.footnote-ref");
+    const noteContent = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
+    expect(noteContent[0]?.attrs?.textAlign).toBe("right");
+    expect(noteContent[0]?.content[0]?.marks).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "italic" }),
+      expect.objectContaining({ type: "underline" }),
+      expect.objectContaining({ type: "strike" }),
+      expect.objectContaining({ type: "textStyle", attrs: expect.objectContaining({ fontSize: "12pt", color: "#336699" }) }),
+    ]));
+  });
+
   it("restaure les 225 notes d’un document DOCX long avec plusieurs sections", async () => {
     const zip = new JSZip();
     // Le mémoire réel contient 225 appels dans 182 paragraphes :
