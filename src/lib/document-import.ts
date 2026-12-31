@@ -3555,16 +3555,28 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   });
   // Reconstruire le texte OOXML dans son ordre réel : Word stocke les tabulations
   // et retours à la ligne dans des éléments distincts des nœuds w:t.
-  const readParagraphText = (paragraph: Element) => {
+  const readParagraphText = (paragraph: Element, omitFieldResults = false) => {
     let value = "";
+    // Les hyperliens Word anciens peuvent être encodés en champs complexes
+    // plutôt qu'en w:hyperlink. Certains convertisseurs restituent le résultat,
+    // d'autres l'omettent : le rapprochement essaie les deux représentations.
+    const fieldResults: boolean[] = [];
     const visit = (node: Node) => {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const element = node as Element;
+      if (element.localName === "fldChar") {
+        const fieldType = val(element, "fldCharType");
+        if (fieldType === "begin") fieldResults.push(false);
+        else if (fieldType === "separate" && fieldResults.length) fieldResults[fieldResults.length - 1] = true;
+        else if (fieldType === "end" && fieldResults.length) fieldResults.pop();
+        return;
+      }
+      if (omitFieldResults && fieldResults.some(Boolean)) return;
       if (element.localName === "t") { value += element.textContent || ""; return; }
-      if (element.localName === "tab") { value += "\t"; return; }
-      if (element.localName === "br" || element.localName === "cr") { value += "\n"; return; }
-      if (element.localName === "noBreakHyphen") { value += "\u2011"; return; }
-      if (element.localName === "softHyphen") { value += "\u00ad"; return; }
+      if (element.localName === "tab") { value += "\\t"; return; }
+      if (element.localName === "br" || element.localName === "cr") { value += "\\n"; return; }
+      if (element.localName === "noBreakHyphen") { value += "\\u2011"; return; }
+      if (element.localName === "softHyphen") { value += "\\u00ad"; return; }
       // Ignorer les instructions de champ, le texte supprimé et les marqueurs
       // de pagination calculés par Word : ils ne font pas partie du texte visible.
       if (["instrText", "delText", "lastRenderedPageBreak"].includes(element.localName)) return;
@@ -3594,7 +3606,13 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       // Mammoth qui contient une image flottante/ancrée : le texte extrait est
       // vide dans les deux cas, mais la géométrie et le style ne sont pas vides.
       if (!normalize(text) && candidate.querySelector("img,svg,video,canvas,table,iframe")) continue;
-      if (normalizeForParagraphMatch(readHtmlBlockText(candidate)) === normalizeForParagraphMatch(text)) { index = i; break; }
+      const convertedText = normalizeForParagraphMatch(readHtmlBlockText(candidate));
+      const sourceText = normalizeForParagraphMatch(text);
+      const sourceWithoutFieldResults = normalizeForParagraphMatch(readParagraphText(source, true));
+      if (convertedText === sourceText || (sourceWithoutFieldResults !== sourceText && convertedText === sourceWithoutFieldResults)) {
+        index = i;
+        break;
+      }
     }
     if (index < 0) {
       // Mammoth omet certains paragraphes Word réellement vides (souvent des
