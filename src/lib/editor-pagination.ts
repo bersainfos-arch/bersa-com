@@ -224,7 +224,7 @@ export function resolveWriterPageIndexFromBreaks(
 export type WriterFootnotePageOrderEntry =
   | { kind: "page" }
   | { kind: "break"; page: number }
-  | { kind: "footnote"; number: number; inPage?: boolean };
+  | { kind: "footnote"; id?: string; number: number; inPage?: boolean };
 
 /** Résout les pages de notes en un seul parcours de l'ordre DOM. */
 /** Associe chaque feuille structurelle à son premier numéro de page visuelle.
@@ -234,10 +234,10 @@ export type WriterFootnotePageOrderEntry =
 export function resolveWriterStructuralPageIndicesInOrder(
   entries: readonly WriterFootnotePageOrderEntry[],
   pageCount: number,
-): Map<number, number> {
+): Map<string, number> {
   if (!Number.isFinite(pageCount) || pageCount < 1) return new Map();
   const lastPageIndex = Math.ceil(pageCount) - 1;
-  const result = new Map<number, number>();
+  const result = new Map<string, number>();
   let structuralPageIndex = -1;
   let precedingBreakMax = 0;
   let pendingBreakMax = 0;
@@ -319,7 +319,7 @@ export function resolveWriterFootnotePageIndicesInOrder(
     // la première page : les marqueurs de coupure précédents restent la source
     // de vérité pour les continuations d'une feuille ou les imports sans wrapper.
     const pageNumber = Math.max(1, pageBase, localBreakMax);
-    result.set(entry.number, Math.min(lastPageIndex, Math.max(0, pageNumber - 1)));
+    result.set(entry.id || String(entry.number), Math.min(lastPageIndex, Math.max(0, pageNumber - 1)));
   }
   return result;
 }
