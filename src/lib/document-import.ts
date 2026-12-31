@@ -1263,7 +1263,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   const documentPart = zip.file("word/document.xml");
   if (!documentPart) return html;
   const xml = new DOMParser().parseFromString(await documentPart.async("string"), "application/xml");
-  if (xml.querySelector("parsererror")) return html;
+  if (xml.querySelector("parsererror")) throw new Error("Import Word interrompu : le XML des sections, marges et réglages de pages est illisible.");
   const sectionNodes = Array.from(xml.getElementsByTagNameNS("*", "sectPr"));
   const finalSection = sectionNodes[sectionNodes.length - 1];
   const read = (element: Element | undefined, name: string) => getAttributeByLocalName(element, name) || "";
@@ -1273,6 +1273,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   const relationshipsXml = relationshipsPart
     ? new DOMParser().parseFromString(await relationshipsPart.async("string"), "application/xml")
     : null;
+  if (relationshipsXml?.querySelector("parsererror")) throw new Error("Import Word interrompu : les relations des en-têtes et pieds de page sont illisibles.");
   const relationshipTargets = new Map<string, string>();
   Array.from(relationshipsXml?.getElementsByTagNameNS("*", "Relationship") || []).forEach(rel => {
     const id = rel.getAttribute("Id");
@@ -1306,6 +1307,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       const part = target ? zip.file(target) : null;
       if (!part) return "";
       const partXml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
+      if (partXml.querySelector("parsererror")) throw new Error("Import Word interrompu : un fichier d’en-tête ou de pied de page est illisible.");
       return xmlText(partXml.documentElement);
     }
     return "";
@@ -1328,6 +1330,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         const part = target ? zip.file(target) : null;
         if (!part) return "left";
         const partXml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
+        if (partXml.querySelector("parsererror")) throw new Error("Import Word interrompu : un fichier d’en-tête ou de pied de page est illisible.");
         return xmlParagraphAlign(partXml.getElementsByTagNameNS("*", "p")[0] || null);
       }
       return "left";
