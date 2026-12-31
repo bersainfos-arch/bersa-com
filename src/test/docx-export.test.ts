@@ -1815,6 +1815,28 @@ describe("hauteur des lignes de tableaux Word", () => {
   });
 });
 describe("mise en page indépendante de chaque feuille dans Word et WPS", () => {
+  it("réimporte les bordures et couleurs propres à chaque section Word/WPS", async () => {
+    const zip = new JSZip();
+    const border = (color: string) => `<w:pgBorders w:offsetFrom="page"><w:top w:val="single" w:color="${color}"/><w:left w:val="single" w:color="${color}"/><w:bottom w:val="single" w:color="${color}"/><w:right w:val="single" w:color="${color}"/></w:pgBorders>`;
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Première section</w:t></w:r><w:pPr><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>${border("1E3A8A")}</w:sectPr></w:pPr></w:p>
+      <w:p><w:r><w:t>Deuxième section</w:t></w:r></w:p>
+      <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>${border("B45309")}</w:sectPr>
+    </w:body></w:document>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await structureDocxSectionPages(
+      '<p>Première section</p><div class="page-break section-break" data-section-break="true"></div><p>Deuxième section</p>',
+      bytes,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const pages = Array.from(parsed.querySelectorAll<HTMLElement>("section[data-writer-page]"));
+    expect(pages).toHaveLength(2);
+    const firstSettings = JSON.parse(pages[0]?.getAttribute("data-page-settings") || "{}");
+    const secondSettings = JSON.parse(pages[1]?.getAttribute("data-page-settings") || "{}");
+    expect(firstSettings).toMatchObject({ pageBorder: true, pageBorderColor: "#1E3A8A" });
+    expect(secondSettings).toMatchObject({ pageBorder: true, pageBorderColor: "#B45309" });
+  });
+
   it("exporte les dimensions, marges et colonnes de chaque page dans des sections OOXML distinctes", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
