@@ -1012,7 +1012,6 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
     const list = doc.createElement("ol");
     for (const note of notes) {
       const item = doc.createElement("li");
-      item.id = `endnote-${note.id}`;
       item.setAttribute("data-word-endnote-id", note.id);
       const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles, endnoteThemeFonts, endnoteThemeColors) as any[];
       if (paragraphs.length) {
@@ -1099,11 +1098,9 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
             // Le marqueur conserve la cible du lien de retour après import.
             back.href = `#${anchor.id}`;
             back.setAttribute("aria-label", "Retour au texte");
-            const backTarget = doc.createElement("span");
-            backTarget.setAttribute("data-bookmark", anchor.id);
-            backTarget.id = anchor.id;
-            backTarget.textContent = "↩";
-            back.appendChild(backTarget);
+            // La cible unique est l'appel de note dans le corps du document.
+            // Le lien de retour ne doit pas dupliquer son id dans la liste des notes.
+            back.textContent = "↩";
             item.appendChild(back);
           }
           const note = notes.find(candidate => candidate.id === id);
