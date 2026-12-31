@@ -1824,6 +1824,25 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
       ) || (sourceColor.toLowerCase() === "auto" || !sourceColor ? "#000000" : "");
       if (borderColor) layout.pageBorderColor = borderColor;
     }
+    layout.pageBorderEdges = Object.fromEntries(edges.map(edge => {
+      const edgeName = edge.localName;
+      const rawColor = getAttributeByLocalName(edge, "color") || "";
+      const resolvedColor = resolveDocxThemeColor(
+        themeColors,
+        getAttributeByLocalName(edge, "themeColor") || "",
+        rawColor,
+        getAttributeByLocalName(edge, "themeTint") || "",
+        getAttributeByLocalName(edge, "themeShade") || "",
+      ) || (rawColor.toLowerCase() === "auto" || !rawColor ? "#000000" : "");
+      const size = Number(getAttributeByLocalName(edge, "sz"));
+      const space = Number(getAttributeByLocalName(edge, "space"));
+      return [edgeName, {
+        val: (getAttributeByLocalName(edge, "val") || "single").toLowerCase(),
+        ...(Number.isFinite(size) && size > 0 ? { sz: size } : {}),
+        ...(Number.isFinite(space) && space >= 0 ? { space } : {}),
+        ...(resolvedColor ? { color: resolvedColor } : {}),
+      }];
+    }));
   }
   const columns = section?.getElementsByTagNameNS("*", "cols")[0];
   const declaredColumnCount = Number(getAttributeByLocalName(columns, "num") || columns?.getAttribute("w:num"));
