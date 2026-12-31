@@ -3111,6 +3111,16 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
         usedAnchors!.add(existing);
         existing.setAttribute("href", "#" + targetId);
         existing.setAttribute("data-writer-cross-reference", match?.[0] || "REF");
+        // Un lien déjà produit par Mammoth consomme aussi sa position dans le
+        // texte. Sans avancer le curseur, le champ suivant au résultat identique
+        // peut retrouver cette même ancre et tenter de l'envelopper à nouveau.
+        const preceding = doc.createRange();
+        preceding.selectNodeContents(target);
+        preceding.setEndBefore(existing);
+        nextTextOffset.set(
+          target,
+          Math.max(nextTextOffset.get(target) || 0, preceding.toString().length + (existing.textContent || "").length),
+        );
         continue;
       }
       const textNodes: Text[] = [];
