@@ -287,10 +287,10 @@ export function resolveWriterFootnotePageIndexFromGeometry(
 export function resolveWriterFootnotePageIndicesInOrder(
   entries: readonly WriterFootnotePageOrderEntry[],
   pageCount: number,
-): Map<string, number> {
+): Map<string | number, number> {
   if (!Number.isFinite(pageCount) || pageCount < 1) return new Map();
   const lastPageIndex = Math.ceil(pageCount) - 1;
-  const result = new Map<string, number>();
+  const result = new Map<string | number, number>();
   let structuralPageIndex = -1;
   let precedingBreakMax = 0;
   let pendingBreakMax = 0;
@@ -319,7 +319,7 @@ export function resolveWriterFootnotePageIndicesInOrder(
     // la première page : les marqueurs de coupure précédents restent la source
     // de vérité pour les continuations d'une feuille ou les imports sans wrapper.
     const pageNumber = Math.max(1, pageBase, localBreakMax);
-    result.set(entry.id || String(entry.number), Math.min(lastPageIndex, Math.max(0, pageNumber - 1)));
+    result.set(entry.id || entry.number, Math.min(lastPageIndex, Math.max(0, pageNumber - 1)));
   }
   return result;
 }
