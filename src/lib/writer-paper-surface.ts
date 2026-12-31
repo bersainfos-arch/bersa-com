@@ -51,6 +51,7 @@ export function resolveWriterPageSurfaceBorder(
     const rawEdgeColor = typeof edge.color === "string" ? edge.color.trim() : "";
     const edgeColor = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(rawEdgeColor) ? rawEdgeColor : color;
     const rawStyle = typeof edge.val === "string" ? edge.val.toLowerCase() : "single";
+    if (rawStyle === "none" || rawStyle === "nil") return "0px solid transparent";
     const style = ({
       single: "solid", double: "double", dashed: "dashed", dotted: "dotted",
       dashdot: "dashed", dashdotstroked: "dashed", threedemboss: "ridge",
