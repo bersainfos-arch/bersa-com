@@ -61,7 +61,7 @@ export const Footnote = Node.create({
 
   addAttributes() {
     return {
-      footnoteId: { default: "", parseHTML: element => element.getAttribute("data-fn-id") || "" },
+      footnoteId: { default: "", parseHTML: element => { const id = element.getAttribute("data-fn-id") || ""; return id && id !== element.getAttribute("data-fn-num") ? id : ""; } },
       docxId: { default: 0, parseHTML: element => Number(element.getAttribute("data-fn-docx-id")) || 0 },
       note: { default: "", parseHTML: element => element.getAttribute("data-note") || "" },
       noteContent: { default: null, parseHTML: element => { const raw = element.getAttribute("data-note-content"); if (!raw) return null; try { const value = JSON.parse(raw); return Array.isArray(value) ? value : null; } catch { return null; } } },
@@ -84,7 +84,7 @@ export const Footnote = Node.create({
       {
         class: "footnote-ref",
         id: `fnref-${node.attrs["footnoteId"] || num}`,
-        "data-fn-id": node.attrs["footnoteId"] || String(num),
+        "data-fn-id": node.attrs["footnoteId"] || null,
         "data-fn-docx-id": node.attrs["docxId"] || null,
         "data-fn-num": num,
         "data-fn-format": node.attrs["numberFormat"],
