@@ -3098,6 +3098,7 @@ export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): P
         .find(anchor => normalize(anchor.textContent || "") === normalize(linkText));
       if (existing) {
         existing.setAttribute("href", "#" + targetId);
+        existing.setAttribute("data-writer-cross-reference", match?.[0] || "REF");
         continue;
       }
       const textNodes: Text[] = [];
