@@ -183,8 +183,8 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
   const inherited = parseBlockCss(inheritedStyle);
   return nodes.map(n => {
     if (n.type === "hardBreak") return "<w:r><w:br/></w:r>";
-    if (n.type === "footnote") return `<w:r><w:footnoteReference w:id="${Number(n.attrs?.number) || 1}"/></w:r>`;
-    if (n.type === "endnote") return `<w:r><w:endnoteReference w:id="${Number(n.attrs?.number) || 1}"/></w:r>`;
+    if (n.type === "footnote") return `<w:r><w:footnoteReference w:id="${Number(n.attrs?.docxId) || Number(n.attrs?.number) || 1}"/></w:r>`;
+    if (n.type === "endnote") return `<w:r><w:endnoteReference w:id="${Number(n.attrs?.docxId) || Number(n.attrs?.number) || 1}"/></w:r>`;
     if (n.type !== "text" || !n.text) return "";
     const textMark = (n.marks ?? []).find(mark => mark.type === "textStyle")?.attrs ?? {};
     let pr = ""; let link = ""; let crossReference = "";
@@ -754,11 +754,14 @@ export function stripTrailingPageBreaks(doc: JNode): JNode {
 }
 
 function normalizeDocxFootnoteIds(doc: JNode): JNode {
+  // Le numéro visible peut recommencer à chaque section Word. L'identifiant
+  // OOXML, lui, doit rester unique dans tout le fichier : ne jamais réécrire
+  // attrs.number pour résoudre une collision de w:id.
   const used = new Set<number>();
   let nextId = 1;
   const collectMaximum = (node: JNode) => {
     if (node.type === "footnote") {
-      const value = Number(node.attrs?.number);
+      const value = Number(node.attrs?.docxId ?? node.attrs?.number);
       if (Number.isSafeInteger(value) && value > 0 && value <= 2147483647) nextId = Math.max(nextId, value + 1);
     }
     node.content?.forEach(collectMaximum);
@@ -767,14 +770,14 @@ function normalizeDocxFootnoteIds(doc: JNode): JNode {
   const visit = (node: JNode): JNode => {
     const children = node.content?.map(visit);
     if (node.type !== "footnote") return { ...node, ...(children ? { content: children } : {}) };
-    const raw = Number(node.attrs?.number);
-    let number = Number.isSafeInteger(raw) && raw > 0 && raw <= 2147483647 && !used.has(raw) ? raw : 0;
-    if (!number) {
+    const raw = Number(node.attrs?.docxId ?? node.attrs?.number);
+    let docxId = Number.isSafeInteger(raw) && raw > 0 && raw <= 2147483647 && !used.has(raw) ? raw : 0;
+    if (!docxId) {
       while (used.has(nextId) && nextId <= 2147483647) nextId++;
-      number = nextId <= 2147483647 ? nextId++ : used.size + 1;
+      docxId = nextId <= 2147483647 ? nextId++ : used.size + 1;
     }
-    used.add(number);
-    return { ...node, attrs: { ...(node.attrs ?? {}), number }, ...(children ? { content: children } : {}) };
+    used.add(docxId);
+    return { ...node, attrs: { ...(node.attrs ?? {}), docxId }, ...(children ? { content: children } : {}) };
   };
   return visit(doc);
 }
