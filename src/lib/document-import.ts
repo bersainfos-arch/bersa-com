@@ -702,10 +702,20 @@ export async function restoreDocxFootnotes(
   const zip = await loadDocxZip(buffer);
   const notesPart = zip.file("word/footnotes.xml");
   const documentPart = zip.file("word/document.xml");
-  if (!notesPart || !documentPart) return html;
+  if (!documentPart) throw new Error("Import Word interrompu : word/document.xml est absent.");
+  const documentSourceForReferences = await documentPart.async("string");
+  const referenceCheckXml = new DOMParser().parseFromString(documentSourceForReferences, "application/xml");
+  if (referenceCheckXml.querySelector("parsererror")) {
+    throw new Error("Import Word interrompu : les références de notes du document sont illisibles.");
+  }
+  const hasFootnoteReferences = referenceCheckXml.getElementsByTagNameNS("*", "footnoteReference").length > 0;
+  if (!notesPart) {
+    if (hasFootnoteReferences) throw new Error("Import Word interrompu : le document contient des appels de notes, mais word/footnotes.xml est absent.");
+    return html;
+  }
   const [notesSource, documentSource, relationshipsSource, stylesSource, themeSource] = await Promise.all([
     notesPart.async("string"),
-    documentPart.async("string"),
+    Promise.resolve(documentSourceForReferences),
     zip.file("word/_rels/footnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
     zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
     zip.file("word/theme/theme1.xml")?.async("string") ?? Promise.resolve(""),
@@ -730,7 +740,9 @@ export async function restoreDocxFootnotes(
   });
   const notesXml = new DOMParser().parseFromString(notesSource, "application/xml");
   const documentXml = new DOMParser().parseFromString(documentSource, "application/xml");
-  if (notesXml.querySelector("parsererror") || documentXml.querySelector("parsererror")) return html;
+  if (notesXml.querySelector("parsererror") || documentXml.querySelector("parsererror")) {
+    throw new Error("Import Word interrompu : le contenu XML des notes de bas de page est illisible.");
+  }
   const notes = Array.from(notesXml.getElementsByTagNameNS("*", "footnote"))
     .map(note => ({
       id: getAttributeByLocalName(note, "id") || note.getAttribute("w:id") || "",
@@ -739,7 +751,10 @@ export async function restoreDocxFootnotes(
       content: xmlFootnoteContent(note, noteRelationships, footnoteStyles, footnoteThemeFonts, footnoteThemeColors),
     }))
     .filter(note => /^-?\d+$/.test(note.id) && !note.type && note.text.trim());
-  if (!notes.length) return html;
+  if (!notes.length) {
+    if (hasFootnoteReferences) throw new Error("Import Word interrompu : des appels de notes existent, mais aucune note exploitable n'a été trouvée dans word/footnotes.xml.");
+    return html;
+  }
   // Indexer les notes une seule fois évite de reparcourir footnotes.xml pour
   // chaque appel de note dans les documents volumineux.
   const notesById = new Map(notes.map(note => [note.id, note]));
@@ -749,7 +764,10 @@ export async function restoreDocxFootnotes(
       .map(reference => getAttributeByLocalName(reference, "id") || reference.getAttribute("w:id") || "")
       .filter(id => notesById.has(id)),
   })).filter(entry => entry.ids.length);
-  if (!referencesByParagraph.length) return html;
+  if (!referencesByParagraph.length) {
+    if (hasFootnoteReferences) throw new Error("Import Word interrompu : les appels de notes n'ont pas pu être reliés aux paragraphes du document.");
+    return html;
+  }
   const doc = new DOMParser().parseFromString(html, "text/html");
   const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6,li"));
   const normalize = (value: string) => value
@@ -3261,7 +3279,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const xml = new DOMParser().parseFromString(mainXml, "application/xml");
   const stylesDoc = stylesXml ? new DOMParser().parseFromString(stylesXml, "application/xml") : null;
   const themeDoc = themeXml ? new DOMParser().parseFromString(themeXml, "application/xml") : null;
-  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror")) return html;
+  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror")) {
+    throw new Error("Import Word interrompu : le XML du document, des styles ou du thème est illisible.");
+  }
 
   const direct = (parent: Element | null | undefined, name: string) =>
     parent ? Array.from(parent.children).find(child => child.localName === name) || null : null;
@@ -3508,6 +3528,10 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const pendingTabRestorations: Array<{ target: HTMLElement; positions: number[] }> = [];
   for (const source of sources) {
     const text = readParagraphText(source);
+    const pPr = direct(source, "pPr");
+    const styleId = val(direct(pPr, "pStyle"), "val") || defaultParagraphStyleId;
+    const pChain = [...inherited(styleId, "p"), ...(pPr ? [pPr] : [])];
+    const sourceAlignment = val(props(pChain, "jc"), "val");
     // Les paragraphes vides sont fréquents dans les documents Word et peuvent
     // porter une hauteur de ligne, un espacement ou un style de titre essentiel.
     // Les ignorer perdait leur géométrie et resserrait artificiellement le document.
@@ -3523,7 +3547,14 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       if (!normalize(text) && candidate.querySelector("img,svg,video,canvas,table,iframe")) continue;
       if (normalize(readHtmlBlockText(candidate)) === normalize(text)) { index = i; break; }
     }
-    if (index < 0) continue;
+    if (index < 0) {
+      // Ne jamais annoncer un import réussi en abandonnant silencieusement un
+      // paragraphe dont l'alignement Word est explicitement défini ou hérité.
+      if (sourceAlignment) {
+        throw new Error("Import Word interrompu : un paragraphe avec alignement « " + sourceAlignment + " » n'a pas pu être associé au contenu converti. Le document n'a pas été importé partiellement.");
+      }
+      continue;
+    }
     const target = targets[index];
     if (!target) continue;
     cursor = index + 1;
@@ -3538,8 +3569,6 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     }
     if (tabPositions.length) pendingTabRestorations.push({ target, positions: tabPositions });
 
-    const pPr = direct(source, "pPr"), styleId = val(direct(pPr, "pStyle"), "val") || defaultParagraphStyleId;
-    const pChain = [...inherited(styleId, "p"), ...(pPr ? [pPr] : [])];
     const pCss = paragraphCss(pChain);
     if (pCss.length) target.setAttribute("style", [target.getAttribute("style") || "", ...pCss].filter(Boolean).join(";"));
     if (styleId) target.setAttribute("data-word-style", styleId);
@@ -4146,7 +4175,9 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
       },
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    const withDirectFormatting = await restoreDocxDirectFormatting(result.value, buffer).catch(() => result.value);
+    // Les propriétés de paragraphes (notamment les alignements) sont
+    // obligatoires : une erreur ne doit plus être masquée par le HTML Mammoth.
+    const withDirectFormatting = await restoreDocxDirectFormatting(result.value, buffer);
     const withBookmarks = await restoreDocxBookmarks(withDirectFormatting, buffer).catch(() => withDirectFormatting);
     const withTableFormatting = await restoreDocxTableFormatting(withBookmarks, buffer).catch(() => withBookmarks);
     const withNumbering = await restoreDocxNumbering(withTableFormatting, buffer).catch(() => withTableFormatting);
@@ -4155,7 +4186,9 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const withTextBoxes = await restoreDocxTextBoxes(withImageDimensions, buffer);
     const withComments = await restoreMammothComments(withTextBoxes, buffer);
     const withEndnotes = await restoreDocxEndnotes(withComments, buffer);
-    const withDocxFootnotes = await restoreDocxFootnotes(withEndnotes, buffer, layout).catch(() => withEndnotes);
+    // Les appels et le contenu des notes forment une seule donnée documentaire.
+    // En cas de rupture, refuser l'import partiel plutôt que perdre les notes.
+    const withDocxFootnotes = await restoreDocxFootnotes(withEndnotes, buffer, layout);
     const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withDocxFootnotes, layout));
     const structuredHtml = await structureDocxSectionPages(safeHtml, buffer);
     const retainedHtml = retainDocxSourcePageCount(structuredHtml, layout?.sourcePageCount);
