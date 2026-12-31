@@ -201,7 +201,7 @@ describe("BERSA Writer — Menu Mise en page", () => {
   it("expose deux couleurs globales indépendantes pour le fond et le contour", () => {
     const ribbon = readFileSync("src/components/EditorRibbon.tsx", "utf8");
     const defaults = readFileSync("src/lib/writer-defaults.ts", "utf8");
-    const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
+    const paper = readFileSync("src/components/WriterPageSurface.tsx", "utf8");
     expect(ribbon).toContain('aria-label="Couleur de bordure"');
     expect(ribbon).toContain('aria-label="Couleur de page"');
     expect(defaults).toContain('pageColor: "#ffffff", pageBorderColor: "#cbd5e1"');
