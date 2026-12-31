@@ -61,6 +61,7 @@ export const Footnote = Node.create({
 
   addAttributes() {
     return {
+      footnoteId: { default: "", parseHTML: element => element.getAttribute("data-fn-id") || "" },
       note: { default: "", parseHTML: element => element.getAttribute("data-note") || "" },
       noteContent: { default: null, parseHTML: element => { const raw = element.getAttribute("data-note-content"); if (!raw) return null; try { const value = JSON.parse(raw); return Array.isArray(value) ? value : null; } catch { return null; } } },
       number: { default: 0, parseHTML: element => Number(element.getAttribute("data-fn-num")) || 0 },
@@ -81,7 +82,8 @@ export const Footnote = Node.create({
       "sup",
       {
         class: "footnote-ref",
-        id: `fnref-${num}`,
+        id: `fnref-${node.attrs["footnoteId"] || num}`,
+        "data-fn-id": node.attrs["footnoteId"] || String(num),
         "data-fn-num": num,
         "data-fn-format": node.attrs["numberFormat"],
         "data-fn-start": node.attrs["startAt"],
@@ -93,7 +95,7 @@ export const Footnote = Node.create({
       [
         "a",
         {
-          href: `#fn-${num}`,
+          href: `#fn-${node.attrs["footnoteId"] || num}`,
           class: "footnote-link",
           "aria-label": `Aller à la note de bas de page ${display}`,
         },
@@ -143,6 +145,7 @@ export const Endnote = Node.create({
 });
 
 export interface FootnoteItem {
+  id: string;
   number: number;
   displayNumber: string;
   note: string;
@@ -159,6 +162,7 @@ export function collectFootnotes(editor: Editor): FootnoteItem[] {
       const number = Number(node.attrs["number"]) || items.length + 1;
       const format = node.attrs["numberFormat"] as FootnoteNumberFormat;
       items.push({
+        id: String(node.attrs["footnoteId"] || number),
         number,
         displayNumber: formatFootnoteNumber(number, format),
         note: node.attrs["note"] as string,
@@ -226,6 +230,7 @@ export function insertFootnote(editor: Editor, note: string) {
   editor.chain().focus().insertContent({
     type: "footnote",
     attrs: {
+      footnoteId: `writer-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
       note,
       number,
       startAt,
