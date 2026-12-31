@@ -819,7 +819,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         // Le décalage est calculé dans les dimensions physiques de la feuille,
         // indépendamment du zoom et sans modifier les marges importées.
         const beneathTextNoteStyle: React.CSSProperties | undefined = footnotePosition === "beneathText"
-          ? { position: "absolute", left: 0, right: 0, bottom: resolveWriterFootnoteBottomOffset(pageLayout.height, pageBottomInset) }
+          ? { position: "absolute", left: 0, right: 0, bottom: resolveWriterFootnoteBottomOffset(pageBottomInset, pageFooterBottom) }
           : undefined;
         const pageAlign = (value: unknown, fallback: "left" | "center" | "right") => value === "left" || value === "center" || value === "right" ? value : fallback;
         const pageText = (key: string, fallback: string) => typeof pageOptions[key] === "string" ? pageOptions[key] as string : fallback;
