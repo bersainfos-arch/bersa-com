@@ -585,7 +585,7 @@ export function EditorRibbon({
 };
   const row = (icon: React.ReactNode, label: string, action: () => void, active?: boolean) => {
     if (activeMenu === "Image" && initialSubcategory && imageSubcategoryByCommand[label] !== initialSubcategory) return null;
-    return <Button type="button" variant={active ? "secondary" : "ghost"} aria-pressed={active} className="writer-tool-row" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
+    return <Button type="button" variant={active ? "secondary" : "ghost"} aria-pressed={active} className="writer-tool-row" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span><span className="ml-auto text-muted-foreground">›</span></Button>;
   };
   const imageControl = (subcategory: string, content: React.ReactNode) => !initialSubcategory || initialSubcategory === subcategory ? content : null;
   const homeGroupByMenuLabel: Record<string, string | string[]> = {
@@ -618,7 +618,7 @@ export function EditorRibbon({
   // Les anciens groupes ne doivent plus créer de panneaux visuels :
   // leurs commandes deviennent directement des tuiles indépendantes dans la grille.
   const imageGroup = (_title: string, _icon: React.ReactNode, children: React.ReactNode) => <>{children}</>;
-  const homeTile = (icon: React.ReactNode, label: string, action: () => void, active = false) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-label={label} aria-pressed={active} title={label} className="writer-home-tile" onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span></Button>;
+  const homeTile = (icon: React.ReactNode, label: string, action: () => void, active = false) => <Button type="button" variant={active ? "secondary" : "ghost"} aria-label={label} aria-pressed={active} title={label} className="writer-home-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={action}>{icon}<span>{label}</span></Button>;
   const columnGlyph = (count: number) => <svg viewBox="0 0 48 42" aria-hidden="true" className="writer-home-column-glyph"><rect x="6" y="3" width="36" height="36" rx="1" fill="none" stroke="currentColor" strokeWidth="1.5"/>{Array.from({length:count-1},(_,i)=><path key={i} d={`M ${6+36*(i+1)/count} 4 V38`} stroke="currentColor" strokeWidth="1.5"/>)}{Array.from({length:count},(_,i)=>{const w=36/count;const x=6+i*w+3;return <g key={i} stroke="currentColor" strokeWidth="1.25"><path d={`M ${x} 10 H ${x+w-6} M ${x} 16 H ${x+w-6} M ${x} 22 H ${x+w-6} M ${x} 28 H ${x+w-6}`}/></g>;})}</svg>;
   const showSubcategory = (...labels: string[]) => !initialSubcategory || labels.includes(initialSubcategory);
   const shapeFamilyBySubcategory: Record<string, string> = { "Formes géométriques": "Géométriques", "Étoiles": "Étoiles", "Flèches": "Flèches", "Bulles": "Bulles", "Organigrammes": "Organigrammes", "Bannières": "Bannières" };
@@ -704,6 +704,7 @@ export function EditorRibbon({
       variant={active ? "secondary" : "ghost"}
       size="sm"
       className={`h-8 px-2 text-xs font-medium gap-1.5 ${active ? "bg-primary/15 text-primary border border-primary/20" : "text-foreground"}`}
+      onPointerDown={e => e.preventDefault()}
       onMouseDown={e => e.preventDefault()}
       aria-label={title || label}
       onClick={onClick}
@@ -720,6 +721,7 @@ export function EditorRibbon({
       variant={active ? "secondary" : "ghost"}
       size="icon"
       className={`h-8 w-8 ${active ? "bg-primary/15 text-primary" : "text-foreground"}`}
+      onPointerDown={e => e.preventDefault()}
       onMouseDown={e => e.preventDefault()}
       aria-label={title}
       onClick={onClick}
