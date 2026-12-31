@@ -112,7 +112,7 @@ export function WriterFootnoteContentEditor({ editor, item, label, className = "
       role="textbox"
       aria-multiline="true"
       aria-label={label}
-      data-fn-input={item.number}
+      data-fn-input={item.id}
       className={`writer-footnote-content min-w-0 flex-1 whitespace-pre-wrap break-words bg-transparent outline-none ${className}`}
       onInput={handleInput}
     >
