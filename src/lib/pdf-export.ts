@@ -474,6 +474,19 @@ export function pdfEndnoteContentRuns(value: unknown): PdfEndnoteRun[] {
   }
   return output;
 }
+/** Calcule le décalage horizontal des notes selon l'alignement du paragraphe. */
+export function pdfNoteAlignmentOffset(
+  alignment: PdfEndnoteRun["align"],
+  availableWidth: number,
+  contentWidth: number,
+  prefixWidth = 0,
+): number {
+  const remaining = Math.max(0, availableWidth - contentWidth - prefixWidth);
+  if (alignment === "center") return remaining / 2;
+  if (alignment === "right") return remaining;
+  return 0;
+}
+
 /** Découpe des segments typographiques en lignes PDF sans aplatir leurs styles. */
 export function wrapPdfEndnoteRuns(
   runs: PdfEndnoteRun[],
@@ -1260,9 +1273,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
             pdf.setFontSize(8);
             prefixWidth = pdf.getTextWidth(prefix);
           }
-          const alignmentOffset = alignment === "center"
-            ? Math.max(0, (printableMarginWidth - contentWidth - prefixWidth) / 2)
-            : alignment === "right" ? Math.max(0, printableMarginWidth - contentWidth - prefixWidth) : 0;
+          const alignmentOffset = pdfNoteAlignmentOffset(alignment, printableMarginWidth, contentWidth, prefixWidth);
           let x = leftMarginMm + alignmentOffset;
           if (line.number) {
             pdf.setFont(pdfFontFamily(page.layout.fontFamily || opts.fontFamily || "Aptos"), "bold");
