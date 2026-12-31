@@ -2273,3 +2273,27 @@ describe("références croisées Word", () => {
     expect(pageLink?.getAttribute("data-writer-cross-reference")).toMatch(/^PAGEREF/);
   });
 });
+
+describe("imports DOCX sans faux succès", () => {
+  it("refuse de valider un import si un paragraphe aligné Word n'a pas de cible HTML", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>Paragraphe source centré</w:t></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    await expect(restoreDocxDirectFormatting("<p>Contenu converti différent</p>", buffer))
+      .rejects.toThrow(/alignement « center »/);
+  });
+
+  it("refuse de valider un import si les appels de notes Word n'ont pas leur fichier de contenu", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Texte avec note</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    await expect(restoreDocxFootnotes("<p>Texte avec note</p>", buffer))
+      .rejects.toThrow(/word\/footnotes.xml est absent/);
+  });
+});
