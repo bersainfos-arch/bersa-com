@@ -502,6 +502,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       }
       return {
         kind: "footnote" as const,
+        id: element.dataset["fnId"] || element.id.replace(/^fnref-/, ""),
         number: Number(element.dataset["fnNum"]),
         inPage: Boolean(element.closest(WRITER_STRUCTURAL_PAGE_SELECTOR)),
       };
@@ -513,13 +514,13 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       ? hostRect.width / hostElement.offsetWidth
       : 0;
     const pageGeometry = layout.pageLayouts.map(page => ({ top: page.top, height: page.height }));
-    const anchorsByNumber = new Map<string, HTMLElement>();
+    const anchorsById = new Map<string, HTMLElement>();
     sheet.querySelectorAll<HTMLElement>("[data-fn-num]").forEach(anchor => {
-      const number = anchor.dataset["fnNum"];
-      if (number && !anchorsByNumber.has(number)) anchorsByNumber.set(number, anchor);
+      const id = anchor.dataset["fnId"] || anchor.id.replace(/^fnref-/, "");
+      if (id && !anchorsById.has(id)) anchorsById.set(id, anchor);
     });
     for (const footnote of footnotes) {
-      const anchor = anchorsByNumber.get(String(footnote.number));
+      const anchor = anchorsById.get(footnote.id);
       const anchorRect = anchor?.getBoundingClientRect();
       const measuredPage = anchorRect && hostRect && hostScale > 0
         ? resolveWriterFootnotePageIndexFromGeometry(
@@ -531,7 +532,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         : null;
       // La géométrie des feuilles physiques est la source de vérité ; l'ordre
       // structurel reste le secours pendant le premier rendu ou sans mesures.
-      const pageIndex = measuredPage ?? pageByFootnote.get(footnote.number) ?? 0;
+      const pageIndex = measuredPage ?? pageByFootnote.get(footnote.id) ?? 0;
       const pageNotes = notesByPage.get(pageIndex);
       if (pageNotes) pageNotes.push(footnote);
       else notesByPage.set(pageIndex, [footnote]);
@@ -554,10 +555,10 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           surfacesByPage.set(pageNumber, surface);
         }
       });
-      const anchorsByNumber = new Map<string, HTMLElement>();
+      const anchorsById = new Map<string, HTMLElement>();
       sheet.querySelectorAll<HTMLElement>("[data-fn-num]").forEach(anchor => {
-        const number = anchor.dataset["fnNum"];
-        if (number && !anchorsByNumber.has(number)) anchorsByNumber.set(number, anchor);
+        const id = anchor.dataset["fnId"] || anchor.id.replace(/^fnref-/, "");
+        if (id && !anchorsById.has(id)) anchorsById.set(id, anchor);
       });
       const markersByPage = new Map<number, HTMLElement>();
       const markerMeasurements = new Map<number, { nextPage: number; top: number; remaining: number; scale: number }>();
@@ -865,8 +866,8 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           {(headerValue.trim() || index === 0) && <textarea ref={autoGrow} rows={1} className="writer-internal-header" aria-label={`En-tête de la page ${index + 1}`} placeholder={firstPage ? "En-tête de la première page" : "En-tête"} value={headerValue} style={{ top: pageHeaderTop, left: pageInsetLeft, width: Math.max(1, pageLayout.width - pageInsetLeft - pageInsetRight), textAlign: pageHeaderAlign, paddingLeft: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "left" ? 36 : undefined, paddingRight: pageNumbers && pageNumberPosition === "header" && pageNumberAlign === "right" ? 36 : undefined }} onPointerDown={e => { e.stopPropagation(); editor?.commands.blur(); }} onFocus={() => editor?.commands.blur()} onChange={e => { autoGrow(e.currentTarget); const key = firstPage ? "firstHeaderText" : useEvenHeaderFooter ? "evenHeaderText" : "headerText"; const value = e.target.value; setSettings(s => ({ ...s, [key]: value })); if (editor) persistWriterPageSettings(editor, { [key]: value }, pageLayout.structuralPageIndex, [key]); }} />}
           {headerNumber}
           <div className="writer-internal-bottom" style={{ bottom: pageFooterBottom, left: pageInsetLeft, right: pageInsetRight }}>
-            {notes.length > 0 && <section style={beneathTextNoteStyle} data-footnote-position={footnotePosition} className={`writer-internal-notes${footnotePosition === "beneathText" ? " position-beneath-text" : " position-page-bottom"} separator-${notes[0]?.separatorStyle || "solid"}`} aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.number} id={`fn-${fn.number}`} className="writer-note-row">
-              <a href={`#fnref-${fn.number}`} onClick={e => { e.preventDefault(); editor?.view.dom.querySelector(`#fnref-${fn.number}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }} aria-label={`Retour à la note ${fn.number}`}><sup>{fn.displayNumber}</sup></a>
+            {notes.length > 0 && <section style={beneathTextNoteStyle} data-footnote-position={footnotePosition} className={`writer-internal-notes${footnotePosition === "beneathText" ? " position-beneath-text" : " position-page-bottom"} separator-${notes[0]?.separatorStyle || "solid"}`} aria-label={`Notes de bas de page de la page ${index + 1}`}><hr />{notes.map(fn => <div key={fn.id} id={`fn-${fn.id}`} className="writer-note-row">
+              <a href={`#fnref-${fn.id}`} onClick={e => { e.preventDefault(); editor?.view.dom.querySelector(`#fnref-${fn.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }} aria-label={`Retour à la note ${fn.number}`}><sup>{fn.displayNumber}</sup></a>
               {editor ? <WriterFootnoteContentEditor editor={editor} item={fn} label={`Note de bas de page ${fn.number}`} className="text-[10pt] leading-snug" /> : <div className="min-w-0 flex-1 whitespace-pre-wrap text-[10pt]">{fn.note}</div>}
             </div>)}</section>}
             <div className={`writer-footer-row align-${pageNumberAlign}`}>
