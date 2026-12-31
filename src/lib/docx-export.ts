@@ -382,7 +382,7 @@ function blocks(nodes: JNode[] = [], ctx: { imgs: Img[]; links: LinkRef[]; comme
           : "";
         const sectionIndex = Number(section["_sectionIndex"]);
         const sectionSettings = section["_sectionSettings"] && typeof section["_sectionSettings"] === "object" ? section["_sectionSettings"] as Record<string, unknown> : null;
-        const sectionPageBorders = writerPageBordersXml(sectionSettings, section);
+        const sectionPageBorders = writerPageBordersXml(sectionSettings, { ...opts, ...section });
         const sectionRefs = sectionSettings && Number.isInteger(sectionIndex) && sectionIndex >= 0 ? (["headerText", "firstHeaderText", "evenHeaderText"] as const).map((field, i) => Object.prototype.hasOwnProperty.call(sectionSettings, field) ? `<w:headerReference w:type="${i === 0 ? "default" : i === 1 ? "first" : "even"}" r:id="rIdSection${sectionIndex}Header${i}"/>` : "").join("") + (["footerText", "firstFooterText", "evenFooterText"] as const).map((field, i) => Object.prototype.hasOwnProperty.call(sectionSettings, field) ? `<w:footerReference w:type="${i === 0 ? "default" : i === 1 ? "first" : "even"}" r:id="rIdSection${sectionIndex}Footer${i}"/>` : "").join("") : "";
         return `<w:p><w:pPr><w:sectPr>${sectionRefs}<w:type w:val="${type}"/>${pageNumbering}<w:pgSz w:w="${width}" w:h="${height}"${orientation}/><w:pgMar ${margins}/>${sectionPageBorders}${columns}${titlePage}</w:sectPr></w:pPr></w:p>`;
       }
