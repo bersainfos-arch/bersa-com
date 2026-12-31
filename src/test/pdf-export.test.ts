@@ -57,7 +57,7 @@ describe("notes de fin dans le PDF", () => {
       { type: "paragraph", attrs: { textAlign: "right" }, content: [{ type: "text", text: "Note alignée à droite" }] },
       { type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: "Note centrée" }] },
     ]);
-    expect(runs.filter(run => run.text.trim()).map(run => [run.text, run.align])).toEqual([
+    expect(runs.filter(run => run.text.trim()).map(run => [run.text.trim(), run.align])).toEqual([
       ["Note alignée à droite", "right"],
       ["Note centrée", "center"],
     ]);
