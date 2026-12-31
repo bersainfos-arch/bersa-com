@@ -687,6 +687,47 @@ describe("préservation des paragraphes Word vides", () => {
   });
 });
 
+describe("grille de lignes Word à l’import", () => {
+  it("restaure la hauteur de ligne de la grille dans les paragraphes vides omis par Mammoth", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Avant</w:t></w:r></w:p>
+      <w:p/>
+      <w:p><w:r><w:t>Après</w:t></w:r></w:p>
+      <w:sectPr><w:docGrid w:type="lines" w:linePitch="312"/></w:sectPr>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>Avant</p><p>Après</p>", buffer);
+    const paragraphs = Array.from(new DOMParser().parseFromString(restored, "text/html").querySelectorAll("p"));
+    expect(paragraphs).toHaveLength(3);
+    expect(paragraphs[1]?.getAttribute("style")).toContain("line-height:15.6pt");
+  });
+
+  it("respecte les exceptions Word exact, snapToGrid désactivé et cellules de tableau", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Grille active</w:t></w:r></w:p>
+      <w:p><w:pPr><w:spacing w:line="240" w:lineRule="exact"/></w:pPr><w:r><w:t>Interligne exact</w:t></w:r></w:p>
+      <w:p><w:pPr><w:snapToGrid w:val="0"/></w:pPr><w:r><w:t>Grille désactivée</w:t></w:r></w:p>
+      <w:sectPr><w:docGrid w:type="lines" w:linePitch="312"/></w:sectPr>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting(
+      "<p>Grille active</p><p>Interligne exact</p><p>Grille désactivée</p><table><tr><td><p>Cellule</p></td></tr></table>",
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const paragraphs = Array.from(parsed.querySelectorAll("p"));
+    expect(paragraphs[0]?.getAttribute("style")).toContain("line-height:15.6pt");
+    expect(paragraphs[1]?.getAttribute("style")).toContain("line-height:12pt");
+    expect(paragraphs[1]?.getAttribute("style")).not.toContain("15.6pt");
+    expect(paragraphs[2]?.getAttribute("style")).not.toContain("15.6pt");
+    expect(paragraphs[3]?.getAttribute("style")).not.toContain("15.6pt");
+  });
+});
+
 describe("restauration de la position des images Word", () => {
   it("ignore les images des zones de texte pour ne pas décaler les dimensions du corps", async () => {
     const JSZip = (await import("jszip")).default;
