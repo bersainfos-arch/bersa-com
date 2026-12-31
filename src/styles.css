@@ -12164,18 +12164,17 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     position: absolute !important;
     box-sizing: border-box !important;
     border: 0 !important;
+    background-clip: border-box !important;
+    background-image: none !important;
+    background-color: #ffffff;
+    box-shadow: none !important;
+  }
+
   .home-editor .writer-page-surface .writer-page-border-edge {
     position: absolute !important;
     display: block !important;
     pointer-events: none !important;
     box-sizing: border-box !important;
-  }
-    background-clip: border-box !important;
-    background-image: none !important;
-    background-color: #ffffff;
-    border: 0 !important;
-    /* Contour noir fin à l’écran ; couleur personnalisée si définie. */
-    box-shadow: none !important;
   }
 
   .home-editor .writer-editor-content {
