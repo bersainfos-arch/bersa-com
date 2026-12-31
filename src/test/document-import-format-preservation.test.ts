@@ -7,11 +7,12 @@ import { WriterPageNode } from "@/lib/writer-page-node";
 import { Footnote, collectFootnotes } from "@/lib/footnotes";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import Link from "@tiptap/extension-link";
-import { Bookmark } from "@/lib/writer-layout";
+import { Bookmark, WriterLayout } from "@/lib/writer-layout";
 import { decodeDocumentText, decodeRtfToHtml, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
+import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 
 describe("extraction du texte PDF", () => {
   it("convertit les fins de ligne PDF.js en vrais retours à la ligne", () => {
@@ -733,6 +734,32 @@ describe("grille de lignes Word à l’import", () => {
     expect(paragraphs.slice(5, introductionIndex).every(item =>
       item.textContent?.trim() === "" && item.getAttribute("style")?.includes("line-height:15.6pt"),
     )).toBe(true);
+  });
+
+  it("préserve la grille Word après le passage du HTML importé dans ProseMirror", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    const empty = '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>';
+    zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+      '<w:p><w:r><w:t>Début</w:t></w:r></w:p>' + empty.repeat(11) +
+      '<w:p><w:r><w:t>Suite</w:t></w:r></w:p>' +
+      '<w:sectPr><w:docGrid w:type="lines" w:linePitch="312"/></w:sectPr></w:body></w:document>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>Début</p><p>Suite</p>", buffer);
+    const Document = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ document: false }), Document, WriterPageNode, WriterLayout],
+      content: normalizeWriterDocumentHtml(restored),
+    });
+    try {
+      const paragraphs = Array.from(editor.view.dom.querySelectorAll("p"));
+      expect(paragraphs).toHaveLength(13);
+      expect(paragraphs.slice(1, 12).every(item =>
+        item.textContent?.trim() === "" && item.style.lineHeight === "15.6pt",
+      )).toBe(true);
+    } finally {
+      editor.destroy();
+    }
   });
 
   it("respecte les exceptions Word exact, snapToGrid désactivé et cellules de tableau", async () => {
