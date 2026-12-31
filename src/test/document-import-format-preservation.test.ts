@@ -2400,6 +2400,23 @@ describe("imports DOCX sans faux succès", () => {
       .toContain("Texte réel conservé");
   });
 
+  it("empêche un paragraphe Word vide de consommer une cible HTML vide située après le paragraphe suivant", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="900"/></w:tabs><w:jc w:val="both"/></w:pPr></w:p>
+      <w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>Résumé</w:t></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    // Simule une sortie Mammoth où le paragraphe vide initial est omis,
+    // mais où un bloc vide apparaît plus loin dans le HTML converti.
+    const restored = await restoreDocxDirectFormatting("<p>Résumé</p><p></p>", buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    expect(parsed.querySelector("p")?.textContent).toBe("Résumé");
+    expect(parsed.querySelector("p")?.style.textAlign).toBe("justify");
+    expect(parsed.querySelector("p")?.querySelector('[data-word-run="true"]')?.textContent).toBe("Résumé");
+  });
+
   it("refuse de valider un import si un paragraphe aligné Word n'a pas de cible HTML", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
