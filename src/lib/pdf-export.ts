@@ -481,7 +481,7 @@ export function pdfEndnoteContentText(value: unknown): string {
 }
 
 /** Lit le contenu structuré d'une note et utilise le texte plat uniquement en secours. */
-export export function appendPdfFootnoteRuns(noteRoot: HTMLElement, number: string, runs: PdfEndnoteRun[]): void {
+export function appendPdfFootnoteRuns(noteRoot: HTMLElement, number: string, runs: PdfEndnoteRun[]): void {
   let paragraph = document.createElement("p");
   paragraph.style.cssText = "margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
   const prefix = document.createElement("span");
@@ -513,7 +513,7 @@ export export function appendPdfFootnoteRuns(noteRoot: HTMLElement, number: stri
   }
 }
 
-function pdfNoteReferenceText(rawContent: string | undefined, fallback: string | undefined): string {
+export function pdfNoteReferenceText(rawContent: string | undefined, fallback: string | undefined): string {
   if (rawContent) {
     try {
       const structured = pdfEndnoteContentText(JSON.parse(rawContent));
