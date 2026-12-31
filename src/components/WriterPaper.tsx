@@ -7,6 +7,7 @@ import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceTo
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
+import { resolveWriterPageSurfaceBorder } from "@/lib/writer-paper-surface";
 
 type WriterVisualPageLayout = {
   width: number;
@@ -773,13 +774,14 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
   return <div ref={host} className="writer-paper-host" style={{ ["--writer-paper-layout-width" as string]: `${layout.width}px` } as React.CSSProperties}>
     <div className="writer-page-surfaces" aria-hidden="true" style={{ width: layout.width, height: surfaceHeight }}>
       {layout.pageLayouts.map((page, index) => {
+        const pageBorder = resolveWriterPageSurfaceBorder(page.settings, settings);
         return <div
           key={`surface-${index}`}
           data-writer-page-surface={index + 1}
           data-writer-source-page-index={page.structuralPageIndex}
           data-writer-source-page-id={page.pageId || undefined}
           className="writer-page-surface"
-          style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, ["--writer-screen-paper-edge" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent", ["--writer-page-border" as string]: settings.pageBorder ? `1px solid ${/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(settings.pageBorderColor || "") ? settings.pageBorderColor : "#cbd5e1"}` : "0px solid transparent" }}
+          style={{ top: page.top, left: (layout.width - page.width) / 2, width: page.width, height: page.height, backgroundColor: page.pageColor, ["--writer-screen-paper-edge" as string]: pageBorder.cssValue, ["--writer-page-border" as string]: pageBorder.cssValue }}
         >
         </div>;
       })}
