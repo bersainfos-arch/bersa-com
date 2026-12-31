@@ -3311,15 +3311,17 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const zip = await loadDocxZip(buffer);
   const main = zip.file("word/document.xml");
   if (!main) return html;
-  const [mainXml, stylesXml, themeXml] = await Promise.all([
+  const [mainXml, stylesXml, themeXml, settingsXml] = await Promise.all([
     main.async("string"),
     zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
     zip.file("word/theme/theme1.xml")?.async("string") ?? Promise.resolve(""),
+    zip.file("word/settings.xml")?.async("string") ?? Promise.resolve(""),
   ]);
   const xml = new DOMParser().parseFromString(mainXml, "application/xml");
   const stylesDoc = stylesXml ? new DOMParser().parseFromString(stylesXml, "application/xml") : null;
   const themeDoc = themeXml ? new DOMParser().parseFromString(themeXml, "application/xml") : null;
-  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror")) {
+  const settingsDoc = settingsXml ? new DOMParser().parseFromString(settingsXml, "application/xml") : null;
+  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror") || settingsDoc?.querySelector("parsererror")) {
     throw new Error("Import Word interrompu : le XML du document, des styles ou du thème est illisible.");
   }
 
@@ -3438,7 +3440,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     const group = direct(themeFontScheme, groupName);
     return val(direct(group, script), "typeface").trim();
   };
-  const paragraphCss = (chain: Element[]) => {
+  const paragraphCss = (chain: Element[], sectionProperties: Element | null = null, target: HTMLElement | null = null) => {
     const css: string[] = [];
     const alignment = val(props(chain, "jc"), "val");
     if (alignment) css.push("text-align:" + (
@@ -3487,6 +3489,27 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
         if (rule === "exact" || rule === "atLeast") css.push("line-height:" + (line / 20) + "pt");
         else if (!rule || rule === "auto") css.push("line-height:" + Math.max(0.5, Math.min(5, line / 240)));
       }
+    }
+    // Word applique la grille de lignes de la section à chaque ligne, sauf
+    // si le paragraphe la désactive ou impose un interligne exact. Omettre
+    // docGrid compactait les lignes et faisait remonter plusieurs pages.
+    const grid = direct(sectionProperties, "docGrid");
+    const gridType = val(grid, "type");
+    const linePitch = Number(val(grid, "linePitch"));
+    const snapToGrid = props(chain, "snapToGrid");
+    const gridEnabled = !snapToGrid || !["0", "false", "off"].includes(val(snapToGrid, "val").toLowerCase());
+    const spacingForGrid = props(chain, "spacing");
+    const lineRuleForGrid = val(spacingForGrid, "lineRule");
+    const adjustLineHeightInTable = Boolean(settingsDoc
+      ?.getElementsByTagNameNS("*", "adjustLineHeightInTable").length);
+    const tableAllowsGrid = !target?.closest("td,th") || adjustLineHeightInTable;
+    if (gridType === "lines" && linePitch > 0 && Number.isFinite(linePitch)
+      && gridEnabled && lineRuleForGrid !== "exact" && tableAllowsGrid) {
+      const pitchPt = linePitch / 20;
+      const minimumLinePt = lineRuleForGrid === "atLeast"
+        ? Number(val(spacingForGrid, "line")) / 20
+        : 0;
+      css.push("line-height:" + Math.max(pitchPt, minimumLinePt) + "pt");
     }
     const fill = resolveThemeColorNode(props(chain, "shd"), "themeFill", "fill");
     if (fill) css.push("background-color:" + fill);
@@ -3592,9 +3615,18 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     Array.from(paragraph.childNodes).forEach(visit);
     return value;
   };
+  const bodySectionProperties = direct(documentBody, "sectPr");
+  const sectionBoundaries = sources.map((source, index) => ({
+    index,
+    properties: direct(direct(source, "pPr"), "sectPr"),
+  })).filter((entry): entry is { index: number; properties: Element } => Boolean(entry.properties));
+  let sectionBoundaryCursor = 0;
   let cursor = 0;
   const pendingTabRestorations: Array<{ target: HTMLElement; positions: number[] }> = [];
   for (const [sourceIndex, source] of sources.entries()) {
+    while (sectionBoundaryCursor < sectionBoundaries.length
+      && sectionBoundaries[sectionBoundaryCursor]!.index < sourceIndex) sectionBoundaryCursor += 1;
+    const sectionProperties = sectionBoundaries[sectionBoundaryCursor]?.properties || bodySectionProperties;
     const text = readParagraphText(source);
     const pPr = direct(source, "pPr");
     const styleId = val(direct(pPr, "pStyle"), "val") || defaultParagraphStyleId;
@@ -3650,7 +3682,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       // contenu de la page Word suivante peut se retrouver sur la page précédente.
       // Recréer le bloc vide juste avant le prochain paragraphe source reconnu
       // conserve sa place et sa géométrie sans inventer un saut de page.
-      const emptyParagraphCss = paragraphCss(pChain);
+      const emptyParagraphCss = paragraphCss(pChain, sectionProperties, nextTarget);
       const hasRestorableVerticalGeometry = emptyParagraphCss.some(rule =>
         /^(?:margin-top|margin-bottom|line-height|text-indent|margin-left|margin-right):/i.test(rule),
       );
@@ -3720,7 +3752,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     }
     if (tabPositions.length) pendingTabRestorations.push({ target, positions: tabPositions });
 
-    const pCss = paragraphCss(pChain);
+    const pCss = paragraphCss(pChain, sectionProperties, target);
     if (pCss.length) target.setAttribute("style", [target.getAttribute("style") || "", ...pCss].filter(Boolean).join(";"));
 
     // Les règles de pagination Word peuvent être définies dans le paragraphe
