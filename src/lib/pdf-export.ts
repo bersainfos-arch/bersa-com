@@ -143,8 +143,6 @@ export function pdfSectionPageLayout(
     fontSize: defaults.fontSize || "11pt",
     lineSpacing: defaults.lineSpacing ?? 1.15,
   });
-  settings["pageColor"] = defaults.pageColor || "#ffffff";
-  settings["pageBorderColor"] = defaults.pageBorderColor || "#cbd5e1";
   const requestedFormat = settings["format"] as WriterPaperFormat;
   const orientation = settings["orientation"] as "Portrait" | "Paysage";
   const [portraitWidthMm, portraitHeightMm] = WRITER_PAPER_DIMENSIONS_MM[requestedFormat];
