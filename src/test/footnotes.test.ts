@@ -332,7 +332,7 @@ describe("options de notes de bas de page", () => {
     const references = Array.from(doc.querySelectorAll<HTMLElement>("sup.footnote-ref"));
     expect(references.map(reference => reference.dataset["fnNum"])).toEqual(["5", "6"]);
     expect(references.map(reference => reference.textContent)).toEqual(["v", "vi"]);
-    expect(references.map(reference => reference.id)).toEqual(["fnref-5", "fnref-6"]);
+    expect(references.map(reference => reference.id)).toEqual(["fnref-mammoth-1-0", "fnref-mammoth-2-1"]);
     expect(references.every(reference => reference.dataset["fnSeparator"] === "dotted")).toBe(true);
   });
 
@@ -576,7 +576,7 @@ describe("chaîne complète d'import des notes de bas de page", () => {
       expect(notes).toHaveLength(1);
       expect(notes[0]?.number).toBe(4);
       expect(notes[0]?.note).toBe("Note complète à conserver.");
-      expect(imported.getHTML()).toContain('href="#fn-4"');
+      expect(imported.getHTML()).toContain('href="#fn-docx-4-0"');
     } finally {
       imported.destroy();
     }
