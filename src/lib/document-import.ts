@@ -1,4 +1,5 @@
 import { WRITER_PAPER_DIMENSIONS_TWIPS, WRITER_PAPER_FORMATS } from "./writer-viewport";
+import { resolveWriterOoxmlPageMetrics } from "./writer-page-metrics";
 // Un même DOCX est inspecté par plusieurs restaurateurs (styles, tableaux, notes,
 // sections, images...). Mettre en cache l'archive décodée évite de décompresser
 // jusqu'à treize fois le même fichier, particulièrement coûteux sur mobile.
@@ -1174,14 +1175,18 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   const defaultWordMarginTwips = 1440;
   const rawLeft = number("left", defaultWordMarginTwips) + number("gutter");
   const rawRight = number("right", defaultWordMarginTwips);
-  const rawTop = number("top", defaultWordMarginTwips);
-  const rawBottom = number("bottom", defaultWordMarginTwips);
-  // Une somme impossible donne une zone de texte nulle ; ne jamais
-  // redistribuer les marges ni pousser le texte dans les bandes physiques.
-  const left = rawLeft / 15;
-  const right = rawRight / 15;
-  const top = rawTop / 15;
-  const bottom = rawBottom / 15;
+  const pageMetrics = resolveWriterOoxmlPageMetrics({
+    widthTwips: width,
+    heightTwips: height,
+    leftTwips: number("left", defaultWordMarginTwips),
+    rightTwips: number("right", defaultWordMarginTwips),
+    topTwips: number("top", defaultWordMarginTwips),
+    bottomTwips: number("bottom", defaultWordMarginTwips),
+    gutterTwips: number("gutter"),
+    defaultMarginTwips: defaultWordMarginTwips,
+  });
+  if (!pageMetrics) return null;
+  const { left, right, top, bottom } = pageMetrics.pageInsets;
   const horizontalAverage = rawLeft > 0 && rawRight > 0 ? (rawLeft + rawRight) / 2 : Math.max(rawLeft, rawRight);
   const marginPresets = [
     { value: "Étroites", twips: 720 },
@@ -1196,13 +1201,13 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
     // Word restent prioritaires, y compris pour les formats personnalisés.
     format: hasRecognizedFormat ? format!.candidate : "A4",
     orientation: landscape ? "Paysage" : "Portrait",
-    pageWidthPx: width / 15,
-    pageHeightPx: height / 15,
+    pageWidthPx: pageMetrics.widthPx,
+    pageHeightPx: pageMetrics.heightPx,
     margin,
   };
   // Les quatre côtés doivent toujours être enregistrés : quatre zéros sont
   // des marges explicitement nulles, et non l'absence de métadonnées.
-  settings["pageInsets"] = { top, right, bottom, left };
+  settings["pageInsets"] = pageMetrics.pageInsets;
   const header = number("header");
   const footer = number("footer");
   if (header > 0) settings["headerDistance"] = (header / 1440 * 2.54).toFixed(2) + "cm";
