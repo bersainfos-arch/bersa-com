@@ -498,7 +498,7 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
       pageColor: "#e0a8a6",
       pageBorderEdges: {
         top: { val: "single", sz: 12, space: 24, color: "#000000" },
-        right: { val: "single", color: "#4f81bd" },
+        right: { val: "single", color: "#a7c0de" },
         bottom: { val: "none" },
       },
     });
@@ -523,7 +523,7 @@ describe("lecture des réglages DOCX sans relations annexes", () => {
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     expect(await readDocxLayout(buffer)).toMatchObject({
       pageBorder: true,
-      pageBorderColor: "#a7c0de",
+      pageBorderColor: "#ff0000",
       pageColor: "#e0a8a6",
       pageBorderEdges: {
         top: { val: "double", sz: 12, space: 24, color: "#ff0000" },
