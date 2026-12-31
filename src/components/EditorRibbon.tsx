@@ -704,7 +704,6 @@ export function EditorRibbon({
       variant={active ? "secondary" : "ghost"}
       size="sm"
       className={`h-8 px-2 text-xs font-medium gap-1.5 ${active ? "bg-primary/15 text-primary border border-primary/20" : "text-foreground"}`}
-      onPointerDown={e => e.preventDefault()}
       onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()}
       aria-label={title || label}
       onClick={onClick}
@@ -721,7 +720,6 @@ export function EditorRibbon({
       variant={active ? "secondary" : "ghost"}
       size="icon"
       className={`h-8 w-8 ${active ? "bg-primary/15 text-primary" : "text-foreground"}`}
-      onPointerDown={e => e.preventDefault()}
       onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()}
       aria-label={title}
       onClick={onClick}
