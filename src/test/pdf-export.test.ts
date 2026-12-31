@@ -52,6 +52,17 @@ describe("notes de fin dans le PDF", () => {
     expect(runs).toEqual([{ text: "Référence colorée", bold: false, italic: false, underline: false, strike: false, fontFamily: "Cambria", fontSize: "12pt", color: "#336699" }]);
   });
 
+  it("préserve l’alignement des paragraphes de notes Word", () => {
+    const runs = pdfEndnoteContentRuns([
+      { type: "paragraph", attrs: { textAlign: "right" }, content: [{ type: "text", text: "Note alignée à droite" }] },
+      { type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: "Note centrée" }] },
+    ]);
+    expect(runs.filter(run => run.text.trim()).map(run => [run.text, run.align])).toEqual([
+      ["Note alignée à droite", "right"],
+      ["Note centrée", "center"],
+    ]);
+  });
+
   it("convertit les tailles de police des notes en points PDF", () => {
     expect(pdfEndnoteFontSize("12pt")).toBe(12);
     expect(pdfEndnoteFontSize("16px")).toBe(12);
