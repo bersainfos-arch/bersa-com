@@ -4,7 +4,7 @@ import type { PageSettings } from "./EditorRibbon";
 import type { FootnoteItem } from "@/lib/footnotes";
 import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
 import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
-import { calculateWriterNoteOverlapReserve, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
+import { calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
 
@@ -819,7 +819,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         // Le décalage est calculé dans les dimensions physiques de la feuille,
         // indépendamment du zoom et sans modifier les marges importées.
         const beneathTextNoteStyle: React.CSSProperties | undefined = footnotePosition === "beneathText"
-          ? { position: "absolute", left: 0, right: 0, bottom: pageBottomInset - pageFooterBottom }
+          ? { position: "absolute", left: 0, right: 0, bottom: resolveWriterFootnoteBottomOffset(pageLayout.height, pageBottomInset) }
           : undefined;
         const pageAlign = (value: unknown, fallback: "left" | "center" | "right") => value === "left" || value === "center" || value === "right" ? value : fallback;
         const pageText = (key: string, fallback: string) => typeof pageOptions[key] === "string" ? pageOptions[key] as string : fallback;
