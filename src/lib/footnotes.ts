@@ -62,6 +62,7 @@ export const Footnote = Node.create({
   addAttributes() {
     return {
       footnoteId: { default: "", parseHTML: element => element.getAttribute("data-fn-id") || "" },
+      docxId: { default: 0, parseHTML: element => Number(element.getAttribute("data-fn-docx-id")) || 0 },
       note: { default: "", parseHTML: element => element.getAttribute("data-note") || "" },
       noteContent: { default: null, parseHTML: element => { const raw = element.getAttribute("data-note-content"); if (!raw) return null; try { const value = JSON.parse(raw); return Array.isArray(value) ? value : null; } catch { return null; } } },
       number: { default: 0, parseHTML: element => Number(element.getAttribute("data-fn-num")) || 0 },
@@ -84,6 +85,7 @@ export const Footnote = Node.create({
         class: "footnote-ref",
         id: `fnref-${node.attrs["footnoteId"] || num}`,
         "data-fn-id": node.attrs["footnoteId"] || String(num),
+        "data-fn-docx-id": node.attrs["docxId"] || null,
         "data-fn-num": num,
         "data-fn-format": node.attrs["numberFormat"],
         "data-fn-start": node.attrs["startAt"],
@@ -230,7 +232,6 @@ export function insertFootnote(editor: Editor, note: string) {
   editor.chain().focus().insertContent({
     type: "footnote",
     attrs: {
-      footnoteId: `writer-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
       note,
       number,
       startAt,
