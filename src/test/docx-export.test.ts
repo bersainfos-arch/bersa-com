@@ -783,6 +783,30 @@ describe("export Word réel", () => {
     expect(documentXml).not.toContain("${borderColor}");
   });
 
+  it("exporte les bordures et couleurs propres à chaque section Word", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        { type: "writerPage", attrs: { pageSettings: { pageBorder: true, pageBorderColor: "#1e3a8a" } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Section bleue" }] },
+        ] },
+        { type: "writerPage", attrs: { pageSettings: { pageBorder: true, pageBorderColor: "#b45309" } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Section orange" }] },
+        ] },
+        { type: "writerPage", attrs: { pageSettings: { pageBorder: false, pageBorderColor: "#0f766e" } }, content: [
+          { type: "paragraph", content: [{ type: "text", text: "Section sans bordure" }] },
+        ] },
+      ],
+    }, { pageBorder: true, pageBorderColor: "#cbd5e1" });
+    const archive = await JSZip.loadAsync(bytes);
+    const documentXml = await archive.file("word/document.xml")?.async("string");
+    expect((documentXml?.match(/<w:pgBorders/g) || [])).toHaveLength(2);
+    expect(documentXml).toContain('w:color="1E3A8A"');
+    expect(documentXml).toContain('w:color="B45309"');
+    expect(documentXml).not.toContain('w:color="CBD5E1"');
+    expect(documentXml).not.toContain('w:color="0F766E"');
+  });
+
   it("préserve une première page différente sans numérotation imposée", () => {
     const archive = new TextDecoder().decode(buildDocxBytes(doc, { differentFirstPage: true, headerText: "BERSA", pageNumbers: false }));
     expect(archive).toContain("<w:titlePg/>");
