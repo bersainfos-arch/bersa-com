@@ -1679,3 +1679,18 @@ describe("rendu des marqueurs de numérotation WPS", () => {
     expect(styles).toContain('data-writer-numbering-alignment="left"');
   });
 });
+
+describe("barre d’état mobile sans recouvrement du papier", () => {
+  it("réserve une vraie rangée sous la zone défilante au lieu de flotter sur le texte", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const ruleStart = styles.lastIndexOf("/* BERSA Writer — statusbar mobile dans le flux, hors de la surface de lecture. */");
+    expect(ruleStart).toBeGreaterThanOrEqual(0);
+    const mobileRule = styles.slice(ruleStart);
+    expect(mobileRule).toContain("@media screen and (max-width: 640px)");
+    expect(mobileRule).toContain("position: relative !important;");
+    expect(mobileRule).toContain("inset: auto !important;");
+    expect(mobileRule).toContain("flex: 0 0 28px !important;");
+    expect(mobileRule).toContain("height: 28px !important;");
+    expect(mobileRule).not.toContain("position: fixed !important;");
+  });
+});
