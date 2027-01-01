@@ -26,7 +26,7 @@ describe("extraction du texte PDF", () => {
       { str: "Premier", transform: [10, 0, 0, 10, 20, 700], width: 34, height: 10 },
       { str: " mot du paragraphe", transform: [10, 0, 0, 10, 54.5, 700], width: 90, height: 10, hasEOL: true },
     ]);
-    expect(plain).toBe("Premier mot du paragraphe\\n");
+    expect(plain).toBe("Premier mot du paragraphe\n");
   });
 
   it("conserve une séparation quand PDF.js signale un espace géométrique entre deux fragments", () => {
