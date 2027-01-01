@@ -983,6 +983,19 @@ describe("grille de lignes Word à l’import", () => {
     const tableParagraph = parsed.querySelector("td p");
     expect(tableParagraph?.getAttribute("style") ?? "").not.toContain("15.6pt");
   });
+
+  it("traite l'interligne Word « au moins » comme un minimum, pas comme une valeur exacte", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:spacing w:line="240" w:lineRule="atLeast"/></w:pPr><w:r><w:rPr><w:sz w:val="36"/></w:rPr><w:t>Interligne minimum</w:t></w:r></w:p>
+      <w:sectPr/>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p><span style='font-size:18pt'>Interligne minimum</span></p>", buffer);
+    const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
+    expect(paragraph?.getAttribute("style")).toContain("line-height:max(12pt, 1.2em)");
+  });
 });
 
 describe("restauration de la position des images Word", () => {
