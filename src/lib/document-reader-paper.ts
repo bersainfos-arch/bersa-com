@@ -25,9 +25,9 @@ export function readerPageGeometry(settings: Settings) {
 
 export const READER_PAPER_CSS = `
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:#e9eef5}
-.reader-paper-stack{width:max-content;margin:0 auto}
+.reader-paper-stack{display:flex;flex-direction:column;align-items:center;gap:16px;width:max-content;margin:0 auto}
 .reader-paper{position:relative;background:white;color:#111;overflow-wrap:break-word;
-font-family:Aptos,Arial,sans-serif;font-size:11pt;line-height:1.15;margin:0 auto 16px}
+font-family:Aptos,Arial,sans-serif;font-size:11pt;line-height:1.15;margin:0}
 p{margin:0;white-space:pre-wrap}h1,h2,h3,h4,h5,h6{break-after:avoid}
 table{border-collapse:collapse;max-width:100%}td,th{white-space:pre-wrap}
 img{max-width:100%}pre{white-space:pre-wrap}ul{list-style:disc}ol{list-style:decimal}
@@ -63,7 +63,9 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     const geometry = readerPageGeometry(settings);
     maxWidth = Math.max(maxWidth, geometry.width);
     page.classList.add("reader-paper");
+    if (!structured) page.setAttribute("data-reader-generated", "true");
     page.style.width = `${geometry.width}px`;
+    page.style.height = `${geometry.height}px`;
     page.style.minHeight = `${geometry.height}px`;
     page.style.padding = `${geometry.top}px ${geometry.right}px ${geometry.bottom}px ${geometry.left}px`;
     for (const [key, property] of [["fontFamily", "font-family"], ["fontSize", "font-size"], ["lineSpacing", "line-height"], ["pageColor", "background-color"]]) {
@@ -102,5 +104,9 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   const style = doc.createElement("style");
   style.textContent = READER_PAPER_CSS + printRules.join("\n");
   doc.head.append(style);
+  const pagination = doc.createElement("script");
+  pagination.dataset["bersaReaderPagination"] = "true";
+  pagination.textContent = "(() => {\n  const stack = document.querySelector(\".reader-paper-stack\");\n  if (!stack) return;\n  const first = stack.firstElementChild;\n  if (!first) return;\n  if (stack.children.length === 1 && first.hasAttribute(\"data-reader-generated\")) {\n    const pageHeight = Number.parseFloat(first.style.height || first.style.minHeight) || first.getBoundingClientRect().height;\n    const bottomInset = Number.parseFloat(getComputedStyle(first).paddingBottom) || 0;\n    const bands = Array.from(first.children).filter(node => node.classList.contains(\"reader-header\") || node.classList.contains(\"reader-footer\"));\n    const content = Array.from(first.childNodes).filter(node => !(node.nodeType === 1 && (node.classList.contains(\"reader-header\") || node.classList.contains(\"reader-footer\"))));\n    const makePage = () => {\n      const next = first.cloneNode(false);\n      next.replaceChildren(...bands.map(band => band.cloneNode(true)));\n      stack.append(next);\n      return next;\n    };\n    let current = first;\n    current.replaceChildren(...bands.map(band => band.cloneNode(true)));\n    for (const node of content) {\n      current.append(node);\n      const rect = node.nodeType === 1 ? node.getBoundingClientRect() : null;\n      const limit = current.getBoundingClientRect().top + pageHeight - bottomInset;\n      const blocks = Array.from(current.childNodes).filter(item => item.nodeType !== 1 || (!item.classList.contains(\"reader-header\") && !item.classList.contains(\"reader-footer\")));\n      if (rect && rect.bottom > limit + 1 && blocks.length > 1) {\n        current.removeChild(node);\n        current = makePage();\n        current.append(node);\n      }\n    }\n  }\n  const report = () => {\n    const pages = Array.from(stack.children);\n    parent.postMessage({ type: \"bersa-reader-page-count\", count: pages.length }, \"*\");\n    const marker = Math.max(40, window.innerHeight * 0.22);\n    let current = 1;\n    pages.forEach((page, index) => { if (page.getBoundingClientRect().top <= marker) current = index + 1; });\n    parent.postMessage({ type: \"bersa-reader-current-page\", page: current }, \"*\");\n  };\n  window.addEventListener(\"scroll\", report, { passive: true });\n  window.addEventListener(\"resize\", report);\n  requestAnimationFrame(() => requestAnimationFrame(report));\n})();";
+  doc.body.append(pagination);
   return "<!doctype html>" + doc.documentElement.outerHTML;
 }
