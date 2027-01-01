@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-
-const NOOP_PAGE_CHANGE = (_page: number) => undefined;
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 function PdfPage({ document, pageNumber, width, zoom, onVisible }: {
@@ -75,6 +73,11 @@ export function PdfReaderPages({ url, zoom = 1, query = "", onPageCount, onPageC
   const [width, setWidth] = useState(0);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
+  const onPageCountRef = useRef(onPageCount);
+  const onPageChangeRef = useRef(onPageChange);
+  useEffect(() => { onPageCountRef.current = onPageCount; }, [onPageCount]);
+  useEffect(() => { onPageChangeRef.current = onPageChange; }, [onPageChange]);
+  const notifyPageChange = useCallback((page: number) => onPageChangeRef.current?.(page), []);
 
   useEffect(() => {
     const node = host.current;
@@ -96,13 +99,13 @@ export function PdfReaderPages({ url, zoom = 1, query = "", onPageCount, onPageC
         const content = text.items.map(item => "str" in item && typeof item.str === "string" ? item.str : "").join(" ").toLocaleLowerCase();
         if (content.includes(needle)) {
           document.getElementById(`bersa-pdf-page-${pageNumber}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-          onPageChange?.(pageNumber);
+          notifyPageChange(pageNumber);
           return;
         }
       }
     })().catch(() => undefined);
     return () => { active = false; };
-  }, [pdf, query, onPageChange]);
+  }, [pdf, query, notifyPageChange]);
 
   useEffect(() => {
     let active = true;
@@ -115,14 +118,14 @@ export function PdfReaderPages({ url, zoom = 1, query = "", onPageCount, onPageC
       if (!active) { await loadingTask.destroy(); return; }
       setPdf(loaded);
       setError("");
-      onPageCount?.(loaded.numPages);
+      onPageCountRef.current?.(loaded.numPages);
     }).catch(() => { if (active) setError("Impossible d’afficher ce PDF. Vérifiez l’accès au fichier ou téléchargez-le pour le consulter."); });
     return () => { active = false; if (destroyLoadingTask) void destroyLoadingTask(); };
-  }, [url, onPageCount]);
+  }, [url]);
 
   return <div ref={host} className="mx-auto w-full max-w-[900px] overflow-x-auto px-2 py-4">
     {error ? <p className="rounded-xl bg-white p-5 text-center text-sm text-slate-600">{error}</p> :
       !pdf ? <p className="py-8 text-center text-sm text-slate-500">Chargement du PDF…</p> :
-      Array.from({ length: pdf.numPages }, (_, index) => <PdfPage key={index + 1} document={pdf} pageNumber={index + 1} width={width} zoom={zoom} onVisible={onPageChange ?? NOOP_PAGE_CHANGE} />)}
+      Array.from({ length: pdf.numPages }, (_, index) => <PdfPage key={index + 1} document={pdf} pageNumber={index + 1} width={width} zoom={zoom} onVisible={notifyPageChange} />)}
   </div>;
 }
