@@ -3258,6 +3258,24 @@ describe("import PDF — texte typographié", () => {
     expect(parsed.body.textContent).toContain("Première feuille");
     expect(parsed.body.textContent).not.toContain("<span");
   });
+
+  it("conserve les dimensions distinctes et le numéro source de chaque page PDF", () => {
+    const html = pdfPagesToWriterHtml(
+      ["<p>Page A4 portrait</p>", "<p>Page A3 paysage</p>"],
+      [{ width: 595.28, height: 841.89 }, { width: 1190.55, height: 841.89 }],
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const pages = Array.from(parsed.body.querySelectorAll<HTMLElement>("section[data-writer-page]"));
+    expect(pages).toHaveLength(2);
+    expect(pages.map(page => page.dataset["sourcePageNumber"])).toEqual(["1", "2"]);
+    const first = JSON.parse(pages[0]!.dataset["pageSettings"] || "{}");
+    const second = JSON.parse(pages[1]!.dataset["pageSettings"] || "{}");
+    expect(first.pageWidthPx).not.toBe(second.pageWidthPx);
+    expect(first.pageHeightPx).toBeLessThan(first.pageWidthPx);
+    expect(second.pageWidthPx).toBeGreaterThan(second.pageHeightPx);
+    expect(pages[0]?.textContent).toContain("Page A4 portrait");
+    expect(pages[1]?.textContent).toContain("Page A3 paysage");
+  });
 });
 
 
