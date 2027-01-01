@@ -36,6 +36,12 @@ describe("fidélité du papier importé", () => {
     expect(parsed.querySelector<HTMLTableElement>("table")?.style.width).toBe("240px");
     expect(parsed.querySelector<HTMLTableCellElement>("td")?.style.borderWidth).toBe("0px");
   });
+  it("ne répète pas l’en-tête réservé à la première page sur les feuilles suivantes", () => {
+    const raw = attachLayout("<p>Contenu</p>", { version: 2, differentFirstPage: true, firstHeaderText: "En-tête de première page", headerText: "En-tête courant" });
+    const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "En-têtes"), "text/html");
+    expect(parsed.querySelector(".reader-header")?.getAttribute("data-first-page-only")).toBe("true");
+    expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent).toContain('node.dataset["firstPageOnly"]');
+  });
   it("ne regroupe pour la repagination que les feuilles qui partagent réellement leur mise en page", () => {
     const base = { format: "A4", pageWidthPx: 794, pageHeightPx: 1123, pageInsets: { top: 72, right: 72, bottom: 72, left: 72 }, headerText: "BERSA", footerText: "Page" };
     expect(readerPageLayoutSignature(base)).toBe(readerPageLayoutSignature({ ...base, pageInsets: { left: 72, bottom: 72, right: 72, top: 72 } }));
