@@ -45,6 +45,17 @@ describe("fidélité du papier importé", () => {
     expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent)
       .toContain('stack.children.length === 1 && first.hasAttribute("data-reader-generated")');
   });
+
+  it("positionne les en-têtes et pieds selon leurs distances physiques", () => {
+    const raw = attachLayout("<p>Corps</p>", {
+      version: 2, headerText: "En-tête", footerText: "Pied",
+      headerDistance: "2cm", footerDistance: "3cm",
+    });
+    const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "Distances"), "text/html");
+    expect(parsed.querySelector<HTMLElement>(".reader-header")?.style.top).toBe("75.5906px");
+    expect(parsed.querySelector<HTMLElement>(".reader-footer")?.style.bottom).toBe("113.386px");
+  });
+
   it("ne répète pas l’en-tête réservé à la première page sur les feuilles suivantes", () => {
     const raw = attachLayout("<p>Contenu</p>", { version: 2, differentFirstPage: true, firstHeaderText: "En-tête de première page", headerText: "En-tête courant" });
     const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "En-têtes"), "text/html");
@@ -56,6 +67,9 @@ describe("fidélité du papier importé", () => {
     expect(readerPageLayoutSignature(base)).toBe(readerPageLayoutSignature({ ...base, pageInsets: { left: 72, bottom: 72, right: 72, top: 72 } }));
     expect(readerPageLayoutSignature(base)).not.toBe(readerPageLayoutSignature({ ...base, pageWidthPx: 900 }));
     expect(readerPageLayoutSignature(base)).not.toBe(readerPageLayoutSignature({ ...base, headerText: "Autre section" }));
+    expect(readerPageLayoutSignature(base)).not.toBe(readerPageLayoutSignature({ ...base, headerDistance: "2cm" }));
+    expect(readerPageLayoutSignature(base)).not.toBe(readerPageLayoutSignature({ ...base, firstHeaderText: "Première page" }));
+    expect(readerPageLayoutSignature(base)).not.toBe(readerPageLayoutSignature({ ...base, differentOddEvenPages: true }));
     const html = buildReaderPaper('<section data-writer-page=""><p>Première feuille</p></section><section data-writer-page=""><p>Deuxième feuille</p></section>', "Pages identiques");
     const parsed = new DOMParser().parseFromString(html, "text/html");
     expect(parsed.querySelectorAll(".reader-paper")).toHaveLength(2);
