@@ -3256,7 +3256,7 @@ describe("import DOCX — arrêts de tabulation Word", () => {
         </w:p></w:body>
       </w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    const restored = await restoreDocxDirectFormatting("<p>\\tDébut du paragraphe justifié</p>", buffer);
+    const restored = await restoreDocxDirectFormatting("<p>\tDébut du paragraphe justifié</p>", buffer);
     const parsed = new DOMParser().parseFromString(restored, "text/html");
     const paragraph = parsed.querySelector("p");
     expect(paragraph?.style.textAlign).toBe("justify");
