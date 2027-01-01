@@ -3271,7 +3271,7 @@ describe("import PDF — texte typographié", () => {
     const first = JSON.parse(pages[0]!.dataset["pageSettings"] || "{}");
     const second = JSON.parse(pages[1]!.dataset["pageSettings"] || "{}");
     expect(first.pageWidthPx).not.toBe(second.pageWidthPx);
-    expect(first.pageHeightPx).toBeLessThan(first.pageWidthPx);
+    expect(first.pageWidthPx).toBeLessThan(first.pageHeightPx);
     expect(second.pageWidthPx).toBeGreaterThan(second.pageHeightPx);
     expect(pages[0]?.textContent).toContain("Page A4 portrait");
     expect(pages[1]?.textContent).toContain("Page A3 paysage");
