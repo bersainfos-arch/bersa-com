@@ -1,5 +1,5 @@
 import { sanitizeDocumentHtml } from "@/lib/document-html-sanitizer";
-import { extractLayout, writerMarginPixels } from "@/lib/writer-layout";
+import { distanceToPixels, extractLayout, writerMarginPixels } from "@/lib/writer-layout";
 import { writerPageSize, WRITER_PAPER_FORMATS, type WriterPaperFormat } from "@/lib/writer-viewport";
 
 type Settings = Record<string, unknown>;
@@ -36,6 +36,14 @@ export function readerPageLayoutSignature(settings: Settings) {
     pageColor: settings["pageColor"] ?? null,
     headerText: settings["headerText"] ?? null,
     footerText: settings["footerText"] ?? null,
+    firstHeaderText: settings["firstHeaderText"] ?? null,
+    firstFooterText: settings["firstFooterText"] ?? null,
+    evenHeaderText: settings["evenHeaderText"] ?? null,
+    evenFooterText: settings["evenFooterText"] ?? null,
+    differentFirstPage: settings["differentFirstPage"] === true,
+    differentOddEvenPages: settings["differentOddEvenPages"] === true,
+    headerDistance: settings["headerDistance"] ?? "1.25cm",
+    footerDistance: settings["footerDistance"] ?? "1.25cm",
     headerAlign: settings["headerAlign"] ?? null,
     footerAlign: settings["footerAlign"] ?? null,
   });
@@ -113,7 +121,10 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       if (index === 0 && settings["differentFirstPage"]) band.dataset["firstPageOnly"] = "true";
       band.textContent = text;
       band.style.paddingInline = `${geometry.left}px ${geometry.right}px`;
-      band.style.setProperty(kind === "header" ? "top" : "bottom", "24px");
+      const distanceKey = kind === "header" ? "headerDistance" : "footerDistance";
+      const distance = typeof settings[distanceKey] === "string"
+        ? settings[distanceKey] as string : "1.25cm";
+      band.style.setProperty(kind === "header" ? "top" : "bottom", `${distanceToPixels(distance)}px`);
       const align = settings[kind === "header" ? "headerAlign" : "footerAlign"];
       band.style.textAlign = align === "left" || align === "right" ? align : "center";
       page.append(band);
