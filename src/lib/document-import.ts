@@ -3843,6 +3843,34 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       if (first) css.push("text-indent:" + first);
       else if (hanging) css.push("text-indent:-" + hanging);
     }
+    // Les arrêts de tabulation Word sont des positions physiques dans le paragraphe.
+    // Les conserver comme simples caractères \t laisse le navigateur appliquer
+    // son tab-stop par défaut (8 espaces), ce qui décale fortement les retraits
+    // des documents WPS/Word qui définissent une grille régulière explicite.
+    // CSS tab-size accepte une longueur : ne l'utiliser que lorsque tous les
+    // arrêts actifs sont à gauche et forment une grille régulière depuis zéro.
+    // Les tabulations centrées/décimales/à droite restent intactes plutôt que
+    // d'être approximées avec une grille qui changerait leur alignement.
+    const tabStopOverrides = new Map<number, string>();
+    for (const parent of chain) {
+      const tabs = direct(parent, "tabs");
+      if (!tabs) continue;
+      for (const tab of Array.from(tabs.children).filter(child => child.localName === "tab")) {
+        const position = Number(val(tab, "pos"));
+        if (!Number.isFinite(position) || position <= 0) continue;
+        const type = (val(tab, "val") || "left").toLowerCase();
+        if (type === "clear") tabStopOverrides.delete(position);
+        else tabStopOverrides.set(position, type);
+      }
+    }
+    const tabStops = Array.from(tabStopOverrides.entries()).sort((a, b) => a[0] - b[0]);
+    if (tabStops.length >= 2 && tabStops.every(([, type]) => type === "left")) {
+      const interval = tabStops[0]![0];
+      const regularGrid = interval > 0 && tabStops.every(([position], index) =>
+        Math.abs(position - interval * (index + 1)) <= 1,
+      );
+      if (regularGrid) css.push("tab-size:" + Number((interval / 20).toFixed(3)) + "pt");
+    }
     const spacing = props(chain, "spacing");
     if (spacing) {
       const beforeRaw = val(spacing, "before"), afterRaw = val(spacing, "after");
