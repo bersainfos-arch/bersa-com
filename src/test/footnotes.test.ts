@@ -125,6 +125,27 @@ describe("options de notes de bas de page", () => {
     expect(reference?.dataset["note"]).toBe("Note importée");
   });
 
+  it("conserve les résultats des champs REF non dynamiques pour retrouver le paragraphe de note", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body><w:p><w:r><w:t>Avant </w:t></w:r>
+        <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+        <w:r><w:instrText xml:space="preserve"> REF HeadingOne \\h </w:instrText></w:r>
+        <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+        <w:r><w:t>Chapitre un</w:t></w:r>
+        <w:r><w:fldChar w:fldCharType="end"/></w:r>
+        <w:r><w:footnoteReference w:id="1"/></w:r>
+      </w:p></w:body></w:document>`);
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:footnote w:id="1"><w:p><w:r><w:t>Note liée au champ</w:t></w:r></w:p></w:footnote>
+    </w:footnotes>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxFootnotes("<p>Avant Chapitre un</p>", buffer);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    expect(doc.querySelector<HTMLElement>("sup.footnote-ref")?.dataset["note"]).toBe("Note liée au champ");
+    expect(doc.querySelector("p")?.textContent).toContain("Chapitre un");
+  });
+
   it("restaure une note DOCX même lorsque le paragraphe d’appel ne contient aucun texte", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
