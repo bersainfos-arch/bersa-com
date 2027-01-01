@@ -4389,7 +4389,12 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const mammoth = await import("mammoth");
     const buffer = await file.arrayBuffer();
     let layout: ImportedDocxLayout | undefined;
-    try { layout = await readDocxLayout(buffer); } catch { /* Le texte principal reste importable si les métadonnées Word sont atypiques. */ }
+    try {
+      layout = await readDocxLayout(buffer);
+    } catch (error) {
+      const detail = error instanceof Error && error.message ? " " + error.message : "";
+      throw new Error("Import Word interrompu : les réglages de page et de section n’ont pas pu être lus. Le document original n’a pas été chargé partiellement." + detail);
+    }
     // Mammoth expose deux contrats d'entrée selon le runtime :
     // Buffer pour son adaptateur Node (tests/outils), ArrayBuffer dans le navigateur.
     const mammothInput = typeof Buffer !== "undefined"
@@ -4409,9 +4414,12 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     // Les propriétés de paragraphes (notamment les alignements) sont
     // obligatoires : une erreur ne doit plus être masquée par le HTML Mammoth.
     const withDirectFormatting = await restoreDocxDirectFormatting(result.value, buffer);
-    const withBookmarks = await restoreDocxBookmarks(withDirectFormatting, buffer).catch(() => withDirectFormatting);
-    const withTableFormatting = await restoreDocxTableFormatting(withBookmarks, buffer).catch(() => withBookmarks);
-    const withNumbering = await restoreDocxNumbering(withTableFormatting, buffer).catch(() => withTableFormatting);
+    // Les signets et renvois font partie du contenu : ne jamais les abandonner silencieusement.
+    const withBookmarks = await restoreDocxBookmarks(withDirectFormatting, buffer);
+    // Une erreur de restauration de tableau ne doit pas produire un document déformé.
+    const withTableFormatting = await restoreDocxTableFormatting(withBookmarks, buffer);
+    // La numérotation est sémantique (listes hiérarchiques), pas décorative.
+    const withNumbering = await restoreDocxNumbering(withTableFormatting, buffer);
     const withPageBreaks = await restoreDocxPageBreaks(withNumbering, buffer);
     const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
     const withTextBoxes = await restoreDocxTextBoxes(withImageDimensions, buffer);
