@@ -38,6 +38,7 @@ export function normalizeWriterDocumentHtml(html: string): string {
     let hasSeenContent = false;
     for (const child of children) {
       if (child.nodeType === Node.ELEMENT_NODE && (child as Element).matches(".page-break")) {
+        child.parentNode?.removeChild(child);
         // Un marqueur initial ne doit pas créer une première feuille vide.
         if (!hasSeenContent && pageContents.length === 1 && pageContents[0]!.length === 0) continue;
         pageContents.push([]);
