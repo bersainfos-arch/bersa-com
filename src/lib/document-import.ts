@@ -318,7 +318,7 @@ export function readRtfLayout(source: string): ImportedDocxLayout | undefined {
     const match = source.match(new RegExp("\\\\" + word + "(-?\\d+)", "i"));
     if (!match) return undefined;
     const value = Number(match[1]);
-    return Number.isFinite(value) && value > 0 ? value : undefined;
+    return Number.isFinite(value) && value >= 0 ? value : undefined;
   };
   const width = read("paperw");
   const height = read("paperh");
