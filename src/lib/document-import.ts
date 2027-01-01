@@ -2901,10 +2901,20 @@ export async function readOdtLayout(buffer: ArrayBuffer): Promise<ImportedDocxLa
   const pageColor = /^#[0-9a-f]{6}$/i.test(backgroundColor)
     ? backgroundColor.toLowerCase()
     : undefined;
+  const headerNode = master?.getElementsByTagNameNS("*", "header")[0] ?? null;
+  const footerNode = master?.getElementsByTagNameNS("*", "footer")[0] ?? null;
+  const headerParagraph = headerNode?.getElementsByTagNameNS("*", "p")[0] ?? null;
+  const footerParagraph = footerNode?.getElementsByTagNameNS("*", "p")[0] ?? null;
+  const headerText = xmlText(headerNode);
+  const footerText = xmlText(footerNode);
+  const headerAlign = headerParagraph ? xmlParagraphAlign(headerParagraph) : undefined;
+  const footerAlign = footerParagraph ? xmlParagraphAlign(footerParagraph) : undefined;
   return {
     version: 2,
     ...settings,
     ...(pageColor ? { pageColor } : {}),
+    ...(headerText ? { headerText, headerAlign } : {}),
+    ...(footerText ? { footerText, footerAlign } : {}),
   } as ImportedDocxLayout;
 }
 
