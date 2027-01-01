@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, pdfFootnotePageLineLimits, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -17,6 +17,14 @@ describe("notes de fin dans le PDF", () => {
       { number: "5", note: "Note de fin cinq" },
     ]);
     expect(notes[0]?.runs?.map(run => run.text).join("")).toBe("Première partie.\nDeuxième partie.");
+  });
+
+  it("recalcule la capacité des notes selon la hauteur physique de chaque section", () => {
+    const a4 = pdfFootnotePageLineLimits(1123, 96, 96);
+    const shortSection = pdfFootnotePageLineLimits(794, 70, 70);
+    expect(a4.firstPage).toBeGreaterThan(shortSection.firstPage);
+    expect(a4.continuation).toBeGreaterThan(shortSection.continuation);
+    expect(pdfFootnotePageLineLimits(100, 1000, 1000)).toEqual({ firstPage: 1, continuation: 1 });
   });
 
   it("positionne les notes selon l'alignement Word du paragraphe", () => {
