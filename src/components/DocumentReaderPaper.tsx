@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buildReaderPaper } from "@/lib/document-reader-paper";
 
-export function DocumentReaderPaper({ content, title }: { content: string; title: string }) {
+export function DocumentReaderPaper({ content, title, zoom = 1 }: { content: string; title: string; zoom?: number }) {
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {
@@ -10,8 +10,8 @@ export function DocumentReaderPaper({ content, title }: { content: string; title
     observer.observe(host.current);
     return () => observer.disconnect();
   }, []);
-  return <div ref={host} className="w-full min-w-0">
-    {width > 0 && <iframe title={"Papier du document — " + title} sandbox="" className="h-[75dvh] min-h-[360px] w-full border-0"
-      srcDoc={buildReaderPaper(content, title, width)} />}
+  return <div ref={host} className="h-full min-h-[calc(100dvh-150px)] w-full min-w-0">
+    {width > 0 && <iframe title={"Papier du document — " + title} sandbox="" className="h-full min-h-[calc(100dvh-150px)] w-full border-0"
+      srcDoc={buildReaderPaper(content, title, width, zoom)} />}
   </div>;
 }
