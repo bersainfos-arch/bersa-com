@@ -67,7 +67,7 @@ function pdfTextItemSeparator(previous: unknown, current: unknown): string {
     const width = Number(value.width);
     const height = Number(value.height);
     return Number.isFinite(x) && Number.isFinite(width)
-      ? { right: x + width, height: Number.isFinite(height) && height > 0 ? height : 10 }
+      ? { x, right: x + width, height: Number.isFinite(height) && height > 0 ? height : 10 }
       : null;
   };
   const left = readGeometry(previous);
@@ -75,7 +75,7 @@ function pdfTextItemSeparator(previous: unknown, current: unknown): string {
   // Les données PDF.js contiennent normalement transform et width. En leur
   // absence, conserver le séparateur historique pour ne pas coller les mots.
   if (!left || !right) return " ";
-  const gap = right.right - left.right;
+  const gap = right.x - left.right;
   const threshold = Math.max(1, Math.min(left.height, right.height) * 0.18);
   return gap > threshold ? " " : "";
 }
@@ -84,16 +84,21 @@ function pdfTextItemSeparator(previous: unknown, current: unknown): string {
 export function pdfTextItemsToPlainText(items: readonly unknown[]): string {
   const output: string[] = [];
   let previous: unknown = null;
+  let lastHadEol = true;
   for (const item of items) {
     if (!item || typeof item !== "object" || !("str" in item) || typeof item.str !== "string") continue;
     output.push(pdfTextItemSeparator(previous, item), item.str);
-    if ("hasEOL" in item && item.hasEOL === true) {
+    lastHadEol = "hasEOL" in item && item.hasEOL === true;
+    if (lastHadEol) {
       output.push("\n");
       previous = null;
     } else {
       previous = item;
     }
   }
+  // Conserver la convention historique de fin de texte sans créer d'espaces
+  // artificielles entre les fragments qui précèdent.
+  if (output.length && !lastHadEol) output.push(" ");
   return output.join("");
 }
 
