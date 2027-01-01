@@ -137,7 +137,7 @@ const WRITER_FORMATS = new Set(Object.keys(WRITER_PAPER_DIMENSIONS_MM));
 
 export function pdfSectionPageLayout(
   rawSettings: unknown,
-  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined },
+  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null | undefined; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined },
 ): PdfSectionPageLayout {
   const settings = normalizeWriterPageSettings(rawSettings, {
     format: defaults.format ?? "A4",
