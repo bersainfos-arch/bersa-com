@@ -2146,11 +2146,17 @@ img, video, canvas, iframe, table { max-width: 100%; }
     overflow: visible !important;
   }
   .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {
-    width: 100% !important;
-    min-width: 0 !important;
+    box-sizing: border-box !important;
+    width: var(--writer-page-width, 794px) !important;
+    min-width: var(--writer-page-width, 794px) !important;
+    max-width: none !important;
     height: auto !important;
-    min-height: 0 !important;
-    padding: var(--writer-page-padding-top, calc(25mm * var(--writer-margin-scale, 1))) calc(25mm * var(--writer-margin-scale, 1)) var(--writer-page-padding-bottom, calc(25mm * var(--writer-margin-scale, 1))) calc(25mm * var(--writer-margin-scale, 1)) !important;
+    min-height: var(--writer-page-height, 1123px) !important;
+    padding:
+      var(--writer-page-padding-top, 96px)
+      var(--writer-page-padding-right, var(--writer-page-padding-x, 96px))
+      var(--writer-page-padding-bottom, 96px)
+      var(--writer-page-padding-left, var(--writer-page-padding-x, 96px)) !important;
     margin: 0 !important;
     border: 0 !important;
     box-shadow: none !important;
