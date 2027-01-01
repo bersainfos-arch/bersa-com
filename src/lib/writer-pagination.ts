@@ -214,7 +214,12 @@ export function validatePaginationPlan(
       Number.isFinite(fragment.height) && fragment.height > capacity + epsilon
     );
     if (page.overflow !== hasOversizedFragment) errors.push(`page-overflow-flag-mismatch:${index + 1}`);
-    if (page.usedHeight > capacity + epsilon && !hasOversizedFragment) {
+    // Un bloc indivisible trop haut peut occuper seul une feuille. Sa présence
+    // ne doit jamais masquer le débordement causé par d'autres fragments.
+    if (
+      page.usedHeight > capacity + epsilon &&
+      (!hasOversizedFragment || page.fragments.length !== 1)
+    ) {
       errors.push(`page-capacity-exceeded:${index + 1}`);
     }
   });
