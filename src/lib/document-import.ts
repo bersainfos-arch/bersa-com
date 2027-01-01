@@ -19,6 +19,11 @@ async function loadDocxZip(buffer: ArrayBuffer): Promise<any> {
 
 import { formatFootnoteNumber } from "@/lib/footnotes";
 import { sanitizeDocumentHtml } from "./document-html-sanitizer";
+
+/** Convertit les twips Word en centimètres sans perdre la précision à l'aller-retour. */
+function formatDocxDistance(twips: number): string {
+  return twips === 0 ? "0.00cm" : `${(twips / 1440 * 2.54).toFixed(5)}cm`;
+}
 export { sanitizeDocumentHtml } from "./document-html-sanitizer";
 /** Lit les attributs OOXML par nom local, quel que soit le préfixe XML utilisé. */
 function getAttributeByLocalName(element: Element | null | undefined, name: string): string | null {
@@ -1461,8 +1466,8 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   // avec une métadonnée absente, sinon Writer réinjecte sa distance par défaut.
   const header = number("header", 720);
   const footer = number("footer", 720);
-  settings["headerDistance"] = (header / 1440 * 2.54).toFixed(4) + "cm";
-  settings["footerDistance"] = (footer / 1440 * 2.54).toFixed(4) + "cm";
+  settings["headerDistance"] = formatDocxDistance(header);
+  settings["footerDistance"] = formatDocxDistance(footer);
   const columns = Math.floor(number("columns"));
   if (columns >= 1) settings["columns"] = Math.min(12, columns);
   const columnSpace = number("columnSpace");
@@ -2162,8 +2167,8 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const rawFooterTwips = getAttributeByLocalName(margins, "footer") || margins?.getAttribute("w:footer");
   const headerTwips = rawHeaderTwips === null || rawHeaderTwips === undefined || rawHeaderTwips === "" ? 720 : Number(rawHeaderTwips);
   const footerTwips = rawFooterTwips === null || rawFooterTwips === undefined || rawFooterTwips === "" ? 720 : Number(rawFooterTwips);
-  if (Number.isFinite(headerTwips) && headerTwips >= 0) layout.headerDistance = `${(headerTwips / 1440 * 2.54).toFixed(4)}cm`;
-  if (Number.isFinite(footerTwips) && footerTwips >= 0) layout.footerDistance = `${(footerTwips / 1440 * 2.54).toFixed(4)}cm`;
+  if (Number.isFinite(headerTwips) && headerTwips >= 0) layout.headerDistance = formatDocxDistance(headerTwips);
+  if (Number.isFinite(footerTwips) && footerTwips >= 0) layout.footerDistance = formatDocxDistance(footerTwips);
   return layout;
 }
 
