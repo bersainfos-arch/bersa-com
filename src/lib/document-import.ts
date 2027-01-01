@@ -3953,7 +3953,18 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   // principal. Les Mammoth n'expose pas toujours ces paragraphes dans le même
   // ordre HTML ; les apparier ici peut voler le style d'un paragraphe homonyme
   // du corps et décaler toutes les correspondances suivantes.
+  const isDeletedRevisionContent = (element: Element, boundary: Element | null) => {
+    let current: Element | null = element;
+    while (current && current !== boundary) {
+      if (current.localName === "del" || current.localName === "moveFrom") return true;
+      current = current.parentElement;
+    }
+    return false;
+  };
   const sources = Array.from(documentBody?.getElementsByTagNameNS("*", "p") || []).filter(paragraph => {
+    // Le contenu supprimé ou déplacé hors du document visible ne doit pas
+    // participer à l'appariement des paragraphes avec le HTML Mammoth.
+    if (isDeletedRevisionContent(paragraph, documentBody)) return false;
     // Un paragraphe d'ancrage Word peut lui-même contenir la forme, même si
     // son parent n'est pas une zone de texte : exclure aussi ce cas.
     if (paragraph.getElementsByTagNameNS("*", "txbxContent").length
@@ -3987,6 +3998,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       // peut être le marqueur fldChar=end qui réactive la lecture du paragraphe.
       if (omitFieldResults && fieldResults.some(Boolean)
         && ["t", "tab", "br", "cr", "noBreakHyphen", "softHyphen"].includes(element.localName)) return;
+      // Les révisions supprimées/déplacées ne sont pas du texte visible,
+      // même si un producteur OOXML y a laissé des w:t au lieu de w:delText.
+      if (element.localName === "del" || element.localName === "moveFrom") return;
       if (element.localName === "t") { value += element.textContent || ""; return; }
       if (element.localName === "tab") { value += "\t"; return; }
       if (element.localName === "br" || element.localName === "cr") { value += "\n"; return; }
@@ -4205,6 +4219,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     };
     let normalizedOffset = 0;
     for (const run of Array.from(source.getElementsByTagNameNS("*", "r"))) {
+      // Ne jamais appliquer le format d'un run supprimé/déplacé au texte
+      // visible homonyme qui le suit dans le paragraphe.
+      if (isDeletedRevisionContent(run, source)) continue;
       // Word stocke tabulations et sauts de ligne dans w:tab/w:br ; Mammoth
       // peut les convertir en espaces ou en <br> avant le formatage des runs.
       const runText = readParagraphText(run).replace(/\t/g, " ");
