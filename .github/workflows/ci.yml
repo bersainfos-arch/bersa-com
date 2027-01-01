@@ -23,6 +23,37 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bloquer les modifications externes des fichiers sensibles
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
+          BASE_SHA: ${{ github.event.before || github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            exit 0
+          fi
+          author="$(git show -s --format='%an' "$HEAD_SHA")"
+          if [ "$ACTOR" = "bersainfos-arch" ] && [ "$author" = "bersainfos-arch" ]; then
+            echo "Modification sensible validée par le propriétaire."
+            exit 0
+          fi
+          if [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "::error::Impossible d'établir la base du contrôle de sécurité."
+            exit 1
+          fi
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          protected="$(printf '%s\n' "$changed" | grep -E '^(\.env|\.github/workflows/|src/integrations/supabase/|src/components/(AuthGate\.tsx|HomeEditor\.tsx|EditorRibbon\.tsx|DocumentReaderPaper\.tsx)|src/lib/(document-import\.ts|document-reader-paper\.ts|writer-.*)|src/styles\.css|src/routes/lecteur\.\$id\.tsx|src/routeTree\.gen\.ts|public/sw\.js|wrangler\.|package\.json|bun\.lock)' || true)"
+          if [ -n "$protected" ]; then
+            echo "::error::Modification externe bloquée sur des fichiers sensibles de BERSA :"
+            printf '%s\n' "$protected"
+            exit 1
+          fi
+          echo "Aucun fichier sensible modifié par un acteur externe."
 
       - name: Installer Bun
         uses: oven-sh/setup-bun@v2
