@@ -23,7 +23,44 @@ export function normalizeWriterDocumentHtml(html: string): string {
   if (pages.length === meaningfulChildren.length && pages.length > 0) {
     return parsed.body.innerHTML;
   }
-  if (pages.length > 0) throw new Error("writer-html-mixed-root");
+  if (pages.length > 0) {
+    // Un document peut contenir des feuilles Writer natives et des blocs
+    // importés hors feuille (par exemple un tableau ou un paragraphe ajouté
+    // par un convertisseur tiers). Ne pas rejeter tout le document : conserver
+    // les feuilles natives et regrouper chaque séquence de blocs isolés dans
+    // une nouvelle feuille éditable, en respectant l'ordre source.
+    const normalized: Node[] = [];
+    let looseContent: Node[] = [];
+    let fragmentIndex = 0;
+    const flushLooseContent = () => {
+      if (!looseContent.some(node =>
+        node.nodeType === Node.ELEMENT_NODE ||
+        (node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim())),
+      )) {
+        looseContent = [];
+        return;
+      }
+      const page = parsed.createElement("section");
+      page.setAttribute("data-writer-page", "");
+      page.setAttribute("data-page-id", "imported-fragment-" + (++fragmentIndex));
+      looseContent.forEach(node => page.appendChild(node));
+      normalized.push(page);
+      looseContent = [];
+    };
+    for (const child of meaningfulChildren) {
+      if (child.nodeType === Node.ELEMENT_NODE && (child as Element).matches("section[data-writer-page]")) {
+        flushLooseContent();
+        normalized.push(child);
+      } else if (child.nodeType === Node.ELEMENT_NODE && (child as Element).matches(".page-break")) {
+        flushLooseContent();
+      } else {
+        looseContent.push(child);
+      }
+    }
+    flushLooseContent();
+    parsed.body.replaceChildren(...normalized);
+    return parsed.body.innerHTML;
+  }
 
   // Les formats non-Word (PDF, RTF, ODT et HTML) signalent parfois leurs
   // frontières de feuilles par des blocs .page-break. Le schéma ProseMirror
