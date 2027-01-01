@@ -1776,3 +1776,16 @@ describe("cascade finale du cadre physique en impression", () => {
     expect(pageRule).not.toContain("calc(25mm * var(--writer-margin-scale, 1))");
   });
 });
+
+
+describe("boîte physique du navigateur à l’impression", () => {
+  it("neutralise les marges implicites du navigateur sans écraser les marges du document", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const pageRule = styles.match(/@page\\s*\\{[^}]*\\}/)?.[0] ?? "";
+    expect(pageRule).toContain("margin: 0;");
+    expect(styles).toContain("padding-top: var(--writer-page-padding-top");
+    expect(styles).toContain("padding-right: var(--writer-page-padding-right");
+    expect(styles).toContain("padding-bottom: var(--writer-page-padding-bottom");
+    expect(styles).toContain("padding-left: var(--writer-page-padding-left");
+  });
+});
