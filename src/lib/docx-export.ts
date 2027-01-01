@@ -7,7 +7,7 @@ import { resolveWriterImageDimension } from "./writer-image-model";
 // and packs it in a ZIP archive (stored entries, CRC32) without external deps.
 
 export type JNode = { type: string; attrs?: any; content?: JNode[]; text?: string; marks?: { type: string; attrs?: any }[] };
-export type DocxOptions = { marginCm?: number; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; differentOddEvenPages?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: WriterPaperFormat; columns?: number | undefined; columnEqualWidth?: boolean | undefined; columnDefinitions?: Array<{ width: string; space: string }> | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; pageBorderEdges?: Record<string, { val?: string; sz?: number; space?: number; color?: string }> | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined; language?: string | undefined; footnoteSeparatorColor?: string | undefined; footnoteSeparatorWidth?: number | undefined; footnoteSeparatorSpace?: number | undefined; direction?: "ltr" | "rtl" | undefined };
+export type DocxOptions = { marginCm?: number; pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null; lineSpacing?: number; landscape?: boolean; headerText?: string; footerText?: string; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; differentFirstPage?: boolean; differentOddEvenPages?: boolean; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; title?: string; fontFamily?: string; fontSize?: string; format?: WriterPaperFormat; columns?: number | undefined; columnEqualWidth?: boolean | undefined; columnDefinitions?: Array<{ width: string; space: string }> | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; pageBorderEdges?: Record<string, { val?: string; sz?: number; space?: number; color?: string }> | undefined; lineNumbers?: boolean | undefined; pageColor?: string | undefined; watermark?: string | undefined; language?: string | undefined; footnoteSeparatorColor?: string | undefined; footnoteSeparatorWidth?: number | undefined; footnoteSeparatorSpace?: number | undefined; direction?: "ltr" | "rtl" | undefined };
 type Img = { id: string; name: string; data: Uint8Array; ext: string; w: number; h: number };
 type LinkRef = { id: string; href: string };
 const safeHyperlink = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href) || /^#[A-Za-z_][A-Za-z0-9_.:-]{0,239}$/.test(href) ? href : "";
@@ -830,8 +830,18 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const [baseWidth, baseHeight] = WRITER_PAPER_DIMENSIONS_TWIPS[opts.format ?? "A4"] ?? WRITER_PAPER_DIMENSIONS_TWIPS.A4;
   const [pw, ph] = opts.landscape ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
   const marginPx = (opts.marginCm ?? 2.54) * 96 / 2.54;
-  const m = Math.round(marginPx * 15);
-  const printableWidthPt = Math.max(1, (pw - 2 * m) / 20);
+  const rawInsets = opts.pageInsets && typeof opts.pageInsets === "object" ? opts.pageInsets : {};
+  const insetTwips = (side: "top" | "right" | "bottom" | "left") => {
+    const value = rawInsets[side];
+    const px = value === undefined || value === null || !Number.isFinite(Number(value)) ? marginPx : Math.max(0, Number(value));
+    return Math.round(px * 15);
+  };
+  const topInsetTwips = insetTwips("top");
+  const rightInsetTwips = insetTwips("right");
+  const bottomInsetTwips = insetTwips("bottom");
+  const leftInsetTwips = insetTwips("left");
+  const printableWidthTwips = Math.max(1, pw - leftInsetTwips - rightInsetTwips);
+  const printableWidthPt = Math.max(1, printableWidthTwips / 20);
   const maxMarginChars = Math.max(8, Math.floor(printableWidthPt / 4.5));
   const headerTextLines = Math.max(0, ...[opts.headerText, opts.firstHeaderText, opts.evenHeaderText].filter(Boolean).map(value => estimateMarginTextLines(value, maxMarginChars)));
   const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText, opts.evenFooterText].filter(Boolean).map(value => estimateMarginTextLines(value, maxMarginChars)));
@@ -845,7 +855,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const frame = resolveWriterPageFrame({
     width: pw / 15,
     height: ph / 15,
-    insets: { top: marginPx, right: marginPx, bottom: marginPx, left: marginPx },
+    insets: { top: topInsetTwips / 15, right: rightInsetTwips / 15, bottom: bottomInsetTwips / 15, left: leftInsetTwips / 15 },
     headerDistance: distanceToTwips(opts.headerDistance ?? "1.25cm") / 15,
     footerDistance: distanceToTwips(opts.footerDistance ?? "1.25cm") / 15,
     headerHeight: Math.max(30, headerLines * 14.4 + 14.7),
@@ -888,9 +898,9 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const numberingInstances: Array<{ id: number; abstractId: number; start: number; level: number }> = [];
   const nextNumberingId = { value: 7 };
   const body = blocks(doc.content, {
-    imgs, links, bookmarks: emittedBookmarks, comments: commentMap, numberingInstances, nextNumberingId, widthTwips: pw - 2 * m, shapeCounter: { value: 1 }, pageBorderFallback: opts,
+    imgs, links, bookmarks: emittedBookmarks, comments: commentMap, numberingInstances, nextNumberingId, widthTwips: printableWidthTwips, shapeCounter: { value: 1 }, pageBorderFallback: opts,
     pageGeometry: {
-      width: pw, height: ph, top: topMargin, right: m, bottom: bottomMargin, left: m,
+      width: pw, height: ph, top: topMargin, right: rightInsetTwips, bottom: bottomMargin, left: leftInsetTwips,
       header: distanceToTwips(opts.headerDistance ?? "1.25cm"),
       footer: distanceToTwips(opts.footerDistance ?? "1.25cm"), gutter: 0,
     },
@@ -944,9 +954,9 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const finalWidth = Number(finalPageLayout?.["width"]) || pw;
   const finalHeight = Number(finalPageLayout?.["height"]) || ph;
   const finalTop = Number(finalPageLayout?.["top"] ?? topMargin);
-  const finalRight = Number(finalPageLayout?.["right"] ?? m);
+  const finalRight = Number(finalPageLayout?.["right"] ?? rightInsetTwips);
   const finalBottom = Number(finalPageLayout?.["bottom"] ?? bottomMargin);
-  const finalLeft = Number(finalPageLayout?.["left"] ?? m);
+  const finalLeft = Number(finalPageLayout?.["left"] ?? leftInsetTwips);
   const finalHeaderValue = Number(finalPageLayout?.["header"]);
   const finalFooterValue = Number(finalPageLayout?.["footer"]);
   const finalHeader = Number.isFinite(finalHeaderValue) && finalHeaderValue >= 0
@@ -1031,7 +1041,7 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const watermark = opts.watermark?.trim() ? `<w:p><w:r><w:pict><v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@5,21600e"><v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/><v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/><v:f eqn="mid @5 @6"/><v:f eqn="mid @8 @5"/><v:f eqn="mid @7 @8"/><v:f eqn="mid @6 @7"/><v:f eqn="sum @6 0 @5"/></v:formulas><v:path textpathok="t" o:connecttype="none"/><o:lock v:ext="edit" text="t" shapetype="t"/></v:shapetype><v:shape id="PowerPlusWaterMarkObject" o:spid="_x0000_s2049" type="#_x0000_t136" style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:117pt;rotation:315;z-index:-251654144;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin" fillcolor="#D8D8D8" stroked="f"><v:fill opacity=".35"/><v:textpath style="font-family:'Calibri';font-size:1pt" string="${esc(opts.watermark)}"/><o:lock v:ext="edit" rotation="t"/></v:shape></w:pict></w:r></w:p>` : "";
   const headerContent = (value: string | undefined, align: string) => {
     if (opts.pageNumbers && pageNumberInHeader && opts.pageNumberAlign === "right" && align === "left" && value && estimateMarginTextLines(value, maxMarginChars) === 1) {
-      return `<w:p><w:pPr><w:jc w:val="left"/><w:tabs><w:tab w:val="right" w:pos="${Math.max(1, pw - 2 * m)}"/></w:tabs></w:pPr>${runsWithLineBreaks(value, 18)}<w:r><w:tab/></w:r>${pageField}</w:p>`;
+      return `<w:p><w:pPr><w:jc w:val="left"/><w:tabs><w:tab w:val="right" w:pos="${Math.max(1, printableWidthTwips)}"/></w:tabs></w:pPr>${runsWithLineBreaks(value, 18)}<w:r><w:tab/></w:r>${pageField}</w:p>`;
     }
     return `${value ? marginParagraph(value, align) : ""}${opts.pageNumbers && pageNumberInHeader ? `<w:p><w:pPr><w:jc w:val="${opts.pageNumberAlign === "left" ? "left" : opts.pageNumberAlign === "right" ? "right" : "center"}"/></w:pPr>${pageField}</w:p>` : (value ? "" : "<w:p/>")}`;
   };
