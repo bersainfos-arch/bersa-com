@@ -986,8 +986,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   /* La surface conserve le format et la géométrie physiques sélectionnés. */
   background-image: none !important;
   border-radius: 0 !important;
-  letter-spacing: 0.012em;
-  word-spacing: 0.04em;
+  letter-spacing: 0;
+  word-spacing: normal;
   overflow-wrap: break-word !important;
   overflow-x: hidden;
   font-size: calc(var(--sheet-w) * 0.02015) !important;
@@ -1154,8 +1154,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   word-break: normal !important;
   overflow-wrap: break-word !important;
   hyphens: none !important;
-  letter-spacing: 0.012em;
-  word-spacing: 0.04em;
+  letter-spacing: 0;
+  word-spacing: normal;
 }
 
 /* Rigid reference paper: zoom scales text, decoration gaps and margin overlays together. */
