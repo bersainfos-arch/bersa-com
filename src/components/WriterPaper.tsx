@@ -709,6 +709,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         // Les notes sont réservées individuellement par page via noteReserves,
         // jamais par la hauteur maximale globale appliquée à tout le document.
         footnoteHeight: 0,
+        reserveMarginBands: true,
       });
       // Le moteur de cadre physique est désormais la source de ces réserves :
       // le corps commence après l'en-tête et s'arrête avant les notes et le pied.
