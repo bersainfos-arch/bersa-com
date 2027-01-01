@@ -1,6 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Download, Pencil, Printer, FileText } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ArrowLeft, AudioLines, CheckCircle2, ChevronDown, CloudCheck, Download, FileText,
+  Grid2X2, Menu, Monitor, MoreHorizontal, Pencil, Printer, Search, Share2,
+  ZoomIn, ZoomOut, Maximize2, X
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,17 +12,13 @@ import { sanitizeDocumentHtml } from "@/lib/document-import";
 import { getDocumentFormat, getDocumentType, documentFormatLabel, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
 import { DocumentReaderPaper } from "@/components/DocumentReaderPaper";
-import { buildReaderPaper } from "@/lib/document-reader-paper";
+import { PdfReaderPages } from "@/components/PdfReaderPages";
 
 export const Route = createFileRoute("/lecteur/$id")({
   head: () => ({ meta: [
     { title: "Lecture de document — BERSA" },
-    { name: "description", content: "Consultez votre document dans sa mise en page avant de le modifier dans BERSA Writer." },
+    { name: "description", content: "Consultez votre document dans une présentation paginée adaptée au téléphone." },
     { name: "robots", content: "noindex, nofollow" },
-    { property: "og:title", content: "Lecture de document — BERSA" },
-    { property: "og:description", content: "Votre document sur son papier avant modification." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary" },
   ] }),
   component: DocumentReader,
 });
@@ -31,6 +31,13 @@ function DocumentReader() {
   const [doc, setDoc] = useState<ReaderDoc | null>(null);
   const [error, setError] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
+  const [zoom, setZoom] = useState(1);
+  const [page, setPage] = useState(1);
+  const [pageCount, setPageCount] = useState(1);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
   useEffect(() => {
     let active = true;
     void supabase.from("user_docs").select("id,title,content,category,updated_at,word_count").eq("id", id).maybeSingle()
@@ -40,59 +47,132 @@ function DocumentReader() {
         setDoc(data);
         const sourcePath = data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1];
         if (sourcePath && /\.pdf$/i.test(data.title)) {
-          try { const url = await signedCommunity(sourcePath); if (active) setSourceUrl(url); } catch { if (active) setSourceUrl(""); }
+          try { const url = await signedCommunity(sourcePath); if (active) setSourceUrl(url); }
+          catch { if (active) setSourceUrl(""); }
         }
       });
     return () => { active = false; };
   }, [id]);
 
-  if (error) return <AppShell><div className="mx-auto max-w-3xl px-4 py-10 text-center"><p className="text-sm text-destructive">{error}</p><Button asChild className="mt-4"><Link to="/documents">Retour aux fichiers</Link></Button></div></AppShell>;
-  if (!doc) return <AppShell><p className="px-4 py-8 text-sm text-muted-foreground">Ouverture du document…</p></AppShell>;
+  const format = doc ? getDocumentFormat(doc.title, doc.category) : "txt";
+  const html = useMemo(() => sanitizeDocumentHtml(doc?.content || ""), [doc?.content]);
+  const onPageChange = useCallback((next: number) => setPage(next), []);
+  const pdf = format === "pdf" && Boolean(sourceUrl);
 
-  const format = getDocumentFormat(doc.title, doc.category);
-  const html = sanitizeDocumentHtml(doc.content || "");
+  useEffect(() => {
+    if (!doc) return;
+    if (pdf) return;
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const pages = parsed.querySelectorAll("section[data-writer-page]").length;
+    setPageCount(Math.max(1, pages));
+  }, [doc, html, pdf]);
+
   const print = () => {
+    if (pdf && sourceUrl) { const w = window.open(sourceUrl, "_blank", "noopener"); w?.focus(); return; }
     const w = window.open("", "_blank");
-    if (!w) return;
-    w.document.write(buildReaderPaper(doc.content, doc.title));
+    if (!w || !doc) return;
+    w.document.write("<!doctype html><html><head><title></title></head><body>" + html + "</body></html>");
     w.document.close(); w.focus(); setTimeout(() => w.print(), 250);
   };
-  const downloadText = () => {
+  const download = () => {
+    if (!doc) return;
     const blob = new Blob([doc.content], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = `${doc.title.replace(/[^\p{L}\p{N}._ -]/gu, "_") || "document"}.html`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const a = document.createElement("a");
+    a.href = pdf && sourceUrl ? sourceUrl : url;
+    a.download = doc.title;
+    a.click();
+    if (!pdf) setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+  const share = async () => {
+    if (!doc) return;
+    const text = doc.title + " — document consulté dans BERSA";
+    if (navigator.share) {
+      try { await navigator.share({ title: doc.title, text, url: window.location.href }); } catch { /* Annulation du partage. */ }
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(window.location.href);
+    }
+  };
+  const speak = () => {
+    if (!doc || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const text = doc.content.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "fr-FR";
+    window.speechSynthesis.speak(utterance);
+  };
+  const searchCount = query.trim()
+    ? (doc?.content.toLocaleLowerCase().split(query.trim().toLocaleLowerCase()).length ?? 1) - 1
+    : 0;
+
+  if (error) return <AppShell><div className="mx-auto max-w-3xl px-4 py-10 text-center"><p className="text-sm text-destructive">{error}</p><Button asChild className="mt-4"><Link to="/documents">Retour aux fichiers</Link></Button></div></AppShell>;
+  if (!doc) return <AppShell minimal><div className="flex min-h-[60dvh] items-center justify-center text-sm text-muted-foreground">Ouverture du document…</div></AppShell>;
 
   return (
-    <AppShell>
-      <div className="mx-auto min-h-[calc(100dvh-5rem)] w-full max-w-4xl min-w-0 overflow-x-hidden pb-28">
-        <header className="sticky top-12 z-20 flex min-w-0 flex-wrap items-center gap-1.5 border-b bg-background/95 px-2 py-1.5 backdrop-blur sm:flex-nowrap sm:gap-2.5 sm:px-3 sm:py-2">
-          <Button variant="ghost" size="icon" aria-label="Retour" onClick={() => navigate({ to: "/documents" })}><ArrowLeft className="h-5 w-5" /></Button>
-          <DocumentTypeIcon type={getDocumentType(doc.category + " " + doc.title)} className="h-8 w-8 rounded-lg" /><DocumentFormatIcon format={format} className="h-9 w-9 rounded-lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-bold">{doc.title}</h1>
-            <p className="text-[10px] leading-tight text-muted-foreground">Lecteur {documentFormatLabel(format)} · {doc.word_count.toLocaleString("fr-FR")} mots</p>
+    <AppShell minimal>
+      <div className="fixed inset-0 z-30 flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-[#e9edf2] text-slate-900">
+        <header className="relative z-30 flex h-[58px] shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-2 shadow-sm">
+          <Button variant="ghost" size="icon" aria-label="Retour" className="h-10 w-9 shrink-0" onClick={() => navigate({ to: "/documents" })}><ArrowLeft className="h-5 w-5" /></Button>
+          <div className="min-w-0 flex-1 px-1">
+            <p className="truncate text-[12px] font-semibold">{doc.title}</p>
+            <p className="text-[10px] text-slate-500">Lecteur {documentFormatLabel(format)} · {doc.word_count.toLocaleString("fr-FR")} mots</p>
           </div>
-          <Button variant="ghost" size="icon" aria-label="Imprimer ou enregistrer en PDF" onClick={print}><Printer className="h-4 w-4" /></Button>
-          <Button variant="ghost" size="icon" aria-label="Télécharger une copie HTML" onClick={downloadText}><Download className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="Lire à voix haute" title="Lire à voix haute" onClick={speak}><AudioLines className="h-5 w-5" /></Button>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center text-emerald-600" title="Document chargé"><CloudCheck className="h-6 w-6" /></span>
+          <Button variant="outline" size="sm" className="h-8 min-w-[42px] shrink-0 px-1.5 text-xs tabular-nums" title="Réduire ou agrandir le document" onClick={() => setZoom(value => value >= 1.5 ? 0.75 : value + 0.25)}>{Math.round(zoom * 100)}</Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="Partager" onClick={() => void share()}><Share2 className="h-5 w-5" /></Button>
+          <div className="relative">
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="Menu du lecteur" onClick={() => setToolsOpen(value => !value)}><Menu className="h-6 w-6" /></Button>
+            {toolsOpen && <div className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+              <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-slate-100" onClick={print}><Printer className="h-4 w-4" /> Imprimer / enregistrer en PDF</button>
+              <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-slate-100" onClick={download}><Download className="h-4 w-4" /> Télécharger une copie</button>
+              <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-slate-100" onClick={() => { setZoom(1); setToolsOpen(false); }}><Maximize2 className="h-4 w-4" /> Ajuster à l’écran</button>
+            </div>}
+          </div>
         </header>
 
-        <main className="mx-auto mt-1 w-full min-w-0 max-w-[820px] overflow-x-hidden px-2 sm:mt-2 sm:px-3">
-          <article className="min-h-[55vh] w-full min-w-0 overflow-hidden bg-white text-slate-900 shadow-sm sm:min-h-[65vh]">
-            {format === "pdf" && sourceUrl ? <iframe src={sourceUrl} title={"Lecteur PDF — " + doc.title} className="h-[68dvh] min-h-[360px] w-full max-w-full rounded-lg border-0 bg-slate-100 sm:h-[72vh] sm:min-h-[520px]" /> :
-              format === "image" && !/<img\b/i.test(html) ? <div className="flex min-h-64 flex-col items-center justify-center gap-2 text-center text-slate-500"><FileText className="h-10 w-10" /><p className="text-sm">Aucune image originale n’est intégrée à ce document.</p></div> :
-              <DocumentReaderPaper content={doc.content} title={doc.title} />}
-          </article>
-          <p className="mt-3 text-center text-[11px] text-muted-foreground">Dernière modification : {new Date(doc.updated_at).toLocaleString("fr-FR")}</p>
+        {searchOpen && <div className="z-20 flex shrink-0 items-center gap-2 border-b bg-white px-3 py-2">
+          <Search className="h-4 w-4 text-slate-500" />
+          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Rechercher dans le document" className="min-w-0 flex-1 bg-transparent text-sm outline-none" autoFocus />
+          <span className="text-[10px] text-slate-500">{searchCount} résultat(s)</span>
+          <button aria-label="Fermer la recherche" onClick={() => { setSearchOpen(false); setQuery(""); }}><X className="h-4 w-4" /></button>
+        </div>}
+
+        <main className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" onClick={() => toolsOpen && setToolsOpen(false)}>
+          {pdf
+            ? <PdfReaderPages url={sourceUrl} zoom={zoom} onPageCount={setPageCount} onPageChange={onPageChange} />
+            : <div className="mx-auto min-h-full w-full max-w-[900px] py-3">
+                {format === "image" && !/<img\b/i.test(html)
+                  ? <div className="m-4 flex min-h-64 flex-col items-center justify-center gap-2 bg-white p-8 text-center text-slate-500"><FileText className="h-10 w-10" /><p className="text-sm">Aucune image originale n’est intégrée à ce document.</p></div>
+                  : <DocumentReaderPaper content={doc.content} title={doc.title} zoom={zoom} />}
+              </div>}
         </main>
 
-        <div className="fixed inset-x-0 bottom-0 z-40 w-full border-t bg-background/95 px-2 py-2 pb-[max(10px,env(safe-area-inset-bottom))] backdrop-blur">
-          <div className="mx-auto flex w-full max-w-4xl min-w-0 gap-2 sm:gap-3">
-            <Button variant="outline" className="h-11 min-w-0 flex-1 px-2 text-xs sm:text-sm" onClick={() => navigate({ to: "/documents" })}><ArrowLeft className="mr-1 h-4 w-4 shrink-0 sm:mr-2" /><span className="truncate">Fermer</span></Button>
-            <Button className="h-11 min-w-0 flex-[1.6] whitespace-normal px-2 text-[11px] leading-tight sm:text-sm" onClick={() => { try { sessionStorage.setItem("bersa-document-id", id); } catch {} navigate({ to: "/redaction" }); }}><Pencil className="mr-1 h-4 w-4 shrink-0 sm:mr-2" /><span className="line-clamp-2 text-center">Modifier avec BERSA Rédaction</span></Button>
+        <div className="pointer-events-none absolute bottom-[86px] left-4 z-20">
+          <div className="pointer-events-auto flex h-12 items-center gap-3 rounded-full border border-slate-100 bg-white/95 px-4 shadow-lg backdrop-blur">
+            <span className="text-sm tabular-nums underline decoration-slate-400 underline-offset-4">{page} / {pageCount}</span>
+            <span className="h-6 w-px bg-slate-200" />
+            <button className="text-blue-600" title="Ajuster à la largeur" aria-label="Ajuster à la largeur" onClick={() => setZoom(1)}><Grid2X2 className="h-5 w-5" /></button>
           </div>
         </div>
+
+        <nav className="relative z-30 grid h-[86px] shrink-0 grid-cols-5 items-center gap-1 rounded-t-[28px] border-t border-slate-100 bg-white px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 shadow-[0_-5px_24px_rgba(15,23,42,.08)]">
+          <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => { try { sessionStorage.setItem("bersa-document-id", id); } catch {} navigate({ to: "/redaction" }); }}>
+            <Pencil className="h-6 w-6" /><span>Autoriser la<br />modification</span>
+          </button>
+          <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => setZoom(1)}>
+            <Maximize2 className="h-6 w-6" /><span>Ajuster à<br />l’écran</span>
+          </button>
+          <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => setSearchOpen(value => !value)}>
+            <Search className="h-6 w-6" /><span>Rechercher<br />dans le texte</span>
+          </button>
+          <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => setToolsOpen(value => !value)}>
+            <Grid2X2 className="h-6 w-6" /><span>Outils</span>
+          </button>
+          <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => { try { sessionStorage.setItem("bersa-document-id", id); } catch {} navigate({ to: "/redaction" }); }}>
+            <Monitor className="h-6 w-6" /><span>Modifier sur<br />PC</span>
+          </button>
+        </nav>
       </div>
     </AppShell>
   );
