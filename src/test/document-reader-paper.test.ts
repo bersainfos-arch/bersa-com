@@ -53,6 +53,13 @@ describe("fidélité du papier importé", () => {
     expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent).toContain("sharedGeometry");
     expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent).toContain("bodyNodes");
   });
+  it("transmet la hauteur totale réelle de toutes les feuilles au conteneur du lecteur", () => {
+    const parsed = new DOMParser().parseFromString(buildReaderPaper("<p>Texte</p>", "Hauteur"), "text/html");
+    const script = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
+    expect(script).toContain("bersa-reader-document-height");
+    expect(script).toContain("stack.getBoundingClientRect()");
+    expect(script).toContain("bersa-reader-page-count");
+  });
   it("attend les polices et les images avant de mesurer les limites physiques des pages", () => {
     const parsed = new DOMParser().parseFromString(buildReaderPaper('<p>Texte</p><img src="https://example.test/image.png">', "Chargement"), "text/html");
     const script = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
