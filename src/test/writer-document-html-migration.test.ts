@@ -57,10 +57,19 @@ describe("migration HTML vers les pages Writer", () => {
     expect(parsed.body.querySelectorAll(".page-break")).toHaveLength(0);
   });
 
-  it("refuse une racine mélangeant pages et blocs", () => {
-    expect(() => normalizeWriterDocumentHtml(
-      '<section data-writer-page><p>Page</p></section><p>Bloc isolé</p>',
-    )).toThrow("writer-html-mixed-root");
+  it("récupère les blocs isolés autour des pages natives sans bloquer l'édition", () => {
+    const html = '<section data-writer-page data-page-id="p1"><p>Page native</p></section>' +
+      '<p>Bloc isolé avant</p><div class="page-break"></div><table><tbody><tr><td>Tableau isolé</td></tr></tbody></table>' +
+      '<section data-writer-page data-page-id="p2"><p>Seconde page native</p></section>';
+    const parsed = new DOMParser().parseFromString(normalizeWriterDocumentHtml(html), "text/html");
+    const pages = Array.from(parsed.body.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(4);
+    expect(pages[0]?.getAttribute("data-page-id")).toBe("p1");
+    expect(pages[1]?.textContent).toContain("Bloc isolé avant");
+    expect(pages[2]?.querySelector("table td")?.textContent).toBe("Tableau isolé");
+    expect(pages[3]?.getAttribute("data-page-id")).toBe("p2");
+    expect(parsed.body.textContent).toContain("Page native");
+    expect(parsed.body.textContent).toContain("Seconde page native");
   });
 
   it("conserve les nœuds texte et espaces autour des blocs", () => {
