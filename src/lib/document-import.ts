@@ -4122,9 +4122,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       const starts: number[] = [];
       const ends: number[] = [];
       for (let position = 0; position < value.length; position += 1) {
-        if (/\\s/.test(value[position]!)) {
+        if (/\s/.test(value[position]!)) {
           const rawStart = position;
-          while (position + 1 < value.length && /\\s/.test(value[position + 1]!)) position += 1;
+          while (position + 1 < value.length && /\s/.test(value[position + 1]!)) position += 1;
           text += " ";
           starts.push(rawStart);
           ends.push(position + 1);
@@ -4140,7 +4140,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     for (const run of Array.from(source.getElementsByTagNameNS("*", "r"))) {
       // Word stocke tabulations et sauts de ligne dans w:tab/w:br ; Mammoth
       // peut les convertir en espaces ou en <br> avant le formatage des runs.
-      const runText = readParagraphText(run).replace(/\\t/g, " ");
+      const runText = readParagraphText(run).replace(/\t/g, " ");
       if (!runText) continue;
       const comparableText = readHtmlBlockText(target);
       const normalizedTarget = normalizeWithOffsets(comparableText);
