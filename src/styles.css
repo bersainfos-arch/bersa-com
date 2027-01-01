@@ -12658,15 +12658,17 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
    revienne à la ligne au lieu de pousser la feuille hors de sa zone utile. */
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, pre, ul, ol, li, figure, dl, hr) {
   box-sizing: border-box !important;
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: break-word;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(table) {
   box-sizing: border-box !important;
-  min-width: 0;
-  max-width: 100%;
-  table-layout: auto;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
   overflow-wrap: anywhere !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(td, th) {
@@ -13120,11 +13122,12 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
    La zone contentDOM est déjà réduite par les quatre marges physiques.
    On bloque les largeurs minimales et les jetons trop longs, sans écraser
    les dimensions explicites des images ni les transformations des objets ancrés. */
-.home-editor .bersa-writer-workspace .writer-page-node-content {
-  box-sizing: border-box;
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: break-word;
+.home-editor .bersa-writer-workspace .writer-page-node-content,
+.home-editor .bersa-writer-workspace .writer-page-node-content * {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, li, td, th, figcaption) {
   white-space: pre-wrap;
