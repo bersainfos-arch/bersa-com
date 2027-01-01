@@ -879,9 +879,9 @@ describe("export Word réel", () => {
       pageNumbers: true,
       pageNumberAlign: "right",
     }));
-    // Une seule bande de pied de page (30 px) + sa distance au bord + l'espace
-    // de séparation du corps, sans ajouter une seconde ligne de pagination.
-    expect(archive).toContain('w:bottom="1249"');
+    // Le pied auteur-pagination reste dans la bande de pied Word.
+    // Il ne gonfle pas la marge physique inférieure de 1,27 cm.
+    expect(archive).toContain('w:bottom="720"');
   });
 
   it("garde la même ligne auteur-pagination sur le pied de première page", () => {
