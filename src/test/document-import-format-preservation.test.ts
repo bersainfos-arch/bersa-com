@@ -2935,3 +2935,17 @@ describe("import ODT — listes structurées", () => {
     expect(parsed.querySelector("ol")?.children).toHaveLength(2);
   });
 });
+
+
+describe("import ODT — erreurs de structure", () => {
+  it("interrompt l'import lorsque le XML des styles de page est illisible", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("content.xml", '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text><text:p>Contenu présent</text:p></office:text></office:body></office:document-content>');
+    zip.file("styles.xml", '<office:document-styles><office:styles>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "styles-corrompus.odt", size: buffer.byteLength, type: "application/vnd.oasis.opendocument.text", arrayBuffer: async () => buffer } as File;
+    await expect(importDocumentFile(file)).rejects.toThrow(/Import ODT interrompu.*XML.*illisible/);
+  });
+});
