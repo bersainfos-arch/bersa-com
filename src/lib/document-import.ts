@@ -4799,9 +4799,10 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     let layout: ImportedDocxLayout | undefined;
     try {
       layout = await readOdtLayout(buffer);
-    } catch (error) {
-      const detail = error instanceof Error && error.message ? " " + error.message : "";
-      throw new Error("Import ODT interrompu : les réglages de page n’ont pas pu être lus. Le document original n’a pas été chargé partiellement." + detail);
+    } catch {
+      // La géométrie de page est un enrichissement facultatif : le contenu ODT
+      // déjà converti reste importable avec les réglages Writer par défaut.
+      layout = undefined;
     }
     return { html, ...(layout ? { layout } : {}) };
   }
