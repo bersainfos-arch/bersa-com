@@ -653,15 +653,21 @@ export function pdfPositionedTextRuns(
     current = null;
   };
   for (const segment of segments) {
-    const line = Math.round(segment.y);
     if (!segment.text) continue;
-    if (/^\s+$/u.test(segment.text)) {
-      flush();
-      continue;
+    const line = Math.round(segment.y);
+    // Range peut renvoyer un fragment contenant à la fois du texte et des espaces.
+    // Découper en conservant les séparateurs évite de réintroduire les blancs CSS
+    // dans le texte PDF, tout en gardant l'abscisse mesurée de chaque mot.
+    for (const token of segment.text.split(/(\\s+)/u)) {
+      if (!token) continue;
+      if (/^\\s+$/u.test(token)) {
+        flush();
+        continue;
+      }
+      if (current && Math.round(current.y) !== line) flush();
+      if (!current) current = { x: segment.x, y: segment.y, text: token };
+      else current.text += token;
     }
-    if (current && Math.round(current.y) !== line) flush();
-    if (!current) current = { x: segment.x, y: segment.y, text: segment.text };
-    else current.text += segment.text;
   }
   flush();
   return runs;
