@@ -379,8 +379,8 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
   it("refuse l'aperçu global lorsque deux feuilles ont des géométries différentes", () => {
     const root = document.createElement("div");
     root.innerHTML = `
-      <section class="writer-page-node" data-page-settings='{"format":"A4","orientation":"Portrait","pageInsets":{"top":96,"right":72,"bottom":96,"left":72}}'></section>
-      <section class="writer-page-node" data-page-settings='{"format":"Letter","orientation":"Portrait","pageInsets":{"top":96,"right":72,"bottom":96,"left":72}}'></section>
+      <section class="writer-page-node" data-writer-page data-page-settings='{"format":"A4","orientation":"Portrait","pageInsets":{"top":96,"right":72,"bottom":96,"left":72}}'></section>
+      <section class="writer-page-node" data-writer-page data-page-settings='{"format":"Letter","orientation":"Portrait","pageInsets":{"top":96,"right":72,"bottom":96,"left":72}}'></section>
     `;
     Object.defineProperty(root, "offsetWidth", { value: geometry.width });
 
@@ -395,8 +395,8 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     const root = document.createElement("div");
     const settings = '{"format":"A4","orientation":"Portrait","pageInsets":{"top":96,"right":72,"bottom":96,"left":72}}';
     root.innerHTML = `
-      <section class="writer-page-node" data-page-settings='${settings}'></section>
-      <section class="writer-page-node" data-page-settings='${settings}'></section>
+      <section class="writer-page-node" data-writer-page data-page-settings='${settings}'></section>
+      <section class="writer-page-node" data-writer-page data-page-settings='${settings}'></section>
     `;
     Object.defineProperty(root, "offsetWidth", { value: geometry.width });
 
