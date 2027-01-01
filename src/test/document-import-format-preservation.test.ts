@@ -1318,6 +1318,18 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
 });
 
 describe("verrouillage et reconnaissance des cadres DOCX importés", () => {
+  it("préserve les distances d’en-tête et de pied Word explicitement nulles", () => {
+    const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "11906", height: "16838", top: "1440", right: "1440", bottom: "1440", left: "1440",
+      header: "0", footer: "0",
+    }));
+    expect(settings).toMatchObject({ headerDistance: "0.00cm", footerDistance: "0.00cm" });
+    const defaults = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "11906", height: "16838", top: "1440", right: "1440", bottom: "1440", left: "1440",
+    }));
+    expect(defaults).toMatchObject({ headerDistance: "1.27cm", footerDistance: "1.27cm" });
+  });
+
   it("convertit les quatre marges OOXML sans les réduire à une seule marge horizontale", () => {
     const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
       type: "nextPage", width: "11906", height: "16838", orientation: "portrait",
