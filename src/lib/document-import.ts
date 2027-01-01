@@ -4951,11 +4951,13 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const mammoth = await import("mammoth");
     const buffer = await file.arrayBuffer();
     let layout: ImportedDocxLayout | undefined;
+    const importWarnings: string[] = [];
     try {
       layout = await readDocxLayout(buffer);
     } catch {
-      // La mise en page native Writer permet d'ouvrir le document même si
-      // ses métadonnées de section Word sont atypiques ou incomplètes.
+      // L'import du contenu reste possible, mais la perte de géométrie doit
+      // être signalée à l'utilisateur au lieu d'être masquée.
+      importWarnings.push("Géométrie des sections et marges Word non restaurée");
       layout = undefined;
     }
     // Mammoth expose deux contrats d'entrée selon le runtime :
@@ -4978,27 +4980,31 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     // indépendants et facultatifs : un élément atypique ne doit pas empêcher
     // l'import du document entier. En cas d'échec, conserver la dernière version
     // HTML valide et poursuivre les autres restaurations.
-    const restoreBestEffort = async <T,>(fallback: T, action: () => Promise<T>): Promise<T> => {
+    const restoreBestEffort = async <T,>(label: string, fallback: T, action: () => Promise<T>): Promise<T> => {
       try {
         return await action();
-      } catch {
+      } catch (error) {
+        importWarnings.push(label);
+        // Le contenu Mammoth déjà converti reste disponible. L'échec est
+        // maintenant visible et traçable, jamais présenté comme une réussite.
+        console.warn("[BERSA Writer] Restauration DOCX partielle :", label, error);
         return fallback;
       }
     };
-    const withDirectFormatting = await restoreBestEffort(result.value, () => restoreDocxDirectFormatting(result.value, buffer));
-    const withBookmarks = await restoreBestEffort(withDirectFormatting, () => restoreDocxBookmarks(withDirectFormatting, buffer));
-    const withTableFormatting = await restoreBestEffort(withBookmarks, () => restoreDocxTableFormatting(withBookmarks, buffer));
-    const withNumbering = await restoreBestEffort(withTableFormatting, () => restoreDocxNumbering(withTableFormatting, buffer));
-    const withPageBreaks = await restoreBestEffort(withNumbering, () => restoreDocxPageBreaks(withNumbering, buffer));
-    const withImageDimensions = await restoreBestEffort(withPageBreaks, () => restoreDocxImageDimensions(withPageBreaks, buffer));
-    const withTextBoxes = await restoreBestEffort(withImageDimensions, () => restoreDocxTextBoxes(withImageDimensions, buffer));
-    const withComments = await restoreBestEffort(withTextBoxes, () => restoreMammothComments(withTextBoxes, buffer));
-    const withEndnotes = await restoreBestEffort(withComments, () => restoreDocxEndnotes(withComments, buffer));
-    const withDocxFootnotes = await restoreBestEffort(withEndnotes, () => restoreDocxFootnotes(withEndnotes, buffer, layout));
+    const withDirectFormatting = await restoreBestEffort("Mise en forme directe (polices, tailles et paragraphes)", result.value, () => restoreDocxDirectFormatting(result.value, buffer));
+    const withBookmarks = await restoreBestEffort("Signets et renvois", withDirectFormatting, () => restoreDocxBookmarks(withDirectFormatting, buffer));
+    const withTableFormatting = await restoreBestEffort("Mise en forme des tableaux", withBookmarks, () => restoreDocxTableFormatting(withBookmarks, buffer));
+    const withNumbering = await restoreBestEffort("Listes et numérotation", withTableFormatting, () => restoreDocxNumbering(withTableFormatting, buffer));
+    const withPageBreaks = await restoreBestEffort("Sauts de page et de section", withNumbering, () => restoreDocxPageBreaks(withNumbering, buffer));
+    const withImageDimensions = await restoreBestEffort("Dimensions et position des images", withPageBreaks, () => restoreDocxImageDimensions(withPageBreaks, buffer));
+    const withTextBoxes = await restoreBestEffort("Zones de texte et formes", withImageDimensions, () => restoreDocxTextBoxes(withImageDimensions, buffer));
+    const withComments = await restoreBestEffort("Commentaires Word", withTextBoxes, () => restoreMammothComments(withTextBoxes, buffer));
+    const withEndnotes = await restoreBestEffort("Notes de fin", withComments, () => restoreDocxEndnotes(withComments, buffer));
+    const withDocxFootnotes = await restoreBestEffort("Notes de bas de page", withEndnotes, () => restoreDocxFootnotes(withEndnotes, buffer, layout));
     const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withDocxFootnotes, layout));
-    const structuredHtml = await restoreBestEffort(safeHtml, () => structureDocxSectionPages(safeHtml, buffer));
+    const structuredHtml = await restoreBestEffort("Structuration des pages et sections", safeHtml, () => structureDocxSectionPages(safeHtml, buffer));
     const retainedHtml = retainDocxSourcePageCount(structuredHtml, layout?.sourcePageCount);
-    return { html: retainedHtml, ...(layout ? { layout } : {}) };
+    return { html: retainedHtml, ...(layout ? { layout } : {}), ...(importWarnings.length ? { warnings: importWarnings } : {}) };
   }
 
   // 2. RTF : conversion locale des paragraphes et marques typographiques.
@@ -5014,14 +5020,17 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const buffer = await file.arrayBuffer();
     const html = await readOdtHtml(buffer);
     let layout: ImportedDocxLayout | undefined;
+    let warnings: string[] = [];
     try {
       layout = await readOdtLayout(buffer);
-    } catch {
-      // La géométrie de page est un enrichissement facultatif : le contenu ODT
-      // déjà converti reste importable avec les réglages Writer par défaut.
+    } catch (error) {
+      // Le texte ODT reste importable, mais l'échec de géométrie ne doit pas
+      // être silencieux : l'utilisateur doit savoir que les marges peuvent différer.
+      warnings = ["Géométrie des pages et marges ODT non restaurée"];
+      console.warn("[BERSA Writer] Géométrie ODT non restaurée :", error);
       layout = undefined;
     }
-    return { html, ...(layout ? { layout } : {}) };
+    return { html, ...(layout ? { layout } : {}), ...(warnings.length ? { warnings } : {}) };
   }
 
   // 4. Pages HTML et anciens fichiers .doc exportés en HTML.
