@@ -2882,8 +2882,8 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
   // dans Writer, sans dépendre d'un chemin temporaire du fichier source.
   for (const imageNode of Array.from(doc.getElementsByTagNameNS("*", "image"))) {
     const href = attr(imageNode, "href");
-    if (!href || /^(?:https?:|data:|file:|\\/\\/)/i.test(href)) continue;
-    const cleanPath = href.split(/[?#]/, 1)[0]!.replace(/^\\.\\//, "");
+    if (!href || /^(?:https?:|data:|file:|\/\/)/i.test(href)) continue;
+    const cleanPath = href.split(/[?#]/, 1)[0]!.replace(/^\.\//, "");
     const segments = cleanPath.split("/");
     if (!cleanPath || segments.some(segment => segment === ".." || !segment)) {
       throw new Error("Image ODT ignorée : chemin interne non valide.");
