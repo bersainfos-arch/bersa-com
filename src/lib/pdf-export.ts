@@ -197,7 +197,24 @@ export function pdfSectionPageLayout(
   const pageBorderColor = String(settings["pageBorderColor"] || "#cbd5e1");
   const headerDistance = String(settings["headerDistance"] ?? "1.27cm");
   const footerDistance = String(settings["footerDistance"] ?? "1.27cm");
-  const readText = (key: string, fallback?: string) => typeof settings[key] === "string" ? settings[key] as string : fallback;
+  // Distinguer une propriété réellement absente d'un champ explicitement vide.
+  // La normalisation ajoute des valeurs par défaut ; sans cette vérification,
+  // une section qui ne définit pas d'en-tête écrase l'en-tête global avec "".
+  let rawSettingsRecord: Record<string, unknown> = {};
+  if (typeof rawSettings === "string") {
+    try {
+      const parsed: unknown = JSON.parse(rawSettings);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        rawSettingsRecord = parsed as Record<string, unknown>;
+      }
+    } catch { /* Les réglages invalides utilisent les valeurs générales. */ }
+  } else if (rawSettings && typeof rawSettings === "object" && !Array.isArray(rawSettings)) {
+    rawSettingsRecord = rawSettings as Record<string, unknown>;
+  }
+  const readText = (key: string, fallback?: string) => {
+    if (!Object.prototype.hasOwnProperty.call(rawSettingsRecord, key)) return fallback;
+    return typeof settings[key] === "string" ? settings[key] as string : fallback;
+  };
   const readAlign = (key: string): "left" | "center" | "right" | undefined => settings[key] === "left" || settings[key] === "center" || settings[key] === "right" ? settings[key] : undefined;
   const fontFamily = String(settings["fontFamily"] || "Aptos");
   const fontSize = String(settings["fontSize"] || "11pt");
