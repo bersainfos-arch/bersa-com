@@ -77,8 +77,15 @@ export function resolveWriterPageFrame(input: WriterPageFrameInput): WriterPageF
 
   const bodyLeft = insets.left;
   const bodyRight = Math.max(bodyLeft, width - insets.right);
-  const bodyTop = Math.min(height, Math.max(insets.top, headerDistance + headerHeight + (headerHeight > 0 ? gap : 0)));
-  const bodyBottom = Math.min(height, Math.max(0, Math.min(height - insets.bottom, height - footerDistance - footerHeight - (footerHeight > 0 ? gap : 0))));
+  // Les marges physiques sont les limites du corps. En-tête et pied doivent
+  // tenir dans ces bandes : ils ne peuvent pas déplacer silencieusement le
+  // texte et modifier les marges importées.
+  const bodyTop = Math.min(height, insets.top);
+  const bodyBottom = Math.min(height, Math.max(0, height - insets.bottom));
+  const headerEnd = headerDistance + headerHeight + (headerHeight > 0 ? gap : 0);
+  const footerStart = height - footerDistance - footerHeight - (footerHeight > 0 ? gap : 0);
+  if (headerHeight > 0 && headerEnd > bodyTop) errors.push("header-overlaps-body-margin");
+  if (footerHeight > 0 && footerStart < bodyBottom) errors.push("footer-overlaps-body-margin");
   const footnotesTop = Math.max(bodyTop, bodyBottom - footnoteHeight);
   const bodyEnd = Math.max(bodyTop, footnotesTop - (footnoteHeight > 0 ? gap : 0));
   const bodyWidth = Math.max(0, bodyRight - bodyLeft);
