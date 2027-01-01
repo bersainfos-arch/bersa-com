@@ -1780,7 +1780,18 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         // Le sectPr porté par le paragraphe clôt la section précédente ;
         // une frontière continue prend effet avec la section suivante.
         const nextLayout = serializeSection(sectionNodes[nextSectionIndex], JSON.stringify({ type: "continuous" }));
-        if (nextLayout) child.setAttribute("data-section-layout", nextLayout);
+        if (nextLayout) {
+          // Garder le sectPr OOXML intact pour l'export Word, tout en ajoutant
+          // les réglages Writer résolus dont l'export PDF a besoin.
+          let rawLayout: Record<string, unknown> = {};
+          try { rawLayout = JSON.parse(nextLayout) as Record<string, unknown>; } catch { /* métadonnées brutes absentes */ }
+          const resolvedSettings = docxSectionLayoutToWriterSettings(nextLayout) || {};
+          child.setAttribute("data-section-layout", JSON.stringify({
+            ...rawLayout,
+            ...resolvedSettings,
+            ...(sectionMarginContent[nextSectionIndex] || {}),
+          }));
+        }
         child.setAttribute("data-section-layout-resolved", "true");
         current.appendChild(child);
         sectionIndex = nextSectionIndex;
