@@ -206,6 +206,11 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
+          expected_key="$(sed -n 's/^VITE_SUPABASE_PUBLISHABLE_KEY="\([^"]*\)".*/\1/p' .env)"
+          if [ -z "$expected_key" ] || [ "$VITE_SUPABASE_PUBLISHABLE_KEY" != "$expected_key" ]; then
+            echo "::error::Le secret GitHub Actions Supabase ne correspond pas à la configuration historique restaurée dans .env."
+            exit 1
+          fi
           sed -i "s/__BERSA_BUILD_VERSION__/${GITHUB_SHA}/g" public/sw.js
           bun run build
 
