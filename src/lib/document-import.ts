@@ -797,14 +797,21 @@ function xmlFootnoteContent(
     Array.from(run.children).forEach(walk);
     return children;
   };
-  const readContainer = (container: Element, output: any[], inheritedMarks: any[]) => {
+  const readContainer = (container: Element, output: any[], inheritedMarks: any[], inheritedHref = "") => {
     for (const child of Array.from(container.children)) {
-      if (child.localName === "r") output.push(...readRun(child, "", inheritedMarks));
+      if (child.localName === "r") output.push(...readRun(child, inheritedHref, inheritedMarks));
       else if (child.localName === "hyperlink") {
         const id = getAttributeByLocalName(child, "id") || "";
-        const href = relationships.get(id) || "";
-        for (const run of Array.from(child.children).filter(item => item.localName === "r")) output.push(...readRun(run, href, inheritedMarks));
-      } else if (child.localName === "smartTag" || child.localName === "sdtContent" || child.localName === "customXml") readContainer(child, output, inheritedMarks);
+        const href = relationships.get(id) || inheritedHref;
+        readContainer(child, output, inheritedMarks, href);
+      } else if ([
+        "smartTag", "sdtContent", "customXml", "ins", "moveTo",
+        "dir", "bdo", "proofErr", "fldSimple",
+      ].includes(child.localName)) {
+        // Ces conteneurs OOXML sont transparents pour le texte visible :
+        // les ignorer faisait disparaître les segments suivis/inclus des notes.
+        readContainer(child, output, inheritedMarks, inheritedHref);
+      }
     }
   };
   return paragraphs.map(paragraph => {
