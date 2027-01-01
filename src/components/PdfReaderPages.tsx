@@ -16,7 +16,17 @@ function PdfPage({ document, pageNumber, width, zoom, onVisible }: {
       const entry = entries[0];
       if (!entry) return;
       setVisible(entry.isIntersecting);
-      if (entry.isIntersecting) onVisible(pageNumber);
+      if (entry.isIntersecting) {
+        const marker = window.innerHeight * 0.22;
+        const pages = Array.from(document.querySelectorAll<HTMLElement>("[data-pdf-page]"));
+        const active = pages.reduce<{ node: HTMLElement | null; distance: number }>((best, page) => {
+          const rect = page.getBoundingClientRect();
+          const distance = rect.top <= marker && rect.bottom >= marker ? 0 : Math.min(Math.abs(rect.top - marker), Math.abs(rect.bottom - marker));
+          return distance < best.distance ? { node: page, distance } : best;
+        }, { node: null, distance: Number.POSITIVE_INFINITY }).node;
+        const current = Number(active?.dataset["pdfPage"] || pageNumber);
+        onVisible(current);
+      }
     }, { rootMargin: "700px 0px" });
     observer.observe(node);
     return () => observer.disconnect();
