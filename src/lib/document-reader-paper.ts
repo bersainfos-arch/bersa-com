@@ -34,6 +34,10 @@ export function readerPageLayoutSignature(settings: Settings) {
     fontSize: settings["fontSize"] ?? null,
     lineSpacing: settings["lineSpacing"] ?? null,
     pageColor: settings["pageColor"] ?? null,
+    headerText: settings["headerText"] ?? null,
+    footerText: settings["footerText"] ?? null,
+    headerAlign: settings["headerAlign"] ?? null,
+    footerAlign: settings["footerAlign"] ?? null,
   });
 }
 
