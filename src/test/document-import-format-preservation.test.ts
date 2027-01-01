@@ -2071,7 +2071,7 @@ describe("format de caractères défini au niveau du paragraphe Word", () => {
       buffer,
     );
     const parsed = new DOMParser().parseFromString(html, "text/html");
-    const spans = Array.from(parsed.querySelectorAll("span[data-word-run]"));
+    const spans = Array.from(parsed.querySelectorAll<HTMLSpanElement>("span[data-word-run]"));
     const inheritedOnly = spans.find(span => span.textContent === "Texte hérité du paragraphe");
     const locallyFormatted = spans.find(span => span.textContent === "format local");
     expect(inheritedOnly).toBeTruthy();
