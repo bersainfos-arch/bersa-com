@@ -3059,3 +3059,23 @@ describe("import ODT — en-tête et pied de page", () => {
     expect(imported.layout?.footerText).toBe("Pied source");
   });
 });
+
+
+describe("import ODT — tableaux imbriqués et cellules fusionnées", () => {
+  it("ne duplique pas les lignes des tableaux imbriqués et garde les fusions", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("content.xml", '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"><office:body><office:text><table:table><table:table-row><table:table-cell table:number-columns-spanned="2" table:number-rows-spanned="2"><text:p>Fusion</text:p><table:table><table:table-row><table:table-cell><text:p>Imbriqué</text:p></table:table-cell></table:table-row></table:table></table:table-cell><table:covered-table-cell/><table:table-cell><text:p>Autre</text:p></table:table-cell></table:table-row></table:table></office:text></office:body></office:document-content>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "tableaux.odt", size: buffer.byteLength, type: "application/vnd.oasis.opendocument.text", arrayBuffer: async () => buffer } as File;
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const tables = Array.from(parsed.querySelectorAll("table"));
+    expect(tables).toHaveLength(2);
+    expect(tables[0]?.querySelectorAll(":scope > tbody > tr")).toHaveLength(1);
+    expect(tables[0]?.querySelector("td")?.getAttribute("colspan")).toBe("2");
+    expect(tables[0]?.querySelector("td")?.getAttribute("rowspan")).toBe("2");
+    expect(tables[1]?.textContent).toContain("Imbriqué");
+  });
+});
