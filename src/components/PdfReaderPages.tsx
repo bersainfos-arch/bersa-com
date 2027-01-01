@@ -51,8 +51,8 @@ function PdfPage({ document, pageNumber, width, zoom, onVisible }: {
     };
   }, [document, pageNumber, width, zoom, visible]);
 
-  return <div ref={host} className="mx-auto mb-4 w-fit max-w-full bg-white shadow-[0_2px_12px_rgba(15,23,42,.12)]" style={{ width: Math.min(width, 900), aspectRatio: `1 / ${ratio}` }}>
-    <canvas ref={canvas} className="block h-auto max-w-full" aria-label={`Page ${pageNumber}`} />
+  return <div id={`bersa-pdf-page-${pageNumber}`} data-pdf-page={pageNumber} ref={host} className="mx-auto mb-4 w-fit bg-white shadow-[0_2px_12px_rgba(15,23,42,.12)]" style={{ width: Math.min(width, 900) * zoom, aspectRatio: `1 / ${ratio}` }}>
+    <canvas ref={canvas} className="block h-auto" aria-label={`Page ${pageNumber}`} />
   </div>;
 }
 
@@ -88,7 +88,7 @@ export function PdfReaderPages({ url, zoom = 1, onPageCount, onPageChange }: {
     return () => { active = false; if (destroyLoadingTask) void destroyLoadingTask(); };
   }, [url, onPageCount]);
 
-  return <div ref={host} className="mx-auto w-full max-w-[900px] px-2 py-4">
+  return <div ref={host} className="mx-auto w-full max-w-[900px] overflow-x-auto px-2 py-4">
     {error ? <p className="rounded-xl bg-white p-5 text-center text-sm text-slate-600">{error}</p> :
       !pdf ? <p className="py-8 text-center text-sm text-slate-500">Chargement du PDF…</p> :
       Array.from({ length: pdf.numPages }, (_, index) => <PdfPage key={index + 1} document={pdf} pageNumber={index + 1} width={width} zoom={zoom} onVisible={onPageChange ?? (() => undefined)} />)}
