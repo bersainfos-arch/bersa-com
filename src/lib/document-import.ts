@@ -3640,6 +3640,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   normalizedSourceTextsWithoutFieldResults.forEach((value, position) => {
     if (value !== normalizedSourceTexts[position]) addPosition(sourcePositionsByText, value, position);
   });
+  // Les variantes sans résultat de champ sont ajoutées dans un second passage ;
+  // trier garantit la recherche binaire par ordre de paragraphe source.
+  for (const positions of sourcePositionsByText.values()) positions.sort((a, b) => a - b);
   const normalizedTargetTexts = targets.map(target => normalizeForParagraphMatch(readHtmlBlockText(target)));
   normalizedTargetTexts.forEach((value, position) => addPosition(targetPositionsByText, value, position));
   const firstPositionAfter = (positions: number[] | undefined, boundary: number): number => {
