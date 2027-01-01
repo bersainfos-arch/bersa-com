@@ -137,7 +137,7 @@ const WRITER_FORMATS = new Set(Object.keys(WRITER_PAPER_DIMENSIONS_MM));
 
 export function pdfSectionPageLayout(
   rawSettings: unknown,
-  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null | undefined; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined },
+  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null | undefined; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined; differentFirstPage?: boolean | undefined; differentOddEvenPages?: boolean | undefined },
 ): PdfSectionPageLayout {
   const settings = normalizeWriterPageSettings(rawSettings, {
     format: defaults.format ?? "A4",
@@ -154,6 +154,8 @@ export function pdfSectionPageLayout(
     fontFamily: defaults.fontFamily || "Aptos",
     fontSize: defaults.fontSize || "11pt",
     lineSpacing: defaults.lineSpacing ?? 1.15,
+    differentFirstPage: defaults.differentFirstPage,
+    differentOddEvenPages: defaults.differentOddEvenPages,
   });
   const requestedFormat = settings["format"] as WriterPaperFormat;
   const orientation = settings["orientation"] as "Portrait" | "Paysage";
@@ -200,7 +202,7 @@ export function pdfSectionPageLayout(
   const fontFamily = String(settings["fontFamily"] || "Aptos");
   const fontSize = String(settings["fontSize"] || "11pt");
   const lineSpacing = String(settings["lineSpacing"] ?? 1.15);
-  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, pageInsetsPx, columns, columnGap, pageColor, pageBorder, pageBorderColor, headerDistance, footerDistance, headerText: readText("headerText"), footerText: readText("footerText"), firstHeaderText: readText("firstHeaderText"), firstFooterText: readText("firstFooterText"), evenHeaderText: readText("evenHeaderText"), evenFooterText: readText("evenFooterText"), differentFirstPage: settings["differentFirstPage"] === true, differentOddEvenPages: settings["differentOddEvenPages"] === true, headerAlign: readAlign("headerAlign"), footerAlign: readAlign("footerAlign"), fontFamily, fontSize, lineSpacing };
+  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, pageInsetsPx, columns, columnGap, pageColor, pageBorder, pageBorderColor, headerDistance, footerDistance, headerText: readText("headerText"), footerText: readText("footerText"), firstHeaderText: readText("firstHeaderText"), firstFooterText: readText("firstFooterText"), evenHeaderText: readText("evenHeaderText"), evenFooterText: readText("evenFooterText"), differentFirstPage: typeof settings["differentFirstPage"] === "boolean" ? settings["differentFirstPage"] : undefined, differentOddEvenPages: typeof settings["differentOddEvenPages"] === "boolean" ? settings["differentOddEvenPages"] : undefined, headerAlign: readAlign("headerAlign"), footerAlign: readAlign("footerAlign"), fontFamily, fontSize, lineSpacing };
 }
 
 /** Géométrie de la bordure intérieure appliquée aux pages PDF de continuation. */
