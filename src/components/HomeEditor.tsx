@@ -374,6 +374,15 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const preserveImportedSectionSettings = useRef(false);
   // Un document explicitement transmis à l’ouverture prime sur le brouillon local précédent.
   const hasIncomingDocumentOnMount = useRef(false);
+  // Conserver la charge initiale entre les reprises d'effet React (StrictMode inclus) :
+  // takeDocumentFile() consomme le fichier et sessionStorage est nettoyé au premier passage.
+  const initialIncomingDocument = useRef<{
+    file: File | null;
+    id: string | null;
+    html: string | null;
+    title: string | null;
+  } | null>(null);
+  const incomingDocumentOpened = useRef(false);
   const previousPageLayoutSettings = useRef<PageSettings | null>(null);
   const [activeStructuralPageIndex, setActiveStructuralPageIndex] = useState(0);
   const syncingVisiblePageSettings = useRef(false);
@@ -722,15 +731,20 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   }, [editor, settings.zoom, settings.orientation, settings.margin, settings.format, fitText]);
 
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || incomingDocumentOpened.current) return;
     let cancelled = false;
-    const id = sessionStorage.getItem("bersa-document-id");
-    const html = sessionStorage.getItem("bersa-document-html");
-    const file = takeDocumentFile();
+    if (!initialIncomingDocument.current) {
+      initialIncomingDocument.current = {
+        id: sessionStorage.getItem("bersa-document-id"),
+        html: sessionStorage.getItem("bersa-document-html"),
+        file: takeDocumentFile(),
+        title: sessionStorage.getItem("bersa-document-title"),
+      };
+      for (const key of ["bersa-document-id", "bersa-document-html", "bersa-document-title"]) sessionStorage.removeItem(key);
+    }
+    const { id, html, file, title } = initialIncomingDocument.current;
     hasIncomingDocumentOnMount.current = hasIncomingDocumentOnMount.current || Boolean(file || id || html);
-    const title = sessionStorage.getItem("bersa-document-title");
     if (title) setDocFileName(title);
-    for (const key of ["bersa-document-id", "bersa-document-html", "bersa-document-title"]) sessionStorage.removeItem(key);
     const open = async () => {
       if (file || id || html) documentGeneration.current += 1;
       try {
@@ -752,6 +766,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           }
           const importedLayout = extractLayout(savedHtml).layout;
           loadWithLayout(savedHtml);
+          incomingDocumentOpened.current = true;
           applyImportedWritingProfile(editor, savedHtml, setSettings);
           savedHtml = attachLayout(editor.getHTML(), importedLayout ?? layoutOf());
           if (sourcePathForDoc) savedHtml = withWriterSourcePath(savedHtml, sourcePathForDoc);
@@ -778,6 +793,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           if (!cancelled) {
             const sourcePath = data.content.match(/data-bersa-source-path="([^"]+)"/)?.[1] ?? "";
             loadWithLayout(data.content);
+            incomingDocumentOpened.current = true;
             setDocFileName(data.title);
             setCloudId(id);
             cloudIdRef.current = id;
@@ -789,7 +805,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             setIsAcademicGenerated(academic);
             try { if (academic) localStorage.setItem("bersa_current_draft_origin", "academic_generation"); else localStorage.removeItem("bersa_current_draft_origin"); } catch {}
           }
-        } else if (html) loadWithLayout(html);
+        } else if (html) {
+          loadWithLayout(html);
+          incomingDocumentOpened.current = true;
+        }
       } catch (error) { toast.error(error instanceof Error ? error.message : "Ouverture impossible."); }
     };
     void open();
