@@ -4113,27 +4113,38 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       const rPr = direct(run, "rPr"), runStyle = val(direct(rPr, "rStyle"), "val");
       const css = runCss([...baseRun, ...(runStyle ? inherited(runStyle, "r", false) : []), ...(rPr ? [rPr] : [])]);
       if (!css.length) continue;
-            const locate = (position: number): { node: Text; offset: number } | null => {
+      const locate = (position: number): { node: Node; offset: number } | null => {
+        if (!Number.isInteger(position) || position < 0) return null;
         let consumed = 0;
-        let lastText: Text | null = null;
-        const visit = (parent: Node): { node: Text; offset: number } | null => {
+        let lastPoint: { node: Node; offset: number } | null = null;
+        const visit = (parent: Node): { node: Node; offset: number } | null => {
           for (const child of Array.from(parent.childNodes)) {
             if (child.nodeType === Node.TEXT_NODE) {
               const node = child as Text;
               const anchor = node.parentElement?.closest("a[href]");
               if (anchor instanceof HTMLAnchorElement && isFootnoteReferenceAnchor(anchor)) continue;
               const length = node.nodeValue?.length || 0;
-              lastText = node;
-              // Les frontières appartiennent au nœud suivant, jamais au précédent.
+              // Les frontières appartiennent au nœud suivant. Si le caractère
+              // suivant est un <br>, son propre point DOM sera utilisé ci-dessous.
               if (position < consumed + length) return { node, offset: position - consumed };
               consumed += length;
+              lastPoint = { node, offset: length };
               continue;
             }
             if (child.nodeType !== Node.ELEMENT_NODE) continue;
             const element = child as Element;
             if (element.tagName.toLowerCase() === "a" && element instanceof HTMLAnchorElement && isFootnoteReferenceAnchor(element)) continue;
             if (element.tagName.toLowerCase() === "br") {
-              consumed += 1; // readHtmlBlockText représente <br> par un saut de ligne.
+              // readHtmlBlockText compte <br> comme un caractère. Un <br> n'est
+              // toutefois pas un nœud texte : le point équivalent est l'offset
+              // de son parent, juste avant ou juste après l'élément. Sans cela,
+              // le run Word qui porte uniquement w:br produit l'offset -1,
+              // converti par DOM Range en 4294967295.
+              const childIndex = Array.prototype.indexOf.call(parent.childNodes, child) as number;
+              if (position === consumed) return { node: parent, offset: childIndex };
+              consumed += 1;
+              lastPoint = { node: parent, offset: childIndex + 1 };
+              if (position === consumed) return lastPoint;
               continue;
             }
             const found = visit(element);
@@ -4143,10 +4154,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
         };
         const found = visit(target);
         if (found) return found;
-        const finalTextNode = lastText as Text | null;
-        return finalTextNode && position === consumed
-          ? { node: finalTextNode, offset: finalTextNode.nodeValue?.length || 0 }
-          : null;
+        return position === consumed ? lastPoint : null;
       };
       const a = locate(start), b = locate(start + runText.length);
       if (!a || !b) continue;
