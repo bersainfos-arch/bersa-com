@@ -8,7 +8,7 @@ import { Footnote, collectFootnotes } from "@/lib/footnotes";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import Link from "@tiptap/extension-link";
 import { Bookmark, WriterLayout } from "@/lib/writer-layout";
-import { decodeDocumentText, decodeRtfToHtml, pdfTextItemsToPlainText, pdfTextItemsToHtml, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, decodeRtfToHtml, pdfTextItemsToPlainText, pdfTextItemsToHtml, pdfPagesToWriterHtml, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
@@ -2989,14 +2989,28 @@ describe("import RTF — mise en forme des paragraphes", () => {
 describe("import PDF — texte typographié", () => {
   it("conserve les tailles, familles de police et emphases disponibles dans PDF.js", () => {
     const html = pdfTextItemsToHtml([
-      { str: "Titre", fontName: "Arial-Bold", height: 18, hasEOL: true },
-      { str: "Texte", fontName: "Arial-Italic", height: 12, hasEOL: true },
-    ], { "Arial-Bold": { fontFamily: "Arial" }, "Arial-Italic": { fontFamily: "Arial" } });
+      { str: "Titre", fontName: "g_d0_f1", height: 18, hasEOL: true },
+      { str: "Texte", fontName: "g_d0_f2", height: 12, hasEOL: true },
+    ], { "g_d0_f1": { fontFamily: "Arial-BoldMT" }, "g_d0_f2": { fontFamily: "Arial-Italic" } });
     const paragraphs = Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll("p"));
     expect(paragraphs).toHaveLength(2);
-    expect(paragraphs[0]?.querySelector("span")?.style.fontSize).toBe("18pt");
+    expect(paragraphs[0]?.querySelector("span")?.style.fontSize).toBe("13.5pt");
+    expect(paragraphs[0]?.querySelector("span")?.style.fontFamily).toContain("Arial-BoldMT");
     expect(paragraphs[0]?.querySelector("span")?.style.fontWeight).toBe("700");
     expect(paragraphs[1]?.querySelector("span")?.style.fontStyle).toBe("italic");
+  });
+
+  it("conserve le HTML PDF éditable sans afficher les balises et garde chaque frontière de page", () => {
+    const html = pdfPagesToWriterHtml([
+      pdfTextItemsToHtml([{ str: "Première feuille", fontName: "f1", height: 16, hasEOL: true }], { f1: { fontFamily: "Arial" } }),
+      pdfTextItemsToHtml([{ str: "Deuxième feuille", fontName: "f2", height: 12, hasEOL: true }], { f2: { fontFamily: "Calibri" } }),
+    ]);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    expect(parsed.body.querySelectorAll("p")).toHaveLength(2);
+    expect(parsed.body.querySelectorAll("span")).toHaveLength(2);
+    expect(parsed.body.querySelectorAll(".page-break")).toHaveLength(1);
+    expect(parsed.body.textContent).toContain("Première feuille");
+    expect(parsed.body.textContent).not.toContain("<span");
   });
 });
 
