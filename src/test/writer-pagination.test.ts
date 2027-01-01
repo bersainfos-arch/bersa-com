@@ -3,10 +3,26 @@ import { Schema } from "@tiptap/pm/model";
 import { findWriterTableRowBlockBoundaries, splitWriterTableRowAtBlockBoundary, splitWriterTableRowAtCellBlockBoundaries } from "@/lib/writer-table";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { calculatePageGapGeometry, WRITER_PAGE_SEPARATOR_GAP, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { runWriterPaginationSafely, calculatePageGapGeometry, WRITER_PAGE_SEPARATOR_GAP, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterPageInsets, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
+});
+
+describe("récupération du moteur de pagination", () => {
+  it("libère le recalcul après une exception et permet une nouvelle mesure", () => {
+    let attempts = 0;
+    let recovered: unknown = null;
+    const first = runWriterPaginationSafely(() => {
+      attempts += 1;
+      throw new Error("DOM temporairement indisponible");
+    }, error => { recovered = error; });
+    const second = runWriterPaginationSafely(() => { attempts += 1; }, () => undefined);
+    expect(first).toBe(false);
+    expect(recovered).toBeInstanceOf(Error);
+    expect(second).toBe(true);
+    expect(attempts).toBe(2);
+  });
 });
 
 describe("mesures DOM de pagination", () => {
