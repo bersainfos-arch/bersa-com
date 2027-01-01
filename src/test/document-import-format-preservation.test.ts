@@ -8,7 +8,7 @@ import { Footnote, collectFootnotes } from "@/lib/footnotes";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import Link from "@tiptap/extension-link";
 import { Bookmark, WriterLayout } from "@/lib/writer-layout";
-import { decodeDocumentText, decodeRtfToHtml, pdfTextItemsToPlainText, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, decodeRtfToHtml, pdfTextItemsToPlainText, pdfTextItemsToHtml, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
@@ -2982,5 +2982,20 @@ describe("import RTF — mise en forme des paragraphes", () => {
     expect(paragraphs[0]?.style.marginBottom).toBe("6pt");
     expect(paragraphs[0]?.style.lineHeight).toBe("18pt");
     expect(paragraphs[1]?.style.textAlign).toBe("justify");
+  });
+});
+
+
+describe("import PDF — texte typographié", () => {
+  it("conserve les tailles, familles de police et emphases disponibles dans PDF.js", () => {
+    const html = pdfTextItemsToHtml([
+      { str: "Titre", fontName: "Arial-Bold", height: 18, hasEOL: true },
+      { str: "Texte", fontName: "Arial-Italic", height: 12, hasEOL: true },
+    ], { "Arial-Bold": { fontFamily: "Arial" }, "Arial-Italic": { fontFamily: "Arial" } });
+    const paragraphs = Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll("p"));
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0]?.querySelector("span")?.style.fontSize).toBe("18pt");
+    expect(paragraphs[0]?.querySelector("span")?.style.fontWeight).toBe("700");
+    expect(paragraphs[1]?.querySelector("span")?.style.fontStyle).toBe("italic");
   });
 });
