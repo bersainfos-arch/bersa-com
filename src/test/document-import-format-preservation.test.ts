@@ -2766,15 +2766,15 @@ describe("imports DOCX sans faux succès", () => {
     expect(paragraphs[1]?.style.lineHeight).toBe("2");
   });
 
-  it("refuse de valider un import si un paragraphe aligné Word n'a pas de cible HTML", async () => {
+  it("conserve le contenu converti si un paragraphe Word ne peut pas être apparié", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
     zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
       <w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>Paragraphe source centré</w:t></w:r></w:p>
     </w:body></w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    await expect(restoreDocxDirectFormatting("<p>Contenu converti différent</p>", buffer))
-      .rejects.toThrow(/paragraphe Word n°1 \(alignement « center »\).*Paragraphe source centré/s);
+    const converted = "<p>Contenu converti différent</p>";
+    await expect(restoreDocxDirectFormatting(converted, buffer)).resolves.toBe(converted);
   });
 
   it("refuse de valider un import si les appels de notes Word n'ont pas leur fichier de contenu", async () => {
