@@ -637,6 +637,36 @@ export function pdfTextCodePointSegments(value: string): Array<{ text: string; s
   return segments;
 }
 
+/**
+ * Recompose le texte PDF à partir des positions réellement calculées par le navigateur.
+ * Les paragraphes justifiés distribuent des espaces de largeur variable : concaténer
+ * toute la ligne puis la redessiner à partir du premier x détruit cette géométrie.
+ * On émet donc chaque mot à son abscisse mesurée, sans recopier les espaces CSS.
+ */
+export function pdfPositionedTextRuns(
+  segments: readonly { text: string; x: number; y: number }[],
+): Array<{ x: number; y: number; text: string }> {
+  const runs: Array<{ x: number; y: number; text: string }> = [];
+  let current: { x: number; y: number; text: string } | null = null;
+  const flush = () => {
+    if (current?.text) runs.push(current);
+    current = null;
+  };
+  for (const segment of segments) {
+    const line = Math.round(segment.y);
+    if (!segment.text) continue;
+    if (/^\\s+$/u.test(segment.text)) {
+      flush();
+      continue;
+    }
+    if (current && Math.round(current.y) !== line) flush();
+    if (!current) current = { x: segment.x, y: segment.y, text: segment.text };
+    else current.text += segment.text;
+  }
+  flush();
+  return runs;
+}
+
 /** Ignore les fonds réellement transparents au lieu de les peindre en noir. */
 export function pdfVisibleBackgroundColor(value: string): string | null {
   const color = value.trim();
@@ -1194,48 +1224,40 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
         const family = pdfFontFamily(style.fontFamily);
         const fontStyle = pdfFontStyle(style.fontWeight, style.fontStyle);
         const [red, green, blue] = colorParts(style.color || "#000000");
-        const lines = new Map<number, { x: number; y: number; text: string }>();
+        const positionedSegments: Array<{ text: string; x: number; y: number }> = [];
         const range = document.createRange();
         for (const segment of pdfTextCodePointSegments(textNode.data)) {
           range.setStart(textNode, segment.start);
           range.setEnd(textNode, segment.end);
           const rect = range.getBoundingClientRect();
           if (!rect.width && !rect.height) {
-            // Conserver les espaces, accents combinés et sélecteurs Unicode
-            // attachés au caractère visible précédent.
-            const last = Array.from(lines.keys()).pop();
-            if (last !== undefined) {
-              const line = lines.get(last);
-              if (line) line.text += segment.text;
-            }
+            // Les accents combinés et sélecteurs Unicode restent attachés au mot précédent.
+            const previous = positionedSegments[positionedSegments.length - 1];
+            if (previous && Math.round(previous.y) === Math.round(rect.top - sheetRect.top)) previous.text += segment.text;
             continue;
           }
-          const key = Math.round(rect.top - sheetRect.top);
-          const existing = lines.get(key);
-          if (existing) existing.text += segment.text;
-          else lines.set(key, {
+          positionedSegments.push({
+            text: segment.text,
             x: toMm(rect.left - sheetRect.left),
             y: toMm(rect.bottom - sheetRect.top),
-            text: segment.text,
           });
         }
-        for (const line of lines.values()) {
-          if (!line.text.trim()) continue;
+        for (const run of pdfPositionedTextRuns(positionedSegments)) {
           pdf.setFont(family, fontStyle);
           pdf.setFontSize(fontSizePx * 0.75);
           pdf.setTextColor(red, green, blue);
-          pdf.text(line.text, line.x, line.y);
+          pdf.text(run.text, run.x, run.y);
           if (style.textDecorationLine.includes("underline") || style.textDecoration.includes("underline")) {
-            const widthMm = pdf.getTextWidth(line.text) * 25.4 / 72;
+            const widthMm = pdf.getTextWidth(run.text) * 25.4 / 72;
             pdf.setDrawColor(red, green, blue);
             pdf.setLineWidth(0.15);
-            pdf.line(line.x, line.y + 0.35, line.x + widthMm, line.y + 0.35);
+            pdf.line(run.x, run.y + 0.35, run.x + widthMm, run.y + 0.35);
           }
           if (style.textDecorationLine.includes("line-through") || style.textDecoration.includes("line-through")) {
-            const widthMm = pdf.getTextWidth(line.text) * 25.4 / 72;
+            const widthMm = pdf.getTextWidth(run.text) * 25.4 / 72;
             pdf.setDrawColor(red, green, blue);
             pdf.setLineWidth(0.15);
-            pdf.line(line.x, line.y - fontSizePx * 0.75 * 0.12, line.x + widthMm, line.y - fontSizePx * 0.75 * 0.12);
+            pdf.line(run.x, run.y - fontSizePx * 0.75 * 0.12, run.x + widthMm, run.y - fontSizePx * 0.75 * 0.12);
           }
         }
         range.detach?.();
