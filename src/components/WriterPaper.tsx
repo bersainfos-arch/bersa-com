@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
 import type { FootnoteItem } from "@/lib/footnotes";
 import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
-import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
+import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
 import { resolveWriterPageFrame } from "@/lib/writer-page-frame";
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
