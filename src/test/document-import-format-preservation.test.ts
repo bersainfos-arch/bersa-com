@@ -8,7 +8,7 @@ import { Footnote, collectFootnotes } from "@/lib/footnotes";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import Link from "@tiptap/extension-link";
 import { Bookmark, WriterLayout } from "@/lib/writer-layout";
-import { decodeDocumentText, decodeRtfToHtml, pdfTextItemsToPlainText, pdfTextItemsToHtml, pdfPagesToWriterHtml, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, decodeRtfToHtml, readRtfLayout, pdfTextItemsToPlainText, pdfTextItemsToHtml, pdfPagesToWriterHtml, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
@@ -373,7 +373,7 @@ describe("import RTF", () => {
   });
 
   it("importe un fichier RTF par le sélecteur Writer et refuse un flux invalide", async () => {
-    const source = "{\\rtf1\\ansi\\b BERSA\\b0  Writer\\par Deuxième paragraphe}";
+    const source = "{\\rtf1\\ansi\\paperw11906\\paperh16838\\margl1440\\margr1440\\margt720\\margb720\\b BERSA\\b0  Writer\\par Deuxième paragraphe\\page Troisième feuille}";
     const bytes = new TextEncoder().encode(source);
     const file = {
       name: "rapport.rtf",
@@ -384,8 +384,20 @@ describe("import RTF", () => {
     const doc = new DOMParser().parseFromString(imported.html, "text/html");
     expect(doc.body.textContent).toContain("BERSA Writer");
     expect(Array.from(doc.body.querySelectorAll<HTMLElement>("span")).find(node => node.textContent === "BERSA")?.style.fontWeight).toBe("bold");
-    expect(doc.body.querySelectorAll("p")).toHaveLength(2);
+    expect(doc.body.querySelectorAll("p")).toHaveLength(3);
+    expect(doc.body.querySelectorAll(".page-break")).toHaveLength(1);
+    expect(imported.layout?.format).toBe("A4");
+    expect(imported.layout?.pageInsets?.top).toBeCloseTo(48, 0);
     expect(() => decodeRtfToHtml("pas du RTF")).toThrow("Fichier RTF invalide.");
+  });
+});
+
+describe("import RTF — dimensions et sauts de page", () => {
+  it("lit les dimensions physiques RTF et distingue les frontières de pages", () => {
+    const source = "{\\rtf1\\ansi\\paperw16838\\paperh11906\\landscape\\margl720\\margr720\\margt720\\margb720 Texte\\page Suite}";
+    expect(readRtfLayout(source)).toMatchObject({ format: "A4", orientation: "Paysage" });
+    const html = decodeRtfToHtml(source);
+    expect(new DOMParser().parseFromString(html, "text/html").querySelectorAll(".page-break")).toHaveLength(1);
   });
 });
 
