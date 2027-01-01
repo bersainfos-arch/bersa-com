@@ -195,10 +195,26 @@ export function pdfOcrTextToHtml(text: string): string {
     .join("");
 }
 
-/** Assemble les pages PDF sans ré-échapper le HTML typographique produit ci-dessus. */
-export function pdfPagesToWriterHtml(pages: readonly string[]): string {
-  return pages.map(page => sanitizeDocumentHtml(page))
-    .join('<div class="page-break" data-imported-page-break="true"></div>');
+/** Assemble les pages PDF sans ré-échapper le HTML typographique produit ci-dessus.
+ * Lorsque les dimensions sont fournies, chaque feuille reçoit ses propres
+ * dimensions physiques et son index source : les PDF mixtes (A4, A3, paysage,
+ * pages de garde, etc.) ne sont plus ramenés au format de la première page.
+ */
+export function pdfPagesToWriterHtml(
+  pages: readonly string[],
+  pageSizes?: readonly { width: number; height: number }[],
+): string {
+  const safePages = pages.map(page => sanitizeDocumentHtml(page));
+  if (!pageSizes || pageSizes.length !== safePages.length) {
+    return safePages.join('<div class="page-break" data-imported-page-break="true"></div>');
+  }
+  return safePages.map((page, index) => {
+    const size = pageSizes[index];
+    const pageLayout = size ? pdfPageSizesToWriterLayout([size]) : undefined;
+    const pageSettings = pageLayout ? ' data-page-settings="' + escapeHtml(JSON.stringify(pageLayout)) + '"' : "";
+    return '<section data-writer-page="" data-page-id="imported-pdf-page-' + (index + 1) +
+      '" data-source-page-number="' + (index + 1) + '"' + pageSettings + '>' + page + '</section>';
+  }).join("");
 }
 
 export const WRITER_IMPORT_EXTENSIONS = Object.values(WRITER_IMPORT_FORMATS).flat();
