@@ -48,9 +48,11 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
     const pageDefaultsEnd = paperStyles.indexOf("/* Repères de marges", pageDefaultsStart);
     const pageDefaults = paperStyles.slice(pageDefaultsStart, pageDefaultsEnd);
     expect(pageDefaults).not.toContain("text-align: left !important");
-    const paragraphStart = paperStyles.indexOf("/* Paragraphes standard : alignés à gauche");
+    const paragraphStart = paperStyles.indexOf("/* Paragraphes : conserver l'alignement porté");
     const paragraphEnd = paperStyles.indexOf(":is(.writer-page-node, .a4-page) p:empty", paragraphStart);
-    expect(paperStyles.slice(paragraphStart, paragraphEnd)).toContain("text-align: left;");
+    const paragraphDefaults = paperStyles.slice(paragraphStart, paragraphEnd);
+    expect(paragraphDefaults).not.toContain("text-align:");
+    expect(paragraphDefaults).toContain("margin-bottom: 0.65em");
     expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h4");
     expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h5");
     expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h6");
