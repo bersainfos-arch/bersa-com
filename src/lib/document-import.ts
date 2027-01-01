@@ -4411,25 +4411,30 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
       },
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    // Les propriétés de paragraphes (notamment les alignements) sont
-    // obligatoires : une erreur ne doit plus être masquée par le HTML Mammoth.
-    const withDirectFormatting = await restoreDocxDirectFormatting(result.value, buffer);
-    // Les signets et renvois font partie du contenu : ne jamais les abandonner silencieusement.
-    const withBookmarks = await restoreDocxBookmarks(withDirectFormatting, buffer);
-    // Une erreur de restauration de tableau ne doit pas produire un document déformé.
-    const withTableFormatting = await restoreDocxTableFormatting(withBookmarks, buffer);
-    // La numérotation est sémantique (listes hiérarchiques), pas décorative.
-    const withNumbering = await restoreDocxNumbering(withTableFormatting, buffer);
-    const withPageBreaks = await restoreDocxPageBreaks(withNumbering, buffer);
-    const withImageDimensions = await restoreDocxImageDimensions(withPageBreaks, buffer);
-    const withTextBoxes = await restoreDocxTextBoxes(withImageDimensions, buffer);
-    const withComments = await restoreMammothComments(withTextBoxes, buffer);
-    const withEndnotes = await restoreDocxEndnotes(withComments, buffer);
+    // L'import Word fonctionne en mode « tout ou rien » : chaque étape qui
+    // restaure une propriété documentaire est obligatoire. Un échec doit être
+    // nommé et interrompre l'import, jamais retomber silencieusement sur Mammoth.
+    const restoreRequired = async <T,>(stage: string, action: () => Promise<T>): Promise<T> => {
+      try {
+        return await action();
+      } catch (error) {
+        const detail = error instanceof Error && error.message ? " " + error.message : "";
+        throw new Error("Import Word interrompu : restauration " + stage + " impossible. Le document original n’a pas été chargé partiellement." + detail);
+      }
+    };
+    const withDirectFormatting = await restoreRequired("des paragraphes et des styles", () => restoreDocxDirectFormatting(result.value, buffer));
+    const withBookmarks = await restoreRequired("des signets et renvois", () => restoreDocxBookmarks(withDirectFormatting, buffer));
+    const withTableFormatting = await restoreRequired("des tableaux", () => restoreDocxTableFormatting(withBookmarks, buffer));
+    const withNumbering = await restoreRequired("des listes et de leur numérotation", () => restoreDocxNumbering(withTableFormatting, buffer));
+    const withPageBreaks = await restoreRequired("des sauts de page et de section", () => restoreDocxPageBreaks(withNumbering, buffer));
+    const withImageDimensions = await restoreRequired("des dimensions d’images", () => restoreDocxImageDimensions(withPageBreaks, buffer));
+    const withTextBoxes = await restoreRequired("des zones de texte et formes", () => restoreDocxTextBoxes(withImageDimensions, buffer));
+    const withComments = await restoreRequired("des commentaires", () => restoreMammothComments(withTextBoxes, buffer));
+    const withEndnotes = await restoreRequired("des notes de fin", () => restoreDocxEndnotes(withComments, buffer));
     // Les appels et le contenu des notes forment une seule donnée documentaire.
-    // En cas de rupture, refuser l'import partiel plutôt que perdre les notes.
-    const withDocxFootnotes = await restoreDocxFootnotes(withEndnotes, buffer, layout);
+    const withDocxFootnotes = await restoreRequired("des notes de bas de page", () => restoreDocxFootnotes(withEndnotes, buffer, layout));
     const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withDocxFootnotes, layout));
-    const structuredHtml = await structureDocxSectionPages(safeHtml, buffer);
+    const structuredHtml = await restoreRequired("de la structure des sections", () => structureDocxSectionPages(safeHtml, buffer));
     const retainedHtml = retainDocxSourcePageCount(structuredHtml, layout?.sourcePageCount);
     return { html: retainedHtml, ...(layout ? { layout } : {}) };
   }
