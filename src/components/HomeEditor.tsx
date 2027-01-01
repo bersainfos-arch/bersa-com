@@ -757,12 +757,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           let savedHtml = result.layout ? attachLayout(annotatedHtml, result.layout) : annotatedHtml;
           let sourcePathForDoc = "";
           setSourceFilePath("");
-          if (data.user && /\.pdf$/i.test(file.name)) {
-            try {
-              sourcePathForDoc = await uploadCommunity(data.user.id, file);
-              setSourceFilePath(sourcePathForDoc);
-            } catch { toast.warning("Le texte du PDF est importé ; la copie PDF originale n’a pas pu être conservée."); }
-          }
           const importedLayout = extractLayout(savedHtml).layout;
           // Afficher le document dès que son contenu est prêt : l'authentification
           // réseau ne doit jamais bloquer l'ouverture locale d'un fichier importé.
@@ -771,6 +765,12 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           applyImportedWritingProfile(editor, savedHtml, setSettings);
           const { data } = await supabase.auth.getUser();
           if (cancelled) return;
+          if (data.user && /\.pdf$/i.test(file.name)) {
+            try {
+              sourcePathForDoc = await uploadCommunity(data.user.id, file);
+              setSourceFilePath(sourcePathForDoc);
+            } catch { toast.warning("Le texte du PDF est importé ; la copie PDF originale n’a pas pu être conservée."); }
+          }
           savedHtml = attachLayout(editor.getHTML(), importedLayout ?? layoutOf());
           if (sourcePathForDoc) savedHtml = withWriterSourcePath(savedHtml, sourcePathForDoc);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
