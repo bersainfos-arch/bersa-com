@@ -1,0 +1,12 @@
+# BERSA repository: all code and deployment changes require review by the repository owner.
+* @bersainfos-arch
+
+# Authentication, Supabase configuration, CI/CD and Writer engine are especially sensitive.
+/.env @bersainfos-arch
+/src/integrations/supabase/ @bersainfos-arch
+/.github/ @bersainfos-arch
+/src/components/AuthGate.tsx @bersainfos-arch
+/src/lib/document-import.ts @bersainfos-arch
+/src/lib/writer-* @bersainfos-arch
+/src/components/HomeEditor.tsx @bersainfos-arch
+/src/styles.css @bersainfos-arch
