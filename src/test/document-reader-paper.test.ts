@@ -53,6 +53,15 @@ describe("fidélité du papier importé", () => {
     expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent).toContain("sharedGeometry");
     expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent).toContain("bodyNodes");
   });
+  it("attend les polices et les images avant de mesurer les limites physiques des pages", () => {
+    const parsed = new DOMParser().parseFromString(buildReaderPaper('<p>Texte</p><img src="https://example.test/image.png">', "Chargement"), "text/html");
+    const script = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
+    expect(script).toContain("document.fonts?.ready");
+    expect(script).toContain("pendingImages");
+    expect(script).toContain("requestAnimationFrame");
+    expect(parsed.querySelector<HTMLElement>(".reader-paper")?.style.getPropertyValue("--reader-content-height")).toBe("934.52px");
+    expect(parsed.querySelector("style")?.textContent).toContain("max-height:var(--reader-content-height,100%)");
+  });
   it("prépare le découpage des longs paragraphes et les commandes de recherche dans le lecteur", () => {
     const parsed = new DOMParser().parseFromString(buildReaderPaper("<p>" + "Un paragraphe très long. ".repeat(1200) + "</p>", "Long"), "text/html");
     const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]");
