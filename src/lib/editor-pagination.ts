@@ -6,6 +6,11 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry, shouldMoveKeptGroup, normalizeWriterPageSettings } from "./writer-layout";
 import { findWriterTableRowBlockBoundaries, splitWriterTableRowAtCellBlockBoundaries } from "./writer-table";
 
+/** Reconnaît Entrée depuis un clavier physique ou un clavier virtuel mobile. */
+export function isWriterParagraphBreakInput(key: string, inputType: string): boolean {
+  return key === "Enter" || inputType === "insertParagraph" || inputType === "insertLineBreak";
+}
+
 /** Après Entrée, les séparateurs visuels doivent être recalculés sur les nouvelles positions ProseMirror.
  * Les conserver pendant le délai de frappe peut les rattacher à l'ancien offset et
  * faire réapparaître visuellement le texte sur la feuille précédente. */
@@ -789,12 +794,11 @@ export const AutoPages = Extension.create({
           let timer: ReturnType<typeof setTimeout>;
           let immediateReflowRequested = false;
           const captureEnterForReflow = (event: Event) => {
-            const isKeyboardEnter = event.type === "keydown" && (event as KeyboardEvent).key === "Enter";
+            const key = event.type === "keydown" ? (event as KeyboardEvent).key : "";
             // Les claviers virtuels Android peuvent émettre beforeinput sans
             // produire un keydown Enter exploitable.
             const inputType = event.type === "beforeinput" ? (event as InputEvent).inputType : "";
-            const isVirtualKeyboardEnter = inputType === "insertParagraph" || inputType === "insertLineBreak";
-            if (isKeyboardEnter || isVirtualKeyboardEnter) immediateReflowRequested = true;
+            if (isWriterParagraphBreakInput(key, inputType)) immediateReflowRequested = true;
           };
           // Capture avant les gestionnaires ProseMirror et couvre les claviers
           // physiques comme les claviers virtuels Android.
