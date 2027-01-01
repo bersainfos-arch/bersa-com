@@ -153,7 +153,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       return [a, b];
     };
     const bounds = geometry(page);
-    let low = 1, high = total - 1, best = null;
+    let low = 1, high = total - 1, best = null, bestOffset = 0;
     while (low <= high) {
       const mid = Math.floor((low + high) / 2);
       const parts = makePart(mid);
@@ -161,11 +161,11 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       page.append(parts[0]);
       const fits = parts[0].getBoundingClientRect().bottom <= bounds.bottom + 1;
       page.removeChild(parts[0]);
-      if (fits) { best = parts; low = mid + 1; } else high = mid - 1;
+      if (fits) { best = parts; bestOffset = mid; low = mid + 1; } else high = mid - 1;
     }
     if (!best) return null;
     const fullText = block.textContent || "";
-    let cut = Math.min(total - 1, high);
+    let cut = Math.min(total - 1, bestOffset);
     while (cut > 0 && !/\s/u.test(fullText[cut - 1] || "")) cut--;
     return cut > 0 ? makePart(cut) : best;
   };
