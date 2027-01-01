@@ -3194,3 +3194,29 @@ describe("import DOCX — sauts de page hérités des styles", () => {
     expect(breaks[0]?.nextElementSibling?.nextElementSibling?.textContent).toContain("Suite de la deuxième page");
   });
 });
+
+
+describe("révisions Word supprimées pendant la restauration du formatage", () => {
+  it("n'applique pas le style d'un run supprimé au texte visible homonyme", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p>
+          <w:r><w:t xml:space="preserve">Avant </w:t></w:r>
+          <w:del w:id="1"><w:r><w:rPr><w:i/></w:rPr><w:t>mot</w:t></w:r></w:del>
+          <w:moveFrom w:id="2"><w:r><w:rPr><w:u w:val="single"/></w:rPr><w:t>mot</w:t></w:r></w:moveFrom>
+          <w:r><w:rPr><w:b/></w:rPr><w:t>mot</w:t></w:r>
+        </w:p><w:sectPr/></w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>Avant mot</p>", buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const visibleRun = Array.from(parsed.querySelectorAll("span[data-word-run]"))
+      .find(span => span.textContent === "mot");
+    expect(parsed.body.textContent).toBe("Avant mot");
+    expect(visibleRun?.style.fontWeight).toBe("700");
+    expect(visibleRun?.style.fontStyle).toBe("");
+    expect(visibleRun?.style.textDecorationLine).toBe("");
+  });
+});
