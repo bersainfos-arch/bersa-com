@@ -1734,3 +1734,27 @@ describe("marges physiques asymétriques dans le rendu CSS du papier", () => {
   });
 });
 
+
+describe("conservation du cadre physique à l impression", () => {
+  it("ne remet pas les marges à zéro et garde le format de chaque section", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const printStart = styles.indexOf("@media print {\\n  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {");
+    const printEnd = styles.indexOf("\\n  .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap::after", printStart);
+    const printRule = styles.slice(printStart, printEnd);
+    expect(printRule).toContain("width: var(--writer-page-width, 794px) !important;");
+    expect(printRule).toContain("var(--writer-page-padding-top, 96px)");
+    expect(printRule).toContain("var(--writer-page-padding-left, var(--writer-page-padding-x, 96px))");
+    expect(printRule).toContain("font-family: var(--writer-font-family");
+    expect(printRule).not.toContain("padding: 0 !important");
+    expect(printRule).not.toContain("width: 100% !important");
+  });
+
+  it("ne laisse pas les préréglages de marge écraser les marges importées asymétriques", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.indexOf(".home-editor :is(.margin-Étroites, .margin-Larges) .writer-editor-content");
+    const end = styles.indexOf("\\n", start);
+    const rule = styles.slice(start, end);
+    expect(rule).toContain("padding-left: var(--writer-page-padding-left, var(--pad-x))");
+    expect(rule).toContain("padding-right: var(--writer-page-padding-right, var(--pad-x))");
+  });
+});
