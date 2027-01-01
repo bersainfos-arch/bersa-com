@@ -22,6 +22,7 @@ on:
       - "src/integrations/supabase/**"
       - "src/components/AuthGate.tsx"
       - "src/components/DocumentReaderPaper.tsx"
+      - "src/components/PdfReaderPages.tsx"
       - "src/lib/document-reader-paper.ts"
       - "src/routes/lecteur.$id.tsx"
       - "src/routeTree.gen.ts"
