@@ -1787,6 +1787,30 @@ describe("préservation de la mise en forme importée", () => {
     expect(spans.find(span => span.textContent === "Couleur texte système")?.style.color).toBe("rgb(0, 0, 0)");
   });
 
+  it("préserve le retrait de première ligne DOCX sans modifier l’alignement du paragraphe", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:pPr><w:jc w:val="both"/><w:ind w:left="720" w:firstLine="360"/></w:pPr><w:r><w:t>Paragraphe avec alinéa</w:t></w:r></w:p>
+          <w:p><w:pPr><w:jc w:val="center"/><w:ind w:left="720" w:hanging="360"/></w:pPr><w:r><w:t>Paragraphe avec retrait suspendu</w:t></w:r></w:p>
+        </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxDirectFormatting(
+      "<p>Paragraphe avec alinéa</p><p>Paragraphe avec retrait suspendu</p>",
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
+    const paragraphs = Array.from(parsed.querySelectorAll("p"));
+    expect(paragraphs[0]?.style.textAlign).toBe("justify");
+    expect(paragraphs[0]?.style.marginLeft).toBe("36pt");
+    expect(paragraphs[0]?.style.textIndent).toBe("18pt");
+    expect(paragraphs[1]?.style.textAlign).toBe("center");
+    expect(paragraphs[1]?.style.marginLeft).toBe("36pt");
+    expect(paragraphs[1]?.style.textIndent).toBe("-18pt");
+  });
+
   it("neutralise un retrait droit DOCX négatif qui ferait sortir le texte du papier", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
