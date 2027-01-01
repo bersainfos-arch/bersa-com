@@ -4113,17 +4113,45 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     // à tous les runs du paragraphe, avant leurs éventuelles surcharges locales.
     const paragraphRunProperties = direct(pPr, "rPr");
     const baseRun = [...inherited(styleId, "r"), ...(paragraphRunProperties ? [paragraphRunProperties] : [])];
-    let offset = 0;
+    // Comparer les runs sur une vue où les suites d'espaces sont ramenées
+    // à un seul espace, tout en gardant les offsets du HTML réel. Mammoth peut
+    // normaliser les espaces Word ; la recherche brute faisait alors échouer
+    // les runs suivants et perdait leurs styles.
+    const normalizeWithOffsets = (value: string) => {
+      let text = "";
+      const starts: number[] = [];
+      const ends: number[] = [];
+      for (let position = 0; position < value.length; position += 1) {
+        if (/\\s/.test(value[position]!)) {
+          const rawStart = position;
+          while (position + 1 < value.length && /\\s/.test(value[position + 1]!)) position += 1;
+          text += " ";
+          starts.push(rawStart);
+          ends.push(position + 1);
+        } else {
+          text += value[position]!;
+          starts.push(position);
+          ends.push(position + 1);
+        }
+      }
+      return { text, starts, ends };
+    };
+    let normalizedOffset = 0;
     for (const run of Array.from(source.getElementsByTagNameNS("*", "r"))) {
-      // Lire aussi les tabulations et sauts de ligne du run : Word les
-      // stocke dans w:tab/w:br, pas dans w:t. Mammoth les convertit en espaces
-      // ou en <br>, donc conserver une unité de caractère pour l'appariement.
-      const runText = readParagraphText(run).replace(/\t/g, " ");
+      // Word stocke tabulations et sauts de ligne dans w:tab/w:br ; Mammoth
+      // peut les convertir en espaces ou en <br> avant le formatage des runs.
+      const runText = readParagraphText(run).replace(/\\t/g, " ");
       if (!runText) continue;
       const comparableText = readHtmlBlockText(target);
-      const start = comparableText.indexOf(runText, offset);
+      const normalizedTarget = normalizeWithOffsets(comparableText);
+      const normalizedRun = normalizeWithOffsets(runText).text;
+      if (!normalizedRun) continue;
+      const start = normalizedTarget.text.indexOf(normalizedRun, normalizedOffset);
       if (start < 0) continue;
-      offset = start + runText.length;
+      const rawStart = normalizedTarget.starts[start];
+      const rawEnd = normalizedTarget.ends[start + normalizedRun.length - 1];
+      if (rawStart === undefined || rawEnd === undefined) continue;
+      normalizedOffset = start + normalizedRun.length;
       const rPr = direct(run, "rPr"), runStyle = val(direct(rPr, "rStyle"), "val");
       const css = runCss([...baseRun, ...(runStyle ? inherited(runStyle, "r", false) : []), ...(rPr ? [rPr] : [])]);
       if (!css.length) continue;
@@ -4170,7 +4198,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
         if (found) return found;
         return position === consumed ? lastPoint : null;
       };
-      const a = locate(start), b = locate(start + runText.length);
+      const a = locate(rawStart), b = locate(rawEnd);
       if (!a || !b) continue;
       const range = doc.createRange();
       range.setStart(a.node, a.offset); range.setEnd(b.node, b.offset);
