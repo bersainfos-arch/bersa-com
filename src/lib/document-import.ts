@@ -87,7 +87,7 @@ export function pdfTextItemsToHtml(
       ? Math.max(5, Math.min(96, item.height)) * 0.75
       : 0;
     const declarations = [
-      safeFamily ? "font-family:" + safeFamily : "",
+      safeFamily ? "font-family:\'" + safeFamily + "\'" : "",
       height ? "font-size:" + String(Number(height.toFixed(2))) + "pt" : "",
       /bold|black|demi|semibold/i.test(fontDescriptor) ? "font-weight:700" : "",
       /italic|oblique/i.test(fontDescriptor) ? "font-style:italic" : "",
