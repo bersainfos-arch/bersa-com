@@ -271,6 +271,79 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     }
     return [firstTable, nextTable];
   };
+  // Heterogeneous Word sections must paginate independently: each continuation
+  // inherits that section's own physical size, margins, typography and page bands.
+  // Never merge their content into the first section or measure it against the first page.
+  if (!sharedGeometry && originalPages.length > 1) {
+    for (const sectionPage of originalPages) {
+      const sectionBands = Array.from(sectionPage.children).filter(isBand);
+      const sectionRepeatBands = sectionBands.filter(band => band.dataset["firstPageOnly"] !== "true");
+      const sectionNodes = Array.from(sectionPage.childNodes).filter(node => !isBand(node));
+      sectionPage.replaceChildren(...sectionBands);
+      let currentSectionPage = sectionPage;
+      const makeSectionPage = () => {
+        const next = sectionPage.cloneNode(false);
+        next.removeAttribute("data-reader-generated");
+        next.setAttribute("data-reader-generated", "true");
+        next.replaceChildren(...sectionRepeatBands.map(band => band.cloneNode(true)));
+        stack.insertBefore(next, sectionPage.nextSibling);
+        return next;
+      };
+      for (const originalNode of sectionNodes) {
+        let node = originalNode;
+        const forcedBefore = node.nodeType === 1 && node.matches("[data-page-break-before='true']");
+        if (forcedBefore && Array.from(currentSectionPage.childNodes).some(item => !isBand(item))) {
+          currentSectionPage = makeSectionPage();
+        }
+        while (node) {
+          currentSectionPage.append(node);
+          const bounds = geometry(currentSectionPage);
+          const rect = node.nodeType === 1 ? node.getBoundingClientRect() : null;
+          if (!rect || rect.bottom <= bounds.bottom + 1) {
+            const forcedAfter = node.nodeType === 1 && (node.matches(".page-break,[data-imported-page-break='true'],[data-page-break-after='true']") || node.style.breakAfter === "page" || node.style.pageBreakAfter === "always");
+            if (forcedAfter) currentSectionPage = makeSectionPage();
+            break;
+          }
+          currentSectionPage.removeChild(node);
+          const hasBody = Array.from(currentSectionPage.childNodes).some(item => !isBand(item));
+          if (node.nodeType === 1 && node.nodeName === "TABLE") {
+            const tableParts = splitTableAtPage(node, currentSectionPage);
+            if (tableParts) {
+              currentSectionPage = makeSectionPage();
+              node = tableParts[1];
+              continue;
+            }
+            if (hasBody) {
+              currentSectionPage = makeSectionPage();
+              continue;
+            }
+            currentSectionPage.append(node);
+            break;
+          }
+          const splittable = node.nodeType === 1 && /^(P|DIV)$/.test(node.nodeName) && textLength(node) > 1;
+          const parts = splittable ? splitBlock(node, currentSectionPage) : null;
+          if (parts) {
+            const [firstPart, remainder] = parts;
+            const verify = geometry(currentSectionPage);
+            currentSectionPage.append(firstPart);
+            if (firstPart.getBoundingClientRect().bottom <= verify.bottom + 1) {
+              node = remainder;
+              currentSectionPage = makeSectionPage();
+              continue;
+            }
+            currentSectionPage.removeChild(firstPart);
+          }
+          if (hasBody) {
+            currentSectionPage = makeSectionPage();
+            continue;
+          }
+          // A single unbreakable object taller than the usable page is retained intact.
+          currentSectionPage.append(node);
+          break;
+        }
+      }
+    }
+  }
   if (stack.children.length === 1 && first.hasAttribute("data-reader-generated")) {
     const bands = Array.from(first.children).filter(isBand);
     let nodes = Array.from(first.childNodes).filter(node => !isBand(node));
