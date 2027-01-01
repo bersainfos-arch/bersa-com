@@ -3964,7 +3964,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const sources = Array.from(documentBody?.getElementsByTagNameNS("*", "p") || []).filter(paragraph => {
     // Le contenu supprimé ou déplacé hors du document visible ne doit pas
     // participer à l'appariement des paragraphes avec le HTML Mammoth.
-    if (isDeletedRevisionContent(paragraph, documentBody)) return false;
+    if (isDeletedRevisionContent(paragraph, documentBody ?? null)) return false;
     // Un paragraphe d'ancrage Word peut lui-même contenir la forme, même si
     // son parent n'est pas une zone de texte : exclure aussi ce cas.
     if (paragraph.getElementsByTagNameNS("*", "txbxContent").length
