@@ -1,6 +1,7 @@
 import { WRITER_PAPER_DIMENSIONS_MM, type WriterPaperFormat } from "./writer-viewport";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "./writer-image-model";
 import { distanceToPixels, formatPageNumber, writerPageReserves, writerInkForColor, shouldMoveKeptGroup, writerMarginPixels, normalizeWriterPageSettings } from "./writer-layout";
+import { resolveWriterPageFrame } from "./writer-page-frame";
 export { distanceToPixels } from "./writer-layout";
 
 /** Keep the printable text area clear of the header, footer and footnotes. */
@@ -791,8 +792,22 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const footerShares = footerPageNumberSharesLine(footerTextLines, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
     const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && opts.pageNumberPosition === "header" && headerTextLines > 0 && !headerShares ? 1 : 0));
     const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && opts.pageNumberPosition !== "header" && footerTextLines > 0 && !footerShares ? 1 : 0));
-    const reserve = pageContentReserves(0, layout.headerDistance, layout.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
-    reserves = { top: Math.max(layout.pageInsetsPx.top, reserve.top), bottom: Math.max(layout.pageInsetsPx.bottom, reserve.bottom) };
+    const frame = resolveWriterPageFrame({
+      width: layout.widthPx,
+      height: layout.heightPx,
+      insets: layout.pageInsetsPx,
+      headerDistance: distanceToPixels(layout.headerDistance),
+      footerDistance: distanceToPixels(layout.footerDistance),
+      headerHeight: Math.max(30, headerLines * 14.4 + 14.7),
+      footerHeight: Math.max(30, footerLines * 14.4 + 14.7),
+    });
+    // Le PDF consomme le même cadre physique que la feuille éditable.
+    // Les marges asymétriques importées restent intactes ; si elles rendent
+    // la zone impossible, le moteur renvoie une zone de corps nulle.
+    reserves = {
+      top: frame.body.y,
+      bottom: Math.max(0, layout.heightPx - frame.body.y - frame.body.height),
+    };
     pageInk = writerInkForColor(layout.pageColor).replace("#", "");
     host.style.width = `${Math.max(width, host.offsetWidth)}px`;
   };
