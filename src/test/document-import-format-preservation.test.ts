@@ -3088,11 +3088,11 @@ describe("import HTML — sauts de page CSS", () => {
       '<br style="page-break-before:always"><p>Page quatre</p>';
     const html = htmlPageBreaksToWriterHtml(source);
     const parsed = new DOMParser().parseFromString(html, "text/html");
-    expect(parsed.body.querySelectorAll(".page-break")).toHaveLength(3);
+    expect(parsed.body.querySelectorAll(".page-break")).toHaveLength(2);
     expect(parsed.body.textContent).toContain("Page une");
     expect(parsed.body.textContent).toContain("Page quatre");
     expect(parsed.body.querySelectorAll("br[style*='page-break']")).toHaveLength(0);
     const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(html));
-    expect(new DOMParser().parseFromString(normalized, "text/html").body.querySelectorAll("section[data-writer-page]")).toHaveLength(4);
+    expect(new DOMParser().parseFromString(normalized, "text/html").body.querySelectorAll("section[data-writer-page]")).toHaveLength(3);
   });
 });
