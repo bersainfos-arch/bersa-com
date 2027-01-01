@@ -4631,6 +4631,59 @@ export function htmlPageRulesToWriterLayout(html: string): ImportedDocxLayout | 
   } as ImportedDocxLayout;
 }
 
+/** Convertit les règles CSS de saut de page HTML en frontières reconnues par Writer. */
+export function htmlPageBreaksToWriterHtml(html: string): string {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const declarations = (source: string): { before: boolean; after: boolean } => {
+    const values = new Map<string, string>();
+    source.split(";").forEach(part => {
+      const separator = part.indexOf(":");
+      if (separator < 0) return;
+      values.set(part.slice(0, separator).trim().toLowerCase(), part.slice(separator + 1).trim().toLowerCase());
+    });
+    const isPage = (value: string | undefined) => Boolean(value && /^(?:always|page|left|right|recto|verso)$/i.test(value));
+    return {
+      before: isPage(values.get("page-break-before")) || isPage(values.get("break-before")),
+      after: isPage(values.get("page-break-after")) || isPage(values.get("break-after")),
+    };
+  };
+  const targets = new Map<Element, { before: boolean; after: boolean }>();
+  const apply = (element: Element, rule: { before: boolean; after: boolean }) => {
+    const current = targets.get(element) || { before: false, after: false };
+    targets.set(element, { before: current.before || rule.before, after: current.after || rule.after });
+  };
+  const css = Array.from(doc.querySelectorAll("style")).map(style => style.textContent || "").join("\n")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const rule = declarations(match[2] || "");
+    if (!rule.before && !rule.after) continue;
+    for (const selector of (match[1] || "").split(",")) {
+      const safeSelector = selector.trim();
+      if (!safeSelector || safeSelector.startsWith("@")) continue;
+      try { doc.querySelectorAll(safeSelector).forEach(element => apply(element, rule)); }
+      catch { /* Un sélecteur CSS exotique ne doit pas interrompre l'import du contenu. */ }
+    }
+  }
+  doc.body.querySelectorAll<HTMLElement>("[style]").forEach(element => {
+    const rule = declarations(element.getAttribute("style") || "");
+    if (rule.before || rule.after) apply(element, rule);
+  });
+  const insertMarker = (element: Element, position: "before" | "after") => {
+    const adjacent = position === "before" ? element.previousElementSibling : element.nextElementSibling;
+    if (adjacent?.classList.contains("page-break")) return;
+    const marker = doc.createElement("div");
+    marker.className = "page-break";
+    marker.setAttribute("data-imported-page-break", "true");
+    element.insertAdjacentElement(position === "before" ? "beforebegin" : "afterend", marker);
+  };
+  for (const [element, rule] of targets) {
+    if (rule.before) insertMarker(element, "before");
+    if (rule.after) insertMarker(element, "after");
+    if (element.tagName === "BR" && (rule.before || rule.after)) element.remove();
+  }
+  return doc.body.innerHTML;
+}
+
 export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.image)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
@@ -4725,7 +4778,8 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const text = await readDocumentText(file);
     if (/<(?:!doctype\s+html|html|body|p|div)\b/i.test(text)) {
       const layout = htmlPageRulesToWriterLayout(text);
-      return { html: sanitizeDocumentHtml(restoreMammothFootnotes(text)), ...(layout ? { layout } : {}) };
+      const withPageBreaks = htmlPageBreaksToWriterHtml(text);
+      return { html: sanitizeDocumentHtml(restoreMammothFootnotes(withPageBreaks)), ...(layout ? { layout } : {}) };
     }
     if (/\.doc$/i.test(file.name)) {
       throw new Error("Ce fichier .doc est un ancien format Word binaire. Ouvrez-le dans Word ou WPS puis enregistrez-le en .docx avant de l’importer.");
