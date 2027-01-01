@@ -680,6 +680,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     const sheet = editor?.view.dom, root = host.current;
     if (!sheet || !root) return;
     const structuralPages = Array.from(sheet.querySelectorAll<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR));
+    const structuralPageById = new Map(
+      structuralPages.flatMap(page => page.dataset["pageId"] ? [[page.dataset["pageId"], page] as const] : []),
+    );
     const measureMarginBands = () => {
       const reservesByPage = new Map<HTMLElement, { top: number; bottom: number }>();
       const marginPages = Array.from(root.querySelectorAll<HTMLElement>(".writer-page-margins"));
@@ -689,7 +692,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         const pageLayout = layout.pageLayouts[pageIndex];
         if (!pageLayout) continue;
         const structuralPage = pageLayout.pageId
-          ? structuralPages.find(page => page.dataset["pageId"] === pageLayout.pageId)
+          ? structuralPageById.get(pageLayout.pageId)
           : structuralPages[pageLayout.structuralPageIndex];
         if (!structuralPage) continue;
 
