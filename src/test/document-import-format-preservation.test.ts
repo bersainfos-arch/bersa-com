@@ -763,6 +763,79 @@ describe("import multiparagraphe et alignements modifiables", () => {
   });
 });
 
+describe("structure intégrale du DOCX de référence", () => {
+  it("conserve les 181 paragraphes et les 56 espaces Word, dont le vide avant Résumé et les onze avant l’introduction", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    const emptyPositions = new Set([
+      2, 5, 7, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24,
+      35, 37, 39, 43, 53, 55, 63, 65, 67, 69, 71, 81, 82, 83, 85,
+      94, 96, 98, 100, 102, 104, 106, 108, 115, 117, 126, 128, 130,
+      132, 143, 157, 159, 164, 165, 167, 169, 171, 173, 177, 179,
+    ]);
+    const sourceParagraphs: string[] = [];
+    const convertedParagraphs: string[] = [];
+    const expectedTexts: string[] = [];
+    for (let position = 1; position <= 181; position += 1) {
+      const alignment = position === 1 ? "center" : "both";
+      if (emptyPositions.has(position)) {
+        sourceParagraphs.push(`<w:p><w:pPr><w:jc w:val="${alignment}"/></w:pPr></w:p>`);
+        continue;
+      }
+      const text = position === 1 ? "Titre de l’article"
+        : position === 3 ? "Résumé"
+        : position === 6 ? "Mots-clés"
+        : position === 8 ? "Abstract"
+        : position === 11 ? "Keywords"
+        : position === 23 ? "0. INTRODUCTION"
+        : `Paragraphe source ${position}`;
+      expectedTexts.push(text);
+      sourceParagraphs.push(`<w:p><w:pPr><w:jc w:val="${alignment}"/></w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`);
+      convertedParagraphs.push(`<p>${text}</p>`);
+    }
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${sourceParagraphs.join("")}<w:sectPr><w:docGrid w:type="lines" w:linePitch="312"/></w:sectPr></w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting(convertedParagraphs.join(""), buffer);
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(restored));
+    const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({ document: false, orderedList: false }),
+        WriterDocument,
+        WriterPageNode,
+        TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
+      ],
+      content: normalized,
+    });
+    try {
+      const paragraphs: Array<{ text: string; alignment: string | null }> = [];
+      editor.state.doc.descendants(node => {
+        if (node.type.name === "paragraph") {
+          paragraphs.push({ text: node.textContent, alignment: node.attrs["textAlign"] ?? null });
+        }
+      });
+      expect(paragraphs).toHaveLength(181);
+      expect(paragraphs.filter(paragraph => !paragraph.text).length).toBe(56);
+      expect(paragraphs.map(paragraph => paragraph.text).filter(Boolean)).toEqual(expectedTexts);
+      expect(paragraphs[0]?.text).toBe("Titre de l’article");
+      expect(paragraphs[0]?.alignment).toBe("center");
+      expect(paragraphs[1]?.text).toBe("");
+      expect(paragraphs[2]?.text).toBe("Résumé");
+      expect(paragraphs[2]?.alignment).toBe("justify");
+      expect(paragraphs[10]?.text).toBe("Keywords");
+      expect(paragraphs.slice(11, 22).every(paragraph => paragraph.text === "")).toBe(true);
+      expect(paragraphs[22]?.text).toBe("0. INTRODUCTION");
+      expect(paragraphs.filter(paragraph => paragraph.text && paragraph.text !== "Titre de l’article")
+        .every(paragraph => paragraph.alignment === "justify")).toBe(true);
+      const htmlParagraphs = Array.from(editor.view.dom.querySelectorAll("p"));
+      expect(htmlParagraphs[1]?.style.lineHeight).toBe("15.6pt");
+      expect(htmlParagraphs.slice(11, 22).every(paragraph => paragraph.style.lineHeight === "15.6pt")).toBe(true);
+    } finally {
+      editor.destroy();
+    }
+  });
+});
+
 describe("grille de lignes Word à l’import", () => {
   it("restaure la hauteur de ligne de la grille dans les paragraphes vides omis par Mammoth", async () => {
     const JSZip = (await import("jszip")).default;
