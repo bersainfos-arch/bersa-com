@@ -394,9 +394,10 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
   it("ne bloque pas les feuilles structurelles partageant la même géométrie", () => {
     const root = document.createElement("div");
     const settings = '{"format":"A4","orientation":"Portrait","pageInsets":{"top":96,"right":72,"bottom":96,"left":72}}';
+    const reorderedSettings = '{"pageInsets":{"left":72,"bottom":96,"right":72,"top":96},"orientation":"Portrait","format":"A4"}';
     root.innerHTML = `
       <section class="writer-page-node" data-writer-page data-page-settings='${settings}'></section>
-      <section class="writer-page-node" data-writer-page data-page-settings='${settings}'></section>
+      <section class="writer-page-node" data-writer-page data-page-settings='${reorderedSettings}'></section>
     `;
     Object.defineProperty(root, "offsetWidth", { value: geometry.width });
     vi.spyOn(document, "createRange").mockReturnValue({
@@ -406,6 +407,20 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
 
     const snapshot = createEditorPaginationSnapshot(fakeEditor(root), geometry);
     expect(snapshot.validation.errors).not.toContain("mixed-page-geometry-requires-per-page-layout");
+  });
+
+  it("refuse l'aperçu global si une feuille hérite de réglages non vérifiables", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <section class="writer-page-node" data-writer-page></section>
+      <section class="writer-page-node" data-writer-page data-page-settings='{"format":"A4","orientation":"Portrait"}'></section>
+    `;
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+
+    const snapshot = createEditorPaginationSnapshot(fakeEditor(root), geometry);
+    expect(snapshot.plan).toBeNull();
+    expect(snapshot.validation.errors).toContain("mixed-page-geometry-requires-per-page-layout");
+    expect(snapshot.safeForExperimentalPreview).toBe(false);
   });
 
 });
