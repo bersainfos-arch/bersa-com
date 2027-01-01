@@ -1461,8 +1461,8 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   // avec une métadonnée absente, sinon Writer réinjecte sa distance par défaut.
   const header = number("header", 720);
   const footer = number("footer", 720);
-  settings["headerDistance"] = (header / 1440 * 2.54).toFixed(2) + "cm";
-  settings["footerDistance"] = (footer / 1440 * 2.54).toFixed(2) + "cm";
+  settings["headerDistance"] = (header / 1440 * 2.54).toFixed(4) + "cm";
+  settings["footerDistance"] = (footer / 1440 * 2.54).toFixed(4) + "cm";
   const columns = Math.floor(number("columns"));
   if (columns >= 1) settings["columns"] = Math.min(12, columns);
   const columnSpace = number("columnSpace");
@@ -2162,8 +2162,8 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   const rawFooterTwips = getAttributeByLocalName(margins, "footer") || margins?.getAttribute("w:footer");
   const headerTwips = rawHeaderTwips === null || rawHeaderTwips === undefined || rawHeaderTwips === "" ? 720 : Number(rawHeaderTwips);
   const footerTwips = rawFooterTwips === null || rawFooterTwips === undefined || rawFooterTwips === "" ? 720 : Number(rawFooterTwips);
-  if (Number.isFinite(headerTwips) && headerTwips >= 0) layout.headerDistance = `${(headerTwips / 1440 * 2.54).toFixed(2)}cm`;
-  if (Number.isFinite(footerTwips) && footerTwips >= 0) layout.footerDistance = `${(footerTwips / 1440 * 2.54).toFixed(2)}cm`;
+  if (Number.isFinite(headerTwips) && headerTwips >= 0) layout.headerDistance = `${(headerTwips / 1440 * 2.54).toFixed(4)}cm`;
+  if (Number.isFinite(footerTwips) && footerTwips >= 0) layout.footerDistance = `${(footerTwips / 1440 * 2.54).toFixed(4)}cm`;
   return layout;
 }
 
