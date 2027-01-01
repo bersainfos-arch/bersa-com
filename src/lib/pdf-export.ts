@@ -117,6 +117,16 @@ export type PdfSectionPageLayout = {
   pageBorderColor: string;
   headerDistance: string;
   footerDistance: string;
+  headerText?: string;
+  footerText?: string;
+  firstHeaderText?: string;
+  firstFooterText?: string;
+  evenHeaderText?: string;
+  evenFooterText?: string;
+  differentFirstPage?: boolean;
+  differentOddEvenPages?: boolean;
+  headerAlign?: "left" | "center" | "right";
+  footerAlign?: "left" | "center" | "right";
   fontFamily: string;
   fontSize: string;
   lineSpacing: string;
@@ -182,12 +192,14 @@ export function pdfSectionPageLayout(
   const pageColor = String(settings["pageColor"] || "#ffffff");
   const pageBorder = settings["pageBorder"] === true;
   const pageBorderColor = String(settings["pageBorderColor"] || "#cbd5e1");
-  const headerDistance = String(settings["headerDistance"] || "1.25cm");
-  const footerDistance = String(settings["footerDistance"] || "1.25cm");
+  const headerDistance = String(settings["headerDistance"] ?? "1.27cm");
+  const footerDistance = String(settings["footerDistance"] ?? "1.27cm");
+  const readText = (key: string, fallback?: string) => typeof settings[key] === "string" ? settings[key] as string : fallback;
+  const readAlign = (key: string): "left" | "center" | "right" | undefined => settings[key] === "left" || settings[key] === "center" || settings[key] === "right" ? settings[key] : undefined;
   const fontFamily = String(settings["fontFamily"] || "Aptos");
   const fontSize = String(settings["fontSize"] || "11pt");
   const lineSpacing = String(settings["lineSpacing"] ?? 1.15);
-  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, pageInsetsPx, columns, columnGap, pageColor, pageBorder, pageBorderColor, headerDistance, footerDistance, fontFamily, fontSize, lineSpacing };
+  return { format: requestedFormat, orientation, widthMm, heightMm, widthPx, heightPx, marginPx, pageInsetsPx, columns, columnGap, pageColor, pageBorder, pageBorderColor, headerDistance, footerDistance, headerText: readText("headerText"), footerText: readText("footerText"), firstHeaderText: readText("firstHeaderText"), firstFooterText: readText("firstFooterText"), evenHeaderText: readText("evenHeaderText"), evenFooterText: readText("evenFooterText"), differentFirstPage: settings["differentFirstPage"] === true, differentOddEvenPages: settings["differentOddEvenPages"] === true, headerAlign: readAlign("headerAlign"), footerAlign: readAlign("footerAlign"), fontFamily, fontSize, lineSpacing };
 }
 
 /** Géométrie de la bordure intérieure appliquée aux pages PDF de continuation. */
@@ -1083,10 +1095,21 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const drawPageMargins = (pageNumber: number) => {
       pdf.setTextColor(parseInt(pageInk.slice(0, 2), 16), parseInt(pageInk.slice(2, 4), 16), parseInt(pageInk.slice(4, 6), 16));
       pdf.setFontSize(9);
-      const headerText = writerPdfMarginText(pageNumber, "header", opts);
-      const footerText = writerPdfMarginText(pageNumber, "footer", opts);
-      const headerAlign = opts.headerAlign || "center";
-      const footerAlign = opts.footerAlign || "center";
+      const marginOptions = {
+        ...opts,
+        headerText: activeLayout.headerText ?? opts.headerText,
+        footerText: activeLayout.footerText ?? opts.footerText,
+        firstHeaderText: activeLayout.firstHeaderText ?? opts.firstHeaderText,
+        firstFooterText: activeLayout.firstFooterText ?? opts.firstFooterText,
+        evenHeaderText: activeLayout.evenHeaderText ?? opts.evenHeaderText,
+        evenFooterText: activeLayout.evenFooterText ?? opts.evenFooterText,
+        differentFirstPage: activeLayout.differentFirstPage ?? opts.differentFirstPage,
+        differentOddEvenPages: activeLayout.differentOddEvenPages ?? opts.differentOddEvenPages,
+      };
+      const headerText = writerPdfMarginText(pageNumber, "header", marginOptions);
+      const footerText = writerPdfMarginText(pageNumber, "footer", marginOptions);
+      const headerAlign = activeLayout.headerAlign || opts.headerAlign || "center";
+      const footerAlign = activeLayout.footerAlign || opts.footerAlign || "center";
       const headerX = headerAlign === "left" ? leftMarginMm : headerAlign === "right" ? wmm - rightMarginMm : wmm / 2;
       const footerX = footerAlign === "left" ? leftMarginMm : footerAlign === "right" ? wmm - rightMarginMm : wmm / 2;
       // Chaque page peut appartenir à une section Word différente : ne jamais
