@@ -94,7 +94,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            exit 0
+            if [ "$ACTOR" = "bersainfos-arch" ]; then
+              exit 0
+            fi
+            echo "::error::Seul le propriétaire peut lancer manuellement cette validation."
+            exit 1
           fi
           author="$(git show -s --format='%an' "$HEAD_SHA")"
           if [ "$ACTOR" = "bersainfos-arch" ] && [ "$author" = "bersainfos-arch" ]; then
