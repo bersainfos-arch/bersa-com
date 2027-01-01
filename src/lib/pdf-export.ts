@@ -660,7 +660,7 @@ export function pdfPositionedTextRuns(
     // dans le texte PDF, tout en gardant l'abscisse mesurée de chaque mot.
     for (const token of segment.text.split(/(\s+)/u)) {
       if (!token) continue;
-      if (/^\\s+$/u.test(token)) {
+      if (/^\s+$/u.test(token)) {
         flush();
         continue;
       }
