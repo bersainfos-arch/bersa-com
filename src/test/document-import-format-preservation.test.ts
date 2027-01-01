@@ -803,6 +803,7 @@ describe("structure intégrale du DOCX de référence", () => {
         StarterKit.configure({ document: false, orderedList: false }),
         WriterDocument,
         WriterPageNode,
+        WriterLayout,
         TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
       ],
       content: normalized,
