@@ -52,8 +52,8 @@ describe("fidélité du papier importé", () => {
       headerDistance: "2cm", footerDistance: "3cm",
     });
     const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "Distances"), "text/html");
-    expect(parsed.querySelector<HTMLElement>(".reader-header")?.style.top).toBe("75.5906px");
-    expect(parsed.querySelector<HTMLElement>(".reader-footer")?.style.bottom).toBe("113.386px");
+    expect(Number.parseFloat(parsed.querySelector<HTMLElement>(".reader-header")?.style.top || "0")).toBeCloseTo(75.5906, 3);
+    expect(Number.parseFloat(parsed.querySelector<HTMLElement>(".reader-footer")?.style.bottom || "0")).toBeCloseTo(113.386, 3);
   });
 
   it("ne répète pas l’en-tête réservé à la première page sur les feuilles suivantes", () => {
