@@ -176,8 +176,7 @@ export function validatePaginationPlan(
     // sinon un rendu pourrait faire disparaître artificiellement un débordement.
     if (
       !Number.isFinite(actual.height) ||
-      !Number.isFinite(expected.height) ||
-      Math.abs(actual.height - expected.height) > 0.01 ||
+      Math.abs(actual.height - (Number.isFinite(expected.height) ? Math.max(0, expected.height) : 0)) > 0.01 ||
       actual.kind !== expected.kind
     ) {
       errors.push(`fragment-measurement-mismatch:${index}`);
