@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, pdfFootnotePageLineLimits, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfPositionedTextRuns, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, pdfFootnotePageLineLimits, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -137,6 +137,26 @@ describe("Unicode et couleurs du rendu PDF", () => {
       { text: "A", start: 0, end: 1 },
       { text: "😀", start: 1, end: 3 },
       { text: "é", start: 3, end: 4 },
+    ]);
+  });
+
+  it("conserve les positions horizontales variables des mots dans un paragraphe justifié", () => {
+    const runs = pdfPositionedTextRuns([
+      { text: "Un", x: 10, y: 20 },
+      { text: " ", x: 18, y: 20 },
+      { text: "mot", x: 31, y: 20 },
+      { text: " ", x: 43, y: 20 },
+      { text: "justifié", x: 58, y: 20 },
+      { text: "Ligne", x: 10, y: 35 },
+      { text: " ", x: 32, y: 35 },
+      { text: "suivante", x: 38, y: 35 },
+    ]);
+    expect(runs).toEqual([
+      { text: "Un", x: 10, y: 20 },
+      { text: "mot", x: 31, y: 20 },
+      { text: "justifié", x: 58, y: 20 },
+      { text: "Ligne", x: 10, y: 35 },
+      { text: "suivante", x: 38, y: 35 },
     ]);
   });
 
