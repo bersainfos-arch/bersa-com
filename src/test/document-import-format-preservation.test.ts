@@ -18,7 +18,7 @@ describe("extraction du texte PDF", () => {
   it("évite de doubler l'espace entre les deux premiers mots d'un paragraphe", () => {
     const html = pdfTextItemsToHtml([
       { str: "Premier", transform: [10, 0, 0, 10, 20, 700], width: 34, height: 10 },
-      { str: "mot du paragraphe", transform: [10, 0, 0, 10, 54.5, 700], width: 90, height: 10, hasEOL: true },
+      { str: " mot du paragraphe", transform: [10, 0, 0, 10, 54.5, 700], width: 90, height: 10, hasEOL: true },
     ]);
     expect(html).toContain("Premier mot du paragraphe");
     expect(html).not.toContain("Premier  mot");
