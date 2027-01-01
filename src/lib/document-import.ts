@@ -49,12 +49,52 @@ export const WRITER_IMPORT_FORMATS = {
   image: [".png", ".jpg", ".jpeg", ".jpe", ".gif", ".webp"],
 } as const;
 
-/** Reconstruit les retours à la ligne réels signalés par PDF.js. */
+/** Détermine si deux fragments PDF sont séparés par un espace réel.
+ * PDF.js découpe parfois un paragraphe en plusieurs fragments typographiques :
+ * on utilise alors leur position horizontale au lieu d'ajouter aveuglément une
+ * espace après chaque fragment (ce qui doublait les espaces en début de ligne).
+ */
+function pdfTextItemSeparator(previous: unknown, current: unknown): string {
+  if (!previous || typeof previous !== "object" || !("str" in previous) || typeof previous.str !== "string") return "";
+  if (!current || typeof current !== "object" || !("str" in current) || typeof current.str !== "string") return "";
+  const before = previous.str;
+  const after = current.str;
+  if (!before || !after || /\s$/.test(before) || /^\s/.test(after)) return "";
+  const readGeometry = (item: object) => {
+    const value = item as { transform?: unknown; width?: unknown; height?: unknown };
+    const transform = Array.isArray(value.transform) ? value.transform : [];
+    const x = Number(transform[4]);
+    const width = Number(value.width);
+    const height = Number(value.height);
+    return Number.isFinite(x) && Number.isFinite(width)
+      ? { right: x + width, height: Number.isFinite(height) && height > 0 ? height : 10 }
+      : null;
+  };
+  const left = readGeometry(previous);
+  const right = readGeometry(current);
+  // Les données PDF.js contiennent normalement transform et width. En leur
+  // absence, conserver le séparateur historique pour ne pas coller les mots.
+  if (!left || !right) return " ";
+  const gap = right.right - left.right;
+  const threshold = Math.max(1, Math.min(left.height, right.height) * 0.18);
+  return gap > threshold ? " " : "";
+}
+
+/** Reconstruit le texte PDF sans doubler les espaces entre fragments PDF.js. */
 export function pdfTextItemsToPlainText(items: readonly unknown[]): string {
-  return items.map(item => {
-    if (!item || typeof item !== "object" || !("str" in item) || typeof item.str !== "string") return "";
-    return item.str + ("hasEOL" in item && item.hasEOL === true ? "\n" : " ");
-  }).join("");
+  const output: string[] = [];
+  let previous: unknown = null;
+  for (const item of items) {
+    if (!item || typeof item !== "object" || !("str" in item) || typeof item.str !== "string") continue;
+    output.push(pdfTextItemSeparator(previous, item), item.str);
+    if ("hasEOL" in item && item.hasEOL === true) {
+      output.push("\n");
+      previous = null;
+    } else {
+      previous = item;
+    }
+  }
+  return output.join("");
 }
 
 /** Convertit le texte PDF en paragraphes éditables en conservant les principales
@@ -67,6 +107,7 @@ export function pdfTextItemsToHtml(
 ): string {
   const paragraphs: string[] = [];
   let line = "";
+  let previousItem: unknown = null;
   for (const item of items) {
     if (!item || typeof item !== "object" || !("str" in item) || typeof item.str !== "string") continue;
     const value = item.str;
@@ -74,9 +115,11 @@ export function pdfTextItemsToHtml(
       if ("hasEOL" in item && item.hasEOL === true) {
         paragraphs.push("<p>" + line + "</p>");
         line = "";
+        previousItem = null;
       }
       continue;
     }
+    line += pdfTextItemSeparator(previousItem, item);
     const fontName = "fontName" in item && typeof item.fontName === "string" ? item.fontName : "";
     const font = styles[fontName];
     const fontDescriptor = fontName + " " + (font?.fontFamily || "");
@@ -96,10 +139,12 @@ export function pdfTextItemsToHtml(
     line += declarations
       ? '<span style="' + escapeHtml(declarations) + '">' + safeText + "</span>"
       : safeText;
-    if (!/\s$/.test(value)) line += " ";
     if ("hasEOL" in item && item.hasEOL === true) {
       paragraphs.push("<p>" + line.trimEnd() + "</p>");
       line = "";
+      previousItem = null;
+    } else {
+      previousItem = item;
     }
   }
   if (line.trim()) paragraphs.push("<p>" + line.trimEnd() + "</p>");
