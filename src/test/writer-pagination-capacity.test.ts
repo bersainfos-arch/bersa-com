@@ -30,6 +30,24 @@ describe("validation de la capacité physique des pages", () => {
     expect(validation.errors).toContain("page-capacity-exceeded:1");
   });
 
+  it("rejette une hauteur de fragment modifiée après la mesure", () => {
+    const geometry = writerPageGeometry("A4", "Portrait");
+    const input = [fragment("paragraph", 0, 1, 120)];
+    const plan = buildPaginationPlan(input, { geometry });
+    const alteredPlan = {
+      ...plan,
+      pages: plan.pages.map(page => ({
+        ...page,
+        fragments: page.fragments.map(item => ({ ...item, height: 40 })),
+        usedHeight: 40,
+      })),
+    };
+
+    const validation = validatePaginationPlan(input, alteredPlan);
+    expect(validation.valid).toBe(false);
+    expect(validation.errors).toContain("fragment-measurement-mismatch:0");
+  });
+
   it("exige un indicateur de débordement pour un fragment indivisible trop haut", () => {
     const geometry = writerPageGeometry("A4", "Portrait");
     const input = [fragment("image", 0, 1, geometry.contentHeight + 20)];
