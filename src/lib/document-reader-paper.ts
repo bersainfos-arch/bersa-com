@@ -82,7 +82,10 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     page.setAttribute("data-reader-geometry", readerPageLayoutSignature(settings));
     maxWidth = Math.max(maxWidth, geometry.width);
     page.classList.add("reader-paper");
-    if (!structured) page.setAttribute("data-reader-generated", "true");
+    // Une section structurelle unique représente souvent une section Word entière,
+    // pas une feuille physique. Elle doit donc passer par le même moteur de découpage
+    // que les contenus HTML/texte sans pages structurelles.
+    if (!structured || sections.length === 1) page.setAttribute("data-reader-generated", "true");
     page.style.width = `${geometry.width}px`;
     page.style.height = `${geometry.height}px`;
     page.style.minHeight = `${geometry.height}px`;
