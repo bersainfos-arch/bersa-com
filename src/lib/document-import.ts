@@ -213,7 +213,8 @@ export function pdfPagesToWriterHtml(
     const pageLayout = size ? pdfPageSizesToWriterLayout([size]) : undefined;
     const pageSettings = pageLayout ? ' data-page-settings="' + escapeHtml(JSON.stringify(pageLayout)) + '"' : "";
     return '<section data-writer-page="" data-page-id="imported-pdf-page-' + (index + 1) +
-      '" data-source-page-number="' + (index + 1) + '"' + pageSettings + '>' + page + '</section>';
+      '" data-source-page-number="' + (index + 1) + '"' +
+      ' data-source-page-count="' + safePages.length + '"' + pageSettings + '>' + page + '</section>';
   }).join("");
 }
 
