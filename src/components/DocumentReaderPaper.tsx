@@ -7,6 +7,7 @@ export function DocumentReaderPaper({ content, title, zoom = 1, query = "", onPa
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [width, setWidth] = useState(0);
+  const [documentHeight, setDocumentHeight] = useState(0);
   useEffect(() => {
     if (!host.current) return;
     const observer = new ResizeObserver(entries => setWidth(entries[0]?.contentRect.width ?? 0));
@@ -18,6 +19,7 @@ export function DocumentReaderPaper({ content, title, zoom = 1, query = "", onPa
       if (event.source !== frame.current?.contentWindow || !event.data || typeof event.data !== "object") return;
       if (event.data.type === "bersa-reader-page-count" && Number.isInteger(event.data.count)) onPageCount?.(event.data.count);
       if (event.data.type === "bersa-reader-current-page" && Number.isInteger(event.data.page)) onPageChange?.(event.data.page);
+      if (event.data.type === "bersa-reader-document-height" && Number.isFinite(event.data.height) && event.data.height > 0) setDocumentHeight(Math.ceil(event.data.height) + 2);
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
@@ -27,8 +29,9 @@ export function DocumentReaderPaper({ content, title, zoom = 1, query = "", onPa
     if (!target) return;
     target.postMessage({ type: "bersa-reader-search", query }, "*");
   }, [query, width]);
-  return <div ref={host} className="h-full min-h-[calc(100dvh-150px)] w-full min-w-0">
-    {width > 0 && <iframe ref={frame} title={"Papier du document — " + title} sandbox="allow-scripts" className="h-full min-h-[calc(100dvh-150px)] w-full border-0"
+  return <div ref={host} className="h-auto min-h-[calc(100dvh-150px)] w-full min-w-0">
+    {width > 0 && <iframe ref={frame} title={"Papier du document — " + title} sandbox="allow-scripts" className="block w-full border-0"
+      style={{ height: documentHeight > 0 ? documentHeight : "calc(100dvh - 150px)", minHeight: "calc(100dvh - 150px)" }}
       srcDoc={buildReaderPaper(content, title, width, zoom)} onLoad={() => frame.current?.contentWindow?.postMessage({ type: "bersa-reader-search", query }, "*")} />}
   </div>;
 }
