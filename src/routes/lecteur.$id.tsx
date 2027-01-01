@@ -1,15 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft, AudioLines, CheckCircle2, ChevronDown, CloudCheck, Download, FileText,
-  Grid2X2, Menu, Monitor, MoreHorizontal, Pencil, Printer, Search, Share2,
-  ZoomIn, ZoomOut, Maximize2, X
+  ArrowLeft, AudioLines, CloudCheck, Download, FileText,
+  Grid2X2, Menu, Monitor, Pencil, Printer, Search, Share2, Maximize2, X
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeDocumentHtml } from "@/lib/document-import";
-import { getDocumentFormat, getDocumentType, documentFormatLabel, DocumentFormatIcon, DocumentTypeIcon } from "@/lib/document-format";
+import { getDocumentFormat, documentFormatLabel } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
 import { DocumentReaderPaper } from "@/components/DocumentReaderPaper";
 import { PdfReaderPages } from "@/components/PdfReaderPages";
