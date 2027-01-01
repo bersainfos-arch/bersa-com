@@ -3,10 +3,18 @@ import { Schema } from "@tiptap/pm/model";
 import { findWriterTableRowBlockBoundaries, splitWriterTableRowAtBlockBoundary, splitWriterTableRowAtCellBlockBoundaries } from "@/lib/writer-table";
 import { buildPaginationPlan, validatePaginationPlan, toPageSlices, type PaginationFragment } from "@/lib/writer-pagination";
 import { writerPageGeometry } from "@/lib/writer-viewport";
-import { runWriterPaginationSafely, calculatePageGapGeometry, WRITER_PAGE_SEPARATOR_GAP, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterVerticalPageReserves, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
+import { runWriterPaginationSafely, shouldImmediatelyReflowWriterAfterEnter, calculatePageGapGeometry, WRITER_PAGE_SEPARATOR_GAP, calculateWriterCollapsedVerticalMargin, calculateWriterLogicalDomHeight, calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, isContinuousWriterSectionBreak, calculateTableRowBreaksWithPageReserves, findWriterWordBoundary, findWriterTextBoundary, findWriterTextPositionAcrossLine, findWriterTextPositionByVerticalBoundary, hasWriterContentAfterPageBreak, resolveWriterVerticalPageReserves, scaleWriterDomMeasurement, resolveWriterPageIndexFromBreaks, resolveWriterStructuralPageIndicesInOrder, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterVisualPageContentBottom, shouldCountStructuralPageAfterPrevious, writerPageEndsWithExplicitBreak, writerTextPaginationIterationLimit } from "@/lib/editor-pagination";
 
 const fragment = (blockId: string, from: number, to: number, height: number, extra: Partial<PaginationFragment> = {}): PaginationFragment => ({
   blockId, from, to, height, kind: "block", ...extra,
+});
+
+describe("reflux immédiat après Entrée", () => {
+  it("recalcule les séparateurs sur les nouvelles positions après une modification du document", () => {
+    expect(shouldImmediatelyReflowWriterAfterEnter(true, true)).toBe(true);
+    expect(shouldImmediatelyReflowWriterAfterEnter(false, true)).toBe(false);
+    expect(shouldImmediatelyReflowWriterAfterEnter(true, false)).toBe(false);
+  });
 });
 
 describe("récupération du moteur de pagination", () => {
