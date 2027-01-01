@@ -4353,6 +4353,50 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       };
       visit(target);
     }
+    // Une tabulation initiale est un retrait, pas un espace que la
+    // justification peut redistribuer entre les mots. La convertir en espace
+    // réservé inline conserve sa largeur Word sans participer à la justification.
+    let atParagraphStart = true;
+    const tabWidth = /^([\d.]+)pt$/i.exec(target.style.tabSize)?.[1];
+    const leadingTabWidth = Math.max(1, Number(tabWidth) || 36);
+    const normalizeLeadingTabs = (parent: Node): void => {
+      for (const child of Array.from(parent.childNodes)) {
+        if (!atParagraphStart) break;
+        if (child.nodeType === Node.TEXT_NODE) {
+          const node = child as Text;
+          const value = node.nodeValue || "";
+          let offset = 0;
+          const fragments: Node[] = [];
+          while (offset < value.length && /[\t ]/.test(value[offset]!)) {
+            if (value[offset] === "\t") {
+              const spacer = doc.createElement("span");
+              spacer.setAttribute("data-word-leading-tab", "true");
+              spacer.style.cssText = "display:inline-block;width:" + leadingTabWidth + "pt";
+              fragments.push(spacer);
+              offset += 1;
+            } else {
+              const spacesStart = offset;
+              while (offset < value.length && value[offset] === " ") offset += 1;
+              fragments.push(doc.createTextNode(value.slice(spacesStart, offset)));
+            }
+          }
+          if (offset < value.length) atParagraphStart = false;
+          if (fragments.length) {
+            const tail = value.slice(offset);
+            if (tail) fragments.push(doc.createTextNode(tail));
+            const fragment = doc.createDocumentFragment();
+            fragments.forEach(item => fragment.appendChild(item));
+            node.parentNode?.replaceChild(fragment, node);
+          }
+        } else if (child.nodeType === Node.ELEMENT_NODE) {
+          const element = child as Element;
+          if (element.tagName.toLowerCase() === "br") { atParagraphStart = false; break; }
+          if (element.tagName.toLowerCase() === "a" && element instanceof HTMLAnchorElement && isFootnoteReferenceAnchor(element)) continue;
+          normalizeLeadingTabs(element);
+        }
+      }
+    };
+    normalizeLeadingTabs(target);
     target.style.whiteSpace = "pre-wrap";
   }
 
