@@ -648,7 +648,21 @@ img, video, canvas, iframe, table { max-width: 100%; }
   .home-editor :is(.writer-paper-desk, .a4-desk) { padding-inline: 0 !important; }
 }
 @media print {
-  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) { background-image: none !important; width: 100% !important; font-size: 12pt !important; padding: 0 !important; }
+  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {
+    background-image: none !important;
+    width: var(--writer-page-width, 794px) !important;
+    max-width: none !important;
+    min-height: var(--writer-page-height, calc(var(--writer-page-width, 794px) * 297 / 210)) !important;
+    box-sizing: border-box !important;
+    padding:
+      var(--writer-page-padding-top, 96px)
+      var(--writer-page-padding-right, var(--writer-page-padding-x, 96px))
+      var(--writer-page-padding-bottom, 96px)
+      var(--writer-page-padding-left, var(--writer-page-padding-x, 96px)) !important;
+    font-family: var(--writer-font-family, "Times New Roman", Times, serif) !important;
+    font-size: var(--writer-font-size, 11pt) !important;
+    line-height: var(--writer-line, 1.5) !important;
+  }
   .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap::after { display: none !important; }
 }
 
@@ -681,7 +695,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 
 /* Réglages réels de l'atelier : interligne, marges, curseur visible au-dessus du clavier */
 .home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) { line-height: var(--writer-line, 1.6) !important; scroll-padding-bottom: 40vh; }
-.home-editor :is(.margin-Étroites, .margin-Larges) .writer-editor-content :is(.writer-page-node, .a4-page) { --pad-x: calc(min(100cqw, 794px) * 0.119 * var(--writer-margin-scale, 1)); padding-left: var(--pad-x) !important; padding-right: var(--pad-x) !important; }
+.home-editor :is(.margin-Étroites, .margin-Larges) .writer-editor-content :is(.writer-page-node, .a4-page) { --pad-x: calc(min(100cqw, 794px) * 0.119 * var(--writer-margin-scale, 1)); padding-left: var(--writer-page-padding-left, var(--pad-x)) !important; padding-right: var(--writer-page-padding-right, var(--pad-x)) !important; }
 .home-editor :is(.writer-page-node, .a4-page) .page-break { display: block; height: 16px; break-after: page; }
 .home-editor :is(.writer-paper-desk, .a4-desk) { scroll-padding-bottom: 45vh; overflow-anchor: auto; }
 
