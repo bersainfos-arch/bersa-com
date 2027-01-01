@@ -44,6 +44,24 @@ describe("validation de la capacité physique des pages", () => {
     expect(validation.errors).toContain("page-overflow-flag-mismatch:1");
   });
 
+
+  it("ne laisse pas un bloc trop haut masquer le débordement d'autres fragments", () => {
+    const geometry = writerPageGeometry("A4", "Portrait");
+    const oversized = fragment("image", 0, 1, geometry.contentHeight + 20);
+    const extra = fragment("paragraph", 1, 2, 24);
+    const malformedPlan = {
+      pages: [{ index: 1, fragments: [oversized, extra], usedHeight: oversized.height + extra.height, overflow: true }],
+      totalHeight: oversized.height + extra.height,
+      fragmentCount: 2,
+      sourceRange: { from: 0, to: 2 },
+      geometry,
+    };
+
+    const validation = validatePaginationPlan([oversized, extra], malformedPlan);
+    expect(validation.valid).toBe(false);
+    expect(validation.errors).toContain("page-capacity-exceeded:1");
+  });
+
   it("accepte le débordement explicite d'un seul bloc indivisible trop haut", () => {
     const geometry = writerPageGeometry("A4", "Portrait");
     const input = [fragment("image", 0, 1, geometry.contentHeight + 20)];
