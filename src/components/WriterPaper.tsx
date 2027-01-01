@@ -673,56 +673,77 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     };
   }, [editor, footnotes, layout.height, layout.pages, layout.pageLayouts]);
 
-  // Mesure les véritables hauteurs des en-têtes et pieds (y compris les retours à la ligne).
-  // Le corps du texte reçoit ainsi une réserve exacte, sur écran comme à l'impression.
+  // Mesure les bandes d'en-tête et de pied feuille par feuille.
+  // Les documents importés peuvent changer de format, de marges et de distances
+  // à chaque section : une réserve globale désynchronise alors le texte des pages.
   useEffect(() => {
     const sheet = editor?.view.dom, root = host.current;
     if (!sheet || !root) return;
+    const structuralPages = Array.from(sheet.querySelectorAll<HTMLElement>(WRITER_STRUCTURAL_PAGE_SELECTOR));
     const measureMarginBands = () => {
-      const headers = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-header"));
-      const headerNumbers = Array.from(root.querySelectorAll<HTMLElement>(".writer-header-page-number"));
-      const footers = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-footer, .writer-footer-row textarea"));
-      const headerDistancePx = distanceToPixels(settings.headerDistance || "1.25cm");
-      const headerHeight = Math.max(
-        0,
-        ...headers.map(el => el.offsetHeight),
-        ...headerNumbers.map(el => Math.max(0, el.offsetTop + el.offsetHeight - headerDistancePx)),
-      );
-      const footerHeight = footers.length ? Math.max(...footers.map(el => el.offsetHeight)) : 0;
-      const pageInsets = settings.pageInsets && typeof settings.pageInsets === "object"
-        ? settings.pageInsets
-        : null;
-      const fallbackInset = writerMarginPixels(settings.margin);
-      const frame = resolveWriterPageFrame({
-        width: layout.width,
-        height: layout.height,
-        insets: {
-          top: Number(pageInsets?.top ?? fallbackInset),
-          right: Number(pageInsets?.right ?? fallbackInset),
-          bottom: Number(pageInsets?.bottom ?? fallbackInset),
-          left: Number(pageInsets?.left ?? fallbackInset),
-        },
-        headerDistance: headerDistancePx,
-        footerDistance: distanceToPixels(settings.footerDistance || "1.25cm"),
-        headerHeight: headerHeight + 8,
-        footerHeight: footerHeight + 8,
-        // Les notes sont réservées individuellement par page via noteReserves,
-        // jamais par la hauteur maximale globale appliquée à tout le document.
-        footnoteHeight: 0,
-        reserveMarginBands: true,
-      });
-      // Le moteur de cadre physique est désormais la source de ces réserves :
-      // le corps commence après l'en-tête et s'arrête avant les notes et le pied.
-      // Une géométrie impossible ne doit pas être masquée par des marges réduites.
-      const values: Record<string, string> = {
-        "--writer-page-padding-top": `${Math.ceil(frame.body.y)}px`,
-        "--writer-page-padding-bottom": `${Math.ceil(layout.height - frame.body.y - frame.body.height)}px`,
-      };
+      const reservesByPage = new Map<HTMLElement, { top: number; bottom: number }>();
+      const marginPages = Array.from(root.querySelectorAll<HTMLElement>(".writer-page-margins"));
+      for (const marginPage of marginPages) {
+        const pageIndex = Number(marginPage.dataset["writerPageIndex"]);
+        if (!Number.isInteger(pageIndex) || pageIndex < 0) continue;
+        const pageLayout = layout.pageLayouts[pageIndex];
+        if (!pageLayout) continue;
+        const structuralPage = pageLayout.pageId
+          ? structuralPages.find(page => page.dataset["pageId"] === pageLayout.pageId)
+          : structuralPages[pageLayout.structuralPageIndex];
+        if (!structuralPage) continue;
+
+        const headers = Array.from(marginPage.querySelectorAll<HTMLElement>(".writer-internal-header"));
+        const headerNumbers = Array.from(marginPage.querySelectorAll<HTMLElement>(".writer-header-page-number"));
+        const footers = Array.from(marginPage.querySelectorAll<HTMLElement>(".writer-internal-footer, .writer-footer-row textarea"));
+        const headerDistancePx = distanceToPixels(pageLayout.headerDistance || "1.25cm");
+        const headerHeight = Math.max(
+          0,
+          ...headers.map(el => el.offsetHeight),
+          ...headerNumbers.map(el => Math.max(0, el.offsetTop + el.offsetHeight - headerDistancePx)),
+        );
+        const footerHeight = footers.length ? Math.max(...footers.map(el => el.offsetHeight)) : 0;
+        const pageInsets = resolveWriterPageInsets(
+          pageLayout.settings["pageInsets"],
+          writerMarginPixels(pageLayout.margin),
+        );
+        const frame = resolveWriterPageFrame({
+          width: pageLayout.width,
+          height: pageLayout.height,
+          insets: pageInsets,
+          headerDistance: headerDistancePx,
+          footerDistance: distanceToPixels(pageLayout.footerDistance || "1.25cm"),
+          headerHeight: headerHeight + 8,
+          footerHeight: footerHeight + 8,
+          // Les notes restent réservées individuellement par page.
+          footnoteHeight: 0,
+          reserveMarginBands: true,
+        });
+        const previous = reservesByPage.get(structuralPage) ?? { top: 0, bottom: 0 };
+        reservesByPage.set(structuralPage, {
+          // Les pages de continuation d'une même section partagent leur feuille
+          // structurelle : on retient la réserve la plus protectrice.
+          top: Math.max(previous.top, Math.ceil(frame.body.y)),
+          bottom: Math.max(previous.bottom, Math.ceil(pageLayout.height - frame.body.y - frame.body.height)),
+        });
+      }
+
       let changed = false;
-      for (const [property, value] of Object.entries(values)) {
-        if (sheet.style.getPropertyValue(property) !== value) {
-          sheet.style.setProperty(property, value);
-          changed = true;
+      for (const page of structuralPages) {
+        const reserve = reservesByPage.get(page);
+        const values = reserve
+          ? {
+              "--writer-page-padding-top": `${reserve.top}px`,
+              "--writer-page-padding-bottom": `${reserve.bottom}px`,
+            }
+          : null;
+        for (const property of ["--writer-page-padding-top", "--writer-page-padding-bottom"]) {
+          const value = values?.[property as keyof NonNullable<typeof values>] ?? "";
+          if (page.style.getPropertyValue(property) !== value) {
+            if (value) page.style.setProperty(property, value);
+            else page.style.removeProperty(property);
+            changed = true;
+          }
         }
       }
       if (changed) sheet.dispatchEvent(new CustomEvent("writer-layout-change", { bubbles: true }));
@@ -732,15 +753,16 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
     measureMarginBands();
     return () => {
       observer.disconnect();
-      for (const property of [
-        "--writer-page-padding-top", "--writer-page-padding-bottom",
-      ]) sheet.style.removeProperty(property);
+      for (const page of structuralPages) {
+        page.style.removeProperty("--writer-page-padding-top");
+        page.style.removeProperty("--writer-page-padding-bottom");
+      }
     };
   }, [
-    editor, settings.margin, settings.pageInsets, settings.headerDistance, settings.footerDistance,
-    settings.headerText, settings.footerText, settings.firstHeaderText,
-    settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.differentFirstPage, settings.differentOddEvenPages, settings.pageNumbers, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign,
-    layout.width, layout.height, layout.pages,
+    editor, layout.pageLayouts, settings.headerText, settings.footerText, settings.firstHeaderText,
+    settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText,
+    settings.differentFirstPage, settings.differentOddEvenPages, settings.pageNumbers,
+    settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign,
   ]);
 
   // Recalcule la hauteur des champs après le chargement d'un document ou
