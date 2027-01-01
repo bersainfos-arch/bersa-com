@@ -4934,7 +4934,7 @@ export function htmlPageBreaksToWriterHtml(html: string): string {
   return doc.body.innerHTML;
 }
 
-export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout }> {
+export async function importDocumentFile(file: File): Promise<{ html: string; layout?: ImportedDocxLayout; warnings?: string[] }> {
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.image)) {
     if (file.size > 6 * 1024 * 1024) throw new Error("Image : 6 Mo maximum pour l’intégrer au document.");
     const dataUrl = await new Promise<string>((resolve, reject) => {
