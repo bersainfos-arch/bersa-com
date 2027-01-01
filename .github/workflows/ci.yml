@@ -113,6 +113,11 @@ jobs:
             echo "::error::Missing GitHub Actions secret VITE_SUPABASE_PUBLISHABLE_KEY."
             exit 1
           fi
+          expected_key="$(sed -n 's/^VITE_SUPABASE_PUBLISHABLE_KEY="\([^"]*\)".*/\1/p' .env)"
+          if [ -z "$expected_key" ] || [ "$VITE_SUPABASE_PUBLISHABLE_KEY" != "$expected_key" ]; then
+            echo "::error::Le secret GitHub Actions Supabase ne correspond pas à la configuration historique restaurée dans .env."
+            exit 1
+          fi
           bun run build
 
       - name: Appliquer la migration privée des mémoires (autorisation explicite)
