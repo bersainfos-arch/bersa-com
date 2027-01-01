@@ -6,8 +6,8 @@ import { distanceToPixels, writerInkForColor, writerMarginPixels, writerMarginSc
 const registeredCustomPrintPages = new Set<string>();
 
 /** Enregistre une règle @page exacte pour les dimensions physiques importées. */
-function ensureWriterCustomPrintPage(widthPx: number, heightPx: number): string {
-  const name = "bersa-custom-" + Math.round(widthPx * 100) + "-" + Math.round(heightPx * 100);
+function ensureWriterCustomPrintPage(widthPx: number, heightPx: number, pageName?: string): string {
+  const name = pageName || "bersa-custom-" + Math.round(widthPx * 100) + "-" + Math.round(heightPx * 100);
   if (typeof document === "undefined" || !document.head) return name;
   let style = document.getElementById("bersa-writer-custom-print-pages") as HTMLStyleElement | null;
   if (!style) {
@@ -367,7 +367,11 @@ export const WriterPageNode = Node.create({
         const printOrientation = orientation === "Paysage" ? "landscape" : "portrait";
         const printPageName = hasCustomDimensions
           ? ensureWriterCustomPrintPage(pageDimensions.width, pageDimensions.height)
-          : format ? `bersa-${format.toLowerCase()}-${printOrientation}` : null;
+          : format ? ensureWriterCustomPrintPage(
+              pageDimensions.width,
+              pageDimensions.height,
+              `bersa-${format.toLowerCase()}-${printOrientation}`,
+            ) : null;
         setPageVariable("page", printPageName);
 
         const margin = layout?.["margin"];
