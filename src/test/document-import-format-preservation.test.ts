@@ -2862,3 +2862,58 @@ describe("règles de pagination Word héritées à l'importation", () => {
     expect(overridden?.dataset["widowControl"]).toBe("true");
   });
 });
+
+describe("import ODT — fidélité des paragraphes et de la mise en page", () => {
+  it("conserve les styles de paragraphe hérités, l'alignement, les espacements et les paragraphes vides", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("content.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <office:document-content
+        xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+        xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+        xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0">
+        <office:body><office:text>
+          <text:p text:style-name="BodyBase">Paragraphe hérité</text:p>
+          <text:p text:style-name="BodyJustified">Paragraphe justifié</text:p>
+          <text:p text:style-name="BodyJustified"/>
+          <text:p>Paragraphe suivant</text:p>
+        </office:text></office:body>
+      </office:document-content>`);
+    zip.file("styles.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <office:document-styles
+        xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+        xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0">
+        <office:styles>
+          <style:style style:name="BodyBase" style:family="paragraph">
+            <style:paragraph-properties fo:text-align="start" fo:margin-bottom="6pt"
+              xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"/>
+          </style:style>
+          <style:style style:name="BodyJustified" style:family="paragraph" style:parent-style-name="BodyBase">
+            <style:paragraph-properties fo:text-align="justify" fo:margin-left="0.4cm"
+              fo:text-indent="0.2cm" fo:line-height="120%"
+              xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"/>
+          </style:style>
+        </office:styles>
+      </office:document-styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = {
+      name: "document-general.odt",
+      size: buffer.byteLength,
+      type: "application/vnd.oasis.opendocument.text",
+      arrayBuffer: async () => buffer,
+    } as File;
+
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const paragraphs = Array.from(parsed.querySelectorAll("p"));
+    expect(paragraphs.map(paragraph => paragraph.textContent)).toEqual([
+      "Paragraphe hérité", "Paragraphe justifié", "", "Paragraphe suivant",
+    ]);
+    expect(paragraphs[0]?.getAttribute("style")).toContain("margin-bottom:6pt");
+    expect(paragraphs[1]?.getAttribute("style")).toContain("text-align:justify");
+    expect(paragraphs[1]?.getAttribute("style")).toContain("margin-left:0.4cm");
+    expect(paragraphs[1]?.getAttribute("style")).toContain("text-indent:0.2cm");
+    expect(paragraphs[1]?.getAttribute("style")).toContain("line-height:120%");
+  });
+});
