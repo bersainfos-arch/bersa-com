@@ -36,6 +36,15 @@ describe("fidélité du papier importé", () => {
     expect(parsed.querySelector<HTMLTableElement>("table")?.style.width).toBe("240px");
     expect(parsed.querySelector<HTMLTableCellElement>("td")?.style.borderWidth).toBe("0px");
   });
+  it("repagine une section structurelle unique au lieu de la figer en une seule feuille", () => {
+    const longText = "Contenu long à répartir automatiquement. ".repeat(900);
+    const html = buildReaderPaper(`<section data-writer-page=""><p>${longText}</p></section>`, "Section longue");
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const page = parsed.querySelector<HTMLElement>(".reader-paper");
+    expect(page?.hasAttribute("data-reader-generated")).toBe(true);
+    expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent)
+      .toContain('stack.children.length === 1 && first.hasAttribute("data-reader-generated")');
+  });
   it("ne répète pas l’en-tête réservé à la première page sur les feuilles suivantes", () => {
     const raw = attachLayout("<p>Contenu</p>", { version: 2, differentFirstPage: true, firstHeaderText: "En-tête de première page", headerText: "En-tête courant" });
     const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "En-têtes"), "text/html");
