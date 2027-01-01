@@ -322,31 +322,27 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       }
     }
   }
-  const report = () => {
-    const pages = Array.from(stack.children);
-    parent.postMessage({ type: "bersa-reader-page-count", count: pages.length }, "*");
-    const stackRect = stack.getBoundingClientRect();
-    const stackStyle = getComputedStyle(stack);
-    const verticalGap = Number.parseFloat(stackStyle.rowGap || stackStyle.gap) || 0;
-    const documentHeight = stackRect.height + verticalGap;
-    parent.postMessage({ type: "bersa-reader-document-height", height: documentHeight }, "*");
-    const marker = Math.max(40, window.innerHeight * 0.22);
-    let current = 1;
-    pages.forEach((page, index) => { if (page.getBoundingClientRect().top <= marker) current = index + 1; });
-    parent.postMessage({ type: "bersa-reader-current-page", page: current }, "*");
-  };
-  // A late image/font load or a reflow can change the real stack height after the first
-  // pagination pass. Keep the parent iframe synchronized so lower sheets never get clipped.
+  // One height reporter is shared by the initial pass, resize, and late asset loads.
+  // The child reports the measured height once; the parent adds its single safety margin.
   let lastReportedHeight = 0;
   const reportHeight = () => {
     const rect = stack.getBoundingClientRect();
     const css = getComputedStyle(stack);
     const gap = Number.parseFloat(css.rowGap || css.gap) || 0;
-    const height = Math.ceil(rect.height + gap) + 2;
-    if (height > 2 && height !== lastReportedHeight) {
+    const height = Math.ceil(rect.height + gap);
+    if (height > 0 && height !== lastReportedHeight) {
       lastReportedHeight = height;
       parent.postMessage({ type: "bersa-reader-document-height", height }, "*");
     }
+  };
+  const report = () => {
+    const pages = Array.from(stack.children);
+    parent.postMessage({ type: "bersa-reader-page-count", count: pages.length }, "*");
+    reportHeight();
+    const marker = Math.max(40, window.innerHeight * 0.22);
+    let current = 1;
+    pages.forEach((page, index) => { if (page.getBoundingClientRect().top <= marker) current = index + 1; });
+    parent.postMessage({ type: "bersa-reader-current-page", page: current }, "*");
   };
   if (typeof ResizeObserver !== "undefined") {
     const stackObserver = new ResizeObserver(reportHeight);
