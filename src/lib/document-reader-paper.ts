@@ -106,6 +106,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       if (typeof text !== "string" || !text) continue;
       const band = doc.createElement("div");
       band.className = `reader-${kind}`;
+      if (index === 0 && settings["differentFirstPage"]) band.dataset["firstPageOnly"] = "true";
       band.textContent = text;
       band.style.paddingInline = `${geometry.left}px ${geometry.right}px`;
       band.style.setProperty(kind === "header" ? "top" : "bottom", "24px");
@@ -131,7 +132,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   const first = stack.firstElementChild;
   if (!first) return;
   const isBand = node => node.nodeType === 1 && (node.classList.contains("reader-header") || node.classList.contains("reader-footer"));
-  let repeatBands = Array.from(first.children).filter(isBand);
+  let repeatBands = Array.from(first.children).filter(node => isBand(node) && node.dataset["firstPageOnly"] !== "true");
   const originalPages = Array.from(stack.children);
   const sharedGeometry = originalPages.length > 1 && originalPages.every(page =>
     page.getAttribute("data-reader-geometry") === first.getAttribute("data-reader-geometry")
