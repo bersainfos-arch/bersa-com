@@ -2348,3 +2348,42 @@ describe("marges physiques globales DOCX", () => {
     expect(xml).toContain('w:top="900" w:right="1200" w:bottom="1500" w:left="600"');
   });
 });
+
+
+describe("aller-retour DOCX des marges et des marges d’en-tête/pied", () => {
+  it("importe puis réexporte les distances et les quatre marges physiques d’une section", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>
+        <w:p><w:r><w:t>Contenu à préserver</w:t></w:r><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="1000" w:bottom="1100" w:left="800" w:header="300" w:footer="450" w:gutter="0"/></w:sectPr></w:pPr></w:p>
+        <w:sectPr/>
+      </w:body></w:document>`);
+    zip.file("word/_rels/document.xml.rels", `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>`);
+    zip.file("word/header1.xml", '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>En-tête source</w:t></w:r></w:p></w:hdr>');
+    zip.file("word/footer1.xml", '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Pied source</w:t></w:r></w:p></w:ftr>');
+    const source = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxPageBreaks("<p>Contenu à préserver</p>", source);
+    const structured = await structureDocxSectionPages(restored, source);
+    const imported = new DOMParser().parseFromString(structured, "text/html");
+    const page = imported.querySelector<HTMLElement>("section[data-writer-page]");
+    expect(page).not.toBeNull();
+    const settings = JSON.parse(page?.getAttribute("data-page-settings") || "{}");
+    expect(settings).toMatchObject({ headerText: "En-tête source", footerText: "Pied source" });
+    expect(settings.pageInsets.top).toBeCloseTo(60);
+    expect(settings.pageInsets.right).toBeCloseTo(1000 / 15);
+    expect(settings.pageInsets.bottom).toBeCloseTo(1100 / 15);
+    expect(settings.pageInsets.left).toBeCloseTo(800 / 15);
+    expect(settings.headerDistance).toBe("0.53cm");
+    expect(settings.footerDistance).toBe("0.79cm");
+
+    const exported = await JSZip.loadAsync(buildDocxBytes({ type: "doc", content: [{
+      type: "writerPage", attrs: { pageSettings: settings },
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Contenu à préserver" }] }],
+    }] }));
+    const documentXml = await exported.file("word/document.xml")!.async("string");
+    expect(documentXml).toContain('w:top="900" w:right="1000" w:bottom="1100" w:left="800"');
+    expect(documentXml).toContain('w:header="300" w:footer="450"');
+    expect(await exported.file("word/section0Header0.xml")!.async("string")).toContain("En-tête source");
+    expect(await exported.file("word/section0Footer0.xml")!.async("string")).toContain("Pied source");
+  });
+});
