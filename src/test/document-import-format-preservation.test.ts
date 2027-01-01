@@ -3003,11 +3003,11 @@ describe("import PDF — texte typographié", () => {
     const html = pdfTextItemsToHtml([
       { str: "Titre", fontName: "g_d0_f1", height: 18, hasEOL: true },
       { str: "Texte", fontName: "g_d0_f2", height: 12, hasEOL: true },
-    ], { "g_d0_f1": { fontFamily: "Arial-BoldMT" }, "g_d0_f2": { fontFamily: "Arial-Italic" } });
+    ], { "g_d0_f1": { fontFamily: "Times New Roman Bold" }, "g_d0_f2": { fontFamily: "Arial-Italic" } });
     const paragraphs = Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll("p"));
     expect(paragraphs).toHaveLength(2);
     expect(paragraphs[0]?.querySelector("span")?.style.fontSize).toBe("13.5pt");
-    expect(paragraphs[0]?.querySelector("span")?.style.fontFamily).toContain("Arial-BoldMT");
+    expect(paragraphs[0]?.querySelector("span")?.style.fontFamily).toContain("Times New Roman Bold");
     expect(paragraphs[0]?.querySelector("span")?.style.fontWeight).toBe("700");
     expect(paragraphs[1]?.querySelector("span")?.style.fontStyle).toBe("italic");
   });
