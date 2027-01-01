@@ -5,6 +5,36 @@ import { OrderedListStyle, ParagraphIndent, changeIndent, cycleMultilevelListSty
 import { WriterLayout, setParagraphLayout } from "./writer-layout";
 
 describe("commandes de paragraphe BERSA Writer", () => {
+  it("importe les retraits CSS DOCX en centimètres sans confondre points et centimètres", () => {
+    const editor = new Editor({
+      extensions: [StarterKit, ParagraphIndent],
+      content: '<p style="margin-left:36pt;text-indent:18pt;margin-right:9pt">Paragraphe importé</p>',
+    });
+    try {
+      const attrs = editor.getJSON().content?.[0]?.attrs;
+      expect(Number(attrs?.["indent"])).toBeCloseTo(1.016, 3);
+      expect(attrs?.["firstLineIndent"]).toBeCloseTo(0.635, 3);
+      expect(attrs?.["rightIndent"]).toBeCloseTo(0.3175, 4);
+      const html = editor.getHTML();
+      expect(html).toContain("margin-left: 1.27cm");
+      expect(html).toContain("text-indent: 0.635cm");
+      expect(html).toContain("margin-right: 0.3175cm");
+    } finally { editor.destroy(); }
+  });
+
+  it("préserve les retraits structurés existants lors de la réimportation HTML", () => {
+    const editor = new Editor({
+      extensions: [StarterKit, ParagraphIndent],
+      content: '<p data-indent="2" style="margin-left:2.5cm;text-indent:0.5cm;margin-right:0.75cm">Texte</p>',
+    });
+    try {
+      const attrs = editor.getJSON().content?.[0]?.attrs;
+      expect(attrs?.["indent"]).toBe(2);
+      expect(attrs?.["firstLineIndent"]).toBe(0.5);
+      expect(attrs?.["rightIndent"]).toBe(0.75);
+    } finally { editor.destroy(); }
+  });
+
   it("applique l’interligne et l’espacement au paragraphe sous le curseur", () => {
     const editor = new Editor({ extensions: [StarterKit, WriterLayout, ParagraphIndent], content: "<p>Texte de test</p>" });
     try {
