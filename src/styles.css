@@ -231,12 +231,13 @@
   pointer-events: none;
 }
 
-/* Paragraphes standard : alignés à gauche par défaut, sans alinéa forcé. */
+/* Paragraphes : conserver l'alignement porté par chaque paragraphe
+   (Word importé ou commande Accueil). Le navigateur fournit gauche par défaut
+   lorsqu'aucun alignement explicite n'est défini. */
 :is(.writer-page-node, .a4-page) p {
   text-indent: 0;
   margin-top: 0;
   margin-bottom: 0.65em;
-  text-align: left;
 }
 :is(.writer-page-node, .a4-page) p:empty::before {
   content: "\00a0";
