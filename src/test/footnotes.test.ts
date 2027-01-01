@@ -219,6 +219,9 @@ describe("options de notes de bas de page", () => {
       expect.objectContaining({ type: "text", text: "Texte inséré", marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]) }),
       expect.objectContaining({ type: "text", text: " et conservé" }),
     ]));
+    const richText = JSON.stringify(rich);
+    expect(richText).not.toContain("supprimé");
+    expect(richText).not.toContain("déplacé");
   });
 
   it("restaure les polices de thème Office dans le contenu riche des notes", async () => {
