@@ -77,8 +77,8 @@ export function resolveWriterPageFrame(input: WriterPageFrameInput): WriterPageF
 
   const bodyLeft = insets.left;
   const bodyRight = Math.max(bodyLeft, width - insets.right);
-  const bodyTop = Math.max(insets.top, headerDistance + headerHeight + (headerHeight > 0 ? gap : 0));
-  const bodyBottom = Math.min(height - insets.bottom, height - footerDistance - footerHeight - (footerHeight > 0 ? gap : 0));
+  const bodyTop = Math.min(height, Math.max(insets.top, headerDistance + headerHeight + (headerHeight > 0 ? gap : 0)));
+  const bodyBottom = Math.min(height, Math.max(0, Math.min(height - insets.bottom, height - footerDistance - footerHeight - (footerHeight > 0 ? gap : 0))));
   const footnotesTop = Math.max(bodyTop, bodyBottom - footnoteHeight);
   const bodyEnd = Math.max(bodyTop, footnotesTop - (footnoteHeight > 0 ? gap : 0));
   const bodyWidth = Math.max(0, bodyRight - bodyLeft);
@@ -107,15 +107,15 @@ export function resolveWriterPageFrame(input: WriterPageFrameInput): WriterPageF
     body: { x: bodyLeft, y: bodyTop, width: bodyWidth, height: bodyHeight },
     header: {
       x: bodyLeft,
-      y: headerDistance,
+      y: Math.min(height, headerDistance),
       width: bodyWidth,
-      height: headerHeight,
+      height: Math.min(headerHeight, Math.max(0, height - Math.min(height, headerDistance))),
     },
     footer: {
       x: bodyLeft,
-      y: Math.max(0, height - footerDistance - footerHeight),
+      y: Math.min(height, Math.max(0, height - footerDistance - footerHeight)),
       width: bodyWidth,
-      height: footerHeight,
+      height: Math.min(footerHeight, height - Math.min(height, Math.max(0, height - footerDistance - footerHeight))),
     },
     footnotes: {
       x: bodyLeft,
