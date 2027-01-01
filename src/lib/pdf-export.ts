@@ -877,8 +877,8 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     const marginTextLines = pdfSectionMarginTextLines(layout, opts, value => wrapMarginText(value, printableMarginWidth));
     const headerTextLines = marginTextLines.header;
     const footerTextLines = marginTextLines.footer;
-    const headerShares = headerPageNumberSharesLine(headerTextLines, opts.pageNumbers, opts.headerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
-    const footerShares = footerPageNumberSharesLine(footerTextLines, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
+    const headerShares = headerPageNumberSharesLine(headerTextLines, opts.pageNumbers, activeLayout.headerAlign || opts.headerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
+    const footerShares = footerPageNumberSharesLine(footerTextLines, opts.pageNumbers, activeLayout.footerAlign || opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
     const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && opts.pageNumberPosition === "header" && headerTextLines > 0 && !headerShares ? 1 : 0));
     const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && opts.pageNumberPosition !== "header" && footerTextLines > 0 && !footerShares ? 1 : 0));
     const frame = resolveWriterPageFrame({
@@ -1139,10 +1139,10 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       const headerTextLines = wrapMarginText(headerText);
       const footerTextLinesForPage = wrapMarginText(footerText);
       const headerSharesLineForPage = headerPageNumberSharesLine(
-        headerTextLines.length, opts.pageNumbers, opts.headerAlign, opts.pageNumberAlign, opts.pageNumberPosition,
+        headerTextLines.length, opts.pageNumbers, activeLayout.headerAlign || opts.headerAlign, opts.pageNumberAlign, opts.pageNumberPosition,
       );
       const footerSharesLineForPage = footerPageNumberSharesLine(
-        footerTextLinesForPage.length, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition,
+        footerTextLinesForPage.length, opts.pageNumbers, activeLayout.footerAlign || opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition,
       );
       if (headerTextLines.length) pdf.text(headerTextLines, headerX, headerY, { align: headerAlign });
       if (footerTextLinesForPage.length) {
