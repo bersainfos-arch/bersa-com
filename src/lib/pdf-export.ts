@@ -815,6 +815,9 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
   const firstWriterPage = source.querySelector<HTMLElement>("section[data-writer-page]");
   const initialLayout = pdfSectionPageLayout(firstWriterPage?.getAttribute("data-page-settings") ?? null, opts);
   let activeLayout = initialLayout;
+  // Une section continue ne coupe pas la feuille en cours ; ses réglages
+  // s'appliquent à la prochaine feuille créée par la pagination automatique.
+  let pendingLayout: PdfSectionPageLayout | null = null;
   let width = initialLayout.widthPx;
   let pageH = initialLayout.heightPx;
   let columns = pdfColumnGeometry(Math.max(0, width - initialLayout.pageInsetsPx.left - initialLayout.pageInsetsPx.right), 0, initialLayout.columns, initialLayout.columnGap);
@@ -901,8 +904,10 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     pageInk = writerInkForColor(layout.pageColor).replace("#", "");
     host.style.width = `${Math.max(width, host.offsetWidth)}px`;
   };
-  const makePage = (layout: PdfSectionPageLayout = activeLayout) => {
-    activateLayout(layout);
+  const makePage = (layout?: PdfSectionPageLayout) => {
+    const nextLayout = layout || pendingLayout || activeLayout;
+    pendingLayout = null;
+    activateLayout(nextLayout);
     const sheet = document.createElement("div");
     sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};color:${writerInkForColor(layout.pageColor)};padding:${reserves.top}px ${layout.pageInsetsPx.right}px ${reserves.bottom}px ${layout.pageInsetsPx.left}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${layout.pageBorderColor};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
@@ -965,9 +970,15 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           node.dataset["sectionBreak"] === "true",
           node.dataset["sectionLayout"],
         );
+        const sectionLayout = node.dataset["sectionLayout"];
+        if (continuousSection && sectionLayout) {
+          // La section continue ne force aucun saut : on mémorise sa géométrie
+          // pour la prochaine feuille créée naturellement par la pagination.
+          pendingLayout = pdfSectionPageLayout(sectionLayout, opts);
+        }
         const nextLayout = node.dataset["writerPageBoundary"] === "true" && node.dataset["pageSettings"]
           ? pdfSectionPageLayout(node.dataset["pageSettings"], opts)
-          : activeLayout;
+          : pendingLayout || activeLayout;
         if (!continuousSection && hasContentAfterPageBreak(sourceNodes, nodeIndex)) page = makePage(nextLayout);
         continue;
       }
