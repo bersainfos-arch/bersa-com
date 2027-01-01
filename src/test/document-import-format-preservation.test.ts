@@ -3161,3 +3161,36 @@ describe("import HTML — sauts de page CSS", () => {
     expect(new DOMParser().parseFromString(normalized, "text/html").body.querySelectorAll("section[data-writer-page]")).toHaveLength(3);
   });
 });
+
+
+describe("import DOCX — sauts de page hérités des styles", () => {
+  it("résout pageBreakBefore via basedOn et respecte une désactivation directe", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:t>Première page</w:t></w:r></w:p>
+          <w:p><w:pPr><w:pStyle w:val="BreakByInheritance"/></w:pPr><w:r><w:t>Deuxième page</w:t></w:r></w:p>
+          <w:p><w:pPr><w:pStyle w:val="NoBreakOverride"/><w:pageBreakBefore w:val="0"/></w:pPr><w:r><w:t>Suite de la deuxième page</w:t></w:r></w:p>
+        </w:body>
+      </w:document>`);
+    zip.file("word/styles.xml", `<?xml version="1.0"?>
+      <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:style w:type="paragraph" w:styleId="Normal" w:default="1"/>
+        <w:style w:type="paragraph" w:styleId="BreakBase"><w:pPr><w:pageBreakBefore/></w:pPr></w:style>
+        <w:style w:type="paragraph" w:styleId="BreakByInheritance"><w:basedOn w:val="BreakBase"/></w:style>
+        <w:style w:type="paragraph" w:styleId="NoBreakOverride"><w:basedOn w:val="BreakBase"/></w:style>
+      </w:styles>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = await restoreDocxPageBreaks(
+      "<p>Première page</p><p>Deuxième page</p><p>Suite de la deuxième page</p>",
+      buffer,
+    );
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const breaks = Array.from(parsed.querySelectorAll(".page-break"));
+    expect(breaks).toHaveLength(1);
+    expect(breaks[0]?.nextElementSibling?.textContent).toContain("Deuxième page");
+    expect(breaks[0]?.nextElementSibling?.nextElementSibling?.textContent).toContain("Suite de la deuxième page");
+  });
+});
