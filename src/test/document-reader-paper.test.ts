@@ -77,6 +77,9 @@ describe("fidélité du papier importé", () => {
     expect(pagination?.textContent).toContain("splitBlock");
     expect(pagination?.textContent).toContain("makePage");
     expect(pagination?.textContent).toContain("splitTableAtPage");
+    expect(pagination?.textContent).toContain("reportHeight();");
+    expect(pagination?.textContent).not.toContain("height: documentHeight");
+    expect(pagination?.textContent).toContain("Math.ceil(rect.height + gap)");
     expect(pagination?.textContent).toContain("nextGroup.append(row.cloneNode(true))");
     expect(pagination?.textContent).toContain("bersa-reader-search");
     expect(Number.parseFloat(parsed.querySelector<HTMLElement>(".reader-paper")?.style.height || "0")).toBeCloseTo(1122.52, 1);
