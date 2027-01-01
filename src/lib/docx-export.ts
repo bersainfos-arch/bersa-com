@@ -257,7 +257,7 @@ function runs(nodes: JNode[] = [], links: LinkRef[] = [], inheritedStyle: unknow
   }).join("");
 }
 function para(n: JNode, extra = "", style = "", links: LinkRef[] = [], comments: Map<JNode, { id: number }> = new Map(), inheritedLocale: { lang?: string; dir?: string } = {}, emittedBookmarks: Set<string> = new Set()): string {
-  const al = n.attrs?.textAlign; const jc = al === "center" ? "center" : al === "right" ? "right" : al === "justify" ? "both" : "";
+  const al = n.attrs?.textAlign; const jc = al === "left" || al === "start" ? "left" : al === "center" ? "center" : al === "right" || al === "end" ? "right" : al === "justify" ? "both" : "";
   const indent = Number(n.attrs?.indent) || 0;
   const spacing = n.attrs?.paragraphSpacing ? Math.round(parseFloat(n.attrs.paragraphSpacing) * 20) : null;
   const beforeSpacing = n.attrs?.paragraphBefore ? Math.round(parseFloat(n.attrs.paragraphBefore) * 20) : null;
