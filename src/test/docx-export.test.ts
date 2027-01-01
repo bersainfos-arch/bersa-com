@@ -2386,4 +2386,19 @@ describe("aller-retour DOCX des marges et des marges d’en-tête/pied", () => {
     expect(await exported.file("word/section0Header0.xml")!.async("string")).toContain("En-tête source");
     expect(await exported.file("word/section0Footer0.xml")!.async("string")).toContain("Pied source");
   });
+  it("supprime le point décimal final des distances DOCX entières", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Texte</w:t></w:r><w:pPr><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="1000" w:bottom="1100" w:left="800" w:header="72000" w:footer="144000"/></w:sectPr></w:pPr></w:p>
+      <w:sectPr/>
+    </w:body></w:document>`);
+    const source = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxPageBreaks("<p>Texte</p>", source);
+    const structured = await structureDocxSectionPages(restored, source);
+    const imported = new DOMParser().parseFromString(structured, "text/html");
+    const page = imported.querySelector<HTMLElement>("section[data-writer-page]");
+    const settings = JSON.parse(page?.getAttribute("data-page-settings") || "{}");
+    expect(settings.headerDistance).toBe("127cm");
+    expect(settings.footerDistance).toBe("254cm");
+  });
 });
