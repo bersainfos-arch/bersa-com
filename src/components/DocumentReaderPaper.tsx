@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { buildReaderPaper } from "@/lib/document-reader-paper";
 
-export function DocumentReaderPaper({ content, title, zoom = 1, onPageCount, onPageChange }: {
-  content: string; title: string; zoom?: number; onPageCount?: (count: number) => void; onPageChange?: (page: number) => void;
+export function DocumentReaderPaper({ content, title, zoom = 1, query = "", onPageCount, onPageChange }: {
+  content: string; title: string; zoom?: number; query?: string; onPageCount?: (count: number) => void; onPageChange?: (page: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -22,6 +22,11 @@ export function DocumentReaderPaper({ content, title, zoom = 1, onPageCount, onP
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
   }, [onPageCount, onPageChange]);
+  useEffect(() => {
+    const target = frame.current?.contentWindow;
+    if (!target) return;
+    target.postMessage({ type: "bersa-reader-search", query }, "*");
+  }, [query, width]);
   return <div ref={host} className="h-full min-h-[calc(100dvh-150px)] w-full min-w-0">
     {width > 0 && <iframe ref={frame} title={"Papier du document — " + title} sandbox="allow-scripts" className="h-full min-h-[calc(100dvh-150px)] w-full border-0"
       srcDoc={buildReaderPaper(content, title, width, zoom)} />}
