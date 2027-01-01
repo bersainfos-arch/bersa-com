@@ -25,6 +25,8 @@ export type WriterPageFrameInput = {
   zoneGap?: number;
   columns?: number;
   columnGap?: number;
+  /** Réserve physiquement les bandes d'en-tête et de pied dans la zone de corps (écran/PDF). */
+  reserveMarginBands?: boolean;
 };
 
 export type WriterRect = { x: number; y: number; width: number; height: number };
@@ -88,8 +90,13 @@ export function resolveWriterPageFrame(input: WriterPageFrameInput): WriterPageF
   const footerStart = height - footerDistance - footerHeight - (footerHeight > 0 ? gap : 0);
   if (headerHeight > 0 && headerEnd > requestedBodyTop) errors.push("header-overlaps-body-margin");
   if (footerHeight > 0 && footerStart < requestedBodyBottom) errors.push("footer-overlaps-body-margin");
-  const bodyTop = Math.min(height, Math.max(requestedBodyTop, headerHeight > 0 ? headerEnd : 0));
-  const bodyBottom = Math.max(0, Math.min(requestedBodyBottom, footerHeight > 0 ? footerStart : height));
+  const reserveMarginBands = input.reserveMarginBands === true;
+  const bodyTop = reserveMarginBands
+    ? Math.min(height, Math.max(requestedBodyTop, headerHeight > 0 ? headerEnd : 0))
+    : requestedBodyTop;
+  const bodyBottom = reserveMarginBands
+    ? Math.max(0, Math.min(requestedBodyBottom, footerHeight > 0 ? footerStart : height))
+    : requestedBodyBottom;
   const footnotesTop = Math.max(bodyTop, bodyBottom - footnoteHeight);
   const bodyEnd = Math.max(bodyTop, footnotesTop - (footnoteHeight > 0 ? gap : 0));
   const bodyWidth = Math.max(0, bodyRight - bodyLeft);
