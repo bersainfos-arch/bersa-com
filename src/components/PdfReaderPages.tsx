@@ -56,8 +56,8 @@ function PdfPage({ document, pageNumber, width, zoom, onVisible }: {
   </div>;
 }
 
-export function PdfReaderPages({ url, zoom = 1, onPageCount, onPageChange }: {
-  url: string; zoom?: number; onPageCount?: (count: number) => void; onPageChange?: (page: number) => void;
+export function PdfReaderPages({ url, zoom = 1, query = "", onPageCount, onPageChange }: {
+  url: string; zoom?: number; query?: string; onPageCount?: (count: number) => void; onPageChange?: (page: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -71,6 +71,26 @@ export function PdfReaderPages({ url, zoom = 1, onPageCount, onPageChange }: {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!pdf || !query.trim()) return;
+    let active = true;
+    const needle = query.trim().toLocaleLowerCase();
+    void (async () => {
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        if (!active) return;
+        const page = await pdf.getPage(pageNumber);
+        const text = await page.getTextContent();
+        const content = text.items.map(item => "str" in item && typeof item.str === "string" ? item.str : "").join(" ").toLocaleLowerCase();
+        if (content.includes(needle)) {
+          document.getElementById(`bersa-pdf-page-${pageNumber}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+          onPageChange?.(pageNumber);
+          return;
+        }
+      }
+    })().catch(() => undefined);
+    return () => { active = false; };
+  }, [pdf, query, onPageChange]);
 
   useEffect(() => {
     let active = true;
