@@ -751,7 +751,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         if (file) {
           const result = await importDocumentFile(file);
           if (cancelled) return;
-          if (result.warnings?.length) {
+          if ("warnings" in result && result.warnings?.length) {
             const warningList = result.warnings.slice(0, 4).join(" ; ");
             const remaining = result.warnings.length > 4 ? " ; +" + (result.warnings.length - 4) + " autre(s)" : "";
             toast.warning("Document ouvert avec restaurations incomplètes : " + warningList + remaining + ". Vérifiez sa mise en page avant modification ou export.");
