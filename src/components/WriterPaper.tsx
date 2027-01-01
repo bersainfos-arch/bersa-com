@@ -39,30 +39,10 @@ export function resolveWriterSectionPageOrdinals(
 
 const WRITER_STRUCTURAL_PAGE_SELECTOR = "section[data-writer-page], .writer-page-node, .a4-page";
 const WRITER_PAGE_BREAK_SELECTOR = ".auto-page-gap[data-next-page], .writer-explicit-gap[data-next-page]";
-/** Conserve exactement les marges horizontales importées, y compris asymétriques.
- * Aucune réduction n'est appliquée pour fabriquer une largeur de texte minimale.
+/** Résout les quatre marges physiques à partir d'une seule règle canonique.
+ * Les valeurs importées ne sont jamais réduites pour forcer artificiellement
+ * une largeur de texte : si elles sont grandes, la zone utile reste petite.
  */
-export function resolveWriterPageHorizontalInsets(
-  pageWidth: number,
-  importedInsets: unknown,
-  fallbackInset: number,
-): { left: number; right: number } {
-  const source = importedInsets && typeof importedInsets === "object" && !Array.isArray(importedInsets)
-    ? importedInsets as Record<string, unknown>
-    : null;
-  const read = (side: "left" | "right") => {
-    const value = Number(source?.[side]);
-    // Une marge importée décrit la géométrie du document : la réduire
-    // pour forcer 2 % ou 20 % de largeur utile déformerait le papier Word.
-    // En cas de marges trop grandes, le contenu doit manquer d'espace utile,
-    // jamais être déplacé dans les marges.
-    return Number.isFinite(value) && value >= 0
-      ? value
-      : Math.max(0, fallbackInset);
-  };
-  return { left: read("left"), right: read("right") };
-}
-/** Résout les quatre marges physiques sans jamais les réduire pour l'affichage. */
 export function resolveWriterPageInsets(
   importedInsets: unknown,
   fallbackInset: number,
@@ -70,11 +50,22 @@ export function resolveWriterPageInsets(
   const source = importedInsets && typeof importedInsets === "object" && !Array.isArray(importedInsets)
     ? importedInsets as Record<string, unknown>
     : null;
+  const fallback = Number.isFinite(fallbackInset) ? Math.max(0, fallbackInset) : 0;
   const read = (side: "top" | "right" | "bottom" | "left") => {
     const value = Number(source?.[side]);
-    return Number.isFinite(value) && value >= 0 ? value : Math.max(0, fallbackInset);
+    return Number.isFinite(value) && value >= 0 ? value : fallback;
   };
   return { top: read("top"), right: read("right"), bottom: read("bottom"), left: read("left") };
+}
+
+/** Compatibilité avec les appels horizontaux historiques : délègue au résolveur unique. */
+export function resolveWriterPageHorizontalInsets(
+  _pageWidth: number,
+  importedInsets: unknown,
+  fallbackInset: number,
+): { left: number; right: number } {
+  const insets = resolveWriterPageInsets(importedInsets, fallbackInset);
+  return { left: insets.left, right: insets.right };
 }
 
 
