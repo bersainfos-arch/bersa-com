@@ -545,42 +545,41 @@ function xmlText(element: Element | null): string {
     : Array.from(element.getElementsByTagNameNS("*", "p"));
   return paragraphs.map(paragraph => {
     const parts: string[] = [];
-    let fieldDepth = 0;
-    let skipFieldResult = false;
+    const fields: Array<{ instruction: string; skipResult: boolean }> = [];
     const walk = (node: Node) => {
-      if (node.nodeType === Node.TEXT_NODE || node.nodeType !== Node.ELEMENT_NODE) return;
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
       const el = node as Element;
       if (el.localName === "fldChar") {
         const fieldType = getAttributeByLocalName(el, "fldCharType") || el.getAttribute("w:fldCharType");
-        if (fieldType === "begin") fieldDepth++;
-        else if (fieldType === "separate" && fieldDepth > 0) skipFieldResult = true;
-        else if (fieldType === "end") {
-          fieldDepth = Math.max(0, fieldDepth - 1);
-          if (fieldDepth === 0) skipFieldResult = false;
-        }
+        if (fieldType === "begin") fields.push({ instruction: "", skipResult: false });
+        else if (fieldType === "separate" && fields.length) {
+          const field = fields[fields.length - 1]!;
+          // Seul le résultat PAGE est recalculé par la pagination de Writer.
+          // Les résultats REF, PAGEREF, NOTEREF, DATE, etc. restent du texte utile
+          // pour faire correspondre les paragraphes OOXML au HTML importé.
+          field.skipResult = /\\bPAGE\\b/i.test(field.instruction);
+        } else if (fieldType === "end") fields.pop();
         return;
       }
       if (el.localName === "instrText") {
-        if (/\bPAGE\b/i.test(el.textContent || "")) skipFieldResult = true;
+        if (fields.length) fields[fields.length - 1]!.instruction += el.textContent || "";
         return;
       }
-      // Les champs simples OOXML stockent leur instruction dans l'attribut
-      // w:instr et leur résultat calculé dans un enfant w:t. Le résultat PAGE
-      // est périmé dès que Writer repagine : ne jamais le figer comme texte
-      // d'en-tête/pied, car le numéro dynamique est géré séparément.
       if (el.localName === "fldSimple") {
         const instruction = getAttributeByLocalName(el, "instr") || el.getAttribute("w:instr") || "";
-        if (/\bPAGE\b/i.test(instruction)) return;
+        if (/\\bPAGE\\b/i.test(instruction)) return;
       }
-      if (el.localName === "t") { if (!skipFieldResult) parts.push(el.textContent || ""); }
-      else if (el.localName === "tab") parts.push("\t");
-      else if (el.localName === "br" || el.localName === "cr") parts.push("\n");
+      if (el.localName === "t") {
+        if (!fields.some(field => field.skipResult)) parts.push(el.textContent || "");
+      } else if (el.localName === "tab") parts.push("\\t");
+      else if (el.localName === "br" || el.localName === "cr") parts.push("\\n");
       else Array.from(el.childNodes).forEach(walk);
     };
     Array.from(paragraph.childNodes).forEach(walk);
     return parts.join("").trim();
-  }).filter(Boolean).join("\n");
+  }).filter(Boolean).join("\\n");
 }
+
 /**
  * Extrait le contenu textuel des notes sans supprimer les espaces significatifs,
  * tabulations ou paragraphes vides. Le modèle texte historique reste inchangé,
