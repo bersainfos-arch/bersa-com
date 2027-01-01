@@ -2563,6 +2563,21 @@ describe("imports DOCX sans faux succès", () => {
     expect(paragraphs[2]?.textContent).toBe("Deuxième paragraphe");
   });
 
+  it("recrée un paragraphe Word vide même sans surcharge de géométrie directe", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:r><w:t>Avant</w:t></w:r></w:p>
+      <w:p/>
+      <w:p><w:r><w:t>Après</w:t></w:r></w:p>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>Avant</p><p>Après</p>", buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const paragraphs = Array.from(parsed.querySelectorAll("p"));
+    expect(paragraphs.map(paragraph => paragraph.textContent)).toEqual(["Avant", "", "Après"]);
+  });
+
   it("refuse de valider un import si un paragraphe aligné Word n'a pas de cible HTML", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
