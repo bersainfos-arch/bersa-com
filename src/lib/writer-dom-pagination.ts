@@ -15,6 +15,19 @@ function sourcePosition(editor: Editor, x: number, y: number): number | null {
 }
 
 /**
+ * Les DOMRect sont exprimés en pixels visuels après transform/zoom, tandis
+ * que les capacités des pages sont en pixels CSS non zoomés. Reprendre le
+ * même contrat que la pagination active évite de fausser les hauteurs.
+ */
+function elementVisualScale(element: HTMLElement): number {
+  const layoutWidth = element.offsetWidth;
+  if (!Number.isFinite(layoutWidth) || layoutWidth <= 0) return 1;
+  const visualWidth = element.getBoundingClientRect().width;
+  const scale = visualWidth / layoutWidth;
+  return Number.isFinite(scale) && scale > 0 ? scale : 1;
+}
+
+/**
  * Range.getClientRects() peut renvoyer plusieurs rectangles pour une seule
  * ligne lorsque le texte contient des marques (gras, liens, exposants, etc.).
  * Les fusionner avant de chercher les positions ProseMirror évite de compter
@@ -100,6 +113,7 @@ export function measureEditorPaginationFragments(
       const from = parent && childIndex >= 0 ? editor.view.posAtDOM(parent, childIndex) : -1;
       const to = parent && childIndex >= 0 ? editor.view.posAtDOM(parent, childIndex + 1) : -1;
       const rect = element.getBoundingClientRect();
+      const scale = elementVisualScale(element);
       if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from || rect.height <= 0) {
         unmappedElements++;
         warnings.push(`atomic-block-position-unmapped:${blockIndex}`);
@@ -108,7 +122,7 @@ export function measureEditorPaginationFragments(
           blockId: `atomic-${blockIndex}`,
           from,
           to,
-          height: rect.height,
+          height: rect.height / scale,
           kind: "block",
           ...(pendingManualBreak ? { breakBefore: true } : {}),
         });
@@ -122,6 +136,7 @@ export function measureEditorPaginationFragments(
     if (rows.length) {
       rows.forEach((row, rowIndex) => {
         const rect = row.getBoundingClientRect();
+        const scale = elementVisualScale(row);
         const from = editor.view.posAtDOM(row, 0);
         const to = editor.view.posAtDOM(row, row.childNodes.length);
         if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from) {
@@ -134,7 +149,7 @@ export function measureEditorPaginationFragments(
           blockId: `table-${blockIndex}`,
           from,
           to,
-          height: Math.max(0, rect.height),
+          height: Math.max(0, rect.height / scale),
           kind: "table-row",
           ...(pendingManualBreak && rowIndex === 0 ? { breakBefore: true } : {}),
         });
@@ -143,6 +158,7 @@ export function measureEditorPaginationFragments(
       return;
     }
 
+    const elementScale = elementVisualScale(element);
     const range = document.createRange();
     range.selectNodeContents(element);
     const rects = mergeInlineLineRects(range.getClientRects());
@@ -160,7 +176,7 @@ export function measureEditorPaginationFragments(
           blockId: `empty-textblock-${blockIndex}`,
           from: Math.max(0, from - 1),
           to: from + 1,
-          height: Math.max(0, element.getBoundingClientRect().height || lineHeight),
+          height: Math.max(0, (element.getBoundingClientRect().height || lineHeight) / elementScale),
           kind: "paragraph-line",
           ...(pendingManualBreak ? { breakBefore: true } : {}),
         });
@@ -170,7 +186,7 @@ export function measureEditorPaginationFragments(
           blockId: `block-${blockIndex}`,
           from,
           to,
-          height: Math.max(0, element.getBoundingClientRect().height),
+          height: Math.max(0, element.getBoundingClientRect().height / elementScale),
           kind: element.matches("p, h1, h2, h3, h4, h5, h6") ? "paragraph-line" : "block",
           ...(pendingManualBreak ? { breakBefore: true } : {}),
         });
@@ -197,7 +213,7 @@ export function measureEditorPaginationFragments(
         blockId: `text-${blockIndex}`,
         from: Math.min(left, right),
         to: Math.max(left, right),
-        height: Math.max(0, rect.height),
+        height: Math.max(0, rect.height / elementScale),
         kind: "paragraph-line",
         ...(pendingManualBreak && !appliedBreak ? { breakBefore: true } : {}),
       });
