@@ -231,11 +231,10 @@
   pointer-events: none;
 }
 
-/* Paragraphes : conserver l'alignement porté par chaque paragraphe
-   (Word importé ou commande Accueil). Le navigateur fournit gauche par défaut
-   lorsqu'aucun alignement explicite n'est défini. */
+/* Paragraphes : ne jamais neutraliser le retrait de première ligne.
+   Le retrait est une propriété propre au paragraphe (Word ou commande Accueil).
+   Sans attribut text-indent, le navigateur applique naturellement zéro. */
 :is(.writer-page-node, .a4-page) p {
-  text-indent: 0;
   margin-top: 0;
   margin-bottom: 0.65em;
 }
@@ -632,10 +631,12 @@ img, video, canvas, iframe, table { max-width: 100%; }
     calc(var(--pad-left) - var(--mark)) calc(100% - var(--pad-bottom)), var(--pad-left) calc(100% - var(--pad-bottom)),
     calc(100% - var(--pad-right)) calc(100% - var(--pad-bottom)), calc(100% - var(--pad-right)) calc(100% - var(--pad-bottom)) !important;
 }
-.home-editor :is(.writer-page-node, .a4-page) p { margin: 0 0 0.65em; text-indent: 0; }
-.home-editor :is(.writer-page-node, .a4-page) p[style*="text-align: center"],
-.home-editor :is(.writer-page-node, .a4-page) p[style*="text-align: right"],
-.home-editor :is(.writer-page-node, .a4-page) li p, .home-editor :is(.writer-page-node, .a4-page) td p, .home-editor :is(.writer-page-node, .a4-page) th p,
+/* Les paragraphes conservent leur retrait, quel que soit leur alignement.
+   Seuls les paragraphes de cellules/listes/citations gardent le retrait nul par défaut. */
+.home-editor :is(.writer-page-node, .a4-page) p { margin: 0 0 0.65em; }
+.home-editor :is(.writer-page-node, .a4-page) li p,
+.home-editor :is(.writer-page-node, .a4-page) td p,
+.home-editor :is(.writer-page-node, .a4-page) th p,
 .home-editor :is(.writer-page-node, .a4-page) blockquote p { text-indent: 0; }
 .home-editor :is(.writer-page-node, .a4-page) li p, .home-editor :is(.writer-page-node, .a4-page) td p, .home-editor :is(.writer-page-node, .a4-page) th p { margin-bottom: 0.2em; }
 .home-editor :is(.writer-page-node, .a4-page) h1, .home-editor :is(.writer-page-node, .a4-page) h2, .home-editor :is(.writer-page-node, .a4-page) h3 {
