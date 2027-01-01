@@ -360,6 +360,25 @@ describe("géométrie PDF par section", () => {
 });
 
 describe("positions des marges PDF par section", () => {
+  it("conserve les en-têtes, pieds et alignements propres à chaque section importée", () => {
+    const layout = pdfSectionPageLayout({
+      format: "A4", orientation: "Portrait",
+      pageInsets: { top: 96, right: 72, bottom: 96, left: 72 },
+      headerDistance: "0cm", footerDistance: "0cm",
+      headerText: "En-tête de section", footerText: "Pied de section",
+      firstHeaderText: "Première page", evenFooterText: "Pied pair",
+      differentFirstPage: true, differentOddEvenPages: true,
+      headerAlign: "left", footerAlign: "right",
+    }, { marginPx: 96 });
+    expect(layout).toMatchObject({
+      headerDistance: "0cm", footerDistance: "0cm",
+      headerText: "En-tête de section", footerText: "Pied de section",
+      firstHeaderText: "Première page", evenFooterText: "Pied pair",
+      differentFirstPage: true, differentOddEvenPages: true,
+      headerAlign: "left", footerAlign: "right",
+    });
+  });
+
   it("place l’en-tête et le pied avec les distances physiques de la section active", () => {
     expect(pdfMarginBaseline("header", 297, "2cm")).toBeCloseTo(20, 1);
     expect(pdfMarginBaseline("footer", 297, "2.5cm")).toBeCloseTo(272, 1);
