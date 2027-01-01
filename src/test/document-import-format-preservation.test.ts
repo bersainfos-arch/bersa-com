@@ -3298,6 +3298,29 @@ describe("import DOCX — arrêts de tabulation Word", () => {
   });
 });
 
+describe("import DOCX — métadonnées OOXML illisibles", () => {
+  it("conserve le texte et signale les réglages Word corrompus au lieu de les considérer comme valides", async () => {
+    const zip = await import("jszip");
+    const source = buildDocxBytes({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Texte Word conservé" }] }],
+    });
+    const archive = await zip.default.loadAsync(source);
+    archive.file("word/settings.xml", '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:compat>');
+    const buffer = await archive.generateAsync({ type: "arraybuffer" });
+    const file = {
+      name: "parametres-corrompus.docx",
+      size: buffer.byteLength,
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      arrayBuffer: async () => buffer,
+    } as File;
+    const imported = await importDocumentFile(file);
+    expect(imported.html).toContain("Texte Word conservé");
+    expect(imported.warnings).toContain("Géométrie des sections et marges Word non restaurée");
+    expect(imported.warnings).toContain("Mise en forme directe (polices, tailles et paragraphes)");
+  });
+});
+
 describe("conversion OCR des PDF numérisés", () => {
   it("produit des paragraphes sûrs et modifiables", () => {
     expect(pdfOcrTextToHtml("Première ligne\nDeuxième <ligne>\n\nTroisième ligne")).toBe(
