@@ -84,7 +84,7 @@ export function pdfTextItemsToHtml(
       : 0;
     const declarations = [
       font?.fontFamily ? "font-family:" + font.fontFamily : "",
-      height ? "font-size:" + height.toFixed(2) + "pt" : "",
+      height ? "font-size:" + String(Number(height.toFixed(2))) + "pt" : "",
       /bold|black|demi|semibold/i.test(fontName) ? "font-weight:700" : "",
       /italic|oblique/i.test(fontName) ? "font-style:italic" : "",
     ].filter(Boolean).join(";");
