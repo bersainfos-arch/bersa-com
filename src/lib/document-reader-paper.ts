@@ -179,11 +179,21 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     let current = first;
     for (const original of nodes) {
       let node = original;
+      const explicitBreak = node.nodeType === 1 && node.matches(".page-break,[data-imported-page-break='true'],[data-page-break-before='true']");
+      if (explicitBreak) {
+        const hasContent = Array.from(current.childNodes).some(item => !isBand(item));
+        if (hasContent) current = makePage(bands);
+        if (node.nodeType === 1 && node.matches(".page-break,[data-imported-page-break='true']")) continue;
+      }
       while (node) {
         current.append(node);
         const bounds = geometry(current);
         const rect = node.nodeType === 1 ? node.getBoundingClientRect() : null;
-        if (!rect || rect.bottom <= bounds.bottom + 1) break;
+        if (!rect || rect.bottom <= bounds.bottom + 1) {
+          const forcedAfter = node.nodeType === 1 && (node.matches("[data-page-break-after='true']") || node.style.breakAfter === "page" || node.style.pageBreakAfter === "always");
+          if (forcedAfter) current = makePage(bands);
+          break;
+        }
         current.removeChild(node);
         const blocks = Array.from(current.childNodes).filter(item => !isBand(item));
         const splittable = node.nodeType === 1 && /^(P|DIV)$/.test(node.nodeName) && textLength(node) > 1;
