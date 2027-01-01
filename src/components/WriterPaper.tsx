@@ -476,7 +476,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       mutation.disconnect();
       if (measureFrame !== null) window.cancelAnimationFrame(measureFrame);
     };
-  }, [editor, settings.orientation, settings.format, settings.margin, settings.headerDistance, settings.footerDistance, settings.pageColor, settings.pageBorder, settings.watermark, settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.pageNumbers, settings.pageNumberPosition, settings.pageNumberFormat, settings.pageNumberAlign, settings.headerAlign, settings.footerAlign, settings.differentFirstPage, settings.differentOddEvenPages]);
+  }, [editor, settings.orientation, settings.format, settings.margin, settings.pageInsets, settings.headerDistance, settings.footerDistance, settings.pageColor, settings.pageBorder, settings.watermark, settings.headerText, settings.footerText, settings.firstHeaderText, settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.pageNumbers, settings.pageNumberPosition, settings.pageNumberFormat, settings.pageNumberAlign, settings.headerAlign, settings.footerAlign, settings.differentFirstPage, settings.differentOddEvenPages]);
 
   // Une seule lecture de l'ordre DOM attribue les appels de note à leurs pages.
   // Le parcours est recalculé à chaque rendu pour suivre immédiatement les coupures ProseMirror.
