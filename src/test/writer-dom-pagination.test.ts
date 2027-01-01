@@ -399,6 +399,10 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
       <section class="writer-page-node" data-writer-page data-page-settings='${settings}'></section>
     `;
     Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    vi.spyOn(document, "createRange").mockReturnValue({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => [],
+    } as unknown as Range);
 
     const snapshot = createEditorPaginationSnapshot(fakeEditor(root), geometry);
     expect(snapshot.validation.errors).not.toContain("mixed-page-geometry-requires-per-page-layout");
