@@ -199,6 +199,67 @@ describe("import DOCX de bout en bout", () => {
   });
 });
 
+describe("en-têtes et pieds DOCX liés aux sections", () => {
+  it("importe les relations Word réelles et conserve les marges physiques dans la feuille Writer", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <w:body>
+          <w:p><w:r><w:t>Corps du document de contrôle</w:t></w:r></w:p>
+          <w:sectPr>
+            <w:headerReference w:type="default" r:id="rIdHeader"/>
+            <w:footerReference w:type="default" r:id="rIdFooter"/>
+            <w:pgSz w:w="11906" w:h="16838"/>
+            <w:pgMar w:top="1080" w:right="720" w:bottom="900" w:left="1440"
+              w:header="360" w:footer="420" w:gutter="120"/>
+          </w:sectPr>
+        </w:body>
+      </w:document>`);
+    zip.file("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8"?>
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
+        <Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+      </Relationships>`);
+    zip.file("word/header1.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>EN-TÊTE DE CONTRÔLE</w:t></w:r></w:p>
+      </w:hdr>`);
+    zip.file("word/footer1.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:t>PIED DE CONTRÔLE</w:t></w:r></w:p>
+      </w:ftr>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const structured = await structureDocxSectionPages("<p>Corps du document de contrôle</p>", bytes);
+    const parsed = new DOMParser().parseFromString(structured, "text/html");
+    const page = parsed.querySelector<HTMLElement>("section[data-writer-page]");
+    expect(parsed.querySelectorAll("section[data-writer-page]")).toHaveLength(1);
+    expect(page?.textContent).toContain("Corps du document de contrôle");
+    const rawSettings = page?.getAttribute("data-page-settings");
+    expect(rawSettings).toBeTruthy();
+    const settings = JSON.parse(rawSettings || "{}") as Record<string, unknown>;
+    expect(settings).toMatchObject({
+      headerText: "EN-TÊTE DE CONTRÔLE",
+      footerText: "PIED DE CONTRÔLE",
+      headerAlign: "center",
+      footerAlign: "right",
+      headerDistance: "0.63cm",
+      footerDistance: "0.74cm",
+    });
+    const physical = docxSectionLayoutToWriterSettings(JSON.stringify({
+      width: "11906", height: "16838", top: "1080", right: "720",
+      bottom: "900", left: "1440", gutter: "120", header: "360", footer: "420",
+    }));
+    expect(physical?.["pageInsets"]).toMatchObject({
+      left: expect.any(Number), right: expect.any(Number),
+      top: expect.any(Number), bottom: expect.any(Number),
+    });
+    expect((physical?.["pageInsets"] as Record<string, number>)["left"])
+      .toBeGreaterThan((physical?.["pageInsets"] as Record<string, number>)["right"] as number);
+  });
+});
+
 describe("styles de tableaux WPS et Word", () => {
   it("restaure les règles firstRow/lastRow du style OOXML sans écraser le format direct", async () => {
     const JSZip = (await import("jszip")).default;
