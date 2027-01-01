@@ -722,6 +722,23 @@ export function pdfFontStyle(fontWeight: string, fontStyle: string): "normal" | 
   return bold ? (italic ? "bolditalic" : "bold") : (italic ? "italic" : "normal");
 }
 
+/** Nombre de lignes réservées aux bandes de marge de la section PDF active. */
+export function pdfSectionMarginTextLines(
+  layout: Pick<PdfSectionPageLayout, "headerText" | "footerText" | "firstHeaderText" | "firstFooterText" | "evenHeaderText" | "evenFooterText">,
+  fallback: Pick<PdfSectionPageLayout, "headerText" | "footerText" | "firstHeaderText" | "firstFooterText" | "evenHeaderText" | "evenFooterText">,
+  wrap: (value: string) => string[],
+) {
+  const count = (...values: Array<string | undefined>) => Math.max(
+    0,
+    ...values.filter((value): value is string => typeof value === "string" && value.length > 0)
+      .map(value => wrap(value).length),
+  );
+  return {
+    header: count(layout.headerText ?? fallback.headerText, layout.firstHeaderText ?? fallback.firstHeaderText, layout.evenHeaderText ?? fallback.evenHeaderText),
+    footer: count(layout.footerText ?? fallback.footerText, layout.firstFooterText ?? fallback.firstFooterText, layout.evenFooterText ?? fallback.evenFooterText),
+  };
+}
+
 /** Position de référence d'un en-tête/pied PDF à partir de la distance propre à sa section. */
 export function pdfMarginBaseline(kind: "header" | "footer", pageHeightMm: number, distance: string): number {
   const distanceMm = distanceToPixels(distance) * 25.4 / 96;
@@ -856,8 +873,9 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     leftMarginMm = layout.pageInsetsPx.left * 25.4 / 96;
     rightMarginMm = layout.pageInsetsPx.right * 25.4 / 96;
     printableMarginWidth = Math.max(10, wmm - leftMarginMm - rightMarginMm);
-    const headerTextLines = Math.max(0, ...[opts.headerText, opts.firstHeaderText, opts.evenHeaderText].filter(Boolean).map(value => wrapMarginText(value, printableMarginWidth).length));
-    const footerTextLines = Math.max(0, ...[opts.footerText, opts.firstFooterText, opts.evenFooterText].filter(Boolean).map(value => wrapMarginText(value, printableMarginWidth).length));
+    const marginTextLines = pdfSectionMarginTextLines(layout, opts, value => wrapMarginText(value, printableMarginWidth));
+    const headerTextLines = marginTextLines.header;
+    const footerTextLines = marginTextLines.footer;
     const headerShares = headerPageNumberSharesLine(headerTextLines, opts.pageNumbers, opts.headerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
     const footerShares = footerPageNumberSharesLine(footerTextLines, opts.pageNumbers, opts.footerAlign, opts.pageNumberAlign, opts.pageNumberPosition);
     const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && opts.pageNumberPosition === "header" && headerTextLines > 0 && !headerShares ? 1 : 0));
