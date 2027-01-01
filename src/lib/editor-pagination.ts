@@ -6,6 +6,13 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { pageGeometry, shouldMoveKeptGroup, normalizeWriterPageSettings } from "./writer-layout";
 import { findWriterTableRowBlockBoundaries, splitWriterTableRowAtCellBlockBoundaries } from "./writer-table";
 
+/** Après Entrée, les séparateurs visuels doivent être recalculés sur les nouvelles positions ProseMirror.
+ * Les conserver pendant le délai de frappe peut les rattacher à l'ancien offset et
+ * faire réapparaître visuellement le texte sur la feuille précédente. */
+export function shouldImmediatelyReflowWriterAfterEnter(documentChanged: boolean, enterPressed: boolean): boolean {
+  return documentChanged && enterPressed;
+}
+
 /** Identifie une limite de section Word continue, qui ne doit pas créer de nouvelle feuille. */
 export function isContinuousWriterSectionBreak(sectionBreak: boolean, sectionLayout: unknown): boolean {
   if (!sectionBreak || typeof sectionLayout !== "string" || !sectionLayout) return false;
@@ -780,6 +787,13 @@ export const AutoPages = Extension.create({
         },
         view(view) {
           let timer: ReturnType<typeof setTimeout>;
+          let immediateReflowRequested = false;
+          const captureEnterForReflow = (event: KeyboardEvent) => {
+            if (event.key === "Enter") immediateReflowRequested = true;
+          };
+          // Capture avant les gestionnaires ProseMirror : l'appui Entrée peut
+          // être traité par StarterKit ou une extension de paragraphe.
+          view.dom.addEventListener("keydown", captureEnterForReflow, true);
           let frame: number | null = null;
           let running = false;
 
@@ -1286,9 +1300,18 @@ export const AutoPages = Extension.create({
 
           return {
             update: (v, old) => {
-              if (!old.doc.eq(v.state.doc)) schedule();
+              const documentChanged = !old.doc.eq(v.state.doc);
+              if (documentChanged) {
+                const immediate = shouldImmediatelyReflowWriterAfterEnter(documentChanged, immediateReflowRequested);
+                immediateReflowRequested = false;
+                schedule(immediate);
+              } else if (immediateReflowRequested) {
+                // Un gestionnaire peut consommer Entrée sans modifier le document.
+                immediateReflowRequested = false;
+              }
             },
             destroy: () => {
+              view.dom.removeEventListener("keydown", captureEnterForReflow, true);
               clearTimeout(timer);
               if (frame !== null) cancelAnimationFrame(frame);
               window.removeEventListener("resize", resizeChange);
