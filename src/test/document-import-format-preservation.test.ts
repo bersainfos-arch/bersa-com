@@ -3246,6 +3246,24 @@ describe("import DOCX — arrêts de tabulation Word", () => {
     expect(paragraph?.getAttribute("style")).toContain("tab-size:45.8pt");
   });
 
+  it("isole les tabulations initiales du calcul de justification", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:pPr><w:jc w:val="both"/><w:tabs><w:tab w:val="left" w:pos="720"/><w:tab w:val="left" w:pos="1440"/></w:tabs></w:pPr>
+          <w:r><w:tab/></w:r><w:r><w:t>Début du paragraphe justifié</w:t></w:r>
+        </w:p></w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>\\tDébut du paragraphe justifié</p>", buffer);
+    const parsed = new DOMParser().parseFromString(restored, "text/html");
+    const paragraph = parsed.querySelector("p");
+    expect(paragraph?.style.textAlign).toBe("justify");
+    expect(paragraph?.querySelector('[data-word-leading-tab="true"]')?.getAttribute("style")).toContain("width:36pt");
+    expect(paragraph?.textContent).toBe("Début du paragraphe justifié");
+  });
+
   it("n'impose pas une grille régulière à des arrêts de tabulation irréguliers", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
