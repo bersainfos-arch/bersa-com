@@ -2263,3 +2263,42 @@ describe("importation DOCX complète des notes de fin", () => {
     expect(imported.html).toContain("<strong>Ouvrage de référence</strong>");
   });
 });
+
+describe("géométrie DOCX propre à chaque section Writer", () => {
+  it("exporte les dimensions et les quatre marges de chaque section sans réutiliser celles de la dernière", async () => {
+    const document = {
+      type: "doc",
+      content: [
+        {
+          type: "writerPage",
+          attrs: { pageSettings: {
+            pageWidthPx: 800, pageHeightPx: 1000,
+            pageInsets: { top: 60, right: 70, bottom: 80, left: 50 },
+            headerDistance: "1cm", footerDistance: "1.5cm",
+          } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Section A4 personnalisée" }] }],
+        },
+        {
+          type: "writerPage",
+          attrs: { pageSettings: {
+            pageWidthPx: 900, pageHeightPx: 1200,
+            pageInsets: { top: 90, right: 100, bottom: 110, left: 80 },
+            headerDistance: "2cm", footerDistance: "2.5cm",
+          } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Section suivante" }] }],
+        },
+      ],
+    };
+    const archive = await JSZip.loadAsync(buildDocxBytes(document));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    const sectionProperties = Array.from(xml.matchAll(/<w:sectPr>[\\s\\S]*?<\\/w:sectPr>/g), match => match[0]);
+
+    expect(sectionProperties).toHaveLength(2);
+    expect(sectionProperties[0]).toContain('<w:pgSz w:w="12000" w:h="15000"/>');
+    expect(sectionProperties[0]).toContain('w:top="900" w:right="1050" w:bottom="1200" w:left="750"');
+    expect(sectionProperties[0]).toContain('w:header="567" w:footer="850"');
+    expect(sectionProperties[1]).toContain('<w:pgSz w:w="13500" w:h="18000"/>');
+    expect(sectionProperties[1]).toContain('w:top="1350" w:right="1500" w:bottom="1650" w:left="1200"');
+    expect(sectionProperties[1]).toContain('w:header="1134" w:footer="1417"');
+  });
+});
