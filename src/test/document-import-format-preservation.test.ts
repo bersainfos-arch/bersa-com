@@ -3036,6 +3036,7 @@ describe("import ODT — erreurs de structure", () => {
     const imported = await importDocumentFile(file);
     expect(imported.html).toContain("Contenu présent");
     expect(imported.layout).toBeUndefined();
+    expect(imported.warnings).toContain("Géométrie des pages et marges ODT non restaurée");
   });
 });
 
