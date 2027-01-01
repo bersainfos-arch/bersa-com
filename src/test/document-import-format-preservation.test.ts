@@ -688,6 +688,79 @@ describe("préservation des paragraphes Word vides", () => {
   });
 });
 
+describe("import multiparagraphe et alignements modifiables", () => {
+  it("conserve 181 paragraphes dans l'ordre, leurs quatre alignements et permet de les modifier dans Writer", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    const alignments = ["left", "center", "right", "both"] as const;
+    const sourceParagraphs: string[] = [];
+    const convertedParagraphs: string[] = [];
+    const expectedTexts: string[] = [];
+    for (let index = 0; index < 181; index += 1) {
+      const alignment = alignments[index % alignments.length];
+      const empty = index % 7 === 1 || index % 7 === 2;
+      const paragraphProperties = `<w:pPr><w:jc w:val="${alignment}"/>${empty ? '<w:spacing w:line="312" w:lineRule="auto"/>' : ""}</w:pPr>`;
+      if (empty) {
+        sourceParagraphs.push(`<w:p>${paragraphProperties}</w:p>`);
+      } else {
+        const text = `Paragraphe ${String(index + 1).padStart(3, "0")}`;
+        expectedTexts.push(text);
+        sourceParagraphs.push(`<w:p>${paragraphProperties}<w:r><w:t>${text}</w:t></w:r></w:p>`);
+        convertedParagraphs.push(`<p>${text}</p>`);
+      }
+    }
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${sourceParagraphs.join("")}<w:sectPr><w:docGrid w:type="lines" w:linePitch="312"/></w:sectPr></w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting(convertedParagraphs.join(""), buffer);
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(restored));
+    const WriterDocument = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({ document: false, orderedList: false }),
+        WriterDocument,
+        WriterPageNode,
+        TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
+      ],
+      content: normalized,
+    });
+    try {
+      const paragraphs: Array<{ text: string; alignment: string | null }> = [];
+      editor.state.doc.descendants(node => {
+        if (node.type.name === "paragraph") {
+          paragraphs.push({ text: node.textContent, alignment: node.attrs["textAlign"] ?? null });
+        }
+      });
+      expect(paragraphs).toHaveLength(181);
+      expect(paragraphs.filter(paragraph => paragraph.text).map(paragraph => paragraph.text)).toEqual(expectedTexts);
+      expect(paragraphs.filter(paragraph => paragraph.text).every((paragraph, index) =>
+        paragraph.alignment === (["left", "center", "right", "justify"] as const)[index % 4],
+      )).toBe(true);
+
+      const firstTextPosition = editor.state.doc.resolve(2);
+      expect(firstTextPosition.parent.type.name).toBe("paragraph");
+      editor.commands.setTextAlign("center");
+      expect(editor.state.doc.child(0).child(0).attrs["textAlign"]).toBe("center");
+      const reloaded = new Editor({
+        extensions: [
+          StarterKit.configure({ document: false, orderedList: false }),
+          WriterDocument,
+          WriterPageNode,
+          TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
+        ],
+        content: editor.getHTML(),
+      });
+      try {
+        expect(reloaded.state.doc.child(0).child(0).attrs["textAlign"]).toBe("center");
+        expect(reloaded.state.doc.textContent).toContain("Paragraphe 181");
+      } finally {
+        reloaded.destroy();
+      }
+    } finally {
+      editor.destroy();
+    }
+  });
+});
+
 describe("grille de lignes Word à l’import", () => {
   it("restaure la hauteur de ligne de la grille dans les paragraphes vides omis par Mammoth", async () => {
     const JSZip = (await import("jszip")).default;
