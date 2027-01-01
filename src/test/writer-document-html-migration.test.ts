@@ -44,6 +44,19 @@ describe("migration HTML vers les pages Writer", () => {
     );
   });
 
+
+  it("convertit les marqueurs de saut en feuilles Writer indépendantes", () => {
+    const html = '<div class="page-break" data-imported-page-break="true"></div>' +
+      '<p>Première feuille</p><div class="page-break"></div><p>Deuxième feuille</p>';
+    const normalized = normalizeWriterDocumentHtml(html);
+    const parsed = new DOMParser().parseFromString(normalized, "text/html");
+    const pages = Array.from(parsed.body.querySelectorAll("section[data-writer-page]"));
+    expect(pages).toHaveLength(2);
+    expect(pages[0]?.textContent).toContain("Première feuille");
+    expect(pages[1]?.textContent).toContain("Deuxième feuille");
+    expect(parsed.body.querySelectorAll(".page-break")).toHaveLength(0);
+  });
+
   it("refuse une racine mélangeant pages et blocs", () => {
     expect(() => normalizeWriterDocumentHtml(
       '<section data-writer-page><p>Page</p></section><p>Bloc isolé</p>',
