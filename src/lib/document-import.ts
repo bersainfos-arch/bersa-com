@@ -2843,6 +2843,20 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
   const attr = (element: Element, name: string) => Array.from(element.attributes).find(attribute => attribute.localName === name)?.value || "";
   const styleMap = new Map<string, { bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; color?: string; background?: string; fontSize?: string; fontFamily?: string }>();
   const paragraphStyleMap = new Map<string, { parent?: string; css: string }>();
+  const listStyleMap = new Map<string, "ordered" | "unordered">();
+  const listStyleElements = [
+    ...Array.from(doc.getElementsByTagNameNS("*", "list-style")),
+    ...Array.from(stylesDoc?.getElementsByTagNameNS("*", "list-style") || []),
+  ];
+  for (const listStyle of listStyleElements) {
+    const name = attr(listStyle, "name");
+    if (!name) continue;
+    const levels = Array.from(listStyle.children).filter(child =>
+      child.localName === "list-level-style-number" || child.localName === "list-level-style-bullet",
+    );
+    const firstLevel = levels[0];
+    listStyleMap.set(name, firstLevel?.localName === "list-level-style-number" ? "ordered" : "unordered");
+  }
   const styleElements = [
     ...Array.from(doc.getElementsByTagNameNS("*", "style")),
     ...Array.from(stylesDoc?.getElementsByTagNameNS("*", "style") || []),
@@ -2960,7 +2974,9 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     if (tag === "list") {
       const items = Array.from(el.children).filter(child => child.localName === "list-item")
         .map(item => "<li>" + renderBlocks(item) + "</li>").join("");
-      return "<ul>" + items + "</ul>";
+      const listStyle = listStyleMap.get(attr(el, "style-name")) || "unordered";
+      const tagName = listStyle === "ordered" ? "ol" : "ul";
+      return "<" + tagName + ">" + items + "</" + tagName + ">";
     }
     if (tag === "table") {
       const rows = Array.from(el.getElementsByTagNameNS("*", "table-row")).map(row =>
