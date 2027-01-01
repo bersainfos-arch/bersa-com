@@ -29,6 +29,7 @@ describe("géométrie canonique des feuilles", () => {
       headerHeight: 30,
       footerDistance: 24,
       footerHeight: 30,
+      reserveMarginBands: true,
     });
     expect(frame.valid).toBe(true);
     expect(frame.body.y).toBe(120);
@@ -41,6 +42,7 @@ describe("géométrie canonique des feuilles", () => {
       insets: { top: 60, right: 72, bottom: 96, left: 72 },
       headerDistance: 40,
       headerHeight: 30,
+      reserveMarginBands: true,
     });
     expect(frame.valid).toBe(false);
     expect(frame.errors).toContain("header-overlaps-body-margin");
@@ -85,6 +87,7 @@ describe("géométrie canonique des feuilles", () => {
       headerHeight: 300,
       footerDistance: 1200,
       footerHeight: 300,
+      reserveMarginBands: true,
     });
     expect(frame.valid).toBe(false);
     expect(frame.header.y + frame.header.height).toBeLessThanOrEqual(frame.page.height);
