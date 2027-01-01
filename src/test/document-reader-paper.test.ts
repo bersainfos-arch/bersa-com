@@ -42,7 +42,7 @@ describe("fidélité du papier importé", () => {
     expect(pagination?.textContent).toContain("splitBlock");
     expect(pagination?.textContent).toContain("makePage");
     expect(pagination?.textContent).toContain("bersa-reader-search");
-    expect(parsed.querySelector<HTMLElement>(".reader-paper")?.style.height).toBe("1123px");
+    expect(Number.parseFloat(parsed.querySelector<HTMLElement>(".reader-paper")?.style.height || "0")).toBeCloseTo(1122.52, 1);
   });
   it("retire le contenu actif avant d’afficher le document", () => {
     const parsed = new DOMParser().parseFromString(buildReaderPaper('<script>alert(1)</script><p onclick="alert(1)">Texte</p><img src="javascript:alert(1)">', "Titre"), "text/html");
