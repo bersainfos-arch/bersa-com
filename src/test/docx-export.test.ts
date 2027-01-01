@@ -2336,3 +2336,15 @@ describe("géométrie DOCX propre à chaque section Writer", () => {
     expect(sectionProperties[1]).toContain('w:header="1134" w:footer="1418"');
   });
 });
+
+
+describe("marges physiques globales DOCX", () => {
+  it("conserve les quatre marges asymétriques lorsque le document ne contient pas de marqueur writerPage", async () => {
+    const archive = await JSZip.loadAsync(buildDocxBytes(
+      { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Corps importé" }] }] },
+      { pageInsets: { top: 60, right: 80, bottom: 100, left: 40 }, headerDistance: "0cm", footerDistance: "0cm" },
+    ));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('w:top="900" w:right="1200" w:bottom="1500" w:left="600"');
+  });
+});
