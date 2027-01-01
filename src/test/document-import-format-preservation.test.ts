@@ -244,8 +244,8 @@ describe("en-têtes et pieds DOCX liés aux sections", () => {
       footerText: "PIED DE CONTRÔLE",
       headerAlign: "center",
       footerAlign: "right",
-      headerDistance: "0.63cm",
-      footerDistance: "0.74cm",
+      headerDistance: "0.635cm",
+      footerDistance: "0.74083cm",
     });
     const physical = docxSectionLayoutToWriterSettings(JSON.stringify({
       width: "11906", height: "16838", top: "1080", right: "720",
