@@ -211,7 +211,8 @@
   font-family: var(--writer-font-family, "Aptos"), Arial, sans-serif !important;
   font-size: var(--writer-font-size, 11pt) !important;
   line-height: var(--writer-line, 1.15) !important;
-  text-align: left !important;
+  /* L'alignement est porté par chaque paragraphe (attribut textAlign TipTap).
+     Ne pas imposer un alignement au conteneur : cela écraserait les choix Word. */
   text-justify: inter-word;
   hyphens: none !important; word-break: normal; overflow-wrap: break-word;
   outline: none;
