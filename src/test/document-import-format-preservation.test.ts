@@ -3220,3 +3220,49 @@ describe("révisions Word supprimées pendant la restauration du formatage", () 
     expect(visibleRun?.style.textDecorationLine).toBe("");
   });
 });
+
+
+describe("import DOCX — arrêts de tabulation Word", () => {
+  it("restitue une grille régulière de tabulations en longueur physique", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p>
+          <w:pPr><w:tabs>
+            <w:tab w:val="left" w:pos="916"/>
+            <w:tab w:val="left" w:pos="1832"/>
+            <w:tab w:val="left" w:pos="2748"/>
+            <w:tab w:val="left" w:pos="3664"/>
+          </w:tabs></w:pPr>
+          <w:r><w:t>Début</w:t></w:r>
+          <w:r><w:tab/></w:r>
+          <w:r><w:t>Suite</w:t></w:r>
+        </w:p><w:sectPr/></w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>Début\\tSuite</p>", buffer);
+    const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
+    expect(paragraph?.getAttribute("style")).toContain("tab-size:45.8pt");
+  });
+
+  it("n'impose pas une grille régulière à des arrêts de tabulation irréguliers", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p>
+          <w:pPr><w:tabs>
+            <w:tab w:val="left" w:pos="900"/>
+            <w:tab w:val="left" w:pos="1800"/>
+            <w:tab w:val="left" w:pos="2800"/>
+          </w:tabs></w:pPr>
+          <w:r><w:t>Début</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>Suite</w:t></w:r>
+        </w:p><w:sectPr/></w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>Début\\tSuite</p>", buffer);
+    const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
+    expect(paragraph?.getAttribute("style") || "").not.toContain("tab-size:");
+  });
+});
