@@ -206,7 +206,7 @@ describe("options de notes de bas de page", () => {
   it("conserve le texte riche des notes placé dans les conteneurs OOXML transparents", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:footnoteReference w:id="1"/></w:r></w:p></w:body></w:document>');
-    zip.file("word/footnotes.xml", '<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:id="1"><w:p><w:ins w:id="7" w:author="Auteur"><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">Texte inséré</w:t></w:r></w:ins><w:customXml><w:r><w:t xml:space="preserve"> et conservé</w:t></w:r></w:customXml><w:del w:id="8"><w:r><w:delText> texte supprimé</w:delText></w:r></w:del><w:moveFrom w:id="9"><w:r><w:delText> texte déplacé</w:delText></w:r></w:moveFrom></w:p></w:footnote></w:footnotes>');
+    zip.file("word/footnotes.xml", '<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:id="1"><w:p><w:ins w:id="7" w:author="Auteur"><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">Texte inséré</w:t></w:r></w:ins><w:customXml><w:r><w:t xml:space="preserve"> et conservé</w:t></w:r></w:customXml><w:del w:id="8"><w:r><w:delText> texte supprimé</w:delText><w:t> texte retiré non visible</w:t></w:r></w:del><w:moveFrom w:id="9"><w:r><w:delText> texte déplacé</w:delText><w:t> texte déplacé non visible</w:t></w:r></w:moveFrom></w:p></w:footnote></w:footnotes>');
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const restored = await restoreDocxFootnotes('<p><a href="#footnote-1"><sup>1</sup></a></p>', buffer);
     const marker = new DOMParser().parseFromString(restored, "text/html").querySelector<HTMLElement>("sup.footnote-ref");
@@ -214,6 +214,7 @@ describe("options de notes de bas de page", () => {
     expect(marker?.dataset["note"]).not.toContain("supprimé");
     expect(marker?.dataset["note"]).not.toContain("déplacé");
     const rich = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
+    expect(JSON.stringify(rich)).not.toContain("non visible");
     expect(rich[0]?.content).toEqual(expect.arrayContaining([
       expect.objectContaining({ type: "text", text: "Texte inséré", marks: expect.arrayContaining([expect.objectContaining({ type: "bold" })]) }),
       expect.objectContaining({ type: "text", text: " et conservé" }),
