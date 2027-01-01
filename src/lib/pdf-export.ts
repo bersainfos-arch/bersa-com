@@ -655,7 +655,7 @@ export function pdfPositionedTextRuns(
   for (const segment of segments) {
     const line = Math.round(segment.y);
     if (!segment.text) continue;
-    if (/^\\s+$/u.test(segment.text)) {
+    if (/^\s+$/u.test(segment.text)) {
       flush();
       continue;
     }
