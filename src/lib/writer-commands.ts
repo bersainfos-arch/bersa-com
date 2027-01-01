@@ -25,7 +25,10 @@ export const ParagraphIndent = Extension.create({
     return [{ types: ["paragraph", "heading"], attributes: {
       indent: {
         default: 0,
-        parseHTML: (el: HTMLElement) => {\n          const stored = el.getAttribute("data-indent");\n          return stored !== null ? Number(stored) || 0 : cssLengthToCm(el.style.marginLeft) / 1.25;\n        },
+        parseHTML: (el: HTMLElement) => {
+          const stored = el.getAttribute("data-indent");
+          return stored !== null ? Number(stored) || 0 : cssLengthToCm(el.style.marginLeft) / 1.25;
+        },
         renderHTML: a => (a["indent"] ? { "data-indent": a["indent"], style: `margin-left:${a["indent"] * 1.25}cm` } : {}),
       },
       firstLineIndent: {
