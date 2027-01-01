@@ -814,6 +814,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       footerDistance: distanceToPixels(layout.footerDistance),
       headerHeight: Math.max(30, headerLines * 14.4 + 14.7),
       footerHeight: Math.max(30, footerLines * 14.4 + 14.7),
+      reserveMarginBands: true,
     });
     // Le PDF consomme le même cadre physique que la feuille éditable.
     // Les marges asymétriques importées restent intactes ; si elles rendent
