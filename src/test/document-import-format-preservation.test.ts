@@ -8,7 +8,7 @@ import { Footnote, collectFootnotes } from "@/lib/footnotes";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import Link from "@tiptap/extension-link";
 import { Bookmark, WriterLayout } from "@/lib/writer-layout";
-import { decodeDocumentText, decodeRtfToHtml, readRtfLayout, pdfTextItemsToPlainText, pdfTextItemsToHtml, pdfPagesToWriterHtml, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, decodeRtfToHtml, readRtfLayout, htmlPageBreaksToWriterHtml, pdfTextItemsToPlainText, pdfTextItemsToHtml, pdfPagesToWriterHtml, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
@@ -3077,5 +3077,22 @@ describe("import ODT — tableaux imbriqués et cellules fusionnées", () => {
     expect(tables[0]?.querySelector("td")?.getAttribute("colspan")).toBe("2");
     expect(tables[0]?.querySelector("td")?.getAttribute("rowspan")).toBe("2");
     expect(tables[1]?.textContent).toContain("Imbriqué");
+  });
+});
+
+
+describe("import HTML — sauts de page CSS", () => {
+  it("convertit les règles de saut avant/après, en ligne et par classe, en marqueurs Writer", () => {
+    const source = '<style>.nouvelle-page { page-break-before: always; } p.fin { break-after: page; }</style>' +
+      '<p>Page une</p><p class="nouvelle-page">Page deux</p><p class="fin">Page trois</p>' +
+      '<br style="page-break-before:always"><p>Page quatre</p>';
+    const html = htmlPageBreaksToWriterHtml(source);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    expect(parsed.body.querySelectorAll(".page-break")).toHaveLength(3);
+    expect(parsed.body.textContent).toContain("Page une");
+    expect(parsed.body.textContent).toContain("Page quatre");
+    expect(parsed.body.querySelectorAll("br[style*='page-break']")).toHaveLength(0);
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(html));
+    expect(new DOMParser().parseFromString(normalized, "text/html").body.querySelectorAll("section[data-writer-page]")).toHaveLength(4);
   });
 });
