@@ -871,7 +871,7 @@ describe("export Word réel", () => {
     expect(footer).not.toContain(" PAGE ");
   });
 
-  it("ne réserve pas une seconde ligne inutile pour un pied auteur-pagination partagé", () => {
+  it("réserve une seule ligne pour un pied auteur-pagination partagé dans le cadre physique commun", () => {
     const archive = new TextDecoder().decode(buildDocxBytes(doc, {
       marginCm: 1.27,
       footerText: "BERSA",
@@ -879,7 +879,9 @@ describe("export Word réel", () => {
       pageNumbers: true,
       pageNumberAlign: "right",
     }));
-    expect(archive).toContain('w:bottom="1159"');
+    // Une seule bande de pied de page (30 px) + sa distance au bord + l'espace
+    // de séparation du corps, sans ajouter une seconde ligne de pagination.
+    expect(archive).toContain('w:bottom="1249"');
   });
 
   it("garde la même ligne auteur-pagination sur le pied de première page", () => {
