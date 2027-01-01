@@ -19,7 +19,7 @@ describe("correspondance du texte Word avec les tabulations et retours à la lig
           <w:r><w:t>Avant</w:t></w:r>
           <w:r><w:tab/></w:r>
           <w:r><w:t>Après</w:t></w:r>
-          <w:r><w:br/></w:r>
+          <w:r><w:rPr><w:color w:val="FF0000"/></w:rPr><w:br/></w:r>
           <w:r><w:rPr><w:b/></w:rPr><w:t>Fin</w:t></w:r>
         </w:p></w:body>
       </w:document>`);
@@ -32,6 +32,8 @@ describe("correspondance du texte Word avec les tabulations et retours à la lig
 
     expect(paragraph?.style.textAlign).toBe("center");
     expect(finalRun?.style.fontWeight).toBe("700");
+    const styledBreak = parsed.querySelector<HTMLElement>("[data-word-run='true'] br");
+    expect(styledBreak?.parentElement?.style.color).toBe("rgb(255, 0, 0)");
     expect(paragraph?.textContent).toContain("Avant");
     expect(paragraph?.textContent).toContain("Après");
     expect(paragraph?.textContent).toContain("Fin");
