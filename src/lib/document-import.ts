@@ -3147,15 +3147,47 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
       const tagName = listStyle === "ordered" ? "ol" : "ul";
       return "<" + tagName + ">" + items + "</" + tagName + ">";
     }
-    if (tag === "table") {
-      const rows = Array.from(el.getElementsByTagNameNS("*", "table-row")).map(row =>
-        "<tr>" + Array.from(row.children).filter(cell => cell.localName === "table-cell" || cell.localName === "covered-table-cell")
-          .map(cell => "<td>" + renderBlocks(cell) + "</td>").join("") + "</tr>").join("");
-      return rows ? '<table><tbody>' + rows + "</tbody></table>" : "";
-    }
+    if (tag === "table") return renderOdtTable(el);
     if (tag === "section") return renderBlocks(el);
     return "";
   }).join("");
+  // Parcourir uniquement les lignes enfants de chaque groupe de lignes :
+  // getElementsByTagNameNS sur la table entière réinjectait les lignes des
+  // tableaux imbriqués dans la table parente et dupliquait leur contenu.
+  const renderOdtTable = (table: Element): string => {
+    const rows: string[] = [];
+    const span = (cell: Element, name: string): number => {
+      const value = Number(attr(cell, name));
+      return Number.isSafeInteger(value) && value > 1 && value <= 1000 ? value : 1;
+    };
+    const collectRows = (container: Element): void => {
+      for (const child of Array.from(container.children)) {
+        if (child.localName === "table-row") {
+          const cells = Array.from(child.children).filter(cell =>
+            cell.localName === "table-cell" || cell.localName === "covered-table-cell",
+          );
+          const renderedCells = cells.map(cell => {
+            if (cell.localName === "covered-table-cell") return "";
+            const colspan = span(cell, "number-columns-spanned");
+            const rowspan = span(cell, "number-rows-spanned");
+            const attributes = (colspan > 1 ? ' colspan="' + colspan + '"' : "")
+              + (rowspan > 1 ? ' rowspan="' + rowspan + '"' : "");
+            const repeated = span(cell, "number-columns-repeated");
+            const html = "<td" + attributes + ">" + renderBlocks(cell) + "</td>";
+            return html.repeat(repeated);
+          }).join("");
+          const rowHtml = "<tr>" + renderedCells + "</tr>";
+          rows.push(rowHtml.repeat(span(child, "number-rows-repeated")));
+        } else if (child.localName === "table-header-rows" ||
+                   child.localName === "table-rows" ||
+                   child.localName === "table-row-group") {
+          collectRows(child);
+        }
+      }
+    };
+    collectRows(table);
+    return rows.length ? "<table><tbody>" + rows.join("") + "</tbody></table>" : "";
+  };
   const body = doc.getElementsByTagNameNS("*", "body")[0];
   const officeText = body ? Array.from(body.children).find(child => child.localName === "text") : null;
   const text = officeText ? renderBlocks(officeText) : body ? renderBlocks(body) : "";
