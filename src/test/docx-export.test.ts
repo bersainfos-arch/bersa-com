@@ -2291,7 +2291,7 @@ describe("géométrie DOCX propre à chaque section Writer", () => {
     };
     const archive = await JSZip.loadAsync(buildDocxBytes(document));
     const xml = await archive.file("word/document.xml")!.async("string");
-    const sectionProperties = Array.from(xml.matchAll(/<w:sectPr>[\\s\\S]*?<\\/w:sectPr>/g), match => match[0]);
+    const sectionProperties = xml.split("<w:sectPr>").slice(1).map(part => `<w:sectPr>${part.split("</w:sectPr>")[0]}</w:sectPr>`);
 
     expect(sectionProperties).toHaveLength(2);
     expect(sectionProperties[0]).toContain('<w:pgSz w:w="12000" w:h="15000"/>');
