@@ -959,6 +959,19 @@ describe("grille de lignes Word à l’import", () => {
     }
   });
 
+  it("combine la grille de lignes avec le minimum Word « au moins »", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:spacing w:line="240" w:lineRule="atLeast"/></w:pPr><w:r><w:t>Interligne minimum et grille</w:t></w:r></w:p>
+      <w:sectPr><w:docGrid w:type="lines" w:linePitch="312"/></w:sectPr>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting("<p>Interligne minimum et grille</p>", buffer);
+    const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
+    expect(paragraph?.getAttribute("style")).toContain("line-height:max(15.6pt, 12pt, 1.2em)");
+  });
+
   it("respecte les exceptions Word exact, snapToGrid désactivé et cellules de tableau", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
