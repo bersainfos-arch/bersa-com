@@ -846,8 +846,8 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
     width: pw / 15,
     height: ph / 15,
     insets: { top: marginPx, right: marginPx, bottom: marginPx, left: marginPx },
-    headerDistance: distanceToTwips(opts.headerDistance || "1.25cm") / 15,
-    footerDistance: distanceToTwips(opts.footerDistance || "1.25cm") / 15,
+    headerDistance: distanceToTwips(opts.headerDistance ?? "1.25cm") / 15,
+    footerDistance: distanceToTwips(opts.footerDistance ?? "1.25cm") / 15,
     headerHeight: Math.max(30, headerLines * 14.4 + 14.7),
     footerHeight: Math.max(30, footerLines * 14.4 + 14.7),
   });
@@ -891,8 +891,8 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
     imgs, links, bookmarks: emittedBookmarks, comments: commentMap, numberingInstances, nextNumberingId, widthTwips: pw - 2 * m, shapeCounter: { value: 1 }, pageBorderFallback: opts,
     pageGeometry: {
       width: pw, height: ph, top: topMargin, right: m, bottom: bottomMargin, left: m,
-      header: distanceToTwips(opts.headerDistance || "1.25cm"),
-      footer: distanceToTwips(opts.footerDistance || "1.25cm"), gutter: 0,
+      header: distanceToTwips(opts.headerDistance ?? "1.25cm"),
+      footer: distanceToTwips(opts.footerDistance ?? "1.25cm"), gutter: 0,
     },
     sectionCounter: { value: 0 },
   }) || "<w:p/>";
