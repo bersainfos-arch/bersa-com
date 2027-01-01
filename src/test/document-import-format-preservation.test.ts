@@ -105,6 +105,42 @@ describe("import DOCX de bout en bout", () => {
     }
   });
 
+  it("conserve l'alignement propre de chaque paragraphe Word : gauche, centré, droite et justifié", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:pPr><w:jc w:val="left"/></w:pPr><w:r><w:t>Paragraphe gauche</w:t></w:r></w:p>
+        <w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>Paragraphe centré</w:t></w:r></w:p>
+        <w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:t>Paragraphe droite</w:t></w:r></w:p>
+        <w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:t>Paragraphe justifié</w:t></w:r></w:p>
+        <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr>
+      </w:body></w:document>`);
+    zip.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const file = {
+      name: "alignements-paragraphes.docx",
+      size: bytes.byteLength,
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      arrayBuffer: async () => bytes,
+    } as File;
+
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const expected = [
+      ["Paragraphe gauche", "left"],
+      ["Paragraphe centré", "center"],
+      ["Paragraphe droite", "right"],
+      ["Paragraphe justifié", "justify"],
+    ] as const;
+    for (const [label, alignment] of expected) {
+      const paragraph = Array.from(parsed.querySelectorAll("p")).find(node => node.textContent === label);
+      expect(paragraph, label).toBeDefined();
+      expect((paragraph as HTMLElement).style.textAlign, label).toBe(alignment);
+    }
+  });
+
   it("passe par le véritable importeur et restitue le contenu dans une feuille Writer", async () => {
     const source = {
       type: "doc",
