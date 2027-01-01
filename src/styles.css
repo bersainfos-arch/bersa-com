@@ -234,6 +234,7 @@
 /* Paragraphes : ne jamais neutraliser le retrait de première ligne.
    Le retrait est une propriété propre au paragraphe (Word ou commande Accueil).
    Sans attribut text-indent, le navigateur applique naturellement zéro. */
+/* Paragraphes : conserver l'alignement porté par chaque paragraphe sans imposer d'alignement global. */
 :is(.writer-page-node, .a4-page) p {
   margin-top: 0;
   margin-bottom: 0.65em;
