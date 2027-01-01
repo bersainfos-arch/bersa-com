@@ -751,6 +751,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
         if (file) {
           const result = await importDocumentFile(file);
           if (cancelled) return;
+          if (result.warnings?.length) {
+            const warningList = result.warnings.slice(0, 4).join(" ; ");
+            const remaining = result.warnings.length > 4 ? " ; +" + (result.warnings.length - 4) + " autre(s)" : "";
+            toast.warning("Document ouvert avec restaurations incomplètes : " + warningList + remaining + ". Vérifiez sa mise en page avant modification ou export.");
+          }
           setIsAcademicGenerated(false);
           try { sessionStorage.removeItem("bersa-document-origin"); localStorage.removeItem("bersa_current_draft_origin"); } catch {}
           const annotatedHtml = annotateImportedWritingHtml(result.html);
