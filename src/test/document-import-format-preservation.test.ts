@@ -3241,7 +3241,7 @@ describe("import DOCX — arrêts de tabulation Word", () => {
         </w:p><w:sectPr/></w:body>
       </w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    const restored = await restoreDocxDirectFormatting("<p>Début\\tSuite</p>", buffer);
+    const restored = await restoreDocxDirectFormatting("<p>Début\tSuite</p>", buffer);
     const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
     expect(paragraph?.getAttribute("style")).toContain("tab-size:45.8pt");
   });
@@ -3261,7 +3261,7 @@ describe("import DOCX — arrêts de tabulation Word", () => {
         </w:p><w:sectPr/></w:body>
       </w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    const restored = await restoreDocxDirectFormatting("<p>Début\\tSuite</p>", buffer);
+    const restored = await restoreDocxDirectFormatting("<p>Début\tSuite</p>", buffer);
     const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
     expect(paragraph?.getAttribute("style") || "").not.toContain("tab-size:");
   });
