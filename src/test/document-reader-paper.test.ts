@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { buildReaderPaper, readerPageGeometry } from "@/lib/document-reader-paper";
+import { buildReaderPaper, readerPageGeometry, readerPageLayoutSignature } from "@/lib/document-reader-paper";
 import { attachLayout } from "@/lib/writer-layout";
 import { WriterPageNode, insertWriterPagesAtSelection } from "@/lib/writer-page-node";
 
@@ -35,6 +35,17 @@ describe("fidélité du papier importé", () => {
     expect(Array.from(parsed.querySelectorAll<HTMLElement>(".reader-paper")).map(el => el.style.width)).toEqual(["900px", "500px"]);
     expect(parsed.querySelector<HTMLTableElement>("table")?.style.width).toBe("240px");
     expect(parsed.querySelector<HTMLTableCellElement>("td")?.style.borderWidth).toBe("0px");
+  });
+  it("ne regroupe pour la repagination que les feuilles qui partagent réellement leur mise en page", () => {
+    const base = { format: "A4", pageWidthPx: 794, pageHeightPx: 1123, pageInsets: { top: 72, right: 72, bottom: 72, left: 72 }, headerText: "BERSA", footerText: "Page" };
+    expect(readerPageLayoutSignature(base)).toBe(readerPageLayoutSignature({ ...base, pageInsets: { left: 72, bottom: 72, right: 72, top: 72 } }));
+    expect(readerPageLayoutSignature(base)).not.toBe(readerPageLayoutSignature({ ...base, pageWidthPx: 900 }));
+    expect(readerPageLayoutSignature(base)).not.toBe(readerPageLayoutSignature({ ...base, headerText: "Autre section" }));
+    const html = buildReaderPaper('<section data-writer-page=""><p>Première feuille</p></section><section data-writer-page=""><p>Deuxième feuille</p></section>', "Pages identiques");
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    expect(parsed.querySelectorAll(".reader-paper")).toHaveLength(2);
+    expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent).toContain("sharedGeometry");
+    expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent).toContain("bodyNodes");
   });
   it("prépare le découpage des longs paragraphes et les commandes de recherche dans le lecteur", () => {
     const parsed = new DOMParser().parseFromString(buildReaderPaper("<p>" + "Un paragraphe très long. ".repeat(1200) + "</p>", "Long"), "text/html");
