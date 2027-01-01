@@ -4029,11 +4029,14 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       // Recréer le bloc vide juste avant le prochain paragraphe source reconnu
       // conserve sa place et sa géométrie sans inventer un saut de page.
       const emptyParagraphCss = paragraphCss(pChain, sectionProperties, source);
-      // Un paragraphe vide est un élément documentaire à part entière :
-      // même sans propriété verticale explicite, sa ligne réserve de la hauteur
-      // dans le flux Word. Le recréer à sa position source évite de compacter
-      // le contenu et ne dépend d'aucun document de référence.
-      if (!normalize(text)) {
+      // Ne recréer un paragraphe omis que si le DOCX fournit une géométrie
+      // verticale explicite (directe ou héritée). Sans cette preuve, un bloc
+      // vide peut être un artefact du convertisseur ou une cible tardive :
+      // l'ajouter risquerait de décaler les paragraphes et leurs styles.
+      const hasRestorableVerticalGeometry = emptyParagraphCss.some(rule =>
+        /^(?:margin-top|margin-bottom|line-height|text-indent|margin-left|margin-right):/i.test(rule),
+      );
+      if (!normalize(text) && hasRestorableVerticalGeometry) {
         let nextTarget: HTMLElement | null = null;
         for (let laterIndex = sourceIndex + 1; laterIndex < sources.length && !nextTarget; laterIndex += 1) {
           const laterText = normalizedSourceTexts[laterIndex] ?? "";
