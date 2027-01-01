@@ -169,8 +169,16 @@ export function pdfTextItemsToHtml(
       : safeText;
     if ("hasEOL" in item && item.hasEOL === true) {
       finishLine();
-      if (y !== null) previousLineY = y;
-      previousLineHeight = itemHeight;
+      if (y !== null) {
+        previousLineY = y;
+        previousLineHeight = itemHeight;
+      } else {
+        // Sans coordonnées PDF.js, impossible de distinguer une ligne
+        // d'un nouveau paragraphe : conserver la séparation historique.
+        finishParagraph();
+        previousLineY = null;
+        previousLineHeight = 0;
+      }
     } else {
       previousItem = item;
     }
