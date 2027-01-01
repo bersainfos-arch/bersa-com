@@ -692,6 +692,17 @@ export function hasWriterContentAfterPageBreak(
   return found;
 }
 
+/** Exécute un recalcul sans laisser une exception bloquer les mesures suivantes. */
+export function runWriterPaginationSafely(run: () => void, onError: (error: unknown) => void): boolean {
+  try {
+    run();
+    return true;
+  } catch (error) {
+    onError(error);
+    return false;
+  }
+}
+
 export const AutoPages = Extension.create({
   name: "autoPages",
   addProseMirrorPlugins() {
@@ -816,6 +827,7 @@ export const AutoPages = Extension.create({
             if (view.composing) { schedule(); return; }
             running = true;
 
+            const completed = runWriterPaginationSafely(() => {
             const dom = view.dom;
             const desk = dom.closest<HTMLElement>(".writer-paper-desk");
             const scrollTop = desk?.scrollTop ?? 0;
@@ -1234,6 +1246,16 @@ export const AutoPages = Extension.create({
             dom.dataset["pages"] = String(number);
             dom.style.setProperty("min-height", `${pageHeight}px`);
             running = false;
+            }, error => {
+              running = false;
+              if (!view.isDestroyed) {
+                view.dom.dataset["paginationState"] = "error";
+                view.dom.dispatchEvent(new CustomEvent("writer-pagination-error", {
+                  detail: { message: error instanceof Error ? error.message : String(error) },
+                }));
+              }
+            });
+            if (completed && !view.isDestroyed) delete view.dom.dataset["paginationState"];
           };
 
           // Les changements de géométrie (premier affichage, marges, format
