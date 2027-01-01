@@ -904,10 +904,9 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
     pageInk = writerInkForColor(layout.pageColor).replace("#", "");
     host.style.width = `${Math.max(width, host.offsetWidth)}px`;
   };
-  const makePage = (layout?: PdfSectionPageLayout) => {
-    const nextLayout = layout || pendingLayout || activeLayout;
+  const makePage = (layout: PdfSectionPageLayout = pendingLayout || activeLayout) => {
     pendingLayout = null;
-    activateLayout(nextLayout);
+    activateLayout(layout);
     const sheet = document.createElement("div");
     sheet.style.cssText = `position:relative;width:${width}px;height:${pageH}px;background:${layout.pageColor};color:${writerInkForColor(layout.pageColor)};padding:${reserves.top}px ${layout.pageInsetsPx.right}px ${reserves.bottom}px ${layout.pageInsetsPx.left}px;box-sizing:border-box;${layout.pageBorder ? `outline:2px solid ${layout.pageBorderColor};outline-offset:-28px;` : ""}`;
     const body = document.createElement("div");
