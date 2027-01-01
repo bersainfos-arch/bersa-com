@@ -360,6 +360,20 @@ describe("géométrie PDF par section", () => {
 });
 
 describe("positions des marges PDF par section", () => {
+  it("hérite des options globales d’en-têtes alternés quand la section ne les redéfinit pas", () => {
+    const inherited = pdfSectionPageLayout({ headerText: "En-tête global" }, {
+      marginPx: 96, differentFirstPage: true, differentOddEvenPages: true,
+    });
+    expect(inherited.differentFirstPage).toBe(true);
+    expect(inherited.differentOddEvenPages).toBe(true);
+
+    const overridden = pdfSectionPageLayout({
+      differentFirstPage: false, differentOddEvenPages: false,
+    }, { marginPx: 96, differentFirstPage: true, differentOddEvenPages: true });
+    expect(overridden.differentFirstPage).toBe(false);
+    expect(overridden.differentOddEvenPages).toBe(false);
+  });
+
   it("conserve les en-têtes, pieds et alignements propres à chaque section importée", () => {
     const layout = pdfSectionPageLayout({
       format: "A4", orientation: "Portrait",
