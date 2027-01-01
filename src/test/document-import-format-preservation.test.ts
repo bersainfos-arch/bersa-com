@@ -2910,10 +2910,10 @@ describe("import ODT — fidélité des paragraphes et de la mise en page", () =
     expect(paragraphs.map(paragraph => paragraph.textContent)).toEqual([
       "Paragraphe hérité", "Paragraphe justifié", "", "Paragraphe suivant",
     ]);
-    expect(paragraphs[0]?.getAttribute("style")).toContain("margin-bottom:6pt");
-    expect(paragraphs[1]?.getAttribute("style")).toContain("text-align:justify");
-    expect(paragraphs[1]?.getAttribute("style")).toContain("margin-left:0.4cm");
-    expect(paragraphs[1]?.getAttribute("style")).toContain("text-indent:0.2cm");
-    expect(paragraphs[1]?.getAttribute("style")).toContain("line-height:120%");
+    expect(paragraphs[0]?.style.marginBottom).toBe("6pt");
+    expect(paragraphs[1]?.style.textAlign).toBe("justify");
+    expect(paragraphs[1]?.style.marginLeft).toBe("0.4cm");
+    expect(paragraphs[1]?.style.textIndent).toBe("0.2cm");
+    expect(paragraphs[1]?.style.lineHeight).toBe("120%");
   });
 });
