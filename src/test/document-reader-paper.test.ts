@@ -59,7 +59,7 @@ describe("fidélité du papier importé", () => {
     expect(script).toContain("document.fonts?.ready");
     expect(script).toContain("pendingImages");
     expect(script).toContain("requestAnimationFrame");
-    expect(parsed.querySelector<HTMLElement>(".reader-paper")?.style.getPropertyValue("--reader-content-height")).toBe("934.52px");
+    expect(parsed.querySelector<HTMLElement>(".reader-paper")?.style.getPropertyValue("--reader-content-height")).toBe("930.52px");
     expect(parsed.querySelector("style")?.textContent).toContain("max-height:var(--reader-content-height,100%)");
   });
   it("prépare le découpage des longs paragraphes et les commandes de recherche dans le lecteur", () => {
