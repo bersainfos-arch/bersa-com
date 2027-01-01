@@ -1946,4 +1946,28 @@ describe("frontières de pages importées dans ProseMirror", () => {
       instance.destroy();
     }
   });
+
+  it("conserve le numéro de page source et les dimensions individuelles au chargement", () => {
+    const source = '<section data-writer-page="" data-page-id="pdf-1" data-source-page-number="4" data-page-settings="{&quot;pageWidthPx&quot;:794,&quot;pageHeightPx&quot;:1123}"><p>Page quatre</p></section>' +
+      '<section data-writer-page="" data-page-id="pdf-2" data-source-page-number="5" data-page-settings="{&quot;pageWidthPx&quot;:1123,&quot;pageHeightPx&quot;:794}"><p>Page cinq</p></section>';
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(source));
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: { type: "doc", content: [{ type: "writerPage" }] },
+    });
+    try {
+      instance.commands.setContent(normalized);
+      const first = instance.state.doc.child(0);
+      const second = instance.state.doc.child(1);
+      expect(first.attrs["sourcePageNumber"]).toBe(4);
+      expect(second.attrs["sourcePageNumber"]).toBe(5);
+      expect(first.attrs["pageSettings"].pageWidthPx).toBe(794);
+      expect(second.attrs["pageSettings"].pageWidthPx).toBe(1123);
+      expect(instance.getHTML()).toContain('data-source-page-number="4"');
+      expect(instance.getHTML()).toContain('data-source-page-number="5"');
+    } finally {
+      instance.destroy();
+    }
+  });
 });
