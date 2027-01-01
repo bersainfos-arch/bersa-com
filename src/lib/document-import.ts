@@ -92,7 +92,7 @@ export function pdfTextItemsToHtml(
     line += declarations
       ? '<span style="' + escapeHtml(declarations) + '">' + safeText + "</span>"
       : safeText;
-    if (!/\\s$/.test(value)) line += " ";
+    if (!/\s$/.test(value)) line += " ";
     if ("hasEOL" in item && item.hasEOL === true) {
       paragraphs.push("<p>" + line.trimEnd() + "</p>");
       line = "";
@@ -1827,7 +1827,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     const separatorContent = separatorMatch?.[1] ?? "";
     const borderMatch = separatorContent.match(/<(?:[\w.-]+:)?bottom\b([^>]*)\/?\s*>/i);
     const readXmlAttribute = (attributes: string, name: string): string | undefined => {
-      const match = attributes.match(new RegExp("(?:^|\\s)(?:[\\w.-]+:)?" + name + "\\s*=\\s*([\"'])(.*?)\\1", "i"));
+      const match = attributes.match(new RegExp("(?:^|\s)(?:[\\w.-]+:)?" + name + "\s*=\s*([\"'])(.*?)\\1", "i"));
       return match?.[2];
     };
     const borderAttributes = borderMatch?.[1] ?? "";
@@ -3074,8 +3074,8 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     if (tag === "p" || tag === "h") {
       const content = Array.from(el.childNodes).map(inline).join("");
       const paragraphStyle = paragraphCssFor(attr(el, "style-name"));
-      const breakBefore = /(?:^|;)\\s*break-before\\s*:\\s*page(?:;|$)/i.test(paragraphStyle);
-      const breakAfter = /(?:^|;)\\s*break-after\\s*:\\s*page(?:;|$)/i.test(paragraphStyle);
+      const breakBefore = /(?:^|;)\s*break-before\s*:\s*page(?:;|$)/i.test(paragraphStyle);
+      const breakAfter = /(?:^|;)\s*break-after\s*:\s*page(?:;|$)/i.test(paragraphStyle);
       const breakMarker = '<div class="page-break" data-imported-page-break="true"></div>';
       const styleAttribute = paragraphStyle ? ' style="' + esc(paragraphStyle) + '"' : "";
       const tagName = tag === "h"
