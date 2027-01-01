@@ -14,7 +14,7 @@ import { WriterShape } from "@/lib/writer-shape";
 import { WriterTextBox } from "@/lib/writer-text-box";
 import { normalizeWriterDocumentJson } from "@/lib/writer-document-migration";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
-import { readWriterLocalDraft, saveWriterLocalDraft, reconcileWriterLocalValues } from "@/lib/writer-local-store";
+import { readWriterLocalDraft, saveWriterLocalDraft, reconcileWriterLocalValues, shouldRestoreWriterDraftOnInitialLoad } from "@/lib/writer-local-store";
 import { navigateToTocTarget, refreshToc } from "@/lib/toc";
 import StarterKit from "@tiptap/starter-kit";
 import LinkExtension from "@tiptap/extension-link";
@@ -372,6 +372,8 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
   const documentBasePageSettings = useRef<PageSettings>(DEFAULT_WRITER_PAGE_SETTINGS);
   const deskRef = useRef<HTMLDivElement | null>(null);
   const preserveImportedSectionSettings = useRef(false);
+  // Un document explicitement transmis à l’ouverture prime sur le brouillon local précédent.
+  const hasIncomingDocumentOnMount = useRef(false);
   const previousPageLayoutSettings = useRef<PageSettings | null>(null);
   const [activeStructuralPageIndex, setActiveStructuralPageIndex] = useState(0);
   const syncingVisiblePageSettings = useRef(false);
@@ -725,6 +727,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const id = sessionStorage.getItem("bersa-document-id");
     const html = sessionStorage.getItem("bersa-document-html");
     const file = takeDocumentFile();
+    hasIncomingDocumentOnMount.current = Boolean(file || id || html);
     const title = sessionStorage.getItem("bersa-document-title");
     if (title) setDocFileName(title);
     for (const key of ["bersa-document-id", "bersa-document-html", "bersa-document-title"]) sessionStorage.removeItem(key);
@@ -815,6 +818,10 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const uid = data.session?.user.id ?? "";
       currentEditorUserId.current = uid;
       if (!editor || !uid) return;
+      if (!shouldRestoreWriterDraftOnInitialLoad(hasIncomingDocumentOnMount.current, !editor.getText().trim())) {
+        window.dispatchEvent(new Event("writer-local-draft-ready"));
+        return;
+      }
       const draftKey = `bersa_current_draft_${uid}`;
       let savedDraft: string | null = null;
       try { savedDraft = localStorage.getItem(draftKey); } catch {}
