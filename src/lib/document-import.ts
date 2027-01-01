@@ -1783,7 +1783,14 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     appPropertiesFile ? appPropertiesFile.async("string") : Promise.resolve(""),
     zip.file("word/theme/theme1.xml")?.async("string") ?? Promise.resolve(""),
   ]);
+  const themeDoc = themeXml ? new DOMParser().parseFromString(themeXml, "application/xml") : null;
   const themeColors = readDocxThemeColorPalette(themeXml);
+  // Une erreur XML ne doit pas être prise pour une section sans marge ou sans
+  // en-tête : les métadonnées sont rejetées explicitement puis signalées par
+  // importDocumentFile, qui conserve le contenu récupérable.
+  if (themeDoc?.querySelector("parsererror")) {
+    throw new Error("Métadonnées Word illisibles : le thème OOXML est mal formé.");
+  }
   // docProps/app.xml contient le nombre de pages calculé par Word lors du
   // dernier enregistrement. C'est une référence de pagination source, pas une
   // consigne de forcer Writer à conserver ce nombre après redistribution.
@@ -1796,6 +1803,12 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     : undefined;
   const documentDoc = new DOMParser().parseFromString(documentXml, "application/xml");
   const relationshipsDoc = new DOMParser().parseFromString(relationshipsXml, "application/xml");
+  if (documentDoc.querySelector("parsererror") || relationshipsDoc.querySelector("parsererror")) {
+    throw new Error("Métadonnées Word illisibles : le document ou ses relations OOXML sont mal formés.");
+  }
+  if (appPropertiesDoc?.querySelector("parsererror")) {
+    throw new Error("Métadonnées Word illisibles : les propriétés du document sont mal formées.");
+  }
   // Les cibles OOXML sont des URI relatives à la partie source (ici
   // /word/document.xml), pas nécessairement des fichiers directement sous
   // /word. Résoudre les segments "." et ".." évite de perdre les en-têtes,
@@ -1858,6 +1871,9 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   };
   const settingsPart = zip.file("word/settings.xml");
   const settingsXml = settingsPart ? new DOMParser().parseFromString(await settingsPart.async("string"), "application/xml") : null;
+  if (settingsXml?.querySelector("parsererror")) {
+    throw new Error("Métadonnées Word illisibles : word/settings.xml est mal formé.");
+  }
   const hasEvenAndOddHeaders = Boolean(settingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
   const hasEvenMarginReference = ["header", "footer"].some(kind =>
     Boolean(effectiveSectionReference(kind as "header" | "footer", "even")),
@@ -3707,8 +3723,8 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const stylesDoc = stylesXml ? new DOMParser().parseFromString(stylesXml, "application/xml") : null;
   const themeDoc = themeXml ? new DOMParser().parseFromString(themeXml, "application/xml") : null;
   const settingsDoc = settingsXml ? new DOMParser().parseFromString(settingsXml, "application/xml") : null;
-  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror")) {
-    throw new Error("Import Word interrompu : le XML du document, des styles ou du thème est illisible.");
+  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror") || settingsDoc?.querySelector("parsererror")) {
+    throw new Error("Import Word interrompu : le XML du document, des styles, du thème ou des paramètres est illisible.");
   }
 
   const direct = (parent: Element | null | undefined, name: string) =>
