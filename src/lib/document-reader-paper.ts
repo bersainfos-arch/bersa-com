@@ -281,6 +281,25 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     pages.forEach((page, index) => { if (page.getBoundingClientRect().top <= marker) current = index + 1; });
     parent.postMessage({ type: "bersa-reader-current-page", page: current }, "*");
   };
+  // A late image/font load or a reflow can change the real stack height after the first
+  // pagination pass. Keep the parent iframe synchronized so lower sheets never get clipped.
+  let lastReportedHeight = 0;
+  const reportHeight = () => {
+    const rect = stack.getBoundingClientRect();
+    const css = getComputedStyle(stack);
+    const gap = Number.parseFloat(css.rowGap || css.gap) || 0;
+    const height = Math.ceil(rect.height + gap) + 2;
+    if (height > 2 && height !== lastReportedHeight) {
+      lastReportedHeight = height;
+      parent.postMessage({ type: "bersa-reader-document-height", height }, "*");
+    }
+  };
+  if (typeof ResizeObserver !== "undefined") {
+    const stackObserver = new ResizeObserver(reportHeight);
+    stackObserver.observe(stack);
+  }
+  stack.addEventListener("load", reportHeight, true);
+  document.fonts?.addEventListener?.("loadingdone", reportHeight);
   const findText = query => {
     if (!query) { getSelection()?.removeAllRanges(); return; }
     const walker = document.createTreeWalker(stack, NodeFilter.SHOW_TEXT);
