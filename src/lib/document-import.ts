@@ -2903,18 +2903,25 @@ export async function readOdtLayout(buffer: ArrayBuffer): Promise<ImportedDocxLa
     : undefined;
   const headerNode = master?.getElementsByTagNameNS("*", "header")[0] ?? null;
   const footerNode = master?.getElementsByTagNameNS("*", "footer")[0] ?? null;
-  const headerParagraph = headerNode?.getElementsByTagNameNS("*", "p")[0] ?? null;
-  const footerParagraph = footerNode?.getElementsByTagNameNS("*", "p")[0] ?? null;
-  const headerText = xmlText(headerNode);
-  const footerText = xmlText(footerNode);
-  const headerAlign = headerParagraph ? xmlParagraphAlign(headerParagraph) : undefined;
-  const footerAlign = footerParagraph ? xmlParagraphAlign(footerParagraph) : undefined;
+  const readOdtMarginText = (node: Element | null): string => {
+    if (!node) return "";
+    const clone = node.cloneNode(true) as Element;
+    Array.from(clone.getElementsByTagNameNS("*", "page-number"))
+      .concat(Array.from(clone.getElementsByTagNameNS("*", "page-count")))
+      .forEach(field => field.remove());
+    return Array.from(clone.getElementsByTagNameNS("*", "p"))
+      .map(paragraph => (paragraph.textContent || "").replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+      .join("\n");
+  };
+  const headerText = readOdtMarginText(headerNode);
+  const footerText = readOdtMarginText(footerNode);
   return {
     version: 2,
     ...settings,
     ...(pageColor ? { pageColor } : {}),
-    ...(headerText ? { headerText, headerAlign } : {}),
-    ...(footerText ? { footerText, footerAlign } : {}),
+    ...(headerText ? { headerText } : {}),
+    ...(footerText ? { footerText } : {}),
   } as ImportedDocxLayout;
 }
 
