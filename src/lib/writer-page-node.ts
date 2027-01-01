@@ -425,10 +425,15 @@ export const WriterPageNode = Node.create({
           // Les réserves mesurées restent un filet de sécurité uniquement pour
           // les documents sans pageInsets explicites.
           const requestedTopReserve = customInsets
-            ? Math.max(top, measuredTop)
+            // Les marges OOXML explicites définissent déjà la limite exacte du corps.
+            // La hauteur de l'en-tête est positionnée dans cette bande et ne doit
+            // jamais agrandir silencieusement la marge supérieure importée.
+            ? top
             : Math.max(reserves.top, distanceToPixels(headerDistance) + 30, measuredTop);
           const requestedBottomReserve = customInsets
-            ? Math.max(bottom, measuredBottom)
+            // Même règle pour le pied : conserver la marge source, sans la
+            // remplacer par une mesure globale provenant d'une autre section.
+            ? bottom
             : Math.max(reserves.bottom, distanceToPixels(footerDistance) + 30, measuredBottom);
           // Les réserves de marge et les bandes d'en-tête/pied restent exactes.
           // Si leur somme dépasse la feuille, la zone de rédaction est nulle :
