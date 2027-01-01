@@ -79,20 +79,24 @@ export function pdfTextItemsToHtml(
     }
     const fontName = "fontName" in item && typeof item.fontName === "string" ? item.fontName : "";
     const font = styles[fontName];
+    const fontDescriptor = fontName + " " + (font?.fontFamily || "");
+    const safeFamily = (font?.fontFamily || "").replace(/[^a-zA-Z0-9 _,-]/g, "").trim();
+    // PDF.js expose les dimensions de texte en pixels CSS à l'échelle 1 ;
+    // convertir en points évite d'agrandir artificiellement les polices importées.
     const height = "height" in item && typeof item.height === "number" && Number.isFinite(item.height)
-      ? Math.max(5, Math.min(96, item.height))
+      ? Math.max(5, Math.min(96, item.height)) * 0.75
       : 0;
     const declarations = [
-      font?.fontFamily ? "font-family:" + font.fontFamily : "",
+      safeFamily ? "font-family:" + safeFamily : "",
       height ? "font-size:" + String(Number(height.toFixed(2))) + "pt" : "",
-      /bold|black|demi|semibold/i.test(fontName) ? "font-weight:700" : "",
-      /italic|oblique/i.test(fontName) ? "font-style:italic" : "",
+      /bold|black|demi|semibold/i.test(fontDescriptor) ? "font-weight:700" : "",
+      /italic|oblique/i.test(fontDescriptor) ? "font-style:italic" : "",
     ].filter(Boolean).join(";");
     const safeText = escapeHtml(value);
     line += declarations
       ? '<span style="' + escapeHtml(declarations) + '">' + safeText + "</span>"
       : safeText;
-    if (!/\\s$/.test(value)) line += " ";
+    if (!/\s$/.test(value)) line += " ";
     if ("hasEOL" in item && item.hasEOL === true) {
       paragraphs.push("<p>" + line.trimEnd() + "</p>");
       line = "";
@@ -100,6 +104,12 @@ export function pdfTextItemsToHtml(
   }
   if (line.trim()) paragraphs.push("<p>" + line.trimEnd() + "</p>");
   return paragraphs.join("");
+}
+
+/** Assemble les pages PDF sans ré-échapper le HTML typographique produit ci-dessus. */
+export function pdfPagesToWriterHtml(pages: readonly string[]): string {
+  return pages.map(page => sanitizeDocumentHtml(page))
+    .join('<div class="page-break" data-imported-page-break="true"></div>');
 }
 
 export const WRITER_IMPORT_EXTENSIONS = Object.values(WRITER_IMPORT_FORMATS).flat();
@@ -4687,7 +4697,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     if (!pages.join("").trim()) throw new Error("PDF numérisé sans texte modifiable.");
     const layout = pdfPageSizesToWriterLayout(pageSizes);
     return {
-      html: pages.map((value) => textHtml(value)).join('<div class="page-break"></div>'),
+      html: pdfPagesToWriterHtml(pages),
       ...(layout ? { layout } : {}),
     };
   }
