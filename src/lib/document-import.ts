@@ -2467,10 +2467,16 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
       }
     }
     if (matchedIndex < 0) {
-      if (pageBreakBefore || explicitBreak || sectionBreak) {
-        const kind = sectionBreak ? "saut de section" : explicitBreak ? "saut de page explicite" : "saut de page avant paragraphe";
-        const excerpt = text.slice(0, 100).replace(/\s+/g, " ");
-        throw new Error(`Import Word interrompu : le paragraphe portant un ${kind} n'a pas pu être retrouvé après conversion ( « ${excerpt} » ). Le document n'a pas été importé avec une pagination incomplète.`);
+      // La conversion du contenu reste prioritaire : une différence de texte
+      // Mammoth/OOXML ne doit pas annuler tout l'import pour une frontière
+      // éditoriale facultative. Reporter le saut sur le prochain paragraphe
+      // reconnu conserve l'ordre sans fabriquer une page blanche au début.
+      if (sectionBreak) {
+        pendingSectionBreak = true;
+        pendingSectionAtStart = lastMatchedTarget === null;
+        pendingSectionLayout = sectionLayout;
+      } else if ((pageBreakBefore || explicitBreak) && lastMatchedTarget) {
+        pendingExplicitBreak = true;
       }
       continue;
     }
