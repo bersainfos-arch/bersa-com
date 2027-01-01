@@ -3299,9 +3299,9 @@ describe("import DOCX — arrêts de tabulation Word", () => {
 
 describe("conversion OCR des PDF numérisés", () => {
   it("produit des paragraphes sûrs et modifiables", () => {
-    expect(pdfOcrTextToHtml("Première ligne\\nDeuxième <ligne>\\n\\nTroisième ligne")).toBe(
+    expect(pdfOcrTextToHtml("Première ligne\nDeuxième <ligne>\n\nTroisième ligne")).toBe(
       "<p>Première ligne</p><p>Deuxième &lt;ligne&gt;</p><p>Troisième ligne</p>",
     );
-    expect(pdfOcrTextToHtml(" \\n\\t ")).toBe("");
+    expect(pdfOcrTextToHtml(" \n\t ")).toBe("");
   });
 });
