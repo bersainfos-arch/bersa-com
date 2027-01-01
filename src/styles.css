@@ -597,20 +597,23 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .writer-editor-content { container-type: inline-size; }
 .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {
   --sheet-w: min(100cqw, var(--writer-page-width, 794px));
-  --pad-x: calc(var(--sheet-w) * 0.119);
-  --pad-y: calc(var(--sheet-w) * 0.1);
+  --pad-left: var(--writer-page-padding-left, var(--writer-page-padding-x, calc(var(--sheet-w) * 0.119)));
+  --pad-right: var(--writer-page-padding-right, var(--writer-page-padding-x, calc(var(--sheet-w) * 0.119)));
+  --pad-top: var(--writer-page-padding-top, calc(var(--sheet-w) * 0.1));
+  --pad-bottom: var(--writer-page-padding-bottom, calc(var(--sheet-w) * 0.1));
   --mark: calc(var(--sheet-w) * 0.03);
   --mark-color: color-mix(in oklab, var(--paper-ink) 28%, transparent);
   width: var(--sheet-w) !important;
   max-width: 100% !important;
   min-height: var(--writer-page-height, calc(var(--sheet-w) * 297 / 210)) !important;
-  padding: var(--writer-page-padding-top, var(--pad-y)) var(--pad-x) var(--writer-page-padding-bottom, var(--pad-y)) !important;
-  font-family: "Times New Roman", Times, serif;
-  font-size: max(7px, calc(var(--sheet-w) * 0.02183)) !important; /* 13 pt réels sur une feuille A4 de 794 px */
-  line-height: 1.5 !important;
+  /* Les quatre marges viennent du cadre physique de cette page, y compris
+     les valeurs OOXML asymétriques. Aucun padding A4 générique ne les écrase. */
+  padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left) !important;
+  font-family: var(--writer-font-family, "Times New Roman", Times, serif) !important;
+  font-size: var(--writer-font-size, max(7px, calc(var(--sheet-w) * 0.02183))) !important;
+  line-height: var(--writer-line, 1.5) !important;
   text-align: left;
   hyphens: none !important; word-break: normal; overflow-wrap: break-word;
-  overflow-wrap: break-word;
   border-radius: 0;
   background-image:
     linear-gradient(var(--mark-color), var(--mark-color)), linear-gradient(var(--mark-color), var(--mark-color)),
@@ -621,15 +624,11 @@ img, video, canvas, iframe, table { max-width: 100%; }
   background-size:
     var(--mark) 1px, 1px var(--mark), var(--mark) 1px, 1px var(--mark),
     var(--mark) 1px, 1px var(--mark), var(--mark) 1px, 1px var(--mark) !important;
-    background-position:
-    /* Haut Gauche : trait horizontal puis vertical */
-    calc(var(--pad-x) - var(--mark)) var(--pad-y), var(--pad-x) calc(var(--pad-y) - var(--mark)),
-    /* Haut Droit : trait horizontal puis vertical */
-    calc(100% - var(--pad-x)) var(--pad-y), calc(100% - var(--pad-x)) calc(var(--pad-y) - var(--mark)),
-    /* Bas Gauche : trait horizontal puis vertical */
-    calc(var(--pad-x) - var(--mark)) calc(100% - var(--pad-y)), var(--pad-x) calc(100% - var(--pad-y)),
-    /* Bas Droit : trait horizontal puis vertical */
-    calc(100% - var(--pad-x)) calc(100% - var(--pad-y)), calc(100% - var(--pad-x)) calc(100% - var(--pad-y)) !important;
+  background-position:
+    calc(var(--pad-left) - var(--mark)) var(--pad-top), var(--pad-left) calc(var(--pad-top) - var(--mark)),
+    calc(100% - var(--pad-right)) var(--pad-top), calc(100% - var(--pad-right)) calc(var(--pad-top) - var(--mark)),
+    calc(var(--pad-left) - var(--mark)) calc(100% - var(--pad-bottom)), var(--pad-left) calc(100% - var(--pad-bottom)),
+    calc(100% - var(--pad-right)) calc(100% - var(--pad-bottom)), calc(100% - var(--pad-right)) calc(100% - var(--pad-bottom)) !important;
 }
 .home-editor :is(.writer-page-node, .a4-page) p { margin: 0 0 0.65em; text-indent: 0; }
 .home-editor :is(.writer-page-node, .a4-page) p[style*="text-align: center"],
