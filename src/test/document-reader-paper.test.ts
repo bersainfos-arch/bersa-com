@@ -76,6 +76,8 @@ describe("fidélité du papier importé", () => {
     const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]");
     expect(pagination?.textContent).toContain("splitBlock");
     expect(pagination?.textContent).toContain("makePage");
+    expect(pagination?.textContent).toContain("splitTableAtPage");
+    expect(pagination?.textContent).toContain("nextGroup.append(row.cloneNode(true))");
     expect(pagination?.textContent).toContain("bersa-reader-search");
     expect(Number.parseFloat(parsed.querySelector<HTMLElement>(".reader-paper")?.style.height || "0")).toBeCloseTo(1122.52, 1);
   });
