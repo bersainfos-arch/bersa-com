@@ -37,7 +37,7 @@ img{max-width:100%}pre{white-space:pre-wrap}ul{list-style:disc}ol{list-style:dec
 `;
 
 /** Browser-only: sanitize first, then add trusted page geometry in an isolated document. */
-export function buildReaderPaper(raw: string, title: string, availableWidth?: number) {
+export function buildReaderPaper(raw: string, title: string, availableWidth?: number, zoomFactor = 1) {
   const { html, layout } = extractLayout(raw);
   const doc = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
   const stack = doc.createElement("main");
@@ -96,7 +96,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     page.style.setProperty("page", name);
     printRules.push(`@page ${name}{size:${geometry.width}px ${geometry.height}px;margin:0}`);
   });
-  if (availableWidth && availableWidth > 0) stack.style.setProperty("zoom", String(Math.min(1, availableWidth / maxWidth)));
+  if (availableWidth && availableWidth > 0) stack.style.setProperty("zoom", String(Math.min(1, availableWidth / maxWidth) * Math.max(0.5, Math.min(2, zoomFactor))));
   doc.body.append(stack);
   doc.title = title;
   const style = doc.createElement("style");
