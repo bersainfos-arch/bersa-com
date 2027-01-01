@@ -1359,6 +1359,15 @@ describe("conservation des marges horizontales importées", () => {
     expect(resolveWriterPageHorizontalInsets(794, { left: -10, right: "invalide" }, 96))
       .toEqual({ left: 96, right: 96 });
   });
+
+  it("partage le même résolveur canonique pour les marges horizontales et verticales", () => {
+    const { resolveWriterPageInsets } = require("@/components/WriterPaper") as typeof import("@/components/WriterPaper");
+    const imported = { top: 42, right: 24, bottom: 60, left: 400 };
+    const allInsets = resolveWriterPageInsets(imported, 96);
+    expect(resolveWriterPageHorizontalInsets(794, imported, 96))
+      .toEqual({ left: allInsets.left, right: allInsets.right });
+    expect(allInsets).toEqual({ top: 42, right: 24, bottom: 60, left: 400 });
+  });
 });
 
 
