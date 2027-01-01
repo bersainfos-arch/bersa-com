@@ -722,3 +722,14 @@ describe("fidélité des images dans l'export PDF", () => {
     expect(writerImageCanvasEffects(null, "invalid")).toEqual({ filter: "none", alpha: 1 });
   });
 });
+
+
+describe("marges physiques globales PDF", () => {
+  it("reprend les quatre marges asymétriques lorsque les pages n'ont pas de réglages locaux", () => {
+    const layout = pdfSectionPageLayout(null, {
+      format: "A4", marginPx: 96,
+      pageInsets: { top: 60, right: 80, bottom: 100, left: 40 },
+    });
+    expect(layout.pageInsetsPx).toEqual({ top: 60, right: 80, bottom: 100, left: 40 });
+  });
+});
