@@ -38,7 +38,8 @@ describe("fidélité du papier importé", () => {
   });
   it("retire le contenu actif avant d’afficher le document", () => {
     const parsed = new DOMParser().parseFromString(buildReaderPaper('<script>alert(1)</script><p onclick="alert(1)">Texte</p><img src="javascript:alert(1)">', "Titre"), "text/html");
-    expect(parsed.querySelector("script")).toBeNull();
+    expect(parsed.querySelectorAll("script:not([data-bersa-reader-pagination])").length).toBe(0);
+    expect(parsed.querySelector("script[data-bersa-reader-pagination]")).not.toBeNull();
     expect(parsed.querySelector("p")?.hasAttribute("onclick")).toBe(false);
     expect(parsed.querySelector("img")?.hasAttribute("src")).toBe(false);
     expect(parsed.querySelector("p")?.textContent).toBe("Texte");
