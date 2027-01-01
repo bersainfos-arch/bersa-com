@@ -15,6 +15,28 @@ import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
 
 
 describe("extraction du texte PDF", () => {
+  it("évite de doubler l'espace entre les deux premiers mots d'un paragraphe", () => {
+    const html = pdfTextItemsToHtml([
+      { str: "Premier", transform: [10, 0, 0, 10, 20, 700], width: 34, height: 10 },
+      { str: "mot du paragraphe", transform: [10, 0, 0, 10, 54.5, 700], width: 90, height: 10, hasEOL: true },
+    ]);
+    expect(html).toContain("Premier mot du paragraphe");
+    expect(html).not.toContain("Premier  mot");
+    const plain = pdfTextItemsToPlainText([
+      { str: "Premier", transform: [10, 0, 0, 10, 20, 700], width: 34, height: 10 },
+      { str: "mot du paragraphe", transform: [10, 0, 0, 10, 54.5, 700], width: 90, height: 10, hasEOL: true },
+    ]);
+    expect(plain).toBe("Premier mot du paragraphe\\n");
+  });
+
+  it("conserve une séparation quand PDF.js signale un espace géométrique entre deux fragments", () => {
+    const html = pdfTextItemsToHtml([
+      { str: "Premier", transform: [10, 0, 0, 10, 20, 700], width: 34, height: 10 },
+      { str: "mot", transform: [10, 0, 0, 10, 57, 700], width: 20, height: 10, hasEOL: true },
+    ]);
+    expect(html).toContain("Premier mot");
+  });
+
   it("convertit les fins de ligne PDF.js en vrais retours à la ligne", () => {
     const text = pdfTextItemsToPlainText([
       { str: "Première ligne", hasEOL: true },
