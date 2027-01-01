@@ -3017,3 +3017,19 @@ describe("import ODT — sauts de page", () => {
     expect(marker?.nextElementSibling?.textContent).toContain("Page deux");
   });
 });
+
+
+describe("import ODT — en-tête et pied de page", () => {
+  it("récupère les textes d'en-tête et de pied depuis le style maître de page", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("content.xml", '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text><text:p>Corps du document</text:p></office:text></office:body></office:document-content>');
+    zip.file("styles.xml", '<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"><office:master-styles><style:master-page style:name="Standard" style:page-layout-name="Layout1"><style:header><text:p>En-tête source</text:p></style:header><style:footer><text:p>Pied source</text:p></style:footer></style:master-page></office:master-styles><office:automatic-styles><style:page-layout style:name="Layout1"><style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-left="2cm" fo:margin-right="2cm" fo:margin-top="2cm" fo:margin-bottom="2cm"/></style:page-layout></office:automatic-styles></office:document-styles>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "entete-pied.odt", size: buffer.byteLength, type: "application/vnd.oasis.opendocument.text", arrayBuffer: async () => buffer } as File;
+    const imported = await importDocumentFile(file);
+    expect(imported.layout?.headerText).toBe("En-tête source");
+    expect(imported.layout?.footerText).toBe("Pied source");
+  });
+});
