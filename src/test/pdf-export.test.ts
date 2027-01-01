@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfPositionedTextRuns, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, pdfFootnotePageLineLimits, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfPositionedTextRuns, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, pdfFootnotePageLineLimits, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout, pdfMarginBaseline } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -356,6 +356,14 @@ describe("géométrie PDF par section", () => {
     expect(layout.pageBorder).toBe(false);
     expect(layout.headerDistance).toBe("1cm");
     expect(layout.footerDistance).toBe("1cm");
+  });
+});
+
+describe("positions des marges PDF par section", () => {
+  it("place l’en-tête et le pied avec les distances physiques de la section active", () => {
+    expect(pdfMarginBaseline("header", 297, "2cm")).toBeCloseTo(20, 1);
+    expect(pdfMarginBaseline("footer", 297, "2.5cm")).toBeCloseTo(272, 1);
+    expect(pdfMarginBaseline("header", 297, "1cm")).toBeCloseTo(10, 1);
   });
 });
 
