@@ -143,7 +143,7 @@ function DocumentReader() {
             : <div className="mx-auto min-h-full w-full max-w-[900px] py-3">
                 {format === "image" && !/<img\b/i.test(html)
                   ? <div className="m-4 flex min-h-64 flex-col items-center justify-center gap-2 bg-white p-8 text-center text-slate-500"><FileText className="h-10 w-10" /><p className="text-sm">Aucune image originale n’est intégrée à ce document.</p></div>
-                  : <DocumentReaderPaper content={doc.content} title={doc.title} zoom={zoom} />}
+                  : <DocumentReaderPaper content={doc.content} title={doc.title} zoom={zoom} onPageCount={setPageCount} onPageChange={onPageChange} />}
               </div>}
         </main>
 
