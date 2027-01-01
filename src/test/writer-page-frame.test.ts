@@ -44,7 +44,7 @@ describe("géométrie canonique des feuilles", () => {
     });
     expect(frame.valid).toBe(false);
     expect(frame.errors).toContain("header-overlaps-body-margin");
-    expect(frame.body.y).toBe(60);
+    expect(frame.body.y).toBe(40 + 30 + 6);
   });
 
   it("signale un pied de page qui empiète sur la marge du corps", () => {
@@ -56,7 +56,7 @@ describe("géométrie canonique des feuilles", () => {
     });
     expect(frame.valid).toBe(false);
     expect(frame.errors).toContain("footer-overlaps-body-margin");
-    expect(frame.body.y + frame.body.height).toBe(1123 - 60);
+    expect(frame.body.y + frame.body.height).toBe(1123 - 40 - 30 - 6);
   });
 
   it("réserve la hauteur des notes avant de fixer la limite du corps", () => {
@@ -90,9 +90,9 @@ describe("géométrie canonique des feuilles", () => {
     expect(frame.header.y + frame.header.height).toBeLessThanOrEqual(frame.page.height);
     expect(frame.footer.y + frame.footer.height).toBeLessThanOrEqual(frame.page.height);
     expect(frame.body.y).toBeLessThanOrEqual(frame.page.height);
-    // Les bandes hors feuille sont signalées, mais les marges du corps restent fixes.
-    expect(frame.body.y).toBe(96);
-    expect(frame.body.height).toBe(1123 - 96 - 96);
+    // Les bandes hors feuille sont signalées et la zone de rédaction reste nulle.
+    expect(frame.body.y).toBe(1123);
+    expect(frame.body.height).toBe(0);
   });
 
   it("détecte les colonnes qui ne tiennent pas dans la largeur imprimable", () => {
