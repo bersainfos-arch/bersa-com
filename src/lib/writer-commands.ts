@@ -3,7 +3,7 @@ import OrderedList from "@tiptap/extension-ordered-list";
 
 function cssLengthToCm(raw: string): number {
   const value = raw.trim().toLowerCase();
-  const match = value.match(/^(-?(?:\\d+\\.?\\d*|\\.\\d+))\\s*(cm|mm|in|pt|pc|px)?$/);
+  const match = value.match(/^(-?(?:\d+\.?\d*|\.\d+))\s*(cm|mm|in|pt|pc|px)?$/);
   if (!match) return 0;
   const amount = Number(match[1]);
   if (!Number.isFinite(amount)) return 0;
