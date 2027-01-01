@@ -2286,6 +2286,18 @@ describe("importation DOCX complète des notes de fin", () => {
   });
 });
 
+describe("distances d’en-tête et de pied DOCX", () => {
+  it("conserve les distances nulles fournies par les options globales", async () => {
+    const archive = await JSZip.loadAsync(buildDocxBytes(
+      { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Corps" }] }] },
+      { headerDistance: "0cm", footerDistance: "0cm" },
+    ));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('w:header="0"');
+    expect(xml).toContain('w:footer="0"');
+  });
+});
+
 describe("géométrie DOCX propre à chaque section Writer", () => {
   it("exporte les dimensions et les quatre marges de chaque section sans réutiliser celles de la dernière", async () => {
     const document = {
