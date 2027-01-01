@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+
+function PdfPage({ document, pageNumber, width, zoom, onVisible }: {
+  document: PDFDocumentProxy; pageNumber: number; width: number; zoom: number; onVisible: (page: number) => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [ratio, setRatio] = useState(1);
+
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.isIntersecting);
+      if (entry.isIntersecting) onVisible(pageNumber);
+    }, { rootMargin: "700px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [pageNumber, onVisible]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let task: { cancel: () => void } | undefined;
+    let canvasNode: HTMLCanvasElement | null = null;
+    if (!visible || width <= 0 || !canvas.current) return;
+    void document.getPage(pageNumber).then(page => {
+      if (cancelled || !canvas.current) return;
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.min(1, width / base.width) * zoom;
+      const viewport = page.getViewport({ scale });
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvasNode = canvas.current;
+      canvasNode.width = Math.ceil(viewport.width * dpr);
+      canvasNode.height = Math.ceil(viewport.height * dpr);
+      canvasNode.style.width = `${viewport.width}px`;
+      canvasNode.style.height = `${viewport.height}px`;
+      setRatio(viewport.height / viewport.width);
+      const context = canvasNode.getContext("2d");
+      if (!context) return;
+      task = page.render({ canvas: canvasNode, canvasContext: context, viewport, transform: dpr === 1 ? undefined : [dpr, 0, 0, dpr, 0, 0] });
+      return task.promise;
+    }).catch(() => undefined);
+    return () => {
+      cancelled = true;
+      task?.cancel();
+      if (canvasNode) { canvasNode.width = 0; canvasNode.height = 0; }
+    };
+  }, [document, pageNumber, width, zoom, visible]);
+
+  return <div ref={host} className="mx-auto mb-4 w-fit max-w-full bg-white shadow-[0_2px_12px_rgba(15,23,42,.12)]" style={{ width: Math.min(width, 900), aspectRatio: `1 / ${ratio}` }}>
+    <canvas ref={canvas} className="block h-auto max-w-full" aria-label={`Page ${pageNumber}`} />
+  </div>;
+}
+
+export function PdfReaderPages({ url, zoom = 1, onPageCount, onPageChange }: {
+  url: string; zoom?: number; onPageCount?: (count: number) => void; onPageChange?: (page: number) => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const observer = new ResizeObserver(entries => setWidth(entries[0]?.contentRect.width ?? 0));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let loaded: PDFDocumentProxy | null = null;
+    void import("pdfjs-dist").then(async pdfjs => {
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+      const task = pdfjs.getDocument({ url, useSystemFonts: true });
+      loaded = await task.promise;
+      if (!active) { await loaded.destroy(); return; }
+      setPdf(loaded);
+      setError("");
+      onPageCount?.(loaded.numPages);
+    }).catch(() => { if (active) setError("Impossible d’afficher ce PDF. Vérifiez l’accès au fichier ou téléchargez-le pour le consulter."); });
+    return () => { active = false; if (loaded) void loaded.destroy(); };
+  }, [url, onPageCount]);
+
+  return <div ref={host} className="mx-auto w-full max-w-[900px] px-2 py-4">
+    {error ? <p className="rounded-xl bg-white p-5 text-center text-sm text-slate-600">{error}</p> :
+      !pdf ? <p className="py-8 text-center text-sm text-slate-500">Chargement du PDF…</p> :
+      Array.from({ length: pdf.numPages }, (_, index) => <PdfPage key={index + 1} document={pdf} pageNumber={index + 1} width={width} zoom={zoom} onVisible={onPageChange ?? (() => undefined)} />)}
+  </div>;
+}
