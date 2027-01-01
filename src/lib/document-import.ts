@@ -315,7 +315,7 @@ export function decodeRtfToHtml(source: string): string {
 export function readRtfLayout(source: string): ImportedDocxLayout | undefined {
   if (!/^\s*\{\s*\\rtf/i.test(source)) throw new Error("Fichier RTF invalide.");
   const read = (word: string): number | undefined => {
-    const match = source.match(new RegExp("\\\\\\\\" + word + "(-?\\\\d+)", "i"));
+    const match = source.match(new RegExp("\\\\" + word + "(-?\\d+)", "i"));
     if (!match) return undefined;
     const value = Number(match[1]);
     return Number.isFinite(value) && value > 0 ? value : undefined;
@@ -325,7 +325,7 @@ export function readRtfLayout(source: string): ImportedDocxLayout | undefined {
   if (!width || !height) return undefined;
   const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
     width, height,
-    orientation: /\\\\landscape(?:\\s|\\\\|})/i.test(source) || width > height ? "landscape" : "portrait",
+    orientation: /\\landscape(?:\s|\\|})/i.test(source) || width > height ? "landscape" : "portrait",
     ...(read("margl") !== undefined ? { left: read("margl") } : {}),
     ...(read("margr") !== undefined ? { right: read("margr") } : {}),
     ...(read("margt") !== undefined ? { top: read("margt") } : {}),
