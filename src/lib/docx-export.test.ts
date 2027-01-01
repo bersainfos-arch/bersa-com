@@ -16,7 +16,7 @@ describe("export DOCX BERSA", () => {
     };
     const archive = await JSZip.loadAsync(buildDocxBytes(document));
     const xml = await archive.file("word/document.xml")!.async("string");
-    const paragraphs = Array.from(xml.matchAll(/<w:p>([\\s\\S]*?)<\\/w:p>/g), match => match[1] || "");
+    const paragraphs = Array.from(xml.matchAll(/<w:p>([\s\S]*?)<\/w:p>/g), match => match[1] || "");
     expect(paragraphs).toHaveLength(4);
     for (const [index, alignment] of ["left", "center", "right", "both"].entries()) {
       expect(paragraphs[index]).toContain(`<w:jc w:val="${alignment}"/>`);
