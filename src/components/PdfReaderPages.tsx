@@ -18,7 +18,7 @@ function PdfPage({ document, pageNumber, width, zoom, onVisible }: {
       setVisible(entry.isIntersecting);
       if (entry.isIntersecting) {
         const marker = window.innerHeight * 0.22;
-        const pages = Array.from(document.querySelectorAll<HTMLElement>("[data-pdf-page]"));
+        const pages = Array.from(window.document.querySelectorAll<HTMLElement>("[data-pdf-page]"));
         const active = pages.reduce<{ node: HTMLElement | null; distance: number }>((best, page) => {
           const rect = page.getBoundingClientRect();
           const distance = rect.top <= marker && rect.bottom >= marker ? 0 : Math.min(Math.abs(rect.top - marker), Math.abs(rect.bottom - marker));
