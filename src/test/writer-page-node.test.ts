@@ -1912,3 +1912,31 @@ describe("édition continue des documents importés multi-feuilles", () => {
     }
   });
 });
+
+
+describe("frontières de pages importées dans ProseMirror", () => {
+  it("charge chaque saut PDF, RTF ou ODT comme une vraie feuille Writer éditable", () => {
+    const source = '<p>Contenu de la première feuille</p>' +
+      '<div class="page-break" data-imported-page-break="true"></div>' +
+      '<p>Contenu de la deuxième feuille</p>';
+    const normalized = normalizeWriterDocumentHtml(sanitizeDocumentHtml(source));
+    const instance = new Editor({
+      element: document.createElement("div"),
+      extensions: writerExtensions,
+      content: { type: "doc", content: [{ type: "writerPage" }] },
+    });
+    try {
+      instance.commands.setContent(normalized);
+      expect(instance.state.doc.childCount).toBe(2);
+      expect(instance.state.doc.child(0).type.name).toBe("writerPage");
+      expect(instance.state.doc.child(1).type.name).toBe("writerPage");
+      expect(instance.state.doc.child(0).textContent).toContain("première feuille");
+      expect(instance.state.doc.child(1).textContent).toContain("deuxième feuille");
+      instance.commands.insertContentAt(instance.state.doc.content.size - 1, "<p>Texte ajouté</p>");
+      expect(instance.getText()).toContain("Texte ajouté");
+      expect(instance.state.doc.childCount).toBe(2);
+    } finally {
+      instance.destroy();
+    }
+  });
+});
