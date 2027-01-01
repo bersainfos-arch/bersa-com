@@ -118,31 +118,47 @@ export function pdfTextItemsToHtml(
   styles: Record<string, { fontFamily?: string }> = {},
 ): string {
   const paragraphs: string[] = [];
+  let paragraphLines: string[] = [];
   let line = "";
   let previousItem: unknown = null;
+  let previousLineY: number | null = null;
+  let previousLineHeight = 0;
+  const finishLine = () => {
+    const completed = line.trimEnd();
+    if (completed) paragraphLines.push(completed);
+    line = "";
+    previousItem = null;
+  };
+  const finishParagraph = () => {
+    finishLine();
+    if (paragraphLines.length) paragraphs.push("<p>" + paragraphLines.join("<br>") + "</p>");
+    paragraphLines = [];
+  };
   for (const item of items) {
     if (!item || typeof item !== "object" || !("str" in item) || typeof item.str !== "string") continue;
     const value = item.str;
     if (!value) {
-      if ("hasEOL" in item && item.hasEOL === true) {
-        paragraphs.push("<p>" + line + "</p>");
-        line = "";
-        previousItem = null;
-      }
+      if ("hasEOL" in item && item.hasEOL === true) finishLine();
       continue;
+    }
+    // hasEOL marque une ligne graphique. Un écart vertical supérieur à
+    // l'interligne usuel signale plus sûrement un nouveau paragraphe.
+    const transform = "transform" in item && Array.isArray(item.transform) ? item.transform : null;
+    const y = transform && typeof transform[5] === "number" && Number.isFinite(transform[5]) ? transform[5] : null;
+    const itemHeight = "height" in item && typeof item.height === "number" && Number.isFinite(item.height)
+      ? Math.max(1, item.height) : 0;
+    if (paragraphLines.length && y !== null && previousLineY !== null) {
+      const verticalGap = Math.abs(previousLineY - y);
+      if (verticalGap > Math.max(previousLineHeight, itemHeight, 1) * 1.45) finishParagraph();
     }
     line += pdfTextItemSeparator(previousItem, item);
     const fontName = "fontName" in item && typeof item.fontName === "string" ? item.fontName : "";
     const font = styles[fontName];
     const fontDescriptor = fontName + " " + (font?.fontFamily || "");
     const safeFamily = (font?.fontFamily || "").replace(/[^a-zA-Z0-9 _,-]/g, "").trim();
-    // PDF.js expose les dimensions de texte en pixels CSS à l'échelle 1 ;
-    // convertir en points évite d'agrandir artificiellement les polices importées.
-    const height = "height" in item && typeof item.height === "number" && Number.isFinite(item.height)
-      ? Math.max(5, Math.min(96, item.height)) * 0.75
-      : 0;
+    const height = itemHeight ? Math.max(5, Math.min(96, itemHeight)) * 0.75 : 0;
     const declarations = [
-      safeFamily ? "font-family:\'" + safeFamily + "\'" : "",
+      safeFamily ? "font-family:'" + safeFamily + "'" : "",
       height ? "font-size:" + String(Number(height.toFixed(2))) + "pt" : "",
       /bold|black|demi|semibold/i.test(fontDescriptor) ? "font-weight:700" : "",
       /italic|oblique/i.test(fontDescriptor) ? "font-style:italic" : "",
@@ -152,14 +168,14 @@ export function pdfTextItemsToHtml(
       ? '<span style="' + escapeHtml(declarations) + '">' + safeText + "</span>"
       : safeText;
     if ("hasEOL" in item && item.hasEOL === true) {
-      paragraphs.push("<p>" + line.trimEnd() + "</p>");
-      line = "";
-      previousItem = null;
+      finishLine();
+      if (y !== null) previousLineY = y;
+      previousLineHeight = itemHeight;
     } else {
       previousItem = item;
     }
   }
-  if (line.trim()) paragraphs.push("<p>" + line.trimEnd() + "</p>");
+  finishParagraph();
   return paragraphs.join("");
 }
 
