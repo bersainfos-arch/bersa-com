@@ -59,6 +59,8 @@ describe("fidélité du papier importé", () => {
     expect(script).toContain("bersa-reader-document-height");
     expect(script).toContain("stack.getBoundingClientRect()");
     expect(script).toContain("bersa-reader-page-count");
+    expect(script).toContain("new ResizeObserver(reportHeight)");
+    expect(script).toContain('document.fonts?.addEventListener?.("loadingdone", reportHeight)');
   });
   it("attend les polices et les images avant de mesurer les limites physiques des pages", () => {
     const parsed = new DOMParser().parseFromString(buildReaderPaper('<p>Texte</p><img src="https://example.test/image.png">', "Chargement"), "text/html");
