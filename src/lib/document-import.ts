@@ -2842,33 +2842,69 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     : null;
   const attr = (element: Element, name: string) => Array.from(element.attributes).find(attribute => attribute.localName === name)?.value || "";
   const styleMap = new Map<string, { bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; color?: string; background?: string; fontSize?: string; fontFamily?: string }>();
+  const paragraphStyleMap = new Map<string, { parent?: string; css: string }>();
   const styleElements = [
     ...Array.from(doc.getElementsByTagNameNS("*", "style")),
     ...Array.from(stylesDoc?.getElementsByTagNameNS("*", "style") || []),
   ];
   for (const style of styleElements) {
     const name = attr(style, "name");
-    const props = style.getElementsByTagNameNS("*", "text-properties")[0];
-    if (!name || !props) continue;
-    const weight = attr(props, "font-weight");
-    const fontStyle = attr(props, "font-style");
-    const decoration = attr(props, "text-underline-style");
-    const lineThrough = attr(props, "text-line-through-style");
-    const color = attr(props, "color");
-    const background = attr(props, "background-color");
-    const fontSize = attr(props, "font-size");
-    const fontFamily = attr(props, "font-name");
-    styleMap.set(name, {
-      bold: weight === "bold" || weight === "700",
-      italic: fontStyle === "italic" || fontStyle === "oblique",
-      underline: !!decoration && decoration !== "none",
-      strike: !!lineThrough && lineThrough !== "none",
-      ...(color ? { color } : {}),
-      ...(background ? { background } : {}),
-      ...(fontSize ? { fontSize } : {}),
-      ...(fontFamily ? { fontFamily } : {}),
-    });
+    if (!name) continue;
+    const textProps = style.getElementsByTagNameNS("*", "text-properties")[0];
+    if (textProps) {
+      const weight = attr(textProps, "font-weight");
+      const fontStyle = attr(textProps, "font-style");
+      const decoration = attr(textProps, "text-underline-style");
+      const lineThrough = attr(textProps, "text-line-through-style");
+      const color = attr(textProps, "color");
+      const background = attr(textProps, "background-color");
+      const fontSize = attr(textProps, "font-size");
+      const fontFamily = attr(textProps, "font-name");
+      styleMap.set(name, {
+        bold: weight === "bold" || weight === "700",
+        italic: fontStyle === "italic" || fontStyle === "oblique",
+        underline: !!decoration && decoration !== "none",
+        strike: !!lineThrough && lineThrough !== "none",
+        ...(color ? { color } : {}),
+        ...(background ? { background } : {}),
+        ...(fontSize ? { fontSize } : {}),
+        ...(fontFamily ? { fontFamily } : {}),
+      });
+    }
+    const paragraphProps = style.getElementsByTagNameNS("*", "paragraph-properties")[0];
+    if (paragraphProps) {
+      const declarations: string[] = [];
+      const cssProperties: Array<[string, string]> = [
+        ["text-align", "text-align"], ["margin-left", "margin-left"],
+        ["margin-right", "margin-right"], ["margin-top", "margin-top"],
+        ["margin-bottom", "margin-bottom"], ["text-indent", "text-indent"],
+        ["line-height", "line-height"], ["background-color", "background-color"],
+      ];
+      for (const [sourceName, cssName] of cssProperties) {
+        const value = attr(paragraphProps, sourceName);
+        if (value && !/[<>;]/.test(value)) declarations.push(cssName + ":" + value);
+      }
+      const breakBefore = attr(paragraphProps, "break-before");
+      if (breakBefore === "page") declarations.push("break-before:page");
+      const breakAfter = attr(paragraphProps, "break-after");
+      if (breakAfter === "page") declarations.push("break-after:page");
+      paragraphStyleMap.set(name, {
+        ...(attr(style, "parent-style-name") ? { parent: attr(style, "parent-style-name") } : {}),
+        css: declarations.join(";"),
+      });
+    }
   }
+  const paragraphCssFor = (name: string): string => {
+    const visited = new Set<string>();
+    const chain: string[] = [];
+    let current: string | undefined = name;
+    while (current && !visited.has(current)) {
+      visited.add(current);
+      chain.unshift(current);
+      current = paragraphStyleMap.get(current)?.parent;
+    }
+    return chain.map(key => paragraphStyleMap.get(key)?.css || "").filter(Boolean).join(";");
+  };
   const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const inline = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return esc(node.nodeValue || "");
@@ -2910,12 +2946,14 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     const tag = el.localName;
     if (tag === "p" || tag === "h") {
       const content = Array.from(el.childNodes).map(inline).join("");
-      if (!content.trim()) return "<p></p>";
+      const paragraphStyle = paragraphCssFor(attr(el, "style-name"));
+      const styleAttribute = paragraphStyle ? ' style="' + esc(paragraphStyle) + '"' : "";
+      if (!content.trim()) return "<p" + styleAttribute + "></p>";
       if (tag === "h") {
         const level = Math.min(6, Math.max(1, Number(attr(el, "outline-level") || 1)));
-        return "<h" + level + ">" + content + "</h" + level + ">";
+        return "<h" + level + styleAttribute + ">" + content + "</h" + level + ">";
       }
-      return "<p>" + content + "</p>";
+      return "<p" + styleAttribute + ">" + content + "</p>";
     }
     if (tag === "list") {
       const items = Array.from(el.children).filter(child => child.localName === "list-item")
@@ -4448,7 +4486,14 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   // 3. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.openDocument)) {
     const buffer = await file.arrayBuffer();
-    const [html, layout] = await Promise.all([readOdtHtml(buffer), readOdtLayout(buffer).catch(() => undefined)]);
+    const html = await readOdtHtml(buffer);
+    let layout: ImportedDocxLayout | undefined;
+    try {
+      layout = await readOdtLayout(buffer);
+    } catch (error) {
+      const detail = error instanceof Error && error.message ? " " + error.message : "";
+      throw new Error("Import ODT interrompu : les réglages de page n’ont pas pu être lus. Le document original n’a pas été chargé partiellement." + detail);
+    }
     return { html, ...(layout ? { layout } : {}) };
   }
 
