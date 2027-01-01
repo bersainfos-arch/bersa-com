@@ -24,7 +24,7 @@ describe("extraction du texte PDF", () => {
     expect(html).not.toContain("Premier  mot");
     const plain = pdfTextItemsToPlainText([
       { str: "Premier", transform: [10, 0, 0, 10, 20, 700], width: 34, height: 10 },
-      { str: "mot du paragraphe", transform: [10, 0, 0, 10, 54.5, 700], width: 90, height: 10, hasEOL: true },
+      { str: " mot du paragraphe", transform: [10, 0, 0, 10, 54.5, 700], width: 90, height: 10, hasEOL: true },
     ]);
     expect(plain).toBe("Premier mot du paragraphe\\n");
   });
