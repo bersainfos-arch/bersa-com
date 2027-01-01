@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { resolveWriterPageFrame } from "@/lib/writer-page-frame";
+
+const base = {
+  width: 794,
+  height: 1123,
+  insets: { top: 96, right: 72, bottom: 96, left: 72 },
+  headerDistance: 24,
+  footerDistance: 24,
+  headerHeight: 24,
+  footerHeight: 24,
+};
+
+describe("géométrie canonique des feuilles", () => {
+  it("réserve le corps sous l'en-tête et au-dessus du pied de page", () => {
+    const frame = resolveWriterPageFrame(base);
+    expect(frame.valid).toBe(true);
+    expect(frame.header.y + frame.header.height).toBeLessThanOrEqual(frame.body.y);
+    expect(frame.body.y + frame.body.height).toBeLessThanOrEqual(frame.footer.y);
+    expect(frame.body.x).toBe(72);
+    expect(frame.body.width).toBe(650);
+  });
+
+  it("réserve la hauteur des notes avant de fixer la limite du corps", () => {
+    const withoutNotes = resolveWriterPageFrame(base);
+    const withNotes = resolveWriterPageFrame({ ...base, footnoteHeight: 80 });
+    expect(withNotes.valid).toBe(true);
+    expect(withNotes.footnotes.height).toBe(80);
+    expect(withNotes.body.height).toBeLessThan(withoutNotes.body.height);
+    expect(withNotes.body.y + withNotes.body.height).toBeLessThan(withNotes.footnotes.y);
+  });
+
+  it("ne réduit jamais les marges impossibles pour fabriquer une zone de texte", () => {
+    const frame = resolveWriterPageFrame({
+      ...base,
+      insets: { top: 600, right: 72, bottom: 600, left: 72 },
+    });
+    expect(frame.valid).toBe(false);
+    expect(frame.errors).toContain("no-vertical-body-area");
+    expect(frame.body.height).toBe(0);
+  });
+
+  it("détecte les colonnes qui ne tiennent pas dans la largeur imprimable", () => {
+    const frame = resolveWriterPageFrame({ ...base, columns: 3, columnGap: 500 });
+    expect(frame.valid).toBe(false);
+    expect(frame.errors).toContain("columns-do-not-fit");
+  });
+
+  it("produit des colonnes égales dans le même repère physique", () => {
+    const frame = resolveWriterPageFrame({ ...base, columns: 2, columnGap: 24 });
+    expect(frame.valid).toBe(true);
+    expect(frame.columns).toHaveLength(2);
+    expect(frame.columns[0]!.width).toBe(frame.columns[1]!.width);
+    expect(frame.columns[1]!.x).toBe(frame.columns[0]!.x + frame.columns[0]!.width + 24);
+  });
+});
