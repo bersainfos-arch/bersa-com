@@ -1702,3 +1702,17 @@ describe("barre d’état mobile sans recouvrement du papier", () => {
     expect(mobileRule).not.toContain("position: fixed !important;");
   });
 });
+
+
+describe("réserve des notes strictement par page", () => {
+  it("ne réduit pas toutes les pages selon la note la plus haute du document", () => {
+    const paper = readFileSync("src/components/WriterPaper.tsx", "utf8");
+    const pagination = readFileSync("src/lib/editor-pagination.ts", "utf8");
+    expect(paper).toContain('sheet.dataset["noteReserves"] = value');
+    expect(paper).toContain("footnoteHeight: 0");
+    expect(paper).not.toContain('querySelectorAll<HTMLElement>(".writer-internal-notes"));\n      const footnoteHeight');
+    expect(pagination).toContain('dom.dataset["noteReserves"]');
+    expect(pagination).toContain("noteReserveForPage");
+  });
+});
+
