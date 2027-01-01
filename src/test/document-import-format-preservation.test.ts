@@ -8,7 +8,7 @@ import { Footnote, collectFootnotes } from "@/lib/footnotes";
 import { normalizeWriterDocumentHtml } from "@/lib/writer-document-html-migration";
 import Link from "@tiptap/extension-link";
 import { Bookmark, WriterLayout } from "@/lib/writer-layout";
-import { decodeDocumentText, decodeRtfToHtml, readRtfLayout, htmlPageBreaksToWriterHtml, pdfTextItemsToPlainText, pdfTextItemsToHtml, pdfPagesToWriterHtml, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
+import { decodeDocumentText, decodeRtfToHtml, readRtfLayout, htmlPageBreaksToWriterHtml, pdfTextItemsToPlainText, pdfTextItemsToHtml, pdfOcrTextToHtml, pdfPagesToWriterHtml, docxSectionLayoutToWriterSettings, isOpenXmlWordFileName, readDocxLayout, readOdtLayout, pdfPageSizesToWriterLayout, htmlPageRulesToWriterLayout, restoreDocxDirectFormatting, restoreDocxNumbering, restoreDocxTableFormatting, restoreDocxBookmarks, sanitizeDocumentHtml, restoreDocxEndnotes, restoreDocxFootnotes, restoreDocxImageDimensions, restoreDocxTextBoxes, restoreDocxPageBreaks, structureDocxSectionPages, retainDocxSourcePageCount, importDocumentFile, WRITER_IMPORT_ACCEPT, WRITER_IMPORT_EXTENSIONS, WRITER_IMPORT_FORMATS } from "@/lib/document-import";
 import { buildDocxBytes } from "@/lib/docx-export";
 import { parseWriterImageDimension } from "@/lib/writer-image-model";
 import { layoutWriterShapeTextRuns } from "@/lib/writer-shape";
@@ -3294,5 +3294,14 @@ describe("import DOCX — arrêts de tabulation Word", () => {
     const restored = await restoreDocxDirectFormatting("<p>Début\tSuite</p>", buffer);
     const paragraph = new DOMParser().parseFromString(restored, "text/html").querySelector("p");
     expect(paragraph?.getAttribute("style") || "").not.toContain("tab-size:");
+  });
+});
+
+describe("conversion OCR des PDF numérisés", () => {
+  it("produit des paragraphes sûrs et modifiables", () => {
+    expect(pdfOcrTextToHtml("Première ligne\\nDeuxième <ligne>\\n\\nTroisième ligne")).toBe(
+      "<p>Première ligne</p><p>Deuxième &lt;ligne&gt;</p><p>Troisième ligne</p>",
+    );
+    expect(pdfOcrTextToHtml(" \\n\\t ")).toBe("");
   });
 });
