@@ -5228,7 +5228,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     if (!pages.join("").trim()) throw new Error("Aucun texte exploitable n’a été trouvé dans ce PDF.");
     const layout = pdfPageSizesToWriterLayout(pageSizes);
     return {
-      html: pdfPagesToWriterHtml(pages),
+      html: pdfPagesToWriterHtml(pages, pageSizes),
       ...(layout ? { layout } : {}),
     };
   }
