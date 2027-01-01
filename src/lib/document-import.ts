@@ -593,7 +593,10 @@ function xmlFootnoteText(element: Element): string {
     const walk = (node: Node) => {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const el = node as Element;
-      if (el.localName === "t" || el.localName === "delText") parts.push(el.textContent || "");
+      // Le texte supprimé ou déplacé hors du contenu visible ne doit pas
+      // contaminer la note de repli ni invalider sa représentation riche.
+      if (el.localName === "del" || el.localName === "moveFrom" || el.localName === "delText") return;
+      if (el.localName === "t") parts.push(el.textContent || "");
       else if (el.localName === "tab") parts.push("\t");
       else if (el.localName === "br" || el.localName === "cr") parts.push("\n");
       else if (el.localName === "noBreakHyphen") parts.push("‑");
@@ -786,7 +789,8 @@ function xmlFootnoteContent(
     };
     const walk = (node: Element) => {
       if (node.localName === "rPr") return;
-      if (node.localName === "t" || node.localName === "delText") appendText(node.textContent || "");
+      if (node.localName === "t") appendText(node.textContent || "");
+      else if (node.localName === "delText") return;
       else if (node.localName === "tab") appendText("\t");
       else if (node.localName === "br" || node.localName === "cr") children.push({ type: "hardBreak" });
       else if (node.localName === "noBreakHyphen") appendText("‑");
