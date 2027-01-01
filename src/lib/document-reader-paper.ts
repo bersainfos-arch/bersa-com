@@ -229,7 +229,8 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     if (!sections.length) return null;
     const firstTable = table.cloneNode(false);
     const nextTable = table.cloneNode(false);
-    let firstRows = 0, nextRows = 0, overflowed = false;
+    let firstRows = 0, nextRows = 0, overflowed = false, repeatedHeader = false;
+    const headerSections = sections.filter(section => section.nodeName === "THEAD");
     const bounds = geometry(page);
     page.append(firstTable);
     for (const section of sections) {
@@ -247,6 +248,14 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
           firstGroup.removeChild(firstGroup.lastElementChild);
           if (!firstGroup.children.length) firstGroup.remove();
           overflowed = true;
+          // WPS-like continuation: repeat semantic table headers on the next page.
+          // Clone only THEAD sections, never body/footer rows, and do it once.
+          if (!repeatedHeader && headerSections.length) {
+            for (const headerSection of headerSections) {
+              nextTable.append(headerSection.cloneNode(true));
+            }
+            repeatedHeader = true;
+          }
           nextGroup.append(row.cloneNode(true));
           nextRows++;
         } else {
