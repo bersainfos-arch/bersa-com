@@ -2949,3 +2949,22 @@ describe("import ODT — erreurs de structure", () => {
     await expect(importDocumentFile(file)).rejects.toThrow(/Import ODT interrompu.*XML.*illisible/);
   });
 });
+
+
+describe("import ODT — images intégrées", () => {
+  it("intègre les images du paquet dans le contenu éditable au lieu de perdre leur référence", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("Pictures/photo.png", new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0]));
+    zip.file("content.xml", '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:xlink="http://www.w3.org/1999/xlink"><office:body><office:text><text:p>Avant <draw:frame><draw:image xlink:href="Pictures/photo.png"/></draw:frame> après</text:p></office:text></office:body></office:document-content>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "image-integree.odt", size: buffer.byteLength, type: "application/vnd.oasis.opendocument.text", arrayBuffer: async () => buffer } as File;
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const image = parsed.querySelector("img");
+    expect(image?.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
+    expect(parsed.body.textContent).toContain("Avant");
+    expect(parsed.body.textContent).toContain("après");
+  });
+});
