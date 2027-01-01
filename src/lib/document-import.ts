@@ -3828,7 +3828,11 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       const minimumLinePt = lineRuleForGrid === "atLeast"
         ? Number(val(spacingForGrid, "line")) / 20
         : 0;
-      css.push("line-height:" + Math.max(pitchPt, minimumLinePt) + "pt");
+      if (lineRuleForGrid === "atLeast") {
+        css.push("line-height:max(" + pitchPt + "pt, " + minimumLinePt + "pt, 1.2em)");
+      } else {
+        css.push("line-height:" + pitchPt + "pt");
+      }
     }
     const fill = resolveThemeColorNode(props(chain, "shd"), "themeFill", "fill");
     if (fill) css.push("background-color:" + fill);
