@@ -3798,7 +3798,8 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       else if (afterAuto) css.push("margin-bottom:14pt");
       const line = Number(val(spacing, "line")), rule = val(spacing, "lineRule");
       if (line > 0 && Number.isFinite(line)) {
-        if (rule === "exact" || rule === "atLeast") css.push("line-height:" + (line / 20) + "pt");
+        if (rule === "exact") css.push("line-height:" + (line / 20) + "pt");
+        else if (rule === "atLeast") css.push("line-height:max(" + (line / 20) + "pt, 1.2em)");
         else if (!rule || rule === "auto") css.push("line-height:" + Math.max(0.5, Math.min(5, line / 240)));
       }
     }
