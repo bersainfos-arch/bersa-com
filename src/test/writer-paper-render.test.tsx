@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { PageSettings } from "@/components/EditorRibbon";
-import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterSectionPageOrdinals, resolveWriterVisualPageDimensions, resolveWriterVisualPageLayouts, resolveWriterVisualPageTops } from "@/components/WriterPaper";
+import { WriterPaper, resolveWriterPageHorizontalInsets, resolveWriterPageInsets, resolveWriterSectionPageOrdinals, resolveWriterVisualPageDimensions, resolveWriterVisualPageLayouts, resolveWriterVisualPageTops } from "@/components/WriterPaper";
 import { WriterPaperControls } from "@/components/WriterPaperControls";
 import { isWriterVerticalScrollContainer, resolveWriterVisiblePage } from "@/lib/writer-visible-page";
 import { WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
@@ -1361,7 +1361,6 @@ describe("conservation des marges horizontales importées", () => {
   });
 
   it("partage le même résolveur canonique pour les marges horizontales et verticales", () => {
-    const { resolveWriterPageInsets } = require("@/components/WriterPaper") as typeof import("@/components/WriterPaper");
     const imported = { top: 42, right: 24, bottom: 60, left: 400 };
     const allInsets = resolveWriterPageInsets(imported, 96);
     expect(resolveWriterPageHorizontalInsets(794, imported, 96))
