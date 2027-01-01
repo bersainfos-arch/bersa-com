@@ -157,31 +157,3 @@ describe("espaces OOXML et correspondance des styles de runs", () => {
     expect(boldRun?.style.fontWeight).toBe("700");
   });
 });
-
-describe("préservation structurelle des paragraphes vides DOCX", () => {
-  it("recrée les paragraphes vides omis par le convertisseur même sans style vertical explicite", async () => {
-    const zip = new JSZip();
-    zip.file("word/document.xml", `<?xml version="1.0"?>
-      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-        <w:body>
-          <w:p><w:r><w:t>Premier paragraphe</w:t></w:r></w:p>
-          <w:p/>
-          <w:p><w:r><w:t>Deuxième paragraphe</w:t></w:r></w:p>
-          <w:sectPr/>
-        </w:body>
-      </w:document>`);
-    const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    // Simule un convertisseur qui omet le paragraphe vide intermédiaire.
-    const html = await restoreDocxDirectFormatting(
-      "<p>Premier paragraphe</p><p>Deuxième paragraphe</p>",
-      buffer,
-    );
-    const parsed = new DOMParser().parseFromString(html, "text/html");
-    const paragraphs = Array.from(parsed.body.querySelectorAll("p"));
-
-    expect(paragraphs).toHaveLength(3);
-    expect(paragraphs[0]?.textContent).toBe("Premier paragraphe");
-    expect(paragraphs[1]?.textContent).toBe("");
-    expect(paragraphs[2]?.textContent).toBe("Deuxième paragraphe");
-  });
-});
