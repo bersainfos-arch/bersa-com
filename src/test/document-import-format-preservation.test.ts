@@ -398,6 +398,8 @@ describe("import RTF — dimensions et sauts de page", () => {
     expect(readRtfLayout(source)).toMatchObject({ format: "A4", orientation: "Paysage" });
     const html = decodeRtfToHtml(source);
     expect(new DOMParser().parseFromString(html, "text/html").querySelectorAll(".page-break")).toHaveLength(1);
+    const zeroMargins = readRtfLayout("{\\rtf1\\ansi\\paperw11906\\paperh16838\\margl0\\margr0\\margt0\\margb0 Texte}");
+    expect(zeroMargins?.pageInsets).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   });
 });
 
