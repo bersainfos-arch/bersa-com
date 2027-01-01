@@ -610,6 +610,20 @@ export function paginateFootnoteLines(lines: string[], firstPageLimit: number, c
   return groups;
 }
 
+/** Calcule les capacités de notes pour la géométrie physique de chaque feuille PDF. */
+export function pdfFootnotePageLineLimits(
+  pageHeightPx: number,
+  topReservePx: number,
+  bottomReservePx: number,
+  mmPerPx = 25.4 / 96,
+): { firstPage: number; continuation: number } {
+  const printableHeightMm = Math.max(0, pageHeightPx - topReservePx - bottomReservePx) * mmPerPx;
+  return {
+    firstPage: Math.max(1, Math.floor((printableHeightMm * 0.35 - 4) / 4.2)),
+    continuation: Math.max(1, Math.floor((printableHeightMm - 30) / 4.2)),
+  };
+}
+
 /** Choisit le texte de marge selon la page de garde et l'alternance pair/impair. */
 /** Découpe le texte par points de code Unicode sans séparer les paires UTF-16. */
 export function pdfTextCodePointSegments(value: string): Array<{ text: string; start: number; end: number }> {
@@ -1233,12 +1247,12 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       }
     };
 
-    const printableHeightMm = (pageH - reserves.top - reserves.bottom) * mmPerPx;
-    const firstFootnoteLines = Math.max(1, Math.floor((printableHeightMm * 0.35 - 4) / 4.2));
-    const continuationFootnoteLines = Math.max(1, Math.floor((printableHeightMm - 30) / 4.2));
     let renderedPageNumber = 0;
     for (const page of pages) {
       activateLayout(page.layout);
+      // Chaque section peut avoir une hauteur et des marges différentes :
+      // les capacités de notes doivent être recalculées pour cette feuille.
+      const footnoteLimits = pdfFootnotePageLineLimits(pageH, reserves.top, reserves.bottom, mmPerPx);
       if (renderedPageNumber) {
         pdf.addPage([wmm, hmm], page.layout.orientation === "Paysage" ? "landscape" : "portrait");
       }
@@ -1259,7 +1273,7 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
           return pdf.getTextWidth(value);
         }).map((line, index) => ({ number: index === 0 ? item.number : "", runs: line }));
       });
-      const footnoteGroups = paginateFootnoteLines(footnoteLines.map((_, index) => String(index)), firstFootnoteLines, continuationFootnoteLines);
+      const footnoteGroups = paginateFootnoteLines(footnoteLines.map((_, index) => String(index)), footnoteLimits.firstPage, footnoteLimits.continuation);
       const drawFootnoteGroup = (lineIndexes: string[]) => {
         if (!lineIndexes.length) return;
         const bottomY = hmm - reserves.bottom * mmPerPx;
