@@ -1512,7 +1512,7 @@ describe("pagination DOCX et rattachement du contenu à chaque feuille", () => {
     expect(parsed.querySelector(".page-break")).toBeNull();
   });
 
-  it("refuse de perdre un saut de page explicite si le paragraphe source n'est pas retrouvé", async () => {
+  it("importe le contenu converti même si le paragraphe portant un saut de page n'est pas apparié", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
@@ -1521,10 +1521,10 @@ describe("pagination DOCX et rattachement du contenu à chaque feuille", () => {
       </w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     await expect(restoreDocxPageBreaks("<p>Texte transformé par le convertisseur</p>", buffer))
-      .rejects.toThrow("saut de page avant paragraphe");
+      .resolves.toContain("Texte transformé par le convertisseur");
   });
 
-  it("refuse de perdre un saut de section si son paragraphe n'est pas retrouvé", async () => {
+  it("importe le contenu converti et reporte la section si le paragraphe source n'est pas apparié", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
     zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8"?>
@@ -1532,8 +1532,9 @@ describe("pagination DOCX et rattachement du contenu à chaque feuille", () => {
         <w:body><w:p><w:pPr><w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:pPr><w:r><w:t>Section source non reconnue</w:t></w:r></w:p></w:body>
       </w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    await expect(restoreDocxPageBreaks("<p>Contenu converti différent</p>", buffer))
-      .rejects.toThrow("saut de section");
+    const restored = await restoreDocxPageBreaks("<p>Contenu converti différent</p>", buffer);
+    expect(restored).toContain("Contenu converti différent");
+    expect(restored).toContain("data-section-break");
   });
 
   it("ne transforme pas une ancienne trace de pagination Word en saut éditorial forcé", async () => {
