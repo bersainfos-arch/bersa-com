@@ -21,7 +21,7 @@ export type EditorPaginationSnapshot = {
  * documents reviendrait à paginer des sections différentes avec le même papier.
  */
 function hasMixedWriterPageGeometry(root: HTMLElement): boolean {
-  const pages = Array.from(root.querySelectorAll<HTMLElement>(":scope > .writer-page-node"));
+  const pages = Array.from(root.querySelectorAll<HTMLElement>(":scope > section.writer-page-node[data-writer-page][data-page-settings]"));
   if (pages.length < 2) return false;
 
   const geometryKeys = [
@@ -47,16 +47,23 @@ export function createEditorPaginationSnapshot(
   editor: Editor,
   geometry: PageGeometry,
 ): EditorPaginationSnapshot {
-  const measurement = measureEditorPaginationFragments(editor, geometry);
   if (hasMixedWriterPageGeometry(editor.view.dom)) {
-    measurement.warnings.push("mixed-page-geometry-requires-per-page-layout");
+    // Refuser avant toute mesure DOM : la mesure elle-même utilise la géométrie
+    // unique fournie et ne doit jamais s'exécuter sur des sections hétérogènes.
     return {
-      measurement,
+      measurement: {
+        fragments: [],
+        measuredHeight: 0,
+        unmappedElements: 0,
+        textCoverage: false,
+        warnings: ["mixed-page-geometry-requires-per-page-layout"],
+      },
       plan: null,
       validation: { valid: false, errors: ["mixed-page-geometry-requires-per-page-layout"] },
       safeForExperimentalPreview: false,
     };
   }
+  const measurement = measureEditorPaginationFragments(editor, geometry);
   if (measurement.unmappedElements > 0 || !measurement.textCoverage || measurement.fragments.length === 0) {
     return {
       measurement,
