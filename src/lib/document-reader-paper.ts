@@ -219,6 +219,46 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     while (cut > 0 && !/\s/u.test(fullText[cut - 1] || "")) cut--;
     return cut > 0 ? makePart(cut) : best;
   };
+  // Tables are not text blocks: move complete rows to the next physical sheet instead
+  // of allowing a tall table to paint through the page boundary.
+  const splitTableAtPage = (table, page) => {
+    const sections = Array.from(table.children).filter(child => /^(THEAD|TBODY|TFOOT)$/.test(child.nodeName));
+    if (!sections.length) return null;
+    const firstTable = table.cloneNode(false);
+    const nextTable = table.cloneNode(false);
+    let firstRows = 0, nextRows = 0, overflowed = false;
+    const bounds = geometry(page);
+    page.append(firstTable);
+    for (const section of sections) {
+      const firstGroup = section.cloneNode(false);
+      const nextGroup = section.cloneNode(false);
+      for (const row of Array.from(section.children)) {
+        if (overflowed) {
+          nextGroup.append(row.cloneNode(true));
+          nextRows++;
+          continue;
+        }
+        firstGroup.append(row.cloneNode(true));
+        firstTable.append(firstGroup);
+        if (firstTable.getBoundingClientRect().bottom > bounds.bottom + 1 && firstRows > 0) {
+          firstGroup.removeChild(firstGroup.lastElementChild);
+          if (!firstGroup.children.length) firstGroup.remove();
+          overflowed = true;
+          nextGroup.append(row.cloneNode(true));
+          nextRows++;
+        } else {
+          firstRows++;
+        }
+      }
+      if (firstGroup.children.length && !firstTable.contains(firstGroup)) firstTable.append(firstGroup);
+      if (nextGroup.children.length) nextTable.append(nextGroup);
+    }
+    if (!overflowed || !nextRows) {
+      page.removeChild(firstTable);
+      return null;
+    }
+    return [firstTable, nextTable];
+  };
   if (stack.children.length === 1 && first.hasAttribute("data-reader-generated")) {
     const bands = Array.from(first.children).filter(isBand);
     let nodes = Array.from(first.childNodes).filter(node => !isBand(node));
@@ -246,6 +286,20 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
         }
         current.removeChild(node);
         const blocks = Array.from(current.childNodes).filter(item => !isBand(item));
+        if (node.nodeType === 1 && node.nodeName === "TABLE") {
+          const tableParts = splitTableAtPage(node, current);
+          if (tableParts) {
+            current = makePage(repeatBands);
+            node = tableParts[1];
+            continue;
+          }
+          if (blocks.length) {
+            current = makePage(repeatBands);
+            continue;
+          }
+          current.append(node);
+          break;
+        }
         const splittable = node.nodeType === 1 && /^(P|DIV)$/.test(node.nodeName) && textLength(node) > 1;
         const parts = splittable ? splitBlock(node, current) : null;
         if (parts && blocks.length >= 0) {
