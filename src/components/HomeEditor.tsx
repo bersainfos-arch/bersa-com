@@ -97,6 +97,7 @@ import { countWriterWords } from "@/lib/writer-statistics";
 import { isWriterVerticalScrollContainer, resolveWriterVisiblePage } from "@/lib/writer-visible-page";
 import { resolveWriterDocumentBaseName } from "@/lib/writer-document-name";
 import { parseWriterDraft, serializeWriterDraft } from "@/lib/writer-draft";
+import { buildPdf } from "@/lib/pdf-export";
 
 const WriterLocaleAttributes = Extension.create({
   name: "writerLocaleAttributes",
@@ -1627,7 +1628,6 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
       const { buildDocx } = await import("@/lib/docx-export");
       blob = await buildDocx(editor.getJSON(), docxExportOptions());
     } else if (format === "pdf") {
-      const { buildPdf } = await import("@/lib/pdf-export");
       blob = await buildPdf(editor.getHTML(), { title: baseName, marginPx, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
         landscape: settings.orientation === "Paysage", pageInsets: settings.pageInsets, headerText: settings.headerText, footerText: settings.footerText,
         evenHeaderText: settings.evenHeaderText, evenFooterText: settings.evenFooterText,
