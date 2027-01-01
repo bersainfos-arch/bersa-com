@@ -698,7 +698,7 @@ describe("import multiparagraphe et alignements modifiables", () => {
     const expectedTexts: string[] = [];
     const expectedAlignments: string[] = [];
     for (let index = 0; index < 181; index += 1) {
-      const alignment = alignments[index % alignments.length];
+      const alignment = alignments[index % alignments.length]!;
       const empty = index % 7 === 1 || index % 7 === 2;
       const paragraphProperties = `<w:pPr><w:jc w:val="${alignment}"/>${empty ? '<w:spacing w:line="312" w:lineRule="auto"/>' : ""}</w:pPr>`;
       if (empty) {
