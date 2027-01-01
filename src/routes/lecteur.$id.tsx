@@ -119,8 +119,12 @@ function DocumentReader() {
     utterance.lang = "fr-FR";
     window.speechSynthesis.speak(utterance);
   };
+  const searchableText = useMemo(() => {
+    if (!doc) return "";
+    return new DOMParser().parseFromString(doc.content, "text/html").body.textContent || "";
+  }, [doc?.content]);
   const searchCount = query.trim()
-    ? (doc?.content.toLocaleLowerCase().split(query.trim().toLocaleLowerCase()).length ?? 1) - 1
+    ? (searchableText.toLocaleLowerCase().split(query.trim().toLocaleLowerCase()).length - 1)
     : 0;
 
   if (error) return <AppShell><div className="mx-auto max-w-3xl px-4 py-10 text-center"><p className="text-sm text-destructive">{error}</p><Button asChild className="mt-4"><Link to="/documents">Retour aux fichiers</Link></Button></div></AppShell>;
