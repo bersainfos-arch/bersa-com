@@ -2953,7 +2953,7 @@ describe("import ODT — listes structurées", () => {
 
 
 describe("import ODT — erreurs de structure", () => {
-  it("interrompt l'import lorsque le XML des styles de page est illisible", async () => {
+  it("importe le contenu même si le XML facultatif des styles de page est illisible", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
     zip.file("mimetype", "application/vnd.oasis.opendocument.text");
@@ -2961,7 +2961,9 @@ describe("import ODT — erreurs de structure", () => {
     zip.file("styles.xml", '<office:document-styles><office:styles>');
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
     const file = { name: "styles-corrompus.odt", size: buffer.byteLength, type: "application/vnd.oasis.opendocument.text", arrayBuffer: async () => buffer } as File;
-    await expect(importDocumentFile(file)).rejects.toThrow(/Import ODT interrompu.*XML.*illisible/);
+    const imported = await importDocumentFile(file);
+    expect(imported.html).toContain("Contenu présent");
+    expect(imported.layout).toBeUndefined();
   });
 });
 
