@@ -48,7 +48,7 @@ export const READER_PAPER_CSS = `
 font-family:Aptos,Arial,sans-serif;font-size:11pt;line-height:1.15;margin:0}
 p{margin:0;white-space:pre-wrap}h1,h2,h3,h4,h5,h6{break-after:avoid}
 table{border-collapse:collapse;max-width:100%}td,th{white-space:pre-wrap}
-img{max-width:100%}pre{white-space:pre-wrap}ul{list-style:disc}ol{list-style:decimal}
+img{max-width:100%;max-height:var(--reader-content-height,100%);object-fit:contain}pre{white-space:pre-wrap}ul{list-style:disc}ol{list-style:decimal}
 .page-break{break-after:page}.reader-header,.reader-footer{position:absolute;left:0;right:0;white-space:pre-wrap}
 @media print{html,body{background:white}.reader-paper-stack{zoom:1!important}
 .reader-paper{margin:0;break-after:page;print-color-adjust:exact}.reader-paper:last-child{break-after:auto}}
@@ -86,6 +86,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     page.style.width = `${geometry.width}px`;
     page.style.height = `${geometry.height}px`;
     page.style.minHeight = `${geometry.height}px`;
+    page.style.setProperty("--reader-content-height", `${Math.max(1, geometry.height - geometry.top - geometry.bottom)}px`);
     page.style.padding = `${geometry.top}px ${geometry.right}px ${geometry.bottom}px ${geometry.left}px`;
     for (const [key, property] of [["fontFamily", "font-family"], ["fontSize", "font-size"], ["lineSpacing", "line-height"], ["pageColor", "background-color"]]) {
       const value = settings[key ?? ""];
@@ -126,9 +127,23 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   doc.head.append(style);
   const pagination = doc.createElement("script");
   pagination.dataset["bersaReaderPagination"] = "true";
-  pagination.textContent = String.raw`(() => {
+  pagination.textContent = String.raw`(async () => {
   const stack = document.querySelector(".reader-paper-stack");
   if (!stack) return;
+  // Wait for web fonts and embedded images before measuring page breaks; otherwise later
+  // font/image reflow can push the bottom of a page outside its physical sheet.
+  try { if (document.fonts?.ready) await document.fonts.ready; } catch { /* use fallback fonts */ }
+  const pendingImages = Array.from(stack.querySelectorAll("img")).filter(image => !image.complete);
+  if (pendingImages.length) {
+    await Promise.race([
+      Promise.all(pendingImages.map(image => new Promise(resolve => {
+        image.addEventListener("load", resolve, { once: true });
+        image.addEventListener("error", resolve, { once: true });
+      }))),
+      new Promise(resolve => setTimeout(resolve, 2500))
+    ]);
+  }
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const first = stack.firstElementChild;
   if (!first) return;
   const isBand = node => node.nodeType === 1 && (node.classList.contains("reader-header") || node.classList.contains("reader-footer"));
