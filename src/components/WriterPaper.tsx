@@ -689,8 +689,6 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         ...headerNumbers.map(el => Math.max(0, el.offsetTop + el.offsetHeight - headerDistancePx)),
       );
       const footerHeight = footers.length ? Math.max(...footers.map(el => el.offsetHeight)) : 0;
-      const noteBands = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-notes"));
-      const footnoteHeight = Math.max(0, ...noteBands.map(el => el.offsetHeight));
       const pageInsets = settings.pageInsets && typeof settings.pageInsets === "object"
         ? settings.pageInsets
         : null;
@@ -708,7 +706,9 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         footerDistance: distanceToPixels(settings.footerDistance || "1.25cm"),
         headerHeight: headerHeight + 8,
         footerHeight: footerHeight + 8,
-        footnoteHeight,
+        // Les notes sont réservées individuellement par page via noteReserves,
+        // jamais par la hauteur maximale globale appliquée à tout le document.
+        footnoteHeight: 0,
       });
       // Le moteur de cadre physique est désormais la source de ces réserves :
       // le corps commence après l'en-tête et s'arrête avant les notes et le pied.
