@@ -271,6 +271,11 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   const report = () => {
     const pages = Array.from(stack.children);
     parent.postMessage({ type: "bersa-reader-page-count", count: pages.length }, "*");
+    const stackRect = stack.getBoundingClientRect();
+    const stackStyle = getComputedStyle(stack);
+    const verticalGap = Number.parseFloat(stackStyle.rowGap || stackStyle.gap) || 0;
+    const documentHeight = stackRect.height + verticalGap;
+    parent.postMessage({ type: "bersa-reader-document-height", height: documentHeight }, "*");
     const marker = Math.max(40, window.innerHeight * 0.22);
     let current = 1;
     pages.forEach((page, index) => { if (page.getBoundingClientRect().top <= marker) current = index + 1; });
