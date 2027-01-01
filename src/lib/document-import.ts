@@ -3689,10 +3689,11 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       // Recréer le bloc vide juste avant le prochain paragraphe source reconnu
       // conserve sa place et sa géométrie sans inventer un saut de page.
       const emptyParagraphCss = paragraphCss(pChain, sectionProperties, source);
-      const hasRestorableVerticalGeometry = emptyParagraphCss.some(rule =>
-        /^(?:margin-top|margin-bottom|line-height|text-indent|margin-left|margin-right):/i.test(rule),
-      );
-      if (!normalize(text) && hasRestorableVerticalGeometry) {
+      // Tout paragraphe Word vide est un bloc du document, même sans propriété
+      // de géométrie directe : son interligne hérité et les règles CSS normales
+      // lui donnent une hauteur réelle. Ne pas le supprimer sous prétexte que
+      // paragraphCss ne retourne aucune surcharge inline.
+      if (!normalize(text)) {
         let nextTarget: HTMLElement | null = null;
         for (let laterIndex = sourceIndex + 1; laterIndex < sources.length && !nextTarget; laterIndex += 1) {
           const laterSource = sources[laterIndex];
