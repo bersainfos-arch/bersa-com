@@ -22,7 +22,9 @@ import { sanitizeDocumentHtml } from "./document-html-sanitizer";
 
 /** Convertit les twips Word en centimètres sans perdre la précision à l'aller-retour. */
 function formatDocxDistance(twips: number): string {
-  return twips === 0 ? "0.00cm" : `${(twips / 1440 * 2.54).toFixed(5)}cm`;
+  if (twips === 0) return "0.00cm";
+  const value = (twips / 1440 * 2.54).toFixed(5).replace(/0+$/, "").replace(/\\.$/, "");
+  return `${value}cm`;
 }
 export { sanitizeDocumentHtml } from "./document-html-sanitizer";
 /** Lit les attributs OOXML par nom local, quel que soit le préfixe XML utilisé. */
