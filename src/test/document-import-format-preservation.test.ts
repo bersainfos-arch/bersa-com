@@ -364,6 +364,7 @@ describe("import RTF", () => {
     const html = decodeRtfToHtml("{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}Texte {\\b gras} et {\\i italique}.\\par Deuxi\\'e8me ligne : \\'e9t\\u233? \\{ok\\}.}");
     const doc = new DOMParser().parseFromString(html, "text/html");
     expect(doc.body.querySelectorAll("p")).toHaveLength(2);
+    expect(Array.from(doc.body.querySelectorAll("p span")).find(node => node.textContent === "Texte ")?.getAttribute("style")).toContain("font-family:'Arial'");
     expect(Array.from(doc.body.querySelectorAll("p span")).find(node => node.textContent === "gras")?.getAttribute("style")).toContain("font-weight:bold");
     expect(Array.from(doc.body.querySelectorAll("p span")).find(node => node.textContent === "italique")?.getAttribute("style")).toContain("font-style:italic");
     expect(doc.body.textContent).toContain("Deuxième ligne");
