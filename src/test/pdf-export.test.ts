@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfPositionedTextRuns, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, pdfFootnotePageLineLimits, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout, pdfMarginBaseline } from "@/lib/pdf-export";
+import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfPositionedTextRuns, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, pdfFootnotePageLineLimits, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout, pdfMarginBaseline, pdfSectionMarginTextLines } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
 
 describe("notes de fin dans le PDF", () => {
@@ -383,6 +383,25 @@ describe("positions des marges PDF par section", () => {
     expect(pdfMarginBaseline("header", 297, "2cm")).toBeCloseTo(20, 1);
     expect(pdfMarginBaseline("footer", 297, "2.5cm")).toBeCloseTo(272, 1);
     expect(pdfMarginBaseline("header", 297, "1cm")).toBeCloseTo(10, 1);
+  });
+
+  it("réserve la hauteur des en-têtes et pieds propres à la section importée", () => {
+    const lines = pdfSectionMarginTextLines({
+      headerText: "En-tête importé\\nLigne 2",
+      footerText: "Pied importé",
+      firstHeaderText: "Couverture\\nSous-titre\\nRéférence",
+      firstFooterText: undefined,
+      evenHeaderText: undefined,
+      evenFooterText: "Pied pair\\nLigne 2",
+    }, {
+      headerText: "En-tête global",
+      footerText: "Pied global\\nLigne 2",
+      firstHeaderText: undefined,
+      firstFooterText: "Pied de couverture global",
+      evenHeaderText: "En-tête pair global",
+      evenFooterText: undefined,
+    }, value => value.split("\\n"));
+    expect(lines).toEqual({ header: 3, footer: 2 });
   });
 });
 
