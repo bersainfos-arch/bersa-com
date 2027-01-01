@@ -134,6 +134,11 @@ describe("options de notes de bas de page", () => {
         <w:r><w:fldChar w:fldCharType="separate"/></w:r>
         <w:r><w:t>Chapitre un</w:t></w:r>
         <w:r><w:fldChar w:fldCharType="end"/></w:r>
+        <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+        <w:r><w:instrText> PAGE </w:instrText></w:r>
+        <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+        <w:r><w:t>99</w:t></w:r>
+        <w:r><w:fldChar w:fldCharType="end"/></w:r>
         <w:r><w:footnoteReference w:id="1"/></w:r>
       </w:p></w:body></w:document>`);
     zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
