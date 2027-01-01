@@ -802,6 +802,9 @@ function xmlFootnoteContent(
   };
   const readContainer = (container: Element, output: any[], inheritedMarks: any[], inheritedHref = "") => {
     for (const child of Array.from(container.children)) {
+      // Le texte des révisions supprimées ou déplacées hors du document visible
+      // ne doit jamais être réintroduit dans le contenu riche des notes.
+      if (child.localName === "del" || child.localName === "moveFrom") continue;
       if (child.localName === "r") output.push(...readRun(child, inheritedHref, inheritedMarks));
       else if (child.localName === "hyperlink") {
         const id = getAttributeByLocalName(child, "id") || "";
