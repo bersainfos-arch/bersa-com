@@ -487,6 +487,32 @@ describe("préparation PDF des pages Writer", () => {
   });
 });
 
+describe("héritage des en-têtes et pieds de page PDF", () => {
+  it("hérite des textes généraux quand une section ne définit que son format", () => {
+    const layout = pdfSectionPageLayout({ format: "Letter" }, {
+      marginPx: 96,
+      headerText: "En-tête général",
+      footerText: "Pied général",
+      firstHeaderText: "En-tête première page",
+      evenFooterText: "Pied pair",
+    });
+    expect(layout.headerText).toBe("En-tête général");
+    expect(layout.footerText).toBe("Pied général");
+    expect(layout.firstHeaderText).toBe("En-tête première page");
+    expect(layout.evenFooterText).toBe("Pied pair");
+  });
+
+  it("respecte un en-tête ou pied explicitement vide dans une section", () => {
+    const layout = pdfSectionPageLayout({ headerText: "", footerText: "" }, {
+      marginPx: 96,
+      headerText: "En-tête général",
+      footerText: "Pied général",
+    });
+    expect(layout.headerText).toBe("");
+    expect(layout.footerText).toBe("");
+  });
+});
+
 describe("alignements propres aux sections PDF", () => {
   it("conserve l’alignement importé de la section pour la pagination", () => {
     const section = pdfSectionPageLayout({
