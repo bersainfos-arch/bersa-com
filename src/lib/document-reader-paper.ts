@@ -281,12 +281,17 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       const sectionNodes = Array.from(sectionPage.childNodes).filter(node => !isBand(node));
       sectionPage.replaceChildren(...sectionBands);
       let currentSectionPage = sectionPage;
+      // Keep each continuation immediately after its predecessor. Inserting
+      // every page after the original section reverses page order when a section
+      // spans several sheets and can interleave adjacent sections.
+      let sectionInsertionAnchor: Element = sectionPage;
       const makeSectionPage = () => {
         const next = sectionPage.cloneNode(false);
         next.removeAttribute("data-reader-generated");
         next.setAttribute("data-reader-generated", "true");
         next.replaceChildren(...sectionRepeatBands.map(band => band.cloneNode(true)));
-        stack.insertBefore(next, sectionPage.nextSibling);
+        stack.insertBefore(next, sectionInsertionAnchor.nextSibling);
+        sectionInsertionAnchor = next;
         return next;
       };
       for (const originalNode of sectionNodes) {
