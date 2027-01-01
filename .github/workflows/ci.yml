@@ -51,7 +51,7 @@ jobs:
             exit 1
           fi
           changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
-          protected="$(printf '%s\n' "$changed" | grep -E '^(\.env|\.github/workflows/|src/integrations/supabase/|src/components/(AuthGate\.tsx|HomeEditor\.tsx|EditorRibbon\.tsx|DocumentReaderPaper\.tsx)|src/lib/(document-import\.ts|document-reader-paper\.ts|writer-.*)|src/styles\.css|src/routes/lecteur\.\$id\.tsx|src/routeTree\.gen\.ts|public/sw\.js|wrangler\.|package\.json|bun\.lock)' || true)"
+          protected="$(printf '%s\n' "$changed" | grep -E '^(\.env|\.github/|src/|public/|supabase/|wrangler(\.|$)|package\.json|bun\.lock(b)?|vite\.config\.)' || true)"
           if [ -n "$protected" ]; then
             echo "::error::Modification externe bloquée sur des fichiers sensibles de BERSA :"
             printf '%s\n' "$protected"
