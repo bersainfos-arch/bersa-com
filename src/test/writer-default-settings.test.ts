@@ -32,9 +32,11 @@ describe("BERSA Writer — réglages par défaut des nouveaux documents", () => 
     expect(pageDefaults).toContain("font-size: var(--writer-font-size, 11pt) !important;");
     expect(pageDefaults).not.toContain("text-align: left !important;");
     expect(pageDefaults).toContain("text-justify: inter-word;");
-    const paragraphStart = styles.indexOf("/* Paragraphes standard : alignés à gauche");
+    const paragraphStart = styles.indexOf("/* Paragraphes : conserver l'alignement porté");
     const paragraphEnd = styles.indexOf(":is(.writer-page-node, .a4-page) p:empty", paragraphStart);
-    expect(styles.slice(paragraphStart, paragraphEnd)).toContain("text-align: left;");
+    const paragraphDefaults = styles.slice(paragraphStart, paragraphEnd);
+    expect(paragraphDefaults).not.toContain("text-align:");
+    expect(paragraphDefaults).toContain("margin-bottom: 0.65em");
   });
 
 });
