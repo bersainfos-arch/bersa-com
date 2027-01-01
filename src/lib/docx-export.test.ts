@@ -5,6 +5,24 @@ import { buildDocxBytes } from "./docx-export";
 const sample = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Document BERSA de contrôle" }] }] };
 
 describe("export DOCX BERSA", () => {
+  it("écrit explicitement les quatre alignements pour ne pas hériter d'un style centré", async () => {
+    const document = {
+      type: "doc",
+      content: (["left", "center", "right", "justify"] as const).map((textAlign, index) => ({
+        type: "paragraph",
+        attrs: { textAlign, styleId: "StyleCentre" },
+        content: [{ type: "text", text: ["Gauche", "Centre", "Droite", "Justifié"][index] }],
+      })),
+    };
+    const archive = await JSZip.loadAsync(buildDocxBytes(document));
+    const xml = await archive.file("word/document.xml")!.async("string");
+    const paragraphs = Array.from(xml.matchAll(/<w:p>([\\s\\S]*?)<\\/w:p>/g), match => match[1] || "");
+    expect(paragraphs).toHaveLength(4);
+    for (const [index, alignment] of ["left", "center", "right", "both"].entries()) {
+      expect(paragraphs[index]).toContain(`<w:jc w:val="${alignment}"/>`);
+    }
+  });
+
   it("réexporte REF, NOTEREF et PAGEREF comme champs Word actualisables", async () => {
     const document = {
       type: "doc",
