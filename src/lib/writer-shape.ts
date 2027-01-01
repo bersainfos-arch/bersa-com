@@ -584,8 +584,8 @@ export const WriterShape = Node.create({
           if (previous && JSON.stringify({...previous,text:""})===JSON.stringify({...run,text:""})) previous["text"]=String(previous["text"]||"")+content;
           else editedRuns.push(run);
         };
-        const visitText = (node: Node) => {
-          if (node.nodeType === Node.TEXT_NODE) {
+        const visitText = (node: globalThis.Node) => {
+          if (node.nodeType === globalThis.Node.TEXT_NODE) {
             appendText(node.nodeValue || "", node.parentElement);
             return;
           }
