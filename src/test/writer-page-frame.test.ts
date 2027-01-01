@@ -90,7 +90,9 @@ describe("géométrie canonique des feuilles", () => {
     expect(frame.header.y + frame.header.height).toBeLessThanOrEqual(frame.page.height);
     expect(frame.footer.y + frame.footer.height).toBeLessThanOrEqual(frame.page.height);
     expect(frame.body.y).toBeLessThanOrEqual(frame.page.height);
-    expect(frame.body.height).toBe(0);
+    // Les bandes hors feuille sont signalées, mais les marges du corps restent fixes.
+    expect(frame.body.y).toBe(96);
+    expect(frame.body.height).toBe(1123 - 96 - 96);
   });
 
   it("détecte les colonnes qui ne tiennent pas dans la largeur imprimable", () => {
