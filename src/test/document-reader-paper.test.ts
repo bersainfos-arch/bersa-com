@@ -65,6 +65,8 @@ describe("fidélité du papier importé", () => {
     expect(pagination).toContain("Heterogeneous Word sections must paginate independently");
     expect(pagination).toContain("sectionRepeatBands");
     expect(pagination).toContain("makeSectionPage");
+    expect(pagination).toContain("sectionInsertionAnchor");
+    expect(pagination).toContain("stack.insertBefore(next, sectionInsertionAnchor.nextSibling)");
     expect(pagination).toContain("geometry(currentSectionPage)");
   });
   it("transmet la hauteur totale réelle de toutes les feuilles au conteneur du lecteur", () => {
