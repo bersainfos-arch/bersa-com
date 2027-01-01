@@ -106,6 +106,14 @@ export function pdfTextItemsToHtml(
   return paragraphs.join("");
 }
 
+/** Convertit le résultat OCR d'une page PDF en paragraphes HTML sûrs et modifiables. */
+export function pdfOcrTextToHtml(text: string): string {
+  return text.split(/\r?\n/).map(line => line.trim())
+    .filter(Boolean)
+    .map(line => "<p>" + escapeHtml(line) + "</p>")
+    .join("");
+}
+
 /** Assemble les pages PDF sans ré-échapper le HTML typographique produit ci-dessus. */
 export function pdfPagesToWriterHtml(pages: readonly string[]): string {
   return pages.map(page => sanitizeDocumentHtml(page))
@@ -5043,18 +5051,46 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const pages: string[] = [];
     const pageSizes: Array<{ width: number; height: number }> = [];
+    let ocrWorker: Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null = null;
     try {
       for (let n = 1; n <= pdf.numPages; n++) {
         const page = await pdf.getPage(n);
         const viewport = page.getViewport({ scale: 1 });
         pageSizes.push({ width: viewport.width, height: viewport.height });
         const text = await page.getTextContent();
-        pages.push(pdfTextItemsToHtml(text.items, text.styles));
+        const editableText = pdfTextItemsToHtml(text.items, text.styles);
+        if (editableText.trim()) {
+          pages.push(editableText);
+          continue;
+        }
+        // Les PDF issus d'un scanner n'ont souvent aucune couche texte. L'OCR
+        // local évite de bloquer l'importation de tout le document.
+        const ocrViewport = page.getViewport({ scale: 1.75 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.ceil(ocrViewport.width));
+        canvas.height = Math.max(1, Math.ceil(ocrViewport.height));
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) throw new Error("Canvas indisponible pour lire une page PDF numérisée.");
+        try {
+          await page.render({ canvas, canvasContext: context, viewport: ocrViewport }).promise;
+          if (!ocrWorker) {
+            const { createWorker } = await import("tesseract.js");
+            ocrWorker = await createWorker("fra+eng");
+          }
+          const recognized = await ocrWorker.recognize(canvas);
+          const ocrHtml = pdfOcrTextToHtml(recognized.data.text);
+          if (!ocrHtml.trim()) throw new Error("Aucun texte n’a pu être reconnu sur la page " + n + " du PDF.");
+          pages.push(ocrHtml);
+        } finally {
+          canvas.width = 1;
+          canvas.height = 1;
+        }
       }
     } finally {
+      if (ocrWorker) await ocrWorker.terminate();
       await pdf.cleanup();
     }
-    if (!pages.join("").trim()) throw new Error("PDF numérisé sans texte modifiable.");
+    if (!pages.join("").trim()) throw new Error("Aucun texte exploitable n’a été trouvé dans ce PDF.");
     const layout = pdfPageSizesToWriterLayout(pageSizes);
     return {
       html: pdfPagesToWriterHtml(pages),
