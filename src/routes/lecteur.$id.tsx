@@ -79,10 +79,24 @@ function DocumentReader() {
     w.document.close();
     w.addEventListener("load", () => { w.focus(); w.print(); }, { once: true });
   };
-  const download = () => {
+  const download = async () => {
     setToolsOpen(false);
     if (!doc) return;
-    if (pdf && sourceUrl) { window.open(sourceUrl, "_blank"); return; }
+    if (pdf && sourceUrl) {
+      try {
+        const response = await fetch(sourceUrl);
+        if (!response.ok) throw new Error("Téléchargement PDF impossible");
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = doc.title.toLowerCase().endsWith(".pdf") ? doc.title : doc.title + ".pdf";
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch {
+        window.open(sourceUrl, "_blank");
+      }
+      return;
+    }
     const blob = new Blob([printableHtml()], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const base = doc.title.replace(/\\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_") || "document";
@@ -96,7 +110,11 @@ function DocumentReader() {
     const title = doc.title || "Document BERSA";
     try {
       if (pdf && sourceUrl) {
-        if (navigator.share) await navigator.share({ title, text: "Document PDF : " + title, url: sourceUrl });
+        const response = await fetch(sourceUrl);
+        if (!response.ok) throw new Error("Lecture du PDF impossible");
+        const file = new File([await response.blob()], title.toLowerCase().endsWith(".pdf") ? title : title + ".pdf", { type: "application/pdf" });
+        if (navigator.share && navigator.canShare?.({ files: [file] })) await navigator.share({ title, files: [file] });
+        else if (navigator.share) await navigator.share({ title, text: "Document PDF : " + title, url: sourceUrl });
         else if (navigator.clipboard) await navigator.clipboard.writeText(sourceUrl);
         return;
       }
@@ -147,7 +165,7 @@ function DocumentReader() {
             <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="Menu du lecteur" onClick={() => setToolsOpen(value => !value)}><Menu className="h-6 w-6" /></Button>
             {toolsOpen && <div className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
               <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-slate-100" onClick={print}><Printer className="h-4 w-4" /> Imprimer / enregistrer en PDF</button>
-              <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-slate-100" onClick={download}><Download className="h-4 w-4" /> Télécharger une copie</button>
+              <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-slate-100" onClick={() => void download()}><Download className="h-4 w-4" /> Télécharger une copie</button>
               <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-slate-100" onClick={() => { setZoom(1); setToolsOpen(false); }}><Maximize2 className="h-4 w-4" /> Ajuster à l’écran</button>
             </div>}
           </div>
