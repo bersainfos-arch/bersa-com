@@ -1399,10 +1399,12 @@ export function docxSectionLayoutToWriterSettings(sectionLayout: string): Record
   if (typeof section["pageBorder"] === "boolean") settings["pageBorder"] = section["pageBorder"];
   const pageBorderColor = typeof section["pageBorderColor"] === "string" ? section["pageBorderColor"] : "";
   if (/^#[0-9a-f]{6}$/i.test(pageBorderColor)) settings["pageBorderColor"] = pageBorderColor;
-  const header = number("header");
-  const footer = number("footer");
-  if (header > 0) settings["headerDistance"] = (header / 1440 * 2.54).toFixed(2) + "cm";
-  if (footer > 0) settings["footerDistance"] = (footer / 1440 * 2.54).toFixed(2) + "cm";
+  // 0 twip est une distance explicite valide dans Word : ne pas la confondre
+  // avec une métadonnée absente, sinon Writer réinjecte sa distance par défaut.
+  const header = number("header", 720);
+  const footer = number("footer", 720);
+  settings["headerDistance"] = (header / 1440 * 2.54).toFixed(2) + "cm";
+  settings["footerDistance"] = (footer / 1440 * 2.54).toFixed(2) + "cm";
   const columns = Math.floor(number("columns"));
   if (columns >= 1) settings["columns"] = Math.min(12, columns);
   const columnSpace = number("columnSpace");
@@ -2082,10 +2084,12 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     layout.format = sectionSettings["format"] as string;
     layout.orientation = sectionSettings["orientation"] as string;
   }
-  const headerTwips = Number(getAttributeByLocalName(margins, "header") || margins?.getAttribute("w:header"));
-  const footerTwips = Number(getAttributeByLocalName(margins, "footer") || margins?.getAttribute("w:footer"));
-  if (Number.isFinite(headerTwips) && headerTwips > 0) layout.headerDistance = `${(headerTwips / 1440 * 2.54).toFixed(2)}cm`;
-  if (Number.isFinite(footerTwips) && footerTwips > 0) layout.footerDistance = `${(footerTwips / 1440 * 2.54).toFixed(2)}cm`;
+  const rawHeaderTwips = getAttributeByLocalName(margins, "header") || margins?.getAttribute("w:header");
+  const rawFooterTwips = getAttributeByLocalName(margins, "footer") || margins?.getAttribute("w:footer");
+  const headerTwips = rawHeaderTwips === null || rawHeaderTwips === undefined || rawHeaderTwips === "" ? 720 : Number(rawHeaderTwips);
+  const footerTwips = rawFooterTwips === null || rawFooterTwips === undefined || rawFooterTwips === "" ? 720 : Number(rawFooterTwips);
+  if (Number.isFinite(headerTwips) && headerTwips >= 0) layout.headerDistance = `${(headerTwips / 1440 * 2.54).toFixed(2)}cm`;
+  if (Number.isFinite(footerTwips) && footerTwips >= 0) layout.footerDistance = `${(footerTwips / 1440 * 2.54).toFixed(2)}cm`;
   return layout;
 }
 
