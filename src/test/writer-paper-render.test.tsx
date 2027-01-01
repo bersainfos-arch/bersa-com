@@ -1758,3 +1758,21 @@ describe("conservation du cadre physique à l impression", () => {
     expect(rule).toContain("padding-right: var(--writer-page-padding-right, var(--pad-x))");
   });
 });
+
+describe("cascade finale du cadre physique en impression", () => {
+  it("ne réintroduit pas une largeur fluide ni des marges fixes après la règle papier", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const printStart = styles.indexOf("@media print {\\n  .home-editor .bersa-writer-workspace {");
+    const printEnd = styles.indexOf("\\n}", printStart);
+    const printBlock = styles.slice(printStart, printEnd);
+    const pageStart = printBlock.indexOf(".home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page) {");
+    const pageEnd = printBlock.indexOf("\\n  }", pageStart);
+    const pageRule = printBlock.slice(pageStart, pageEnd);
+    expect(pageRule).toContain("width: var(--writer-page-width, 794px) !important;");
+    expect(pageRule).toContain("min-height: var(--writer-page-height, 1123px) !important;");
+    expect(pageRule).toContain("var(--writer-page-padding-right, var(--writer-page-padding-x, 96px))");
+    expect(pageRule).toContain("var(--writer-page-padding-left, var(--writer-page-padding-x, 96px))");
+    expect(pageRule).not.toContain("width: 100% !important");
+    expect(pageRule).not.toContain("calc(25mm * var(--writer-margin-scale, 1))");
+  });
+});
