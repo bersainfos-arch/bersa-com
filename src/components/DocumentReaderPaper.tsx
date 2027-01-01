@@ -29,6 +29,6 @@ export function DocumentReaderPaper({ content, title, zoom = 1, query = "", onPa
   }, [query, width]);
   return <div ref={host} className="h-full min-h-[calc(100dvh-150px)] w-full min-w-0">
     {width > 0 && <iframe ref={frame} title={"Papier du document — " + title} sandbox="allow-scripts" className="h-full min-h-[calc(100dvh-150px)] w-full border-0"
-      srcDoc={buildReaderPaper(content, title, width, zoom)} />}
+      srcDoc={buildReaderPaper(content, title, width, zoom)} onLoad={() => frame.current?.contentWindow?.postMessage({ type: "bersa-reader-search", query }, "*")} />}
   </div>;
 }
