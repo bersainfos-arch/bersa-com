@@ -53,7 +53,7 @@ function DocumentReader() {
     return () => { active = false; };
   }, [id]);
 
-  const format = doc ? getDocumentFormat(doc.title, doc.category) : "txt";
+  const format = doc ? getDocumentFormat(doc.title, doc.category) : "text";
   const html = useMemo(() => sanitizeDocumentHtml(doc?.content || ""), [doc?.content]);
   const onPageChange = useCallback((next: number) => setPage(next), []);
   const pdf = format === "pdf" && Boolean(sourceUrl);
