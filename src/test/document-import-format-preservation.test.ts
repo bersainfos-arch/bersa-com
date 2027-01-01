@@ -2999,3 +2999,21 @@ describe("import PDF — texte typographié", () => {
     expect(paragraphs[1]?.querySelector("span")?.style.fontStyle).toBe("italic");
   });
 });
+
+
+describe("import ODT — sauts de page", () => {
+  it("convertit les règles de saut de page des styles en frontières Writer", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("content.xml", '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text><text:p>Page une</text:p><text:p text:style-name="NewPage">Page deux</text:p></office:text></office:body></office:document-content>');
+    zip.file("styles.xml", '<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"><office:styles><style:style style:name="NewPage" style:family="paragraph"><style:paragraph-properties fo:break-before="page"/></style:style></office:styles></office:document-styles>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "saut-page.odt", size: buffer.byteLength, type: "application/vnd.oasis.opendocument.text", arrayBuffer: async () => buffer } as File;
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const marker = parsed.querySelector(".page-break");
+    expect(marker).not.toBeNull();
+    expect(marker?.nextElementSibling?.textContent).toContain("Page deux");
+  });
+});
