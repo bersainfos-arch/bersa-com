@@ -2478,7 +2478,9 @@ export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): P
   const part = zip.file("word/document.xml");
   if (!part) return html;
   const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
-  if (xml.querySelector("parsererror")) return html;
+  if (xml.querySelector("parsererror")) {
+    throw new Error("Les signets Word ne peuvent pas être restaurés : le XML source est illisible.");
+  }
   const body = xml.getElementsByTagNameNS("*", "body")[0];
   if (!body) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
@@ -2777,7 +2779,9 @@ export async function readOdtLayout(buffer: ArrayBuffer): Promise<ImportedDocxLa
   ]);
   const stylesDoc = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
   const contentDoc = contentSource ? new DOMParser().parseFromString(contentSource, "application/xml") : null;
-  if (stylesDoc?.querySelector("parsererror") || contentDoc?.querySelector("parsererror")) return undefined;
+  if (stylesDoc?.querySelector("parsererror") || contentDoc?.querySelector("parsererror")) {
+    throw new Error("Le XML des styles ou de la mise en page ODT est illisible.");
+  }
   const attr = (element: Element | null | undefined, name: string) =>
     Array.from(element?.attributes ?? []).find(attribute => attribute.localName === name)?.value || "";
   const masters = Array.from(stylesDoc?.getElementsByTagNameNS("*", "master-page") || []);
@@ -3007,7 +3011,9 @@ export async function restoreMammothComments(html: string, buffer: ArrayBuffer):
   ]);
   const documentDoc = new DOMParser().parseFromString(documentXml, "application/xml");
   const commentsDoc = new DOMParser().parseFromString(commentsXml, "application/xml");
-  if (documentDoc.querySelector("parsererror") || commentsDoc.querySelector("parsererror")) return html;
+  if (documentDoc.querySelector("parsererror") || commentsDoc.querySelector("parsererror")) {
+    throw new Error("Les commentaires Word ne peuvent pas être restaurés : le XML source est illisible.");
+  }
 
   const commentDetails = new Map<string, { author: string; text: string }>();
   for (const comment of Array.from(commentsDoc.getElementsByTagNameNS("*", "comment"))) {
@@ -4534,7 +4540,10 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     try {
       const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
             pdfjs.GlobalWorkerOptions.workerSrc = (worker.default || worker) as unknown as string;
-    } catch {}
+    } catch (error) {
+      const detail = error instanceof Error && error.message ? " " + error.message : "";
+      throw new Error("Import PDF interrompu : le moteur de lecture PDF n’a pas pu être initialisé." + detail);
+    }
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const pages: string[] = [];
     const pageSizes: Array<{ width: number; height: number }> = [];
