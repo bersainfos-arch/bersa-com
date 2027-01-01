@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+
+const NOOP_PAGE_CHANGE = (_page: number) => undefined;
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 function PdfPage({ document, pageNumber, width, zoom, onVisible }: {
@@ -121,6 +123,6 @@ export function PdfReaderPages({ url, zoom = 1, query = "", onPageCount, onPageC
   return <div ref={host} className="mx-auto w-full max-w-[900px] overflow-x-auto px-2 py-4">
     {error ? <p className="rounded-xl bg-white p-5 text-center text-sm text-slate-600">{error}</p> :
       !pdf ? <p className="py-8 text-center text-sm text-slate-500">Chargement du PDF…</p> :
-      Array.from({ length: pdf.numPages }, (_, index) => <PdfPage key={index + 1} document={pdf} pageNumber={index + 1} width={width} zoom={zoom} onVisible={onPageChange ?? (() => undefined)} />)}
+      Array.from({ length: pdf.numPages }, (_, index) => <PdfPage key={index + 1} document={pdf} pageNumber={index + 1} width={width} zoom={zoom} onVisible={onPageChange ?? NOOP_PAGE_CHANGE} />)}
   </div>;
 }
