@@ -217,7 +217,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     parent.postMessage({ type: "bersa-reader-current-page", page: current }, "*");
   };
   const findText = query => {
-    if (!query) return;
+    if (!query) { getSelection()?.removeAllRanges(); return; }
     const walker = document.createTreeWalker(stack, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
