@@ -20,26 +20,37 @@ export type EditorPaginationSnapshot = {
  * Le plan expérimental ne sait recevoir qu'une géométrie unique : accepter ces
  * documents reviendrait à paginer des sections différentes avec le même papier.
  */
+function stableGeometryValue(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableGeometryValue).join(",")}]`;
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${stableGeometryValue(record[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "undefined";
+}
+
 function hasMixedWriterPageGeometry(root: HTMLElement): boolean {
-  const pages = Array.from(root.querySelectorAll<HTMLElement>(":scope > section.writer-page-node[data-writer-page][data-page-settings]"));
+  const pages = Array.from(root.querySelectorAll<HTMLElement>(":scope > section.writer-page-node[data-writer-page]"));
   if (pages.length < 2) return false;
 
   const geometryKeys = [
     "format", "orientation", "pageWidthPx", "pageHeightPx", "pageInsets",
-    "margin", "columns", "columnGap",
+    "margin", "columns", "columnEqualWidth", "columnDefinitions", "columnGap",
   ] as const;
   const signatures = pages.map(page => {
     const raw = page.getAttribute("data-page-settings");
-    if (!raw) return "{}";
+    if (!raw) return "missing-page-settings";
     try {
       const parsed: unknown = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "{}";
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "invalid-page-settings";
       const settings = parsed as Record<string, unknown>;
-      return JSON.stringify(geometryKeys.map(key => [key, settings[key] ?? null]));
+      return JSON.stringify(geometryKeys.map(key => [key, stableGeometryValue(settings[key] ?? null)]));
     } catch {
       return "invalid-page-settings";
     }
   });
+  // Sans réglages propres, une feuille hérite de la géométrie globale :
+  // elle ne peut être déclarée compatible avec une autre feuille sans preuve.
   return signatures.some(signature => signature !== signatures[0]);
 }
 
