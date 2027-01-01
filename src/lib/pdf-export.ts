@@ -499,7 +499,7 @@ export function wrapPdfEndnoteRuns(
     const tokens = run.text.match(/\\n|[^\\S\\n]+|[^\\s]+/gu) || [];
     for (const token of tokens) {
       if (token === "\\n") { nextLine(); continue; }
-      if (!lineWidth && /^\\s+$/u.test(token)) continue;
+      if (!lineWidth && /^\s+$/u.test(token)) continue;
       const width = measure(token, run);
       if (lineWidth > 0 && lineWidth + width > maxWidth) {
         nextLine();
