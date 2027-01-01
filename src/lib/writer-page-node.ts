@@ -290,7 +290,7 @@ export const WriterPageNode = Node.create({
       dom.className = "writer-page-node";
       dom.setAttribute("data-writer-page", "");
       const contentStyles = document.createElement("style");
-      contentStyles.textContent = ".writer-page-node-content{box-sizing:border-box;width:100%;min-width:0;max-width:100%;overflow-wrap:break-word;white-space:pre-wrap}.writer-page-node-content img,.writer-page-node-content svg,.writer-page-node-content video,.writer-page-node-content canvas{max-width:100%;height:auto}.writer-page-node-content table{box-sizing:border-box;max-width:100%;border-collapse:collapse}.writer-page-node-content th,.writer-page-node-content td{box-sizing:border-box;min-width:0;overflow-wrap:break-word}.writer-page-node-content pre{max-width:100%;white-space:pre-wrap;overflow-wrap:break-word}";
+      contentStyles.textContent = ".writer-page-node-content{box-sizing:border-box;width:100%;min-width:0;max-width:100%;overflow-wrap:break-word;white-space:normal}.writer-page-node-content img,.writer-page-node-content svg,.writer-page-node-content video,.writer-page-node-content canvas{max-width:100%;height:auto}.writer-page-node-content table{box-sizing:border-box;max-width:100%;border-collapse:collapse}.writer-page-node-content th,.writer-page-node-content td{box-sizing:border-box;min-width:0;overflow-wrap:break-word}.writer-page-node-content pre{max-width:100%;white-space:pre-wrap;overflow-wrap:break-word}";
       const contentDOM = document.createElement("div");
       contentDOM.className = "writer-page-node-content";
       contentDOM.style.boxSizing = "border-box";
