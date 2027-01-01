@@ -12,7 +12,9 @@ function PdfPage({ document, pageNumber, width, zoom, onVisible }: {
   useEffect(() => {
     const node = host.current;
     if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[0];
+      if (!entry) return;
       setVisible(entry.isIntersecting);
       if (entry.isIntersecting) onVisible(pageNumber);
     }, { rootMargin: "700px 0px" });
@@ -22,7 +24,7 @@ function PdfPage({ document, pageNumber, width, zoom, onVisible }: {
 
   useEffect(() => {
     let cancelled = false;
-    let task: { cancel: () => void } | undefined;
+    let task: { cancel: () => void; promise: Promise<void> } | undefined;
     let canvasNode: HTMLCanvasElement | null = null;
     if (!visible || width <= 0 || !canvas.current) return;
     void document.getPage(pageNumber).then(page => {
@@ -72,17 +74,18 @@ export function PdfReaderPages({ url, zoom = 1, onPageCount, onPageChange }: {
 
   useEffect(() => {
     let active = true;
-    let loaded: PDFDocumentProxy | null = null;
+    let destroyLoadingTask: (() => Promise<void>) | undefined;
     void import("pdfjs-dist").then(async pdfjs => {
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-      const task = pdfjs.getDocument({ url, useSystemFonts: true });
-      loaded = await task.promise;
-      if (!active) { await loaded.destroy(); return; }
+      const loadingTask = pdfjs.getDocument({ url, useSystemFonts: true });
+      destroyLoadingTask = () => loadingTask.destroy();
+      const loaded = await loadingTask.promise;
+      if (!active) { await loadingTask.destroy(); return; }
       setPdf(loaded);
       setError("");
       onPageCount?.(loaded.numPages);
     }).catch(() => { if (active) setError("Impossible d’afficher ce PDF. Vérifiez l’accès au fichier ou téléchargez-le pour le consulter."); });
-    return () => { active = false; if (loaded) void loaded.destroy(); };
+    return () => { active = false; if (destroyLoadingTask) void destroyLoadingTask(); };
   }, [url, onPageCount]);
 
   return <div ref={host} className="mx-auto w-full max-w-[900px] px-2 py-4">
