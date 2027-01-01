@@ -113,3 +113,26 @@ describe("géométrie canonique des feuilles", () => {
     expect(frame.columns[1]!.x).toBe(frame.columns[0]!.x + frame.columns[0]!.width + 24);
   });
 });
+
+
+describe("mesure des bandes d'en-tête et de pied", () => {
+  it("additionne implicitement les lignes empilées au lieu de retenir le champ le plus haut", async () => {
+    const { resolveWriterMarginBandHeights } = await import("@/lib/writer-page-frame");
+    const bands = resolveWriterMarginBandHeights({
+      pageHeight: 1123,
+      headerDistance: 24,
+      footerDistance: 24,
+      headers: [{ top: 24, bottom: 44 }, { top: 48, bottom: 70 }],
+      footers: [{ top: 1030, bottom: 1050 }, { top: 1054, bottom: 1075 }],
+    });
+    expect(bands.headerHeight).toBe(46);
+    expect(bands.footerHeight).toBe(69);
+  });
+
+  it("retourne des bandes nulles quand aucun champ n'est rendu", async () => {
+    const { resolveWriterMarginBandHeights } = await import("@/lib/writer-page-frame");
+    expect(resolveWriterMarginBandHeights({
+      pageHeight: 1123, headerDistance: 24, footerDistance: 24,
+    })).toEqual({ headerHeight: 0, footerHeight: 0 });
+  });
+});
