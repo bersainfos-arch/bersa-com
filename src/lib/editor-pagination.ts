@@ -70,7 +70,7 @@ export function calculatePageGapGeometry(rest: number, paddingTop: number, paddi
 }
 
 /** Lit les réserves physiques mesurées sur le papier avant de calculer la zone imprimable. */
-export function resolveWriterPageInsets(
+export function resolveWriterVerticalPageReserves(
   reservedTop: string,
   reservedBottom: string,
   computedTop = "96px",
@@ -884,7 +884,7 @@ export const AutoPages = Extension.create({
                 || defaultWidth;
               const structuralPageHeight = parseFloat(pageStyle.getPropertyValue("--writer-page-height"))
                 || pageGeometry(pageWidth, pageLandscape, pageFormat).height;
-              const pageInsets = resolveWriterPageInsets(
+              const pageInsets = resolveWriterVerticalPageReserves(
                 pageStyle.getPropertyValue("--writer-page-padding-top") || rootStyle.getPropertyValue("--writer-page-padding-top"),
                 pageStyle.getPropertyValue("--writer-page-padding-bottom") || rootStyle.getPropertyValue("--writer-page-padding-bottom"),
                 pageStyle.paddingTop,
