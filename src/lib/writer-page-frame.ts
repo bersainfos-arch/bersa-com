@@ -146,3 +146,31 @@ export function resolveWriterPageFrame(input: WriterPageFrameInput): WriterPageF
     errors,
   };
 }
+
+
+export type WriterMarginBandRect = { top: number; bottom: number };
+
+/**
+ * Mesure l'étendue réelle des contenus d'en-tête et de pied dans le repère
+ * physique de la page. Plusieurs lignes/champs doivent être cumulés par leur
+ * enveloppe, pas par la hauteur du plus grand champ isolé.
+ */
+export function resolveWriterMarginBandHeights(input: {
+  pageHeight: number;
+  headerDistance: number;
+  footerDistance: number;
+  headers?: WriterMarginBandRect[];
+  footers?: WriterMarginBandRect[];
+}): { headerHeight: number; footerHeight: number } {
+  const pageHeight = finiteNonNegative(input.pageHeight);
+  const headerDistance = finiteNonNegative(input.headerDistance);
+  const footerDistance = finiteNonNegative(input.footerDistance);
+  const headers = (input.headers ?? []).filter(rect => Number.isFinite(rect.top) && Number.isFinite(rect.bottom) && rect.bottom >= rect.top);
+  const footers = (input.footers ?? []).filter(rect => Number.isFinite(rect.top) && Number.isFinite(rect.bottom) && rect.bottom >= rect.top);
+  const headerEnd = headers.length ? Math.max(...headers.map(rect => rect.bottom)) : headerDistance;
+  const footerStart = footers.length ? Math.min(...footers.map(rect => rect.top)) : pageHeight - footerDistance;
+  return {
+    headerHeight: Math.max(0, headerEnd - headerDistance),
+    footerHeight: Math.max(0, pageHeight - footerDistance - footerStart),
+  };
+}
