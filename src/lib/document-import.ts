@@ -2872,8 +2872,8 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
       });
     }
     const paragraphProps = style.getElementsByTagNameNS("*", "paragraph-properties")[0];
+    const declarations: string[] = [];
     if (paragraphProps) {
-      const declarations: string[] = [];
       const cssProperties: Array<[string, string]> = [
         ["text-align", "text-align"], ["margin-left", "margin-left"],
         ["margin-right", "margin-right"], ["margin-top", "margin-top"],
@@ -2888,11 +2888,13 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
       if (breakBefore === "page") declarations.push("break-before:page");
       const breakAfter = attr(paragraphProps, "break-after");
       if (breakAfter === "page") declarations.push("break-after:page");
-      paragraphStyleMap.set(name, {
-        ...(attr(style, "parent-style-name") ? { parent: attr(style, "parent-style-name") } : {}),
-        css: declarations.join(";"),
-      });
     }
+    // Conserver aussi les styles intermédiaires sans propriétés directes :
+    // leur parent peut porter l'alignement ou les marges hérités.
+    paragraphStyleMap.set(name, {
+      ...(attr(style, "parent-style-name") ? { parent: attr(style, "parent-style-name") } : {}),
+      css: declarations.join(";"),
+    });
   }
   const paragraphCssFor = (name: string): string => {
     const visited = new Set<string>();
