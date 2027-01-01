@@ -23,6 +23,20 @@ export function readerPageGeometry(settings: Settings) {
   };
 }
 
+/** Stable layout key used to reflow already-paginated documents only when every page shares the same physical layout. */
+export function readerPageLayoutSignature(settings: Settings) {
+  const geometry = readerPageGeometry(settings);
+  return JSON.stringify({
+    ...geometry,
+    columns: number(settings["columns"], 1),
+    columnGap: number(settings["columnGap"], 24),
+    fontFamily: settings["fontFamily"] ?? null,
+    fontSize: settings["fontSize"] ?? null,
+    lineSpacing: settings["lineSpacing"] ?? null,
+    pageColor: settings["pageColor"] ?? null,
+  });
+}
+
 export const READER_PAPER_CSS = `
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:#e9eef5}
 .reader-paper-stack{display:flex;flex-direction:column;align-items:center;gap:16px;width:max-content;margin:0 auto}
@@ -61,6 +75,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     } catch { /* Fall back to the outer saved layout, not a previous page. */ }
     const settings: Settings = { ...layout, ...saved };
     const geometry = readerPageGeometry(settings);
+    page.setAttribute("data-reader-geometry", readerPageLayoutSignature(settings));
     maxWidth = Math.max(maxWidth, geometry.width);
     page.classList.add("reader-paper");
     if (!structured) page.setAttribute("data-reader-generated", "true");
@@ -112,7 +127,22 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   const first = stack.firstElementChild;
   if (!first) return;
   const isBand = node => node.nodeType === 1 && (node.classList.contains("reader-header") || node.classList.contains("reader-footer"));
-  const makePage = bands => {
+  let repeatBands = Array.from(first.children).filter(isBand);
+  const originalPages = Array.from(stack.children);
+  const sharedGeometry = originalPages.length > 1 && originalPages.every(page =>
+    page.getAttribute("data-reader-geometry") === first.getAttribute("data-reader-geometry")
+  );
+  // Existing Writer pages with identical geometry are reflowed as one continuous text flow.
+  // Pages with different section geometry remain untouched to avoid imposing the first page's layout.
+  if (sharedGeometry) {
+    repeatBands = Array.from(originalPages[1].children).filter(isBand);
+    const bodyNodes = originalPages.flatMap(page => Array.from(page.childNodes).filter(node => !isBand(node)));
+    const firstBands = Array.from(first.children).filter(isBand);
+    first.replaceChildren(...firstBands, ...bodyNodes);
+    originalPages.slice(1).forEach(page => page.remove());
+    first.setAttribute("data-reader-generated", "true");
+  }
+  const makePage = (bands = repeatBands) => {
     const next = first.cloneNode(false);
     next.removeAttribute("data-reader-generated");
     next.setAttribute("data-reader-generated", "true");
@@ -182,7 +212,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       const explicitBreak = node.nodeType === 1 && node.matches(".page-break,[data-imported-page-break='true'],[data-page-break-before='true']");
       if (explicitBreak) {
         const hasContent = Array.from(current.childNodes).some(item => !isBand(item));
-        if (hasContent) current = makePage(bands);
+        if (hasContent) current = makePage(repeatBands);
         if (node.nodeType === 1 && node.matches(".page-break,[data-imported-page-break='true']")) continue;
       }
       while (node) {
@@ -191,7 +221,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
         const rect = node.nodeType === 1 ? node.getBoundingClientRect() : null;
         if (!rect || rect.bottom <= bounds.bottom + 1) {
           const forcedAfter = node.nodeType === 1 && (node.matches("[data-page-break-after='true']") || node.style.breakAfter === "page" || node.style.pageBreakAfter === "always");
-          if (forcedAfter) current = makePage(bands);
+          if (forcedAfter) current = makePage(repeatBands);
           break;
         }
         current.removeChild(node);
@@ -204,13 +234,13 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
           current.append(firstPart);
           if (firstPart.getBoundingClientRect().bottom <= verify.bottom + 1) {
             node = remainder;
-            current = makePage(bands);
+            current = makePage(repeatBands);
             continue;
           }
           current.removeChild(firstPart);
         }
         if (blocks.length) {
-          current = makePage(bands);
+          current = makePage(repeatBands);
           continue;
         }
         current.append(node);
