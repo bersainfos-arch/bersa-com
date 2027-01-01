@@ -23,6 +23,19 @@ describe("BERSA Writer — réglages par défaut des nouveaux documents", () => 
   });
 
   
+  it("ne neutralise jamais le retrait de première ligne des paragraphes importés", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const baseStart = styles.indexOf("/* Paragraphes : ne jamais neutraliser");
+    const baseEnd = styles.indexOf(":is(.writer-page-node, .a4-page) p:empty", baseStart);
+    const baseParagraphs = styles.slice(baseStart, baseEnd);
+    expect(baseParagraphs).not.toContain("text-indent: 0");
+    const homeStart = styles.indexOf("/* Les paragraphes conservent leur retrait");
+    const homeEnd = styles.indexOf(".home-editor :is(.writer-page-node, .a4-page) li p", homeStart);
+    const homeParagraphs = styles.slice(homeStart, homeEnd);
+    expect(homeParagraphs).not.toContain("text-indent: 0");
+    expect(homeParagraphs).not.toContain("text-align:");
+  });
+
   it("reprend l’alignement gauche par défaut de WPS et les valeurs typographiques du document", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.indexOf("/* Valeurs par défaut Writer proches de WPS");
