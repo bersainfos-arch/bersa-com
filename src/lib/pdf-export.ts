@@ -710,6 +710,14 @@ export function pdfFontStyle(fontWeight: string, fontStyle: string): "normal" | 
   return bold ? (italic ? "bolditalic" : "bold") : (italic ? "italic" : "normal");
 }
 
+/** Position de référence d'un en-tête/pied PDF à partir de la distance propre à sa section. */
+export function pdfMarginBaseline(kind: "header" | "footer", pageHeightMm: number, distance: string): number {
+  const distanceMm = distanceToPixels(distance) * 25.4 / 96;
+  return kind === "header"
+    ? Math.max(5, distanceMm)
+    : pageHeightMm - Math.max(5, distanceMm);
+}
+
 export function writerPdfMarginText(
   pageNumber: number,
   kind: "header" | "footer",
@@ -1081,8 +1089,11 @@ export async function buildPdf(html: string, opts: { title?: string; marginPx: n
       const footerAlign = opts.footerAlign || "center";
       const headerX = headerAlign === "left" ? leftMarginMm : headerAlign === "right" ? wmm - rightMarginMm : wmm / 2;
       const footerX = footerAlign === "left" ? leftMarginMm : footerAlign === "right" ? wmm - rightMarginMm : wmm / 2;
-      const headerY = Math.max(5, distanceToPixels(opts.headerDistance) * mmPerPx);
-      const footerY = hmm - Math.max(5, distanceToPixels(opts.footerDistance) * mmPerPx);
+      // Chaque page peut appartenir à une section Word différente : ne jamais
+      // reprendre ici la distance globale de l'interface, qui écraserait celle
+      // enregistrée dans data-page-settings lors de l'import.
+      const headerY = pdfMarginBaseline("header", hmm, activeLayout.headerDistance);
+      const footerY = pdfMarginBaseline("footer", hmm, activeLayout.footerDistance);
       const headerTextLines = wrapMarginText(headerText);
       const footerTextLinesForPage = wrapMarginText(footerText);
       const headerSharesLineForPage = headerPageNumberSharesLine(
