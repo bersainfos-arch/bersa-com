@@ -3993,8 +3993,8 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     // Un paragraphe Word vide peut retrouver son bloc vide plus loin seulement
     // si aucun paragraphe Word non vide suivant ne correspond à un bloc HTML
     // rencontré avant lui. Cela préserve les vrais espacements vides, tout en
-    // empêchant un bloc vide tardif de voler la cible d'un texte comme « Résumé »
-    // lorsque Mammoth a omis le paragraphe vide initial.
+    // empêchant un bloc vide tardif de prendre la place du prochain paragraphe
+    // source non vide lorsque le convertisseur a omis un paragraphe vide initial.
     let searchEnd = targets.length;
     if (!normalize(text)) {
       for (let targetIndex = cursor; targetIndex < targets.length; targetIndex++) {
