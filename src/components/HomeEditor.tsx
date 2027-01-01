@@ -727,7 +727,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const id = sessionStorage.getItem("bersa-document-id");
     const html = sessionStorage.getItem("bersa-document-html");
     const file = takeDocumentFile();
-    hasIncomingDocumentOnMount.current = Boolean(file || id || html);
+    hasIncomingDocumentOnMount.current = hasIncomingDocumentOnMount.current || Boolean(file || id || html);
     const title = sessionStorage.getItem("bersa-document-title");
     if (title) setDocFileName(title);
     for (const key of ["bersa-document-id", "bersa-document-html", "bersa-document-title"]) sessionStorage.removeItem(key);
