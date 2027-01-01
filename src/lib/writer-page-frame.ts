@@ -77,15 +77,19 @@ export function resolveWriterPageFrame(input: WriterPageFrameInput): WriterPageF
 
   const bodyLeft = insets.left;
   const bodyRight = Math.max(bodyLeft, width - insets.right);
-  // Les marges physiques sont les limites du corps. En-tête et pied doivent
-  // tenir dans ces bandes : ils ne peuvent pas déplacer silencieusement le
-  // texte et modifier les marges importées.
-  const bodyTop = Math.min(height, insets.top);
-  const bodyBottom = Math.min(height, Math.max(0, height - insets.bottom));
+  // Les marges importées restent un minimum physique, jamais une valeur à
+  // réduire. Si un en-tête ou un pied est plus haut que sa bande, le corps est
+  // repoussé vers l'intérieur afin qu'aucun texte ne puisse le chevaucher.
+  // Une bande qui sort de la feuille réduit donc la zone utile à zéro au lieu
+  // de laisser le contenu se dessiner hors papier.
+  const requestedBodyTop = Math.min(height, insets.top);
+  const requestedBodyBottom = Math.min(height, Math.max(0, height - insets.bottom));
   const headerEnd = headerDistance + headerHeight + (headerHeight > 0 ? gap : 0);
   const footerStart = height - footerDistance - footerHeight - (footerHeight > 0 ? gap : 0);
-  if (headerHeight > 0 && headerEnd > bodyTop) errors.push("header-overlaps-body-margin");
-  if (footerHeight > 0 && footerStart < bodyBottom) errors.push("footer-overlaps-body-margin");
+  if (headerHeight > 0 && headerEnd > requestedBodyTop) errors.push("header-overlaps-body-margin");
+  if (footerHeight > 0 && footerStart < requestedBodyBottom) errors.push("footer-overlaps-body-margin");
+  const bodyTop = Math.min(height, Math.max(requestedBodyTop, headerHeight > 0 ? headerEnd : 0));
+  const bodyBottom = Math.max(0, Math.min(requestedBodyBottom, footerHeight > 0 ? footerStart : height));
   const footnotesTop = Math.max(bodyTop, bodyBottom - footnoteHeight);
   const bodyEnd = Math.max(bodyTop, footnotesTop - (footnoteHeight > 0 ? gap : 0));
   const bodyWidth = Math.max(0, bodyRight - bodyLeft);
