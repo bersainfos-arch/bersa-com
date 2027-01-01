@@ -199,7 +199,10 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
           }
           current.removeChild(firstPart);
         }
-        if (blocks.length) current = makePage(bands);
+        if (blocks.length) {
+          current = makePage(bands);
+          continue;
+        }
         current.append(node);
         break;
       }
