@@ -111,30 +111,97 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   if (!stack) return;
   const first = stack.firstElementChild;
   if (!first) return;
-  if (stack.children.length === 1 && first.hasAttribute("data-reader-generated")) {
-    const pageHeight = Number.parseFloat(first.style.height || first.style.minHeight) || first.getBoundingClientRect().height;
-    const bottomInset = Number.parseFloat(getComputedStyle(first).paddingBottom) || 0;
-    const bands = Array.from(first.children).filter(node => node.classList.contains("reader-header") || node.classList.contains("reader-footer"));
-    const content = Array.from(first.childNodes).filter(node => !(node.nodeType === 1 && (node.classList.contains("reader-header") || node.classList.contains("reader-footer"))));
-    const makePage = () => {
-      const next = first.cloneNode(false);
-      next.replaceChildren(...bands.map(band => band.cloneNode(true)));
-      stack.append(next);
-      return next;
+  const isBand = node => node.nodeType === 1 && (node.classList.contains("reader-header") || node.classList.contains("reader-footer"));
+  const makePage = bands => {
+    const next = first.cloneNode(false);
+    next.removeAttribute("data-reader-generated");
+    next.setAttribute("data-reader-generated", "true");
+    next.replaceChildren(...bands.map(band => band.cloneNode(true)));
+    stack.append(next);
+    return next;
+  };
+  const geometry = page => {
+    const rect = page.getBoundingClientRect();
+    const scale = rect.height / (Number.parseFloat(page.style.height) || rect.height);
+    const style = getComputedStyle(page);
+    return {
+      top: rect.top + (Number.parseFloat(style.paddingTop) || 0) * scale,
+      bottom: rect.bottom - (Number.parseFloat(style.paddingBottom) || 0) * scale,
+      scale
     };
+  };
+  const textLength = node => (node.textContent || "").length;
+  const splitBlock = (block, page) => {
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let total = 0;
+    while (walker.nextNode()) { nodes.push(walker.currentNode); total += walker.currentNode.data.length; }
+    if (total < 2) return null;
+    const makePart = offset => {
+      let left = offset, target = null, local = 0;
+      for (const text of nodes) {
+        if (left <= text.data.length) { target = text; local = left; break; }
+        left -= text.data.length;
+      }
+      if (!target || local <= 0 || local >= target.data.length) return null;
+      const before = document.createRange();
+      before.setStart(block, 0); before.setEnd(target, local);
+      const after = document.createRange();
+      after.setStart(target, local); after.setEnd(block, block.childNodes.length);
+      const a = block.cloneNode(false), b = block.cloneNode(false);
+      a.append(before.cloneContents()); b.append(after.cloneContents());
+      return [a, b];
+    };
+    const bounds = geometry(page);
+    let low = 1, high = total - 1, best = null;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      const parts = makePart(mid);
+      if (!parts) { low = mid + 1; continue; }
+      page.append(parts[0]);
+      const fits = parts[0].getBoundingClientRect().bottom <= bounds.bottom + 1;
+      page.removeChild(parts[0]);
+      if (fits) { best = parts; low = mid + 1; } else high = mid - 1;
+    }
+    if (!best) return null;
+    const fullText = block.textContent || "";
+    let cut = Math.min(total - 1, high);
+    while (cut > 0 && !/\s/u.test(fullText[cut - 1] || "")) cut--;
+    return cut > 0 ? makePart(cut) : best;
+  };
+  if (stack.children.length === 1 && first.hasAttribute("data-reader-generated")) {
+    const bands = Array.from(first.children).filter(isBand);
+    let nodes = Array.from(first.childNodes).filter(node => !isBand(node));
+    if (nodes.length === 1 && nodes[0].nodeType === 1 && nodes[0].nodeName === "DIV" && nodes[0].attributes.length === 0) {
+      nodes = Array.from(nodes[0].childNodes);
+    }
+    first.replaceChildren(...bands.map(band => band.cloneNode(true)));
     let current = first;
-    current.replaceChildren(...bands.map(band => band.cloneNode(true)));
-    for (const node of content) {
-      current.append(node);
-      const rect = node.nodeType === 1 ? node.getBoundingClientRect() : null;
-      const pageRect = current.getBoundingClientRect();
-      const scale = pageRect.height / pageHeight;
-      const limit = pageRect.top + pageRect.height - bottomInset * scale;
-      const blocks = Array.from(current.childNodes).filter(item => item.nodeType !== 1 || (!item.classList.contains("reader-header") && !item.classList.contains("reader-footer")));
-      if (rect && rect.bottom > limit + 1 && blocks.length > 1) {
-        current.removeChild(node);
-        current = makePage();
+    for (const original of nodes) {
+      let node = original;
+      while (node) {
         current.append(node);
+        const bounds = geometry(current);
+        const rect = node.nodeType === 1 ? node.getBoundingClientRect() : null;
+        if (!rect || rect.bottom <= bounds.bottom + 1) break;
+        current.removeChild(node);
+        const blocks = Array.from(current.childNodes).filter(item => !isBand(item));
+        const splittable = node.nodeType === 1 && /^(P|DIV)$/.test(node.nodeName) && textLength(node) > 1;
+        const parts = splittable ? splitBlock(node, current) : null;
+        if (parts && blocks.length >= 0) {
+          const firstPart = parts[0], remainder = parts[1];
+          const verify = geometry(current);
+          current.append(firstPart);
+          if (firstPart.getBoundingClientRect().bottom <= verify.bottom + 1) {
+            node = remainder;
+            current = makePage(bands);
+            continue;
+          }
+          current.removeChild(firstPart);
+        }
+        if (blocks.length) current = makePage(bands);
+        current.append(node);
+        break;
       }
     }
   }
@@ -146,8 +213,29 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     pages.forEach((page, index) => { if (page.getBoundingClientRect().top <= marker) current = index + 1; });
     parent.postMessage({ type: "bersa-reader-current-page", page: current }, "*");
   };
-  window.addEventListener("scroll", report, { passive: true });
-  window.addEventListener("resize", report);
+  const findText = query => {
+    if (!query) return;
+    const walker = document.createTreeWalker(stack, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if ((node.parentElement?.closest("script,style,mark.reader-search-hit"))) continue;
+      const index = node.data.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+      if (index >= 0) {
+        const range = document.createRange();
+        range.setStart(node, index); range.setEnd(node, index + query.length);
+        range.getBoundingClientRect();
+        const selection = getSelection(); selection?.removeAllRanges(); selection?.addRange(range);
+        node.parentElement?.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
+    }
+  };
+  addEventListener("message", event => {
+    if (event.source !== parent || !event.data || event.data.type !== "bersa-reader-search") return;
+    findText(String(event.data.query || "").trim());
+  });
+  addEventListener("scroll", report, { passive: true });
+  addEventListener("resize", report);
   requestAnimationFrame(() => requestAnimationFrame(report));
 })();`;
   doc.body.append(pagination);
