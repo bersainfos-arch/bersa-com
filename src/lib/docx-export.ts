@@ -947,8 +947,12 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
   const finalRight = Number(finalPageLayout?.["right"] ?? m);
   const finalBottom = Number(finalPageLayout?.["bottom"] ?? bottomMargin);
   const finalLeft = Number(finalPageLayout?.["left"] ?? m);
-  const finalHeader = Number(finalPageLayout?.["header"]) || distanceToTwips(opts.headerDistance || "1.25cm");
-  const finalFooter = Number(finalPageLayout?.["footer"]) || distanceToTwips(opts.footerDistance || "1.25cm");
+  const finalHeaderValue = Number(finalPageLayout?.["header"]);
+  const finalFooterValue = Number(finalPageLayout?.["footer"]);
+  const finalHeader = Number.isFinite(finalHeaderValue) && finalHeaderValue >= 0
+    ? finalHeaderValue : distanceToTwips(opts.headerDistance ?? "1.27cm");
+  const finalFooter = Number.isFinite(finalFooterValue) && finalFooterValue >= 0
+    ? finalFooterValue : distanceToTwips(opts.footerDistance ?? "1.27cm");
   const finalColumns = Math.max(1, Math.min(12, Number(finalPageLayout?.["columns"]) || columns));
   const finalColumnSpace = Number(finalPageLayout?.["columnSpace"]) || columnSpace;
   const finalColumnDefinitions = Array.isArray(finalPageLayout?.["columnDefinitions"])
