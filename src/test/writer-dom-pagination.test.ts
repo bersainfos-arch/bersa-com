@@ -68,6 +68,20 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(measured.textCoverage).toBe(true);
   });
 
+  it("normalise la hauteur d'une image atomique lorsque le papier est zoomé", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<img data-from="1" data-to="2" src="image-test.png" alt="Illustration">';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    const image = root.querySelector("img")!;
+    Object.defineProperty(image, "offsetWidth", { value: 120 });
+    vi.spyOn(image, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 240, bottom: 160, width: 240, height: 160, toJSON: () => ({}),
+    });
+    const measured = measureEditorPaginationFragments(fakeEditor(root), geometry);
+    expect(measured.fragments[0]).toMatchObject({ height: 80, kind: "block" });
+    expect(measured.unmappedElements).toBe(0);
+  });
+
   it("refuse une image atomique dont la position ProseMirror est introuvable", () => {
     const root = document.createElement("div");
     root.innerHTML = '<img src="image-test.png" alt="Illustration">';
@@ -106,6 +120,22 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     expect(measured.fragments.map(fragment => [fragment.from, fragment.to])).toEqual([[1, 8], [8, 15]]);
     expect(measured.fragments.every(fragment => fragment.kind === "table-row")).toBe(true);
     expect(measured.unmappedElements).toBe(0);
+  });
+
+  it("normalise la hauteur des rangées de tableau sous zoom", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="tableWrapper"><table><tbody><tr><td>A</td></tr></tbody></table></div>';
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+    const row = root.querySelector("tr")!;
+    Object.defineProperty(row, "offsetWidth", { value: 150 });
+    vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, top: 0, left: 0, right: 300, bottom: 24, width: 300, height: 24, toJSON: () => ({}),
+    });
+    const editor = fakeEditor(root);
+    (editor.view as unknown as { posAtDOM: (node: globalThis.Node, offset: number) => number }).posAtDOM =
+      (node, offset) => node === row ? (offset === 0 ? 1 : 8) : 1;
+    const measured = measureEditorPaginationFragments(editor, geometry);
+    expect(measured.fragments[0]).toMatchObject({ height: 12, kind: "table-row" });
   });
 
   it("bloque l'aperçu si une rangée de tableau dépasse la hauteur utile d'une page", () => {
