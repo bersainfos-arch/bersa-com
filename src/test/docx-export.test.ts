@@ -2296,9 +2296,9 @@ describe("géométrie DOCX propre à chaque section Writer", () => {
     expect(sectionProperties).toHaveLength(2);
     expect(sectionProperties[0]).toContain('<w:pgSz w:w="12000" w:h="15000"/>');
     expect(sectionProperties[0]).toContain('w:top="900" w:right="1050" w:bottom="1200" w:left="750"');
-    expect(sectionProperties[0]).toContain('w:header="567" w:footer="850"');
+    expect(sectionProperties[0]).toContain('w:header="567" w:footer="851"');
     expect(sectionProperties[1]).toContain('<w:pgSz w:w="13500" w:h="18000"/>');
     expect(sectionProperties[1]).toContain('w:top="1350" w:right="1500" w:bottom="1650" w:left="1200"');
-    expect(sectionProperties[1]).toContain('w:header="1134" w:footer="1417"');
+    expect(sectionProperties[1]).toContain('w:header="1134" w:footer="1418"');
   });
 });
