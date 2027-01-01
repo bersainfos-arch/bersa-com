@@ -55,6 +55,7 @@ describe("géométrie canonique des feuilles", () => {
       insets: { top: 96, right: 72, bottom: 60, left: 72 },
       footerDistance: 40,
       footerHeight: 30,
+      reserveMarginBands: true,
     });
     expect(frame.valid).toBe(false);
     expect(frame.errors).toContain("footer-overlaps-body-margin");
