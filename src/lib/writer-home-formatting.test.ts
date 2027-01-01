@@ -44,6 +44,8 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
     expect(paperStyles).toContain("font-family: var(--writer-font-family, Aptos)");
     expect(paperStyles).toContain("font-size: var(--writer-font-size, 11pt)");
     expect(paperStyles).toContain("line-height: var(--writer-line, 1.15)");
+    expect(paperStyles).not.toContain("text-align: left !important");
+    expect(paperStyles).toContain("text-align: left;");
     expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h4");
     expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h5");
     expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h6");
