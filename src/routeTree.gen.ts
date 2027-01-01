@@ -13,10 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AbonnementsRouteImport } from './routes/abonnements'
 import { Route as AccueilRouteImport } from './routes/accueil'
 import { Route as AntiPlagiatRouteImport } from './routes/anti-plagiat'
-import { Route as BersaAiRouteImport } from './routes/bersa-ai'
-import { Route as BersaLmRouteImport } from './routes/bersa-lm'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AssistantRouteImport } from './routes/assistant'
+import { Route as BersaAiRouteImport } from './routes/bersa-ai'
+import { Route as BersaLmRouteImport } from './routes/bersa-lm'
 import { Route as BibliothequeRouteImport } from './routes/bibliotheque'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CvStudioRouteImport } from './routes/cv-studio'
@@ -32,15 +32,20 @@ import { Route as ParametresRouteImport } from './routes/parametres'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as RedactionRouteImport } from './routes/redaction'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ApiBersaCorpusDiscoverRouteImport } from './routes/api/bersa-corpus-discover'
+import { Route as ApiBersaCorpusDocumentDownloadRouteImport } from './routes/api/bersa-corpus-document-download'
+import { Route as ApiBersaCorpusDocumentQuarantineRouteImport } from './routes/api/bersa-corpus-document-quarantine'
+import { Route as ApiBersaCorpusImportRouteImport } from './routes/api/bersa-corpus-import'
+import { Route as ApiBersaCorpusReviewRouteImport } from './routes/api/bersa-corpus-review'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiWriterRouteImport } from './routes/api/writer'
 import { Route as ApiWriterShareRouteImport } from './routes/api/writer-share'
-import { Route as ApiBersaAiActionRouteImport } from './routes/api/bersa-ai.$action'
 import { Route as EditeurIdRouteImport } from './routes/editeur.$id'
+import { Route as FactureIdRouteImport } from './routes/facture.$id'
 import { Route as LecteurIdRouteImport } from './routes/lecteur.$id'
 import { Route as PartageTokenRouteImport } from './routes/partage.$token'
-import { Route as FactureIdRouteImport } from './routes/facture.$id'
 import { Route as Char126oauthInitiateRouteImport } from './routes/~oauth.initiate'
+import { Route as ApiBersaAiActionRouteImport } from './routes/api/bersa-ai.$action'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -62,16 +67,6 @@ const AntiPlagiatRoute = AntiPlagiatRouteImport.update({
   path: '/anti-plagiat',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BersaAiRoute = BersaAiRouteImport.update({
-  id: '/bersa-ai',
-  path: '/bersa-ai',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BersaLmRoute = BersaLmRouteImport.update({
-  id: '/bersa-lm',
-  path: '/bersa-lm',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
@@ -80,6 +75,16 @@ const AppRoute = AppRouteImport.update({
 const AssistantRoute = AssistantRouteImport.update({
   id: '/assistant',
   path: '/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BersaAiRoute = BersaAiRouteImport.update({
+  id: '/bersa-ai',
+  path: '/bersa-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BersaLmRoute = BersaLmRouteImport.update({
+  id: '/bersa-lm',
+  path: '/bersa-lm',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BibliothequeRoute = BibliothequeRouteImport.update({
@@ -157,6 +162,33 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBersaCorpusDiscoverRoute = ApiBersaCorpusDiscoverRouteImport.update({
+  id: '/api/bersa-corpus-discover',
+  path: '/api/bersa-corpus-discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBersaCorpusDocumentDownloadRoute =
+  ApiBersaCorpusDocumentDownloadRouteImport.update({
+    id: '/api/bersa-corpus-document-download',
+    path: '/api/bersa-corpus-document-download',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiBersaCorpusDocumentQuarantineRoute =
+  ApiBersaCorpusDocumentQuarantineRouteImport.update({
+    id: '/api/bersa-corpus-document-quarantine',
+    path: '/api/bersa-corpus-document-quarantine',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiBersaCorpusImportRoute = ApiBersaCorpusImportRouteImport.update({
+  id: '/api/bersa-corpus-import',
+  path: '/api/bersa-corpus-import',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBersaCorpusReviewRoute = ApiBersaCorpusReviewRouteImport.update({
+  id: '/api/bersa-corpus-review',
+  path: '/api/bersa-corpus-review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
   id: '/api/transcribe',
   path: '/api/transcribe',
@@ -172,14 +204,14 @@ const ApiWriterShareRoute = ApiWriterShareRouteImport.update({
   path: '/api/writer-share',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiBersaAiActionRoute = ApiBersaAiActionRouteImport.update({
-  id: '/api/bersa-ai/$action',
-  path: '/api/bersa-ai/$action',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const EditeurIdRoute = EditeurIdRouteImport.update({
   id: '/editeur/$id',
   path: '/editeur/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FactureIdRoute = FactureIdRouteImport.update({
+  id: '/facture/$id',
+  path: '/facture/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LecteurIdRoute = LecteurIdRouteImport.update({
@@ -192,14 +224,14 @@ const PartageTokenRoute = PartageTokenRouteImport.update({
   path: '/partage/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FactureIdRoute = FactureIdRouteImport.update({
-  id: '/facture/$id',
-  path: '/facture/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const Char126oauthInitiateRoute = Char126oauthInitiateRouteImport.update({
   id: '/~oauth/initiate',
   path: '/~oauth/initiate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBersaAiActionRoute = ApiBersaAiActionRouteImport.update({
+  id: '/api/bersa-ai/$action',
+  path: '/api/bersa-ai/$action',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -207,11 +239,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/abonnements': typeof AbonnementsRoute
   '/accueil': typeof AccueilRoute
-  '/bersa-ai': typeof BersaAiRoute
-  '/bersa-lm': typeof BersaLmRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
+  '/bersa-ai': typeof BersaAiRoute
+  '/bersa-lm': typeof BersaLmRoute
   '/bibliotheque': typeof BibliothequeRoute
   '/contact': typeof ContactRoute
   '/cv-studio': typeof CvStudioRoute
@@ -227,25 +259,30 @@ export interface FileRoutesByFullPath {
   '/profil': typeof ProfilRoute
   '/redaction': typeof RedactionRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/api/bersa-corpus-discover': typeof ApiBersaCorpusDiscoverRoute
+  '/api/bersa-corpus-document-download': typeof ApiBersaCorpusDocumentDownloadRoute
+  '/api/bersa-corpus-document-quarantine': typeof ApiBersaCorpusDocumentQuarantineRoute
+  '/api/bersa-corpus-import': typeof ApiBersaCorpusImportRoute
+  '/api/bersa-corpus-review': typeof ApiBersaCorpusReviewRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/writer': typeof ApiWriterRoute
   '/api/writer-share': typeof ApiWriterShareRoute
-  '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
+  '/facture/$id': typeof FactureIdRoute
   '/lecteur/$id': typeof LecteurIdRoute
   '/partage/$token': typeof PartageTokenRoute
-  '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
+  '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/abonnements': typeof AbonnementsRoute
   '/accueil': typeof AccueilRoute
-  '/bersa-ai': typeof BersaAiRoute
-  '/bersa-lm': typeof BersaLmRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
+  '/bersa-ai': typeof BersaAiRoute
+  '/bersa-lm': typeof BersaLmRoute
   '/bibliotheque': typeof BibliothequeRoute
   '/contact': typeof ContactRoute
   '/cv-studio': typeof CvStudioRoute
@@ -261,26 +298,31 @@ export interface FileRoutesByTo {
   '/profil': typeof ProfilRoute
   '/redaction': typeof RedactionRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/api/bersa-corpus-discover': typeof ApiBersaCorpusDiscoverRoute
+  '/api/bersa-corpus-document-download': typeof ApiBersaCorpusDocumentDownloadRoute
+  '/api/bersa-corpus-document-quarantine': typeof ApiBersaCorpusDocumentQuarantineRoute
+  '/api/bersa-corpus-import': typeof ApiBersaCorpusImportRoute
+  '/api/bersa-corpus-review': typeof ApiBersaCorpusReviewRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/writer': typeof ApiWriterRoute
   '/api/writer-share': typeof ApiWriterShareRoute
-  '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
+  '/facture/$id': typeof FactureIdRoute
   '/lecteur/$id': typeof LecteurIdRoute
   '/partage/$token': typeof PartageTokenRoute
-  '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
+  '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/abonnements': typeof AbonnementsRoute
   '/accueil': typeof AccueilRoute
-  '/bersa-ai': typeof BersaAiRoute
-  '/bersa-lm': typeof BersaLmRoute
   '/anti-plagiat': typeof AntiPlagiatRoute
   '/app': typeof AppRoute
   '/assistant': typeof AssistantRoute
+  '/bersa-ai': typeof BersaAiRoute
+  '/bersa-lm': typeof BersaLmRoute
   '/bibliotheque': typeof BibliothequeRoute
   '/contact': typeof ContactRoute
   '/cv-studio': typeof CvStudioRoute
@@ -296,15 +338,20 @@ export interface FileRoutesById {
   '/profil': typeof ProfilRoute
   '/redaction': typeof RedactionRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/api/bersa-corpus-discover': typeof ApiBersaCorpusDiscoverRoute
+  '/api/bersa-corpus-document-download': typeof ApiBersaCorpusDocumentDownloadRoute
+  '/api/bersa-corpus-document-quarantine': typeof ApiBersaCorpusDocumentQuarantineRoute
+  '/api/bersa-corpus-import': typeof ApiBersaCorpusImportRoute
+  '/api/bersa-corpus-review': typeof ApiBersaCorpusReviewRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/writer': typeof ApiWriterRoute
   '/api/writer-share': typeof ApiWriterShareRoute
-  '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
   '/editeur/$id': typeof EditeurIdRoute
+  '/facture/$id': typeof FactureIdRoute
   '/lecteur/$id': typeof LecteurIdRoute
   '/partage/$token': typeof PartageTokenRoute
-  '/facture/$id': typeof FactureIdRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
+  '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -312,11 +359,11 @@ export interface FileRouteTypes {
     | '/'
     | '/abonnements'
     | '/accueil'
-    | '/bersa-ai'
-    | '/bersa-lm'
     | '/anti-plagiat'
     | '/app'
     | '/assistant'
+    | '/bersa-ai'
+    | '/bersa-lm'
     | '/bibliotheque'
     | '/contact'
     | '/cv-studio'
@@ -332,25 +379,30 @@ export interface FileRouteTypes {
     | '/profil'
     | '/redaction'
     | '/reset-password'
+    | '/api/bersa-corpus-discover'
+    | '/api/bersa-corpus-document-download'
+    | '/api/bersa-corpus-document-quarantine'
+    | '/api/bersa-corpus-import'
+    | '/api/bersa-corpus-review'
     | '/api/transcribe'
     | '/api/writer'
     | '/api/writer-share'
-    | '/api/bersa-ai/$action'
     | '/editeur/$id'
+    | '/facture/$id'
     | '/lecteur/$id'
     | '/partage/$token'
-    | '/facture/$id'
     | '/~oauth/initiate'
+    | '/api/bersa-ai/$action'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/abonnements'
     | '/accueil'
-    | '/bersa-ai'
-    | '/bersa-lm'
     | '/anti-plagiat'
     | '/app'
     | '/assistant'
+    | '/bersa-ai'
+    | '/bersa-lm'
     | '/bibliotheque'
     | '/contact'
     | '/cv-studio'
@@ -366,25 +418,30 @@ export interface FileRouteTypes {
     | '/profil'
     | '/redaction'
     | '/reset-password'
+    | '/api/bersa-corpus-discover'
+    | '/api/bersa-corpus-document-download'
+    | '/api/bersa-corpus-document-quarantine'
+    | '/api/bersa-corpus-import'
+    | '/api/bersa-corpus-review'
     | '/api/transcribe'
     | '/api/writer'
     | '/api/writer-share'
-    | '/api/bersa-ai/$action'
     | '/editeur/$id'
+    | '/facture/$id'
     | '/lecteur/$id'
     | '/partage/$token'
-    | '/facture/$id'
     | '/~oauth/initiate'
+    | '/api/bersa-ai/$action'
   id:
     | '__root__'
     | '/'
     | '/abonnements'
     | '/accueil'
-    | '/bersa-ai'
-    | '/bersa-lm'
     | '/anti-plagiat'
     | '/app'
     | '/assistant'
+    | '/bersa-ai'
+    | '/bersa-lm'
     | '/bibliotheque'
     | '/contact'
     | '/cv-studio'
@@ -400,15 +457,20 @@ export interface FileRouteTypes {
     | '/profil'
     | '/redaction'
     | '/reset-password'
+    | '/api/bersa-corpus-discover'
+    | '/api/bersa-corpus-document-download'
+    | '/api/bersa-corpus-document-quarantine'
+    | '/api/bersa-corpus-import'
+    | '/api/bersa-corpus-review'
     | '/api/transcribe'
     | '/api/writer'
     | '/api/writer-share'
-    | '/api/bersa-ai/$action'
     | '/editeur/$id'
+    | '/facture/$id'
     | '/lecteur/$id'
     | '/partage/$token'
-    | '/facture/$id'
     | '/~oauth/initiate'
+    | '/api/bersa-ai/$action'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -416,10 +478,10 @@ export interface RootRouteChildren {
   AbonnementsRoute: typeof AbonnementsRoute
   AccueilRoute: typeof AccueilRoute
   AntiPlagiatRoute: typeof AntiPlagiatRoute
-  BersaAiRoute: typeof BersaAiRoute
-  BersaLmRoute: typeof BersaLmRoute
   AppRoute: typeof AppRoute
   AssistantRoute: typeof AssistantRoute
+  BersaAiRoute: typeof BersaAiRoute
+  BersaLmRoute: typeof BersaLmRoute
   BibliothequeRoute: typeof BibliothequeRoute
   ContactRoute: typeof ContactRoute
   CvStudioRoute: typeof CvStudioRoute
@@ -435,15 +497,20 @@ export interface RootRouteChildren {
   ProfilRoute: typeof ProfilRoute
   RedactionRoute: typeof RedactionRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiBersaCorpusDiscoverRoute: typeof ApiBersaCorpusDiscoverRoute
+  ApiBersaCorpusDocumentDownloadRoute: typeof ApiBersaCorpusDocumentDownloadRoute
+  ApiBersaCorpusDocumentQuarantineRoute: typeof ApiBersaCorpusDocumentQuarantineRoute
+  ApiBersaCorpusImportRoute: typeof ApiBersaCorpusImportRoute
+  ApiBersaCorpusReviewRoute: typeof ApiBersaCorpusReviewRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiWriterRoute: typeof ApiWriterRoute
   ApiWriterShareRoute: typeof ApiWriterShareRoute
-  ApiBersaAiActionRoute: typeof ApiBersaAiActionRoute
   EditeurIdRoute: typeof EditeurIdRoute
+  FactureIdRoute: typeof FactureIdRoute
   LecteurIdRoute: typeof LecteurIdRoute
   PartageTokenRoute: typeof PartageTokenRoute
-  FactureIdRoute: typeof FactureIdRoute
   Char126oauthInitiateRoute: typeof Char126oauthInitiateRoute
+  ApiBersaAiActionRoute: typeof ApiBersaAiActionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -476,20 +543,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AntiPlagiatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/bersa-ai': {
-      id: '/bersa-ai'
-      path: '/bersa-ai'
-      fullPath: '/bersa-ai'
-      preLoaderRoute: typeof BersaAiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bersa-lm': {
-      id: '/bersa-lm'
-      path: '/bersa-lm'
-      fullPath: '/bersa-lm'
-      preLoaderRoute: typeof BersaLmRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/app': {
       id: '/app'
       path: '/app'
@@ -502,6 +555,20 @@ declare module '@tanstack/react-router' {
       path: '/assistant'
       fullPath: '/assistant'
       preLoaderRoute: typeof AssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bersa-ai': {
+      id: '/bersa-ai'
+      path: '/bersa-ai'
+      fullPath: '/bersa-ai'
+      preLoaderRoute: typeof BersaAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bersa-lm': {
+      id: '/bersa-lm'
+      path: '/bersa-lm'
+      fullPath: '/bersa-lm'
+      preLoaderRoute: typeof BersaLmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bibliotheque': {
@@ -609,6 +676,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/bersa-corpus-discover': {
+      id: '/api/bersa-corpus-discover'
+      path: '/api/bersa-corpus-discover'
+      fullPath: '/api/bersa-corpus-discover'
+      preLoaderRoute: typeof ApiBersaCorpusDiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bersa-corpus-document-download': {
+      id: '/api/bersa-corpus-document-download'
+      path: '/api/bersa-corpus-document-download'
+      fullPath: '/api/bersa-corpus-document-download'
+      preLoaderRoute: typeof ApiBersaCorpusDocumentDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bersa-corpus-document-quarantine': {
+      id: '/api/bersa-corpus-document-quarantine'
+      path: '/api/bersa-corpus-document-quarantine'
+      fullPath: '/api/bersa-corpus-document-quarantine'
+      preLoaderRoute: typeof ApiBersaCorpusDocumentQuarantineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bersa-corpus-import': {
+      id: '/api/bersa-corpus-import'
+      path: '/api/bersa-corpus-import'
+      fullPath: '/api/bersa-corpus-import'
+      preLoaderRoute: typeof ApiBersaCorpusImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bersa-corpus-review': {
+      id: '/api/bersa-corpus-review'
+      path: '/api/bersa-corpus-review'
+      fullPath: '/api/bersa-corpus-review'
+      preLoaderRoute: typeof ApiBersaCorpusReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/transcribe': {
       id: '/api/transcribe'
       path: '/api/transcribe'
@@ -630,18 +732,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWriterShareRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/bersa-ai/$action': {
-      id: '/api/bersa-ai/$action'
-      path: '/api/bersa-ai/$action'
-      fullPath: '/api/bersa-ai/$action'
-      preLoaderRoute: typeof ApiBersaAiActionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/editeur/$id': {
       id: '/editeur/$id'
       path: '/editeur/$id'
       fullPath: '/editeur/$id'
       preLoaderRoute: typeof EditeurIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/facture/$id': {
+      id: '/facture/$id'
+      path: '/facture/$id'
+      fullPath: '/facture/$id'
+      preLoaderRoute: typeof FactureIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lecteur/$id': {
@@ -658,18 +760,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PartageTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/facture/$id': {
-      id: '/facture/$id'
-      path: '/facture/$id'
-      fullPath: '/facture/$id'
-      preLoaderRoute: typeof FactureIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/~oauth/initiate': {
       id: '/~oauth/initiate'
       path: '/~oauth/initiate'
       fullPath: '/~oauth/initiate'
       preLoaderRoute: typeof Char126oauthInitiateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bersa-ai/$action': {
+      id: '/api/bersa-ai/$action'
+      path: '/api/bersa-ai/$action'
+      fullPath: '/api/bersa-ai/$action'
+      preLoaderRoute: typeof ApiBersaAiActionRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -680,10 +782,10 @@ const rootRouteChildren: RootRouteChildren = {
   AbonnementsRoute: AbonnementsRoute,
   AccueilRoute: AccueilRoute,
   AntiPlagiatRoute: AntiPlagiatRoute,
-  BersaAiRoute: BersaAiRoute,
-  BersaLmRoute: BersaLmRoute,
   AppRoute: AppRoute,
   AssistantRoute: AssistantRoute,
+  BersaAiRoute: BersaAiRoute,
+  BersaLmRoute: BersaLmRoute,
   BibliothequeRoute: BibliothequeRoute,
   ContactRoute: ContactRoute,
   CvStudioRoute: CvStudioRoute,
@@ -699,15 +801,20 @@ const rootRouteChildren: RootRouteChildren = {
   ProfilRoute: ProfilRoute,
   RedactionRoute: RedactionRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiBersaCorpusDiscoverRoute: ApiBersaCorpusDiscoverRoute,
+  ApiBersaCorpusDocumentDownloadRoute: ApiBersaCorpusDocumentDownloadRoute,
+  ApiBersaCorpusDocumentQuarantineRoute: ApiBersaCorpusDocumentQuarantineRoute,
+  ApiBersaCorpusImportRoute: ApiBersaCorpusImportRoute,
+  ApiBersaCorpusReviewRoute: ApiBersaCorpusReviewRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiWriterRoute: ApiWriterRoute,
   ApiWriterShareRoute: ApiWriterShareRoute,
-  ApiBersaAiActionRoute: ApiBersaAiActionRoute,
   EditeurIdRoute: EditeurIdRoute,
+  FactureIdRoute: FactureIdRoute,
   LecteurIdRoute: LecteurIdRoute,
   PartageTokenRoute: PartageTokenRoute,
-  FactureIdRoute: FactureIdRoute,
   Char126oauthInitiateRoute: Char126oauthInitiateRoute,
+  ApiBersaAiActionRoute: ApiBersaAiActionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

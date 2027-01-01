@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { Editor, Node } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { buildReaderPaper, readerPageGeometry } from "@/lib/document-reader-paper";
+import { attachLayout } from "@/lib/writer-layout";
+import { WriterPageNode, insertWriterPagesAtSelection } from "@/lib/writer-page-node";
+
+describe("fidélité du papier importé", () => {
+  it("conserve des dimensions personnalisées et les quatre marges, y compris zéro", () => {
+    expect(readerPageGeometry({ pageWidthPx: 900, pageHeightPx: 600, pageInsets: { top: 0, right: 32, bottom: 45, left: 64 } }))
+      .toEqual({ width: 900, height: 600, top: 0, right: 32, bottom: 45, left: 64 });
+  });
+  it("ne change pas les dimensions physiques ni les styles lorsque le lecteur est ajusté au téléphone", () => {
+    const raw = attachLayout('<h1 style="font-family:Georgia;font-size:24pt;color:#a00000">Titre</h1><p>Un   texte\tconservé</p>',
+      { version: 2, fontFamily: "Georgia", fontSize: "12pt", pageInsets: { top: 20, right: 30, bottom: 40, left: 50 } });
+    const desktop = new DOMParser().parseFromString(buildReaderPaper(raw, "Exemple", 1280), "text/html");
+    const mobile = new DOMParser().parseFromString(buildReaderPaper(raw, "Exemple", 360), "text/html");
+    expect(mobile.querySelector<HTMLElement>(".reader-paper")?.style.width)
+      .toBe(desktop.querySelector<HTMLElement>(".reader-paper")?.style.width);
+    expect(mobile.querySelector<HTMLElement>(".reader-paper")?.style.padding).toBe("20px 30px 40px 50px");
+    expect(mobile.querySelector("p")?.textContent).toBe("Un   texte\tconservé");
+    expect(mobile.querySelector<HTMLElement>("h1")?.style.fontSize).toBe("24pt");
+    expect(mobile.querySelector<HTMLElement>(".reader-paper-stack")?.style.getPropertyValue("zoom")).not.toBe("1");
+  });
+  it("respecte chaque section et ne réapplique pas la première mise en page aux suivantes", () => {
+    const doc = document.createElement("div");
+    for (const width of [900, 500]) {
+      const section = document.createElement("section");
+      section.setAttribute("data-writer-page", "");
+      section.setAttribute("data-page-settings", JSON.stringify({ pageWidthPx: width, pageHeightPx: 600 }));
+      section.innerHTML = '<table style="width:240px"><tr><td style="border:0px solid transparent;padding:0">Cellule</td></tr></table>';
+      doc.append(section);
+    }
+    const parsed = new DOMParser().parseFromString(buildReaderPaper(doc.innerHTML, "Sections"), "text/html");
+    expect(Array.from(parsed.querySelectorAll<HTMLElement>(".reader-paper")).map(el => el.style.width)).toEqual(["900px", "500px"]);
+    expect(parsed.querySelector<HTMLTableElement>("table")?.style.width).toBe("240px");
+    expect(parsed.querySelector<HTMLTableCellElement>("td")?.style.borderWidth).toBe("0px");
+  });
+  it("retire le contenu actif avant d’afficher le document", () => {
+    const parsed = new DOMParser().parseFromString(buildReaderPaper('<script>alert(1)</script><p onclick="alert(1)">Texte</p><img src="javascript:alert(1)">', "Titre"), "text/html");
+    expect(parsed.querySelector("script")).toBeNull();
+    expect(parsed.querySelector("p")?.hasAttribute("onclick")).toBe(false);
+    expect(parsed.querySelector("img")?.hasAttribute("src")).toBe(false);
+    expect(parsed.querySelector("p")?.textContent).toBe("Texte");
+  });
+  it("insère les espaces multiples et les tabulations sans les condenser dans Writer", () => {
+    const root = Node.create({ name: "doc", topNode: true, content: "writerPage+" });
+    const editor = new Editor({
+      extensions: [StarterKit.configure({ document: false }), root, WriterPageNode],
+      content: '<section data-writer-page=""><p></p></section>',
+    });
+    try {
+      expect(insertWriterPagesAtSelection(editor, '<section data-writer-page=""><p>Un   texte\tconservé</p></section>')).toBe(true);
+      expect(editor.state.doc.textContent).toBe("Un   texte\tconservé");
+    } finally { editor.destroy(); }
+  });
+});

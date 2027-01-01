@@ -290,7 +290,7 @@ export const WriterPageNode = Node.create({
       dom.className = "writer-page-node";
       dom.setAttribute("data-writer-page", "");
       const contentStyles = document.createElement("style");
-      contentStyles.textContent = ".writer-page-node-content{box-sizing:border-box;width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere}.writer-page-node-content img,.writer-page-node-content svg,.writer-page-node-content video,.writer-page-node-content canvas{max-width:100%!important;height:auto}.writer-page-node-content table{box-sizing:border-box;width:100%!important;max-width:100%!important;table-layout:fixed;border-collapse:collapse}.writer-page-node-content th,.writer-page-node-content td{box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere}.writer-page-node-content pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}";
+      contentStyles.textContent = ".writer-page-node-content{box-sizing:border-box;width:100%;min-width:0;max-width:100%;overflow-wrap:break-word;white-space:pre-wrap}.writer-page-node-content img,.writer-page-node-content svg,.writer-page-node-content video,.writer-page-node-content canvas{max-width:100%;height:auto}.writer-page-node-content table{box-sizing:border-box;max-width:100%;border-collapse:collapse}.writer-page-node-content th,.writer-page-node-content td{box-sizing:border-box;min-width:0;overflow-wrap:break-word}.writer-page-node-content pre{max-width:100%;white-space:pre-wrap;overflow-wrap:break-word}";
       const contentDOM = document.createElement("div");
       contentDOM.className = "writer-page-node-content";
       contentDOM.style.boxSizing = "border-box";
@@ -561,7 +561,7 @@ export function insertWriterPagesAtSelection(editor: Editor, html: string): bool
 
   const container = document.createElement("div");
   container.innerHTML = html;
-  const parsed = ProseMirrorDOMParser.fromSchema(state.schema).parseSlice(container);
+  const parsed = ProseMirrorDOMParser.fromSchema(state.schema).parseSlice(container, { preserveWhitespace: "full" });
   let importedPages = parsed.content.content.slice();
   const pageType = state.schema.nodes["writerPage"];
   if (!pageType || !importedPages.length) return false;

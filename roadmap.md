@@ -113,3 +113,8 @@
 - [ ] Plans par format, rédaction sans titres doublés, bibliographie sourcée et finalisation
 - [ ] Papier multipage, commandes fixes, Étapes = plan, Document verrouillé, reprise après retour
 - [ ] Restaurer contrôle authentifié/quota, tester flux réel et enregistrer les changements
+
+## Demande actuelle : fidélité des documents importés
+- [ ] Corriger les styles forcés du papier, les espaces et les tableaux importés
+- [ ] Afficher le lecteur et son impression avec les dimensions et styles conservés
+- [ ] Vérifier les imports, l’édition et le papier sur ordinateur et téléphone

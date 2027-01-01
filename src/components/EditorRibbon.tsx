@@ -1297,7 +1297,11 @@ export function EditorRibbon({
             const result = await importDocumentFile(file);
             if (!result.html.trim()) throw new Error("Le fichier ne contient aucun contenu importable.");
             const hasStructuralPages = /<section\b[^>]*data-writer-page/i.test(result.html);
-            importedParts.push(hasStructuralPages ? result.html : `<section data-writer-page="">${result.html}</section>`);
+            const imported = new DOMParser().parseFromString(hasStructuralPages ? result.html : `<section data-writer-page="">${result.html}</section>`, "text/html");
+            if (result.layout) imported.body.querySelectorAll("section[data-writer-page]").forEach(page => {
+              if (!page.hasAttribute("data-page-settings")) page.setAttribute("data-page-settings", JSON.stringify(result.layout));
+            });
+            importedParts.push(imported.body.innerHTML);
             insertedCount += 1;
           } catch (error) {
             failures.push(`${file.name} : ${error instanceof Error ? error.message : "import impossible"}`);
