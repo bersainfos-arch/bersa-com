@@ -21,6 +21,44 @@ describe("géométrie canonique des feuilles", () => {
     expect(frame.body.width).toBe(650);
   });
 
+  it("ne déplace pas le corps lorsque l'en-tête tient déjà dans la marge importée", () => {
+    const frame = resolveWriterPageFrame({
+      ...base,
+      insets: { top: 120, right: 72, bottom: 140, left: 72 },
+      headerDistance: 24,
+      headerHeight: 30,
+      footerDistance: 24,
+      footerHeight: 30,
+    });
+    expect(frame.valid).toBe(true);
+    expect(frame.body.y).toBe(120);
+    expect(frame.body.height).toBe(1123 - 120 - 140);
+  });
+
+  it("signale un en-tête qui dépasse la marge sans agrandir celle-ci", () => {
+    const frame = resolveWriterPageFrame({
+      ...base,
+      insets: { top: 60, right: 72, bottom: 96, left: 72 },
+      headerDistance: 40,
+      headerHeight: 30,
+    });
+    expect(frame.valid).toBe(false);
+    expect(frame.errors).toContain("header-overlaps-body-margin");
+    expect(frame.body.y).toBe(60);
+  });
+
+  it("signale un pied de page qui empiète sur la marge du corps", () => {
+    const frame = resolveWriterPageFrame({
+      ...base,
+      insets: { top: 96, right: 72, bottom: 60, left: 72 },
+      footerDistance: 40,
+      footerHeight: 30,
+    });
+    expect(frame.valid).toBe(false);
+    expect(frame.errors).toContain("footer-overlaps-body-margin");
+    expect(frame.body.y + frame.body.height).toBe(1123 - 60);
+  });
+
   it("réserve la hauteur des notes avant de fixer la limite du corps", () => {
     const withoutNotes = resolveWriterPageFrame(base);
     const withNotes = resolveWriterPageFrame({ ...base, footnoteHeight: 80 });
