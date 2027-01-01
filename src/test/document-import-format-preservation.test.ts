@@ -3268,6 +3268,7 @@ describe("import PDF — texte typographié", () => {
     const pages = Array.from(parsed.body.querySelectorAll<HTMLElement>("section[data-writer-page]"));
     expect(pages).toHaveLength(2);
     expect(pages.map(page => page.dataset["sourcePageNumber"])).toEqual(["1", "2"]);
+    expect(pages.map(page => page.dataset["sourcePageCount"])).toEqual(["2", "2"]);
     const first = JSON.parse(pages[0]!.dataset["pageSettings"] || "{}");
     const second = JSON.parse(pages[1]!.dataset["pageSettings"] || "{}");
     expect(first.pageWidthPx).not.toBe(second.pageWidthPx);
