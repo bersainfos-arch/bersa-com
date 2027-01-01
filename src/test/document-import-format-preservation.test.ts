@@ -20,8 +20,9 @@ describe("extraction du texte PDF", () => {
       { str: "Premier", transform: [10, 0, 0, 10, 20, 700], width: 34, height: 10 },
       { str: " mot du paragraphe", transform: [10, 0, 0, 10, 54.5, 700], width: 90, height: 10, hasEOL: true },
     ]);
-    expect(html).toContain("Premier mot du paragraphe");
-    expect(html).not.toContain("Premier  mot");
+    const visibleText = new DOMParser().parseFromString(html, "text/html").body.textContent;
+    expect(visibleText).toBe("Premier mot du paragraphe");
+    expect(visibleText).not.toContain("Premier  mot");
     const plain = pdfTextItemsToPlainText([
       { str: "Premier", transform: [10, 0, 0, 10, 20, 700], width: 34, height: 10 },
       { str: " mot du paragraphe", transform: [10, 0, 0, 10, 54.5, 700], width: 90, height: 10, hasEOL: true },
@@ -34,7 +35,7 @@ describe("extraction du texte PDF", () => {
       { str: "Premier", transform: [10, 0, 0, 10, 20, 700], width: 34, height: 10 },
       { str: "mot", transform: [10, 0, 0, 10, 57, 700], width: 20, height: 10, hasEOL: true },
     ]);
-    expect(html).toContain("Premier mot");
+    expect(new DOMParser().parseFromString(html, "text/html").body.textContent).toBe("Premier mot");
   });
 
   it("convertit les fins de ligne PDF.js en vrais retours à la ligne", () => {
