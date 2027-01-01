@@ -137,12 +137,13 @@ const WRITER_FORMATS = new Set(Object.keys(WRITER_PAPER_DIMENSIONS_MM));
 
 export function pdfSectionPageLayout(
   rawSettings: unknown,
-  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined },
+  defaults: { format?: WriterPaperFormat; landscape?: boolean; marginPx: number; pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null; columns?: number | undefined; columnGap?: number | undefined; pageColor?: string | undefined; pageBorder?: boolean | undefined; pageBorderColor?: string | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; fontFamily?: string | undefined; fontSize?: string | undefined; lineSpacing?: number | string | undefined },
 ): PdfSectionPageLayout {
   const settings = normalizeWriterPageSettings(rawSettings, {
     format: defaults.format ?? "A4",
     orientation: defaults.landscape ? "Paysage" : "Portrait",
     margin: defaults.marginPx,
+    pageInsets: defaults.pageInsets,
     columns: defaults.columns ?? 1,
     columnGap: defaults.columnGap ?? 24,
     pageColor: defaults.pageColor || "#ffffff",
@@ -805,7 +806,7 @@ export function extractWriterDocumentHtml(html: string): string {
 }
 
 /** Paginate exported blocks and keep each note with its reference page. */
-export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; pageBorderColor?: string | undefined; watermark?: string | undefined; language?: string | undefined; direction?: "ltr" | "rtl" | undefined }) {
+export async function buildPdf(html: string, opts: { title?: string; marginPx: number; lineSpacing: number; headerText?: string; footerText?: string; firstHeaderText?: string | undefined; firstFooterText?: string | undefined; evenHeaderText?: string | undefined; evenFooterText?: string | undefined; differentOddEvenPages?: boolean | undefined; headerAlign?: "left" | "center" | "right" | undefined; footerAlign?: "left" | "center" | "right" | undefined; headerDistance?: string | undefined; footerDistance?: string | undefined; differentFirstPage?: boolean | undefined; pageInsets?: { top?: number; right?: number; bottom?: number; left?: number } | null; pageNumbers?: boolean; pageNumberAlign?: "left" | "center" | "right" | undefined; pageNumberPosition?: "header" | "footer" | undefined; pageNumberFormat?: "arabic" | "roman" | undefined; fontFamily?: string; fontSize?: string; columns?: number | undefined; columnGap?: number | undefined; columnSeparator?: boolean | undefined; landscape?: boolean; format?: WriterPaperFormat; pageBorder?: boolean | undefined; pageColor?: string | undefined; pageBorderColor?: string | undefined; watermark?: string | undefined; language?: string | undefined; direction?: "ltr" | "rtl" | undefined }) {
   // Le PDF est composé avec des objets texte/vectoriels. Aucune capture de feuille complète en PNG.
   const { jsPDF } = await import("jspdf");
   const source = document.createElement("div"); source.innerHTML = extractWriterDocumentHtml(html);
