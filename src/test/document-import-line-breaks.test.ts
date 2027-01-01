@@ -132,3 +132,28 @@ describe("retours à la ligne DOCX de bout en bout", () => {
     }
   });
 });
+
+describe("espaces OOXML et correspondance des styles de runs", () => {
+  it("conserve un run gras après des espaces Word normalisés par le convertisseur", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p>
+          <w:r><w:t>mot</w:t></w:r>
+          <w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">  suivant</w:t></w:r>
+        </w:p></w:body>
+      </w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+
+    // Mammoth peut réduire les deux espaces du run source à un seul dans le HTML.
+    const html = await restoreDocxDirectFormatting("<p>mot suivant</p>", buffer);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const paragraph = parsed.querySelector("p");
+    const boldRun = Array.from(parsed.querySelectorAll<HTMLElement>("[data-word-run='true']"))
+      .find(run => (run.textContent || "").trim() === "suivant");
+
+    expect(paragraph?.textContent).toBe("mot suivant");
+    expect(boldRun?.textContent?.trim()).toBe("suivant");
+    expect(boldRun?.style.fontWeight).toBe("700");
+  });
+});
