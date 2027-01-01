@@ -2373,8 +2373,8 @@ describe("aller-retour DOCX des marges et des marges d’en-tête/pied", () => {
     expect(settings.pageInsets.right).toBeCloseTo(1000 / 15);
     expect(settings.pageInsets.bottom).toBeCloseTo(1100 / 15);
     expect(settings.pageInsets.left).toBeCloseTo(800 / 15);
-    expect(settings.headerDistance).toBe("0.53cm");
-    expect(settings.footerDistance).toBe("0.79cm");
+    expect(settings.headerDistance).toBe("0.5292cm");
+    expect(settings.footerDistance).toBe("0.7938cm");
 
     const exported = await JSZip.loadAsync(buildDocxBytes({ type: "doc", content: [{
       type: "writerPage", attrs: { pageSettings: settings },
