@@ -99,7 +99,7 @@ function DocumentReader() {
     }
     const blob = new Blob([printableHtml()], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const base = doc.title.replace(/\\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_") || "document";
+    const base = doc.title.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_") || "document";
     const a = document.createElement("a");
     a.href = url; a.download = base + ".html";
     document.body.append(a); a.click(); a.remove();
@@ -118,7 +118,7 @@ function DocumentReader() {
         else if (navigator.clipboard) await navigator.clipboard.writeText(sourceUrl);
         return;
       }
-      const base = title.replace(/\\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_") || "document";
+      const base = title.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_") || "document";
       const file = new File([printableHtml()], base + ".html", { type: "text/html" });
       if (navigator.share && navigator.canShare?.({ files: [file] })) await navigator.share({ title, files: [file] });
       else if (navigator.share) await navigator.share({ title, text: "Copie HTML du document : " + title, url: window.location.href });
@@ -131,7 +131,7 @@ function DocumentReader() {
     if (!doc || !("speechSynthesis" in window)) return;
     if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); return; }
     const parsed = new DOMParser().parseFromString(doc.content, "text/html");
-    const text = (parsed.body.textContent || "").replace(/\\s+/g, " ").trim();
+    const text = (parsed.body.textContent || "").replace(/\s+/g, " ").trim();
     if (!text) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "fr-FR";
