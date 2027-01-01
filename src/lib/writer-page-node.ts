@@ -246,6 +246,16 @@ export const WriterPageNode = Node.create({
           ? { "data-source-page-count": String(attributes["sourcePageCount"]) }
           : {},
       },
+      sourcePageNumber: {
+        default: null,
+        parseHTML: element => {
+          const value = Number(element.getAttribute("data-source-page-number"));
+          return Number.isSafeInteger(value) && value > 0 ? value : null;
+        },
+        renderHTML: attributes => Number.isSafeInteger(attributes["sourcePageNumber"]) && attributes["sourcePageNumber"] > 0
+          ? { "data-source-page-number": String(attributes["sourcePageNumber"]) }
+          : {},
+      },
       // Paramètres propres à cette feuille. Le JSON est conservé dans le
       // document ProseMirror/HTML afin que chaque page puisse évoluer sans
       // dépendre uniquement des réglages React globaux.
