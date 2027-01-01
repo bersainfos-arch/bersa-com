@@ -1781,8 +1781,9 @@ describe("cascade finale du cadre physique en impression", () => {
 describe("boîte physique du navigateur à l’impression", () => {
   it("neutralise les marges implicites du navigateur sans écraser les marges du document", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const pageRule = styles.match(/@page\\s*\\{[^}]*\\}/)?.[0] ?? "";
-    expect(pageRule).toContain("margin: 0;");
+    const pageRules = [...styles.matchAll(/@page(?:\\s+[\\w-]+)?\\s*\\{[^}]*\\}/g)].map(match => match[0]);
+    expect(pageRules.length).toBeGreaterThan(0);
+    expect(pageRules.every(rule => rule.includes("margin: 0;"))).toBe(true);
     expect(styles).toContain("padding-top: var(--writer-page-padding-top");
     expect(styles).toContain("padding-right: var(--writer-page-padding-right");
     expect(styles).toContain("padding-bottom: var(--writer-page-padding-bottom");
