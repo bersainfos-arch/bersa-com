@@ -284,3 +284,15 @@ export function isFootnoteRichContentComplete(richText: string, sourceText: stri
   const source = compact(sourceText);
   return !source || compact(richText) === source;
 }
+
+
+/** Résout un appel de note vers la note rendue dans la couche papier, hors du DOM ProseMirror. */
+export function scrollToWriterFootnote(root: HTMLElement, href: string): boolean {
+  if (!href.startsWith("#") || href.length < 2) return false;
+  let id: string;
+  try { id = decodeURIComponent(href.slice(1)); } catch { return false; }
+  const target = Array.from(root.querySelectorAll<HTMLElement>("[id]")).find(element => element.id === id);
+  if (!target) return false;
+  target.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  return true;
+}
