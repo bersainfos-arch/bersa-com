@@ -12,6 +12,7 @@ import { getDocumentFormat, documentFormatLabel } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
 import { DocumentReaderPaper } from "@/components/DocumentReaderPaper";
 import { PdfReaderPages } from "@/components/PdfReaderPages";
+import { buildReaderPaper } from "@/lib/document-reader-paper";
 
 export const Route = createFileRoute("/lecteur/$id")({
   head: () => ({ meta: [
@@ -66,36 +67,54 @@ function DocumentReader() {
     setPageCount(Math.max(1, pages));
   }, [doc, html, pdf]);
 
+  const printableHtml = () => buildReaderPaper(doc?.content || "", doc?.title || "Document", Math.max(320, window.innerWidth - 24), 1);
   const print = () => {
-    if (pdf && sourceUrl) { const w = window.open(sourceUrl, "_blank", "noopener"); w?.focus(); return; }
+    setToolsOpen(false);
+    if (!doc) return;
+    if (pdf && sourceUrl) { const w = window.open(sourceUrl, "_blank"); if (!w) setError("Autorisez les fenêtres contextuelles pour imprimer le PDF."); else w.focus(); return; }
     const w = window.open("", "_blank");
-    if (!w || !doc) return;
-    w.document.write("<!doctype html><html><head><title></title></head><body>" + html + "</body></html>");
-    w.document.close(); w.focus(); setTimeout(() => w.print(), 250);
+    if (!w) { setError("Le navigateur a bloqué la fenêtre d’impression. Autorisez les fenêtres contextuelles puis réessayez."); return; }
+    w.document.open();
+    w.document.write(printableHtml());
+    w.document.close();
+    w.addEventListener("load", () => { w.focus(); w.print(); }, { once: true });
   };
   const download = () => {
+    setToolsOpen(false);
     if (!doc) return;
-    const blob = new Blob([doc.content], { type: "text/html;charset=utf-8" });
+    if (pdf && sourceUrl) { window.open(sourceUrl, "_blank"); return; }
+    const blob = new Blob([printableHtml()], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
+    const base = doc.title.replace(/\\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_") || "document";
     const a = document.createElement("a");
-    a.href = pdf && sourceUrl ? sourceUrl : url;
-    a.download = doc.title;
-    a.click();
-    if (!pdf) setTimeout(() => URL.revokeObjectURL(url), 1000);
+    a.href = url; a.download = base + ".html";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
   const share = async () => {
     if (!doc) return;
-    const text = doc.title + " — document consulté dans BERSA";
-    if (navigator.share) {
-      try { await navigator.share({ title: doc.title, text, url: window.location.href }); } catch { /* Annulation du partage. */ }
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(window.location.href);
+    const title = doc.title || "Document BERSA";
+    try {
+      if (pdf && sourceUrl) {
+        if (navigator.share) await navigator.share({ title, text: "Document PDF : " + title, url: sourceUrl });
+        else if (navigator.clipboard) await navigator.clipboard.writeText(sourceUrl);
+        return;
+      }
+      const base = title.replace(/\\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_") || "document";
+      const file = new File([printableHtml()], base + ".html", { type: "text/html" });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) await navigator.share({ title, files: [file] });
+      else if (navigator.share) await navigator.share({ title, text: "Copie HTML du document : " + title, url: window.location.href });
+      else if (navigator.clipboard) await navigator.clipboard.writeText(window.location.href);
+    } catch (cause) {
+      if (cause instanceof Error && cause.name !== "AbortError") setError("Le partage a échoué. Réessayez ou utilisez Télécharger une copie.");
     }
   };
   const speak = () => {
     if (!doc || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const text = doc.content.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+    if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); return; }
+    const parsed = new DOMParser().parseFromString(doc.content, "text/html");
+    const text = (parsed.body.textContent || "").replace(/\\s+/g, " ").trim();
+    if (!text) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "fr-FR";
     window.speechSynthesis.speak(utterance);
@@ -139,11 +158,11 @@ function DocumentReader() {
 
         <main className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" onClick={() => toolsOpen && setToolsOpen(false)}>
           {pdf
-            ? <PdfReaderPages url={sourceUrl} zoom={zoom} onPageCount={setPageCount} onPageChange={onPageChange} />
+            ? <PdfReaderPages url={sourceUrl} zoom={zoom} query={searchOpen ? query : ""} onPageCount={setPageCount} onPageChange={onPageChange} />
             : <div className="mx-auto min-h-full w-full max-w-[900px] py-3">
                 {format === "image" && !/<img\b/i.test(html)
                   ? <div className="m-4 flex min-h-64 flex-col items-center justify-center gap-2 bg-white p-8 text-center text-slate-500"><FileText className="h-10 w-10" /><p className="text-sm">Aucune image originale n’est intégrée à ce document.</p></div>
-                  : <DocumentReaderPaper content={doc.content} title={doc.title} zoom={zoom} onPageCount={setPageCount} onPageChange={onPageChange} />}
+                  : <DocumentReaderPaper content={doc.content} title={doc.title} zoom={zoom} query={searchOpen ? query : ""} onPageCount={setPageCount} onPageChange={onPageChange} />}
               </div>}
         </main>
 
