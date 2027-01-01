@@ -1,5 +1,6 @@
 import { WRITER_PAPER_DIMENSIONS_TWIPS, type WriterPaperFormat } from "./writer-viewport";
-import { buildWriterSectionLayout, distanceToTwips, writerPageReserves, writerInkForColor } from "./writer-layout";
+import { buildWriterSectionLayout, distanceToTwips, writerInkForColor } from "./writer-layout";
+import { resolveWriterPageFrame } from "./writer-page-frame";
 import { resolveWriterImageDimension } from "./writer-image-model";
 
 // Real Office Open XML (.docx) writer: builds WordprocessingML from Tiptap JSON, including horizontal and vertical table merges
@@ -841,9 +842,17 @@ export function buildDocxBytes(doc: JNode, opts: DocxOptions = {}, imgs: Img[] =
     && opts.pageNumberAlign === "right" && opts.footerAlign === "left" && footerTextLines > 0;
   const headerLines = Math.max(1, headerTextLines + (opts.pageNumbers && pageNumberInHeader && headerTextLines > 0 && !headerSharesLineWithPageNumber ? 1 : 0));
   const footerLines = Math.max(1, footerTextLines + (opts.pageNumbers && !pageNumberInHeader && footerTextLines > 0 && !footerSharesLineWithPageNumber ? 1 : 0));
-  const reserves = writerPageReserves(marginPx, opts.headerDistance, opts.footerDistance, Math.max(30, headerLines * 14.4 + 14.7), Math.max(30, footerLines * 14.4 + 14.7));
-  const topMargin = Math.round(reserves.top * 15);
-  const bottomMargin = Math.round(reserves.bottom * 15);
+  const frame = resolveWriterPageFrame({
+    width: pw / 15,
+    height: ph / 15,
+    insets: { top: marginPx, right: marginPx, bottom: marginPx, left: marginPx },
+    headerDistance: distanceToTwips(opts.headerDistance || "1.25cm") / 15,
+    footerDistance: distanceToTwips(opts.footerDistance || "1.25cm") / 15,
+    headerHeight: Math.max(30, headerLines * 14.4 + 14.7),
+    footerHeight: Math.max(30, footerLines * 14.4 + 14.7),
+  });
+  const topMargin = Math.round(frame.body.y * 15);
+  const bottomMargin = Math.round((ph / 15 - frame.body.y - frame.body.height) * 15);
   const line = Math.round((opts.lineSpacing ?? 1.15) * 240);
   const notes: JNode[] = [];
   const collectNotes = (n: JNode) => { if (n.type === "footnote") notes.push(n); n.content?.forEach(collectNotes); }; collectNotes(doc);
