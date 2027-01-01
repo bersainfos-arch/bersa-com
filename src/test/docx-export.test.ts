@@ -1069,6 +1069,41 @@ describe("export Word réel", () => {
     expect(value.indexOf("Première feuille")).toBeLessThan(value.indexOf("Deuxième feuille"));
   });
 
+
+  it("exporte les dimensions et marges propres à une feuille Writer dans la section DOCX", () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [
+        {
+          type: "writerPage",
+          attrs: {
+            pageSettings: {
+              format: "A4",
+              orientation: "Portrait",
+              pageWidthPx: 794,
+              pageHeightPx: 1123,
+              pageInsets: { top: 96, right: 72, bottom: 110, left: 72 },
+              columns: 2,
+              columnGap: 24,
+            },
+          },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Section aux dimensions propres" }] }],
+        },
+        {
+          type: "writerPage",
+          attrs: { pageSettings: { format: "A4", orientation: "Paysage" } },
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Section suivante" }] }],
+        },
+      ],
+    });
+    const archiveText = new TextDecoder().decode(bytes);
+    expect(archiveText).toContain('<w:pgSz w:w="11910" w:h="16845"');
+    expect(archiveText).toContain('<w:pgMar w:top="1440" w:right="1080" w:bottom="1650" w:left="1080"');
+    expect(archiveText).toContain('<w:cols w:num="2"');
+    expect(archiveText).toContain("Section aux dimensions propres");
+    expect(archiveText).toContain("Section suivante");
+  });
+
   it("ne double pas un saut manuel déjà placé à la fin d'une feuille", () => {
     const bytes = buildDocxBytes({
       type: "doc",
