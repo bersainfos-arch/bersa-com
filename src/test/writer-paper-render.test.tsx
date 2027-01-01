@@ -1716,3 +1716,21 @@ describe("réserve des notes strictement par page", () => {
   });
 });
 
+
+
+describe("marges physiques asymétriques dans le rendu CSS du papier", () => {
+  it("ne remplace plus les marges gauche/droite ni la typographie de section par des valeurs A4 génériques", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.indexOf(".home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {");
+    const end = styles.indexOf("\\n}", start);
+    const pageRule = styles.slice(start, end);
+    expect(pageRule).toContain("--pad-left: var(--writer-page-padding-left");
+    expect(pageRule).toContain("--pad-right: var(--writer-page-padding-right");
+    expect(pageRule).toContain("padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left) !important;");
+    expect(pageRule).toContain("font-family: var(--writer-font-family");
+    expect(pageRule).toContain("font-size: var(--writer-font-size");
+    expect(pageRule).toContain("line-height: var(--writer-line");
+    expect(pageRule).not.toContain("padding: var(--writer-page-padding-top, var(--pad-y)) var(--pad-x)");
+  });
+});
+
