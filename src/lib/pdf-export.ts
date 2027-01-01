@@ -658,7 +658,7 @@ export function pdfPositionedTextRuns(
     // Range peut renvoyer un fragment contenant à la fois du texte et des espaces.
     // Découper en conservant les séparateurs évite de réintroduire les blancs CSS
     // dans le texte PDF, tout en gardant l'abscisse mesurée de chaque mot.
-    for (const token of segment.text.split(/(\\s+)/u)) {
+    for (const token of segment.text.split(/(\s+)/u)) {
       if (!token) continue;
       if (/^\\s+$/u.test(token)) {
         flush();
