@@ -172,6 +172,16 @@ export function validatePaginationPlan(
       errors.push(`fragment-order-or-range-mismatch:${index}`);
       break;
     }
+    // Le plan ne peut pas modifier la hauteur ou la nature du fragment mesuré :
+    // sinon un rendu pourrait faire disparaître artificiellement un débordement.
+    if (
+      !Number.isFinite(actual.height) ||
+      !Number.isFinite(expected.height) ||
+      Math.abs(actual.height - expected.height) > 0.01 ||
+      actual.kind !== expected.kind
+    ) {
+      errors.push(`fragment-measurement-mismatch:${index}`);
+    }
     if (!Number.isInteger(actual.from) || !Number.isInteger(actual.to) || actual.from < 0 || actual.to <= actual.from) {
       errors.push(`invalid-source-range:${index}`);
     }
