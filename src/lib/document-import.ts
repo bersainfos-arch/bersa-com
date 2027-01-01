@@ -557,7 +557,7 @@ function xmlText(element: Element | null): string {
           // Seul le résultat PAGE est recalculé par la pagination de Writer.
           // Les résultats REF, PAGEREF, NOTEREF, DATE, etc. restent du texte utile
           // pour faire correspondre les paragraphes OOXML au HTML importé.
-          field.skipResult = /\\bPAGE\\b/i.test(field.instruction);
+          field.skipResult = /\bPAGE\b/i.test(field.instruction);
         } else if (fieldType === "end") fields.pop();
         return;
       }
@@ -567,17 +567,17 @@ function xmlText(element: Element | null): string {
       }
       if (el.localName === "fldSimple") {
         const instruction = getAttributeByLocalName(el, "instr") || el.getAttribute("w:instr") || "";
-        if (/\\bPAGE\\b/i.test(instruction)) return;
+        if (/\bPAGE\b/i.test(instruction)) return;
       }
       if (el.localName === "t") {
         if (!fields.some(field => field.skipResult)) parts.push(el.textContent || "");
-      } else if (el.localName === "tab") parts.push("\\t");
-      else if (el.localName === "br" || el.localName === "cr") parts.push("\\n");
+      } else if (el.localName === "tab") parts.push("\t");
+      else if (el.localName === "br" || el.localName === "cr") parts.push("\n");
       else Array.from(el.childNodes).forEach(walk);
     };
     Array.from(paragraph.childNodes).forEach(walk);
     return parts.join("").trim();
-  }).filter(Boolean).join("\\n");
+  }).filter(Boolean).join("\n");
 }
 
 /**
