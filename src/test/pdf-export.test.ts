@@ -473,6 +473,18 @@ describe("préparation PDF des pages Writer", () => {
   });
 });
 
+describe("alignements propres aux sections PDF", () => {
+  it("conserve l’alignement importé de la section pour la pagination", () => {
+    const section = pdfSectionPageLayout({
+      headerAlign: "left", footerAlign: "right",
+    }, { marginPx: 96 });
+    expect(section.headerAlign).toBe("left");
+    expect(section.footerAlign).toBe("right");
+    expect(headerPageNumberSharesLine(1, true, section.headerAlign, "right", "header")).toBe(true);
+    expect(footerPageNumberSharesLine(1, true, section.footerAlign, "left")).toBe(false);
+  });
+});
+
 describe("alignement de l'en-tête PDF", () => {
   it("réserve et place le numéro à droite de l'en-tête sur une ligne partagée", () => {
     expect(headerPageNumberSharesLine(1, true, "left", "right", "header")).toBe(true);
