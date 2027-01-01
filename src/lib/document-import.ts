@@ -3074,13 +3074,15 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     if (tag === "p" || tag === "h") {
       const content = Array.from(el.childNodes).map(inline).join("");
       const paragraphStyle = paragraphCssFor(attr(el, "style-name"));
+      const breakBefore = /(?:^|;)\\s*break-before\\s*:\\s*page(?:;|$)/i.test(paragraphStyle);
+      const breakAfter = /(?:^|;)\\s*break-after\\s*:\\s*page(?:;|$)/i.test(paragraphStyle);
+      const breakMarker = '<div class="page-break" data-imported-page-break="true"></div>';
       const styleAttribute = paragraphStyle ? ' style="' + esc(paragraphStyle) + '"' : "";
-      if (!content.trim()) return "<p" + styleAttribute + "></p>";
-      if (tag === "h") {
-        const level = Math.min(6, Math.max(1, Number(attr(el, "outline-level") || 1)));
-        return "<h" + level + styleAttribute + ">" + content + "</h" + level + ">";
-      }
-      return "<p" + styleAttribute + ">" + content + "</p>";
+      const tagName = tag === "h"
+        ? "h" + Math.min(6, Math.max(1, Number(attr(el, "outline-level") || 1)))
+        : "p";
+      const block = "<" + tagName + styleAttribute + ">" + content + "</" + tagName + ">";
+      return (breakBefore ? breakMarker : "") + block + (breakAfter ? breakMarker : "");
     }
     if (tag === "list") {
       const items = Array.from(el.children).filter(child => child.localName === "list-item")
