@@ -1993,6 +1993,28 @@ describe("sécurisation des identifiants de notes dans DOCX", () => {
     expect(new Set(referenceIds).size).toBe(referenceIds.length);
   });
 
+  it("conserve les distances d’en-tête et de pied nulles dans le XML Word exporté", async () => {
+    const bytes = buildDocxBytes({
+      type: "doc",
+      content: [{
+        type: "writerPage",
+        attrs: { pageSettings: {
+          format: "A4", orientation: "Portrait",
+          pageInsets: { top: 72, right: 72, bottom: 72, left: 72 },
+          headerDistance: "0cm", footerDistance: "0cm",
+          headerText: "En-tête conservé", footerText: "Pied conservé",
+        } },
+        content: [{ type: "paragraph", content: [{ type: "text", text: "Corps du document" }] }],
+      }],
+    });
+    const archive = await JSZip.loadAsync(bytes);
+    const xml = await archive.file("word/document.xml")!.async("string");
+    expect(xml).toContain('w:header="0"');
+    expect(xml).toContain('w:footer="0"');
+    expect(await archive.file("word/section0Header0.xml")!.async("string")).toContain("En-tête conservé");
+    expect(await archive.file("word/section0Footer0.xml")!.async("string")).toContain("Pied conservé");
+  });
+
   it("exporte les en-têtes et pieds distincts de chaque section DOCX", async () => {
     const bytes = buildDocxBytes({
       type: "doc",
