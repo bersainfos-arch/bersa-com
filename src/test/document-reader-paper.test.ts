@@ -36,6 +36,14 @@ describe("fidélité du papier importé", () => {
     expect(parsed.querySelector<HTMLTableElement>("table")?.style.width).toBe("240px");
     expect(parsed.querySelector<HTMLTableCellElement>("td")?.style.borderWidth).toBe("0px");
   });
+  it("prépare le découpage des longs paragraphes et les commandes de recherche dans le lecteur", () => {
+    const parsed = new DOMParser().parseFromString(buildReaderPaper("<p>" + "Un paragraphe très long. ".repeat(1200) + "</p>", "Long"), "text/html");
+    const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]");
+    expect(pagination?.textContent).toContain("splitBlock");
+    expect(pagination?.textContent).toContain("makePage");
+    expect(pagination?.textContent).toContain("bersa-reader-search");
+    expect(parsed.querySelector<HTMLElement>(".reader-paper")?.style.height).toBe("1123px");
+  });
   it("retire le contenu actif avant d’afficher le document", () => {
     const parsed = new DOMParser().parseFromString(buildReaderPaper('<script>alert(1)</script><p onclick="alert(1)">Texte</p><img src="javascript:alert(1)">', "Titre"), "text/html");
     expect(parsed.querySelectorAll("script:not([data-bersa-reader-pagination])").length).toBe(0);
