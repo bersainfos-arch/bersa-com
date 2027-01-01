@@ -4,7 +4,7 @@ import type { PageSettings } from "./EditorRibbon";
 import type { FootnoteItem } from "@/lib/footnotes";
 import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
 import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
-import { resolveWriterPageFrame } from "@/lib/writer-page-frame";
+import { resolveWriterPageFrame, resolveWriterMarginBandHeights } from "@/lib/writer-page-frame";
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
@@ -696,16 +696,30 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           : structuralPages[pageLayout.structuralPageIndex];
         if (!structuralPage) continue;
 
-        const headers = Array.from(marginPage.querySelectorAll<HTMLElement>(".writer-internal-header"));
-        const headerNumbers = Array.from(marginPage.querySelectorAll<HTMLElement>(".writer-header-page-number"));
-        const footers = Array.from(marginPage.querySelectorAll<HTMLElement>(".writer-internal-footer, .writer-footer-row textarea"));
+        const headerElements = Array.from(marginPage.querySelectorAll<HTMLElement>(".writer-internal-header, .writer-header-page-number"));
+        const footerElements = Array.from(marginPage.querySelectorAll<HTMLElement>(".writer-internal-footer, .writer-footer-row textarea"));
         const headerDistancePx = distanceToPixels(pageLayout.headerDistance || "1.25cm");
-        const headerHeight = Math.max(
-          0,
-          ...headers.map(el => el.offsetHeight),
-          ...headerNumbers.map(el => Math.max(0, el.offsetTop + el.offsetHeight - headerDistancePx)),
-        );
-        const footerHeight = footers.length ? Math.max(...footers.map(el => el.offsetHeight)) : 0;
+        const footerDistancePx = distanceToPixels(pageLayout.footerDistance || "1.25cm");
+        const marginRect = marginPage.getBoundingClientRect();
+        const marginScale = marginRect.width > 0 && marginPage.offsetWidth > 0
+          ? marginRect.width / marginPage.offsetWidth
+          : 1;
+        const toPageRect = (element: HTMLElement) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            top: (rect.top - marginRect.top) / marginScale,
+            bottom: (rect.bottom - marginRect.top) / marginScale,
+          };
+        };
+        const bandHeights = resolveWriterMarginBandHeights({
+          pageHeight: pageLayout.height,
+          headerDistance: headerDistancePx,
+          footerDistance: footerDistancePx,
+          headers: headerElements.map(toPageRect),
+          footers: footerElements.map(toPageRect),
+        });
+        const headerHeight = bandHeights.headerHeight;
+        const footerHeight = bandHeights.footerHeight;
         const pageInsets = resolveWriterPageInsets(
           pageLayout.settings["pageInsets"],
           writerMarginPixels(pageLayout.margin),
@@ -715,7 +729,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
           height: pageLayout.height,
           insets: pageInsets,
           headerDistance: headerDistancePx,
-          footerDistance: distanceToPixels(pageLayout.footerDistance || "1.25cm"),
+          footerDistance: footerDistancePx,
           headerHeight: headerHeight + 8,
           footerHeight: footerHeight + 8,
           // Les notes restent réservées individuellement par page.
