@@ -106,9 +106,50 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   doc.head.append(style);
   const pagination = doc.createElement("script");
   pagination.dataset["bersaReaderPagination"] = "true";
-  pagination.textContent = "(() => {\n  const stack = document.querySelector(\".reader-paper-stack\");\n  if (!stack) return;\n  const first = stack.firstElementChild;\n  if (!first) return;\n  if (stack.children.length === 1 && first.hasAttribute(\"data-reader-generated\")) {\n    const pageHeight = Number.parseFloat(first.style.height || first.style.minHeight) || first.getBoundingClientRect().height;\n    const bottomInset = Number.parseFloat(getComputedStyle(first).paddingBottom) || 0;\n    const bands = Array.from(first.children).filter(node => node.classList.contains(\"reader-header\") || node.classList.contains(\"reader-footer\"));\n    const content = Array.from(first.childNodes).filter(node => !(node.nodeType === 1 && (node.classList.contains(\"reader-header\") || node.classList.contains(\"reader-footer\"))));\n    const makePage = () => {\n      const next = first.cloneNode(false);\n      next.replaceChildren(...bands.map(band => band.cloneNode(true)));\n      stack.append(next);\n      return next;\n    };\n    let current = first;\n    current.replaceChildren(...bands.map(band => band.cloneNode(true)));\n    for (const node of content) {\n      current.append(node);\n      const rect = node.nodeType === 1 ? node.getBoundingClientRect() : null;\n      const pageRect = current.getBoundingClientRect();
+  pagination.textContent = String.raw`(() => {
+  const stack = document.querySelector(".reader-paper-stack");
+  if (!stack) return;
+  const first = stack.firstElementChild;
+  if (!first) return;
+  if (stack.children.length === 1 && first.hasAttribute("data-reader-generated")) {
+    const pageHeight = Number.parseFloat(first.style.height || first.style.minHeight) || first.getBoundingClientRect().height;
+    const bottomInset = Number.parseFloat(getComputedStyle(first).paddingBottom) || 0;
+    const bands = Array.from(first.children).filter(node => node.classList.contains("reader-header") || node.classList.contains("reader-footer"));
+    const content = Array.from(first.childNodes).filter(node => !(node.nodeType === 1 && (node.classList.contains("reader-header") || node.classList.contains("reader-footer"))));
+    const makePage = () => {
+      const next = first.cloneNode(false);
+      next.replaceChildren(...bands.map(band => band.cloneNode(true)));
+      stack.append(next);
+      return next;
+    };
+    let current = first;
+    current.replaceChildren(...bands.map(band => band.cloneNode(true)));
+    for (const node of content) {
+      current.append(node);
+      const rect = node.nodeType === 1 ? node.getBoundingClientRect() : null;
+      const pageRect = current.getBoundingClientRect();
       const scale = pageRect.height / pageHeight;
-      const limit = pageRect.top + pageRect.height - bottomInset * scale;\n      const blocks = Array.from(current.childNodes).filter(item => item.nodeType !== 1 || (!item.classList.contains(\"reader-header\") && !item.classList.contains(\"reader-footer\")));\n      if (rect && rect.bottom > limit + 1 && blocks.length > 1) {\n        current.removeChild(node);\n        current = makePage();\n        current.append(node);\n      }\n    }\n  }\n  const report = () => {\n    const pages = Array.from(stack.children);\n    parent.postMessage({ type: \"bersa-reader-page-count\", count: pages.length }, \"*\");\n    const marker = Math.max(40, window.innerHeight * 0.22);\n    let current = 1;\n    pages.forEach((page, index) => { if (page.getBoundingClientRect().top <= marker) current = index + 1; });\n    parent.postMessage({ type: \"bersa-reader-current-page\", page: current }, \"*\");\n  };\n  window.addEventListener(\"scroll\", report, { passive: true });\n  window.addEventListener(\"resize\", report);\n  requestAnimationFrame(() => requestAnimationFrame(report));\n})();";
+      const limit = pageRect.top + pageRect.height - bottomInset * scale;
+      const blocks = Array.from(current.childNodes).filter(item => item.nodeType !== 1 || (!item.classList.contains("reader-header") && !item.classList.contains("reader-footer")));
+      if (rect && rect.bottom > limit + 1 && blocks.length > 1) {
+        current.removeChild(node);
+        current = makePage();
+        current.append(node);
+      }
+    }
+  }
+  const report = () => {
+    const pages = Array.from(stack.children);
+    parent.postMessage({ type: "bersa-reader-page-count", count: pages.length }, "*");
+    const marker = Math.max(40, window.innerHeight * 0.22);
+    let current = 1;
+    pages.forEach((page, index) => { if (page.getBoundingClientRect().top <= marker) current = index + 1; });
+    parent.postMessage({ type: "bersa-reader-current-page", page: current }, "*");
+  };
+  window.addEventListener("scroll", report, { passive: true });
+  window.addEventListener("resize", report);
+  requestAnimationFrame(() => requestAnimationFrame(report));
+})();`;
   doc.body.append(pagination);
   return "<!doctype html>" + doc.documentElement.outerHTML;
 }
