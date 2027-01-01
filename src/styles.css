@@ -13147,12 +13147,12 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   box-sizing: border-box !important;
   min-width: 0 !important;
   max-width: 100% !important;
-  overflow-wrap: anywhere !important;
+  overflow-wrap: break-word !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, li, td, th, figcaption) {
-  white-space: normal !important;
+  white-space: pre-wrap !important;
   word-break: normal !important;
-  overflow-wrap: anywhere !important;
+  overflow-wrap: break-word !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(pre, pre *) {
   white-space: pre-wrap !important;
