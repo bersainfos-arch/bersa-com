@@ -15,11 +15,48 @@ export type EditorPaginationSnapshot = {
  * Le résultat n'autorise jamais le rendu si une position est inconnue,
  * si la couverture est incohérente ou si un bloc dépasse la surface utile.
  */
+
+/** Détecte les feuilles structurelles dont la géométrie documentaire diffère.
+ * Le plan expérimental ne sait recevoir qu'une géométrie unique : accepter ces
+ * documents reviendrait à paginer des sections différentes avec le même papier.
+ */
+function hasMixedWriterPageGeometry(root: HTMLElement): boolean {
+  const pages = Array.from(root.querySelectorAll<HTMLElement>(":scope > .writer-page-node"));
+  if (pages.length < 2) return false;
+
+  const geometryKeys = [
+    "format", "orientation", "pageWidthPx", "pageHeightPx", "pageInsets",
+    "margin", "columns", "columnGap",
+  ] as const;
+  const signatures = pages.map(page => {
+    const raw = page.getAttribute("data-page-settings");
+    if (!raw) return "{}";
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "{}";
+      const settings = parsed as Record<string, unknown>;
+      return JSON.stringify(geometryKeys.map(key => [key, settings[key] ?? null]));
+    } catch {
+      return "invalid-page-settings";
+    }
+  });
+  return signatures.some(signature => signature !== signatures[0]);
+}
+
 export function createEditorPaginationSnapshot(
   editor: Editor,
   geometry: PageGeometry,
 ): EditorPaginationSnapshot {
   const measurement = measureEditorPaginationFragments(editor, geometry);
+  if (hasMixedWriterPageGeometry(editor.view.dom)) {
+    measurement.warnings.push("mixed-page-geometry-requires-per-page-layout");
+    return {
+      measurement,
+      plan: null,
+      validation: { valid: false, errors: ["mixed-page-geometry-requires-per-page-layout"] },
+      safeForExperimentalPreview: false,
+    };
+  }
   if (measurement.unmappedElements > 0 || !measurement.textCoverage || measurement.fragments.length === 0) {
     return {
       measurement,
