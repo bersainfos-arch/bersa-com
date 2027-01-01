@@ -2614,6 +2614,26 @@ describe("imports DOCX sans faux succès", () => {
     expect(paragraphs[1]?.style.marginBottom).toBe("0pt");
   });
 
+  it("préserve le paragraphe vide initial du DOCX avant « Résumé » grâce à la grille Word", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:p><w:pPr><w:jc w:val="both"/></w:pPr></w:p>
+      <w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:t>Résumé</w:t></w:r></w:p>
+      <w:sectPr><w:docGrid w:type="lines" w:linePitch="312"/></w:sectPr>
+    </w:body></w:document>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    // Mammoth peut omettre le premier paragraphe vide. La grille de lignes
+    // Word fournit néanmoins sa géométrie et il doit rester avant « Résumé ».
+    const restored = await restoreDocxDirectFormatting("<p>Résumé</p>", buffer);
+    const paragraphs = Array.from(new DOMParser().parseFromString(restored, "text/html").querySelectorAll("p"));
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0]?.textContent).toBe("");
+    expect(paragraphs[0]?.style.lineHeight).toBe("15.6pt");
+    expect(paragraphs[1]?.textContent).toBe("Résumé");
+    expect(paragraphs[1]?.style.textAlign).toBe("justify");
+  });
+
   it("recrée les paragraphes Word vides omis par Mammoth à leur position d'origine", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
