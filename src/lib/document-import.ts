@@ -152,14 +152,36 @@ async function readDocumentText(file: File): Promise<string> {
  */
 export function decodeRtfToHtml(source: string): string {
   if (!/^\s*\{\s*\\rtf/i.test(source)) throw new Error("Fichier RTF invalide.");
+  const fontTableStart = source.search(/\{\\fonttbl\b/i);
+  let fontTable = "";
+  if (fontTableStart >= 0) {
+    let depth = 0;
+    for (let index = fontTableStart; index < source.length; index += 1) {
+      const character = source[index]!;
+      if (character === "\\") { index += 1; continue; }
+      if (character === "{") depth += 1;
+      else if (character === "}") {
+        depth -= 1;
+        if (depth === 0) { fontTable = source.slice(fontTableStart, index + 1); break; }
+      }
+    }
+  }
+  const fontFamilies = new Map<number, string>();
+  for (const match of fontTable.matchAll(/\{\\f(\d+)([^{}]*)\}/gi)) {
+    const family = (match[2] || "").replace(/\\[a-z]+-?\d* ?/gi, "").replace(/\\'[0-9a-f]{2}/gi, "").replace(/[;{}]/g, "").trim();
+    if (family) fontFamilies.set(Number(match[1]), family);
+  }
+  const defaultFontId = Number(source.match(/\\deff(\d+)/i)?.[1] || 0);
   type RtfState = {
     skip: boolean; bold: boolean; italic: boolean; underline: boolean; strike: boolean; fontSize: number;
+    fontId: number; fontFamily: string;
     align: "left" | "center" | "right" | "justify";
     leftIndent: number; rightIndent: number; firstLineIndent: number;
     spaceBefore: number; spaceAfter: number; lineSpacing: number;
   };
   const initial = (): RtfState => ({
     skip: false, bold: false, italic: false, underline: false, strike: false, fontSize: 24,
+    fontId: defaultFontId, fontFamily: fontFamilies.get(defaultFontId) || "",
     align: "left", leftIndent: 0, rightIndent: 0, firstLineIndent: 0,
     spaceBefore: 0, spaceAfter: 0, lineSpacing: 0,
   });
@@ -176,6 +198,7 @@ export function decodeRtfToHtml(source: string): string {
     s.underline ? "text-decoration:underline" : "",
     s.strike ? "text-decoration:line-through" : "",
     s.fontSize !== 24 ? "font-size:" + Math.max(6, Math.min(200, s.fontSize / 2)) + "pt" : "",
+    s.fontFamily ? "font-family:'" + s.fontFamily.replace(/[^a-zA-Z0-9 _,-]/g, "") + "'" : "",
   ].filter(Boolean).join(";");
   const flushRun = () => {
     if (!run) return;
@@ -270,7 +293,16 @@ export function decodeRtfToHtml(source: string): string {
       case "ulnone": state.underline = false; break;
       case "strike": state.strike = parameter !== 0; break;
       case "fs": if (parameter !== undefined) state.fontSize = parameter; break;
-      case "plain": state.bold = false; state.italic = false; state.underline = false; state.strike = false; state.fontSize = 24; break;
+      case "f":
+        if (parameter !== undefined) {
+          state.fontId = parameter;
+          state.fontFamily = fontFamilies.get(parameter) || "";
+        }
+        break;
+      case "plain":
+        state.bold = false; state.italic = false; state.underline = false; state.strike = false; state.fontSize = 24;
+        state.fontId = defaultFontId; state.fontFamily = fontFamilies.get(defaultFontId) || "";
+        break;
       case "pard":
         state.align = "left"; state.leftIndent = 0; state.rightIndent = 0; state.firstLineIndent = 0;
         state.spaceBefore = 0; state.spaceAfter = 0; state.lineSpacing = 0;
