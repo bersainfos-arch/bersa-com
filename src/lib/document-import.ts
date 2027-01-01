@@ -2845,6 +2845,31 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     ? new DOMParser().parseFromString(await stylesFile.async("string"), "application/xml")
     : null;
   const attr = (element: Element, name: string) => Array.from(element.attributes).find(attribute => attribute.localName === name)?.value || "";
+  // Les images ODT sont des parties du paquet ZIP référencées depuis
+  // draw:image. Les intégrer comme data URL les rend autonomes et éditables
+  // dans Writer, sans dépendre d'un chemin temporaire du fichier source.
+  for (const imageNode of Array.from(doc.getElementsByTagNameNS("*", "image"))) {
+    const href = attr(imageNode, "href");
+    if (!href || /^(?:https?:|data:|file:|\\/\\/)/i.test(href)) continue;
+    const cleanPath = href.split(/[?#]/, 1)[0]!.replace(/^\\.\\//, "");
+    const segments = cleanPath.split("/");
+    if (!cleanPath || segments.some(segment => segment === ".." || !segment)) {
+      throw new Error("Image ODT ignorée : chemin interne non valide.");
+    }
+    const imagePart = zip.file(cleanPath);
+    if (!imagePart) throw new Error("Image ODT introuvable dans le paquet : " + cleanPath);
+    const bytes = await imagePart.async("uint8array");
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+    }
+    const extension = cleanPath.split(".").pop()?.toLowerCase() || "";
+    const mime = extension === "jpg" || extension === "jpeg" ? "image/jpeg"
+      : extension === "gif" ? "image/gif"
+        : extension === "webp" ? "image/webp"
+          : extension === "svg" ? "image/svg+xml" : "image/png";
+    imageNode.setAttribute("data-writer-import-src", "data:" + mime + ";base64," + btoa(binary));
+  }
   const styleMap = new Map<string, { bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; color?: string; background?: string; fontSize?: string; fontFamily?: string }>();
   const paragraphStyleMap = new Map<string, { parent?: string; css: string }>();
   const listStyleMap = new Map<string, "ordered" | "unordered">();
@@ -2931,6 +2956,11 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     if (node.nodeType !== Node.ELEMENT_NODE) return "";
     const el = node as Element;
     const tag = el.localName;
+    if (tag === "image") {
+      const src = attr(el, "data-writer-import-src");
+      const title = attr(el, "title");
+      return src ? '<img src="' + esc(src) + '" alt="' + esc(title) + '" style="max-width:100%;height:auto">' : "";
+    }
     if (tag === "s") {
       const count = Math.min(1000, Math.max(1, Number(attr(el, "c") || 1)));
       return "&nbsp;".repeat(count);
