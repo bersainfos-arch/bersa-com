@@ -1,6 +1,23 @@
 import { Extension, type Editor } from "@tiptap/core";
 import OrderedList from "@tiptap/extension-ordered-list";
 
+function cssLengthToCm(raw: string): number {
+  const value = raw.trim().toLowerCase();
+  const match = value.match(/^(-?(?:\\d+\\.?\\d*|\\.\\d+))\\s*(cm|mm|in|pt|pc|px)?$/);
+  if (!match) return 0;
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount)) return 0;
+  switch (match[2] || "cm") {
+    case "cm": return amount;
+    case "mm": return amount / 10;
+    case "in": return amount * 2.54;
+    case "pt": return amount * 2.54 / 72;
+    case "pc": return amount * 2.54 / 6;
+    case "px": return amount * 2.54 / 96;
+    default: return 0;
+  }
+}
+
 /** Retrait réel de paragraphe (stocké dans le document, exporté avec lui). */
 export const ParagraphIndent = Extension.create({
   name: "paragraphIndent",
@@ -8,17 +25,17 @@ export const ParagraphIndent = Extension.create({
     return [{ types: ["paragraph", "heading"], attributes: {
       indent: {
         default: 0,
-        parseHTML: el => Number(el.getAttribute("data-indent")) || 0,
+        parseHTML: (el: HTMLElement) => {\n          const stored = el.getAttribute("data-indent");\n          return stored !== null ? Number(stored) || 0 : cssLengthToCm(el.style.marginLeft) / 1.25;\n        },
         renderHTML: a => (a["indent"] ? { "data-indent": a["indent"], style: `margin-left:${a["indent"] * 1.25}cm` } : {}),
       },
       firstLineIndent: {
         default: 0,
-        parseHTML: (el: HTMLElement) => Number.parseFloat(el.style.textIndent) || 0,
+        parseHTML: (el: HTMLElement) => cssLengthToCm(el.style.textIndent),
         renderHTML: (a: Record<string, unknown>) => Number(a["firstLineIndent"]) ? { style: "text-indent:" + Number(a["firstLineIndent"]) + "cm" } : {},
       },
       rightIndent: {
         default: 0,
-        parseHTML: (el: HTMLElement) => Number.parseFloat(el.style.marginRight) || 0,
+        parseHTML: (el: HTMLElement) => cssLengthToCm(el.style.marginRight),
         renderHTML: (a: Record<string, unknown>) => Number(a["rightIndent"]) ? { style: "margin-right:" + Number(a["rightIndent"]) + "cm" } : {},
       },
     } }];
