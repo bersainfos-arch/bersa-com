@@ -4,6 +4,7 @@ import type { PageSettings } from "./EditorRibbon";
 import type { FootnoteItem } from "@/lib/footnotes";
 import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
 import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, writerPageReserves, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
+import { resolveWriterPageFrame } from "@/lib/writer-page-frame";
 import { calculateWriterNoteOverlapReserve, resolveWriterFootnoteBottomOffset, resolveWriterFootnotePageIndexFromGeometry, resolveWriterFootnotePageIndicesInOrder, resolveWriterPageContentBottomFromSurface, resolveWriterVisualPageContentBottom, WRITER_PAGE_SEPARATOR_GAP } from "@/lib/editor-pagination";
 import { writerPageSize, writerPaperLayoutWidth } from "@/lib/writer-viewport";
 import { persistWriterPageSettings } from "@/lib/writer-page-node";
@@ -688,18 +689,33 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
         ...headerNumbers.map(el => Math.max(0, el.offsetTop + el.offsetHeight - headerDistancePx)),
       );
       const footerHeight = footers.length ? Math.max(...footers.map(el => el.offsetHeight)) : 0;
-      const reserves = writerPageReserves(
-        writerMarginPixels(settings.margin),
-        settings.headerDistance || "1.25cm",
-        settings.footerDistance || "1.25cm",
-        headerHeight + 8,
-        footerHeight + 8,
-      );
-      // Le padding dynamique est appliqué directement à la feuille physique.
-      // Le contentDOM ne doit donc jamais ajouter une seconde réserve intérieure.
+      const noteBands = Array.from(root.querySelectorAll<HTMLElement>(".writer-internal-notes"));
+      const footnoteHeight = Math.max(0, ...noteBands.map(el => el.offsetHeight));
+      const pageInsets = settings.pageInsets && typeof settings.pageInsets === "object"
+        ? settings.pageInsets
+        : null;
+      const fallbackInset = writerMarginPixels(settings.margin);
+      const frame = resolveWriterPageFrame({
+        width: layout.width,
+        height: layout.height,
+        insets: {
+          top: Number(pageInsets?.top ?? fallbackInset),
+          right: Number(pageInsets?.right ?? fallbackInset),
+          bottom: Number(pageInsets?.bottom ?? fallbackInset),
+          left: Number(pageInsets?.left ?? fallbackInset),
+        },
+        headerDistance: headerDistancePx,
+        footerDistance: distanceToPixels(settings.footerDistance || "1.25cm"),
+        headerHeight: headerHeight + 8,
+        footerHeight: footerHeight + 8,
+        footnoteHeight,
+      });
+      // Le moteur de cadre physique est désormais la source de ces réserves :
+      // le corps commence après l'en-tête et s'arrête avant les notes et le pied.
+      // Une géométrie impossible ne doit pas être masquée par des marges réduites.
       const values: Record<string, string> = {
-        "--writer-page-padding-top": `${Math.ceil(reserves.top)}px`,
-        "--writer-page-padding-bottom": `${Math.ceil(reserves.bottom)}px`,
+        "--writer-page-padding-top": `${Math.ceil(frame.body.y)}px`,
+        "--writer-page-padding-bottom": `${Math.ceil(layout.height - frame.body.y - frame.body.height)}px`,
       };
       let changed = false;
       for (const [property, value] of Object.entries(values)) {
