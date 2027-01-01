@@ -569,14 +569,10 @@ export const WriterShape = Node.create({
       textEditor.addEventListener("dblclick", event => event.stopPropagation());
       textEditor.addEventListener("blur", () => {
         if (!textEditor) return;
-        const value = (textEditor.innerText || textEditor.textContent || "");
         const editedRuns: Array<Record<string,unknown>> = [];
-        const walker = document.createTreeWalker(textEditor,NodeFilter.SHOW_TEXT);
-        let currentText = walker.nextNode();
-        while (currentText) {
-          const content = currentText.nodeValue || "";
-          if (!content) { currentText = walker.nextNode(); continue; }
-          const style = currentText.parentElement ? window.getComputedStyle(currentText.parentElement) : null;
+        const appendText = (content: string, element: Element | null) => {
+          if (!content) return;
+          const style = element ? window.getComputedStyle(element) : null;
           const family = style?.fontFamily.replace(/[<>"'\u0000-\u001f]/g,"").slice(0,120);
           const size = Number.parseFloat(style?.fontSize || "");
           const rgb = style?.color.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
@@ -587,9 +583,32 @@ export const WriterShape = Node.create({
           const previous = editedRuns[editedRuns.length-1];
           if (previous && JSON.stringify({...previous,text:""})===JSON.stringify({...run,text:""})) previous["text"]=String(previous["text"]||"")+content;
           else editedRuns.push(run);
-          currentText = walker.nextNode();
+        };
+        const visitText = (node: Node) => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            appendText(node.nodeValue || "", node.parentElement);
+            return;
+          }
+          if (!(node instanceof Element)) return;
+          if (node.tagName === "BR") {
+            appendText("\\n", node.parentElement);
+            return;
+          }
+          const block = /^(DIV|P|LI)$/.test(node.tagName);
+          if (block && editedRuns.length) {
+            const previous = editedRuns[editedRuns.length-1];
+            const previousText = String(previous?.["text"] || "");
+            if (previousText && !previousText.endsWith("\\n")) appendText("\\n", node);
+          }
+          Array.from(node.childNodes).forEach(visitText);
+        };
+        Array.from(textEditor.childNodes).forEach(visitText);
+        while (editedRuns.length && String(editedRuns[editedRuns.length-1]?.["text"] || "").endsWith("\\n")) {
+          const last = editedRuns[editedRuns.length-1]!;
+          last["text"] = String(last["text"] || "").replace(/\\n+$/, "");
+          if (!last["text"]) editedRuns.pop();
         }
-        if (editedRuns.map(run=>String(run["text"]||"")).join("") !== value) { editedRuns.length=0; editedRuns.push({text:value}); }
+        const value = editedRuns.map(run=>String(run["text"]||"")).join("");
         textEditor.style.display = "none";
         updateAttrs({ text: value, textRuns: editedRuns.length ? editedRuns : null });
       });
