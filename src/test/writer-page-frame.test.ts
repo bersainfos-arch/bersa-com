@@ -40,6 +40,21 @@ describe("géométrie canonique des feuilles", () => {
     expect(frame.body.height).toBe(0);
   });
 
+  it("borne les zones d'en-tête et de pied aux limites physiques de la feuille", () => {
+    const frame = resolveWriterPageFrame({
+      ...base,
+      headerDistance: 1200,
+      headerHeight: 300,
+      footerDistance: 1200,
+      footerHeight: 300,
+    });
+    expect(frame.valid).toBe(false);
+    expect(frame.header.y + frame.header.height).toBeLessThanOrEqual(frame.page.height);
+    expect(frame.footer.y + frame.footer.height).toBeLessThanOrEqual(frame.page.height);
+    expect(frame.body.y).toBeLessThanOrEqual(frame.page.height);
+    expect(frame.body.height).toBe(0);
+  });
+
   it("détecte les colonnes qui ne tiennent pas dans la largeur imprimable", () => {
     const frame = resolveWriterPageFrame({ ...base, columns: 3, columnGap: 500 });
     expect(frame.valid).toBe(false);
