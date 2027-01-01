@@ -288,6 +288,10 @@ export function decodeRtfToHtml(source: string): string {
       case "uc": if (parameter !== undefined) ucSkip = Math.max(0, Math.min(16, parameter)); break;
       case "u": if (parameter !== undefined) { emit(String.fromCharCode((parameter + 65536) % 65536)); fallbackSkip = ucSkip; } break;
       case "par": case "row": flushParagraph(); break;
+      case "page": case "pagebb":
+        flushParagraph();
+        paragraphs.push('<div class="page-break" data-imported-page-break="true"></div>');
+        break;
       case "line": emit("\n"); break;
       case "tab": emit("\t"); break;
       case "emdash": emit("\u2014"); break;
@@ -303,6 +307,31 @@ export function decodeRtfToHtml(source: string): string {
   decodeHexBytes();
   if (paragraph || run || !paragraphs.length) flushParagraph();
   return paragraphs.join("");
+}
+
+/** Lit les dimensions physiques RTF (twips) pour que le texte soit placé
+ * dans les mêmes marges et sur le même format de feuille que le fichier source.
+ */
+export function readRtfLayout(source: string): ImportedDocxLayout | undefined {
+  if (!/^\s*\{\s*\\rtf/i.test(source)) throw new Error("Fichier RTF invalide.");
+  const read = (word: string): number | undefined => {
+    const match = source.match(new RegExp("\\\\\\\\" + word + "(-?\\\\d+)", "i"));
+    if (!match) return undefined;
+    const value = Number(match[1]);
+    return Number.isFinite(value) && value > 0 ? value : undefined;
+  };
+  const width = read("paperw");
+  const height = read("paperh");
+  if (!width || !height) return undefined;
+  const settings = docxSectionLayoutToWriterSettings(JSON.stringify({
+    width, height,
+    orientation: /\\\\landscape(?:\\s|\\\\|})/i.test(source) || width > height ? "landscape" : "portrait",
+    ...(read("margl") !== undefined ? { left: read("margl") } : {}),
+    ...(read("margr") !== undefined ? { right: read("margr") } : {}),
+    ...(read("margt") !== undefined ? { top: read("margt") } : {}),
+    ...(read("margb") !== undefined ? { bottom: read("margb") } : {}),
+  }));
+  return settings ? { version: 2, ...settings } as ImportedDocxLayout : undefined;
 }
 
 let pendingFile: File | null = null;
@@ -4640,7 +4669,9 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
   // 2. RTF : conversion locale des paragraphes et marques typographiques.
   if (hasWriterImportExtension(file.name, WRITER_IMPORT_FORMATS.richText)) {
     const source = await readDocumentText(file);
-    return { html: sanitizeDocumentHtml(decodeRtfToHtml(source)) };
+    const html = sanitizeDocumentHtml(decodeRtfToHtml(source));
+    const layout = readRtfLayout(source);
+    return { html, ...(layout ? { layout } : {}) };
   }
 
   // 3. OpenDocument Text (.odt), format natif de LibreOffice et pris en charge par WPS.
