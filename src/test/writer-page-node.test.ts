@@ -309,6 +309,13 @@ describe("restauration native des réglages de page Writer", () => {
     }
   });
 
+  it("normalise les espaces ordinaires sans désactiver le préformatage des blocs de code", () => {
+    const source = readFileSync("src/lib/writer-page-node.ts", "utf8");
+    expect(source).toContain("overflow-wrap:break-word;white-space:normal");
+    expect(source).toContain(".writer-page-node-content pre{max-width:100%;white-space:pre-wrap;overflow-wrap:break-word}");
+    expect(source).not.toContain("overflow-wrap:break-word;white-space:pre-wrap}.writer-page-node-content img");
+  });
+
   it("applique les quatre marges physiques importées au rendu de la page", () => {
     const css = readFileSync("src/styles.css", "utf8");
     expect(css).toContain("var(--writer-page-padding-top-ratio, var(--pad-y))");
