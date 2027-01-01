@@ -6,12 +6,18 @@ const sample = { type: "doc", content: [{ type: "paragraph", content: [{ type: "
 
 describe("export DOCX BERSA", () => {
   it("écrit explicitement les quatre alignements pour ne pas hériter d'un style centré", async () => {
+    const alignments = [
+      { textAlign: "left", label: "Gauche" },
+      { textAlign: "center", label: "Centre" },
+      { textAlign: "right", label: "Droite" },
+      { textAlign: "justify", label: "Justifié" },
+    ] as const;
     const document = {
       type: "doc",
-      content: (["left", "center", "right", "justify"] as const).map((textAlign, index) => ({
+      content: alignments.map(({ textAlign, label }) => ({
         type: "paragraph",
         attrs: { textAlign, styleId: "StyleCentre" },
-        content: [{ type: "text", text: ["Gauche", "Centre", "Droite", "Justifié"][index] }],
+        content: [{ type: "text", text: label }],
       })),
     };
     const archive = await JSZip.loadAsync(buildDocxBytes(document));
