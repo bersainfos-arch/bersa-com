@@ -780,6 +780,9 @@ describe("feuilles structurelles intégrées de BERSA Writer", () => {
     expect(pages[1]?.style.getPropertyValue("--writer-page-width")).not.toBe(pages[0]?.style.getPropertyValue("--writer-page-width"));
     expect(pages[0]?.style.getPropertyValue("page")).toBe("bersa-a4-portrait");
     expect(pages[1]?.style.getPropertyValue("page")).toBe("bersa-letter-landscape");
+    const presetPrintRules = document.getElementById("bersa-writer-custom-print-pages");
+    expect(presetPrintRules?.textContent).toContain("@page bersa-a4-portrait { size: 210.0000mm 297.0000mm; margin: 0; }");
+    expect(presetPrintRules?.textContent).toContain("@page bersa-letter-landscape { size: 279.4000mm 215.9000mm; margin: 0; }");
     expect(pages[1]?.style.getPropertyValue("--writer-page-color")).toBe("#fff8e6");
     expect(pages[1]?.style.getPropertyValue("--writer-paper-surface")).toBe("#fff8e6");
     expect(pages[1]?.style.getPropertyValue("--writer-margin-scale")).toBe("1.378");
