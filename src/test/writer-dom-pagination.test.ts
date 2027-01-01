@@ -375,4 +375,33 @@ describe("mesure DOM expérimentale de BERSA Writer", () => {
     mount.remove();
   });;
 
+
+  it("refuse l'aperçu global lorsque deux feuilles ont des géométries différentes", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <section class="writer-page-node" data-page-settings='{"format":"A4","orientation":"Portrait","pageInsets":{"top":96,"right":72,"bottom":96,"left":72}}'></section>
+      <section class="writer-page-node" data-page-settings='{"format":"Letter","orientation":"Portrait","pageInsets":{"top":96,"right":72,"bottom":96,"left":72}}'></section>
+    `;
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+
+    const snapshot = createEditorPaginationSnapshot(fakeEditor(root), geometry);
+    expect(snapshot.plan).toBeNull();
+    expect(snapshot.validation.errors).toContain("mixed-page-geometry-requires-per-page-layout");
+    expect(snapshot.measurement.warnings).toContain("mixed-page-geometry-requires-per-page-layout");
+    expect(snapshot.safeForExperimentalPreview).toBe(false);
+  });
+
+  it("ne bloque pas les feuilles structurelles partageant la même géométrie", () => {
+    const root = document.createElement("div");
+    const settings = '{"format":"A4","orientation":"Portrait","pageInsets":{"top":96,"right":72,"bottom":96,"left":72}}';
+    root.innerHTML = `
+      <section class="writer-page-node" data-page-settings='${settings}'></section>
+      <section class="writer-page-node" data-page-settings='${settings}'></section>
+    `;
+    Object.defineProperty(root, "offsetWidth", { value: geometry.width });
+
+    const snapshot = createEditorPaginationSnapshot(fakeEditor(root), geometry);
+    expect(snapshot.validation.errors).not.toContain("mixed-page-geometry-requires-per-page-layout");
+  });
+
 });
