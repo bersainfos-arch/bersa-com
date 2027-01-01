@@ -1,3 +1,11 @@
+/** Évite qu'un brouillon local remplace un document explicitement ouvert au démarrage. */
+export function shouldRestoreWriterDraftOnInitialLoad(
+  hasIncomingDocument: boolean,
+  editorIsEmpty: boolean,
+): boolean {
+  return !hasIncomingDocument && editorIsEmpty;
+}
+
 const DATABASE_NAME = "bersa-writer-local";
 const DATABASE_VERSION = 1;
 const STORE_NAME = "drafts";
