@@ -696,6 +696,7 @@ describe("import multiparagraphe et alignements modifiables", () => {
     const sourceParagraphs: string[] = [];
     const convertedParagraphs: string[] = [];
     const expectedTexts: string[] = [];
+    const expectedAlignments: string[] = [];
     for (let index = 0; index < 181; index += 1) {
       const alignment = alignments[index % alignments.length];
       const empty = index % 7 === 1 || index % 7 === 2;
@@ -705,6 +706,7 @@ describe("import multiparagraphe et alignements modifiables", () => {
       } else {
         const text = `Paragraphe ${String(index + 1).padStart(3, "0")}`;
         expectedTexts.push(text);
+        expectedAlignments.push(alignment === "both" ? "justify" : alignment);
         sourceParagraphs.push(`<w:p>${paragraphProperties}<w:r><w:t>${text}</w:t></w:r></w:p>`);
         convertedParagraphs.push(`<p>${text}</p>`);
       }
@@ -733,7 +735,7 @@ describe("import multiparagraphe et alignements modifiables", () => {
       expect(paragraphs).toHaveLength(181);
       expect(paragraphs.filter(paragraph => paragraph.text).map(paragraph => paragraph.text)).toEqual(expectedTexts);
       expect(paragraphs.filter(paragraph => paragraph.text).every((paragraph, index) =>
-        paragraph.alignment === (["left", "center", "right", "justify"] as const)[index % 4],
+        paragraph.alignment === expectedAlignments[index],
       )).toBe(true);
 
       const firstTextPosition = editor.state.doc.resolve(2);
