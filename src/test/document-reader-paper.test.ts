@@ -86,6 +86,9 @@ describe("fidélité du papier importé", () => {
     expect(pagination?.textContent).toContain("splitBlock");
     expect(pagination?.textContent).toContain("makePage");
     expect(pagination?.textContent).toContain("splitTableAtPage");
+    expect(pagination?.textContent).toContain("headerSections");
+    expect(pagination?.textContent).toContain("repeatedHeader");
+    expect(pagination?.textContent).toContain("headerSection.cloneNode(true)");
     expect(pagination?.textContent).toContain("reportHeight();");
     expect(pagination?.textContent).not.toContain("height: documentHeight");
     expect(pagination?.textContent).toContain("Math.ceil(rect.height + gap)");
