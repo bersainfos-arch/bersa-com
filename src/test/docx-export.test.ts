@@ -419,7 +419,7 @@ describe("sections Word continues", () => {
     expect(boundary?.getAttribute("data-section-layout-resolved")).toBe("true");
     expect(layout).toMatchObject({
       type: "continuous", width: "11906", height: "16838",
-      top: "720", right: "900", bottom: "840", left: "1080", columns: "2",
+      top: "720", right: "900", bottom: "840", left: "1080", columns: 2,
     });
   });
 
