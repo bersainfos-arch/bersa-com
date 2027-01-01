@@ -38,6 +38,18 @@ describe("extraction du texte PDF", () => {
     expect(new DOMParser().parseFromString(html, "text/html").body.textContent).toBe("Premier mot");
   });
 
+  it("regroupe les lignes PDF d'un même paragraphe et sépare les paragraphes par leur écart vertical", () => {
+    const html = pdfTextItemsToHtml([
+      { str: "Première ligne", transform: [10, 0, 0, 10, 20, 700], height: 10, hasEOL: true },
+      { str: "Deuxième ligne", transform: [10, 0, 0, 10, 20, 688], height: 10, hasEOL: true },
+      { str: "Nouveau paragraphe", transform: [10, 0, 0, 10, 20, 660], height: 10, hasEOL: true },
+    ]);
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    expect(parsed.body.querySelectorAll("p")).toHaveLength(2);
+    expect(parsed.body.querySelectorAll("p")[0]?.innerHTML).toContain("<br>");
+    expect(parsed.body.textContent).toBe("Première ligneDeuxième ligneNouveau paragraphe");
+  });
+
   it("convertit les fins de ligne PDF.js en vrais retours à la ligne", () => {
     const text = pdfTextItemsToPlainText([
       { str: "Première ligne", hasEOL: true },
