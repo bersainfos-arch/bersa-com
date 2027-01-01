@@ -97,8 +97,17 @@ async function readDocumentText(file: File): Promise<string> {
  */
 export function decodeRtfToHtml(source: string): string {
   if (!/^\s*\{\s*\\rtf/i.test(source)) throw new Error("Fichier RTF invalide.");
-  type RtfState = { skip: boolean; bold: boolean; italic: boolean; underline: boolean; strike: boolean; fontSize: number };
-  const initial = (): RtfState => ({ skip: false, bold: false, italic: false, underline: false, strike: false, fontSize: 24 });
+  type RtfState = {
+    skip: boolean; bold: boolean; italic: boolean; underline: boolean; strike: boolean; fontSize: number;
+    align: "left" | "center" | "right" | "justify";
+    leftIndent: number; rightIndent: number; firstLineIndent: number;
+    spaceBefore: number; spaceAfter: number; lineSpacing: number;
+  };
+  const initial = (): RtfState => ({
+    skip: false, bold: false, italic: false, underline: false, strike: false, fontSize: 24,
+    align: "left", leftIndent: 0, rightIndent: 0, firstLineIndent: 0,
+    spaceBefore: 0, spaceAfter: 0, lineSpacing: 0,
+  });
   const stack: RtfState[] = [initial()];
   let state = stack[0]!;
   let paragraph = "";
@@ -127,7 +136,16 @@ export function decodeRtfToHtml(source: string): string {
   };
   const flushParagraph = () => {
     flushRun();
-    paragraphs.push("<p>" + paragraph + "</p>");
+    const paragraphStyles = [
+      "text-align:" + state.align,
+      state.leftIndent ? "margin-left:" + state.leftIndent / 20 + "pt" : "",
+      state.rightIndent ? "margin-right:" + state.rightIndent / 20 + "pt" : "",
+      state.firstLineIndent ? "text-indent:" + state.firstLineIndent / 20 + "pt" : "",
+      state.spaceBefore ? "margin-top:" + state.spaceBefore / 20 + "pt" : "",
+      state.spaceAfter ? "margin-bottom:" + state.spaceAfter / 20 + "pt" : "",
+      state.lineSpacing > 0 ? "line-height:" + state.lineSpacing / 20 + "pt" : "",
+    ].filter(Boolean).join(";");
+    paragraphs.push("<p" + (paragraphStyles ? ' style="' + paragraphStyles + '"' : "") + ">" + paragraph + "</p>");
     paragraph = "";
     runStyle = "";
   };
@@ -198,6 +216,20 @@ export function decodeRtfToHtml(source: string): string {
       case "strike": state.strike = parameter !== 0; break;
       case "fs": if (parameter !== undefined) state.fontSize = parameter; break;
       case "plain": state.bold = false; state.italic = false; state.underline = false; state.strike = false; state.fontSize = 24; break;
+      case "pard":
+        state.align = "left"; state.leftIndent = 0; state.rightIndent = 0; state.firstLineIndent = 0;
+        state.spaceBefore = 0; state.spaceAfter = 0; state.lineSpacing = 0;
+        break;
+      case "ql": state.align = "left"; break;
+      case "qc": state.align = "center"; break;
+      case "qr": state.align = "right"; break;
+      case "qj": state.align = "justify"; break;
+      case "li": if (parameter !== undefined) state.leftIndent = parameter; break;
+      case "ri": if (parameter !== undefined) state.rightIndent = parameter; break;
+      case "fi": if (parameter !== undefined) state.firstLineIndent = parameter; break;
+      case "sb": if (parameter !== undefined) state.spaceBefore = parameter; break;
+      case "sa": if (parameter !== undefined) state.spaceAfter = parameter; break;
+      case "sl": if (parameter !== undefined) state.lineSpacing = Math.abs(parameter); break;
       case "uc": if (parameter !== undefined) ucSkip = Math.max(0, Math.min(16, parameter)); break;
       case "u": if (parameter !== undefined) { emit(String.fromCharCode((parameter + 65536) % 65536)); fallbackSkip = ucSkip; } break;
       case "par": case "row": flushParagraph(); break;
