@@ -12684,8 +12684,9 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
    de code gardent leurs espaces et retours explicites sans déborder de la feuille. */
 .home-editor .bersa-writer-workspace .writer-page-node-content
 :is([style*="white-space: nowrap"], [style*="white-space:nowrap"]) {
-  max-width: 100%;
-  overflow-wrap: break-word;
+  white-space: normal !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
 }
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(pre, pre *) {
   box-sizing: border-box !important;
