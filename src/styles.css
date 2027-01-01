@@ -13143,6 +13143,14 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 .home-editor .bersa-writer-workspace .writer-page-node-content :is(img, svg, video, canvas, iframe, table) {
   max-inline-size: 100% !important;
 }
+/* Les éléments Word qui portent un nowrap ne doivent pas élargir la feuille. */
+.home-editor .bersa-writer-workspace .writer-page-node-content
+:is([style*="white-space: nowrap"], [style*="white-space:nowrap"]) {
+  white-space: normal !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+}
+
 
 
 /* Espace visuel volontaire entre la rangée supérieure fixe et le papier :
