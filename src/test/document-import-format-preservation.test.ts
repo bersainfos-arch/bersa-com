@@ -2917,3 +2917,21 @@ describe("import ODT — fidélité des paragraphes et de la mise en page", () =
     expect(paragraphs[1]?.style.lineHeight).toBe("120%");
   });
 });
+
+
+describe("import ODT — listes structurées", () => {
+  it("préserve les listes numérotées et leurs sous-listes comme éléments éditables", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("content.xml", '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text><text:list text:style-name="Numbered"><text:list-item><text:p>Premier élément</text:p><text:list text:style-name="Bullets"><text:list-item><text:p>Sous-élément</text:p></text:list-item></text:list></text:list-item><text:list-item><text:p>Deuxième élément</text:p></text:list-item></text:list></office:text></office:body></office:document-content>');
+    zip.file("styles.xml", '<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:styles><text:list-style style:name="Numbered"><text:list-level-style-number text:level="1" style:num-format="1"/></text:list-style><text:list-style style:name="Bullets"><text:list-level-style-bullet text:level="1" text:bullet-char="•"/></text:list-style></office:styles></office:document-styles>');
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "listes-structurees.odt", size: buffer.byteLength, type: "application/vnd.oasis.opendocument.text", arrayBuffer: async () => buffer } as File;
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    expect(parsed.querySelector("ol > li")?.textContent).toContain("Premier élément");
+    expect(parsed.querySelector("ol > li > ul > li")?.textContent).toBe("Sous-élément");
+    expect(parsed.querySelector("ol")?.children).toHaveLength(2);
+  });
+});
