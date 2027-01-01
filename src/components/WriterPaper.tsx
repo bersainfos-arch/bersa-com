@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./EditorRibbon";
-import type { FootnoteItem } from "@/lib/footnotes";
+import { scrollToWriterFootnote, type FootnoteItem } from "@/lib/footnotes";
 import { WriterFootnoteContentEditor } from "@/components/WriterFootnoteContentEditor";
 import { pageGeometry, formatPageNumber, formatWordSectionPageNumber, distanceToPixels, writerMarginPixels, normalizeWriterPageSettings, type WriterMarginPreset } from "@/lib/writer-layout";
 import { resolveWriterPageFrame, resolveWriterMarginBandHeights } from "@/lib/writer-page-frame";
@@ -370,6 +370,26 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState({ width: 794, height: 1123, left: 0, top: 0, pages: 1, pageLayouts: [] as WriterVisualPageLayout[] });
+
+  // Les appels de notes sont dans ProseMirror, mais leurs contenus sont rendus
+  // dans la couche papier React. Intercepter le lien ici évite une navigation
+  // par fragment vers la route globale et cible directement la note visible.
+  useEffect(() => {
+    const sheet = editor?.view.dom;
+    const root = host.current;
+    if (!sheet || !root) return;
+    const handleFootnoteClick = (event: MouseEvent) => {
+      const origin = event.target;
+      if (!(origin instanceof Element)) return;
+      const link = origin.closest<HTMLAnchorElement>("a.footnote-link");
+      if (!link) return;
+      event.preventDefault();
+      event.stopPropagation();
+      scrollToWriterFootnote(root, link.getAttribute("href") || "");
+    };
+    sheet.addEventListener("click", handleFootnoteClick, true);
+    return () => sheet.removeEventListener("click", handleFootnoteClick, true);
+  }, [editor, layout.pages]);
 
   useEffect(() => {
     if (!editor || !host.current) return;
