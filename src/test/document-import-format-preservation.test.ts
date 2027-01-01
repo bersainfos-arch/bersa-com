@@ -3260,7 +3260,7 @@ describe("import DOCX — arrêts de tabulation Word", () => {
     const parsed = new DOMParser().parseFromString(restored, "text/html");
     const paragraph = parsed.querySelector("p");
     expect(paragraph?.style.textAlign).toBe("justify");
-    expect(paragraph?.querySelector('[data-word-leading-tab="true"]')?.getAttribute("style")).toContain("width:36pt");
+    expect(paragraph?.querySelector('[data-word-leading-tab="true"]')?.getAttribute("style")).toMatch(/width:\s*36pt/);
     expect(paragraph?.textContent).toBe("Début du paragraphe justifié");
   });
 
