@@ -44,8 +44,13 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
     expect(paperStyles).toContain("font-family: var(--writer-font-family, Aptos)");
     expect(paperStyles).toContain("font-size: var(--writer-font-size, 11pt)");
     expect(paperStyles).toContain("line-height: var(--writer-line, 1.15)");
-    expect(paperStyles).not.toContain("text-align: left !important");
-    expect(paperStyles).toContain("text-align: left;");
+    const pageDefaultsStart = paperStyles.indexOf("/* Valeurs par défaut Writer proches de WPS");
+    const pageDefaultsEnd = paperStyles.indexOf("/* Repères de marges", pageDefaultsStart);
+    const pageDefaults = paperStyles.slice(pageDefaultsStart, pageDefaultsEnd);
+    expect(pageDefaults).not.toContain("text-align: left !important");
+    const paragraphStart = paperStyles.indexOf("/* Paragraphes standard : alignés à gauche");
+    const paragraphEnd = paperStyles.indexOf(":is(.writer-page-node, .a4-page) p:empty", paragraphStart);
+    expect(paperStyles.slice(paragraphStart, paragraphEnd)).toContain("text-align: left;");
     expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h4");
     expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h5");
     expect(paperStyles).toContain(":is(.writer-page-node, .a4-page) h6");
@@ -119,7 +124,10 @@ describe("BERSA Writer — commandes Accueil et rendu du texte papier", () => {
     const editor = makeEditor();
     try {
       editor.commands.setTextSelection(2);
-      expect(editor.chain().focus().setTextAlign("justify").run()).toBe(true);
+      for (const alignment of ["left", "center", "right", "justify"] as const) {
+        expect(editor.chain().focus().setTextAlign(alignment).run()).toBe(true);
+        expect(editor.getHTML()).toContain("text-align: " + alignment);
+      }
       expect(setParagraphLayout(editor, {
         paragraphLine: "1.5",
         paragraphSpacing: "12pt",
