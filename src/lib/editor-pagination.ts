@@ -788,12 +788,18 @@ export const AutoPages = Extension.create({
         view(view) {
           let timer: ReturnType<typeof setTimeout>;
           let immediateReflowRequested = false;
-          const captureEnterForReflow = (event: KeyboardEvent) => {
-            if (event.key === "Enter") immediateReflowRequested = true;
+          const captureEnterForReflow = (event: Event) => {
+            const isKeyboardEnter = event.type === "keydown" && (event as KeyboardEvent).key === "Enter";
+            // Les claviers virtuels Android peuvent émettre beforeinput sans
+            // produire un keydown Enter exploitable.
+            const inputType = event.type === "beforeinput" ? (event as InputEvent).inputType : "";
+            const isVirtualKeyboardEnter = inputType === "insertParagraph" || inputType === "insertLineBreak";
+            if (isKeyboardEnter || isVirtualKeyboardEnter) immediateReflowRequested = true;
           };
-          // Capture avant les gestionnaires ProseMirror : l'appui Entrée peut
-          // être traité par StarterKit ou une extension de paragraphe.
+          // Capture avant les gestionnaires ProseMirror et couvre les claviers
+          // physiques comme les claviers virtuels Android.
           view.dom.addEventListener("keydown", captureEnterForReflow, true);
+          view.dom.addEventListener("beforeinput", captureEnterForReflow, true);
           let frame: number | null = null;
           let running = false;
 
@@ -1312,6 +1318,7 @@ export const AutoPages = Extension.create({
             },
             destroy: () => {
               view.dom.removeEventListener("keydown", captureEnterForReflow, true);
+              view.dom.removeEventListener("beforeinput", captureEnterForReflow, true);
               clearTimeout(timer);
               if (frame !== null) cancelAnimationFrame(frame);
               window.removeEventListener("resize", resizeChange);
