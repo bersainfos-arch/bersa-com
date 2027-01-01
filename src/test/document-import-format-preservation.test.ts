@@ -2968,3 +2968,19 @@ describe("import ODT — images intégrées", () => {
     expect(parsed.body.textContent).toContain("après");
   });
 });
+
+
+describe("import RTF — mise en forme des paragraphes", () => {
+  it("préserve alignement, retraits et espacements dans les paragraphes RTF", () => {
+    const html = decodeRtfToHtml('{\\rtf1\\ansi\\qc\\li720\\fi360\\sb240\\sa120\\sl360 Texte centré\\par\\qj Texte justifié\\par}');
+    const paragraphs = Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll("p"));
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0]?.style.textAlign).toBe("center");
+    expect(paragraphs[0]?.style.marginLeft).toBe("36pt");
+    expect(paragraphs[0]?.style.textIndent).toBe("18pt");
+    expect(paragraphs[0]?.style.marginTop).toBe("12pt");
+    expect(paragraphs[0]?.style.marginBottom).toBe("6pt");
+    expect(paragraphs[0]?.style.lineHeight).toBe("18pt");
+    expect(paragraphs[1]?.style.textAlign).toBe("justify");
+  });
+});
