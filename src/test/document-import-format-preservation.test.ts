@@ -2563,12 +2563,15 @@ describe("imports DOCX sans faux succès", () => {
     expect(paragraphs[2]?.textContent).toBe("Deuxième paragraphe");
   });
 
-  it("recrée un paragraphe Word vide même sans surcharge de géométrie directe", async () => {
+  it("recrée un paragraphe Word vide dont la géométrie vient d'un style hérité", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
+    zip.file("word/styles.xml", `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:styleId="Espace"><w:pPr><w:spacing w:before="0" w:after="0" w:line="480" w:lineRule="auto"/></w:pPr></w:style>
+    </w:styles>`);
     zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
       <w:p><w:r><w:t>Avant</w:t></w:r></w:p>
-      <w:p/>
+      <w:p><w:pPr><w:pStyle w:val="Espace"/></w:pPr></w:p>
       <w:p><w:r><w:t>Après</w:t></w:r></w:p>
     </w:body></w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
@@ -2576,6 +2579,7 @@ describe("imports DOCX sans faux succès", () => {
     const parsed = new DOMParser().parseFromString(restored, "text/html");
     const paragraphs = Array.from(parsed.querySelectorAll("p"));
     expect(paragraphs.map(paragraph => paragraph.textContent)).toEqual(["Avant", "", "Après"]);
+    expect(paragraphs[1]?.style.lineHeight).toBe("2");
   });
 
   it("refuse de valider un import si un paragraphe aligné Word n'a pas de cible HTML", async () => {
