@@ -736,7 +736,7 @@ export function WriterPaper({ editor, settings, setSettings, footnotes, children
       ]) sheet.style.removeProperty(property);
     };
   }, [
-    editor, settings.margin, settings.headerDistance, settings.footerDistance,
+    editor, settings.margin, settings.pageInsets, settings.headerDistance, settings.footerDistance,
     settings.headerText, settings.footerText, settings.firstHeaderText,
     settings.firstFooterText, settings.evenHeaderText, settings.evenFooterText, settings.differentFirstPage, settings.differentOddEvenPages, settings.pageNumbers, settings.pageNumberPosition, settings.pageNumberAlign, settings.headerAlign,
     layout.width, layout.height, layout.pages,
