@@ -207,7 +207,7 @@ function SignForm() {
     }
   }
 
-  // Connexion des anciens utilisateurs
+  // Connexion rétrocompatible : comptes e-mail et téléphone, anciens et nouveaux.
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     if (!loginIdentifier.trim() || !loginPassword) {
@@ -216,45 +216,48 @@ function SignForm() {
     }
 
     setBusy(true);
-    const authPass = formatAuthPassword(loginPassword);
     const raw = loginIdentifier.trim().toLowerCase();
-
-    // 1. Essai direct (e-mail ou identifiant saisi)
-    const { error: err1 } = await supabase.auth.signInWithPassword({
-      email: raw,
-      password: authPass,
-    });
-
-    if (!err1) {
-      setBusy(false);
-      window.location.href = "/";
-      return;
-    }
-
-    // 2. Essai via numéro de téléphone normalisé
+    const authPass = formatAuthPassword(loginPassword);
+    const isEmail = raw.includes("@");
     const phoneNorm = normalizePhone(raw);
-    const { error: err2 } = await supabase.auth.signInWithPassword({
-      email: `tel_${phoneNorm}@bersa.cd`,
-      password: authPass,
-    });
+    const emailCandidates = isEmail
+      ? [raw]
+      : Array.from(new Set([
+          "tel_" + phoneNorm + "@bersa.cd",
+          "tel_" + raw.replace(/\D/g, "") + "@bersa.cd",
+        ]));
+    // Les anciens comptes ont pu être créés avant ou après l'ajout du suffixe historique.
+    const passwordCandidates = Array.from(new Set([authPass, loginPassword]));
 
-    if (!err2) {
+    try {
+      let lastError: { message: string } | null = null;
+      for (const email of emailCandidates) {
+        for (const password of passwordCandidates) {
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          if (!error) {
+            window.location.href = "/";
+            return;
+          }
+          lastError = error;
+          if (/fetch|network|timeout|rate limit|too many requests/i.test(error.message)) {
+            throw error;
+          }
+        }
+      }
+
+      if (lastError && /email not confirmed/i.test(lastError.message)) {
+        toast.error("Votre adresse e-mail doit être confirmée. Consultez votre boîte de réception.");
+      } else {
+        toast.error("Identifiant ou mot de passe incorrect. Vérifiez vos informations ou utilisez « Mot de passe oublié ? ».");
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? "Service de connexion indisponible : " + error.message
+          : "Service de connexion indisponible. Vérifiez Internet puis réessayez.",
+      );
+    } finally {
       setBusy(false);
-      window.location.href = "/";
-      return;
-    }
-
-    // 3. Repli mot de passe d'origine
-    const { error: err3 } = await supabase.auth.signInWithPassword({
-      email: `tel_${phoneNorm}@bersa.cd`,
-      password: loginPassword,
-    });
-
-    setBusy(false);
-    if (err3) {
-      toast.error("Identifiant ou mot de passe incorrect.");
-    } else {
-      window.location.href = "/";
     }
   }
 
