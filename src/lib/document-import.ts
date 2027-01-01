@@ -92,7 +92,7 @@ export function pdfTextItemsToHtml(
     line += declarations
       ? '<span style="' + escapeHtml(declarations) + '">' + safeText + "</span>"
       : safeText;
-    if (!/\s$/.test(value)) line += " ";
+    if (!/\\s$/.test(value)) line += " ";
     if ("hasEOL" in item && item.hasEOL === true) {
       paragraphs.push("<p>" + line.trimEnd() + "</p>");
       line = "";
@@ -1827,7 +1827,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
     const separatorContent = separatorMatch?.[1] ?? "";
     const borderMatch = separatorContent.match(/<(?:[\w.-]+:)?bottom\b([^>]*)\/?\s*>/i);
     const readXmlAttribute = (attributes: string, name: string): string | undefined => {
-      const match = attributes.match(new RegExp("(?:^|\s)(?:[\\w.-]+:)?" + name + "\s*=\s*([\"'])(.*?)\\1", "i"));
+      const match = attributes.match(new RegExp("(?:^|\\s)(?:[\\w.-]+:)?" + name + "\\s*=\\s*([\"'])(.*?)\\1", "i"));
       return match?.[2];
     };
     const borderAttributes = borderMatch?.[1] ?? "";
