@@ -822,12 +822,12 @@ describe("rendu des couches de marge BERSA Writer", () => {
 
     expect(container.querySelector(".writer-internal-header")).toBeInTheDocument();
     expect(container.querySelector(".writer-internal-bottom")).toBeInTheDocument();
-    expect(container.textContent).not.toContain("\\n");
+    expect(container.textContent).not.toContain("\n");
 
     const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
     const textNodes: string[] = [];
     while (walker.nextNode()) textNodes.push(walker.currentNode.textContent ?? "");
-    expect(textNodes).not.toContain("\\n");
+    expect(textNodes).not.toContain("\n");
     expect(container.textContent).toContain("Contenu du document");
   });
 });
@@ -1722,7 +1722,7 @@ describe("marges physiques asymétriques dans le rendu CSS du papier", () => {
   it("ne remplace plus les marges gauche/droite ni la typographie de section par des valeurs A4 génériques", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.indexOf(".home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {");
-    const end = styles.indexOf("\\n}", start);
+    const end = styles.indexOf("\n}", start);
     const pageRule = styles.slice(start, end);
     expect(pageRule).toContain("--pad-left: var(--writer-page-padding-left");
     expect(pageRule).toContain("--pad-right: var(--writer-page-padding-right");
@@ -1738,8 +1738,8 @@ describe("marges physiques asymétriques dans le rendu CSS du papier", () => {
 describe("conservation du cadre physique à l impression", () => {
   it("ne remet pas les marges à zéro et garde le format de chaque section", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const printStart = styles.indexOf("@media print {\\n  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {");
-    const printEnd = styles.indexOf("\\n  .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap::after", printStart);
+    const printStart = styles.indexOf("@media print {\n  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) {");
+    const printEnd = styles.indexOf("\n  .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap::after", printStart);
     const printRule = styles.slice(printStart, printEnd);
     expect(printRule).toContain("width: var(--writer-page-width, 794px) !important;");
     expect(printRule).toContain("var(--writer-page-padding-top, 96px)");
@@ -1752,7 +1752,7 @@ describe("conservation du cadre physique à l impression", () => {
   it("ne laisse pas les préréglages de marge écraser les marges importées asymétriques", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.indexOf(".home-editor :is(.margin-Étroites, .margin-Larges) .writer-editor-content");
-    const end = styles.indexOf("\\n", start);
+    const end = styles.indexOf("\n", start);
     const rule = styles.slice(start, end);
     expect(rule).toContain("padding-left: var(--writer-page-padding-left, var(--pad-x))");
     expect(rule).toContain("padding-right: var(--writer-page-padding-right, var(--pad-x))");
