@@ -342,7 +342,7 @@ const LEGACY_WRITER_PAGE_SETTINGS: PageSettings = {
 
 // Le document natif créé dans BERSA Writer est un document Word (.docx).
 // Remplace une extension connue au lieu d'empiler .docx.docx.
-type WriterFileExtension = "docx" | "docm" | "dotx" | "dotm" | "odt" | "pdf" | "txt" | "md" | "html" | "htm" | "csv" | "png" | "jpg" | "jpeg" | "webp";
+type WriterFileExtension = "docx" | "docm" | "dotx" | "dotm" | "odt" | "rtf" | "pdf" | "txt" | "md" | "html" | "htm" | "csv" | "png" | "jpg" | "jpeg" | "jpe" | "gif" | "webp";
 const withDocumentExtension = (value: string, extension: WriterFileExtension) => {
   const base = (value || "Document_BERSA").trim().replace(/\.(?:docx?|docm|dotx|dotm|odt|pdf|txt|md|html?|csv|png|jpe?g|webp)$/i, "").replace(/[.\s]+$/g, "");
   const safe = (base.replace(/[^a-zA-Z0-9_-]/g, "_") || "Document_BERSA").slice(0, 180);
@@ -754,7 +754,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
           if (sourcePathForDoc) savedHtml = withWriterSourcePath(savedHtml, sourcePathForDoc);
           const importedBaseName = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
           const sourceExtension = (file.name.match(/\.([a-z0-9]{1,8})$/i)?.[1] || "docx").toLowerCase();
-          const supportedSourceExtensions: WriterFileExtension[] = ["docx", "docm", "dotx", "dotm", "odt", "pdf", "txt", "md", "html", "htm", "csv", "png", "jpg", "jpeg", "webp"];
+          const supportedSourceExtensions: WriterFileExtension[] = ["docx", "docm", "dotx", "dotm", "odt", "rtf", "pdf", "txt", "md", "html", "htm", "csv", "png", "jpg", "jpeg", "jpe", "gif", "webp"];
           const importedExtension: WriterFileExtension = supportedSourceExtensions.includes(sourceExtension as WriterFileExtension) ? sourceExtension as WriterFileExtension : "docx";
           const importedCloudTitle = withDocumentExtension(importedBaseName, importedExtension).slice(0, 200);
           const importedCloudCategory = "general";
