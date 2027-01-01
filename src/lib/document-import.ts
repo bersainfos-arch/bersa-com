@@ -2525,6 +2525,21 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
     if (explicitBreak || sectionBreak) addBreak(target, "after", sectionBreak, sectionBreak ? sectionLayout : undefined);
   }
 
+  // Si le seul paragraphe Word portant sectPr n'a pas pu être rapproché
+  // du HTML Mammoth, le marqueur de section initial ne doit pas disparaître.
+  // L'attacher avant le premier paragraphe converti conserve les réglages de
+  // section sans créer une page vide ni sacrifier le contenu importé.
+  if (pendingSectionBreak && pendingSectionAtStart) {
+    const marker = doc.createElement("div");
+    marker.className = "page-break section-break";
+    marker.setAttribute("data-section-break", "true");
+    marker.setAttribute("data-section-start", "true");
+    if (pendingSectionLayout) marker.setAttribute("data-section-layout", pendingSectionLayout);
+    const firstParagraph = htmlParagraphs[0];
+    if (firstParagraph?.parentNode) firstParagraph.parentNode.insertBefore(marker, firstParagraph);
+    else doc.body.appendChild(marker);
+  }
+
   return doc.body.innerHTML;
 }
 
