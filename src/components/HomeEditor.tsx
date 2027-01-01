@@ -1054,6 +1054,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     const marginPx = writerMarginPixels(settings.margin);
     return {
       marginCm: marginPx / 37.8,
+      pageInsets: settings.pageInsets,
       lineSpacing: Number(settings.lineSpacing) || 1.15,
       fontFamily: settings.fontFamily || "Aptos",
       fontSize: settings.fontSize || "11pt",
@@ -1628,7 +1629,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     } else if (format === "pdf") {
       const { buildPdf } = await import("@/lib/pdf-export");
       blob = await buildPdf(editor.getHTML(), { title: baseName, marginPx, lineSpacing: Number(settings.lineSpacing) || 1.15, fontFamily: settings.fontFamily || "Aptos", fontSize: settings.fontSize || "11pt",
-        landscape: settings.orientation === "Paysage", headerText: settings.headerText, footerText: settings.footerText,
+        landscape: settings.orientation === "Paysage", pageInsets: settings.pageInsets, headerText: settings.headerText, footerText: settings.footerText,
         evenHeaderText: settings.evenHeaderText, evenFooterText: settings.evenFooterText,
         differentOddEvenPages: !!settings.differentOddEvenPages,
         pageNumbers: !!settings.pageNumbers, differentFirstPage: !!settings.differentFirstPage,
