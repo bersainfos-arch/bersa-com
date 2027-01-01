@@ -3621,6 +3621,37 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     Array.from(paragraph.childNodes).forEach(visit);
     return value;
   };
+  // Indexer une seule fois les textes source et convertis évite de reparcourir
+  // tout le document pour chaque paragraphe vide. Cela garde l'import fluide
+  // sur les DOCX longs et réduit les comparaisons répétées.
+  const sourceTexts = sources.map(source => readParagraphText(source));
+  const sourceTextsWithoutFieldResults = sources.map(source => readParagraphText(source, true));
+  const normalizedSourceTexts = sourceTexts.map(normalizeForParagraphMatch);
+  const normalizedSourceTextsWithoutFieldResults = sourceTextsWithoutFieldResults.map(normalizeForParagraphMatch);
+  const sourcePositionsByText = new Map<string, number[]>();
+  const targetPositionsByText = new Map<string, number[]>();
+  const addPosition = (map: Map<string, number[]>, value: string, position: number) => {
+    if (!value) return;
+    const positions = map.get(value);
+    if (positions) positions.push(position);
+    else map.set(value, [position]);
+  };
+  normalizedSourceTexts.forEach((value, position) => addPosition(sourcePositionsByText, value, position));
+  normalizedSourceTextsWithoutFieldResults.forEach((value, position) => {
+    if (value !== normalizedSourceTexts[position]) addPosition(sourcePositionsByText, value, position);
+  });
+  const normalizedTargetTexts = targets.map(target => normalizeForParagraphMatch(readHtmlBlockText(target)));
+  normalizedTargetTexts.forEach((value, position) => addPosition(targetPositionsByText, value, position));
+  const firstPositionAfter = (positions: number[] | undefined, boundary: number): number => {
+    if (!positions?.length) return -1;
+    let low = 0, high = positions.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (positions[middle]! <= boundary) low = middle + 1;
+      else high = middle;
+    }
+    return positions[low] ?? -1;
+  };
   const bodySectionProperties = direct(documentBody, "sectPr");
   const sectionBoundaries = sources.map((source, index) => ({
     index,
@@ -3633,7 +3664,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     while (sectionBoundaryCursor < sectionBoundaries.length
       && sectionBoundaries[sectionBoundaryCursor]!.index < sourceIndex) sectionBoundaryCursor += 1;
     const sectionProperties = sectionBoundaries[sectionBoundaryCursor]?.properties || bodySectionProperties;
-    const text = readParagraphText(source);
+    const text = sourceTexts[sourceIndex] ?? "";
     const pPr = direct(source, "pPr");
     const styleId = val(direct(pPr, "pStyle"), "val") || defaultParagraphStyleId;
     const pChain = [...inherited(styleId, "p"), ...(pPr ? [pPr] : [])];
@@ -3652,15 +3683,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     let searchEnd = targets.length;
     if (!normalize(text)) {
       for (let targetIndex = cursor; targetIndex < targets.length; targetIndex++) {
-        const candidateText = normalizeForParagraphMatch(readHtmlBlockText(targets[targetIndex]!));
+        const candidateText = normalizedTargetTexts[targetIndex] ?? "";
         if (!candidateText) continue;
-        const belongsToLaterParagraph = sources.slice(sourceIndex + 1).some(laterSource => {
-          const laterText = normalizeForParagraphMatch(readParagraphText(laterSource));
-          if (!laterText) return false;
-          const laterWithoutFieldResults = normalizeForParagraphMatch(readParagraphText(laterSource, true));
-          return candidateText === laterText
-            || (laterWithoutFieldResults !== laterText && candidateText === laterWithoutFieldResults);
-        });
+        const belongsToLaterParagraph = firstPositionAfter(sourcePositionsByText.get(candidateText), sourceIndex) >= 0;
         if (belongsToLaterParagraph) {
           searchEnd = targetIndex;
           break;
@@ -3674,9 +3699,9 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       // Mammoth qui contient une image flottante/ancrée : le texte extrait est
       // vide dans les deux cas, mais la géométrie et le style ne sont pas vides.
       if (!normalize(text) && candidate.querySelector("img,svg,video,canvas,table,iframe")) continue;
-      const convertedText = normalizeForParagraphMatch(readHtmlBlockText(candidate));
-      const sourceText = normalizeForParagraphMatch(text);
-      const sourceWithoutFieldResults = normalizeForParagraphMatch(readParagraphText(source, true));
+      const convertedText = normalizedTargetTexts[i] ?? "";
+      const sourceText = normalizedSourceTexts[sourceIndex] ?? "";
+      const sourceWithoutFieldResults = normalizedSourceTextsWithoutFieldResults[sourceIndex] ?? "";
       if (convertedText === sourceText || (sourceWithoutFieldResults !== sourceText && convertedText === sourceWithoutFieldResults)) {
         index = i;
         break;
@@ -3699,21 +3724,14 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
       if (!normalize(text) && hasRestorableVerticalGeometry) {
         let nextTarget: HTMLElement | null = null;
         for (let laterIndex = sourceIndex + 1; laterIndex < sources.length && !nextTarget; laterIndex += 1) {
-          const laterSource = sources[laterIndex];
-          if (!laterSource) continue;
-          const laterText = normalizeForParagraphMatch(readParagraphText(laterSource));
-          if (!laterText) continue;
-          const laterWithoutFieldResults = normalizeForParagraphMatch(readParagraphText(laterSource, true));
-          for (let targetIndex = cursor; targetIndex < targets.length; targetIndex += 1) {
-            const candidate = targets[targetIndex];
-            if (!candidate) continue;
-            const candidateText = normalizeForParagraphMatch(readHtmlBlockText(candidate));
-            if (candidateText === laterText
-              || (laterWithoutFieldResults !== laterText && candidateText === laterWithoutFieldResults)) {
-              nextTarget = candidate;
-              break;
-            }
-          }
+          const laterText = normalizedSourceTexts[laterIndex] ?? "";
+          const laterWithoutFieldResults = normalizedSourceTextsWithoutFieldResults[laterIndex] ?? "";
+          const first = firstPositionAfter(targetPositionsByText.get(laterText), cursor - 1);
+          const second = laterWithoutFieldResults !== laterText
+            ? firstPositionAfter(targetPositionsByText.get(laterWithoutFieldResults), cursor - 1)
+            : -1;
+          const targetIndex = first < 0 ? second : second < 0 ? first : Math.min(first, second);
+          if (targetIndex >= 0) nextTarget = targets[targetIndex] ?? null;
         }
         if (nextTarget?.parentNode) {
           const placeholder = doc.createElement("p");
@@ -3755,7 +3773,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
     // Mammoth convertit parfois w:tab en espace ordinaire. Mémoriser les
     // positions OOXML maintenant, puis rétablir les tabulations après le
     // formatage des runs afin de ne pas décaler les plages de style.
-    const sourceText = readParagraphText(source);
+    const sourceText = sourceTexts[sourceIndex] ?? "";
     const tabPositions: number[] = [];
     for (let tabIndex = sourceText.indexOf("\t"); tabIndex >= 0; tabIndex = sourceText.indexOf("\t", tabIndex + 1)) {
       tabPositions.push(tabIndex);
