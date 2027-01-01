@@ -852,6 +852,39 @@ describe("structure intégrale du DOCX de référence", () => {
   });
 });
 
+describe("appariement générique des paragraphes Word", () => {
+  it("préserve les styles des paragraphes de tout contenu après omission de paragraphes vides par le convertisseur", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    const source = [
+      { text: "", alignment: "left" },
+      { text: "Alpha content", alignment: "center" },
+      { text: "", alignment: "right" },
+      { text: "Second section", alignment: "both" },
+      { text: "第三段落", alignment: "right" },
+      { text: "", alignment: "center" },
+      { text: "Final paragraph", alignment: "left" },
+    ];
+    const sourceParagraphs = source.map(({ text, alignment }) =>
+      `<w:p><w:pPr><w:jc w:val="${alignment}"/></w:pPr>${text ? `<w:r><w:t>${text}</w:t></w:r>` : ""}</w:p>`,
+    );
+    const convertedHtml = source.filter(paragraph => paragraph.text)
+      .map(paragraph => `<p>${paragraph.text}</p>`).join("");
+    zip.file("word/document.xml",
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${sourceParagraphs.join("")}<w:sectPr/></w:body></w:document>`,
+    );
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const restored = await restoreDocxDirectFormatting(convertedHtml, buffer);
+    const paragraphs = Array.from(new DOMParser().parseFromString(restored, "text/html").body.querySelectorAll("p"));
+    expect(paragraphs.map(paragraph => paragraph.textContent)).toEqual(
+      source.filter(paragraph => paragraph.text).map(paragraph => paragraph.text),
+    );
+    expect(paragraphs.map(paragraph => paragraph.style.textAlign)).toEqual([
+      "center", "justify", "right", "left",
+    ]);
+  });
+});
+
 describe("grille de lignes Word à l’import", () => {
   it("restaure la hauteur de ligne de la grille dans les paragraphes vides omis par Mammoth", async () => {
     const JSZip = (await import("jszip")).default;
