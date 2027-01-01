@@ -193,12 +193,30 @@ export function validatePaginationPlan(
     }
   }
 
+  const capacity = plan.geometry
+    ? Math.max(1, Number.isFinite(plan.geometry.contentHeight)
+      ? plan.geometry.contentHeight
+      : plan.geometry.height - plan.geometry.top - plan.geometry.bottom)
+    : Number.POSITIVE_INFINITY;
+  const epsilon = 0.5;
+
   plan.pages.forEach((page, index) => {
     if (page.index !== index + 1) errors.push(`invalid-page-index:${index}`);
     if (page.fragments.length === 0) errors.push(`empty-page:${index + 1}`);
     if (!Number.isFinite(page.usedHeight) || page.usedHeight < 0) errors.push(`invalid-page-height:${index + 1}`);
     const measuredHeight = page.fragments.reduce((sum, fragment) => sum + (Number.isFinite(fragment.height) ? Math.max(0, fragment.height) : 0), 0);
     if (Math.abs(page.usedHeight - measuredHeight) > 0.01) errors.push(`page-height-mismatch:${index + 1}`);
+
+    // Une feuille ne peut dépasser sa surface utile que lorsqu'un fragment
+    // indivisible est lui-même plus haut que cette surface. Cela évite qu'une
+    // erreur d'assemblage laisse plusieurs blocs déborder sans être signalés.
+    const hasOversizedFragment = page.fragments.some(fragment =>
+      Number.isFinite(fragment.height) && fragment.height > capacity + epsilon
+    );
+    if (page.overflow !== hasOversizedFragment) errors.push(`page-overflow-flag-mismatch:${index + 1}`);
+    if (page.usedHeight > capacity + epsilon && !hasOversizedFragment) {
+      errors.push(`page-capacity-exceeded:${index + 1}`);
+    }
   });
 
   const expectedHeight = fragments.reduce((sum, fragment) => sum + (Number.isFinite(fragment.height) ? Math.max(0, fragment.height) : 0), 0);
