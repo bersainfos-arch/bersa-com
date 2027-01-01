@@ -1508,6 +1508,11 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
     documentGeneration.current += 1;
     try {
       const result = await importDocumentFile(file);
+      if ("warnings" in result && result.warnings?.length) {
+        const warningList = result.warnings.slice(0, 4).join(" ; ");
+        const remaining = result.warnings.length > 4 ? " ; +" + (result.warnings.length - 4) + " autre(s)" : "";
+        toast.warning("Document ouvert avec restaurations incomplètes : " + warningList + remaining + ". Vérifiez sa mise en page avant modification ou export.");
+      }
       const cleanTitle = file.name.replace(/\.[^.]+$/, "") || "Document_BERSA";
       setDocFileName(cleanTitle);
       setCloudId(null);
