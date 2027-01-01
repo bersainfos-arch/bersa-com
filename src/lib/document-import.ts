@@ -1223,47 +1223,6 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
   if (documentPart) {
     const sourceXml = new DOMParser().parseFromString(await documentPart.async("string"), "application/xml");
     if (!sourceXml.querySelector("parsererror")) {
-      // pageBreakBefore peut être défini directement sur le paragraphe ou hérité
-  // d'un style Word (y compris une chaîne basedOn et le style Normal par défaut).
-  // Résoudre cette propriété ici évite de perdre les sauts éditoriaux des DOCX
-  // dont la mise en page s'appuie sur des styles plutôt que sur du format direct.
-  const stylesPart = zip.file("word/styles.xml");
-  const stylesXml = stylesPart
-    ? new DOMParser().parseFromString(await stylesPart.async("string"), "application/xml")
-    : null;
-  if (stylesXml?.querySelector("parsererror")) throw new Error("Import Word interrompu : les styles de paragraphe sont illisibles.");
-  const paragraphStyles = new Map<string, Element>();
-  let defaultParagraphStyle = "";
-  Array.from(stylesXml?.getElementsByTagNameNS("*", "style") || []).forEach(style => {
-    if ((getAttributeByLocalName(style, "type") || "") !== "paragraph") return;
-    const id = getAttributeByLocalName(style, "styleId");
-    if (!id) return;
-    paragraphStyles.set(id, style);
-    if (getAttributeByLocalName(style, "default") === "1") defaultParagraphStyle = id;
-  });
-  const readOnOff = (node: Element | undefined): boolean | undefined => {
-    if (!node) return undefined;
-    const value = (getAttributeByLocalName(node, "val") || "").toLowerCase();
-    return !["0", "false", "off", "no"].includes(value);
-  };
-  const inheritedPageBreakBefore = (styleId: string): boolean | undefined => {
-    let current = styleId || defaultParagraphStyle;
-    const visited = new Set<string>();
-    while (current && !visited.has(current)) {
-      visited.add(current);
-      const style = paragraphStyles.get(current);
-      if (!style) break;
-      const properties = Array.from(style.children).find(node => node.localName === "pPr");
-      const rule = properties
-        ? Array.from(properties.children).find(node => node.localName === "pageBreakBefore")
-        : undefined;
-      const value = readOnOff(rule);
-      if (value !== undefined) return value;
-      const basedOn = Array.from(style.children).find(node => node.localName === "basedOn");
-      current = getAttributeByLocalName(basedOn, "val") || "";
-    }
-    return undefined;
-  };
   const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
       const sourceParagraphs = getDocxMainBodyParagraphs(sourceXml);
       const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
@@ -2366,6 +2325,49 @@ export async function restoreDocxPageBreaks(html: string, buffer: ArrayBuffer): 
   if (!documentFile) return html;
   const xml = new DOMParser().parseFromString(await documentFile.async("string"), "application/xml");
   if (xml.querySelector("parsererror")) throw new Error("Import Word interrompu : le XML des sauts de page et des sections est illisible.");
+
+// pageBreakBefore peut être défini directement sur le paragraphe ou hérité
+  // d'un style Word (y compris une chaîne basedOn et le style Normal par défaut).
+  // Résoudre cette propriété ici évite de perdre les sauts éditoriaux des DOCX
+  // dont la mise en page s'appuie sur des styles plutôt que sur du format direct.
+  const stylesPart = zip.file("word/styles.xml");
+  const stylesXml = stylesPart
+    ? new DOMParser().parseFromString(await stylesPart.async("string"), "application/xml")
+    : null;
+  if (stylesXml?.querySelector("parsererror")) throw new Error("Import Word interrompu : les styles de paragraphe sont illisibles.");
+  const paragraphStyles = new Map<string, Element>();
+  let defaultParagraphStyle = "";
+  Array.from(stylesXml?.getElementsByTagNameNS("*", "style") || []).forEach(style => {
+    if ((getAttributeByLocalName(style, "type") || "") !== "paragraph") return;
+    const id = getAttributeByLocalName(style, "styleId");
+    if (!id) return;
+    paragraphStyles.set(id, style);
+    if (getAttributeByLocalName(style, "default") === "1") defaultParagraphStyle = id;
+  });
+  const readOnOff = (node: Element | undefined): boolean | undefined => {
+    if (!node) return undefined;
+    const value = (getAttributeByLocalName(node, "val") || "").toLowerCase();
+    return !["0", "false", "off", "no"].includes(value);
+  };
+  const inheritedPageBreakBefore = (styleId: string): boolean | undefined => {
+    let current = styleId || defaultParagraphStyle;
+    const visited = new Set<string>();
+    while (current && !visited.has(current)) {
+visited.add(current);
+const style = paragraphStyles.get(current);
+if (!style) break;
+const properties = Array.from(style.children).find(node => node.localName === "pPr");
+const rule = properties
+  ? Array.from(properties.children).find(node => node.localName === "pageBreakBefore")
+  : undefined;
+const value = readOnOff(rule);
+if (value !== undefined) return value;
+const basedOn = Array.from(style.children).find(node => node.localName === "basedOn");
+current = getAttributeByLocalName(basedOn, "val") || "";
+    }
+    return undefined;
+  };
+
 
   const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
   // Mammoth ajoute le numéro d'appel dans une ancre, alors que
