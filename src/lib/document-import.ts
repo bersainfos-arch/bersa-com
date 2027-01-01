@@ -57,6 +57,51 @@ export function pdfTextItemsToPlainText(items: readonly unknown[]): string {
   }).join("");
 }
 
+/** Convertit le texte PDF en paragraphes éditables en conservant les principales
+ * différences de police et de taille exposées par PDF.js. La géométrie précise
+ * des glyphes reste approximative ; les limites de page sont gérées séparément.
+ */
+export function pdfTextItemsToHtml(
+  items: readonly unknown[],
+  styles: Record<string, { fontFamily?: string }> = {},
+): string {
+  const paragraphs: string[] = [];
+  let line = "";
+  for (const item of items) {
+    if (!item || typeof item !== "object" || !("str" in item) || typeof item.str !== "string") continue;
+    const value = item.str;
+    if (!value) {
+      if ("hasEOL" in item && item.hasEOL === true) {
+        paragraphs.push("<p>" + line + "</p>");
+        line = "";
+      }
+      continue;
+    }
+    const fontName = "fontName" in item && typeof item.fontName === "string" ? item.fontName : "";
+    const font = styles[fontName];
+    const height = "height" in item && typeof item.height === "number" && Number.isFinite(item.height)
+      ? Math.max(5, Math.min(96, item.height))
+      : 0;
+    const declarations = [
+      font?.fontFamily ? "font-family:" + font.fontFamily : "",
+      height ? "font-size:" + height.toFixed(2) + "pt" : "",
+      /bold|black|demi|semibold/i.test(fontName) ? "font-weight:700" : "",
+      /italic|oblique/i.test(fontName) ? "font-style:italic" : "",
+    ].filter(Boolean).join(";");
+    const safeText = escapeHtml(value);
+    line += declarations
+      ? '<span style="' + escapeHtml(declarations) + '">' + safeText + "</span>"
+      : safeText;
+    if (!/\\s$/.test(value)) line += " ";
+    if ("hasEOL" in item && item.hasEOL === true) {
+      paragraphs.push("<p>" + line.trimEnd() + "</p>");
+      line = "";
+    }
+  }
+  if (line.trim()) paragraphs.push("<p>" + line.trimEnd() + "</p>");
+  return paragraphs.join("");
+}
+
 export const WRITER_IMPORT_EXTENSIONS = Object.values(WRITER_IMPORT_FORMATS).flat();
 export const WRITER_IMPORT_ACCEPT = WRITER_IMPORT_EXTENSIONS.join(",");
 
@@ -4615,7 +4660,7 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
         const viewport = page.getViewport({ scale: 1 });
         pageSizes.push({ width: viewport.width, height: viewport.height });
         const text = await page.getTextContent();
-        pages.push(pdfTextItemsToPlainText(text.items));
+        pages.push(pdfTextItemsToHtml(text.items, text.styles));
       }
     } finally {
       await pdf.cleanup();
