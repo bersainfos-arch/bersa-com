@@ -344,7 +344,7 @@ const LEGACY_WRITER_PAGE_SETTINGS: PageSettings = {
 // Remplace une extension connue au lieu d'empiler .docx.docx.
 type WriterFileExtension = "docx" | "docm" | "dotx" | "dotm" | "odt" | "rtf" | "pdf" | "txt" | "md" | "html" | "htm" | "csv" | "png" | "jpg" | "jpeg" | "jpe" | "gif" | "webp";
 const withDocumentExtension = (value: string, extension: WriterFileExtension) => {
-  const base = (value || "Document_BERSA").trim().replace(/\.(?:docx?|docm|dotx|dotm|odt|pdf|txt|md|html?|csv|png|jpe?g|webp)$/i, "").replace(/[.\s]+$/g, "");
+  const base = (value || "Document_BERSA").trim().replace(/\.(?:docx?|docm|dotx|dotm|odt|rtf|pdf|txt|md|html?|csv|png|jpe?g|gif|webp)$/i, "").replace(/[.\s]+$/g, "");
   const safe = (base.replace(/[^a-zA-Z0-9_-]/g, "_") || "Document_BERSA").slice(0, 180);
   return safe + "." + extension;
 };
