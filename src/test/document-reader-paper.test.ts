@@ -59,8 +59,13 @@ describe("fidélité du papier importé", () => {
     const html = buildReaderPaper('<section data-writer-page=""><p>Première feuille</p></section><section data-writer-page=""><p>Deuxième feuille</p></section>', "Pages identiques");
     const parsed = new DOMParser().parseFromString(html, "text/html");
     expect(parsed.querySelectorAll(".reader-paper")).toHaveLength(2);
-    expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent).toContain("sharedGeometry");
-    expect(parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent).toContain("bodyNodes");
+    const pagination = parsed.querySelector("script[data-bersa-reader-pagination]")?.textContent || "";
+    expect(pagination).toContain("sharedGeometry");
+    expect(pagination).toContain("bodyNodes");
+    expect(pagination).toContain("Heterogeneous Word sections must paginate independently");
+    expect(pagination).toContain("sectionRepeatBands");
+    expect(pagination).toContain("makeSectionPage");
+    expect(pagination).toContain("geometry(currentSectionPage)");
   });
   it("transmet la hauteur totale réelle de toutes les feuilles au conteneur du lecteur", () => {
     const parsed = new DOMParser().parseFromString(buildReaderPaper("<p>Texte</p>", "Hauteur"), "text/html");
