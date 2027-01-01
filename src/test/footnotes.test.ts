@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
-import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Endnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
+import { applyFootnoteOptions, collectFootnotes, deleteFootnote, Endnote, Footnote, formatFootnoteNumber, insertFootnote, isFootnoteRichContentComplete, preserveFootnoteParagraphAttributes, scrollToWriterFootnote, updateFootnote, updateFootnoteContent } from "@/lib/footnotes";
 import { importDocumentFile, restoreDocxFootnotes, restoreDocxEndnotes, restoreMammothFootnotes } from "@/lib/document-import";
 import JSZip from "jszip";
 import { Bookmark, findBookmarkRange } from "@/lib/writer-layout";
@@ -881,4 +881,30 @@ describe("identité interne des notes importées", () => {
     expect(pages.size).toBe(2);
   });
 
+});
+
+
+describe("navigation des appels de notes de bas de page", () => {
+  it("défile jusqu'à la note de la couche papier sans dépendre d'une ancre dans ProseMirror", () => {
+    const root = document.createElement("div");
+    const note = document.createElement("section");
+    note.id = "fn-docx-4-0";
+    const scrollIntoView = vi.fn();
+    note.scrollIntoView = scrollIntoView;
+    root.append(note);
+    expect(scrollToWriterFootnote(root, "#fn-docx-4-0")).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "smooth" });
+  });
+
+  it("décode les identifiants et ne détourne pas les liens externes ou les notes absentes", () => {
+    const root = document.createElement("div");
+    const note = document.createElement("section");
+    note.id = "fn-note avec espace";
+    note.scrollIntoView = vi.fn();
+    root.append(note);
+    expect(scrollToWriterFootnote(root, "#fn-note%20avec%20espace")).toBe(true);
+    expect(scrollToWriterFootnote(root, "https://example.com")).toBe(false);
+    expect(scrollToWriterFootnote(root, "#fn-absente")).toBe(false);
+    expect(scrollToWriterFootnote(root, "#%E0%A4%A")).toBe(false);
+  });
 });
