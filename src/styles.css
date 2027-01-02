@@ -13411,3 +13411,25 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
   max-width: 100% !important;
   overflow-wrap: anywhere !important;
 }
+
+/* BERSA Writer — conserver la marge supérieure sur CHAQUE page imprimée.
+   AutoPages place les coupures dans le même contentDOM ProseMirror : le padding
+   du nœud writerPage ne s'applique donc qu'à la première feuille. Le saut
+   technique doit réserver la marge haute après son break-before, sinon la
+   page suivante commence au bord du papier (défaut visible sur la capture). */
+@media print {
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  .writer-page-node-content > .writer-explicit-gap {
+    display: block !important;
+    height: var(--writer-page-padding-top, 96px) !important;
+    min-height: var(--writer-page-padding-top, 96px) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+}
