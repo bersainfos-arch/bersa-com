@@ -256,6 +256,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     }
     const entries = Array.from(unique.entries()).map(([id, ref]) => ({
       id, number: ref.dataset["fnNum"] || ref.textContent.trim(),
+      target: (ref.querySelector("a.footnote-link")?.getAttribute("href") || "").replace(/^#/, ""),
       note: ref.getAttribute("data-note") || "",
       rich: ref.getAttribute("data-note-content") || ""
     })).filter(entry => entry.note || entry.rich);
@@ -274,6 +275,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     for (const entry of entries) {
       const item = document.createElement("div");
       item.className = "reader-footnote-item";
+      item.id = entry.target || "fn-" + entry.id;
       const number = document.createElement("span");
       number.className = "reader-footnote-number";
       number.textContent = entry.number + ".";
