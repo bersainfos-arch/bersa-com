@@ -7,7 +7,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { importDocumentFile, peekDocumentFile, queueDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
+import { importDocumentFile, peekDocumentFile, queueDocumentFile, sanitizeDocumentHtml, takeDocumentFile } from "@/lib/document-import";
 import { getDocumentFormat, documentFormatLabel } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
 import { DocumentReaderPaper } from "@/components/DocumentReaderPaper";
@@ -181,14 +181,14 @@ function DocumentReader() {
     ? (searchableText.toLocaleLowerCase().split(query.trim().toLocaleLowerCase()).length - 1)
     : 0;
 
-  if (error) return <AppShell><div className="mx-auto max-w-3xl px-4 py-10 text-center"><p className="text-sm text-destructive">{error}</p><Button className="mt-4" onClick={() => navigate({ to: localFile ? "/redaction" : "/documents" })}>Retour</Button></div></AppShell>;
+  if (error) return <AppShell><div className="mx-auto max-w-3xl px-4 py-10 text-center"><p className="text-sm text-destructive">{error}</p><Button className="mt-4" onClick={() => { if (localFile) takeDocumentFile(); navigate({ to: localFile ? "/redaction" : "/documents" }); }}>Retour</Button></div></AppShell>;
   if (!doc) return <AppShell minimal><div className="flex min-h-[60dvh] items-center justify-center text-sm text-muted-foreground">Ouverture du document…</div></AppShell>;
 
   return (
     <AppShell minimal>
       <div className="fixed inset-0 z-30 flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-[#e9edf2] text-slate-900">
         <header className="relative z-30 flex h-[58px] shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-2 shadow-sm">
-          <Button variant="ghost" size="icon" aria-label="Retour" className="h-10 w-9 shrink-0" onClick={() => navigate({ to: localFile ? "/redaction" : "/documents" })}><ArrowLeft className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" aria-label="Retour" className="h-10 w-9 shrink-0" onClick={() => { if (localFile) takeDocumentFile(); navigate({ to: localFile ? "/redaction" : "/documents" }); }}><ArrowLeft className="h-5 w-5" /></Button>
           <div className="min-w-0 flex-1 px-1">
             <p className="truncate text-[12px] font-semibold">{doc.title}</p>
             <p className="text-[10px] text-slate-500">Lecteur {documentFormatLabel(format)} · {doc.word_count.toLocaleString("fr-FR")} mots</p>
