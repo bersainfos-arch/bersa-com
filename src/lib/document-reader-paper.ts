@@ -658,11 +658,11 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       const area = document.createElement("aside");
       area.className = "reader-footnotes";
       area.setAttribute("aria-label", continuation ? "Suite des notes de bas de page" : "Notes de bas de page");
-      area.style.left = templateArea.style.left;
-      area.style.right = templateArea.style.right;
-      area.style.bottom = templateArea.style.bottom;
-      const pageHeight = Number.parseFloat(page.style.height) || page.getBoundingClientRect().height;
       const style = getComputedStyle(page);
+      area.style.left = style.paddingLeft;
+      area.style.right = style.paddingRight;
+      area.style.bottom = style.paddingBottom;
+      const pageHeight = Number.parseFloat(page.style.height) || page.getBoundingClientRect().height;
       const top = Number.parseFloat(style.paddingTop) || 0;
       const bottom = Number.parseFloat(style.paddingBottom) || 0;
       area.style.maxHeight = Math.max(72, (pageHeight - top - bottom) * 0.42) + "px";
