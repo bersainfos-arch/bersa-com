@@ -178,10 +178,15 @@ describe("fidélité du papier importé", () => {
 
   it("fractionne réellement une note longue en feuilles de continuation sans perdre son texte", async () => {
     const noteText = "Texte de note riche conservé. ".repeat(180);
-    const rich = [{ type: "paragraph", content: [{ type: "text", text: noteText, marks: [{ type: "bold" }] }] }];
-    const html = '<p>Appel<sup class="footnote-ref" id="fnref-runtime-1" data-fn-id="runtime-1" data-fn-num="1" data-note="Note longue" data-note-content="' +
-      JSON.stringify(rich).replace(/&/g, "&amp;").replace(/"/g, "&quot;") +
-      '"><a class="footnote-link" href="#fn-runtime-1">1</a></sup></p>';
+    const secondNoteText = "Deuxième note à préserver également. ".repeat(150);
+    const noteHtml = (id: string, num: string, text: string) => {
+      const rich = [{ type: "paragraph", content: [{ type: "text", text, marks: [{ type: "bold" }] }] }];
+      return '<sup class="footnote-ref" id="fnref-' + id + '" data-fn-id="' + id + '" data-fn-num="' + num + '" data-note="Note longue" data-note-content="' +
+        JSON.stringify(rich).replace(/&/g, "&amp;").replace(/"/g, "&quot;") +
+        '"><a class="footnote-link" href="#fn-' + id + '">' + num + '</a></sup>';
+    };
+    const html = '<p>Appel 1' + noteHtml("runtime-1", "1", noteText) +
+      ' et appel 2' + noteHtml("runtime-2", "2", secondNoteText) + '</p>';
     const parsed = new DOMParser().parseFromString(buildReaderPaper(html, "Continuation réelle"), "text/html");
     const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
     const stack = parsed.querySelector<HTMLElement>(".reader-paper-stack");
@@ -228,9 +233,13 @@ describe("fidélité du papier importé", () => {
       await new Function("return " + pagination)();
       const areas = Array.from(stack.querySelectorAll<HTMLElement>(".reader-footnotes"));
       const fragments = areas.flatMap(area => Array.from(area.querySelectorAll<HTMLElement>(".reader-footnote-content")));
-      expect(fragments.length).toBeGreaterThan(1);
-      expect(fragments.map(fragment => fragment.textContent || "").join("")).toBe(noteText);
+      expect(fragments.length).toBeGreaterThan(3);
+      expect(fragments.map(fragment => fragment.textContent || "").join("")).toBe(noteText + secondNoteText);
       expect(stack.querySelectorAll("#fn-runtime-1")).toHaveLength(1);
+      expect(stack.querySelectorAll("#fn-runtime-2")).toHaveLength(1);
+      const continuations = areas.flatMap(area => Array.from(area.querySelectorAll<HTMLElement>("[data-footnote-continuation-of]")));
+      expect(continuations.some(item => item.dataset["footnoteContinuationOf"] === "fn-runtime-1")).toBe(true);
+      expect(continuations.some(item => item.dataset["footnoteContinuationOf"] === "fn-runtime-2")).toBe(true);
       expect(areas.every(area => area.getAttribute("aria-label")?.includes("notes de bas de page") || area.getAttribute("aria-label")?.includes("Notes de bas de page"))).toBe(true);
     } finally {
       stack.remove();
