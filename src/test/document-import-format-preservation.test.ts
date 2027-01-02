@@ -1395,7 +1395,7 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
     const marker = parsed.querySelector<HTMLElement>("sup.footnote-ref");
     expect(marker?.dataset["note"]).toBe("Référence riche");
     expect(marker?.dataset["fnId"]).toBe("odt-ftn1-1");
-    expect(marker?.getAttribute("href")).toBeNull();
+    expect(marker?.querySelector("a")?.getAttribute("href")).toBe("#fn-odt-ftn1-1");
     expect(imported.html).not.toContain("Note imbriquée non prise en charge");
     const noteContent = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
     expect(noteContent[0]?.type).toBe("paragraph");
