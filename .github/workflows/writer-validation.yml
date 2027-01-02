@@ -138,7 +138,7 @@ jobs:
         run: bun run typecheck
 
       - name: Tests Writer
-        run: bunx vitest run src/lib/writer-*.test.ts src/lib/writer-image-model.test.ts src/test/writer-*.test.ts src/test/writer-*.test.tsx src/test/gemini-connection.test.ts src/test/writer-text-toolbar.test.ts src/test/toc.test.ts src/test/footnotes.test.ts src/test/pdf-export.test.ts src/test/docx-export.test.ts src/test/docx-export-style-preservation.test.ts src/test/document-import-format-preservation.test.ts src/test/document-import-editability.test.ts src/test/document-import-line-breaks.test.ts src/test/document-format.test.ts src/lib/docx-export.test.ts src/test/document-writing-profile.test.ts
+        run: bunx vitest run src/lib/writer-*.test.ts src/lib/writer-image-model.test.ts src/test/writer-*.test.ts src/test/writer-*.test.tsx src/test/document-reader-paper.test.ts src/test/gemini-connection.test.ts src/test/writer-text-toolbar.test.ts src/test/toc.test.ts src/test/footnotes.test.ts src/test/pdf-export.test.ts src/test/docx-export.test.ts src/test/docx-export-style-preservation.test.ts src/test/document-import-format-preservation.test.ts src/test/document-import-editability.test.ts src/test/document-import-line-breaks.test.ts src/test/document-format.test.ts src/lib/docx-export.test.ts src/test/document-writing-profile.test.ts
 
       - name: Build de production (validation sans déploiement)
         env:
