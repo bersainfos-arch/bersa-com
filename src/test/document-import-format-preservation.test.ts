@@ -1379,7 +1379,12 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
         <office:body><office:text><text:p>Texte principal
           <text:note text:note-class="footnote" text:id="ftn1">
             <text:note-citation>1</text:note-citation>
-            <text:note-body><text:p>Référence <text:span text:style-name="Emphasis">riche</text:span></text:p></text:note-body>
+            <text:note-body><text:p>Référence <text:span text:style-name="Emphasis">riche</text:span>
+              <text:note text:note-class="footnote" text:id="nested">
+                <text:note-citation>9</text:note-citation>
+                <text:note-body><text:p>Note imbriquée non prise en charge</text:p></text:note-body>
+              </text:note>
+            </text:p></text:note-body>
           </text:note>
         </text:p></office:text></office:body>
       </office:document-content>`);
@@ -1390,6 +1395,8 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
     const marker = parsed.querySelector<HTMLElement>("sup.footnote-ref");
     expect(marker?.dataset["note"]).toBe("Référence riche");
     expect(marker?.dataset["fnId"]).toBe("odt-ftn1-1");
+    expect(marker?.getAttribute("href")).toBeNull();
+    expect(imported.html).not.toContain("Note imbriquée non prise en charge");
     const noteContent = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
     expect(noteContent[0]?.type).toBe("paragraph");
     expect(noteContent[0]?.content).toEqual([
