@@ -25,6 +25,7 @@ on:
       - "src/components/PdfReaderPages.tsx"
       - "src/lib/document-reader-paper.ts"
       - "src/routes/lecteur.$id.tsx"
+      - "src/routes/lecteur-local.tsx"
       - "src/routeTree.gen.ts"
       - "src/test/document-reader-paper.test.ts"
       - "src/routes/__root.tsx"
