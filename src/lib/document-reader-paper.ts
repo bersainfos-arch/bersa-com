@@ -90,6 +90,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     } catch { /* Fall back to the outer saved layout, not a previous page. */ }
     const settings: Settings = { ...layout, ...saved };
     page.dataset["readerPageSettings"] = JSON.stringify(settings);
+    page.dataset["readerSectionIndex"] = page.getAttribute("data-section-index") || "default";
     const geometry = readerPageGeometry(settings);
     page.setAttribute("data-reader-geometry", readerPageLayoutSignature(settings));
     maxWidth = Math.max(maxWidth, geometry.width);
@@ -169,6 +170,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   const originalPages = Array.from(stack.children);
   const sharedGeometry = originalPages.length > 1 && originalPages.every(page =>
     page.getAttribute("data-reader-geometry") === first.getAttribute("data-reader-geometry")
+    && page.dataset["readerSectionIndex"] === first.dataset["readerSectionIndex"]
   );
   // Existing Writer pages with identical geometry are reflowed as one continuous text flow.
   // Pages with different section geometry remain untouched to avoid imposing the first page's layout.
@@ -452,11 +454,24 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     return String(value);
   };
   const refreshMarginContent = () => {
+    // Page numbering is continuous by default and restarts only when the
+    // physical page stream enters a new OOXML section carrying w:start.
+    let nextPageNumber = 1;
+    let previousSectionKey = null;
     Array.from(stack.children).forEach((page, index) => {
       let settings = {};
       try { settings = JSON.parse(page.dataset["readerPageSettings"] || "{}") || {}; } catch { settings = {}; }
-      const firstPage = index === 0 && settings.differentFirstPage === true;
-      const evenPage = (index + 1) % 2 === 0;
+      const sectionKey = page.dataset["readerSectionIndex"] || "default";
+      const sectionStart = index === 0 || sectionKey !== previousSectionKey;
+      const rawStart = Number(settings.pageNumberStart);
+      if (sectionStart && Number.isInteger(rawStart) && rawStart > 0 && rawStart <= 32767) {
+        nextPageNumber = rawStart;
+      }
+      const pageNumber = nextPageNumber;
+      nextPageNumber = pageNumber + 1;
+      previousSectionKey = sectionKey;
+      const firstPage = sectionStart && settings.differentFirstPage === true;
+      const evenPage = pageNumber % 2 === 0;
       const useEven = settings.differentOddEvenPages === true && evenPage && !firstPage;
       const headerKey = firstPage ? "firstHeaderText" : useEven ? "evenHeaderText" : "headerText";
       const footerKey = firstPage ? "firstFooterText" : useEven ? "evenFooterText" : "footerText";
@@ -486,9 +501,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       const headerBand = makeBand("header", header, "headerDistance", "headerAlign", "center");
       makeBand("footer", footer, "footerDistance", "footerAlign", "center");
       if (settings.pageNumbers === true) {
-        const rawStart = Number(settings.pageNumberStart);
-        const start = Number.isInteger(rawStart) && rawStart > 0 && rawStart <= 32767 ? rawStart : 1;
-        const value = start + index;
+        const value = pageNumber;
         const format = typeof settings.pageNumberFormatWord === "string" && settings.pageNumberFormatWord
           ? settings.pageNumberFormatWord : settings.pageNumberFormat;
         const number = document.createElement("div");
