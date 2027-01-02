@@ -273,6 +273,13 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     area.style.left = style.paddingLeft;
     area.style.right = style.paddingRight;
     area.style.bottom = style.paddingBottom;
+    // A page-owned footnote frame must leave usable room for the main text.
+    // Long notes are continued in linked page-local frames after body pagination.
+    const pageHeight = Number.parseFloat(page.style.height) || page.getBoundingClientRect().height;
+    const pageTop = Number.parseFloat(style.paddingTop) || 0;
+    const pageBottom = Number.parseFloat(style.paddingBottom) || 0;
+    area.style.maxHeight = Math.max(72, (pageHeight - pageTop - pageBottom) * 0.42) + "px";
+    area.style.overflow = "hidden";
     for (const entry of entries) {
       const item = document.createElement("div");
       item.className = "reader-footnote-item";
@@ -558,6 +565,132 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     if (format === "decimalZero") return String(value).padStart(2, "0");
     return String(value);
   };
+  // Split a rich footnote at a text boundary while preserving nested marks/links.
+  // The resulting fragments retain one logical note identity and are laid out in
+  // page-owned continuation frames, mirroring Writer's Master/Follow frame chain.
+  const splitFootnoteItem = (item, area, maxHeight) => {
+    const content = item.querySelector(".reader-footnote-content");
+    if (!content) return null;
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let total = 0;
+    while (walker.nextNode()) { textNodes.push(walker.currentNode); total += walker.currentNode.data.length; }
+    if (total < 2) return null;
+    const makeParts = offset => {
+      let left = offset, target = null, local = 0;
+      for (const text of textNodes) {
+        if (left < text.data.length) { target = text; local = left; break; }
+        left -= text.data.length;
+      }
+      if (!target || local <= 0 || local >= target.data.length) return null;
+      const before = document.createRange();
+      before.setStart(content, 0); before.setEnd(target, local);
+      const after = document.createRange();
+      after.setStart(target, local); after.setEnd(content, content.childNodes.length);
+      const first = item.cloneNode(false);
+      const follow = item.cloneNode(false);
+      first.removeAttribute("data-footnote-continuation-of");
+      follow.removeAttribute("id");
+      follow.dataset["footnoteContinuationOf"] = item.id || item.dataset["footnoteContinuationOf"] || "";
+      const firstContent = first.querySelector(".reader-footnote-content");
+      const followContent = follow.querySelector(".reader-footnote-content");
+      if (!firstContent || !followContent) return null;
+      firstContent.replaceChildren(before.cloneContents());
+      followContent.replaceChildren(after.cloneContents());
+      const followNumber = follow.querySelector(".reader-footnote-number");
+      if (followNumber && !followNumber.textContent.includes("(suite)")) {
+        followNumber.textContent = followNumber.textContent.replace(/\.$/, "") + " (suite).";
+      }
+      return [first, follow];
+    };
+    let low = 1, high = total - 1, best = null, bestOffset = 0;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      const parts = makeParts(mid);
+      if (!parts) { low = mid + 1; continue; }
+      area.append(parts[0]);
+      const fits = area.scrollHeight <= maxHeight + 1;
+      area.removeChild(parts[0]);
+      if (fits) { best = parts; bestOffset = mid; low = mid + 1; }
+      else high = mid - 1;
+    }
+    if (!best) return null;
+    let cut = bestOffset;
+    const allText = content.textContent || "";
+    while (cut > 1 && !/\s/u.test(allText[cut - 1] || "")) cut--;
+    const preferred = makeParts(cut);
+    if (preferred) {
+      area.append(preferred[0]);
+      const fits = area.scrollHeight <= maxHeight + 1;
+      area.removeChild(preferred[0]);
+      if (fits) return preferred;
+    }
+    return best;
+  };
+  const paginateFootnoteContinuations = () => {
+    // Work only from the body pages created above. Continuation pages are inserted
+    // immediately after their source and are processed in this same note chain.
+    const bodyPages = Array.from(stack.children);
+    for (const sourcePage of bodyPages) {
+      const sourceArea = sourcePage.querySelector(":scope > .reader-footnotes");
+      if (!sourceArea) continue;
+      const originalItems = Array.from(sourceArea.children).filter(item => item.classList.contains("reader-footnote-item"));
+      if (!originalItems.length) continue;
+      const maxHeight = Math.max(72, Number.parseFloat(sourceArea.style.maxHeight) || 72);
+      sourceArea.replaceChildren();
+      let currentPage = sourcePage;
+      let currentArea = sourceArea;
+      let insertionAnchor = sourcePage;
+      const makeContinuationPage = () => {
+        const next = sourcePage.cloneNode(false);
+        next.removeAttribute("data-reader-generated");
+        next.setAttribute("data-reader-generated", "true");
+        const bands = Array.from(sourcePage.children).filter(node =>
+          node.classList.contains("reader-header") || node.classList.contains("reader-footer")
+        ).filter(node => node.dataset["firstPageOnly"] !== "true").map(node => node.cloneNode(true));
+        next.replaceChildren(...bands);
+        const area = document.createElement("aside");
+        area.className = "reader-footnotes";
+        area.setAttribute("aria-label", "Suite des notes de bas de page");
+        area.style.left = sourceArea.style.left;
+        area.style.right = sourceArea.style.right;
+        area.style.bottom = sourceArea.style.bottom;
+        area.style.maxHeight = maxHeight + "px";
+        area.style.overflow = "hidden";
+        next.append(area);
+        stack.insertBefore(next, insertionAnchor.nextSibling);
+        insertionAnchor = next;
+        currentPage = next;
+        currentArea = area;
+      };
+      for (const originalItem of originalItems) {
+        let remaining = originalItem;
+        while (remaining) {
+          currentArea.append(remaining);
+          if (currentArea.scrollHeight <= maxHeight + 1) {
+            remaining = null;
+            continue;
+          }
+          currentArea.removeChild(remaining);
+          const parts = splitFootnoteItem(remaining, currentArea, maxHeight);
+          if (!parts) {
+            if (currentArea.children.length) {
+              makeContinuationPage();
+              continue;
+            }
+            // A single indivisible glyph/object is retained rather than discarded.
+            currentArea.append(remaining);
+            remaining = null;
+            continue;
+          }
+          const [firstPart, followPart] = parts;
+          currentArea.append(firstPart);
+          remaining = followPart;
+          makeContinuationPage();
+        }
+      }
+    }
+  };
   const refreshMarginContent = () => {
     // Page numbering is continuous by default and restarts only when the
     // physical page stream enters a new OOXML section carrying w:start.
@@ -638,6 +771,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     });
   };
   Array.from(stack.children).forEach(refreshFootnotes);
+  paginateFootnoteContinuations();
   refreshMarginContent();
   // One height reporter is shared by the initial pass, resize, and late asset loads.
   // The child reports the measured height once; the parent adds its single safety margin.
