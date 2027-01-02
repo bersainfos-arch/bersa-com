@@ -461,8 +461,9 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       const footer = typeof settings[footerKey] === "string" ? settings[footerKey] : "";
       page.querySelectorAll(":scope > .reader-header, :scope > .reader-footer, :scope > .reader-page-number").forEach(node => node.remove());
       const inset = settings.pageInsets && typeof settings.pageInsets === "object" ? settings.pageInsets : {};
-      const left = Number.isFinite(Number(inset.left)) ? Number(inset.left) : 96;
-      const right = Number.isFinite(Number(inset.right)) ? Number(inset.right) : 96;
+      const computedPageStyle = getComputedStyle(page);
+      const left = Number.parseFloat(computedPageStyle.paddingLeft) || (Number.isFinite(Number(inset.left)) ? Number(inset.left) : 96);
+      const right = Number.parseFloat(computedPageStyle.paddingRight) || (Number.isFinite(Number(inset.right)) ? Number(inset.right) : 96);
       const makeBand = (kind, value, distanceKey, alignKey, fallback) => {
         if (!value) return null;
         const band = document.createElement("div");
@@ -504,7 +505,8 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
           number.style.top = (top + (header.trim() && !sharesLine ? Math.max(16, header.split("\n").length * 16) : 0)) + "px";
         } else {
           const distance = String(settings.footerDistance || "1.25cm");
-          number.style.bottom = (distance.endsWith("cm") ? Number.parseFloat(distance) * 96 / 2.54 : Number.parseFloat(distance) || 48) + "px";
+          const offset = distance.endsWith("cm") ? Number.parseFloat(distance) * 96 / 2.54 : Number.parseFloat(distance) || 48;
+          number.style.bottom = (offset + (footer.trim() ? Math.max(16, footer.split("\\n").length * 16) : 0)) + "px";
         }
         page.append(number);
       }
