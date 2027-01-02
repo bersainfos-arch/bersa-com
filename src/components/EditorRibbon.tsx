@@ -1294,7 +1294,7 @@ export function EditorRibbon({
         e.target.value = "";
         if (!file) return;
         queueDocumentFile(file);
-        navigate({ to: "/lecteur-local" });
+        navigate({ to: "/lecteur/$id", params: { id: "local" } });
       }} />
       <input type="file" ref={objectInput} accept={WRITER_IMPORT_ACCEPT} multiple className="hidden" onChange={async e => {
         const files = Array.from(e.target.files || []); e.target.value = "";
@@ -1363,14 +1363,19 @@ export function EditorRibbon({
         {/* FICHIER : commandes réelles présentées en petites tuiles regroupées. */}
         {activeMenu === "Fichier" && (
           <div className="writer-file-tools" role="group" aria-label="Gestion du fichier">
-            <section className="writer-file-group" aria-label="Importer">
-              <h4><FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />Document</h4>
-              <div className="writer-file-grid">
-                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => openWithInput.current?.click()} title="Ouvrir un fichier dans son lecteur adapté">
-                  <FolderOpen className="writer-file-icon" aria-hidden="true" /><span>Ouvrir avec</span>
+            <section className="writer-file-group" aria-label="Ouvrir avec">
+              <h4><FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />Ouvrir avec</h4>
+              <div className="writer-file-grid writer-file-grid-one">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => openWithInput.current?.click()} title="Lire le fichier avec le lecteur BERSA adapté à son format">
+                  <FolderOpen className="writer-file-icon" aria-hidden="true" /><span>Choisir un fichier à lire</span>
                 </Button>
-                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => objectInput.current?.click()} title="Importer le contenu dans le document courant">
-                  <FilePlus className="writer-file-icon" aria-hidden="true" /><span>Importer un document</span>
+              </div>
+            </section>
+            <section className="writer-file-group" aria-label="Importer">
+              <h4><FilePlus className="h-3.5 w-3.5" aria-hidden="true" />Importer</h4>
+              <div className="writer-file-grid writer-file-grid-one">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => objectInput.current?.click()} title="Insérer le contenu du fichier dans le document actuellement ouvert">
+                  <FilePlus className="writer-file-icon" aria-hidden="true" /><span>Insérer dans le document</span>
                 </Button>
               </div>
             </section>
