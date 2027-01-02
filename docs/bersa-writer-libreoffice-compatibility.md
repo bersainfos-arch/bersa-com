@@ -85,3 +85,12 @@ L'adaptation TypeScript de BERSA dans `src/lib/document-reader-paper.ts` réserv
 Les tests ajoutés vérifient la présence du mécanisme de fractionnement, la conservation de l'identité et la compilation syntaxique du script de pagination. Ils ne remplacent pas encore un test de rendu avec moteur de navigateur réel : le découpage dépend des mesures DOM et doit être validé sur Chrome Android ainsi que sur des notes de plusieurs pages, des tableaux flottants et des sections mixtes.
 
 Aucun code C++ de LibreOffice n'a été copié littéralement. Les fichiers consultés portent une licence MPL 2.0 et un avis Apache 2.0 incorporé ; l'implémentation BERSA est une adaptation indépendante du comportement, avec provenance documentée.
+
+
+## Correction de sécurité de la continuation — 2 janvier 2027
+
+La seconde revue du code a identifié qu'insérer une zone de continuation dans une page déjà composée, sans relancer sa pagination du corps, pouvait faire chevaucher les notes et le texte. Cette première stratégie a donc été remplacée.
+
+La version corrigée n'ajoute une continuation à une feuille existante que dans la hauteur de zone de notes effectivement réservée lors de la pagination initiale. Si cette place est absente ou insuffisante, le reste de la note est conservé dans une feuille de continuation dédiée, placée à la fin de la section concernée, plutôt que de recouvrir le corps ou d'être coupé. Les marges sont recalculées à partir de chaque page et de sa section, et les pages ajoutées reçoivent une numérotation/en-tête recalculés.
+
+Cette mesure est un garde-fou contre le chevauchement et la perte de texte ; elle ne prétend pas encore reproduire complètement le comportement LibreOffice où les cadres maître/suivant partagent les pages de contenu suivantes tout en réduisant dynamiquement leur zone de corps. Cette intégration exige encore une vraie passe de re-pagination du corps et des essais de rendu réels. Le comportement des notes longues ne doit donc pas être déclaré finalisé à ce stade.
