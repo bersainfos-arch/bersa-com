@@ -1089,6 +1089,11 @@ export async function restoreDocxFootnotes(
   const restoredNoteIds = new Set<string>();
   let cursor = 0;
   let unmatchedReferenceCount = 0;
+  let preservedFallbackReferenceCount = 0;
+  const hasMammothFallbackForNote = (id: string) => Array.from(doc.querySelectorAll<HTMLElement>("li[id]")).some(item => {
+    const match = item.id.match(/^(?:footnote-|_ftn|ftn)(-?\\d+)$/i);
+    return match?.[1] === id && Boolean(item.textContent?.trim());
+  });
   for (const source of referencesByParagraph) {
     const sourceText = normalize(source.text);
     let matched = -1;
@@ -1116,7 +1121,10 @@ export async function restoreDocxFootnotes(
       }
     }
     if (matched < 0) {
-      unmatchedReferenceCount += source.ids.length;
+      for (const id of source.ids) {
+        if (hasMammothFallbackForNote(id)) preservedFallbackReferenceCount++;
+        else unmatchedReferenceCount++;
+      }
       continue;
     }
     const target = targets[matched]!;
@@ -1167,7 +1175,8 @@ export async function restoreDocxFootnotes(
       restoredCount++;
     }
   }
-  if (unmatchedReferenceCount > 0 || restoredCount !== referencesByParagraph.reduce((count, entry) => count + entry.ids.length, 0)) {
+  const expectedRestoredCount = referencesByParagraph.reduce((count, entry) => count + entry.ids.length, 0) - preservedFallbackReferenceCount;
+  if (unmatchedReferenceCount > 0 || restoredCount !== expectedRestoredCount) {
     throw new Error("Import Word interrompu : " + unmatchedReferenceCount + " appel(s) de note de bas de page n'ont pas pu être rattachés avec certitude au texte importé.");
   }
   if (!restoredCount && hasFootnoteReferences) {
