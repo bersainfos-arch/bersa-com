@@ -7,7 +7,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { sanitizeDocumentHtml } from "@/lib/document-import";
+import { importDocumentFile, queueDocumentFile, sanitizeDocumentHtml, takeDocumentFile } from "@/lib/document-import";
 import { getDocumentFormat, documentFormatLabel } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
 import { DocumentReaderPaper } from "@/components/DocumentReaderPaper";
@@ -29,6 +29,7 @@ function DocumentReader() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const [doc, setDoc] = useState<ReaderDoc | null>(null);
+  const [localFile, setLocalFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [zoom, setZoom] = useState(1);
@@ -40,6 +41,41 @@ function DocumentReader() {
 
   useEffect(() => {
     let active = true;
+    let localObjectUrl = "";
+    if (id === "local") {
+      const incoming = takeDocumentFile();
+      if (!incoming) {
+        setError("Aucun fichier n’a été transmis au lecteur. Revenez dans Fichier et choisissez « Ouvrir avec ».");
+        return () => { active = false; };
+      }
+      setLocalFile(incoming);
+      const baseDoc: ReaderDoc = {
+        id: "local",
+        title: incoming.name,
+        content: "",
+        category: "document",
+        updated_at: new Date().toISOString(),
+        word_count: 0,
+      };
+      if (/\.pdf$/i.test(incoming.name) || incoming.type === "application/pdf") {
+        localObjectUrl = URL.createObjectURL(incoming);
+        setSourceUrl(localObjectUrl);
+        setDoc(baseDoc);
+      } else {
+        void importDocumentFile(incoming).then(result => {
+          if (!active) return;
+          const text = new DOMParser().parseFromString(result.html, "text/html").body.textContent || "";
+          setDoc({ ...baseDoc, content: result.html, word_count: text.trim() ? text.trim().split(/\s+/).length : 0 });
+        }).catch(cause => {
+          if (active) setError(cause instanceof Error ? cause.message : "Impossible de lire ce fichier.");
+        });
+      }
+      return () => {
+        active = false;
+        if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+      };
+    }
+
     void supabase.from("user_docs").select("id,title,content,category,updated_at,word_count").eq("id", id).maybeSingle()
       .then(async ({ data, error: e }) => {
         if (!active) return;
@@ -54,7 +90,7 @@ function DocumentReader() {
     return () => { active = false; };
   }, [id]);
 
-  const format = doc ? getDocumentFormat(doc.title, doc.category) : "text";
+  const format = doc ? getDocumentFormat(doc.title, doc.category, localFile?.type) : "text";
   const html = useMemo(() => sanitizeDocumentHtml(doc?.content || ""), [doc?.content]);
   const onPageChange = useCallback((next: number) => setPage(next), []);
   const pdf = format === "pdf" && Boolean(sourceUrl);
@@ -145,14 +181,14 @@ function DocumentReader() {
     ? (searchableText.toLocaleLowerCase().split(query.trim().toLocaleLowerCase()).length - 1)
     : 0;
 
-  if (error) return <AppShell><div className="mx-auto max-w-3xl px-4 py-10 text-center"><p className="text-sm text-destructive">{error}</p><Button asChild className="mt-4"><Link to="/documents">Retour aux fichiers</Link></Button></div></AppShell>;
+  if (error) return <AppShell><div className="mx-auto max-w-3xl px-4 py-10 text-center"><p className="text-sm text-destructive">{error}</p><Button className="mt-4" onClick={() => navigate({ to: localFile ? "/redaction" : "/documents" })}>Retour</Button></div></AppShell>;
   if (!doc) return <AppShell minimal><div className="flex min-h-[60dvh] items-center justify-center text-sm text-muted-foreground">Ouverture du document…</div></AppShell>;
 
   return (
     <AppShell minimal>
       <div className="fixed inset-0 z-30 flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-[#e9edf2] text-slate-900">
         <header className="relative z-30 flex h-[58px] shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-2 shadow-sm">
-          <Button variant="ghost" size="icon" aria-label="Retour" className="h-10 w-9 shrink-0" onClick={() => navigate({ to: "/documents" })}><ArrowLeft className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" aria-label="Retour" className="h-10 w-9 shrink-0" onClick={() => navigate({ to: localFile ? "/redaction" : "/documents" })}><ArrowLeft className="h-5 w-5" /></Button>
           <div className="min-w-0 flex-1 px-1">
             <p className="truncate text-[12px] font-semibold">{doc.title}</p>
             <p className="text-[10px] text-slate-500">Lecteur {documentFormatLabel(format)} · {doc.word_count.toLocaleString("fr-FR")} mots</p>
@@ -197,7 +233,7 @@ function DocumentReader() {
         </div>
 
         <nav className="relative z-30 grid h-[86px] shrink-0 grid-cols-5 items-center gap-1 rounded-t-[28px] border-t border-slate-100 bg-white px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 shadow-[0_-5px_24px_rgba(15,23,42,.08)]">
-          <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => { try { sessionStorage.setItem("bersa-document-id", id); } catch {} navigate({ to: "/redaction" }); }}>
+          <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => { if (localFile) queueDocumentFile(localFile); else { try { sessionStorage.setItem("bersa-document-id", id); } catch {} } navigate({ to: "/redaction" }); }}>
             <Pencil className="h-6 w-6" /><span>Autoriser la<br />modification</span>
           </button>
           <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => setZoom(1)}>
@@ -209,7 +245,7 @@ function DocumentReader() {
           <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => setToolsOpen(value => !value)}>
             <Grid2X2 className="h-6 w-6" /><span>Outils</span>
           </button>
-          <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => { try { sessionStorage.setItem("bersa-document-id", id); } catch {} navigate({ to: "/redaction" }); }}>
+          <button className="flex min-w-0 flex-col items-center justify-center gap-1 text-center text-[10px] leading-tight" onClick={() => { if (localFile) queueDocumentFile(localFile); else { try { sessionStorage.setItem("bersa-document-id", id); } catch {} } navigate({ to: "/redaction" }); }}>
             <Monitor className="h-6 w-6" /><span>Modifier sur<br />PC</span>
           </button>
         </nav>
