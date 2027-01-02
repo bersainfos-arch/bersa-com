@@ -130,9 +130,11 @@ describe("fidélité du papier importé", () => {
     expect(pagination).toContain('aria-label", "Notes de bas de page"');
     expect(pagination).toContain("data-note-content");
     expect(pagination).toContain("appendFootnoteNodes");
-    expect(pagination).toContain("footnotes.getBoundingClientRect().height + 8");
-    expect(pagination).toContain("bottom: rect.bottom - ((Number.parseFloat(style.paddingBottom) || 0) + footnoteHeight) * scale");
+    expect(pagination).toContain("footnotes.getBoundingClientRect().height");
+    expect(pagination).toContain("getBoundingClientRect() already includes the mobile zoom scale");
+    expect(pagination).toContain("footnoteHeight - 8 * scale");
     expect(pagination).toContain("readerFootnotesSignature");
+    expect(() => new Function(pagination)).not.toThrow();
   });
 
   it("ne répète pas l’en-tête réservé à la première page sur les feuilles suivantes", () => {
