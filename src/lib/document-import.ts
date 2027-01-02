@@ -1228,9 +1228,15 @@ function getDocxMainBodyParagraphs(documentXml: Document): Element[] {
 export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Promise<string> {
   const zip = await loadDocxZip(buffer);
   const part = zip.file("word/endnotes.xml");
-  if (!part) return html;
+  if (!part) {
+    const documentPart = zip.file("word/document.xml");
+    const documentXml = documentPart ? new DOMParser().parseFromString(await documentPart.async("string"), "application/xml") : null;
+    if (documentXml?.querySelector("parsererror")) throw new Error("Import Word interrompu : le XML des notes de fin est illisible.");
+    if (documentXml?.getElementsByTagNameNS("*", "endnoteReference").length) throw new Error("Import Word interrompu : les appels de notes de fin existent, mais word/endnotes.xml est absent.");
+    return html;
+  }
   const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
-  if (xml.querySelector("parsererror")) return html;
+  if (xml.querySelector("parsererror")) throw new Error("Import Word interrompu : word/endnotes.xml est illisible.");
   const [stylesSource, relationshipsSource, themeSource] = await Promise.all([
     zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
     zip.file("word/_rels/endnotes.xml.rels")?.async("string") ?? Promise.resolve(""),
@@ -2240,7 +2246,14 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
   const zip = await loadDocxZip(buffer);
   const documentPart = zip.file("word/document.xml");
   const numberingPart = zip.file("word/numbering.xml");
-  if (!documentPart || !numberingPart) return html;
+  if (!documentPart) throw new Error("Import Word interrompu : word/document.xml est absent pendant la restauration des listes.");
+  if (!numberingPart) {
+    const source = await documentPart.async("string");
+    const sourceXml = new DOMParser().parseFromString(source, "application/xml");
+    if (sourceXml.querySelector("parsererror")) throw new Error("Import Word interrompu : le XML des listes est illisible.");
+    if (sourceXml.getElementsByTagNameNS("*", "numPr").length) throw new Error("Import Word interrompu : le document contient des listes numérotées, mais word/numbering.xml est absent.");
+    return html;
+  }
 
   const [documentXml, numberingXml] = await Promise.all([
     documentPart.async("string"),
@@ -2248,7 +2261,7 @@ export async function restoreDocxNumbering(html: string, buffer: ArrayBuffer): P
   ]);
   const documentDoc = new DOMParser().parseFromString(documentXml, "application/xml");
   const numberingDoc = new DOMParser().parseFromString(numberingXml, "application/xml");
-  if (documentDoc.querySelector("parsererror") || numberingDoc.querySelector("parsererror")) return html;
+  if (documentDoc.querySelector("parsererror") || numberingDoc.querySelector("parsererror")) throw new Error("Import Word interrompu : le XML de numérotation est illisible.");
 
   const attr = (element: Element | null | undefined, name: string) =>
     element ? Array.from(element.attributes).find(item => item.localName === name)?.value || "" : "";
@@ -2750,9 +2763,9 @@ current = getAttributeByLocalName(basedOn, "val") || "";
 export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuffer): Promise<string> {
   const zip = await loadDocxZip(buffer);
   const documentFile = zip.file("word/document.xml");
-  if (!documentFile) return html;
+  if (!documentFile) throw new Error("Import Word interrompu : word/document.xml est absent pendant la restauration des images.");
   const xml = new DOMParser().parseFromString(await documentFile.async("string"), "application/xml");
-  if (xml.querySelector("parsererror")) return html;
+  if (xml.querySelector("parsererror")) throw new Error("Import Word interrompu : le XML des dimensions et positions des images est illisible.");
   const extents = Array.from(xml.getElementsByTagNameNS("*", "extent")).filter(extent => {
     const parent = extent.parentElement;
     if (!parent || parent.getElementsByTagNameNS("*", "blip").length === 0) return false;
@@ -2844,13 +2857,13 @@ export async function restoreDocxImageDimensions(html: string, buffer: ArrayBuff
 export async function restoreDocxTextBoxes(html: string, buffer: ArrayBuffer): Promise<string> {
   const zip = await loadDocxZip(buffer);
   const part = zip.file("word/document.xml");
-  if (!part) return html;
+  if (!part) throw new Error("Import Word interrompu : word/document.xml est absent pendant la restauration des formes.");
   const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
   if (xml.querySelector("parsererror")) {
-    throw new Error("Les signets Word ne peuvent pas être restaurés : le XML source est illisible.");
+    throw new Error("Import Word interrompu : le XML source des formes est illisible.");
   }
   const body = xml.getElementsByTagNameNS("*", "body")[0];
-  if (!body) return html;
+  if (!body) throw new Error("Import Word interrompu : le corps OOXML est absent pendant la restauration des formes.");
   const doc = new DOMParser().parseFromString(html, "text/html");
   const htmlParagraphs = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
   const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
@@ -3562,11 +3575,11 @@ export async function restoreMammothComments(html: string, buffer: ArrayBuffer):
 export async function restoreDocxBookmarks(html: string, buffer: ArrayBuffer): Promise<string> {
   const zip = await loadDocxZip(buffer);
   const part = zip.file("word/document.xml");
-  if (!part) return html;
+  if (!part) throw new Error("Import Word interrompu : word/document.xml est absent pendant la restauration des signets.");
   const xml = new DOMParser().parseFromString(await part.async("string"), "application/xml");
-  if (xml.querySelector("parsererror")) return html;
+  if (xml.querySelector("parsererror")) throw new Error("Import Word interrompu : le XML des signets est illisible.");
   const body = xml.getElementsByTagNameNS("*", "body")[0];
-  if (!body) return html;
+  if (!body) throw new Error("Import Word interrompu : le corps du document est absent pendant la restauration des signets.");
 
   const attr = (element: Element, name: string) => getAttributeByLocalName(element, name) || "";
   const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
@@ -4547,7 +4560,7 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
 export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuffer): Promise<string> {
   const zip = await loadDocxZip(buffer);
   const main = zip.file("word/document.xml");
-  if (!main) return html;
+  if (!main) throw new Error("Import Word interrompu : word/document.xml est absent pendant la restauration des tableaux.");
   const [mainSource, stylesSource, themeSource] = await Promise.all([
     main.async("string"),
     zip.file("word/styles.xml")?.async("string") ?? Promise.resolve(""),
@@ -4556,7 +4569,7 @@ export async function restoreDocxTableFormatting(html: string, buffer: ArrayBuff
   const xml = new DOMParser().parseFromString(mainSource, "application/xml");
   const stylesXml = stylesSource ? new DOMParser().parseFromString(stylesSource, "application/xml") : null;
   const themeXml = themeSource ? new DOMParser().parseFromString(themeSource, "application/xml") : null;
-  if (xml.querySelector("parsererror") || stylesXml?.querySelector("parsererror") || themeXml?.querySelector("parsererror")) return html;
+  if (xml.querySelector("parsererror") || stylesXml?.querySelector("parsererror") || themeXml?.querySelector("parsererror")) throw new Error("Import Word interrompu : le XML de mise en forme des tableaux est illisible.");
   const doc = new DOMParser().parseFromString(html, "text/html");
   // Les tableaux contenus dans les zones de texte flottantes sont des objets
   // internes aux formes, pas des tableaux du flux principal Mammoth. Les compter
