@@ -474,6 +474,8 @@ export function readRtfLayout(source: string): ImportedDocxLayout | undefined {
 
 let pendingFile: File | null = null;
 export function queueDocumentFile(file: File) { pendingFile = file; }
+/** Lit sans consommer le fichier : utile aux lecteurs dont les effets peuvent être rejoués par React StrictMode. */
+export function peekDocumentFile() { return pendingFile; }
 export function takeDocumentFile() { const file = pendingFile; pendingFile = null; return file; }
 /** Convertit les notes Mammoth en véritables appels Writer, reliés à la couche de notes de bas de page. */
 export function restoreMammothFootnotes(html: string, options: Partial<Pick<ImportedDocxLayout, "footnoteNumberFormat" | "footnoteStartAt" | "footnoteSeparator">> = {}): string {
