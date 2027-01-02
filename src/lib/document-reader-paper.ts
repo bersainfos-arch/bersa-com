@@ -58,6 +58,13 @@ p{margin:0;white-space:pre-wrap}h1,h2,h3,h4,h5,h6{break-after:avoid}
 table{border-collapse:collapse;max-width:100%}td,th{white-space:pre-wrap}
 img{max-width:100%;max-height:var(--reader-content-height,100%);object-fit:contain}pre{white-space:pre-wrap}ul{list-style:disc}ol{list-style:decimal}
 .page-break{break-after:page}.reader-header,.reader-footer{position:absolute;left:0;right:0;white-space:pre-wrap}
+.reader-footnotes{position:absolute;left:0;right:0;display:flex;flex-direction:column;gap:3px;
+border-top:1px solid #777;padding-top:5px;background:white;font-size:9pt;line-height:1.12}
+.reader-footnote-item{display:flex;align-items:flex-start;gap:5px;min-width:0}
+.reader-footnote-number{flex:0 0 auto;font-size:8pt}
+.reader-footnote-content{min-width:0;overflow-wrap:anywhere}
+.reader-footnote-content p{margin:0 0 2px;white-space:pre-wrap}
+.reader-footnote-content a{color:inherit;text-decoration:underline}
 @media print{html,body{background:white}.reader-paper-stack{zoom:1!important}
 .reader-paper{margin:0;break-after:page;print-color-adjust:exact}.reader-paper:last-child{break-after:auto}}
 `;
@@ -190,13 +197,103 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     stack.append(next);
     return next;
   };
+  // LibreOffice models footnotes as page-owned layout frames, not as a
+  // detached list at the end of the document. Rebuild that page-local area
+  // from the imported inline anchors before measuring available body height.
+  const appendFootnoteNodes = (parent, nodes) => {
+    for (const node of Array.isArray(nodes) ? nodes : []) {
+      if (!node || typeof node !== "object") continue;
+      if (node.type === "hardBreak") { parent.append(document.createElement("br")); continue; }
+      if (node.type === "paragraph") {
+        const paragraph = document.createElement("p");
+        const attrs = node.attrs && typeof node.attrs === "object" ? node.attrs : {};
+        if (["left","right","center","justify"].includes(attrs.textAlign)) paragraph.style.textAlign = attrs.textAlign;
+        if (typeof attrs.fontSize === "string" && /^\d+(?:\.\d+)?(?:pt|px)$/.test(attrs.fontSize)) paragraph.style.fontSize = attrs.fontSize;
+        if (typeof attrs.fontFamily === "string" && /^[\w ,'-]{1,80}$/.test(attrs.fontFamily)) paragraph.style.fontFamily = attrs.fontFamily;
+        appendFootnoteNodes(paragraph, node.content);
+        parent.append(paragraph);
+        continue;
+      }
+      if (node.type !== "text") continue;
+      let target = parent;
+      for (const mark of Array.isArray(node.marks) ? node.marks : []) {
+        if (!mark || typeof mark !== "object") continue;
+        const attrs = mark.attrs && typeof mark.attrs === "object" ? mark.attrs : {};
+        let tag = "";
+        if (mark.type === "bold") tag = "strong";
+        else if (mark.type === "italic") tag = "em";
+        else if (mark.type === "underline") tag = "u";
+        else if (mark.type === "strike") tag = "s";
+        else if (mark.type === "superscript") tag = "sup";
+        else if (mark.type === "subscript") tag = "sub";
+        else if (mark.type === "link" && /^(https?:\/\/|mailto:|tel:)/i.test(String(attrs.href || ""))) {
+          const link = document.createElement("a"); link.href = String(attrs.href); target.append(link); target = link; continue;
+        } else if (mark.type === "highlight" && /^#[0-9a-f]{6}$/i.test(String(attrs.color || ""))) {
+          const highlight = document.createElement("mark"); highlight.style.backgroundColor = attrs.color; target.append(highlight); target = highlight; continue;
+        } else if (mark.type === "textStyle") {
+          const span = document.createElement("span");
+          if (/^#[0-9a-f]{6}$/i.test(String(attrs.color || ""))) span.style.color = attrs.color;
+          if (/^[\w ,'-]{1,80}$/.test(String(attrs.fontFamily || ""))) span.style.fontFamily = attrs.fontFamily;
+          if (/^\d+(?:\.\d+)?(?:pt|px|em|rem)$/.test(String(attrs.fontSize || ""))) span.style.fontSize = attrs.fontSize;
+          if (span.style.cssText) { target.append(span); target = span; }
+          continue;
+        }
+        if (tag) { const wrapper = document.createElement(tag); target.append(wrapper); target = wrapper; }
+      }
+      target.append(document.createTextNode(String(node.text || "")));
+    }
+  };
+  const refreshFootnotes = page => {
+    const refs = Array.from(page.querySelectorAll("sup.footnote-ref[data-note]"));
+    const unique = new Map();
+    for (const ref of refs) {
+      const id = ref.dataset["fnId"] || ref.dataset["fnDocxId"] || ref.id || String(unique.size);
+      if (!unique.has(id)) unique.set(id, ref);
+    }
+    const entries = Array.from(unique.entries()).map(([id, ref]) => ({
+      id, number: ref.dataset["fnNum"] || ref.textContent.trim(),
+      note: ref.getAttribute("data-note") || "",
+      rich: ref.getAttribute("data-note-content") || ""
+    })).filter(entry => entry.note || entry.rich);
+    const signature = JSON.stringify(entries);
+    if (page.dataset["readerFootnotesSignature"] === signature) return page.querySelector(":scope > .reader-footnotes");
+    page.querySelector(":scope > .reader-footnotes")?.remove();
+    page.dataset["readerFootnotesSignature"] = signature;
+    if (!entries.length) return null;
+    const area = document.createElement("aside");
+    area.className = "reader-footnotes";
+    area.setAttribute("aria-label", "Notes de bas de page");
+    const style = getComputedStyle(page);
+    area.style.left = style.paddingLeft;
+    area.style.right = style.paddingRight;
+    area.style.bottom = style.paddingBottom;
+    for (const entry of entries) {
+      const item = document.createElement("div");
+      item.className = "reader-footnote-item";
+      const number = document.createElement("span");
+      number.className = "reader-footnote-number";
+      number.textContent = entry.number + ".";
+      const content = document.createElement("div");
+      content.className = "reader-footnote-content";
+      let parsed = null;
+      try { parsed = entry.rich ? JSON.parse(entry.rich) : null; } catch { parsed = null; }
+      if (Array.isArray(parsed) && parsed.length) appendFootnoteNodes(content, parsed);
+      else { const paragraph = document.createElement("p"); paragraph.textContent = entry.note; content.append(paragraph); }
+      item.append(number, content);
+      area.append(item);
+    }
+    page.append(area);
+    return area;
+  };
   const geometry = page => {
     const rect = page.getBoundingClientRect();
     const scale = rect.height / (Number.parseFloat(page.style.height) || rect.height);
     const style = getComputedStyle(page);
+    const footnotes = refreshFootnotes(page);
+    const footnoteHeight = footnotes ? footnotes.getBoundingClientRect().height + 8 : 0;
     return {
       top: rect.top + (Number.parseFloat(style.paddingTop) || 0) * scale,
-      bottom: rect.bottom - (Number.parseFloat(style.paddingBottom) || 0) * scale,
+      bottom: rect.bottom - ((Number.parseFloat(style.paddingBottom) || 0) + footnoteHeight) * scale,
       scale
     };
   };
@@ -532,6 +629,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       }
     });
   };
+  Array.from(stack.children).forEach(refreshFootnotes);
   refreshMarginContent();
   // One height reporter is shared by the initial pass, resize, and late asset loads.
   // The child reports the measured height once; the parent adds its single safety margin.
