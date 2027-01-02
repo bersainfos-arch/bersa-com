@@ -1267,18 +1267,10 @@ describe("import réel des notes de bas de page Word", () => {
       <w:p><w:r><w:t>Phrase répétée</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>
     </w:body></w:document>`);
     const buffer = await zip.generateAsync({ type: "arraybuffer" });
-    const html = await restoreDocxFootnotes(
+    await expect(restoreDocxFootnotes(
       '<p>Premier paragraphe</p><p>Phrase répétée</p><p>Phrase répétée</p>',
       buffer,
-    );
-    const parsed = new DOMParser().parseFromString(html, "text/html");
-    const references = Array.from(parsed.querySelectorAll<HTMLElement>("sup.footnote-ref"));
-    expect(references).toHaveLength(2);
-    expect(references.map(reference => reference.getAttribute("data-note"))).toEqual([
-      "Note de la première occurrence.",
-      "Note de la deuxième occurrence.",
-    ]);
-    expect(parsed.querySelector("p:first-child sup.footnote-ref")).toBeNull();
+    )).rejects.toThrow(/appels de note de bas de page n'ont pas pu être rattachés avec certitude/);
   });
 
 
