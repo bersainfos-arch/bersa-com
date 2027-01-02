@@ -1373,7 +1373,10 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
   const documentPart = zip.file("word/document.xml");
   if (documentPart) {
     const sourceXml = new DOMParser().parseFromString(await documentPart.async("string"), "application/xml");
-    if (!sourceXml.querySelector("parsererror")) {
+    if (sourceXml.querySelector("parsererror")) {
+      throw new Error("Import Word interrompu : le XML principal ne permet pas de rétablir les appels de notes de fin.");
+    }
+    {
   const normalize = (value: string) => value.replace(/[\u00a0\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
       const sourceParagraphs = getDocxMainBodyParagraphs(sourceXml);
       const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
