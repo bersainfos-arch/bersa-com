@@ -3559,7 +3559,9 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     const parseInline = (parent: ParentNode, inherited: any[] = []): any[] => Array.from(parent.childNodes).flatMap(child => {
       if (child.nodeType === Node.TEXT_NODE) {
         const value = child.nodeValue || "";
-        return value ? [{ type: "text", text: value, ...(inherited.length ? { marks: inherited } : {}) }] : [];
+        // Pretty-printed XML indentation is structural whitespace, not note text.
+        if (!value || /^\s*[\r\n]\s*$/.test(value)) return [];
+        return [{ type: "text", text: value, ...(inherited.length ? { marks: inherited } : {}) }];
       }
       if (child.nodeType !== Node.ELEMENT_NODE) return [];
       const element = child as HTMLElement;
