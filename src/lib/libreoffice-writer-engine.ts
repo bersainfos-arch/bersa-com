@@ -162,6 +162,7 @@ export class LibreOfficeWriterEngine {
       throw new Error("Le document est vide ou son contenu est invalide.");
     }
     await this.initialize();
+    if (this.state === "opening") throw new Error("Un chargement de document LibreOffice Writer est déjà en cours.");
     const runtime = this.requireRuntime();
     if (this.state === "document-open") await runtime.closeDocument();
     this.pageRects = [];
@@ -193,7 +194,7 @@ export class LibreOfficeWriterEngine {
     if (tile.width !== request.pixelWidth || tile.height !== request.pixelHeight) {
       throw new Error("LibreOfficeKit a retourné une tuile de dimensions inattendues.");
     }
-    if (tile.pixels.byteLength !== tile.width * tile.height * 4) {
+    if (!(tile.pixels instanceof Uint8Array) || tile.pixels.byteLength !== tile.width * tile.height * 4) {
       throw new Error("Le tampon RGBA de la tuile LibreOfficeKit est incomplet.");
     }
     return tile;
@@ -232,7 +233,7 @@ export class LibreOfficeWriterEngine {
   }
 
   async closeDocument(): Promise<void> {
-    if (this.state !== "document-open" && this.state !== "opening") return;
+    if (this.state !== "document-open") return;
     await this.requireRuntime().closeDocument();
     this.pageRects = [];
     this.documentSize = null;

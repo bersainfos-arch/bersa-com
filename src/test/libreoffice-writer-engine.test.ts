@@ -23,7 +23,7 @@ function createRuntime() {
     postMouseEvent: vi.fn(),
     postUnoCommand: vi.fn(),
     saveAs: vi.fn(async () => new Uint8Array([1, 2, 3])),
-    subscribe: vi.fn(listener => {
+    subscribe: vi.fn((listener: (event: LibreOfficeWriterEvent) => void) => {
       events.add(listener);
       return () => events.delete(listener);
     }),
