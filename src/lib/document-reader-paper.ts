@@ -290,10 +290,11 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     const scale = rect.height / (Number.parseFloat(page.style.height) || rect.height);
     const style = getComputedStyle(page);
     const footnotes = refreshFootnotes(page);
-    const footnoteHeight = footnotes ? footnotes.getBoundingClientRect().height + 8 : 0;
+    const footnoteHeight = footnotes ? footnotes.getBoundingClientRect().height : 0;
     return {
       top: rect.top + (Number.parseFloat(style.paddingTop) || 0) * scale,
-      bottom: rect.bottom - ((Number.parseFloat(style.paddingBottom) || 0) + footnoteHeight) * scale,
+      // getBoundingClientRect() already includes the mobile zoom scale.
+      bottom: rect.bottom - (Number.parseFloat(style.paddingBottom) || 0) * scale - footnoteHeight - 8 * scale,
       scale
     };
   };
