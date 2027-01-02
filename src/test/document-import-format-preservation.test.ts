@@ -1270,7 +1270,7 @@ describe("import réel des notes de bas de page Word", () => {
     await expect(restoreDocxFootnotes(
       '<p>Premier paragraphe</p><p>Phrase répétée</p><p>Phrase répétée</p>',
       buffer,
-    )).rejects.toThrow(/appels de note de bas de page n'ont pas pu être rattachés avec certitude/);
+    )).rejects.toThrow(/appel\\(s\\) de note de bas de page n'ont pas pu être rattachés avec certitude/);
   });
 
 
