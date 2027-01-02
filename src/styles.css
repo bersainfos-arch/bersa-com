@@ -13413,10 +13413,11 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
 }
 
 /* BERSA Writer — conserver la marge supérieure sur CHAQUE page imprimée.
-   AutoPages place les coupures dans le même contentDOM ProseMirror : le padding
-   du nœud writerPage ne s'applique donc qu'à la première feuille. Le saut
-   technique doit réserver la marge haute après son break-before, sinon la
-   page suivante commence au bord du papier (défaut visible sur la capture). */
+   AutoPages place les coupures ordinaires dans le contentDOM ProseMirror :
+   elles réservent directement la marge après break-before. Pour les tableaux
+   et listes, le marqueur est masqué à l'impression et le saut est transféré
+   au premier vrai élément suivant : la marge doit donc être portée par son
+   contenu (cellules du tableau ou élément de liste), pas par le marqueur. */
 @media print {
   .home-editor .bersa-writer-workspace .writer-editor-content
   .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
@@ -13431,5 +13432,15 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     border: 0 !important;
     break-before: page !important;
     page-break-before: always !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  table tr.auto-table-page-gap + tr:not(.auto-table-page-gap) > td {
+    padding-block-start: var(--writer-page-padding-top, 96px) !important;
+  }
+
+  .home-editor .bersa-writer-workspace .writer-editor-content
+  :is(ul, ol) > li.auto-list-page-gap + li:not(.auto-list-page-gap) {
+    padding-block-start: var(--writer-page-padding-top, 96px) !important;
   }
 }
