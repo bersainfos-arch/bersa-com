@@ -3615,9 +3615,11 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
   const endnotesHtml = odtEndnotes.length
     ? '<section data-writer-endnotes="true" aria-label="Notes de fin"><h2>Notes de fin</h2><ol>' +
       odtEndnotes.map(note => {
-        const bodyHtml = note.html || "<p>" + esc(note.text) + "</p>";
-        return '<li><p><span id="endnote-' + esc(note.id) + '" data-bookmark="endnote-' + esc(note.id) +
-          '">' + bodyHtml + '</span> <a href="#endnote-ref-' + esc(note.id) +
+        const target = '<span id="endnote-' + esc(note.id) + '" data-bookmark="endnote-' + esc(note.id) + '">';
+        const bodyHtml = note.html
+          ? note.html.replace(/<p(\\s[^>]*)?>/i, match => match + target).replace(/<\\/p>/i, "</span></p>")
+          : "<p>" + target + esc(note.text) + "</span></p>";
+        return '<li>' + bodyHtml + '<p><a href="#endnote-ref-' + esc(note.id) +
           '" aria-label="Retour à l’appel de note">↩</a></p></li>';
       }).join("") + '</ol></section>'
     : "";
