@@ -506,7 +506,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
         } else {
           const distance = String(settings.footerDistance || "1.25cm");
           const offset = distance.endsWith("cm") ? Number.parseFloat(distance) * 96 / 2.54 : Number.parseFloat(distance) || 48;
-          number.style.bottom = (offset + (footer.trim() ? Math.max(16, footer.split("\\n").length * 16) : 0)) + "px";
+          number.style.bottom = (offset + (footer.trim() ? Math.max(16, footer.split("\n").length * 16) : 0)) + "px";
         }
         page.append(number);
       }
