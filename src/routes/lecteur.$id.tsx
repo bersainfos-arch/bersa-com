@@ -7,7 +7,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { importDocumentFile, queueDocumentFile, sanitizeDocumentHtml, takeDocumentFile } from "@/lib/document-import";
+import { importDocumentFile, peekDocumentFile, queueDocumentFile, sanitizeDocumentHtml } from "@/lib/document-import";
 import { getDocumentFormat, documentFormatLabel } from "@/lib/document-format";
 import { signedCommunity } from "@/lib/community";
 import { DocumentReaderPaper } from "@/components/DocumentReaderPaper";
@@ -43,7 +43,7 @@ function DocumentReader() {
     let active = true;
     let localObjectUrl = "";
     if (id === "local") {
-      const incoming = takeDocumentFile();
+      const incoming = peekDocumentFile();
       if (!incoming) {
         setError("Aucun fichier n’a été transmis au lecteur. Revenez dans Fichier et choisissez « Ouvrir avec ».");
         return () => { active = false; };
