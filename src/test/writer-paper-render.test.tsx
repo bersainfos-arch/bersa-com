@@ -1827,3 +1827,19 @@ describe("marge supérieure répétée après chaque saut de page à l'impressio
     expect(printRule).toContain(":is(ul, ol) > li.auto-list-page-gap + li:not(.auto-list-page-gap)");
   });
 });
+
+
+describe("unicité des règles de coupure à l'impression", () => {
+  it("ne conserve aucun ancien écrasement à hauteur zéro pour les marqueurs AutoPages", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    expect(styles).not.toContain(":is(.writer-page-node, .a4-page) .auto-page-gap { height: 0 !important");
+    expect(styles).not.toContain(".writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap { height: 0 !important");
+    expect(styles).not.toContain(".auto-page-gap:not(.auto-table-page-gap) {\n    display: block !important;\n    height: 0 !important;");
+    expect(styles).not.toContain(".auto-page-gap:not(.auto-table-page-gap),\n  .home-editor .bersa-writer-workspace .writer-editor-content\n  .writer-explicit-gap {");
+    const canonicalStart = styles.lastIndexOf("conserver la marge supérieure sur CHAQUE page imprimée");
+    expect(canonicalStart).toBeGreaterThanOrEqual(0);
+    const canonicalRule = styles.slice(canonicalStart);
+    expect(canonicalRule).toContain("height: var(--writer-page-padding-top, 96px) !important;");
+    expect(canonicalRule).toContain("max-height: none !important;");
+  });
+});
