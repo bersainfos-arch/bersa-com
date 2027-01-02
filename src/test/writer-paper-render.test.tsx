@@ -1790,3 +1790,18 @@ describe("boîte physique du navigateur à l’impression", () => {
     expect(styles).toContain("padding-left: var(--writer-page-padding-left");
   });
 });
+
+describe("marges de secours de la dernière règle d'impression", () => {
+  it("utilise exactement les mêmes 96px que la géométrie par défaut de Writer", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const marker = "/* BERSA Writer — impression sans déformation du papier.";
+    const start = styles.indexOf(marker);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const printRule = styles.slice(start, styles.indexOf("/* Les notes riches", start));
+    expect(printRule).toContain("padding-top: var(--writer-page-padding-top, 96px) !important;");
+    expect(printRule).toContain("padding-right: var(--writer-page-padding-right, 96px) !important;");
+    expect(printRule).toContain("padding-bottom: var(--writer-page-padding-bottom, 96px) !important;");
+    expect(printRule).toContain("padding-left: var(--writer-page-padding-left, 96px) !important;");
+    expect(printRule).not.toContain("25mm * var(--writer-margin-scale");
+  });
+});
