@@ -1812,8 +1812,12 @@ describe("marge supérieure répétée après chaque saut de page à l'impressio
     const start = styles.lastIndexOf("conserver la marge supérieure sur CHAQUE page imprimée");
     expect(start).toBeGreaterThanOrEqual(0);
     const printRule = styles.slice(start);
-    expect(printRule).toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
-    expect(printRule).toContain(".writer-page-node-content > .writer-explicit-gap");
+    expect(printRule).toContain(".writer-page-node-content .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
+    expect(printRule).toContain(".writer-page-node-content .writer-explicit-gap");
+    expect(printRule).not.toContain(".writer-page-node-content > .auto-page-gap");
+    // Les widgets de coupure de longs paragraphes sont des spans inline
+    // insérés dans le paragraphe : ils ne sont pas enfants directs du contentDOM.
+    expect(printRule).toContain(".writer-page-node-content .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
     expect(printRule).toContain("height: var(--writer-page-padding-top, 96px) !important;");
     expect(printRule).toContain("min-height: var(--writer-page-padding-top, 96px) !important;");
     expect(printRule).toContain("max-height: none !important;");
