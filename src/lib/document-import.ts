@@ -3425,27 +3425,36 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
   };
   const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   let odtFootnoteSequence = 0;
-  let odtFootnoteBodyDepth = 0;
+  let odtNoteBodyDepth = 0;
+  const odtEndnotes: Array<{ id: string; citation: string; html: string; text: string }> = [];
   const inline = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return esc(node.nodeValue || "");
     if (node.nodeType !== Node.ELEMENT_NODE) return "";
     const el = node as Element;
     const tag = el.localName;
     if (tag === "note") {
-      // ODF keeps the anchor, citation and note body in one text:note element.
-      // Nested notes are valid XML but explicitly need not be interpreted by ODF consumers.
-      if (odtFootnoteBodyDepth > 0 || attr(el, "note-class") !== "footnote") return "";
+      // ODF stores both note classes in text:note. LibreOffice distinguishes
+      // XML_ENDNOTE from XML_FOOTNOTE while sharing the import context.
+      // Nested notes are deliberately ignored inside either note body.
+      const noteClass = attr(el, "note-class");
+      if (odtNoteBodyDepth > 0 || (noteClass !== "footnote" && noteClass !== "endnote")) return "";
       const noteBody = Array.from(el.children).find(child => child.localName === "note-body");
       if (!noteBody) return "";
       const sequence = ++odtFootnoteSequence;
       const citation = Array.from(el.children).find(child => child.localName === "note-citation")?.textContent?.trim() || String(sequence);
-      odtFootnoteBodyDepth += 1;
+      odtNoteBodyDepth += 1;
       const noteHtml = renderBlocks(noteBody);
-      odtFootnoteBodyDepth -= 1;
-      const noteContent = odtHtmlToFootnoteContent(noteHtml);
+      odtNoteBodyDepth -= 1;
       const noteDoc = new DOMParser().parseFromString(noteHtml, "text/html");
       const noteText = (noteDoc.body.textContent || noteBody.textContent || "").trim();
       const identity = "odt-" + (attr(el, "id") || sequence) + "-" + sequence;
+      if (noteClass === "endnote") {
+        // Endnotes are collected at document end, not in the page footnote band.
+        odtEndnotes.push({ id: identity, citation, html: noteHtml, text: noteText });
+        return '<sup class="endnote-ref" id="endnote-ref-' + esc(identity) + '"><a href="#endnote-' +
+          esc(identity) + '" aria-label="Aller à la note de fin ' + esc(citation) + '">' + esc(citation) + '</a></sup>';
+      }
+      const noteContent = odtHtmlToFootnoteContent(noteHtml);
       const contentAttribute = noteContent.length ? ' data-note-content="' + esc(JSON.stringify(noteContent)) + '"' : "";
       const number = /^\d+$/.test(citation) ? Number(citation) : sequence;
       return '<sup class="footnote-ref" id="fnref-' + esc(identity) + '" data-fn-id="' + esc(identity) +
@@ -3603,7 +3612,16 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
   const officeText = body ? Array.from(body.children).find(child => child.localName === "text") : null;
   const text = officeText ? renderBlocks(officeText) : body ? renderBlocks(body) : "";
   if (!text.replace(/<[^>]*>/g, "").trim()) throw new Error("Document ODT vide ou sans texte exploitable.");
-  return sanitizeDocumentHtml(text);
+  const endnotesHtml = odtEndnotes.length
+    ? '<section data-writer-endnotes="true" aria-label="Notes de fin"><h2>Notes de fin</h2><ol>' +
+      odtEndnotes.map(note => {
+        const bodyHtml = note.html || "<p>" + esc(note.text) + "</p>";
+        return '<li><p><span id="endnote-' + esc(note.id) + '" data-bookmark="endnote-' + esc(note.id) +
+          '">' + bodyHtml + '</span> <a href="#endnote-ref-' + esc(note.id) +
+          '" aria-label="Retour à l’appel de note">↩</a></p></li>';
+      }).join("") + '</ol></section>'
+    : "";
+  return sanitizeDocumentHtml(text + endnotesHtml);
 }
 
 /** Restaure les commentaires OOXML Word dans le HTML Mammoth sous forme de marques Writer. */
