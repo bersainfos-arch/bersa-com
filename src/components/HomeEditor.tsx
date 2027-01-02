@@ -794,7 +794,7 @@ export function HomeEditor({ embedded = false }: { embedded?: boolean }) {
             localStorage.removeItem("bersa_current_draft_" + data.user.id);
             const { data: saved, error } = await supabase.from("user_docs").insert({ title: importedCloudTitle, content: savedHtml, category: importedCloudCategory, word_count: countWriterWords(editor.getText()), user_id: data.user.id }).select("id,updated_at").single();
             if (error || !saved) { lastCloud.current = ""; toast.error("Fichier ouvert, mais non enregistré en ligne."); }
-            else { setCloudId(saved.id); cloudIdRef.current = saved.id; cloudUpdatedAtRef.current = saved.updated_at; lastCloud.current = importedFingerprint; toast.success("Format reconnu : ouverture dans le lecteur adapté."); nav({ to: "/lecteur/$id", params: { id: saved.id } }); }
+            else { setCloudId(saved.id); cloudIdRef.current = saved.id; cloudUpdatedAtRef.current = saved.updated_at; lastCloud.current = importedFingerprint; toast.success("Document importé et enregistré : vous pouvez le modifier dans BERSA Writer."); }
           } else lastCloud.current = "";
         } else if (id) {
           const { data, error } = await supabase.from("user_docs").select("content,title,category,updated_at").eq("id", id).single();
