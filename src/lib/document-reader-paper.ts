@@ -405,7 +405,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       // Keep each continuation immediately after its predecessor. Inserting
       // every page after the original section reverses page order when a section
       // spans several sheets and can interleave adjacent sections.
-      let sectionInsertionAnchor: Element = sectionPage;
+      let sectionInsertionAnchor = sectionPage;
       const makeSectionPage = () => {
         const next = sectionPage.cloneNode(false);
         next.removeAttribute("data-reader-generated");
