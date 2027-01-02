@@ -1820,7 +1820,11 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   const pages: HTMLElement[] = [];
   let current = doc.createElement("section");
   let sectionIndex = 0;
-  const finishPage = (settings: Record<string, unknown> | null, preserveIntentionalBlank = false) => {
+  const finishPage = (
+    settings: Record<string, unknown> | null,
+    preserveIntentionalBlank = false,
+    pageSectionIndex = sectionIndex,
+  ) => {
     // Un marqueur terminal ou initial isolé ne constitue pas une feuille.
     // Les pages vides réellement voulues (par ex. parité odd/even ou deux
     // sauts consécutifs) sont conservées explicitement par preserveIntentionalBlank.
@@ -1829,7 +1833,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
     current.setAttribute("data-page-id", "imported-docx-section-" + (pages.length + 1));
     // Keep the OOXML section identity on every physical page so the reader can
     // restart numbering only at a true section boundary, not on each page.
-    current.setAttribute("data-section-index", String(sectionIndex));
+    current.setAttribute("data-section-index", String(pageSectionIndex));
     if (settings) current.setAttribute("data-page-settings", JSON.stringify(settings));
     pages.push(current);
     current = doc.createElement("section");
@@ -1888,12 +1892,13 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       }
       // Le marqueur indique le type de rupture ; les dimensions et marges
       // viennent de la section OOXML résolue avec ses propriétés héritées.
-      const effectiveLayout = serializeSection(sectionNodes[sectionIndex], raw);
+      const endedSectionIndex = sectionIndex;
+      const effectiveLayout = serializeSection(sectionNodes[endedSectionIndex], raw);
       const endedSectionSettings = {
         ...(docxSectionLayoutToWriterSettings(effectiveLayout || raw) || {}),
-        ...(sectionMarginContent[sectionIndex] || {}),
+        ...(sectionMarginContent[endedSectionIndex] || {}),
       };
-      finishPage(endedSectionSettings, !current.hasChildNodes() && pages.length > 0);
+      finishPage(endedSectionSettings, !current.hasChildNodes() && pages.length > 0, endedSectionIndex);
       sectionIndex = Math.min(sectionIndex + 1, Math.max(0, sectionNodes.length - 1));
       // Word peut imposer le début d'une section sur une page paire ou impaire.
       // La feuille vide intermédiaire fait partie de la pagination physique,
@@ -1903,7 +1908,9 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
         const needsBlankPage = sectionType === "oddPage"
           ? nextPageNumber % 2 === 0
           : nextPageNumber % 2 === 1;
-        if (needsBlankPage) finishPage(endedSectionSettings, true);
+        // The parity filler belongs to the section that just ended; the
+        // following content page is the actual first page of the next section.
+        if (needsBlankPage) finishPage(endedSectionSettings, true, endedSectionIndex);
       }
       continue;
     }
