@@ -1801,7 +1801,13 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
       titlePage: explicit["titlePage"] === true || Boolean(section.getElementsByTagNameNS("*", "titlePg").length),
       ...pageBorderSettings,
       pageNumberFormatWord: (() => { if (explicit["pageNumberFormatWord"]) return String(explicit["pageNumberFormatWord"]); for (let index = sectionIndex; index >= 0; index -= 1) { const owner = sectionNodes[index]; const node = owner ? Array.from(owner.getElementsByTagNameNS("*", "pgNumType"))[0] : undefined; const value = read(node, "fmt"); if (value) return value; } return ""; })(),
-      pageNumberStart: (() => { if (explicit["pageNumberStart"] !== undefined) return String(explicit["pageNumberStart"]); for (let index = sectionIndex; index >= 0; index -= 1) { const owner = sectionNodes[index]; const node = owner ? Array.from(owner.getElementsByTagNameNS("*", "pgNumType"))[0] : undefined; const value = read(node, "start"); if (value) return value; } return ""; })(),
+      // OOXML w:pgNumType/@w:start est un redémarrage propre à cette section.
+      // Son absence signifie « continuer », jamais réutiliser le départ d'une section précédente.
+      pageNumberStart: (() => {
+        if (explicit["pageNumberStart"] !== undefined) return String(explicit["pageNumberStart"]);
+        const node = Array.from(section.getElementsByTagNameNS("*", "pgNumType"))[0];
+        return read(node, "start");
+      })(),
     });
   };
   const finalSectionIndex = Math.max(0, sectionNodes.length - 1);
@@ -1821,6 +1827,9 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
     if (!current.hasChildNodes() && !preserveIntentionalBlank) return false;
     current.setAttribute("data-writer-page", "");
     current.setAttribute("data-page-id", "imported-docx-section-" + (pages.length + 1));
+    // Keep the OOXML section identity on every physical page so the reader can
+    // restart numbering only at a true section boundary, not on each page.
+    current.setAttribute("data-section-index", String(sectionIndex));
     if (settings) current.setAttribute("data-page-settings", JSON.stringify(settings));
     pages.push(current);
     current = doc.createElement("section");
