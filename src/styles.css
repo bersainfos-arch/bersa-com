@@ -3642,13 +3642,15 @@ img, video, canvas, iframe, table { max-width: 100%; }
     background-color: var(--writer-print-page-color, var(--writer-page-color, #ffffff)) !important;
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
-    break-after: page;
-    page-break-after: always;
+    break-after: auto !important;
+    page-break-after: auto !important;
   }
-  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node:last-child,
-  .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node + .writer-page-node,
+  .home-editor .bersa-writer-workspace .writer-editor-content > .writer-page-node + .a4-page,
+  .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page + .writer-page-node,
+  .home-editor .bersa-writer-workspace .writer-editor-content > .a4-page + .a4-page {
+    break-before: page !important;
+    page-break-before: always !important;
   }
 }
 
