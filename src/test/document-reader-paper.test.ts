@@ -92,6 +92,24 @@ describe("fidélité du papier importé", () => {
     expect(pagination).toContain('settings.pageNumberPosition === "footer"');
   });
 
+  it("redémarre la numérotation uniquement aux frontières de section et continue si w:start est absent", () => {
+    const raw = '<section data-writer-page="" data-section-index="0" data-page-settings="' +
+      JSON.stringify({ pageNumbers: true, pageNumberStart: 1, differentFirstPage: true, firstHeaderText: "Couverture" }).replace(/"/g, "&quot;") +
+      '"><p>Section 1</p></section><section data-writer-page="" data-section-index="1" data-page-settings="' +
+      JSON.stringify({ pageNumbers: true }).replace(/"/g, "&quot;") +
+      '"><p>Section 2</p></section>';
+    const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "Numérotation par section"), "text/html");
+    const pages = Array.from(parsed.querySelectorAll<HTMLElement>(".reader-paper"));
+    expect(pages.map(page => page.dataset["readerSectionIndex"])).toEqual(["0", "1"]);
+    const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
+    expect(pagination).toContain("let nextPageNumber = 1");
+    expect(pagination).toContain("const sectionStart = index === 0 || sectionKey !== previousSectionKey");
+    expect(pagination).toContain("if (sectionStart && Number.isInteger(rawStart)");
+    expect(pagination).toContain("const firstPage = sectionStart && settings.differentFirstPage === true");
+    expect(pagination).toContain("const evenPage = pageNumber % 2 === 0");
+    expect(pagination).toContain('page.dataset["readerSectionIndex"] === first.dataset["readerSectionIndex"]');
+  });
+
   it("ne répète pas l’en-tête réservé à la première page sur les feuilles suivantes", () => {
     const raw = attachLayout("<p>Contenu</p>", { version: 2, differentFirstPage: true, firstHeaderText: "En-tête de première page", headerText: "En-tête courant" });
     const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "En-têtes"), "text/html");
