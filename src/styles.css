@@ -13001,10 +13001,10 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
     max-width: none !important;
     min-height: var(--writer-page-height, 1123px) !important;
     height: auto !important;
-    padding-top: var(--writer-page-padding-top, calc(25mm * var(--writer-margin-scale, 1))) !important;
-    padding-right: var(--writer-page-padding-right, calc(25mm * var(--writer-margin-scale, 1))) !important;
-    padding-bottom: var(--writer-page-padding-bottom, calc(25mm * var(--writer-margin-scale, 1))) !important;
-    padding-left: var(--writer-page-padding-left, calc(25mm * var(--writer-margin-scale, 1))) !important;
+    padding-top: var(--writer-page-padding-top, 96px) !important;
+    padding-right: var(--writer-page-padding-right, 96px) !important;
+    padding-bottom: var(--writer-page-padding-bottom, 96px) !important;
+    padding-left: var(--writer-page-padding-left, 96px) !important;
     margin: 0 !important;
     font-size: inherit !important;
   }
