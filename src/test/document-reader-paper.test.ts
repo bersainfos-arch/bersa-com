@@ -188,7 +188,8 @@ describe("fidélité du papier importé", () => {
     const style = parsed.querySelector("style");
     expect(stack).not.toBeNull();
     if (!stack) return;
-    if (style) document.head.append(style.cloneNode(true));
+    const injectedStyle = style?.cloneNode(true) || null;
+    if (injectedStyle) document.head.append(injectedStyle);
     document.body.append(stack);
     const originalRect = HTMLElement.prototype.getBoundingClientRect;
     const originalScrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
@@ -233,7 +234,7 @@ describe("fidélité du papier importé", () => {
       expect(areas.every(area => area.getAttribute("aria-label")?.includes("notes de bas de page") || area.getAttribute("aria-label")?.includes("Notes de bas de page"))).toBe(true);
     } finally {
       stack.remove();
-      document.head.querySelectorAll("style").forEach(node => node.remove());
+      injectedStyle?.parentNode?.removeChild(injectedStyle);
       Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", { configurable: true, value: originalRect });
       if (originalScrollHeight) Object.defineProperty(HTMLElement.prototype, "scrollHeight", originalScrollHeight);
       else delete (HTMLElement.prototype as unknown as { scrollHeight?: number }).scrollHeight;
