@@ -427,6 +427,9 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       }
     }
   }
+  // LibreOffice Writer compatibility reference: page-style header/footer semantics
+  // (first-page and even/odd variants) are behaviorally adapted from the public
+  // OOXML/page-style model; this TypeScript implementation is not copied C++.
   // Rebuild page margin content after pagination. This keeps first-page and
   // odd/even headers, footers and page numbers aligned with each physical sheet.
   const roman = value => {
