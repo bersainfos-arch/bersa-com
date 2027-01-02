@@ -172,7 +172,11 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const first = stack.firstElementChild;
   if (!first) return;
-  const isBand = node => node.nodeType === 1 && (node.classList.contains("reader-header") || node.classList.contains("reader-footer"));
+  const isBand = node => node.nodeType === 1 && (
+    node.classList.contains("reader-header")
+    || node.classList.contains("reader-footer")
+    || node.classList.contains("reader-footnotes")
+  );
   let repeatBands = Array.from(first.children).filter(node => isBand(node) && node.dataset["firstPageOnly"] !== "true");
   const originalPages = Array.from(stack.children);
   const sharedGeometry = originalPages.length > 1 && originalPages.every(page =>
