@@ -130,8 +130,9 @@ export class LibreOfficeWriterEngine {
 
     this.state = "initializing";
     this.initializePromise = (async () => {
-      const runtime = await this.createRuntime();
+      let runtime: LibreOfficeWriterRuntime | null = null;
       try {
+        runtime = await this.createRuntime();
         await runtime.initialize();
         this.runtime = runtime;
         this.unsubscribeRuntime = runtime.subscribe(event => {
@@ -139,11 +140,13 @@ export class LibreOfficeWriterEngine {
           if (event.type === "document-size-changed") {
             this.documentSize = { width: event.width, height: event.height };
           }
-          for (const listener of this.listeners) listener(event);
+          for (const listener of this.listeners) {
+            try { listener(event); } catch { /* An observer must not break the LOK callback loop. */ }
+          }
         });
         this.state = "ready";
       } catch (error) {
-        await runtime.dispose().catch(() => undefined);
+        if (runtime) await runtime.dispose().catch(() => undefined);
         this.state = "idle";
         throw error;
       }
@@ -197,11 +200,13 @@ export class LibreOfficeWriterEngine {
   }
 
   postKeyEvent(event: LibreOfficeWriterKeyEvent): void {
+    if (![event.charCode, event.keyCode].every(Number.isInteger)) throw new Error("Les codes clavier LibreOfficeKit doivent être des entiers.");
     this.requireOpenDocument().postKeyEvent(event);
   }
 
   postMouseEvent(event: LibreOfficeWriterMouseEvent): void {
-    this.requireOpenDocument().postMouseEvent(event);
+    if (![event.x, event.y, event.count, event.buttons, event.modifiers].every(Number.isFinite) || event.count < 0) throw new Error("Les coordonnées ou options de souris LibreOfficeKit sont invalides.");
+    this.requireOpenDocument().postMouseEvent({ ...event, x: Math.round(event.x), y: Math.round(event.y), count: Math.round(event.count) });
   }
 
   executeCommand(command: string, argumentsJson?: string, notifyWhenFinished = true): void {
@@ -287,7 +292,7 @@ export class LibreOfficeWriterEngine {
     }
     if (![request.pixelWidth, request.pixelHeight].every(Number.isInteger)
       || request.pixelWidth <= 0 || request.pixelHeight <= 0
-      || request.pixelWidth * request.pixelHeight > 16_777_216) {
+      || request.pixelWidth * request.pixelHeight > 4_194_304) {
       throw new Error("La taille du tampon de rendu LibreOfficeKit dépasse les limites autorisées.");
     }
   }

@@ -3,6 +3,7 @@ import {
   LibreOfficeWriterEngine,
   type LibreOfficeWriterRuntime,
   type LibreOfficeWriterEvent,
+  type LibreOfficeWriterTileRequest,
 } from "@/lib/libreoffice-writer-engine";
 
 function createRuntime() {
@@ -13,7 +14,7 @@ function createRuntime() {
     closeDocument: vi.fn(async () => undefined),
     getPageRectangles: vi.fn(async () => [{ x: 0, y: 0, width: 11906, height: 16838 }]),
     getDocumentSize: vi.fn(async () => ({ width: 11906, height: 16838 })),
-    paintTile: vi.fn(async request => ({
+    paintTile: vi.fn(async (request: LibreOfficeWriterTileRequest) => ({
       width: request.pixelWidth,
       height: request.pixelHeight,
       pixels: new Uint8Array(request.pixelWidth * request.pixelHeight * 4),
@@ -90,6 +91,12 @@ describe("adaptateur du moteur LibreOffice Writer", () => {
     expect(engine.getState()).toBe("disposed");
     await expect(engine.initialize()).rejects.toThrow("fermé");
     expect(runtime.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("réinitialise son état si le chargement du runtime échoue", async () => {
+    const engine = new LibreOfficeWriterEngine(async () => { throw new Error("WASM indisponible"); });
+    await expect(engine.initialize()).rejects.toThrow("WASM indisponible");
+    expect(engine.getState()).toBe("idle");
   });
 
   it("n'accepte pas un document vide", async () => {
