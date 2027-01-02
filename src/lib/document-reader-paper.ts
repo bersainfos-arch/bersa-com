@@ -63,8 +63,11 @@ img{max-width:100%;max-height:var(--reader-content-height,100%);object-fit:conta
 `;
 
 /** Browser-only: sanitize first, then add trusted page geometry in an isolated document. */
-export function buildReaderPaper(raw: string, title: string, availableWidth?: number, zoomFactor = 1) {
-  const { html, layout } = extractLayout(raw);
+export function buildReaderPaper(raw: string, title: string, availableWidth?: number, zoomFactor = 1, suppliedLayout?: import("@/lib/writer-layout").SavedLayout) {
+  const { html, layout: embeddedLayout } = extractLayout(raw);
+  // Imported DOCX/ODT/RTF/PDF geometry is returned separately from HTML.
+  // Prefer that authoritative metadata while retaining embedded layout as fallback.
+  const layout = suppliedLayout ?? embeddedLayout;
   const doc = new DOMParser().parseFromString(sanitizeDocumentHtml(html), "text/html");
   const stack = doc.createElement("main");
   stack.className = "reader-paper-stack";
