@@ -591,8 +591,19 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       // the note body without losing its semantic wrappers or inline marks.
       const first = item.cloneNode(true);
       const follow = item.cloneNode(true);
-      follow.removeAttribute("id");
-      follow.dataset["footnoteContinuationOf"] = item.id || item.dataset["footnoteContinuationOf"] || "";
+      const masterId = item.dataset["footnoteMasterId"] || item.id || item.dataset["footnoteContinuationOf"] || "";
+      const partIndex = Math.max(0, Number.parseInt(item.dataset["footnotePart"] || "0", 10) || 0);
+      const followPart = partIndex + 1;
+      const followId = masterId ? masterId + "--continuation-" + followPart : "";
+      first.dataset["footnoteMasterId"] = masterId;
+      first.dataset["footnotePart"] = String(partIndex);
+      first.dataset["footnoteFollowId"] = followId;
+      if (masterId) follow.id = followId;
+      else follow.removeAttribute("id");
+      follow.dataset["footnoteMasterId"] = masterId;
+      follow.dataset["footnotePart"] = String(followPart);
+      follow.dataset["footnoteContinuationOf"] = masterId;
+      follow.removeAttribute("data-footnote-follow-id");
       const firstContent = first.querySelector(".reader-footnote-content");
       const followContent = follow.querySelector(".reader-footnote-content");
       if (!firstContent || !followContent) return null;
