@@ -1407,6 +1407,49 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
     expect(parsed.body.textContent).not.toContain("Référence riche");
   });
 
+  it("importe les notes de fin ODT à la fin du document sans les confondre avec les notes de bas de page", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("content.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <office:document-content
+        xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+        xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+        xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+        xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0">
+        <office:automatic-styles>
+          <style:style style:name="StrongEndnote" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
+        </office:automatic-styles>
+        <office:body><office:text><text:p>Corps avant note
+          <text:note text:note-class="endnote" text:id="end1">
+            <text:note-citation>1</text:note-citation>
+            <text:note-body><text:p>Texte de <text:span text:style-name="StrongEndnote">note finale</text:span>
+              <text:note text:note-class="endnote" text:id="nested-end">
+                <text:note-citation>9</text:note-citation><text:note-body><text:p>Imbriquée</text:p></text:note-body>
+              </text:note>
+            </text:p></text:note-body>
+          </text:note>
+          <text:note text:note-class="footnote" text:id="foot1">
+            <text:note-citation>2</text:note-citation><text:note-body><text:p>Vraie note de bas de page</text:p></text:note-body>
+          </text:note>
+        </text:p></office:text></office:body>
+      </office:document-content>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "notes-fin.odt", size: buffer.byteLength, type: "application/vnd.oasis.opendocument.text", arrayBuffer: async () => buffer } as File;
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const main = parsed.querySelector("body > p");
+    const endnotes = parsed.querySelector<HTMLElement>("[data-writer-endnotes]");
+    expect(main?.textContent).toContain("Corps avant note");
+    expect(main?.querySelector('a[href^="#endnote-odt-end1-"]')).not.toBeNull();
+    expect(main?.querySelector("sup.footnote-ref[data-note]")?.dataset["note"]).toBe("Vraie note de bas de page");
+    expect(main?.textContent).not.toContain("Texte de note finale");
+    expect(endnotes?.textContent).toContain("Texte de note finale");
+    expect(endnotes?.querySelector('[data-bookmark^="endnote-odt-end1-"] strong')?.textContent).toBe("note finale");
+    expect(endnotes?.querySelector('a[href^="#endnote-ref-odt-end1-"]')).not.toBeNull();
+    expect(imported.html).not.toContain("Imbriquée");
+  });
+
   it("lit le format, l’orientation et les quatre marges du style de page ODT", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
