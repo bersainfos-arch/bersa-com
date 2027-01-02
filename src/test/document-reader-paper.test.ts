@@ -134,6 +134,7 @@ describe("fidélité du papier importé", () => {
     expect(pagination).toContain("getBoundingClientRect() already includes the mobile zoom scale");
     expect(pagination).toContain("footnoteHeight - 8 * scale");
     expect(pagination).toContain("readerFootnotesSignature");
+    expect(pagination).toContain('node.classList.contains("reader-footnotes")');
     expect(() => new Function(pagination)).not.toThrow();
   });
 
