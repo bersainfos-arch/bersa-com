@@ -1569,6 +1569,9 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   const settingsXml = settingsPart
     ? new DOMParser().parseFromString(await settingsPart.async("string"), "application/xml")
     : null;
+  // Les préférences globales d'en-têtes sont facultatives : si leur XML est
+  // corrompu, les sections et relations encore valides restent importables.
+  const validSettingsXml = settingsXml && !settingsXml.querySelector("parsererror") ? settingsXml : null;
   const evenOddEnabled = Boolean(validSettingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
   const themePart = zip.file("word/theme/theme1.xml");
   const themeSource = themePart ? await themePart.async("string") : "";
