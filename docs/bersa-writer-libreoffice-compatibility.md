@@ -103,3 +103,14 @@ Nouvelle comparaison directe avec `SwFootnoteContFrame::AddChained` dans `sw/sou
 BERSA matérialise maintenant cette chaîne dans le DOM : chaque fragment possède un identifiant propre, un identifiant de note maître, un index de fragment et, sauf le dernier, l'identifiant de son fragment suivant. La continuation conserve la référence logique d'origine, mais ne duplique pas son ancre de renvoi. Les tests couvrent deux notes longues concurrentes, leur texte riche intégral, l'unicité des identifiants et la continuité des liens maître/suivant.
 
 Il s'agit d'une adaptation du modèle de chaînage, et non d'une copie de la classe C++ : le cadre LibreOffice dépend de l'arbre de mise en page Writer, de ses conteneurs de page/colonne, de ses unités Twips et de son moteur de flux. Importer les dossiers C++ entiers dans l'application TypeScript/Cloudflare ne produirait pas un moteur exécutable. La réutilisation littérale de fichiers C++ reste possible seulement dans un composant compilé compatible, avec notices MPL 2.0/Apache 2.0 et chaîne de compilation adaptée.
+
+
+## Ancres de notes atomiques pendant la coupure du corps — 2 janvier 2027
+
+Revue croisée de `SwFootnoteContFrame::AddChained`, `SwFootnoteBossFrame::SetFootnoteDeadLine` et `SwFootnoteBossFrame::GetVarSpace` dans `sw/source/core/layout/ftnfrm.cxx`, de la structure maître/suivant dans `sw/source/core/inc/ftnfrm.hxx`, et du test `testFloattableFootnote` dans `sw/qa/filter/ww8/ww8.cxx`.
+
+Défaut ciblé dans le lecteur BERSA : `splitBlock` utilisait `Range.cloneContents()` sans protéger les références de notes. Si la coupure tombait dans le texte du superscript, le DOM pouvait cloner l'ancre, son identifiant et son contenu de note dans les deux fragments. Cela risquait de créer deux renvois vers une même note ou une note reconstruite en double.
+
+Correction : une référence `sup.footnote-ref` est désormais atomique pour la pagination du corps. Si un paragraphe contient une référence de note, BERSA déplace le paragraphe entier vers la feuille suivante au lieu de le couper à l'intérieur de cette ancre. Cela privilégie l'intégrité des références et du contenu importé ; un paragraphe exceptionnellement plus haut que la zone disponible reste un cas à traiter par un moteur de lignes/blocs plus avancé.
+
+Le test de fidélité des notes vérifie maintenant explicitement cette protection. Il s'agit d'une adaptation de comportement, pas d'une copie du moteur C++ LibreOffice. La gestion complète des cadres de notes, de leurs hauteurs variables et des tableaux flottants exige encore un moteur de layout plus complet.
