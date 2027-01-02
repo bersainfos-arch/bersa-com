@@ -106,7 +106,7 @@ export function writerRulerCentimeterCount(pageWidth: number, marginPx: number):
 export function writerPageGeometry(
   format: WriterPaperFormat = "A4",
   orientation: "Portrait" | "Paysage" = "Portrait",
-  insets: WriterPageInsets = { top: 96, right: 72, bottom: 96, left: 72 },
+  insets: WriterPageInsets = { top: 96, right: 96, bottom: 96, left: 96 },
 ): WriterPageGeometry {
   const { width, height } = writerPageSize(format, orientation);
   const top = Math.max(0, Number.isFinite(insets.top) ? insets.top : 0);
