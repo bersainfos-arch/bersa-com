@@ -176,6 +176,71 @@ describe("fidélité du papier importé", () => {
     expect(() => new Function(pagination)).not.toThrow();
   });
 
+  it("fractionne réellement une note longue en feuilles de continuation sans perdre son texte", async () => {
+    const noteText = "Texte de note riche conservé. ".repeat(180);
+    const rich = [{ type: "paragraph", content: [{ type: "text", text: noteText, marks: [{ type: "bold" }] }] }];
+    const html = '<p>Appel<sup class="footnote-ref" id="fnref-runtime-1" data-fn-id="runtime-1" data-fn-num="1" data-note="Note longue" data-note-content="' +
+      JSON.stringify(rich).replace(/&/g, "&amp;").replace(/"/g, "&quot;") +
+      '"><a class="footnote-link" href="#fn-runtime-1">1</a></sup></p>';
+    const parsed = new DOMParser().parseFromString(buildReaderPaper(html, "Continuation réelle"), "text/html");
+    const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
+    const stack = parsed.querySelector<HTMLElement>(".reader-paper-stack");
+    const style = parsed.querySelector("style");
+    expect(stack).not.toBeNull();
+    if (!stack) return;
+    if (style) document.head.append(style.cloneNode(true));
+    document.body.append(stack);
+    const originalRect = HTMLElement.prototype.getBoundingClientRect;
+    const originalScrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    const originalRaf = window.requestAnimationFrame;
+    Object.defineProperty(window, "requestAnimationFrame", {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => window.setTimeout(() => callback(0), 0),
+    });
+    Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", {
+      configurable: true,
+      value: function (this: HTMLElement) {
+        const rect = (height: number, top = 0): DOMRect => ({
+          x: 0, y: top, top, left: 0, right: 794, bottom: top + height,
+          width: 794, height, toJSON: () => ({}),
+        } as DOMRect);
+        if (this.classList.contains("reader-paper")) return rect(Number.parseFloat(this.style.height) || 1123);
+        if (this.classList.contains("reader-footnotes")) {
+          const measured = Math.ceil((this.textContent || "").length / 70) * 12 + this.children.length * 6 + 8;
+          const max = Number.parseFloat(this.style.maxHeight) || measured;
+          return rect(Math.min(measured, max));
+        }
+        if (this.closest(".reader-paper") && !this.closest(".reader-footnotes")) return rect(20, 100);
+        return rect(0);
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get: function (this: HTMLElement) {
+        if (this.classList.contains("reader-footnotes")) {
+          return Math.ceil((this.textContent || "").length / 70) * 12 + this.children.length * 6 + 8;
+        }
+        return 0;
+      },
+    });
+    try {
+      await new Function("return " + pagination)();
+      const areas = Array.from(stack.querySelectorAll<HTMLElement>(".reader-footnotes"));
+      const fragments = areas.flatMap(area => Array.from(area.querySelectorAll<HTMLElement>(".reader-footnote-content")));
+      expect(fragments.length).toBeGreaterThan(1);
+      expect(fragments.map(fragment => fragment.textContent || "").join("")).toBe(noteText);
+      expect(stack.querySelectorAll("#fn-runtime-1")).toHaveLength(1);
+      expect(areas.every(area => area.getAttribute("aria-label")?.includes("notes de bas de page") || area.getAttribute("aria-label")?.includes("Notes de bas de page"))).toBe(true);
+    } finally {
+      stack.remove();
+      document.head.querySelectorAll("style").forEach(node => node.remove());
+      Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", { configurable: true, value: originalRect });
+      if (originalScrollHeight) Object.defineProperty(HTMLElement.prototype, "scrollHeight", originalScrollHeight);
+      else delete (HTMLElement.prototype as unknown as { scrollHeight?: number }).scrollHeight;
+      Object.defineProperty(window, "requestAnimationFrame", { configurable: true, value: originalRaf });
+    }
+  });
+
   it("ne répète pas l’en-tête réservé à la première page sur les feuilles suivantes", () => {
     const raw = attachLayout("<p>Contenu</p>", { version: 2, differentFirstPage: true, firstHeaderText: "En-tête de première page", headerText: "En-tête courant" });
     const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "En-têtes"), "text/html");
