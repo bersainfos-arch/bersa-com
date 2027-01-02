@@ -161,6 +161,9 @@ describe("fidélité du papier importé", () => {
       '"><a class="footnote-link" href="#fn-long-1">1</a></sup></p>';
     const parsed = new DOMParser().parseFromString(buildReaderPaper(html, "Note longue"), "text/html");
     const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
+    expect(pagination).toContain("const first = item.cloneNode(true)");
+    expect(pagination).toContain("const follow = item.cloneNode(true)");
+    expect(pagination).not.toContain("const first = item.cloneNode(false)");
     expect(pagination).toContain('follow.removeAttribute("id")');
     expect(pagination).toContain('follow.dataset["footnoteContinuationOf"]');
     expect(pagination).toContain('followContent.replaceChildren(after.cloneContents())');
