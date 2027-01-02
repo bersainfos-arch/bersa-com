@@ -121,3 +121,12 @@ Le test de fidélité des notes vérifie maintenant explicitement cette protecti
 Consultation du test LibreOffice `testFloattableFootnote` dans `sw/qa/filter/ww8/ww8.cxx` : le test vérifie qu'un document contenant un tableau flottant et une note à l'intérieur conserve à la fois le cadre flottant et l'entrée dans l'index des notes après import.
 
 Ajout d'un test d'import DOCX BERSA construit avec une référence `w:footnoteReference` à l'intérieur d'une cellule de tableau portée par un ancrage flottant OOXML. Il vérifie que la note est rattachée à la bonne cellule, que son identifiant OOXML est conservé et qu'un seul appel de note est créé. Ce test protège le parcours complet du rapprochement des paragraphes OOXML vers le HTML importé, et non seulement le rendu final du lecteur.
+
+
+## Pont LibreOfficeKit WASM — 2 janvier 2027
+
+Nouvelle vérification de `include/LibreOfficeKit/LibreOfficeKit.h` et `include/LibreOfficeKit/LibreOfficeKitEnums.h` sur la révision upstream consultée. Le rendu en tuiles (`paintTile`), les rectangles de pages Writer (`getPartPageRectangles`), les dimensions (`getDocumentSize`), les callbacks, les événements clavier/souris et les commandes UNO sont exposés dans la partie conditionnelle `LOK_USE_UNSTABLE_API` / `LIBO_INTERNAL_ONLY` de l'API C. Ils doivent être compilés explicitement et versionnés avec le runtime ; il serait incorrect de les déclarer disponibles dans toute distribution LibreOfficeKit.
+
+Les enums officiels consultés donnent les valeurs clavier key input/up 0/1 et souris down/up/move 0/1/2. Les dimensions LOK sont exprimées en Twips. La sauvegarde `saveAs` et le chargement `documentLoad` sont dans la partie publique non conditionnelle.
+
+Le premier contrat TypeScript BERSA est ajouté dans `src/lib/libreoffice-writer-engine.ts`, avec des tests unitaires de cycle de vie, validation de géométrie, rendu de tuiles, événements et commandes UNO. Ce contrat n'est pas le runtime WASM lui-même : le pont compilé, les artefacts WASM/data et les tests physiques restent requis avant toute activation.

@@ -137,3 +137,30 @@ Aucun feu vert global ne sera annoncé avant :
 - preuve que l'ancien moteur n'est plus une source parallèle de pagination.
 
 La réussite d'un build TypeScript ou d'une publication Cloudflare ne constitue pas, à elle seule, une validation du moteur LibreOffice WASM.
+
+
+## 9. Premier composant d'intégration ajouté — 2 janvier 2027
+
+Ajout de `src/lib/libreoffice-writer-engine.ts` et de `src/test/libreoffice-writer-engine.test.ts`.
+
+Ce composant est une frontière d'intégration testable, pas une prétention que le runtime WASM est déjà livré. Il impose que :
+- les rectangles physiques et les dimensions viennent du runtime LOK ;
+- les pixels affichés viennent de `paintTile`, sans pagination HTML de secours ;
+- les événements clavier et pointeur soient transmis au runtime ;
+- les commandes de formatage soient des commandes UNO `.uno:` ;
+- la sauvegarde renvoie des octets réels, non une représentation simulée ;
+- les états d'ouverture/fermeture et les erreurs d'initialisation soient contrôlés ;
+- les tuiles aient des dimensions et un tampon RGBA strictement cohérents, avec une limite mémoire par tuile de 16 Mio.
+
+### Précision API vérifiée dans LibreOffice
+
+Dans `include/LibreOfficeKit/LibreOfficeKit.h`, les fonctions `getPartPageRectangles`, `paintTile`, `getDocumentSize`, `initializeForRendering`, `registerCallback`, `postKeyEvent`, `postMouseEvent` et `postUnoCommand` sont dans le bloc conditionnel `LOK_USE_UNSTABLE_API || LIBO_INTERNAL_ONLY`. Le pont C/C++ compilé pour BERSA doit donc être construit avec la définition attendue et épinglé à la révision LibreOffice correspondante. `saveAs`, `documentLoad` et `getDocumentType` sont dans l'API publique hors de ce bloc.
+
+Les codes d'événements clavier et souris utilisés par le contrat correspondent aux enums du même en-tête : key input/up = 0/1 ; mouse down/up/move = 0/1/2. Les coordonnées de page et du document sont traitées en Twips selon la documentation LOK.
+
+### État précis
+
+- Le contrat TypeScript et les tests unitaires simulant le pont sont dans le dépôt.
+- Le workflow Writer inclut maintenant explicitement ce fichier et ce test.
+- Le pont Emscripten C/C++, le binaire `soffice.wasm`, `soffice.data`, le runtime navigateur et le test Android réel ne sont pas encore présents.
+- Le moteur n'est pas activé dans l'éditeur, le lecteur ou l'export ; aucune bascule de production n'a été effectuée.
