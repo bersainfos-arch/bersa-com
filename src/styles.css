@@ -2434,12 +2434,16 @@ img, video, canvas, iframe, table { max-width: 100%; }
     box-shadow: none !important;
     border: 0 !important;
     margin: 0 !important;
-    break-after: page;
-    page-break-after: always;
+    break-after: auto !important;
+    page-break-after: auto !important;
   }
-  .home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page):last-child {
-    break-after: auto;
-    page-break-after: auto;
+  /* Les pages structurelles suivantes commencent une nouvelle feuille.
+     Éviter break-after sur le conteneur précédent : il peut déjà contenir
+     des coupures AutoPages internes et provoquer une page blanche. */
+  .home-editor .bersa-writer-workspace
+  :is(.writer-page-node, .a4-page) + :is(.writer-page-node, .a4-page) {
+    break-before: page !important;
+    page-break-before: always !important;
   }
 }
 
