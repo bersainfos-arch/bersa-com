@@ -34,6 +34,18 @@ describe("commandes Ouvrir avec et Importer de BERSA Writer", () => {
     expect(importGroup).not.toContain("openWithInput.current?.click()");
   });
 
+
+  it("transmet la géométrie séparée de l'import au lecteur et à l'aperçu d'impression", () => {
+    const reader = readFileSync("src/routes/lecteur.$id.tsx", "utf8");
+    const paper = readFileSync("src/lib/document-reader-paper.ts", "utf8");
+    const component = readFileSync("src/components/DocumentReaderPaper.tsx", "utf8");
+    expect(reader).toContain("layout: result.layout");
+    expect(reader).toContain("doc?.layout");
+    expect(reader).toContain("layout={doc.layout}");
+    expect(component).toContain("buildReaderPaper(content, title, width, zoom, layout)");
+    expect(paper).toContain("suppliedLayout ?? embeddedLayout");
+  });
+
   it("réutilise le lecteur documentaire existant pour les fichiers locaux", () => {
     const reader = readFileSync("src/routes/lecteur.$id.tsx", "utf8");
     const routeTree = readFileSync("src/routeTree.gen.ts", "utf8");
