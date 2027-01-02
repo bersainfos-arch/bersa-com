@@ -138,6 +138,8 @@ describe("fidélité du papier importé", () => {
     expect(pagination).toContain('node.classList.contains("reader-footnotes")');
     expect(pagination).toContain("const splitFootnoteItem");
     expect(pagination).toContain("const paginateFootnoteContinuations");
+    expect(pagination).toContain("const groups = []");
+    expect(pagination).toContain("followingGroupPage");
     expect(pagination).toContain("area.style.maxHeight");
     expect(pagination).toContain("footnoteContinuationOf");
     expect(pagination).toContain("Suite des notes de bas de page");
@@ -163,7 +165,11 @@ describe("fidélité du papier importé", () => {
     expect(pagination).toContain('follow.dataset["footnoteContinuationOf"]');
     expect(pagination).toContain('followContent.replaceChildren(after.cloneContents())');
     expect(pagination).toContain('followNumber.textContent.replace');
-    expect(pagination).toContain('stack.insertBefore(next, insertionAnchor.nextSibling)');
+    expect(pagination).toContain('stack.insertBefore(next, followingGroupPage)');
+    expect(pagination).toContain('const reservedHeights = new Map()');
+    expect(pagination).toContain('const placeQueue = (queue, area, capacity)');
+    expect(pagination).toContain('exact note-frame height that their body pagination already reserved');
+    expect(pagination).toContain('area.style.maxHeight = "none"');
     expect(() => new Function(pagination)).not.toThrow();
   });
 
