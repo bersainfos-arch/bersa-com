@@ -13419,10 +13419,13 @@ html body > .home-editor.writer-mobile-dock-portal .writer-mobile-menu-panel-app
    au premier vrai élément suivant : la marge doit donc être portée par son
    contenu (cellules du tableau ou élément de liste), pas par le marqueur. */
 @media print {
+  /* Les coupures de longs paragraphes sont des widgets span INSÉRÉS
+     à l'intérieur du paragraphe, pas des enfants directs du contentDOM.
+     Le sélecteur doit donc couvrir tous les descendants éditoriaux. */
   .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
+  .writer-page-node-content .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap),
   .home-editor .bersa-writer-workspace .writer-editor-content
-  .writer-page-node-content > .writer-explicit-gap {
+  .writer-page-node-content .writer-explicit-gap {
     display: block !important;
     height: var(--writer-page-padding-top, 96px) !important;
     min-height: var(--writer-page-padding-top, 96px) !important;
