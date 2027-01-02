@@ -3617,7 +3617,7 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
       odtEndnotes.map(note => {
         const target = '<span id="endnote-' + esc(note.id) + '" data-bookmark="endnote-' + esc(note.id) + '">';
         const bodyHtml = note.html
-          ? note.html.replace(/<p(\\s[^>]*)?>/i, match => match + target).replace(/<\\/p>/i, "</span></p>")
+          ? note.html.replace(/<p(\s[^>]*)?>/i, match => match + target).replace(/<\/p>/i, "</span></p>")
           : "<p>" + target + esc(note.text) + "</span></p>";
         return '<li>' + bodyHtml + '<p><a href="#endnote-ref-' + esc(note.id) +
           '" aria-label="Retour à l’appel de note">↩</a></p></li>';
