@@ -589,10 +589,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
   :is(.writer-page-node, .a4-page) .auto-page-gap, :is(.writer-page-node, .a4-page) .page-break { margin-inline: 0 !important; }
   .home-editor-commands { max-height: calc(100dvh - 108px); overflow-y: auto; }
 }
-@media print {
-  :is(.writer-page-node, .a4-page) .auto-page-gap { height: 0 !important; margin: 0 !important; break-before: page; }
-  :is(.writer-page-node, .a4-page) .auto-page-gap::after { display: none; }
-}
 
 /* Modèle de papier Word/WPS : mise en page proportionnelle à une vraie feuille A4.
    Aucun texte n'est imposé ; seules les règles de présentation s'appliquent. */
@@ -687,9 +683,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
   border: 0 !important;
   pointer-events: none;
 }
-/* Anciennes décorations pseudo-éléments des séparateurs supprimées. */
+/* Les pseudo-éléments et badges des séparateurs ne sont plus imprimés. */
 @media print {
-  .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap { height: 0 !important; margin: 0 !important; break-before: page; }
   .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::before,
   .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .auto-page-gap::after,
   .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap .page-gap-badge { display: none !important; }
@@ -860,8 +855,8 @@ img, video, canvas, iframe, table { max-width: 100%; }
 .home-editor :is(.writer-page-node, .a4-page) p[data-border=true] { border: 1px solid var(--paper-ink); padding: 6px; }
 @media print { .writer-note-row button { display: none; } }
 
-/* Les sauts manuels restent contenus dans la largeur physique de la feuille. */
-@media print { .home-editor .writer-editor-content :is(.writer-page-node, .a4-page) .writer-explicit-gap { height: 0 !important; break-before: page; } .writer-explicit-gap::after { display: none; } }
+/* Les sauts manuels sont paginés par la règle finale commune. */
+@media print { .writer-explicit-gap::after { display: none; } }
 
 /* Ruban tactile mobile : retour à la ligne et défilement vertical plutôt que commandes tronquées latéralement. */
 @media (max-width: 640px) {
@@ -2009,14 +2004,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 }
 
 
-/* Ancien système de débordement des séparateurs supprimé. */
-@media print {
-  .home-editor :is(.writer-page-node, .a4-page) .auto-page-gap,
-  .home-editor :is(.writer-page-node, .a4-page) .page-break,
-  .home-editor :is(.writer-page-node, .a4-page) .a4-page-break {
-    display: none !important;
-  }
-}
+/* Les anciens séparateurs visuels sont supprimés ; les marqueurs AutoPages restent imprimables. */
 
 /* Compteurs indépendants de la feuille et de ses dimensions A4. */
 .home-editor .bersa-writer-statusbar {
@@ -2166,7 +2154,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
     box-shadow: none !important;
     overflow: visible !important;
   }
-  .home-editor .bersa-writer-workspace .auto-page-gap:not(.auto-table-page-gap),
   .home-editor .bersa-writer-workspace .page-break,
   .home-editor .bersa-writer-workspace .a4-page-break {
     display: block !important;
@@ -2374,18 +2361,6 @@ img, video, canvas, iframe, table { max-width: 100%; }
   pointer-events: none !important;
 }
 /* Aucun pseudo-élément de séparateur ne peut dépasser la feuille. */
-@media print {
-  .home-editor .bersa-writer-workspace .writer-editor-content :is(.writer-page-node, .a4-page)
-  .auto-page-gap:not(.auto-table-page-gap) {
-    display: block !important;
-    flex: none !important;
-    height: 0 !important;
-    min-height: 0 !important;
-    max-height: 0 !important;
-    break-before: page !important;
-    page-break-before: always !important;
-  }
-}
 
 
 
