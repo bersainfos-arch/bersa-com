@@ -3491,8 +3491,8 @@ describe("import DOCX — métadonnées OOXML illisibles", () => {
     } as File;
     const imported = await importDocumentFile(file);
     expect(imported.html).toContain("Texte Word conservé");
-    expect(imported.warnings).toContain("Géométrie des sections et marges Word non restaurée");
-    expect(imported.warnings).toContain("Mise en forme directe (polices, tailles et paragraphes)");
+    expect(imported.warnings).toContain("Réglages globaux Word illisibles (word/settings.xml) ; paramètres de section conservés");
+    expect(imported.html).toContain("Texte Word conservé");
   });
 });
 
