@@ -13,6 +13,7 @@ import { signedCommunity } from "@/lib/community";
 import { DocumentReaderPaper } from "@/components/DocumentReaderPaper";
 import { PdfReaderPages } from "@/components/PdfReaderPages";
 import { buildReaderPaper } from "@/lib/document-reader-paper";
+import type { SavedLayout } from "@/lib/writer-layout";
 
 export const Route = createFileRoute("/lecteur/$id")({
   head: () => ({ meta: [
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/lecteur/$id")({
   component: DocumentReader,
 });
 
-type ReaderDoc = { id: string; title: string; content: string; category: string; updated_at: string; word_count: number };
+type ReaderDoc = { id: string; title: string; content: string; category: string; updated_at: string; word_count: number; layout?: SavedLayout };
 
 function DocumentReader() {
   const { id } = Route.useParams();
@@ -65,7 +66,7 @@ function DocumentReader() {
         void importDocumentFile(incoming).then(result => {
           if (!active) return;
           const text = new DOMParser().parseFromString(result.html, "text/html").body.textContent || "";
-          setDoc({ ...baseDoc, content: result.html, word_count: text.trim() ? text.trim().split(/\s+/).length : 0 });
+          setDoc({ ...baseDoc, content: result.html, ...(result.layout ? { layout: result.layout } : {}), word_count: text.trim() ? text.trim().split(/\s+/).length : 0 });
         }).catch(cause => {
           if (active) setError(cause instanceof Error ? cause.message : "Impossible de lire ce fichier.");
         });
@@ -103,7 +104,7 @@ function DocumentReader() {
     setPageCount(Math.max(1, pages));
   }, [doc, html, pdf]);
 
-  const printableHtml = () => buildReaderPaper(doc?.content || "", doc?.title || "Document", Math.max(320, window.innerWidth - 24), 1);
+  const printableHtml = () => buildReaderPaper(doc?.content || "", doc?.title || "Document", Math.max(320, window.innerWidth - 24), 1, doc?.layout);
   const print = () => {
     setToolsOpen(false);
     if (!doc) return;
@@ -220,7 +221,7 @@ function DocumentReader() {
             : <div className="mx-auto min-h-full w-full max-w-[900px] py-3">
                 {format === "image" && !/<img\b/i.test(html)
                   ? <div className="m-4 flex min-h-64 flex-col items-center justify-center gap-2 bg-white p-8 text-center text-slate-500"><FileText className="h-10 w-10" /><p className="text-sm">Aucune image originale n’est intégrée à ce document.</p></div>
-                  : <DocumentReaderPaper content={doc.content} title={doc.title} zoom={zoom} query={searchOpen ? query : ""} onPageCount={setPageCount} onPageChange={onPageChange} />}
+                  : <DocumentReaderPaper content={doc.content} title={doc.title} zoom={zoom} query={searchOpen ? query : ""} layout={doc.layout} onPageCount={setPageCount} onPageChange={onPageChange} />}
               </div>}
         </main>
 
