@@ -5101,6 +5101,15 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const buffer = await file.arrayBuffer();
     let layout: ImportedDocxLayout | undefined;
     const importWarnings: string[] = [];
+    // Les préférences globales Word sont secondaires aux sections et au corps.
+    // Signaler leur corruption tout en poursuivant l'import avec les données valides.
+    const settingsPart = (await loadDocxZip(buffer)).file("word/settings.xml");
+    if (settingsPart) {
+      const settingsXml = new DOMParser().parseFromString(await settingsPart.async("string"), "application/xml");
+      if (settingsXml.querySelector("parsererror")) {
+        importWarnings.push("Réglages globaux Word illisibles (word/settings.xml) ; paramètres de section conservés");
+      }
+    }
     try {
       layout = await readDocxLayout(buffer);
       if (!layout) throw new Error("Les métadonnées de page Word n'ont pas pu être lues.");
