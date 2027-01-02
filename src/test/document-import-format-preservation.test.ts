@@ -1442,7 +1442,7 @@ describe("reconnaissance des cadres de page OpenDocument", () => {
     const endnotes = parsed.querySelector<HTMLElement>("[data-writer-endnotes]");
     expect(main?.textContent).toContain("Corps avant note");
     expect(main?.querySelector('a[href^="#endnote-odt-end1-"]')).not.toBeNull();
-    expect(main?.querySelector("sup.footnote-ref[data-note]")?.dataset["note"]).toBe("Vraie note de bas de page");
+    expect(main?.querySelector("sup.footnote-ref[data-note]")?.getAttribute("data-note")).toBe("Vraie note de bas de page");
     expect(main?.textContent).not.toContain("Texte de note finale");
     expect(endnotes?.textContent).toContain("Texte de note finale");
     expect(endnotes?.querySelector('[data-bookmark^="endnote-odt-end1-"] strong')?.textContent).toBe("note finale");
