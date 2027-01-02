@@ -3612,6 +3612,7 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
   const officeText = body ? Array.from(body.children).find(child => child.localName === "text") : null;
   const text = officeText ? renderBlocks(officeText) : body ? renderBlocks(body) : "";
   if (!text.replace(/<[^>]*>/g, "").trim()) throw new Error("Document ODT vide ou sans texte exploitable.");
+  // Preserve ODF endnotes as a distinct document-end collection after parsing the main flow.
   const endnotesHtml = odtEndnotes.length
     ? '<section data-writer-endnotes="true" aria-label="Notes de fin"><h2>Notes de fin</h2><ol>' +
       odtEndnotes.map(note => {
