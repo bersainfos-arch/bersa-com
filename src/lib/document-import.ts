@@ -1569,7 +1569,7 @@ export async function structureDocxSectionPages(html: string, buffer: ArrayBuffe
   const settingsXml = settingsPart
     ? new DOMParser().parseFromString(await settingsPart.async("string"), "application/xml")
     : null;
-  const evenOddEnabled = Boolean(settingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
+  const evenOddEnabled = Boolean(validSettingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
   const themePart = zip.file("word/theme/theme1.xml");
   const themeSource = themePart ? await themePart.async("string") : "";
   const themeColors = readDocxThemeColorPalette(themeSource);
@@ -1986,10 +1986,12 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   };
   const settingsPart = zip.file("word/settings.xml");
   const settingsXml = settingsPart ? new DOMParser().parseFromString(await settingsPart.async("string"), "application/xml") : null;
-  if (settingsXml?.querySelector("parsererror")) {
-    throw new Error("Métadonnées Word illisibles : word/settings.xml est mal formé.");
-  }
-  const hasEvenAndOddHeaders = Boolean(settingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
+  // settings.xml porte des options globales (dont certaines préférences de notes),
+  // mais n'est pas la source des dimensions/marges de page. Un fichier settings
+  // corrompu ne doit donc pas bloquer l'import du contenu ni écraser les valeurs
+  // fiables de sectPr ; on ignore uniquement ces options globales.
+  const validSettingsXml = settingsXml && !settingsXml.querySelector("parsererror") ? settingsXml : null;
+  const hasEvenAndOddHeaders = Boolean(validSettingsXml?.getElementsByTagNameNS("*", "evenAndOddHeaders").length);
   const hasEvenMarginReference = ["header", "footer"].some(kind =>
     Boolean(effectiveSectionReference(kind as "header" | "footer", "even")),
   );
@@ -2015,7 +2017,7 @@ export async function readDocxLayout(buffer: ArrayBuffer): Promise<ImportedDocxL
   // Les paramètres globaux des notes résident dans settings.xml ; une section
   // peut les remplacer avec son propre footnotePr. Ne pas ignorer le réglage global.
   const sectionFootnotePr = section?.getElementsByTagNameNS("*", "footnotePr")[0];
-  const globalFootnotePr = settingsXml?.getElementsByTagNameNS("*", "footnotePr")[0];
+  const globalFootnotePr = validSettingsXml?.getElementsByTagNameNS("*", "footnotePr")[0];
   const footnotePr = sectionFootnotePr || globalFootnotePr;
   const sectionFootnotePosition = sectionFootnotePr?.getElementsByTagNameNS("*", "pos")[0];
   const globalFootnotePosition = globalFootnotePr?.getElementsByTagNameNS("*", "pos")[0];
