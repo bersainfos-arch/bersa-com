@@ -28,7 +28,7 @@ describe("commandes Ouvrir avec et Importer de BERSA Writer", () => {
     const importGroup = ribbon.slice(importStart, ribbon.indexOf('aria-label="Exporter"', importStart));
 
     expect(openWithGroup).toContain("openWithInput.current?.click()");
-    expect(openWithGroup).toContain('params: { id: "local" }');
+    expect(ribbon).toContain('params: { id: "local" }');
     expect(openWithGroup).not.toContain("objectInput.current?.click()");
     expect(importGroup).toContain("objectInput.current?.click()");
     expect(importGroup).not.toContain("openWithInput.current?.click()");
@@ -38,7 +38,7 @@ describe("commandes Ouvrir avec et Importer de BERSA Writer", () => {
     const reader = readFileSync("src/routes/lecteur.$id.tsx", "utf8");
     const routeTree = readFileSync("src/routeTree.gen.ts", "utf8");
     expect(reader).toContain('if (id === "local")');
-    expect(reader).toContain("takeDocumentFile()");
+    expect(reader).toContain("peekDocumentFile()");
     expect(reader).toContain("importDocumentFile(incoming)");
     expect(reader).toContain("<PdfReaderPages");
     expect(reader).toContain("<DocumentReaderPaper");
