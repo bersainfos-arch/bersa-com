@@ -519,7 +519,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
           const distance = String(settings.headerDistance || "1.25cm");
           const top = distance.endsWith("cm") ? Number.parseFloat(distance) * 96 / 2.54 : Number.parseFloat(distance) || 48;
           number.style.top = (top + (header.trim() && !sharesLine ? Math.max(16, header.split("\n").length * 16) : 0)) + "px";
-        } else {
+        } else if (settings.pageNumberPosition === "footer" || !settings.pageNumberPosition) {
           const distance = String(settings.footerDistance || "1.25cm");
           const offset = distance.endsWith("cm") ? Number.parseFloat(distance) * 96 / 2.54 : Number.parseFloat(distance) || 48;
           number.style.bottom = (offset + (footer.trim() ? Math.max(16, footer.split("\n").length * 16) : 0)) + "px";
