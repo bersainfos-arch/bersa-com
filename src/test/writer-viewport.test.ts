@@ -75,6 +75,14 @@ it("keeps page geometry identical when the display is rotated to landscape", () 
   expect(landscape.height).toBe(portrait.width);
 });
 
+it("uses the same 25.4 mm default margins as the editable Writer paper and PDF export", () => {
+  const geometry = writerPageGeometry("A4", "Portrait");
+  const margin = 96;
+  expect(geometry).toMatchObject({ top: margin, right: margin, bottom: margin, left: margin });
+  expect(geometry.contentWidth).toBeCloseTo(210 * 96 / 25.4 - margin * 2);
+  expect(geometry.contentHeight).toBeCloseTo(297 * 96 / 25.4 - margin * 2);
+});
+
 
 describe("graduations de la règle selon la zone de texte réelle", () => {
   it.each([
