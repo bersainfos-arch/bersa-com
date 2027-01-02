@@ -202,8 +202,9 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     return next;
   };
   // LibreOffice models footnotes as page-owned layout frames, not as a
-  // detached list at the end of the document. Rebuild that page-local area
-  // from the imported inline anchors before measuring available body height.
+  // detached list at the end of the document. Rebuild the page-local note area
+  // from imported anchors, keep its backlink target, and reserve its measured
+  // height before measuring the remaining body space for pagination.
   const appendFootnoteNodes = (parent, nodes) => {
     for (const node of Array.isArray(nodes) ? nodes : []) {
       if (!node || typeof node !== "object") continue;
