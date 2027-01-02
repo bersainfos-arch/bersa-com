@@ -114,3 +114,10 @@ Défaut ciblé dans le lecteur BERSA : `splitBlock` utilisait `Range.cloneConten
 Correction : une référence `sup.footnote-ref` est désormais atomique pour la pagination du corps. Si un paragraphe contient une référence de note, BERSA déplace le paragraphe entier vers la feuille suivante au lieu de le couper à l'intérieur de cette ancre. Cela privilégie l'intégrité des références et du contenu importé ; un paragraphe exceptionnellement plus haut que la zone disponible reste un cas à traiter par un moteur de lignes/blocs plus avancé.
 
 Le test de fidélité des notes vérifie maintenant explicitement cette protection. Il s'agit d'une adaptation de comportement, pas d'une copie du moteur C++ LibreOffice. La gestion complète des cadres de notes, de leurs hauteurs variables et des tableaux flottants exige encore un moteur de layout plus complet.
+
+
+## Notes DOCX dans les tableaux flottants — 2 janvier 2027
+
+Consultation du test LibreOffice `testFloattableFootnote` dans `sw/qa/filter/ww8/ww8.cxx` : le test vérifie qu'un document contenant un tableau flottant et une note à l'intérieur conserve à la fois le cadre flottant et l'entrée dans l'index des notes après import.
+
+Ajout d'un test d'import DOCX BERSA construit avec une référence `w:footnoteReference` à l'intérieur d'une cellule de tableau portée par un ancrage flottant OOXML. Il vérifie que la note est rattachée à la bonne cellule, que son identifiant OOXML est conservé et qu'un seul appel de note est créé. Ce test protège le parcours complet du rapprochement des paragraphes OOXML vers le HTML importé, et non seulement le rendu final du lecteur.
