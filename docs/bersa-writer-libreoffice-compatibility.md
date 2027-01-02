@@ -18,6 +18,9 @@ Avant de créer ou modifier une fonctionnalité documentaire de BERSA Writer, ex
 - `sw/source/filter/ww8/ww8par6.cxx` : `wwSectionManager::SetNumberingType` applique le format de numérotation au descripteur de page de la section ; `CreateSep` traite les propriétés de section séparément. Cette lecture a guidé le correctif de numérotation sectionnelle.
 - `sw/source/filter/ww8/ww8par2.cxx` : `Read_Footnote` / `End_Footnote` rattachent l'appel dans le flux principal au contenu de note importé, en conservant le contexte de lecture et l'identité de l'ancre.
 - `sw/qa/filter/ww8/ww8.cxx` : `testFloattableFootnote` vérifie qu'une note située dans un tableau flottant n'est pas perdue ; `test3Endnotes` vérifie que toutes les notes de fin sont réellement mises en page. Ces tests montrent qu'une note doit être traitée comme un élément de mise en page associé à son ancre, et non comme du texte détaché en fin de document.
+- `xmloff/source/text/txtparai.cxx` : l'importeur ODF route `text:note` vers `XMLFootnoteImportContext`, sauf dans les cadres où les notes ne sont pas insérées.
+- `xmloff/source/text/XMLFootnoteImportContext.cxx` et `XMLFootnoteBodyImportContext.cxx` : l'appel est inséré à la position courante, le contexte de curseur est sauvegardé/restauré et le corps est importé comme du texte de note distinct.
+- `sw/qa/extras/odfimport/odfimport.cxx` : `testTdf163974` vérifie qu'une note imbriquée non prise en charge ne fait pas échouer l'import ; BERSA ignore également ce balisage imbriqué au lieu de le transformer en deuxième appel.
 
 ## Adaptation BERSA réalisée dans cette étape
 
@@ -25,6 +28,7 @@ Dans `src/lib/document-reader-paper.ts`, le lecteur conserve les réglages de pa
 Une régression a ensuite été identifiée : l'import héritait à tort `w:pgNumType/@w:start` d'une section précédente, tandis que le lecteur ajoutait l'index global à chaque valeur de départ. Le correctif conserve l'identité de section sur les feuilles, n'hérite plus du redémarrage absent, continue la numérotation entre sections par défaut et ne la redémarre qu'à la première feuille d'une section qui définit explicitement `w:start`. La parité des en-têtes/pieds suit le numéro de page calculé. Les sections de même géométrie ne sont plus fusionnées pendant la repagination si leur identité diffère.
 
 Le lecteur statique n'affichait auparavant que l'appel superscripté : le contenu de la note restait dans `data-note` / `data-note-content` et n'était jamais rendu dans la feuille physique. L'adaptation ajoute une zone de notes propre à chaque feuille, reconstruit les paragraphes et marques sûres depuis le modèle structuré, et réserve leur hauteur dans la limite inférieure du corps avant de décider si un bloc tient sur la page. Ainsi, les notes suivent la page de leur ancre au lieu d'être regroupées à la fin du document. Le calcul tient compte du zoom mobile sans appliquer deux fois le facteur d'échelle.
+Le lecteur donne aussi une cible d'ancre à chaque entrée de note afin que les liens de renvoi aboutissent à la note correspondante. Pour les ODT, `readOdtHtml` convertit désormais les `text:note` de classe `footnote` en véritables appels `sup.footnote-ref`, extrait le corps en paragraphes structurés avec les marques de texte usuelles et laisse le contenu de note hors du flux principal. Les notes imbriquées sont ignorées conformément au comportement de compatibilité documenté par LibreOffice.
 
 Cette implémentation est une adaptation TypeScript du comportement documentaire observé, et non une copie littérale du code C++ de LibreOffice.
 
