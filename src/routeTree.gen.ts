@@ -43,6 +43,7 @@ import { Route as ApiWriterShareRouteImport } from './routes/api/writer-share'
 import { Route as EditeurIdRouteImport } from './routes/editeur.$id'
 import { Route as FactureIdRouteImport } from './routes/facture.$id'
 import { Route as LecteurIdRouteImport } from './routes/lecteur.$id'
+import { Route as LecteurLocalRouteImport } from './routes/lecteur-local'
 import { Route as PartageTokenRouteImport } from './routes/partage.$token'
 import { Route as Char126oauthInitiateRouteImport } from './routes/~oauth.initiate'
 import { Route as ApiBersaAiActionRouteImport } from './routes/api/bersa-ai.$action'
@@ -219,6 +220,11 @@ const LecteurIdRoute = LecteurIdRouteImport.update({
   path: '/lecteur/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LecteurLocalRoute = LecteurLocalRouteImport.update({
+  id: '/lecteur-local',
+  path: '/lecteur-local',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PartageTokenRoute = PartageTokenRouteImport.update({
   id: '/partage/$token',
   path: '/partage/$token',
@@ -270,6 +276,7 @@ export interface FileRoutesByFullPath {
   '/editeur/$id': typeof EditeurIdRoute
   '/facture/$id': typeof FactureIdRoute
   '/lecteur/$id': typeof LecteurIdRoute
+  '/lecteur-local': typeof LecteurLocalRoute
   '/partage/$token': typeof PartageTokenRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
   '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
@@ -390,6 +397,7 @@ export interface FileRouteTypes {
     | '/editeur/$id'
     | '/facture/$id'
     | '/lecteur/$id'
+    | '/lecteur-local'
     | '/partage/$token'
     | '/~oauth/initiate'
     | '/api/bersa-ai/$action'
@@ -753,6 +761,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LecteurIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lecteur-local': {
+      id: '/lecteur-local'
+      path: '/lecteur-local'
+      fullPath: '/lecteur-local'
+      preLoaderRoute: typeof LecteurLocalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/partage/$token': {
       id: '/partage/$token'
       path: '/partage/$token'
@@ -812,6 +827,7 @@ const rootRouteChildren: RootRouteChildren = {
   EditeurIdRoute: EditeurIdRoute,
   FactureIdRoute: FactureIdRoute,
   LecteurIdRoute: LecteurIdRoute,
+  LecteurLocalRoute: LecteurLocalRoute,
   PartageTokenRoute: PartageTokenRoute,
   Char126oauthInitiateRoute: Char126oauthInitiateRoute,
   ApiBersaAiActionRoute: ApiBersaAiActionRoute,
