@@ -133,6 +133,9 @@ describe("fidélité du papier importé", () => {
     expect(pagination).toContain("footnotes.getBoundingClientRect().height");
     expect(pagination).toContain("getBoundingClientRect() already includes the mobile zoom scale");
     expect(pagination).toContain("footnoteHeight - 8 * scale");
+    // A page split must never clone a superscript reference or duplicate its note ID.
+    expect(pagination).toContain('block.querySelector("sup.footnote-ref")');
+    expect(pagination).toContain("Keep the whole paragraph together; move it to the next page instead.");
     expect(pagination).toContain("readerFootnotesSignature");
     expect(pagination).toContain('item.id = entry.target || "fn-" + entry.id');
     expect(pagination).toContain('node.classList.contains("reader-footnotes")');
