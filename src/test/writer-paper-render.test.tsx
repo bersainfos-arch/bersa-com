@@ -1872,4 +1872,12 @@ describe("pagination structurelle à l'impression", () => {
     expect(rule).not.toContain("break-after: page;");
     expect(rule).not.toContain("page-break-after: always;");
   });
+
+  it("n'applique pas un second break-after aux sauts de page manuels", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    expect(styles).toContain(":is(.writer-page-node, .a4-page) .page-break { border: 0; margin: 0; break-after: auto !important; }");
+    expect(styles).toContain(".home-editor :is(.writer-page-node, .a4-page) .page-break { display: block; height: 16px; break-after: auto; }");
+    expect(styles).not.toContain(":is(.writer-page-node, .a4-page) .page-break { border: 0; margin: 0; break-after: page;");
+    expect(styles).not.toContain(".home-editor :is(.writer-page-node, .a4-page) .page-break { display: block; height: 16px; break-after: page;");
+  });
 });
