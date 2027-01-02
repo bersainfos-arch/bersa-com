@@ -1030,8 +1030,12 @@ export async function restoreDocxFootnotes(
     text: xmlText(paragraph),
     ids: Array.from(paragraph.getElementsByTagNameNS("*", "footnoteReference"))
       .map(reference => getAttributeByLocalName(reference, "id") || reference.getAttribute("w:id") || "")
-      .filter(id => notesById.has(id)),
+      .filter(Boolean),
   })).filter(entry => entry.ids.length);
+  const unresolvedNoteIds = referencesByParagraph.flatMap(entry => entry.ids).filter(id => !notesById.has(id));
+  if (unresolvedNoteIds.length) {
+    throw new Error("Import Word interrompu : certains appels de notes ne correspondent à aucune note exploitable (IDs : " + [...new Set(unresolvedNoteIds)].join(", ") + ").");
+  }
   if (!referencesByParagraph.length) {
     if (hasFootnoteReferences) throw new Error("Import Word interrompu : les appels de notes n'ont pas pu être reliés aux paragraphes du document.");
     return html;
@@ -1084,6 +1088,7 @@ export async function restoreDocxFootnotes(
   let restoredCount = 0;
   const restoredNoteIds = new Set<string>();
   let cursor = 0;
+  let unmatchedReferenceCount = 0;
   for (const source of referencesByParagraph) {
     const sourceText = normalize(source.text);
     let matched = -1;
@@ -1110,7 +1115,10 @@ export async function restoreDocxFootnotes(
         }
       }
     }
-    if (matched < 0) continue;
+    if (matched < 0) {
+      unmatchedReferenceCount += source.ids.length;
+      continue;
+    }
     const target = targets[matched]!;
     // Chaque paragraphe OOXML source est consommé une seule fois. Les appels
     // multiples du même paragraphe sont traités ensemble dans la boucle interne.
@@ -1158,6 +1166,12 @@ export async function restoreDocxFootnotes(
       restoredNoteIds.add(id);
       restoredCount++;
     }
+  }
+  if (unmatchedReferenceCount > 0 || restoredCount !== referencesByParagraph.reduce((count, entry) => count + entry.ids.length, 0)) {
+    throw new Error("Import Word interrompu : " + unmatchedReferenceCount + " appel(s) de note de bas de page n'ont pas pu être rattachés avec certitude au texte importé.");
+  }
+  if (!restoredCount && hasFootnoteReferences) {
+    throw new Error("Import Word interrompu : les appels de notes existent, mais aucun renvoi n'a pu être restauré.");
   }
   if (!restoredCount) return html;
   // Ne supprimer que les entrées dont l'appel a réellement été restauré.
