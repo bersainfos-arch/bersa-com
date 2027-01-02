@@ -16,23 +16,33 @@ describe("édition après importation d'un document", () => {
 });
 
 
-describe("commande Ouvrir avec de BERSA Writer", () => {
-  it("ouvre un lecteur local séparé de la commande d'insertion dans le document courant", () => {
-    const ribbon = readFileSync("src/components/EditorRibbon.tsx", "utf8");
-    const reader = readFileSync("src/routes/lecteur-local.tsx", "utf8");
-    const openWithHandler = ribbon.slice(
-      ribbon.indexOf('ref={openWithInput}'),
-      ribbon.indexOf('<input type="file" ref={objectInput}', ribbon.indexOf('ref={openWithInput}')),
-    );
 
-    expect(ribbon).toContain("<span>Ouvrir avec</span>");
-    expect(openWithHandler).toContain("queueDocumentFile(file)");
-    expect(openWithHandler).toContain('navigate({ to: "/lecteur-local" })');
-    expect(openWithHandler).not.toContain("importDocumentFile(file)");
+describe("commandes Ouvrir avec et Importer de BERSA Writer", () => {
+  it("présente deux commandes distinctes avec des actions séparées", () => {
+    const ribbon = readFileSync("src/components/EditorRibbon.tsx", "utf8");
+    const openWithStart = ribbon.indexOf('aria-label="Ouvrir avec"');
+    const importStart = ribbon.indexOf('aria-label="Importer"', openWithStart);
+    expect(openWithStart).toBeGreaterThanOrEqual(0);
+    expect(importStart).toBeGreaterThan(openWithStart);
+    const openWithGroup = ribbon.slice(openWithStart, importStart);
+    const importGroup = ribbon.slice(importStart, ribbon.indexOf('aria-label="Exporter"', importStart));
+
+    expect(openWithGroup).toContain("openWithInput.current?.click()");
+    expect(openWithGroup).toContain('params: { id: "local" }');
+    expect(openWithGroup).not.toContain("objectInput.current?.click()");
+    expect(importGroup).toContain("objectInput.current?.click()");
+    expect(importGroup).not.toContain("openWithInput.current?.click()");
+  });
+
+  it("réutilise le lecteur documentaire existant pour les fichiers locaux", () => {
+    const reader = readFileSync("src/routes/lecteur.$id.tsx", "utf8");
+    const routeTree = readFileSync("src/routeTree.gen.ts", "utf8");
+    expect(reader).toContain('if (id === "local")');
     expect(reader).toContain("takeDocumentFile()");
+    expect(reader).toContain("importDocumentFile(incoming)");
     expect(reader).toContain("<PdfReaderPages");
     expect(reader).toContain("<DocumentReaderPaper");
-    expect(reader).toContain("Modifier dans BERSA Writer");
-    expect(reader).toContain('navigate({ to: "/redaction" })');
+    expect(reader).toContain("queueDocumentFile(localFile)");
+    expect(routeTree).not.toContain("LecteurLocalRoute");
   });
 });
