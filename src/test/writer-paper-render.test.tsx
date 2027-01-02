@@ -1858,4 +1858,18 @@ describe("pagination structurelle à l'impression", () => {
     expect(rule).not.toContain("break-after: page;");
     expect(rule).not.toContain("page-break-after: always;");
   });
+
+  it("conserve la coupure avant les pages structurelles sans break-after", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.indexOf("/* Impression : la séparation écran disparaît, chaque feuille garde sa coupure papier. */");
+    const end = styles.indexOf("\n\n\n", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rule = styles.slice(start, end);
+    expect(rule).toContain("break-after: auto !important;");
+    expect(rule).toContain("page-break-after: auto !important;");
+    expect(rule).toContain(".writer-page-node + .writer-page-node");
+    expect(rule).toContain("break-before: page !important;");
+    expect(rule).not.toContain("break-after: page;");
+    expect(rule).not.toContain("page-break-after: always;");
+  });
 });
