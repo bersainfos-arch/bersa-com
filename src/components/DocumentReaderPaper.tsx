@@ -3,7 +3,7 @@ import { buildReaderPaper } from "@/lib/document-reader-paper";
 import type { SavedLayout } from "@/lib/writer-layout";
 
 export function DocumentReaderPaper({ content, title, zoom = 1, query = "", layout, onPageCount, onPageChange }: {
-  content: string; title: string; zoom?: number; query?: string; layout?: SavedLayout; onPageCount?: (count: number) => void; onPageChange?: (page: number) => void;
+  content: string; title: string; zoom?: number; query?: string; layout?: SavedLayout | undefined; onPageCount?: (count: number) => void; onPageChange?: (page: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
