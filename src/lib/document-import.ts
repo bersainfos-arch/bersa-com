@@ -1378,21 +1378,37 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
       const sourceParagraphs = getDocxMainBodyParagraphs(sourceXml);
       const targets = Array.from(doc.body.querySelectorAll<HTMLElement>("p,h1,h2,h3,h4,h5,h6"));
       let cursor = 0;
+      let restoredEndnoteReferenceCount = 0;
+      let unresolvedEndnoteReferenceCount = 0;
       for (const source of sourceParagraphs) {
         const references = Array.from(source.getElementsByTagNameNS("*", "endnoteReference"))
           .map(reference => getAttributeByLocalName(reference, "id") || "")
-          .filter(id => /^\d+$/.test(id) && notes.some(note => note.id === id));
+          .filter(id => /^\d+$/.test(id));
         if (!references.length) continue;
+        const missingNotes = references.filter(id => !notes.some(note => note.id === id));
+        if (missingNotes.length) {
+          unresolvedEndnoteReferenceCount += missingNotes.length;
+          continue;
+        }
         const text = normalize(Array.from(source.getElementsByTagNameNS("*", "t"))
           .map(node => node.textContent || "").join(""));
-        if (!text) continue;
+        if (!text) {
+          unresolvedEndnoteReferenceCount += references.length;
+          continue;
+        }
         let matched = -1;
         for (let index = cursor; index < targets.length; index++) {
           if (normalize(targets[index]?.textContent || "").includes(text)) { matched = index; break; }
         }
-        if (matched < 0) continue;
+        if (matched < 0) {
+          unresolvedEndnoteReferenceCount += references.length;
+          continue;
+        }
         const target = targets[matched];
-        if (!target) continue;
+        if (!target) {
+          unresolvedEndnoteReferenceCount += references.length;
+          continue;
+        }
         cursor = matched + 1;
         const usedAnchors = new Map<string, number>();
         for (const id of references) {
@@ -1432,6 +1448,7 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
           }
           const note = notes.find(candidate => candidate.id === id);
           if (note) {
+            restoredEndnoteReferenceCount++;
             const paragraphs = xmlFootnoteContent(note.element, noteRelationships, endnoteStyles, endnoteThemeFonts, endnoteThemeColors) as any[];
             const noteContent = paragraphs.length ? paragraphs : [{ type: "paragraph", content: [{ type: "text", text: note.text }] }];
             const endnoteReference = doc.createElement("sup");
@@ -1449,6 +1466,12 @@ export async function restoreDocxEndnotes(html: string, buffer: ArrayBuffer): Pr
             anchor.replaceWith(endnoteReference);
           }
         }
+      }
+      const expectedEndnoteReferenceCount = sourceParagraphs.reduce((count, paragraph) =>
+        count + paragraph.getElementsByTagNameNS("*", "endnoteReference").length, 0);
+      if (unresolvedEndnoteReferenceCount > 0 || restoredEndnoteReferenceCount !== expectedEndnoteReferenceCount) {
+        throw new Error("Import Word interrompu : " + unresolvedEndnoteReferenceCount
+          + " appel(s) de note de fin n'ont pas pu être rattachés avec certitude au texte importé.");
       }
     }
   }
