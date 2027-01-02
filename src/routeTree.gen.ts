@@ -773,7 +773,6 @@ declare module '@tanstack/react-router' {
       parentRoute: typeof rootRouteImport
     }
     '/partage/$token': {
-      id: '/partage/$token'    '/partage/$token': {
       id: '/partage/$token'
       path: '/partage/$token'
       fullPath: '/partage/$token'
