@@ -512,7 +512,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       }
       if (headerBand && settings.pageNumbers === true && settings.pageNumberPosition === "header"
           && settings.headerAlign === "left" && settings.pageNumberAlign === "right" && !header.includes("\n")) {
-        headerBand.style.paddingRight = right + "px";
+        headerBand.style.paddingRight = (right + 40) + "px";
       }
     });
   };
