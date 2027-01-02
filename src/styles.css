@@ -121,7 +121,7 @@
 @media print {
   header, nav, .no-print, [data-sonner-toaster] { display: none !important; }
   :is(.writer-paper-desk, .a4-desk) { background: none !important; padding: 0 !important; }
-  :is(.writer-page-node, .a4-page) .page-break { border: 0; margin: 0; break-after: page; }
+  :is(.writer-page-node, .a4-page) .page-break { border: 0; margin: 0; break-after: auto !important; }
 }
 /* Plan de travail : feuille centrée, 4 coins visibles, espace réduit sous la barre d'outils */
 :is(.writer-paper-desk, .a4-desk) {
@@ -364,7 +364,7 @@
 .a4-page-break,
 .page-break {
   display: block;
-  break-after: page;
+  break-after: auto;
   margin: 20px -44px;
   height: 8px; /* Très petit espace vide entre deux feuilles */
   background: hsl(var(--muted) / 0.65); /* Couleur du bureau sous la feuille */
@@ -472,8 +472,8 @@
   .a4-page-break {
     border: none !important;
     margin: 0 !important;
-    page-break-after: always;
-    break-after: page;
+    page-break-after: auto;
+    break-after: auto;
   }
 }
 
@@ -695,7 +695,7 @@ img, video, canvas, iframe, table { max-width: 100%; }
 /* Réglages réels de l'atelier : interligne, marges, curseur visible au-dessus du clavier */
 .home-editor .bersa-writer-workspace :is(.writer-page-node, .a4-page) { line-height: var(--writer-line, 1.6) !important; scroll-padding-bottom: 40vh; }
 .home-editor :is(.margin-Étroites, .margin-Larges) .writer-editor-content :is(.writer-page-node, .a4-page) { --pad-x: calc(min(100cqw, 794px) * 0.119 * var(--writer-margin-scale, 1)); padding-left: var(--writer-page-padding-left, var(--pad-x)) !important; padding-right: var(--writer-page-padding-right, var(--pad-x)) !important; }
-.home-editor :is(.writer-page-node, .a4-page) .page-break { display: block; height: 16px; break-after: page; }
+.home-editor :is(.writer-page-node, .a4-page) .page-break { display: block; height: 16px; break-after: auto; }
 .home-editor :is(.writer-paper-desk, .a4-desk) { scroll-padding-bottom: 45vh; overflow-anchor: auto; }
 
 /* Colonnes, bordure, en-tête/pied, commentaires et suivi des modifications */
