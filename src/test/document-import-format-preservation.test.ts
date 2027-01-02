@@ -1361,6 +1361,45 @@ describe("import réel des notes de fin Word", () => {
 });
 
 describe("reconnaissance des cadres de page OpenDocument", () => {
+  it("restaure les notes de bas de page ODT comme appels Writer riches sans les injecter dans le corps", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file("mimetype", "application/vnd.oasis.opendocument.text");
+    zip.file("content.xml", `<?xml version="1.0" encoding="UTF-8"?>
+      <office:document-content
+        xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+        xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+        xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+        xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0">
+        <office:automatic-styles>
+          <style:style style:name="Emphasis" style:family="text">
+            <style:text-properties fo:font-style="italic"/>
+          </style:style>
+        </office:automatic-styles>
+        <office:body><office:text><text:p>Texte principal
+          <text:note text:note-class="footnote" text:id="ftn1">
+            <text:note-citation>1</text:note-citation>
+            <text:note-body><text:p>Référence <text:span text:style-name="Emphasis">riche</text:span></text:p></text:note-body>
+          </text:note>
+        </text:p></office:text></office:body>
+      </office:document-content>`);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const file = { name: "notes.odt", size: bytes.byteLength, arrayBuffer: async () => bytes } as File;
+    const imported = await importDocumentFile(file);
+    const parsed = new DOMParser().parseFromString(imported.html, "text/html");
+    const marker = parsed.querySelector<HTMLElement>("sup.footnote-ref");
+    expect(marker?.dataset["note"]).toBe("Référence riche");
+    expect(marker?.dataset["fnId"]).toBe("odt-ftn1-1");
+    const noteContent = JSON.parse(marker?.getAttribute("data-note-content") || "[]");
+    expect(noteContent[0]?.type).toBe("paragraph");
+    expect(noteContent[0]?.content).toEqual([
+      { type: "text", text: "Référence " },
+      { type: "text", text: "riche", marks: [{ type: "italic" }] },
+    ]);
+    expect(parsed.body.textContent).toContain("Texte principal");
+    expect(parsed.body.textContent).not.toContain("Référence riche");
+  });
+
   it("lit le format, l’orientation et les quatre marges du style de page ODT", async () => {
     const JSZip = (await import("jszip")).default;
     const zip = new JSZip();
