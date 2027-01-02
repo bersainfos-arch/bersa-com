@@ -3425,6 +3425,7 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
   };
   const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   let odtFootnoteSequence = 0;
+  let odtFootnoteBodyDepth = 0;
   const inline = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return esc(node.nodeValue || "");
     if (node.nodeType !== Node.ELEMENT_NODE) return "";
@@ -3432,13 +3433,15 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     const tag = el.localName;
     if (tag === "note") {
       // ODF keeps the anchor, citation and note body in one text:note element.
-      // Convert only footnotes here; endnotes remain a distinct document feature.
-      if (attr(el, "note-class") !== "footnote") return "";
+      // Nested notes are valid XML but explicitly need not be interpreted by ODF consumers.
+      if (odtFootnoteBodyDepth > 0 || attr(el, "note-class") !== "footnote") return "";
       const noteBody = Array.from(el.children).find(child => child.localName === "note-body");
       if (!noteBody) return "";
       const sequence = ++odtFootnoteSequence;
       const citation = Array.from(el.children).find(child => child.localName === "note-citation")?.textContent?.trim() || String(sequence);
+      odtFootnoteBodyDepth += 1;
       const noteHtml = renderBlocks(noteBody);
+      odtFootnoteBodyDepth -= 1;
       const noteContent = odtHtmlToFootnoteContent(noteHtml);
       const noteDoc = new DOMParser().parseFromString(noteHtml, "text/html");
       const noteText = (noteDoc.body.textContent || noteBody.textContent || "").trim();
