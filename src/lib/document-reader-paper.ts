@@ -587,8 +587,10 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       before.setStart(content, 0); before.setEnd(target, local);
       const after = document.createRange();
       after.setStart(target, local); after.setEnd(content, content.childNodes.length);
-      const first = item.cloneNode(false);
-      const follow = item.cloneNode(false);
+      // Keep the number and content descendants so the ranges can replace
+      // the note body without losing its semantic wrappers or inline marks.
+      const first = item.cloneNode(true);
+      const follow = item.cloneNode(true);
       follow.removeAttribute("id");
       follow.dataset["footnoteContinuationOf"] = item.id || item.dataset["footnoteContinuationOf"] || "";
       const firstContent = first.querySelector(".reader-footnote-content");
