@@ -71,3 +71,17 @@ La source LibreOffice a été examinée avant l'adaptation :
 - Guide Writer : les footnotes se placent en bas de la page de leur appel, tandis que les endnotes sont collectées à la fin du document.
 
 BERSA distingue les deux classes lors de la lecture ODT. Les appels de notes de fin restent dans le flux principal, leurs corps riches sont regroupés dans une section de fin distincte et chaque note possède une cible et un renvoi vers son appel. Les notes imbriquées restent ignorées dans les deux contextes pour respecter le comportement de compatibilité documenté. Aucune copie littérale de code LibreOffice n'a été reprise ; l'adaptation est indépendante et documentée.
+
+
+## Continuation des notes longues — 2 janvier 2027
+
+La consultation préalable du moteur de mise en page LibreOffice a été étendue aux fichiers :
+- `sw/source/core/inc/ftnfrm.hxx` : `SwFootnoteFrame` conserve les pointeurs `mpFollow` et `mpMaster`. Le commentaire de classe précise qu'un cadre de note peut être fractionné et continuer sur une autre page. `SwFootnoteContFrame::AppendChained` et `PrependChained` exposent la création des liens de continuation.
+- `sw/source/core/layout/ftnfrm.cxx` : `AddChained` crée le cadre suivant et répare les liens maître/suivant des cadres voisins ; le code de mise en page déplace ensuite les cadres vers les conteneurs de note des pages/colonnes.
+- `sw/qa/filter/ww8/ww8.cxx`, test `testFloattableFootnote` : une note dans un tableau flottant doit rester présente après import.
+
+L'adaptation TypeScript de BERSA dans `src/lib/document-reader-paper.ts` réserve désormais une hauteur maximale mesurée pour la zone de notes de chaque feuille. Après la pagination du corps, elle découpe les notes riches aux frontières de texte en utilisant des plages DOM, ce qui conserve les éléments et marques inline. Le premier fragment conserve l'identifiant de destination ; les fragments suivants conservent l'identité logique de la note, affichent un indicateur « suite » et sont placés dans des cadres de continuation sur des feuilles insérées immédiatement après la feuille source. Les numéros de page et les en-têtes/pieds sont recalculés après insertion. Un caractère ou objet impossible à fractionner est conservé plutôt que supprimé.
+
+Les tests ajoutés vérifient la présence du mécanisme de fractionnement, la conservation de l'identité et la compilation syntaxique du script de pagination. Ils ne remplacent pas encore un test de rendu avec moteur de navigateur réel : le découpage dépend des mesures DOM et doit être validé sur Chrome Android ainsi que sur des notes de plusieurs pages, des tableaux flottants et des sections mixtes.
+
+Aucun code C++ de LibreOffice n'a été copié littéralement. Les fichiers consultés portent une licence MPL 2.0 et un avis Apache 2.0 incorporé ; l'implémentation BERSA est une adaptation indépendante du comportement, avec provenance documentée.
