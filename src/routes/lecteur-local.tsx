@@ -24,7 +24,6 @@ function LocalDocumentReader() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [zoom, setZoom] = useState(1);
-  const [pageCount, setPageCount] = useState(1);
   const isPdf = Boolean(file?.name.toLowerCase().endsWith(".pdf"));
   const isImage = Boolean(file && /\.(png|jpe?g|jpe|gif|webp)$/i.test(file.name));
   const safeContent = useMemo(() => sanitizeDocumentHtml(content), [content]);
@@ -92,10 +91,10 @@ function LocalDocumentReader() {
               <p className="text-sm text-slate-600">{error}</p>
             </div>
           ) : isPdf && pdfUrl ? (
-            <PdfReaderPages url={pdfUrl} zoom={zoom} onPageCount={setPageCount} />
+            <PdfReaderPages url={pdfUrl} zoom={zoom} />
           ) : (
             <div className="mx-auto min-h-full w-full max-w-[900px] py-3">
-              <DocumentReaderPaper content={safeContent} title={file?.name || "Document"} zoom={zoom} onPageCount={setPageCount} />
+              <DocumentReaderPaper content={safeContent} title={file?.name || "Document"} zoom={zoom} />
             </div>
           )}
         </main>
