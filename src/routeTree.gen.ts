@@ -277,6 +277,7 @@ export interface FileRoutesByFullPath {
   '/facture/$id': typeof FactureIdRoute
   '/lecteur/$id': typeof LecteurIdRoute
   '/lecteur-local': typeof LecteurLocalRoute
+  '/lecteur-local': typeof LecteurLocalRoute
   '/partage/$token': typeof PartageTokenRoute
   '/~oauth/initiate': typeof Char126oauthInitiateRoute
   '/api/bersa-ai/$action': typeof ApiBersaAiActionRoute
@@ -397,6 +398,7 @@ export interface FileRouteTypes {
     | '/editeur/$id'
     | '/facture/$id'
     | '/lecteur/$id'
+    | '/lecteur-local'
     | '/lecteur-local'
     | '/partage/$token'
     | '/~oauth/initiate'
@@ -768,7 +770,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LecteurLocalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lecteur-local': {
+      id: '/lecteur-local'
+      path: '/lecteur-local'
+      fullPath: '/lecteur-local'
+      preLoaderRoute: typeof LecteurLocalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/partage/$token': {
+      id: '/partage/$token'    '/partage/$token': {
       id: '/partage/$token'
       path: '/partage/$token'
       fullPath: '/partage/$token'
