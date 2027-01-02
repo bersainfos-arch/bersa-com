@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Camera, Copy, Lock, FlipHorizontal, FlipVertical, ImagePlus, Layers } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -15,7 +16,7 @@ import { toast } from "sonner";
 import { changeCase, pageGeometry, setParagraphLayout, removeLeadingParagraphWhitespace, insertBlankParagraphAfter, removeTopLevelBlankParagraphs, findPreviousSiblingOrderedList, collectBookmarks, findBookmarkRange, buildWriterSectionLayout } from "@/lib/writer-layout";
 import { changeIndent, cycleMultilevelListStyle, toggleNumberedList, findTextMatches, replaceAllText } from "@/lib/writer-commands";
 import { insertFootnote, collectFootnotes, applyFootnoteOptions, deleteFootnote } from "@/lib/footnotes";
-import { importDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
+import { importDocumentFile, queueDocumentFile, WRITER_IMPORT_ACCEPT } from "@/lib/document-import";
 import { insertWriterPagesAtSelection } from "@/lib/writer-page-node";
 import { TOC_TITLE, tocLines, refreshToc, removeToc } from "@/lib/toc";
 import { SHAPES, SYMBOLS, shapeSrc, setTracking, isTracking, acceptAll, rejectAll, listComments, removeComment, updateComment, listTrackedInsertions, listTrackedDeletions, acceptTrackedInsertion, rejectTrackedInsertion, acceptTrackedDeletion, rejectTrackedDeletion, type Source, type CitationStyle, parseSources, citationStyleStorageKey, parseCitationStyle, citation, bibliographyHtml } from "@/lib/review-marks";
@@ -111,6 +112,7 @@ export function EditorRibbon({
   hideTabs?: boolean;
   menuPresentation?: boolean;
 }) {
+  const navigate = useNavigate();
   const [, force] = useState(0);
   const [isFull, setIsFull] = useState(false);
   useEffect(() => {
@@ -167,6 +169,7 @@ export function EditorRibbon({
   const [scanning, setScanning] = useState(false);
   const scanInput = useRef<HTMLInputElement>(null);
   const objectInput = useRef<HTMLInputElement>(null);
+  const openWithInput = useRef<HTMLInputElement>(null);
   const [findText, setFindText] = useState("");
   const [tableDialogOpen, setTableDialogOpen] = useState(false);
   const [cropDialogOpen, setCropDialogOpen] = useState(false);
@@ -1286,6 +1289,13 @@ export function EditorRibbon({
 
   return (
     <div className="no-print border-b border-border bg-card/95 backdrop-blur-sm select-none">
+      <input type="file" ref={openWithInput} accept={WRITER_IMPORT_ACCEPT} className="hidden" onChange={e => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        queueDocumentFile(file);
+        navigate({ to: "/lecteur-local" });
+      }} />
       <input type="file" ref={objectInput} accept={WRITER_IMPORT_ACCEPT} multiple className="hidden" onChange={async e => {
         const files = Array.from(e.target.files || []); e.target.value = "";
         if (!files.length) return;
@@ -1355,8 +1365,11 @@ export function EditorRibbon({
           <div className="writer-file-tools" role="group" aria-label="Gestion du fichier">
             <section className="writer-file-group" aria-label="Importer">
               <h4><FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />Document</h4>
-              <div className="writer-file-grid writer-file-grid-one">
-                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => objectInput.current?.click()} title="Importer un document">
+              <div className="writer-file-grid">
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => openWithInput.current?.click()} title="Ouvrir un fichier dans son lecteur adapté">
+                  <FolderOpen className="writer-file-icon" aria-hidden="true" /><span>Ouvrir avec</span>
+                </Button>
+                <Button type="button" variant="ghost" className="writer-file-tile" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => objectInput.current?.click()} title="Importer le contenu dans le document courant">
                   <FilePlus className="writer-file-icon" aria-hidden="true" /><span>Importer un document</span>
                 </Button>
               </div>
