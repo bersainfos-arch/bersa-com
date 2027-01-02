@@ -3424,11 +3424,32 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     return chain.map(key => paragraphStyleMap.get(key)?.css || "").filter(Boolean).join(";");
   };
   const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  let odtFootnoteSequence = 0;
   const inline = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return esc(node.nodeValue || "");
     if (node.nodeType !== Node.ELEMENT_NODE) return "";
     const el = node as Element;
     const tag = el.localName;
+    if (tag === "note") {
+      // ODF keeps the anchor, citation and note body in one text:note element.
+      // Convert only footnotes here; endnotes remain a distinct document feature.
+      if (attr(el, "note-class") !== "footnote") return "";
+      const noteBody = Array.from(el.children).find(child => child.localName === "note-body");
+      if (!noteBody) return "";
+      const sequence = ++odtFootnoteSequence;
+      const citation = Array.from(el.children).find(child => child.localName === "note-citation")?.textContent?.trim() || String(sequence);
+      const noteHtml = renderBlocks(noteBody);
+      const noteContent = odtHtmlToFootnoteContent(noteHtml);
+      const noteDoc = new DOMParser().parseFromString(noteHtml, "text/html");
+      const noteText = (noteDoc.body.textContent || noteBody.textContent || "").trim();
+      const identity = "odt-" + (attr(el, "id") || sequence) + "-" + sequence;
+      const contentAttribute = noteContent.length ? ' data-note-content="' + esc(JSON.stringify(noteContent)) + '"' : "";
+      const number = /^\d+$/.test(citation) ? Number(citation) : sequence;
+      return '<sup class="footnote-ref" id="fnref-' + esc(identity) + '" data-fn-id="' + esc(identity) +
+        '" data-fn-num="' + number + '" data-fn-format="arabic" data-fn-start="1" data-fn-separator="solid" data-note="' +
+        esc(noteText) + '"' + contentAttribute + '><a href="#fn-' + esc(identity) +
+        '" class="footnote-link" aria-label="Aller à la note de bas de page ' + number + '">' + esc(citation) + '</a></sup>';
+    }
     if (tag === "image") {
       const src = attr(el, "data-writer-import-src");
       const title = attr(el, "title");
@@ -3527,6 +3548,51 @@ async function readOdtHtml(buffer: ArrayBuffer): Promise<string> {
     };
     collectRows(table);
     return rows.length ? "<table><tbody>" + rows.join("") + "</tbody></table>" : "";
+  };
+  // Convert rendered ODT note-body blocks into the same structured paragraph
+  // model used by DOCX footnotes, so Writer can edit the note without flattening it.
+  const odtHtmlToFootnoteContent = (html: string): any[] => {
+    const noteDoc = new DOMParser().parseFromString(html, "text/html");
+    const parseInline = (parent: ParentNode, inherited: any[] = []): any[] => Array.from(parent.childNodes).flatMap(child => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const value = child.nodeValue || "";
+        return value ? [{ type: "text", text: value, ...(inherited.length ? { marks: inherited } : {}) }] : [];
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) return [];
+      const element = child as HTMLElement;
+      if (element.tagName === "BR") return [{ type: "hardBreak" }];
+      const marks = [...inherited];
+      const add = (type: string, attrs?: Record<string, unknown>) => marks.push({ type, ...(attrs ? { attrs } : {}) });
+      if (element.tagName === "STRONG" || element.tagName === "B") add("bold");
+      else if (element.tagName === "EM" || element.tagName === "I") add("italic");
+      else if (element.tagName === "U") add("underline");
+      else if (element.tagName === "S" || element.tagName === "DEL") add("strike");
+      else if (element.tagName === "SUP") add("superscript");
+      else if (element.tagName === "SUB") add("subscript");
+      else if (element.tagName === "A" && /^(https?:\/\/|mailto:|tel:)/i.test(element.getAttribute("href") || "")) {
+        add("link", { href: element.getAttribute("href") });
+      } else if (element.tagName === "MARK" && /^#[0-9a-f]{6}$/i.test(element.style.backgroundColor || "")) {
+        add("highlight", { color: element.style.backgroundColor });
+      } else if (element.tagName === "SPAN") {
+        const attrs: Record<string, unknown> = {};
+        if (/^#[0-9a-f]{6}$/i.test(element.style.color || "")) attrs["color"] = element.style.color;
+        if (/^[\w ,'-]{1,80}$/.test(element.style.fontFamily || "")) attrs["fontFamily"] = element.style.fontFamily;
+        if (/^\d+(?:\.\d+)?(?:pt|px|em|rem)$/.test(element.style.fontSize || "")) attrs["fontSize"] = element.style.fontSize;
+        if (Object.keys(attrs).length) add("textStyle", attrs);
+      }
+      return parseInline(element, marks);
+    });
+    const paragraphs = Array.from(noteDoc.body.querySelectorAll("p"));
+    const sources = paragraphs.length ? paragraphs : (noteDoc.body.textContent?.trim() ? [noteDoc.body] : []);
+    return sources.map(source => {
+      const element = source as HTMLElement;
+      const attrs: Record<string, unknown> = {};
+      if (["left", "right", "center", "justify"].includes(element.style.textAlign)) attrs["textAlign"] = element.style.textAlign;
+      if (/^\d+(?:\.\d+)?(?:pt|px)$/.test(element.style.fontSize || "")) attrs["fontSize"] = element.style.fontSize;
+      if (/^[\w ,'-]{1,80}$/.test(element.style.fontFamily || "")) attrs["fontFamily"] = element.style.fontFamily;
+      const content = parseInline(source);
+      return { type: "paragraph", ...(Object.keys(attrs).length ? { attrs } : {}), content };
+    });
   };
   const body = doc.getElementsByTagNameNS("*", "body")[0];
   const officeText = body ? Array.from(body.children).find(child => child.localName === "text") : null;
