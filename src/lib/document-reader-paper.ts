@@ -89,6 +89,7 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) saved = parsed as Settings;
     } catch { /* Fall back to the outer saved layout, not a previous page. */ }
     const settings: Settings = { ...layout, ...saved };
+    page.dataset["readerPageSettings"] = JSON.stringify(settings);
     const geometry = readerPageGeometry(settings);
     page.setAttribute("data-reader-geometry", readerPageLayoutSignature(settings));
     maxWidth = Math.max(maxWidth, geometry.width);
@@ -426,6 +427,94 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       }
     }
   }
+  // Rebuild page margin content after pagination. This keeps first-page and
+  // odd/even headers, footers and page numbers aligned with each physical sheet.
+  const roman = value => {
+    const table = [[1000,"m"],[900,"cm"],[500,"d"],[400,"cd"],[100,"c"],[90,"xc"],[50,"l"],[40,"xl"],[10,"x"],[9,"ix"],[5,"v"],[4,"iv"],[1,"i"]];
+    let remaining = Math.max(1, Math.floor(value)), output = "";
+    for (const [amount, symbol] of table) while (remaining >= amount) { output += symbol; remaining -= amount; }
+    return output;
+  };
+  const alphabetic = value => {
+    let remaining = Math.max(1, Math.floor(value)), output = "";
+    while (remaining > 0) { remaining--; output = String.fromCharCode(97 + remaining % 26) + output; remaining = Math.floor(remaining / 26); }
+    return output;
+  };
+  const pageNumberText = (value, format) => {
+    if (format === "roman" || format === "lowerRoman") return roman(value);
+    if (format === "upperRoman") return roman(value).toUpperCase();
+    if (format === "lowerLetter") return alphabetic(value);
+    if (format === "upperLetter") return alphabetic(value).toUpperCase();
+    if (format === "decimalZero") return String(value).padStart(2, "0");
+    return String(value);
+  };
+  const refreshMarginContent = () => {
+    Array.from(stack.children).forEach((page, index) => {
+      let settings = {};
+      try { settings = JSON.parse(page.dataset["readerPageSettings"] || "{}") || {}; } catch { settings = {}; }
+      const firstPage = index === 0 && settings.differentFirstPage === true;
+      const evenPage = (index + 1) % 2 === 0;
+      const useEven = settings.differentOddEvenPages === true && evenPage && !firstPage;
+      const headerKey = firstPage ? "firstHeaderText" : useEven ? "evenHeaderText" : "headerText";
+      const footerKey = firstPage ? "firstFooterText" : useEven ? "evenFooterText" : "footerText";
+      const header = typeof settings[headerKey] === "string" ? settings[headerKey] : "";
+      const footer = typeof settings[footerKey] === "string" ? settings[footerKey] : "";
+      page.querySelectorAll(":scope > .reader-header, :scope > .reader-footer, :scope > .reader-page-number").forEach(node => node.remove());
+      const inset = settings.pageInsets && typeof settings.pageInsets === "object" ? settings.pageInsets : {};
+      const left = Number.isFinite(Number(inset.left)) ? Number(inset.left) : 96;
+      const right = Number.isFinite(Number(inset.right)) ? Number(inset.right) : 96;
+      const makeBand = (kind, value, distanceKey, alignKey, fallback) => {
+        if (!value) return null;
+        const band = document.createElement("div");
+        band.className = "reader-" + kind;
+        band.textContent = value;
+        band.style.position = "absolute";
+        band.style.left = "0";
+        band.style.right = "0";
+        band.style.whiteSpace = "pre-wrap";
+        band.style.paddingInline = left + "px " + right + "px";
+        band.style.setProperty(kind === "header" ? "top" : "bottom", String(settings[distanceKey] || "1.25cm").endsWith("cm") ? (Number.parseFloat(settings[distanceKey] || "1.25") * 96 / 2.54) + "px" : String(settings[distanceKey] || "48px"));
+        const align = settings[alignKey];
+        band.style.textAlign = align === "left" || align === "right" ? align : fallback;
+        page.append(band);
+        return band;
+      };
+      const headerBand = makeBand("header", header, "headerDistance", "headerAlign", "center");
+      makeBand("footer", footer, "footerDistance", "footerAlign", "center");
+      if (settings.pageNumbers === true) {
+        const rawStart = Number(settings.pageNumberStart);
+        const start = Number.isInteger(rawStart) && rawStart > 0 && rawStart <= 32767 ? rawStart : 1;
+        const value = start + index;
+        const format = typeof settings.pageNumberFormatWord === "string" && settings.pageNumberFormatWord
+          ? settings.pageNumberFormatWord : settings.pageNumberFormat;
+        const number = document.createElement("div");
+        number.className = "reader-page-number";
+        number.textContent = pageNumberText(value, format);
+        number.style.position = "absolute";
+        number.style.left = "0";
+        number.style.right = "0";
+        number.style.paddingInline = left + "px " + right + "px";
+        number.style.whiteSpace = "nowrap";
+        const align = settings.pageNumberAlign;
+        number.style.textAlign = align === "left" || align === "right" ? align : "center";
+        if (settings.pageNumberPosition === "header") {
+          const sharesLine = settings.headerAlign === "left" && align === "right" && !header.includes("\n");
+          const distance = String(settings.headerDistance || "1.25cm");
+          const top = distance.endsWith("cm") ? Number.parseFloat(distance) * 96 / 2.54 : Number.parseFloat(distance) || 48;
+          number.style.top = (top + (header.trim() && !sharesLine ? Math.max(16, header.split("\n").length * 16) : 0)) + "px";
+        } else {
+          const distance = String(settings.footerDistance || "1.25cm");
+          number.style.bottom = (distance.endsWith("cm") ? Number.parseFloat(distance) * 96 / 2.54 : Number.parseFloat(distance) || 48) + "px";
+        }
+        page.append(number);
+      }
+      if (headerBand && settings.pageNumbers === true && settings.pageNumberPosition === "header"
+          && settings.headerAlign === "left" && settings.pageNumberAlign === "right" && !header.includes("\n")) {
+        headerBand.style.paddingRight = right + "px";
+      }
+    });
+  };
+  refreshMarginContent();
   // One height reporter is shared by the initial pass, resize, and late asset loads.
   // The child reports the measured height once; the parent adds its single safety margin.
   let lastReportedHeight = 0;
