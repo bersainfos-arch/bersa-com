@@ -238,6 +238,9 @@ describe("fidélité de la pagination Word à l'import", () => {
     expect(pages).toHaveLength(expectedPages);
     expect(pages[0]?.textContent).toContain("Première section");
     expect(pages[expectedPages - 1]?.textContent).toContain("Nouvelle section");
+    expect(pages.map(page => page.getAttribute("data-section-index"))).toEqual(
+      sectionType === "oddPage" ? ["0", "0", "1"] : ["0", "1"],
+    );
     if (sectionType === "oddPage") {
       expect(pages[1]?.textContent?.trim()).toBe("");
     }
