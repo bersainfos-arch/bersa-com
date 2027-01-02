@@ -1090,10 +1090,13 @@ export async function restoreDocxFootnotes(
   let cursor = 0;
   let unmatchedReferenceCount = 0;
   let preservedFallbackReferenceCount = 0;
-  const hasMammothFallbackForNote = (id: string) => Array.from(doc.querySelectorAll<HTMLElement>("li[id]")).some(item => {
-    const match = item.id.match(/^(?:footnote-|_ftn|ftn)(-?\\d+)$/i);
-    return match?.[1] === id && Boolean(item.textContent?.trim());
-  });
+  const hasMammothFallbackForNote = (id: string) => {
+    const candidates = ["footnote-" + id, "_ftn" + id, "ftn" + id];
+    return candidates.some(candidate => {
+      const item = doc.getElementById(candidate);
+      return Boolean(item?.textContent?.trim());
+    });
+  };
   for (const source of referencesByParagraph) {
     const sourceText = normalize(source.text);
     let matched = -1;
