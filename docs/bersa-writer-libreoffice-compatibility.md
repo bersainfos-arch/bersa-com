@@ -39,3 +39,24 @@ Le fait qu'un dépôt soit public n'annule pas ses licences. Avant toute reprise
 ## Périmètre
 
 Ce référentiel concerne exclusivement BERSA Writer. Il impose des fonctionnalités génériques, fondées sur les formats et réutilisables par tous les documents. Il n'autorise aucun traitement personnalisé d'un fichier ou d'un auteur et ne modifie ni BERSA IA ni BERSA Micro.
+
+
+## Livraison notes de bas de page — 2 janvier 2027
+
+La révision de compatibilité a identifié deux pertes de restitution :
+- le lecteur papier statique conservait l'appel superscripté, mais ne matérialisait pas le corps de la note dans la feuille ;
+- l'import ODT parcourait `text:note` comme un élément inline ordinaire, ce qui pouvait mêler la citation et le corps de note au texte courant.
+
+L'adaptation BERSA crée désormais les appels `footnote` à partir des éléments ODF `text:note` de classe `footnote`, conserve les paragraphes et marques textuelles prises en charge, garde le corps hors du flux principal et ignore les notes imbriquées non interprétées par LibreOffice. Le lecteur reconstruit ensuite la zone de note au bas de la page qui porte l'ancre, réserve sa hauteur avant la pagination et rétablit la cible du lien de renvoi. Le script JavaScript injecté est contrôlé syntaxiquement par le test du lecteur.
+
+Références LibreOffice vérifiées pour cette livraison :
+- `xmloff/source/text/txtparai.cxx` et `XMLFootnoteImportContext.cxx` : routage de `text:note`, insertion de l'ancre et restauration du contexte de curseur ;
+- `XMLFootnoteBodyImportContext.cxx` : import du corps comme contenu de note distinct ;
+- `sw/qa/extras/odfimport/odfimport.cxx`, test `testTdf163974` : traitement des notes imbriquées non prises en charge ;
+- `sw/source/filter/ww8/ww8par2.cxx` : distinction entre l'appel de note et le contenu importé.
+
+Validation isolée du commit `c4910caa12d395cf7692f3583e00c585c361b587` :
+- vérification TypeScript : réussie ;
+- tests Writer : réussis, y compris les tests du lecteur papier et l'import ODT de note riche ;
+- build de production : réussi.
+Cette validation a été exécutée en mode manuel et n'a pas, à elle seule, déclenché de publication Cloudflare. La publication doit être confirmée par le workflow déclenché par le commit de livraison.
