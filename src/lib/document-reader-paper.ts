@@ -638,7 +638,6 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       if (!originalItems.length) continue;
       const maxHeight = Math.max(72, Number.parseFloat(sourceArea.style.maxHeight) || 72);
       sourceArea.replaceChildren();
-      let currentPage = sourcePage;
       let currentArea = sourceArea;
       let insertionAnchor = sourcePage;
       const makeContinuationPage = () => {
@@ -660,7 +659,6 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
         next.append(area);
         stack.insertBefore(next, insertionAnchor.nextSibling);
         insertionAnchor = next;
-        currentPage = next;
         currentArea = area;
       };
       for (const originalItem of originalItems) {
