@@ -314,6 +314,10 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
   };
   const textLength = node => (node.textContent || "").length;
   const splitBlock = (block, page) => {
+    // A footnote reference is an atomic document anchor. Range.cloneContents()
+    // can duplicate its id and note payload when a cut crosses the superscript.
+    // Keep the whole paragraph together; move it to the next page instead.
+    if (block.matches("sup.footnote-ref") || block.querySelector("sup.footnote-ref")) return null;
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     const nodes = [];
     let total = 0;
