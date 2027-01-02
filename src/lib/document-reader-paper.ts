@@ -627,27 +627,37 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
     return best;
   };
   const paginateFootnoteContinuations = () => {
-    // Build one ordered queue per existing physical page. A continuation first
-    // occupies the next page's own footnote frame, alongside that page's body;
-    // only create an additional page when the document has no following page.
+    // LibreOffice reduces body space as a page's footnote frame grows. This
+    // reader has already completed body pagination at this point, so only use
+    // space that was reserved before that pass. If the next physical page has
+    // no reserved note frame (or too little room), continue on a dedicated
+    // page at the end of that section rather than overlap its body text.
     const pages = Array.from(stack.children);
     const pageItems = new Map();
-    let templateArea = null;
+    const reservedHeights = new Map();
+    const groups = [];
+    let activeGroup = null;
     for (const page of pages) {
+      const sectionKey = (page.dataset["readerSectionIndex"] || "default") + "|" +
+        (page.getAttribute("data-reader-geometry") || "");
+      if (!activeGroup || activeGroup.key !== sectionKey) {
+        activeGroup = { key: sectionKey, pages: [] };
+        groups.push(activeGroup);
+      }
+      activeGroup.pages.push(page);
       const area = page.querySelector(":scope > .reader-footnotes");
-      if (area && !templateArea) templateArea = area;
       pageItems.set(page, area
         ? Array.from(area.children).filter(item => item.classList.contains("reader-footnote-item"))
         : []);
+      reservedHeights.set(page, area ? area.getBoundingClientRect().height : 0);
       if (area) area.replaceChildren();
     }
+    const templateArea = pages.map(page => page.querySelector(":scope > .reader-footnotes")).find(Boolean);
     if (!templateArea) return;
-    const ensureArea = page => {
-      let area = page.querySelector(":scope > .reader-footnotes");
-      if (area) return area;
-      area = document.createElement("aside");
+    const createArea = (page, continuation = false) => {
+      const area = document.createElement("aside");
       area.className = "reader-footnotes";
-      area.setAttribute("aria-label", "Notes de bas de page");
+      area.setAttribute("aria-label", continuation ? "Suite des notes de bas de page" : "Notes de bas de page");
       area.style.left = templateArea.style.left;
       area.style.right = templateArea.style.right;
       area.style.bottom = templateArea.style.bottom;
@@ -660,61 +670,61 @@ export function buildReaderPaper(raw: string, title: string, availableWidth?: nu
       page.append(area);
       return area;
     };
-    const createContinuationPage = templatePage => {
-      const next = templatePage.cloneNode(false);
-      next.removeAttribute("id");
-      next.removeAttribute("data-reader-footnotes-signature");
-      next.setAttribute("data-reader-generated", "true");
-      next.replaceChildren();
-      stack.append(next);
-      pages.push(next);
-      pageItems.set(next, []);
-      return next;
-    };
-    let pageIndex = 0;
-    let carry = [];
-    while (pageIndex < pages.length || carry.length) {
-      if (pageIndex >= pages.length) {
-        const templatePage = pages[pages.length - 1];
-        createContinuationPage(templatePage);
-      }
-      const page = pages[pageIndex];
-      const ownItems = pageItems.get(page) || [];
-      const queue = carry.concat(ownItems);
-      carry = [];
-      if (!queue.length) {
-        pageIndex++;
-        continue;
-      }
-      const area = ensureArea(page);
-      const maxHeight = Math.max(72, Number.parseFloat(area.style.maxHeight) || 72);
+    const placeQueue = (queue, area, capacity) => {
+      const carry = [];
       let blocked = false;
       for (const item of queue) {
-        if (blocked) {
+        if (blocked || !area || capacity <= 0) {
           carry.push(item);
+          blocked = true;
           continue;
         }
         area.append(item);
-        if (area.scrollHeight <= maxHeight + 1) continue;
+        if (area.scrollHeight <= capacity + 1) continue;
         area.removeChild(item);
-        const parts = splitFootnoteItem(item, area, maxHeight);
+        const parts = splitFootnoteItem(item, area, capacity);
         if (parts) {
           area.append(parts[0]);
           carry.push(parts[1]);
-          blocked = true;
         } else if (area.children.length) {
           carry.push(item);
-          blocked = true;
         } else {
-          // A note made only of indivisible content must remain visible; never
-          // clip or discard it just because it cannot be split at a text node.
+          // An indivisible object must remain visible, even if it exceeds the
+          // preferred note-frame height. It is isolated on its own continuation.
           area.style.maxHeight = "none";
           area.style.overflow = "visible";
           area.append(item);
-          blocked = true;
         }
+        blocked = true;
       }
-      pageIndex++;
+      return carry;
+    };
+    for (const group of groups) {
+      let carry = [];
+      for (const page of group.pages) {
+        const queue = carry.concat(pageItems.get(page) || []);
+        carry = [];
+        if (!queue.length) continue;
+        const area = page.querySelector(":scope > .reader-footnotes");
+        // Existing body pages may accept continuation text only within the
+        // exact note-frame height that their body pagination already reserved.
+        carry = placeQueue(queue, area, reservedHeights.get(page) || 0);
+      }
+      if (!carry.length) continue;
+      const lastPage = group.pages[group.pages.length - 1];
+      const followingGroupPage = lastPage.nextElementSibling;
+      while (carry.length) {
+        const next = lastPage.cloneNode(false);
+        next.removeAttribute("id");
+        next.removeAttribute("data-reader-footnotes-signature");
+        next.setAttribute("data-reader-generated", "true");
+        next.replaceChildren();
+        const area = createArea(next, true);
+        if (followingGroupPage) stack.insertBefore(next, followingGroupPage);
+        else stack.append(next);
+        const capacity = Math.max(72, Number.parseFloat(area.style.maxHeight) || 72);
+        carry = placeQueue(carry, area, capacity);
+      }
     }
   };
   const refreshMarginContent = () => {
