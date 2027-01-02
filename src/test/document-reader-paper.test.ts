@@ -121,7 +121,7 @@ describe("fidélité du papier importé", () => {
     }];
     const html = '<p>Texte principal<sup class="footnote-ref" id="fnref-docx-4-0" data-fn-id="docx-4-0" data-fn-num="4" data-note="Note importante" data-note-content="' +
       JSON.stringify(noteContent).replace(/&/g, "&amp;").replace(/"/g, "&quot;") +
-      '"><a href="#fn-docx-4-0">4</a></sup></p>';
+      '"><a class="footnote-link" href="#fn-docx-4-0">4</a></sup></p>';
     const parsed = new DOMParser().parseFromString(buildReaderPaper(html, "Notes de bas de page"), "text/html");
     const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
     expect(parsed.querySelector<HTMLElement>("sup.footnote-ref")?.dataset["note"]).toBe("Note importante");
