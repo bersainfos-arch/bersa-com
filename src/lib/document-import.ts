@@ -3849,9 +3849,13 @@ export async function restoreDocxDirectFormatting(html: string, buffer: ArrayBuf
   const xml = new DOMParser().parseFromString(mainXml, "application/xml");
   const stylesDoc = stylesXml ? new DOMParser().parseFromString(stylesXml, "application/xml") : null;
   const themeDoc = themeXml ? new DOMParser().parseFromString(themeXml, "application/xml") : null;
-  const settingsDoc = settingsXml ? new DOMParser().parseFromString(settingsXml, "application/xml") : null;
-  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror") || settingsDoc?.querySelector("parsererror")) {
-    throw new Error("Import Word interrompu : le XML du document, des styles, du thème ou des paramètres est illisible.");
+  const parsedSettingsDoc = settingsXml ? new DOMParser().parseFromString(settingsXml, "application/xml") : null;
+  // settings.xml ne porte que des préférences globales facultatives. Une
+  // corruption de ce fichier ne doit pas invalider les styles directs, le
+  // contenu, ni les paramètres de section qui sont lus séparément.
+  const settingsDoc = parsedSettingsDoc && !parsedSettingsDoc.querySelector("parsererror") ? parsedSettingsDoc : null;
+  if (xml.querySelector("parsererror") || stylesDoc?.querySelector("parsererror") || themeDoc?.querySelector("parsererror")) {
+    throw new Error("Import Word interrompu : le XML du document, des styles ou du thème est illisible.");
   }
 
   const direct = (parent: Element | null | undefined, name: string) =>
