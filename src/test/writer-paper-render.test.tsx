@@ -1847,8 +1847,8 @@ describe("unicité des règles de coupure à l'impression", () => {
 describe("pagination structurelle à l'impression", () => {
   it("ne double pas les coupures AutoPages avec un break-after sur le conteneur", () => {
     const styles = readFileSync("src/styles.css", "utf8");
-    const start = styles.indexOf("@media print {\\n  .home-editor .bersa-writer-workspace .writer-editor-content { zoom: 1 !important; }");
-    const end = styles.indexOf("\\n}", start);
+    const start = styles.indexOf("@media print {\n  .home-editor .bersa-writer-workspace .writer-editor-content { zoom: 1 !important; }");
+    const end = styles.indexOf("\n}", start);
     expect(start).toBeGreaterThanOrEqual(0);
     const rule = styles.slice(start, end);
     expect(rule).toContain("break-after: auto !important;");
