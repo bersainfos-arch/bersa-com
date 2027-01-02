@@ -60,3 +60,14 @@ Validation isolée du commit `c4910caa12d395cf7692f3583e00c585c361b587` :
 - tests Writer : réussis, y compris les tests du lecteur papier et l'import ODT de note riche ;
 - build de production : réussi.
 Cette validation a été exécutée en mode manuel et n'a pas, à elle seule, déclenché de publication Cloudflare. La publication doit être confirmée par le workflow déclenché par le commit de livraison.
+
+
+## Notes de fin ODT — 2 janvier 2027
+
+La source LibreOffice a été examinée avant l'adaptation :
+- `xmloff/source/text/XMLFootnoteImportContext.cxx` : le contexte commun distingue `text:note-class="endnote"` via le jeton `XML_ENDNOTE` de la classe footnote ; l'ancre et le contenu restent un objet de note, sans confondre leur destination de mise en page.
+- `xmloff/source/text/XMLFootnoteBodyImportContext.cxx` : le corps de note est importé dans un contexte distinct.
+- `xmloff/source/text/XMLFootnoteConfigurationImportContext.cxx` : les configurations footnote/endnote sont séparées, y compris leur position de fin de document.
+- Guide Writer : les footnotes se placent en bas de la page de leur appel, tandis que les endnotes sont collectées à la fin du document.
+
+BERSA distingue les deux classes lors de la lecture ODT. Les appels de notes de fin restent dans le flux principal, leurs corps riches sont regroupés dans une section de fin distincte et chaque note possède une cible et un renvoi vers son appel. Les notes imbriquées restent ignorées dans les deux contextes pour respecter le comportement de compatibilité documenté. Aucune copie littérale de code LibreOffice n'a été reprise ; l'adaptation est indépendante et documentée.
