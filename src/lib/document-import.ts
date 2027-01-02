@@ -5081,11 +5081,12 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
     const importWarnings: string[] = [];
     try {
       layout = await readDocxLayout(buffer);
-    } catch {
-      // L'import du contenu reste possible, mais la perte de géométrie doit
-      // être signalée à l'utilisateur au lieu d'être masquée.
-      importWarnings.push("Géométrie des sections et marges Word non restaurée");
-      layout = undefined;
+      if (!layout) throw new Error("Les métadonnées de page Word n'ont pas pu être lues.");
+    } catch (error) {
+      // Les dimensions et marges conditionnent toute la pagination. Continuer
+      // avec le préréglage Writer créerait un document visiblement différent.
+      const detail = error instanceof Error && error.message ? " " + error.message : "";
+      throw new Error("Import Word interrompu : impossible de préserver les sections, les marges et la géométrie des pages." + detail);
     }
     // Mammoth expose deux contrats d'entrée selon le runtime :
     // Buffer pour son adaptateur Node (tests/outils), ArrayBuffer dans le navigateur.
@@ -5103,33 +5104,40 @@ export async function importDocumentFile(file: File): Promise<{ html: string; la
       },
     );
     if (!result.value.trim()) throw new Error("Document Word vide.");
-    // Mammoth fournit le contenu principal. Les enrichissements OOXML sont
-    // indépendants et facultatifs : un élément atypique ne doit pas empêcher
-    // l'import du document entier. En cas d'échec, conserver la dernière version
-    // HTML valide et poursuivre les autres restaurations.
-    const restoreBestEffort = async <T,>(label: string, fallback: T, action: () => Promise<T>): Promise<T> => {
+    // Les propriétés qui déterminent la présentation et l'éditabilité ne sont
+    // jamais facultatives : si une restauration échoue, ne pas livrer un DOCX
+    // amputé en le présentant comme importé. Les commentaires restent une
+    // annotation secondaire et peuvent être omis sans déformer le corps.
+    const restoreRequired = async <T,>(label: string, action: () => Promise<T>): Promise<T> => {
+      try {
+        return await action();
+      } catch (error) {
+        const detail = error instanceof Error && error.message ? " " + error.message : "";
+        console.error("[BERSA Writer] Import DOCX refusé : restauration essentielle impossible :", label, error);
+        throw new Error("Import Word interrompu : " + label + " n'a pas pu être préservé." + detail);
+      }
+    };
+    const restoreOptional = async <T,>(label: string, fallback: T, action: () => Promise<T>): Promise<T> => {
       try {
         return await action();
       } catch (error) {
         importWarnings.push(label);
-        // Le contenu Mammoth déjà converti reste disponible. L'échec est
-        // maintenant visible et traçable, jamais présenté comme une réussite.
-        console.warn("[BERSA Writer] Restauration DOCX partielle :", label, error);
+        console.warn("[BERSA Writer] Élément secondaire non restauré :", label, error);
         return fallback;
       }
     };
-    const withDirectFormatting = await restoreBestEffort("Mise en forme directe (polices, tailles et paragraphes)", result.value, () => restoreDocxDirectFormatting(result.value, buffer));
-    const withBookmarks = await restoreBestEffort("Signets et renvois", withDirectFormatting, () => restoreDocxBookmarks(withDirectFormatting, buffer));
-    const withTableFormatting = await restoreBestEffort("Mise en forme des tableaux", withBookmarks, () => restoreDocxTableFormatting(withBookmarks, buffer));
-    const withNumbering = await restoreBestEffort("Listes et numérotation", withTableFormatting, () => restoreDocxNumbering(withTableFormatting, buffer));
-    const withPageBreaks = await restoreBestEffort("Sauts de page et de section", withNumbering, () => restoreDocxPageBreaks(withNumbering, buffer));
-    const withImageDimensions = await restoreBestEffort("Dimensions et position des images", withPageBreaks, () => restoreDocxImageDimensions(withPageBreaks, buffer));
-    const withTextBoxes = await restoreBestEffort("Zones de texte et formes", withImageDimensions, () => restoreDocxTextBoxes(withImageDimensions, buffer));
-    const withComments = await restoreBestEffort("Commentaires Word", withTextBoxes, () => restoreMammothComments(withTextBoxes, buffer));
-    const withEndnotes = await restoreBestEffort("Notes de fin", withComments, () => restoreDocxEndnotes(withComments, buffer));
-    const withDocxFootnotes = await restoreBestEffort("Notes de bas de page", withEndnotes, () => restoreDocxFootnotes(withEndnotes, buffer, layout));
+    const withDirectFormatting = await restoreRequired("la mise en forme directe (polices, tailles et paragraphes)", () => restoreDocxDirectFormatting(result.value, buffer));
+    const withBookmarks = await restoreRequired("les signets et renvois", () => restoreDocxBookmarks(withDirectFormatting, buffer));
+    const withTableFormatting = await restoreRequired("la mise en forme des tableaux", () => restoreDocxTableFormatting(withBookmarks, buffer));
+    const withNumbering = await restoreRequired("les listes et la numérotation", () => restoreDocxNumbering(withTableFormatting, buffer));
+    const withPageBreaks = await restoreRequired("les sauts de page et de section", () => restoreDocxPageBreaks(withNumbering, buffer));
+    const withImageDimensions = await restoreRequired("les dimensions et positions des images", () => restoreDocxImageDimensions(withPageBreaks, buffer));
+    const withTextBoxes = await restoreRequired("les zones de texte et les formes", () => restoreDocxTextBoxes(withImageDimensions, buffer));
+    const withComments = await restoreOptional("Commentaires Word", withTextBoxes, () => restoreMammothComments(withTextBoxes, buffer));
+    const withEndnotes = await restoreRequired("les notes de fin", () => restoreDocxEndnotes(withComments, buffer));
+    const withDocxFootnotes = await restoreRequired("les notes de bas de page", () => restoreDocxFootnotes(withEndnotes, buffer, layout));
     const safeHtml = sanitizeDocumentHtml(restoreMammothFootnotes(withDocxFootnotes, layout));
-    const structuredHtml = await restoreBestEffort("Structuration des pages et sections", safeHtml, () => structureDocxSectionPages(safeHtml, buffer));
+    const structuredHtml = await restoreRequired("la structuration des pages et sections", () => structureDocxSectionPages(safeHtml, buffer));
     const retainedHtml = retainDocxSourcePageCount(structuredHtml, layout?.sourcePageCount);
     return { html: retainedHtml, ...(layout ? { layout } : {}), ...(importWarnings.length ? { warnings: importWarnings } : {}) };
   }
