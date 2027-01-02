@@ -56,6 +56,42 @@ describe("fidélité du papier importé", () => {
     expect(Number.parseFloat(parsed.querySelector<HTMLElement>(".reader-footer")?.style.bottom || "0")).toBeCloseTo(113.386, 3);
   });
 
+  it("reconstruit les en-têtes, pieds et numéros selon la première page et la parité des feuilles", () => {
+    const raw = attachLayout("<p>Contenu</p>", {
+      version: 2,
+      headerText: "En-tête impair",
+      footerText: "Pied impair",
+      evenHeaderText: "En-tête pair",
+      evenFooterText: "Pied pair",
+      firstHeaderText: "Couverture",
+      firstFooterText: "Pied de couverture",
+      differentFirstPage: true,
+      differentOddEvenPages: true,
+      pageNumbers: true,
+      pageNumberPosition: "footer",
+      pageNumberFormat: "roman",
+      pageNumberAlign: "right",
+      pageNumberStart: 3,
+    });
+    const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "Parité"), "text/html");
+    const page = parsed.querySelector<HTMLElement>(".reader-paper");
+    expect(JSON.parse(page?.dataset["readerPageSettings"] || "{}")).toMatchObject({
+      differentFirstPage: true,
+      differentOddEvenPages: true,
+      evenHeaderText: "En-tête pair",
+      evenFooterText: "Pied pair",
+      pageNumbers: true,
+      pageNumberStart: 3,
+    });
+    const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
+    expect(pagination).toContain("refreshMarginContent");
+    expect(pagination).toContain("differentOddEvenPages");
+    expect(pagination).toContain("evenHeaderText");
+    expect(pagination).toContain("firstHeaderText");
+    expect(pagination).toContain("pageNumberText");
+    expect(pagination).toContain('settings.pageNumberPosition === "footer"');
+  });
+
   it("ne répète pas l’en-tête réservé à la première page sur les feuilles suivantes", () => {
     const raw = attachLayout("<p>Contenu</p>", { version: 2, differentFirstPage: true, firstHeaderText: "En-tête de première page", headerText: "En-tête courant" });
     const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "En-têtes"), "text/html");
