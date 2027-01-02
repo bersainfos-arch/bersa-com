@@ -1805,3 +1805,18 @@ describe("marges de secours de la dernière règle d'impression", () => {
     expect(printRule).not.toContain("25mm * var(--writer-margin-scale");
   });
 });
+
+describe("marge supérieure répétée après chaque saut de page à l'impression", () => {
+  it("réserve la marge haute après le saut AutoPages au lieu de laisser la page suivante commencer en haut", () => {
+    const styles = readFileSync("src/styles.css", "utf8");
+    const start = styles.lastIndexOf("conserver la marge supérieure sur CHAQUE page imprimée");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const printRule = styles.slice(start);
+    expect(printRule).toContain(".writer-page-node-content > .auto-page-gap:not(.auto-table-page-gap):not(.auto-list-page-gap)");
+    expect(printRule).toContain(".writer-page-node-content > .writer-explicit-gap");
+    expect(printRule).toContain("height: var(--writer-page-padding-top, 96px) !important;");
+    expect(printRule).toContain("min-height: var(--writer-page-padding-top, 96px) !important;");
+    expect(printRule).toContain("max-height: none !important;");
+    expect(printRule).toContain("break-before: page !important;");
+  });
+});
