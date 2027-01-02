@@ -164,3 +164,17 @@ Les codes d'événements clavier et souris utilisés par le contrat corresponden
 - Le workflow Writer inclut maintenant explicitement ce fichier et ce test.
 - Le pont Emscripten C/C++, le binaire `soffice.wasm`, `soffice.data`, le runtime navigateur et le test Android réel ne sont pas encore présents.
 - Le moteur n'est pas activé dans l'éditeur, le lecteur ou l'export ; aucune bascule de production n'a été effectuée.
+
+
+## 10. Validation du premier adaptateur — 2 janvier 2027
+
+Code : commit `25f085c01125ca6025f04cc2c5b6af07fdfd9ec6`.
+
+Résultats GitHub Actions sur ce commit :
+- `CI — TypeScript, tests et build`, run `53310286566` : succès. TypeScript, tests automatisés, tests du cœur BERSA, tests modèles et build de production terminés.
+- `BERSA Writer — validation isolée`, run `53310286669` : succès. TypeScript, tests Writer (dont `libreoffice-writer-engine.test.ts`) et build de validation réussis.
+- Publication Cloudflare dans le même workflow Writer : succès. Le Worker a été publié et les contrôles après publication ont confirmé HTTP 200 pour Writer, HTTP 200 pour l'accueil général et HTTP 404 pour un jeton de partage inconnu.
+
+**Portée exacte de cette validation :** elle valide le contrat TypeScript et les tests unitaires simulant le runtime. Elle ne valide pas encore un binaire LibreOffice WASM, car aucun pont Emscripten C/C++ ni artefact `soffice.wasm`/`soffice.data` n'est encore construit. Le composant n'est pas encore branché sur `WriterPaper`, le lecteur, l'import ou les exports. Le fait que la version applicative ait été publiée ne signifie donc pas que le papier LibreOffice a déjà remplacé le papier actuel.
+
+Une surveillance indépendante nommée `Surveillance BERSA AI en production`, run `53310286640`, a échoué parce que le endpoint de santé renvoie HTTP 503 alors que le chemin Supabase Edge BERSA-MICRO est déclaré configuré, sans modèle sain actif. Ce contrôle est hors périmètre de la migration Writer ; aucun fichier IA/Micro n'a été modifié pour le corriger.
