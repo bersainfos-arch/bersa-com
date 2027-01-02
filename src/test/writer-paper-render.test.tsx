@@ -1807,7 +1807,7 @@ describe("marges de secours de la dernière règle d'impression", () => {
 });
 
 describe("marge supérieure répétée après chaque saut de page à l'impression", () => {
-  it("réserve la marge haute après le saut AutoPages au lieu de laisser la page suivante commencer en haut", () => {
+  it("réserve la marge après les coupures ordinaires, de tableaux et de listes", () => {
     const styles = readFileSync("src/styles.css", "utf8");
     const start = styles.lastIndexOf("conserver la marge supérieure sur CHAQUE page imprimée");
     expect(start).toBeGreaterThanOrEqual(0);
@@ -1818,5 +1818,8 @@ describe("marge supérieure répétée après chaque saut de page à l'impressio
     expect(printRule).toContain("min-height: var(--writer-page-padding-top, 96px) !important;");
     expect(printRule).toContain("max-height: none !important;");
     expect(printRule).toContain("break-before: page !important;");
+    expect(printRule).toContain("table tr.auto-table-page-gap + tr:not(.auto-table-page-gap) > td");
+    expect(printRule).toContain("padding-block-start: var(--writer-page-padding-top, 96px) !important;");
+    expect(printRule).toContain(":is(ul, ol) > li.auto-list-page-gap + li:not(.auto-list-page-gap)");
   });
 });
