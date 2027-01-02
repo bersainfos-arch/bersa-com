@@ -136,6 +136,34 @@ describe("fidélité du papier importé", () => {
     expect(pagination).toContain("readerFootnotesSignature");
     expect(pagination).toContain('item.id = entry.target || "fn-" + entry.id');
     expect(pagination).toContain('node.classList.contains("reader-footnotes")');
+    expect(pagination).toContain("const splitFootnoteItem");
+    expect(pagination).toContain("const paginateFootnoteContinuations");
+    expect(pagination).toContain("area.style.maxHeight");
+    expect(pagination).toContain("footnoteContinuationOf");
+    expect(pagination).toContain("Suite des notes de bas de page");
+    expect(pagination).toContain("paginateFootnoteContinuations();");
+    expect(() => new Function(pagination)).not.toThrow();
+  });
+
+  it("prépare des cadres de continuation pour les notes riches trop longues sans perdre leurs marques", () => {
+    const rich = [{
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Début " },
+        { type: "text", text: "gras", marks: [{ type: "bold" }] },
+        { type: "text", text: " puis lien", marks: [{ type: "link", attrs: { href: "https://example.test" } }] },
+      ],
+    }];
+    const html = '<p>Appel<sup class="footnote-ref" id="fnref-long-1" data-fn-id="long-1" data-fn-num="1" data-note="Note longue" data-note-content="' +
+      JSON.stringify(rich).replace(/&/g, "&amp;").replace(/"/g, "&quot;") +
+      '"><a class="footnote-link" href="#fn-long-1">1</a></sup></p>';
+    const parsed = new DOMParser().parseFromString(buildReaderPaper(html, "Note longue"), "text/html");
+    const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
+    expect(pagination).toContain('follow.removeAttribute("id")');
+    expect(pagination).toContain('follow.dataset["footnoteContinuationOf"]');
+    expect(pagination).toContain('followContent.replaceChildren(after.cloneContents())');
+    expect(pagination).toContain('followNumber.textContent.replace');
+    expect(pagination).toContain('stack.insertBefore(next, insertionAnchor.nextSibling)');
     expect(() => new Function(pagination)).not.toThrow();
   });
 
