@@ -171,6 +171,25 @@ describe("options de notes de bas de page", () => {
     expect(doc.querySelector("sup.footnote-ref")?.id).toBe("fnref-docx-1-0");
   });
 
+  it("restaure une note DOCX dans une cellule de tableau flottant sans la perdre", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+      <w:body><w:p><w:r><w:t>Avant le tableau</w:t></w:r></w:p>
+        <wp:anchor><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Cellule flottante </w:t></w:r><w:r><w:footnoteReference w:id="7"/></w:r></w:p></w:tc></w:tr></w:tbl></wp:anchor>
+      </w:body></w:document>`);
+    zip.file("word/footnotes.xml", `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:footnote w:id="7"><w:p><w:r><w:t>Note dans le tableau flottant</w:t></w:r></w:p></w:footnote>
+    </w:footnotes>`);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const html = '<p>Avant le tableau</p><table><tbody><tr><td><p>Cellule flottante <a href="#footnote-7"><sup>7</sup></a></p></td></tr></tbody></table>';
+    const restored = await restoreDocxFootnotes(html, buffer);
+    const doc = new DOMParser().parseFromString(restored, "text/html");
+    const reference = doc.querySelector<HTMLTableCellElement>("td sup.footnote-ref");
+    expect(reference?.dataset["note"]).toBe("Note dans le tableau flottant");
+    expect(reference?.dataset["fnDocxId"]).toBe("7");
+    expect(doc.querySelectorAll("td sup.footnote-ref")).toHaveLength(1);
+  });
+
   it("conserve le format riche des notes OOXML jusqu'au modèle ProseMirror", async () => {
     const zip = new JSZip();
     zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:footnoteReference w:id="1"/></w:r></w:p></w:body></w:document>');
