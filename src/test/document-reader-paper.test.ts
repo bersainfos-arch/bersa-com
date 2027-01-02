@@ -237,6 +237,20 @@ describe("fidélité du papier importé", () => {
       expect(fragments.map(fragment => fragment.textContent || "").join("")).toBe(noteText + secondNoteText);
       expect(stack.querySelectorAll("#fn-runtime-1")).toHaveLength(1);
       expect(stack.querySelectorAll("#fn-runtime-2")).toHaveLength(1);
+      const items = areas.flatMap(area => Array.from(area.querySelectorAll<HTMLElement>(".reader-footnote-item")));
+      const fragmentIds = items.map(item => item.id).filter(Boolean);
+      expect(new Set(fragmentIds).size).toBe(fragmentIds.length);
+      const chainedItems = items.filter(item => item.dataset["footnoteMasterId"]);
+      expect(chainedItems.length).toBeGreaterThan(3);
+      for (const item of chainedItems) {
+        const followId = item.dataset["footnoteFollowId"];
+        if (followId) {
+          const follow = items.find(candidate => candidate.id === followId);
+          expect(follow).toBeDefined();
+          expect(follow?.dataset["footnoteMasterId"]).toBe(item.dataset["footnoteMasterId"]);
+          expect(Number(follow?.dataset["footnotePart"])).toBe(Number(item.dataset["footnotePart"]) + 1);
+        }
+      }
       const continuations = areas.flatMap(area => Array.from(area.querySelectorAll<HTMLElement>("[data-footnote-continuation-of]")));
       expect(continuations.some(item => item.dataset["footnoteContinuationOf"] === "fn-runtime-1")).toBe(true);
       expect(continuations.some(item => item.dataset["footnoteContinuationOf"] === "fn-runtime-2")).toBe(true);
