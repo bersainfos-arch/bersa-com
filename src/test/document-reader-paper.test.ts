@@ -110,6 +110,31 @@ describe("fidélité du papier importé", () => {
     expect(pagination).toContain('page.dataset["readerSectionIndex"] === first.dataset["readerSectionIndex"]');
   });
 
+  it("restitue les notes de bas de page au bas de leur feuille et réserve leur hauteur dans la pagination", () => {
+    const noteContent = [{
+      type: "paragraph",
+      attrs: { textAlign: "justify", fontSize: "9pt" },
+      content: [
+        { type: "text", text: "Note " },
+        { type: "text", text: "importante", marks: [{ type: "bold" }] },
+      ],
+    }];
+    const html = '<p>Texte principal<sup class="footnote-ref" id="fnref-docx-4-0" data-fn-id="docx-4-0" data-fn-num="4" data-note="Note importante" data-note-content="' +
+      JSON.stringify(noteContent).replace(/&/g, "&amp;").replace(/"/g, "&quot;") +
+      '"><a href="#fn-docx-4-0">4</a></sup></p>';
+    const parsed = new DOMParser().parseFromString(buildReaderPaper(html, "Notes de bas de page"), "text/html");
+    const pagination = parsed.querySelector<HTMLScriptElement>("script[data-bersa-reader-pagination]")?.textContent || "";
+    expect(parsed.querySelector<HTMLElement>("sup.footnote-ref")?.dataset["note"]).toBe("Note importante");
+    expect(parsed.querySelector("style")?.textContent).toContain(".reader-footnotes");
+    expect(pagination).toContain('className = "reader-footnotes"');
+    expect(pagination).toContain('aria-label", "Notes de bas de page"');
+    expect(pagination).toContain("data-note-content");
+    expect(pagination).toContain("appendFootnoteNodes");
+    expect(pagination).toContain("footnotes.getBoundingClientRect().height + 8");
+    expect(pagination).toContain("bottom: rect.bottom - ((Number.parseFloat(style.paddingBottom) || 0) + footnoteHeight) * scale");
+    expect(pagination).toContain("readerFootnotesSignature");
+  });
+
   it("ne répète pas l’en-tête réservé à la première page sur les feuilles suivantes", () => {
     const raw = attachLayout("<p>Contenu</p>", { version: 2, differentFirstPage: true, firstHeaderText: "En-tête de première page", headerText: "En-tête courant" });
     const parsed = new DOMParser().parseFromString(buildReaderPaper(raw, "En-têtes"), "text/html");
