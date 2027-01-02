@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pdfFontFamily, pdfFontStyle, pdfTextCodePointSegments, pdfPositionedTextRuns, pdfVisibleBackgroundColor, distanceToPixels, extractWriterDocumentHtml, flattenWriterPageNodes, pageContentReserves, footerPageNumberSharesLine, headerPageNumberSharesLine, splitParagraphAtOffset, splitTableByRows, pdfColumnGeometry, pdfPageBorderGeometry, splitListByItems, paginateFootnoteLines, pdfEndnoteContentRuns, pdfEndnoteFontSize, pdfEndnoteContentText, appendPdfFootnoteRuns, wrapPdfEndnoteRuns, pdfNoteAlignmentOffset, pdfNoteReferenceText, collectPdfEndnotes, writerPdfMarginText, pdfFootnotePageLineLimits, findPdfWordBoundary, isPdfContinuousSectionBreak, pdfSectionPageLayout, pdfMarginBaseline, pdfSectionMarginTextLines } from "@/lib/pdf-export";
 import { parseWriterCrop, normalizeWriterRotation, writerCropBounds, writerImageFlipScale, writerImageCanvasEffects } from "@/lib/writer-image-model";
+import { WRITER_PAPER_DIMENSIONS_MM, WRITER_PAPER_FORMATS } from "@/lib/writer-viewport";
 
 describe("notes de fin dans le PDF", () => {
   it("récupère le contenu structuré et déduplique les références répétées", () => {
@@ -294,6 +295,20 @@ describe("marges personnalisées PDF", () => {
 });
 
 describe("géométrie PDF par section", () => {
+  it("conserve exactement les dimensions physiques de tous les formats papier Writer en portrait et paysage", () => {
+    for (const format of WRITER_PAPER_FORMATS) {
+      const [portraitWidth, portraitHeight] = WRITER_PAPER_DIMENSIONS_MM[format];
+      const portrait = pdfSectionPageLayout({ format, orientation: "Portrait" }, { format: "A4", marginPx: 0 });
+      const landscape = pdfSectionPageLayout({ format, orientation: "Paysage" }, { format: "A4", marginPx: 0 });
+      expect(portrait.widthMm, `${format} portrait width`).toBe(portraitWidth);
+      expect(portrait.heightMm, `${format} portrait height`).toBe(portraitHeight);
+      expect(landscape.widthMm, `${format} landscape width`).toBe(portraitHeight);
+      expect(landscape.heightMm, `${format} landscape height`).toBe(portraitWidth);
+      expect(portrait.widthPx).toBeCloseTo(portraitWidth * 96 / 25.4, 8);
+      expect(portrait.heightPx).toBeCloseTo(portraitHeight * 96 / 25.4, 8);
+    }
+  });
+
   it("conserve les dimensions physiques exactes d'un papier Word personnalisé", () => {
     const layout = pdfSectionPageLayout(
       { format: "A4", orientation: "Portrait", pageWidthPx: 13000 / 15, pageHeightPx: 19000 / 15 },
